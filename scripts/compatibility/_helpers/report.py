@@ -10,7 +10,10 @@ from scripts.compatibility._helpers.inputs import (
     case_index,
     digest,
     exclusions,
+    external_assessments,
+    namespace_assessments,
     pinned_snapshot,
+    script_assessments,
     versions,
 )
 from scripts.compatibility.constants import (
@@ -18,6 +21,7 @@ from scripts.compatibility.constants import (
     RESULTS_FORMAT,
     SNOWFLAKE,
     SYNTAX_FORMAT,
+    UNMEASURED,
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
@@ -52,6 +56,19 @@ def report(dialect: str) -> Row:
     direct: dict[str, Row] = witnesses(baseline=baseline, obligations=obligations, cases=cases)
     eligible: int = len(active) - len(baseline["not_translatable"])
     states: Counter[str] = Counter(baseline["forms"].values())
+    routines: dict[str, Row] = {}
+    managed: dict[str, Row] = {}
+    external: dict[str, Row] = {}
+    namespaces: dict[str, Row] = {}
+    if dialect == SNOWFLAKE:
+        external = external_assessments(snapshot=snapshot, forms=baseline["forms"])
+        namespaces = namespace_assessments(snapshot=snapshot, forms=baseline["forms"])
+        routines = script_assessments(snapshot=snapshot, forms=baseline["forms"], managed=False)
+        managed = script_assessments(snapshot=snapshot, forms=baseline["forms"], managed=True)
+    assessed: Counter[str] = states.copy()
+    for assessments in (external, namespaces, routines, managed):
+        assessed[UNMEASURED] -= len(assessments)
+        assessed.update(item["outcome"] for item in assessments.values())
     return {
         "format": "sqlbabel-compatibility/1",
         "source": dialect,
@@ -62,6 +79,11 @@ def report(dialect: str) -> Row:
         ),
         "reviewed_exclusions": exclusions(root=root, baseline=baseline),
         "states": dict(states),
+        "assessed_states": dict(assessed),
+        "external_tables": external,
+        "namespaces": namespaces,
+        "routines": routines,
+        "managed_tables": managed,
         "strict": fraction(numerator=states["matching"], denominator=eligible),
         "direct_nonempty": fraction(numerator=len(direct), denominator=eligible),
         "queries": query_counts(cases),
@@ -86,13 +108,26 @@ def render(data: Row) -> str:
         lines.append(f"{label}: {value['count']}/{value['total']} ({percent})")
     lines.extend(
         [
-            f"Form states: {data['states']}",
+            f"Strict form states: {data['states']}",
             f"Source outcomes: {queries['sources']}",
             f"Row outcomes: {queries['row_outcomes']}",
             f"Empty matches: {queries['empty_matches']}; "
             f"distinct row hashes: {queries['distinct_row_hashes']}",
         ]
     )
+    if data["external_tables"]:
+        lines.append(f"Form states including supplemental evidence: {data['assessed_states']}")
+        for form, item in data["external_tables"].items():
+            lines.append(
+                f"{form}: {item['outcome']} (step {item['step']}, "
+                f"observations {item['observed_at']}): {item['reason']}"
+            )
+    for form, item in (data["namespaces"] | data["routines"] | data["managed_tables"]).items():
+        source: str = item.get("case_id") or f"steps {item['steps']}"
+        lines.append(
+            f"{form}: {item['outcome']} ({source}, standalone {item['refusals'][0]}): "
+            f"{item['reason']}"
+        )
     for group in data["reviewed_exclusions"]:
         lines.append(f"Excluded: {group['id']} ({len(group['forms'])}): {group['reason']}")
     return "\n".join(lines)

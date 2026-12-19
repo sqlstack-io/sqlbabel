@@ -646,6 +646,9 @@ pub struct Reading {
     pub grammar_sha256: String,
     pub grammar: Vec<String>,
     pub reason: String,
+    /// All observed cases of a documented but unsupported source form, outside translation.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub source_rejections: Vec<String>,
 }
 
 /// An obligation no capture can establish a phase for; never verified.

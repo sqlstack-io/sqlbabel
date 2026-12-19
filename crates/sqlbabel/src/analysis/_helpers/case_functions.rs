@@ -1,5 +1,6 @@
 //! The functions a case defines: their schema, DuckDB macros and provenance.
 
+use crate::analysis::constants::MAX_VARIABLE_LENGTH;
 use sqlbabel_convert::snowflake::analysis::main::analyze::analyze;
 use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_catalogue;
 use sqlbabel_convert::snowflake::conversion::models::ConversionOptions;
@@ -13,6 +14,7 @@ use sqlbabel_semantics::snowflake::typing::main::cast_target::cast_target;
 use sqlbabel_semantics::snowflake::typing::types::{
     ColumnSpec, FunctionReturns, FunctionSpec, Schema,
 };
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::analysis::_helpers::python_signature::python_signature;
 use crate::analysis::errors::CasePreparationError;
@@ -162,4 +164,85 @@ pub(crate) fn physical_input(
         .relations
         .insert(name, converted.columns.clone());
     Some(functions)
+}
+
+fn identifier(name: &str) -> Option<&str> {
+    (name.starts_with(|c: char| c.is_ascii_alphabetic())
+        && name.len() <= MAX_VARIABLE_LENGTH
+        && name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_'))
+    .then_some(name)
+}
+
+fn integer(text: &str) -> Option<&str> {
+    match text.parse::<i32>() {
+        Ok(value) if value.to_string() == text => Some(text),
+        _ => None,
+    }
+}
+
+fn items(text: &str) -> Option<Vec<&str>> {
+    if let Some(body) = text.strip_prefix('(') {
+        Some(body.strip_suffix(')')?.split(',').map(str::trim).collect())
+    } else {
+        Some(vec![text])
+    }
+}
+
+/// Preserve session writes and resolve reads only from literals assigned by this script.
+pub(crate) fn assigned_projection(setup: &[&str], query: &str) -> Option<(Vec<String>, String)> {
+    let mut values: BTreeMap<String, String> = BTreeMap::new();
+    let mut writes: Vec<String> = Vec::new();
+    for statement in setup {
+        let upper = statement.trim().to_ascii_uppercase();
+        let (names, numbers) = upper.strip_prefix("SET ")?.split_once('=')?;
+        let names = items(names.trim())?;
+        let numbers = items(numbers.trim())?;
+        if names.len() != numbers.len() {
+            return None;
+        }
+        let mut assigned: BTreeSet<&str> = BTreeSet::new();
+        for (name, number) in names.into_iter().zip(numbers) {
+            if !assigned.insert(identifier(name)?) {
+                return None;
+            }
+            let digits = integer(number)?.trim_start_matches('-').len();
+            values.insert(name.to_owned(), number.to_owned());
+            writes.push(format!(
+                "SET VARIABLE \"{name}\" = CAST({number} AS DECIMAL({digits},0))"
+            ));
+        }
+    }
+    let upper = query.trim().to_ascii_uppercase();
+    let mut outputs: Vec<String> = Vec::new();
+    for field in upper.strip_prefix("SELECT ")?.split(',') {
+        let words = field.split_ascii_whitespace().collect::<Vec<_>>();
+        let (variable, alias, add) = match words.as_slice() {
+            [variable, "AS", alias] => (*variable, *alias, String::new()),
+            [variable, "+", n, "AS", alias] => (*variable, *alias, format!(" + {}", integer(n)?)),
+            _ => return None,
+        };
+        let number = values.get(variable.strip_prefix('$')?)?;
+        outputs.push(format!("{number}{add} AS {}", identifier(alias)?));
+    }
+    Some((writes, format!("SELECT {}", outputs.join(", "))))
+}
+
+/// Convert assignments only when their complete consumer is in the same script.
+pub(crate) fn variable_script(sql: &str, count: usize) -> Option<Vec<String>> {
+    let parts: Vec<_> = sql.trim_end().trim_end_matches(';').split(';').collect();
+    if parts.len() != count {
+        return None;
+    }
+    let (query, setup) = parts.split_last()?;
+    let (mut writes, projection) = assigned_projection(setup, query)?;
+    let analysis = analyze(
+        &projection,
+        &builtin_catalogue(),
+        (&Schema::default(), &ConversionOptions::default()),
+    );
+    let [converted] = analysis.conversions.as_slice() else {
+        return None;
+    };
+    writes.push(converted.sql.clone());
+    Some(writes)
 }

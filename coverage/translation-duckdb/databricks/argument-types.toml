@@ -50,3 +50,11 @@ first = ["BIT"]
 [[form]]
 id = "dd.functions.bitstring.bit-xor"
 first = ["BIT"]
+
+[[form]]
+id = "dd.functions.bitstring.bit-count"
+first = ["BIT"]
+
+[[form]]
+id = "dd.functions.numeric.bit-count"
+first = ["TINYINT", "SMALLINT", "INT", "INTEGER", "BIGINT", "HUGEINT", "UTINYINT", "USMALLINT", "UINTEGER", "UBIGINT", "UHUGEINT"]

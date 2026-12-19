@@ -15,7 +15,7 @@ use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::{decimal_text_value, integer_text};
 use crate::duckdb::conversion::_helpers::expressions::json::{Spelling, spelling};
 use crate::duckdb::conversion::_helpers::expressions::json_literals::{
-    Node, document, located, quoted, written,
+    Node, document, located, quoted, tokens, written,
 };
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -138,6 +138,55 @@ pub(super) fn create_json(
         _ => return Err(invalid()),
     };
     Ok((sql, Json))
+}
+
+/// A single-row array length observes structure, never the magnitudes of its numbers.
+pub(super) fn length_input(select: &Value) -> Option<Value> {
+    let [item] = select["expressions"].as_array()?.as_slice() else {
+        return None;
+    };
+    let Ok((op, [doc, ..])) = scalar(&item["alias"]["this"]["function"]) else {
+        return None;
+    };
+    if !matches!(op.as_str(), "json_array_length")
+        || understood(
+            select,
+            "select",
+            &["expressions", "with", "from", "order_by"],
+        )
+        .is_err()
+    {
+        return None;
+    }
+    let [cte] = select["with"]["ctes"].as_array()?.as_slice() else {
+        return None;
+    };
+    let key = doc["column"]["name"]["name"].as_str()?;
+    let fields = cte["this"]["select"]["expressions"].as_array()?;
+    let index = fields.iter().position(|field| {
+        field["alias"]["alias"]["name"]
+            .as_str()
+            .is_some_and(|s| s.eq_ignore_ascii_case(key))
+    })?;
+    let cast = &fields[index]["alias"]["this"]["cast"];
+    let text = cast["this"]["literal"]["value"].as_str()?;
+    if !matches!(cast["to"]["data_type"].as_str(), Some("json"))
+        || document(text).is_some()
+        || text.contains('\\')
+        || serde_json::from_str::<serde::de::IgnoredAny>(text).is_err()
+    {
+        return None;
+    }
+    let mut shape = tokens(text);
+    for token in &mut shape {
+        if matches!(token.as_bytes().first(), Some(b'-' | b'0'..=b'9')) {
+            *token = "0".to_owned();
+        }
+    }
+    let mut normalized = select.clone();
+    normalized["with"]["ctes"][0]["this"]["select"]["expressions"][index]["alias"]["this"]["cast"]
+        ["this"]["literal"]["value"] = Value::String(shape.join(""));
+    Some(normalized)
 }
 
 pub(super) fn json_call(

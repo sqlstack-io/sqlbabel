@@ -234,6 +234,28 @@ fn given_a_journal_line_when_importing_then_only_case_outcomes_are_recorded_once
             },
         },
         OutcomeTestCase {
+            description: "a Delta CHECK violation names the rejected row",
+            fields: failed(
+                "[DELTA_VIOLATE_CONSTRAINT_WITH_VALUES] CHECK constraint positive violated. SQLSTATE: 23001",
+            ),
+            expected_outcome: Outcome {
+                sqlstate: Some("23001".to_owned()),
+                pending_reason: None,
+                already_recorded: 1,
+                environment: false,
+            },
+        },
+        OutcomeTestCase {
+            description: "the Delta check class cannot override a different SQLSTATE",
+            fields: failed("[DELTA_VIOLATE_CONSTRAINT_WITH_VALUES] failed. SQLSTATE: 22003"),
+            expected_outcome: pending("SQLSTATE 22003"),
+        },
+        OutcomeTestCase {
+            description: "a different condition with the same integrity state remains pending",
+            fields: failed("[DELTA_VIOLATE_CONSTRAINT_WITH_VALUES.OTHER] failed. SQLSTATE: 23001"),
+            expected_outcome: pending("SQLSTATE 23001"),
+        },
+        OutcomeTestCase {
             description: "a permission error depends on the account, not the case",
             fields: failed("[INSUFFICIENT_PERMISSIONS] denied. SQLSTATE: 42501"),
             expected_outcome: pending("SQLSTATE 42501"),

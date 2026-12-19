@@ -5,14 +5,21 @@ use std::collections::BTreeMap;
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_comments::analyze_databricks_comments;
+use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_copy_schema::analyze_databricks_copy_schema;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
+use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_returning::analyze_databricks_returning;
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect;
 use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
 use sqlbabel_evidence::cases::models::{CatalogueKind, LoadedCase};
+use sqlbabel_evidence::databricks::profile::constants::{SESSION_PROBE_SQL, TIME_ZONE_SETTING};
 use sqlbabel_evidence::verify::models::{Conversion, EffectConversion};
+use sqlbabel_parse::duckdb::parse;
 use sqlbabel_policy::policy::models::DuckdbTarget;
 
-use crate::analysis::constants::{CASE_SETUP_UNREPLAYED, DUCKDB_CASE_EXTRAS, STATEMENT_REFUSAL};
+use crate::analysis::constants::{
+    CASE_SETUP_UNREPLAYED, DUCKDB_CASE_EXTRAS, INSERT_CTE, STATEMENT_REFUSAL,
+};
+use crate::analysis::main::insert_cte::insert_cte;
 use crate::analysis::main::refused_construct::refused_construct;
 
 /// The case's one statement as target SQL, or why it refuses.
@@ -70,9 +77,49 @@ pub(crate) fn duckdb_effect_conversion(
     }
     let mut probes: Vec<String> = Vec::new();
     let mut comments = None;
+    let mut copied = None;
     for probe in &effect.state {
         match (probe.catalogue, &probe.table) {
             (None, Some(table)) => probes.push(table.clone()),
+            (Some(CatalogueKind::Columns), Some(table))
+                if target == DuckdbTarget::Databricks
+                    && !effect.returning
+                    && matches!(effect.state.as_slice(), [_, _])
+                    && probes.first() == Some(table) =>
+            {
+                copied = Some(table)
+            }
+            (Some(CatalogueKind::Session), None)
+                if target == DuckdbTarget::Databricks
+                    && effect.state.len() == 1
+                    && probe.names == [TIME_ZONE_SETTING]
+                    && !effect.returning =>
+            {
+                let mut sql: Vec<String> = Vec::new();
+                for command in case.setup.iter().chain(&effect.statements) {
+                    match analyze_databricks(command) {
+                        Ok(converted)
+                            if converted.sql.starts_with("SET TIME ZONE ")
+                                || matches!(converted.sql.as_str(), "RESET TIMEZONE") =>
+                        {
+                            sql.push(converted.sql)
+                        }
+                        _ => {
+                            return refused(
+                                STATEMENT_REFUSAL.to_owned(),
+                                "the time zone probe requires only session time zone commands"
+                                    .to_owned(),
+                            );
+                        }
+                    }
+                }
+                return EffectConversion::Converted {
+                    statements: sql.split_off(case.setup.len()),
+                    setup: sql,
+                    probes: vec![SESSION_PROBE_SQL.to_owned()],
+                    provenance: Box::default(),
+                };
+            }
             (Some(CatalogueKind::Comments), Some(table))
                 if target == DuckdbTarget::Databricks && effect.state.len() == 1 =>
             {
@@ -88,10 +135,28 @@ pub(crate) fn duckdb_effect_conversion(
     }
     let script = (case.setup.as_slice(), effect.statements.as_slice());
     let result = match target {
+        DuckdbTarget::Databricks if effect.returning && comments.is_none() => {
+            analyze_databricks_returning(script, &probes)
+        }
+        _ if effect.returning => {
+            if let [sql] = effect.statements.as_slice()
+                && parse(sql).is_ok_and(|parsed| matches!(parsed.statements.as_slice(), [statement] if insert_cte(statement)))
+            {
+                return refused(
+                    INSERT_CTE.to_owned(),
+                    "this target cannot record rows returned by an INSERT in a CTE".to_owned(),
+                );
+            }
+            return refused(
+                STATEMENT_REFUSAL.to_owned(),
+                "this target and probe cannot record returned rows".to_owned(),
+            );
+        }
         DuckdbTarget::Bigquery => analyze_effect(script, &probes, DuckdbOptions::default()),
-        DuckdbTarget::Databricks => match comments {
-            Some(table) => analyze_databricks_comments(script, table),
-            None => analyze_databricks_effect(script, &probes),
+        DuckdbTarget::Databricks => match (comments, copied) {
+            (Some(table), _) => analyze_databricks_comments(script, table),
+            (_, Some(table)) => analyze_databricks_copy_schema(script, table),
+            _ => analyze_databricks_effect(script, &probes),
         },
     };
     match result {

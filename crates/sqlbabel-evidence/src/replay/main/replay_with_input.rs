@@ -7,7 +7,8 @@ use crate::replay::models::{EffectReplay, ReplaySettings, ReplayedStatement};
 
 /// Only a disposable copy of the verified fixture may be visible to the script.
 pub(crate) fn replay_with_input(
-    (setup, statements, probes): (&[String], &[String], &[String]),
+    (setup, statements): (&[String], &[String]),
+    (initial, final_state): (&[String], &[String]),
     settings: &ReplaySettings,
     input: Option<&tempfile::NamedTempFile>,
 ) -> Result<EffectReplay, String> {
@@ -31,14 +32,14 @@ pub(crate) fn replay_with_input(
             .execute_batch(statement)
             .map_err(|error| format!("the setup statement `{statement}` failed: {error}"))?;
     }
-    let before = read_probes(&connection, probes)?;
+    let before = read_probes(&connection, initial)?;
     let (outcomes, returned): (Vec<ReplayedStatement>, Vec<_>) = statements
         .iter()
         .map(|statement| run_statement(&connection, statement))
         .collect::<Result<Vec<_>, _>>()?
         .into_iter()
         .unzip();
-    let after = read_probes(&connection, probes)?;
+    let after = read_probes(&connection, final_state)?;
     Ok(EffectReplay {
         outcomes,
         before,

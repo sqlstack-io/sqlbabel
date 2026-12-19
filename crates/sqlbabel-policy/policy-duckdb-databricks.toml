@@ -82,6 +82,9 @@ snowflake = "TIMESTAMP"
 duckdb = "TIMESTAMPTZ"
 reason = "Both represent an instant at microsecond precision."
 
+[uncounted_statements]
+"CREATE TABLE" = "Databricks reports no affected rows for CREATE TABLE ... AS a query; DuckDB reports the rows it stored. The table probes compare the rows stored."
+
 # The shared DuckDB source files use this profile name for their UTC inputs.
 [session_profiles.bigquery-default-v1]
 description = "DuckDB UTC inputs converted to Databricks SQL in ANSI mode with binary collation."
@@ -116,15 +119,36 @@ default = "refuse"
 failure = "member"
 reason = "Without ORDER BY, Databricks can pick a different row of the group. Only ANY_VALUE skips NULLs."
 
+[divergences.optimizer_statistics]
+constructs = ["node:utility_statement"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "The target gathers its own column statistics. DuckDB can leave estimates unchanged and the engines can choose different plans."
+
 [divergences.signed_integer_result]
-constructs = ["node:cast", "node:try_cast", "fn:parse_formatted_bytes", "fn:cardinality", "fn:map_extract_value", "fn:variant_array_length", "fn:json_array_length", "fn:md5_number_upper", "fn:md5_number_lower", "fn:list_unique", "fn:array_unique", "fn:enum_code", "fn:uuid_extract_version", "fn:regr_count"]
+constructs = ["node:cast", "node:try_cast", "fn:parse_formatted_bytes", "fn:cardinality", "fn:map_extract_value", "fn:variant_array_length", "fn:json_array_length", "fn:md5_number_upper", "fn:md5_number_lower", "fn:list_unique", "fn:array_unique", "fn:enum_code", "fn:uuid_extract_version", "fn:regr_count", "fn:timetz_byte_comparable", "fn:histogram_values"]
 replay = "warn"
 default = "refuse"
 failure = "value"
 reason = "A direct unsigned or BIGNUM result returns as SMALLINT, BIGINT or DECIMAL(38,0). Conversion requires a proof that the exact integer fits."
 
+[divergences.clock_precision]
+constructs = ["node:cast"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "A direct TIMESTAMP_S or TIMESTAMP_MS result keeps its rounded value in a microsecond timestamp."
+
+[divergences.nanosecond_truncation]
+constructs = ["node:cast"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "A direct nanosecond time or timestamp loses the digits after the sixth decimal place."
+
 [divergences.interval_result]
-constructs = ["node:interval", "fn:to_years", "fn:to_quarters", "fn:to_months", "fn:to_decades", "fn:to_centuries", "fn:to_millennia", "fn:to_weeks", "fn:to_days", "fn:to_hours", "fn:to_minutes", "fn:to_seconds", "fn:to_milliseconds", "fn:to_microseconds"]
+constructs = ["node:interval", "node:sub", "fn:to_years", "fn:to_quarters", "fn:to_months", "fn:to_decades", "fn:to_centuries", "fn:to_millennia", "fn:to_weeks", "fn:to_days", "fn:to_hours", "fn:to_minutes", "fn:to_seconds", "fn:to_milliseconds", "fn:to_microseconds"]
 replay = "warn"
 default = "refuse"
 failure = "value"

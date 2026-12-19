@@ -2,7 +2,8 @@
 
 use crate::known_differences::models::KnownDifference;
 use crate::policy::constants::{
-    APPROXIMATE_RESULT, INTERVAL_RESULT, SIGNED_INTEGER_RESULT, UNORDERED_PICK,
+    APPROXIMATE_RESULT, CLOCK_PRECISION, INTERVAL_RESULT, NANOSECOND_TRUNCATION,
+    OPTIMIZER_STATISTICS, SIGNED_INTEGER_RESULT, UNORDERED_PICK,
 };
 use crate::policy::models::DivergenceFailure;
 
@@ -13,6 +14,37 @@ pub const DATABRICKS_POLICY_TEXT: &str = include_str!("../../policy-duckdb-datab
 
 /// Direct results for the Databricks target only.
 pub const DATABRICKS_DIFFERENCES: &[KnownDifference] = &[
+    KnownDifference {
+        name: OPTIMIZER_STATISTICS,
+        title: "Optimizer statistics can differ",
+        differs: "Databricks computes its own column statistics. DuckDB can leave estimates unchanged even when Databricks refreshes them.",
+        details: Some(
+            "Table VACUUM becomes ANALYZE TABLE. Databricks VACUUM deletes old files and is never used to refresh statistics.",
+        ),
+        fine_when: "You want the target optimizer to collect statistics for the same columns.",
+        wrong_when: "You depend on identical estimates or execution plans.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: CLOCK_PRECISION,
+        title: "The timestamp type has finer precision",
+        differs: "Databricks returns a microsecond timestamp after DuckDB's rounding to seconds or milliseconds.",
+        details: None,
+        fine_when: "You read the rounded value.",
+        wrong_when: "You require the original column precision.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: NANOSECOND_TRUNCATION,
+        title: "Times and timestamps lose nanosecond precision",
+        differs: "Databricks drops digits after the sixth decimal place, including before the epoch.",
+        details: Some(
+            "Only the final result may lose precision. Distinct readings can become equal.",
+        ),
+        fine_when: "You need only the first six fractional digits.",
+        wrong_when: "You need nanosecond values or distinguish events within one microsecond.",
+        failure: DivergenceFailure::Value,
+    },
     KnownDifference {
         name: APPROXIMATE_RESULT,
         title: "Estimates can differ across engines",

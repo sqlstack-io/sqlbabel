@@ -11,8 +11,9 @@ use crate::cases::models::LoadedCase;
 use crate::constants::EVIDENCE_FORMAT;
 use crate::dialects::types::EvidenceProfile;
 use crate::pending::models::{PendingCase, PendingEffect};
+use crate::replay::models::ReplayedStatement;
 use crate::results::main::content_sha256::content_sha256;
-use crate::results::models::{RecordedFailure, SessionDefaults};
+use crate::results::models::{EffectReceipt, RecordedFailure, SessionDefaults};
 use crate::reverse::_helpers::effect_judge::{
     converted_parts, effect_key, replayable_effect, reverse_effect_judge,
 };
@@ -28,6 +29,17 @@ pub trait ReverseTarget: EvidenceProfile {
 
     /// The target's versioned prefix for recording keys.
     fn key_format(&self) -> &'static str;
+
+    /// Whether the receipt meets any additional conditions on a declared count exception.
+    fn count_exception(
+        &self,
+        _sql: (&[String], &[String]),
+        _receipt: &EffectReceipt,
+        _index: usize,
+        _replayed: &ReplayedStatement,
+    ) -> bool {
+        true
+    }
 
     /// Key a conversion by its target namespace, case reference and emitted SQL.
     fn result_key(&self, reference: &str, sql: &str) -> String {
@@ -110,6 +122,29 @@ pub trait ReverseTarget: EvidenceProfile {
         let converted = (setup.as_slice(), statements.as_slice(), probes.as_slice());
         let key = effect_key(self, &case.reference, converted);
         let parts = converted_parts(case, converted);
+        let mut setup = setup;
+        for sql in &mut setup {
+            if sql.starts_with("CREATE SCHEMA ") || sql.starts_with("USE SCHEMA ") {
+                match self.pending_statement(sql) {
+                    Ok(marked) if marked != *sql => *sql = marked,
+                    _ => return None,
+                }
+            }
+        }
+        let statements = if statements
+            .first()
+            .is_some_and(|sql| sql.starts_with("CREATE SCHEMA "))
+        {
+            statements
+                .iter()
+                .map(|sql| match self.pending_statement(sql) {
+                    Ok(marked) if marked != *sql => Some(marked),
+                    _ => None,
+                })
+                .collect::<Option<Vec<_>>>()?
+        } else {
+            statements
+        };
         Some(PendingCase {
             format: EVIDENCE_FORMAT,
             case_hash: key,
@@ -127,7 +162,7 @@ pub trait ReverseTarget: EvidenceProfile {
             effect: Some(PendingEffect {
                 statements,
                 probes,
-                returning: false,
+                returning: case.effect.as_ref()?.returning,
                 parts,
             }),
             bindings: Vec::new(),

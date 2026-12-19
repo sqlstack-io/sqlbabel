@@ -31,10 +31,10 @@ use crate::verify::types::CaseConverter;
 /// A converted effect case: its target setup, statements and probes.
 pub(crate) type ConvertedEffect<'a> = (&'a [String], &'a [String], &'a [String]);
 
-/// Whether the reverse arm replays effect case `case`: a conversion case with no clock, bindings, project functions or returned rows.
+/// Whether the reverse arm can replay this effect on one DuckDB connection.
 pub(crate) fn replayable_effect(case: &LoadedCase) -> bool {
     case.role == CaseRole::Conversion
-        && case.effect.as_ref().is_some_and(|effect| !effect.returning)
+        && case.effect.is_some()
         && case.clock.is_none()
         && case.setup_sql.is_empty()
         && case.bindings.is_empty()
@@ -184,10 +184,26 @@ pub(crate) fn reverse_effect_judge(
         Some((statement, file)) => (std::slice::from_ref(statement), Some(file)),
         None => (source, None),
     };
-    let replay = match replay_with_input((&case.setup, source, &probes), &settings, file) {
-        Ok(replay) => replay,
-        Err(error) => return failed(format!("DuckDB failed: {error}")),
-    };
+    let mut initial = probes.clone();
+    if let Some(probe) = converted_probes.first()
+        && probe.starts_with("BEGIN IF EXISTS (SELECT 1 FROM information_schema.tables ")
+        && let Some(state) = case.effect.as_ref().and_then(|effect| effect.state.first())
+        && let Some(table) = &state.table
+    {
+        let database = match table.split_once('.') {
+            Some((db, _)) => format!("'{db}'"),
+            None => "current_database()".to_owned(),
+        };
+        initial[0] = format!(
+            "SELECT count(*) AS table_count FROM duckdb_tables() WHERE database_name = {database} AND schema_name = current_schema() AND lower(table_name) = '{}'",
+            table.rsplit('.').next().unwrap_or_default()
+        );
+    }
+    let replay =
+        match replay_with_input((&case.setup, source), (&initial, &probes), &settings, file) {
+            Ok(replay) => replay,
+            Err(error) => return failed(format!("DuckDB failed: {error}")),
+        };
     let expected = case.expected_divergence.as_deref();
     let mut checked: Option<ErrorCheck> = None;
     for (index, (recorded, replayed)) in loaded
@@ -223,7 +239,33 @@ pub(crate) fn reverse_effect_judge(
                 )),
             };
         }
-        match statement_check(recorded, replayed, (target, policy)) {
+        if let Some(rows) = loaded.returned.get(index).and_then(Option::as_ref) {
+            let Some(source_rows) = replay.returned.get(index).and_then(Option::as_ref) else {
+                return failed(format!(
+                    "statement {}: {title} returned rows, DuckDB did not: {replayed:?}",
+                    index + 1
+                ));
+            };
+            let rows = match target.decode_rows(rows.clone()) {
+                Ok(decoded) => decoded,
+                Err(reason) => return failed(reason),
+            };
+            if let Err(mismatch) =
+                compare_with_replay(&rows, source_rows, case.order, &policy.comparator)
+            {
+                return failed(format!("statement {} returned rows: {mismatch}", index + 1));
+            }
+            continue;
+        }
+        let readback = || {
+            target.count_exception(
+                (&statements, &converted_probes),
+                &loaded.receipt,
+                index,
+                replayed,
+            )
+        };
+        match statement_check(recorded, replayed, (target, policy), readback) {
             Ok(None) => {}
             Ok(Some(check)) => {
                 let rank =
@@ -267,9 +309,20 @@ pub(crate) fn reverse_effect_judge(
 }
 
 fn source_probe(probe: &StateProbe) -> Option<String> {
+    if matches!(probe.catalogue, Some(CatalogueKind::Session))
+        && matches!(probe.names.as_slice(), [name] if matches!(name.as_str(), "timezone"))
+    {
+        return Some("SELECT 'timezone' AS name, current_setting('TimeZone') AS value".to_owned());
+    }
     let table = probe.table.as_deref()?;
     match probe.catalogue {
         None => Some(format!("SELECT * FROM {table}")),
+        Some(CatalogueKind::Columns) => {
+            let (db, table) = table.split_once('.')?;
+            Some(format!(
+                "SELECT column_name, CAST(ordinal_position AS BIGINT) - 1 AS pos, data_type AS kind, is_nullable FROM information_schema.columns WHERE table_catalog = '{db}' AND table_schema = 'main' AND table_name = '{table}'"
+            ))
+        }
         Some(CatalogueKind::Comments)
             if table
                 .bytes()
@@ -339,15 +392,14 @@ fn receipt_problem(
             effect.state.len()
         ));
     }
-    if receipt.returned_normalisation.is_some()
-        || receipt
-            .outcomes
-            .iter()
-            .any(|outcome| outcome.returned.is_some() || outcome.no_result_set)
+    if (receipt.returned_normalisation.is_some() && !effect.returning)
+        || receipt.outcomes.iter().any(|outcome| {
+            outcome.no_result_set
+                || outcome.returned.is_some()
+                    != (effect.returning && outcome.outcome == StatementResult::Done)
+        })
     {
-        return Some(
-            "the effect receipt records returned rows, which no reverse case records".to_owned(),
-        );
+        return Some("the effect receipt disagrees with the case about returned rows".to_owned());
     }
     let changed = loaded
         .probes
@@ -372,6 +424,7 @@ fn statement_check(
     recorded: &StatementOutcome,
     replayed: &ReplayedStatement,
     (target, policy): (&(impl ReverseTarget + ?Sized), &Policy),
+    readback: impl FnOnce() -> bool,
 ) -> Result<Option<ErrorCheck>, String> {
     let title = target.dialect().title();
     match (recorded.outcome, replayed) {
@@ -396,6 +449,7 @@ fn statement_check(
                 None => uncounted(
                     recorded,
                     policy,
+                    readback,
                     &format!("{title} reports no count, DuckDB one"),
                 ),
             }
@@ -405,6 +459,7 @@ fn statement_check(
             Some(_) => uncounted(
                 recorded,
                 policy,
+                readback,
                 &format!("DuckDB reports no count, {title} one"),
             ),
         },
@@ -415,10 +470,19 @@ fn statement_check(
 fn uncounted(
     recorded: &StatementOutcome,
     policy: &Policy,
+    readback: impl FnOnce() -> bool,
     which: &str,
 ) -> Result<Option<ErrorCheck>, String> {
     match &recorded.command {
-        Some(command) if policy.uncounted_statements.contains_key(command) => Ok(None),
+        Some(command) if policy.uncounted_statements.contains_key(command) => {
+            if readback() {
+                Ok(None)
+            } else {
+                Err(format!(
+                    "{which}, and the receipt does not prove the {command} count exception"
+                ))
+            }
+        }
         Some(command) => Err(format!(
             "{which}, and the policy's uncounted_statements does not name {command}"
         )),

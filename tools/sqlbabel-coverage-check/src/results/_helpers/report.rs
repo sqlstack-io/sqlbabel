@@ -15,8 +15,8 @@ use crate::results::_helpers::uncredited::uncredited_cases;
 use crate::results::_helpers::worklist::worklist;
 use crate::results::constants::{
     DECLARED_CONVERT_REFUSAL_SUBJECT, DECLARED_REFUSAL_SUBJECT, DISTINCT_ARGUMENTS_SUFFIX,
-    DIVERGENCE_CODE_PREFIX, ESTIMATE_DIFFERS_SUFFIX, NOT_TRANSLATABLE_SUBJECT,
-    OBLIGATION_CASES_PREFIX, QUERY_FAMILIES,
+    DIVERGENCE_CODE_PREFIX, ESTIMATE_DIFFERS_SUFFIX, FUNCTION_PREFIX, GROUP_BY,
+    NOT_TRANSLATABLE_SUBJECT, OBLIGATION_CASES_PREFIX, QUERY_FAMILIES,
 };
 use crate::results::models::{
     Classification, FormResult, ObligationKind, ObligationState, ObligationTally,
@@ -272,6 +272,24 @@ pub(crate) fn link_all<'a>(
                     .filter(|form| shells.contains(form.as_str()))
                     .cloned(),
             );
+        }
+        if matches!(
+            statement.outcome,
+            StatementOutcome::MatchingWithOptIn | StatementOutcome::UnrecordedTranslates
+        ) && let Some(name) = statement.signed_result_function.as_deref()
+            && !linked.called.is_empty()
+            && statement.constructs.iter().any(|key| key == GROUP_BY)
+            && statement
+                .constructs
+                .iter()
+                .filter_map(|key| key.strip_prefix(FUNCTION_PREFIX))
+                .eq([name])
+        {
+            for link in &files.links.links {
+                if link.constructs == [GROUP_BY] {
+                    forms.retain(|form| linked.called.contains(form) || !link.forms.contains(form));
+                }
+            }
         }
         if uncredited.contains_key(statement.reference.as_str()) {
             forms.clear();

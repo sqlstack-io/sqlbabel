@@ -31,6 +31,9 @@ pub struct RecordedStatement {
     pub reference: String,
     pub hash: String,
     pub outcome: StatementOutcome,
+    /// The function solely responsible for a signed output opt-in, if known to the verifier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signed_result_function: Option<String>,
     /// Diagnostic codes of its refusals, or `divergence:<id>` for a guard's raise.
     #[serde(default)]
     pub codes: Vec<String>,

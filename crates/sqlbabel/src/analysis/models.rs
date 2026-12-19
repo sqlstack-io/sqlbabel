@@ -35,7 +35,9 @@ use sqlbabel_syntax::{DataType, Dialect};
 use crate::analysis::_helpers::bigquery_conversion::{
     bigquery_conversion, bigquery_effect_conversion, bigquery_source_types,
 };
-use crate::analysis::_helpers::case_functions::{case_functions, physical_input};
+use crate::analysis::_helpers::case_functions::{
+    assigned_projection, case_functions, physical_input,
+};
 use crate::analysis::_helpers::clickhouse_conversion::{
     clickhouse_conversion, clickhouse_source_types,
 };
@@ -87,9 +89,10 @@ pub(crate) enum StageTable {
 /// A relation created in a local integer script. A view depends on its immediate source.
 #[derive(Debug)]
 pub(crate) struct LocalRelation<'a> {
-    pub(crate) columns: BTreeSet<&'a str>,
+    pub(crate) columns: Vec<&'a str>,
     pub(crate) view_source: Option<&'a str>,
     pub(crate) not_null: bool,
+    pub(crate) default_column: Option<&'a str>,
 }
 
 /// The production converter: the SQLBabel pipeline with the built-in rule catalogue.
@@ -161,15 +164,22 @@ impl PipelineConverter {
             options.overrides.insert(replaces, replacement);
         }
         let mut functions = case_functions(&case.functions, &options)?;
-        if !case.setup.is_empty() {
+        let projection;
+        let mut sql = case.source_sql.as_str();
+        if !case.setup.is_empty()
+            && let Some((writes, query)) = assigned_projection(
+                &case.setup.iter().map(String::as_str).collect::<Vec<_>>(),
+                &case.query_sql,
+            )
+        {
+            functions.setup = writes;
+            projection = query;
+            sql = &projection;
+        } else if !case.setup.is_empty() {
             functions = physical_input(case, &options, functions)
                 .ok_or_else(|| CasePreparationError::Invalid(CASE_SETUP_UNREPLAYED.to_owned()))?;
         }
-        let analysis = analyze(
-            &case.source_sql,
-            &builtin_catalogue(),
-            (&functions.schema, &options),
-        );
+        let analysis = analyze(sql, &builtin_catalogue(), (&functions.schema, &options));
         if let [converted] = analysis.conversions.as_slice() {
             let signatures = crate::analysis::main::python_functions::python_functions(
                 &converted.provenance.divergences,
@@ -413,4 +423,12 @@ impl SourceDialect {
             Self::Snowflake => cast_type_name,
         }
     }
+}
+
+/// A script-local ordered sequence. Local expressions cannot consume sequence values.
+#[derive(Debug)]
+pub(crate) struct LocalSequence<'a> {
+    pub(crate) start: i64,
+    pub(crate) increment: i64,
+    pub(crate) comment: Option<&'a str>,
 }

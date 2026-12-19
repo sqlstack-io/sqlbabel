@@ -2,6 +2,11 @@
 
 use sqlbabel_diagnostics::failures::models::ErrorKind;
 
+/// The schema containing a new table whose rows the final statement reads back.
+pub const CREATE_PRIVATE: &str = "CREATE SCHEMA `s1`";
+/// Switch the table probe to that schema.
+pub const USE_PRIVATE: &str = "USE SCHEMA `s1`";
+
 /// A date accepted by the legacy parser but rejected by the corrected parser under EXCEPTION.
 pub const PARSER_DISAGREEMENT: &str =
     "INCONSISTENT_BEHAVIOR_CROSS_VERSION.PARSE_DATETIME_BY_NEW_PARSER";
@@ -91,6 +96,10 @@ pub const UNCLASSED_OPENING_KINDS: &[(&str, ErrorKind)] = &[
 ];
 /// What precedes the error class in the bracket opening a Unity Catalog message, after its request's id.
 pub const ERROR_CLASS_FIELD: &str = "ErrorClass=";
+/// Only this exact condition identifies competing writes to a single target row.
+pub const MULTIPLE_MERGE_MATCHES: &str = "DELTA_MULTIPLE_SOURCE_ROW_MATCHING_TARGET_ROW_IN_MERGE";
+/// The Delta CHECK error names both the violated constraint and the offending values.
+pub const CHECK_VIOLATION: &str = "[DELTA_VIOLATE_CONSTRAINT_WITH_VALUES]";
 /// The kinds of the Databricks error classes a conversion may meet.
 pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("DIVIDE_BY_ZERO", ErrorKind::DivisionByZero),

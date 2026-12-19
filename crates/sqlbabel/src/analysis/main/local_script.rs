@@ -2,59 +2,64 @@
 
 use std::collections::BTreeMap;
 
-use crate::analysis::_helpers::snowflake_conversion::{local_relation, local_sql};
-use crate::analysis::constants::VIEW;
+use crate::analysis::_helpers::case_functions::variable_script;
+use crate::analysis::_helpers::snowflake_conversion::{
+    alter_relation, local_relation, local_statements, local_write, routed_write, sequence_statement,
+};
 use crate::analysis::models::LocalRelation;
 
-/// Convert a complete integer table script. Never infer the type of an existing table.
+/// Convert a complete integer script. Never infer an existing table or session variable's type.
 pub(crate) fn local_script(sql: &str, count: usize) -> Option<Vec<String>> {
-    let statements: Vec<String> = sql
-        .trim_end()
-        .trim_end_matches(';')
-        .split(';')
-        .map(local_sql)
-        .collect::<Option<_>>()?;
-    if statements.len() != count || count <= 1 {
-        return None;
-    }
+    let Some(statements) = local_statements(sql, count) else {
+        return variable_script(sql, count);
+    };
     let mut objects: BTreeMap<&str, LocalRelation<'_>> = BTreeMap::new();
+    let mut sequences: BTreeMap<&str, crate::analysis::models::LocalSequence<'_>> = BTreeMap::new();
+    let mut converted = Vec::with_capacity(count);
+    let mut commented = false;
     for sql in &statements {
         let words = sql.split_ascii_whitespace().collect::<Vec<_>>();
-        let referenced = |name: &str| objects.values().any(|item| item.view_source == Some(name));
-        let table = |name: &str| objects.get(name).filter(|item| item.view_source.is_none());
         match words.as_slice() {
+            ["INSERT", "ALL" | "FIRST", ..] | ["MERGE", ..] => {
+                let write = routed_write(sql, &objects, &converted)?;
+                converted.push(write);
+                continue;
+            }
+            ["CREATE" | "ALTER" | "DROP", "SEQUENCE", ..]
+            | ["CREATE", "OR", "ALTER", "SEQUENCE", ..] => {
+                let (updated, statement) = sequence_statement(sequences, sql, &words)?;
+                sequences = updated;
+                converted.push(statement);
+                continue;
+            }
+            ["BEGIN", "TRANSACTION"] | ["COMMIT"] | ["ROLLBACK"] => {}
+            ["COMMENT", ..] => {
+                local_write(sql, &words, &objects)?;
+                commented = true;
+            }
+            ["CREATE", "TABLE", _, "CLONE", _] if commented => return None,
+            ["CREATE", "TABLE", _, "AS", .., "LIMIT", "0"] if commented => return None,
+            ["ALTER" | "DROP", ..] | ["CREATE", "OR", "ALTER", "TABLE", ..] => {
+                let (updated, statement) = alter_relation(objects, sql, &words)?;
+                objects = updated;
+                converted.push(statement);
+                continue;
+            }
             ["CREATE", _, name, ..] => {
                 let object = local_relation(sql, &words, &objects)?;
                 if objects.insert(name, object).is_some() {
                     return None;
                 }
-            }
-            ["ALTER", kind, name, "RENAME", "TO", _] | ["DROP", kind, name] => {
-                if referenced(name) {
-                    return None;
-                }
-                let object = objects.remove(name)?;
-                if (*kind == VIEW) != object.view_source.is_some() {
-                    return None;
-                }
-                if let ["ALTER", _, _, "RENAME", "TO", new] = words.as_slice()
-                    && objects.insert(new, object).is_some()
-                {
-                    return None;
+                if let ["CREATE", "TABLE", _, "CLONE", source] = words.as_slice() {
+                    converted.push(format!(
+                        "BEGIN TRANSACTION; CREATE TABLE {name} AS SELECT * FROM {source}; COMMIT"
+                    ));
+                    continue;
                 }
             }
-            ["INSERT", "INTO", name, ..]
-                if sql.split(',').count() == table(name)?.columns.len() => {}
-            ["UPDATE", name, "SET", column, "=", _, "WHERE", key, ..]
-                if table(name)?.columns.contains(column) && table(name)?.columns.contains(key) => {}
-            ["DELETE", "FROM", name, "WHERE", key, ..] if table(name)?.columns.contains(key) => {}
-            ["TRUNCATE", "TABLE", name] if table(name).is_some() => {}
-            ["ALTER", "TABLE", name, "ADD", "COLUMN", column, _]
-                if !referenced(name)
-                    && table(name).is_some()
-                    && objects.get_mut(name)?.columns.insert(column) => {}
-            _ => return None,
+            _ => local_write(sql, &words, &objects)?,
         }
+        converted.push(sql.clone());
     }
-    Some(statements)
+    Some(converted)
 }

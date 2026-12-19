@@ -6,6 +6,7 @@ use sqlbabel_parse::databricks::parse_strict;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::duckdb::conversion::_helpers::databricks::query::query;
+use crate::duckdb::conversion::_helpers::databricks::session::session;
 use crate::duckdb::conversion::_helpers::support::tree::refused;
 use crate::duckdb::conversion::constants::MAX_TREE_DEPTH;
 use crate::duckdb::conversion::models::Converted;
@@ -21,7 +22,10 @@ pub(in crate::duckdb) fn convert_databricks(tree: &Expression) -> Result<Convert
     let node =
         serde_json::to_value(tree).map_err(|error| refused("statement", error.to_string()))?;
     let log = ProvenanceLog::default();
-    let (sql, columns) = query(&node, &log)?;
+    let (sql, columns) = match session(&node)? {
+        Some(sql) => (sql, Vec::new()),
+        None => query(&node, &log)?,
+    };
     let parsed = parse_strict(&sql)
         .map_err(|error| refused("statement", format!("Databricks parse failed: {error:?}")))?;
     if !parsed.gaps.is_empty() || parsed.statements.len() != 1 {

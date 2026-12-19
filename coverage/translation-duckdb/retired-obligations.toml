@@ -14,3 +14,18 @@ reason = "Its case t002_types called round with one argument, which the Numeric 
 id = "dd.functions.numeric.round.t003"
 form = "dd.functions.numeric.round"
 reason = "Its case t003_null called round with one argument, which the Numeric Functions page does not document: it lists only round(v NUMERIC, s INTEGER). The case and the four other one-argument round cases are removed from the evidence; round(x1, 0) cases t011 to t013 cover the documented call with s = 0."
+
+[[retired]]
+id = "dd.ddl.alter-table.add-check.t001"
+form = "dd.ddl.alter-table.add-check"
+reason = "DuckDB 2.0.0 rejects this form. Its observed syntax cases remain in the source catalogue, outside translation."
+
+[[retired]]
+id = "dd.ddl.alter-table.add-foreign-key.t001"
+form = "dd.ddl.alter-table.add-foreign-key"
+reason = "DuckDB 2.0.0 rejects this form. Its observed syntax cases remain in the source catalogue, outside translation."
+
+[[retired]]
+id = "dd.ddl.create-table.foreign-key-on-delete-cascade.t001"
+form = "dd.ddl.create-table.foreign-key-on-delete-cascade"
+reason = "DuckDB 2.0.0 rejects this form. Its observed syntax cases remain in the source catalogue, outside translation."

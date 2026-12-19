@@ -4,8 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::results::constants::OBLIGATION_CASES_PREFIX;
 use crate::results::models::{
-    Classification, FormResult, FormTally, RecordedStatement, ResultState, ResultsFiles,
-    StatementOutcome, StatementTally,
+    Classification, FormResult, FormTally, ObligationKind, RecordedStatement, ResultState,
+    ResultsFiles, StatementOutcome, StatementTally,
 };
 
 /// A form's state: listed, differs, refused or pending, then matching only with every obligation met; `declared` says some statement of a signed-off declared-refusal group was set aside from `outcomes`, which turns an exact match into `MatchingWithDeclaredRefusals`; a match within ULPs stays `MatchingWithinUlps`, so it never passes for exact.
@@ -177,6 +177,29 @@ pub(crate) fn classify(
     };
     let mut reasons: BTreeMap<&String, (String, String)> = BTreeMap::new();
     let mut problems: Vec<String> = Vec::new();
+    let pending: BTreeSet<&str> = statements
+        .iter()
+        .filter(|statement| {
+            statement.outcome == StatementOutcome::UnrecordedTranslates
+                && statement.effect.is_none()
+        })
+        .map(|statement| statement.reference.as_str())
+        .collect();
+    for item in &files.obligations {
+        if item.kind == ObligationKind::Effect
+            && let [case] = item.cases.as_slice()
+            && let Some(reference) = case.strip_prefix(OBLIGATION_CASES_PREFIX)
+            && pending.contains(reference)
+        {
+            reasons.insert(
+                &item.id,
+                (
+                    reference.to_owned(),
+                    "awaiting the effect receipt".to_owned(),
+                ),
+            );
+        }
+    }
     for (id, limit) in limits {
         if limit.control.is_some() || limit.syntax_case.is_some() {
             let source_form = id.rsplit_once('.').map(|(form, _)| form);

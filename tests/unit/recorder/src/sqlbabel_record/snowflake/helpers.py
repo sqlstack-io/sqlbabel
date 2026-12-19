@@ -12,14 +12,21 @@ from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import Mock
 
 import pyarrow as pa
 import pytest
 from snowflake.connector.errors import NotSupportedError, ProgrammingError
 
+from sqlbabel_record.recording._helpers.running import run_with_setup
 from sqlbabel_record.recording.exceptions import RecorderError, UnrecordableResultError
 from sqlbabel_record.recording.main.record_pending import record_pending
-from sqlbabel_record.recording.models import PendingCase, RecordSummary, StatementResult
+from sqlbabel_record.recording.models import (
+    PendingCase,
+    PendingEffect,
+    RecordSummary,
+    StatementResult,
+)
 from sqlbabel_record.recording.types import (
     SessionParameters,
     SubMicrosecondCheck,
@@ -30,6 +37,7 @@ from sqlbabel_record.snowflake._helpers.connections import connect_arguments
 from sqlbabel_record.snowflake._helpers.cursors import fetch_exact, sub_microsecond_counts
 from sqlbabel_record.snowflake.classes.snowflake_session import SnowflakeSession
 from sqlbabel_record.snowflake.models import ConnectionSettings
+from tests.unit.recorder.src.sqlbabel_record.snowflake._test_types import MergeCountTestCase
 
 FAKE_CONFIGURATION: dict[str, Any] = {
     "default_connection_name": "shop",
@@ -442,3 +450,58 @@ def checked_or_refused(
     assert all(field.type == microsecond_arrow_type(type_name) for field in result.table.schema)
     checked: tuple[bool, ...] = tuple(column.sub_microsecond_checked for column in result.columns)
     return checked, None, len(connection.statements)
+
+
+def record_receipt(
+    *, directory: Path, connection: Mock, statement: str, setup: tuple[str, ...] = ()
+) -> tuple[RecordSummary, dict[str, Any]]:
+    digest: str = hashlib.sha256(statement.encode()).hexdigest()
+    case: PendingCase = PendingCase(
+        digest,
+        "example.toml#one",
+        "snowflake",
+        (),
+        statement,
+        "v2.0.0",
+        setup=setup,
+        compile_error=bool(setup),
+    )
+    summary: RecordSummary = record_pending(
+        cases=[case],
+        results=directory,
+        open_session=lambda _: SnowflakeSession(connection),
+        batch_size=1,
+        clock=lambda: "2026-01-01T00:00:00Z",
+    )
+    return summary, json.loads((directory / f"{digest}.json").read_bytes())
+
+
+def context_cursor() -> Mock:
+    cursor: Mock = Mock(description=(SimpleNamespace(name="key"), SimpleNamespace(name="value")))
+    cursor.execute.return_value = cursor
+    cursor.fetchone.return_value = ("version",)
+    cursor.fetchall.return_value = []
+    return cursor
+
+
+def record_merge(test_case: MergeCountTestCase, sql: str) -> StatementResult:
+    connection: Mock = Mock()
+    cursor: Mock = connection.cursor.return_value
+    cursor.description = tuple(SimpleNamespace(name=name) for name in test_case.columns)
+    cursor.fetchone.side_effect = [test_case.counts, None]
+    cursor.rowcount = test_case.rowcount
+    case: PendingCase = PendingCase(
+        "0" * 64,
+        "merge.toml#one",
+        "snowflake",
+        (),
+        sql,
+        "v2.0.0",
+        effect=PendingEffect((sql,), (), {}),
+    )
+    session: SnowflakeSession = SnowflakeSession(connection)
+    try:
+        return run_with_setup(session=session, case=case)
+    finally:
+        cursor.execute.assert_called_once_with(sql)
+        cursor.close.assert_called_once_with()

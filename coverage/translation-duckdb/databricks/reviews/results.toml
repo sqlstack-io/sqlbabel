@@ -1,19 +1,11 @@
-[limits."dd.ddl.alter-database.o002"]
-syntax_case = "dd.ddl.alter-database.kb43ef826933e"
-hash = "b43ef826933ecf8af9c23e61b6f0c9a71fd4e7cbf5388d1b98e543a469e1e1bd"
-reason = "dd.ddl.alter-database: SBL0001 statement: the SQL does not parse: Syntax error at or near 'RENAME'"
-
-[limits."dd.ddl.alter-table.add-check.t001"]
-hash = "9e2c463df314c6e547c6509346abcabca4de8829efacb755bfcb791bc5f69934"
-reason = "translation/ddl/alter-table.add-check.toml#e001: missing rule: unsupported Delta column alteration"
+[limits."dd.ddl.alter-database.o003"]
+syntax_case = "dd.ddl.alter-database.kbb6da16eb57a"
+hash = "bb6da16eb57a8bae9c23b015950b9b2a13d950ae3629635300f13ccc5787e538"
+reason = "dd.ddl.alter-database: SBL0002 node:statement: the parser kept part of the statement outside the tree"
 
 [limits."dd.ddl.alter-table.add-constraint.t001"]
 hash = "531a67423c668323e8c34928bb2c2d81e3314612a83dd289d7042ca8ce4c0dc6"
 reason = "translation/ddl/alter-table.add-constraint.toml#e001: missing rule: unsupported Delta column alteration"
-
-[limits."dd.ddl.alter-table.add-foreign-key.t001"]
-hash = "667c15ed9eac24a4b66a0e8845717dc5aa8cead3358a6bc484c566aa2b1001d0"
-reason = "translation/ddl/alter-table.add-foreign-key.toml#e001: missing rule: create_table is outside single-table row mutations"
 
 [limits."dd.ddl.alter-table.add-primary-key.t001"]
 hash = "e0b134fcf410efbd3406b4ce6f5ee661b0263a2fffcee1bb15f8de20268bbea0"
@@ -27,19 +19,9 @@ reason = "translation/ddl/alter-table.alter.toml#e003: missing rule: unsupported
 hash = "2b4f69c79d38d6aef67c63aa5207d3fa14f34dddd572abf561e8302122258050"
 reason = "translation/ddl/alter-table.alter.hand.toml#h001: missing rule: only INSERT can follow a column alteration"
 
-[limits."dd.ddl.alter-table.drop-constraint.o001"]
-syntax_case = "dd.ddl.alter-table.drop-constraint.k3ee2a4180944"
-hash = "3ee2a41809443a6d41feb6438881db9d06109d5cc3407badd08578eafbf9771d"
-reason = "dd.ddl.alter-table.drop-constraint: SBL0001 statement: the SQL does not parse: No support for that ALTER TABLE option yet!"
-
 [limits."dd.ddl.alter-table.table-options.t001"]
 hash = "fff49cb07cb708a5683193a4305fd0f86fcaa5d6d3c966184215cc993ee106cc"
 reason = "translation/ddl/alter-table.table-options.toml#e001: missing rule: unsupported Delta column alteration"
-
-[limits."dd.ddl.comment-on.schema-or-database.o002"]
-syntax_case = "dd.ddl.comment-on.schema-or-database.k5a53cf247d5d"
-hash = "5a53cf247d5d508a0bf83c2504e95be533954bd27111bf8cc1f2cd7cc6e5e453"
-reason = "dd.ddl.comment-on.schema-or-database: SBL0001 statement: the SQL does not parse: Adding comments to databases is not implemented"
 
 [limits."dd.ddl.constraints.t001"]
 hash = "0f7ac324cc01e50cd34891a258a8ee00a564e1087ec2846bc0e52bfba5457d45"
@@ -55,26 +37,6 @@ syntax_case = "dd.ddl.create-index.drop-index.k5af829361a05"
 hash = "5af829361a0571c6895f71452f1e935a5eccf510acae7bfde1b2dca545d8d5e1"
 reason = "dd.ddl.create-index.drop-index: SBL0002 node:drop_object: DROP OBJECT is outside self-contained query conversion"
 
-[limits."dd.ddl.create-schema.nested.t001"]
-hash = "51a00eb920455204cd41e1aff638691519eb3a48086c8e615d5bd7bea880b309"
-reason = "translation/ddl/create-schema.nested.toml#e001: missing rule: create_schema is outside single-table row mutations"
-
-[limits."dd.ddl.create-schema.t001"]
-hash = "959bdd7996dee91d2c5b8bdd3a4218701b6be694f9bc27e41d0fe1c9c9379470"
-reason = "translation/ddl/create-schema.toml#e001: missing rule: create_schema is outside single-table row mutations"
-
-[limits."dd.ddl.create-schema.t002"]
-hash = "23a90044968669bbb397cb4a162595f95e45e4bb8d383994af9fe7da893e01a4"
-reason = "translation/ddl/create-schema.toml#e002: missing rule: create_schema is outside single-table row mutations"
-
-[limits."dd.ddl.create-table.foreign-key-on-delete-cascade.t001"]
-hash = "9cada7d28f5203b8b24e8fc7612ec85414b5902635c1a4b700b5f45eca8a0d90"
-reason = "translation/ddl/create-table.foreign-key-on-delete-cascade.toml#e001: parse fidelity: the SQL does not parse: FOREIGN KEY constraints cannot use CASCADE, SET NULL or SET DEFAULT"
-
-[limits."dd.ddl.create-table.named-check.t001"]
-hash = "6561bf3bf227b11635b608361b684503d355236b8398f6280f6a7d0f3c77df16"
-reason = "translation/ddl/create-table.named-check.toml#e001: missing rule: one probe must read the mutated table"
-
 [limits."dd.ddl.create-trigger.create-trigger-before-after.o001"]
 syntax_case = "dd.ddl.create-trigger.create-trigger-before-after.kf88c4985e554"
 hash = "f88c4985e554a098250fa1e5322e323ccfddcc3176b4fc780413cdb01ac39d5a"
@@ -85,23 +47,9 @@ syntax_case = "dd.ddl.create-trigger.drop-trigger-on.k30ad4edad0f7"
 hash = "30ad4edad0f768b7b7d03100c59e7630355c6ca7532ef20c07c1a8ac3b64e770"
 reason = "dd.ddl.create-trigger.drop-trigger-on: SBL0002 node:drop_trigger: DROP TRIGGER is outside self-contained query conversion"
 
-[limits."dd.ddl.create-trigger.instead-of.o003"]
-syntax_case = "dd.ddl.create-trigger.instead-of.kcbdaba251eee"
-hash = "cbdaba251eeebc8a95a73c0d8f2ed9a815b38be1a612954d74b918398af59daf"
-reason = "dd.ddl.create-trigger.instead-of: SBL0002 node:statement: a conversion reads one statement, not 2"
-
-[limits."dd.ddl.create-trigger.temporary.o001"]
-syntax_case = "dd.ddl.create-trigger.temporary.kaafc7bd1bd01"
-hash = "aafc7bd1bd010a388d30c9c1422790f514ae87c3d9de74942faeb9ad2e15136f"
-reason = "dd.ddl.create-trigger.temporary: SBL0001 statement: the SQL does not parse: Temporary triggers are not supported"
-
 [limits."dd.ddl.create-view.secure.t001"]
 hash = "2d159bf55ed8dd796c2f793132df861326b3a3a72c672e8c0df476a94aeb8ac1"
 reason = "translation/ddl/create-view.secure.toml#e001: missing rule: no rule handles `secure` set on create_view"
-
-[limits."dd.ddl.drop.t001"]
-hash = "e14b77185feb770106cb365118f9d4caa1bd16e1c4cbe8b939a5a9525b3375cc"
-reason = "translation/ddl/drop.toml#e001: missing rule: create_table is outside single-table row mutations"
 
 [limits."dd.ddl.drop.t002"]
 hash = "8aafc4fc113eca7beaa73529f88a5824b6e36b0c37a81e433c9468de2b69f558"
@@ -111,50 +59,14 @@ reason = "translation/ddl/drop.toml#e002: missing rule: drop_table is outside si
 hash = "8350a7ead46cb27a043e1b05d42425347ae4e516d47ddb60a94470c0b7ad34cb"
 reason = "translation/ddl/text.column-compression.toml#e001: missing rule: create_table is outside single-table row mutations"
 
-[limits."dd.dml.copy.from-database-to-schema.o001"]
-syntax_case = "dd.dml.copy.from-database-to-schema.kebeda368caec"
-hash = "ebeda368caecfc93bf6edd4eb6517828200c2e6d2bba5688d28f598010ad784f"
-reason = "dd.dml.copy.from-database-to-schema: SBL0002 node:copy: COPY requires a source file or catalog operation"
-
-[limits."dd.dml.copy.from.o001"]
-syntax_case = "dd.dml.copy.from.k8d6d4b50eab3"
-hash = "8d6d4b50eab35e07a8ff2c343116930082ec614d0df63186d0b39448f532e62a"
-reason = "dd.dml.copy.from: SBL0002 node:copy: COPY requires a source file or catalog operation"
-
-[limits."dd.dml.copy.legacy-options.o001"]
-syntax_case = "dd.dml.copy.legacy-options.k18d07df7e64e"
-hash = "18d07df7e64e19fec7727969812249b8fe25c41bf9d1f4a2687419aa2d0c87fc"
-reason = "dd.dml.copy.legacy-options: SBL0002 node:copy: COPY requires a source file or catalog operation"
-
 [limits."dd.dml.copy.to.o001"]
 syntax_case = "dd.dml.copy.to.kb19067bfb6e1"
 hash = "b19067bfb6e1fb3987f5c01370f1041b757a1111ba38b1ad60d5334328480064"
 reason = "dd.dml.copy.to: SBL0002 node:copy: COPY requires a source file or catalog operation"
 
-[limits."dd.dml.insert.t005"]
-hash = "d35171869be942a7e0bfc4946899299747f9ec9f27f4580ea4ad7bfdf0ffd183"
-reason = "translation/dml/insert.toml#e005: missing rule: no rule handles `constraints`, `primary_key` set on column"
-
-[limits."dd.dml.insert.t006"]
-hash = "4ac422449722473b4583dccfa81c56e7917e149497e5c81f4e33922485fd006a"
-reason = "translation/dml/insert.toml#e006: missing rule: no rule handles `constraints`, `primary_key` set on column"
-
-[limits."dd.dml.merge-into.t003"]
-hash = "b20e3051c912d081e085d00bc35490466f2bf77fcfd581e3bfea912fe3d3fa1f"
-reason = "translation/dml/merge-into.toml#e003: missing rule: the source key must contain distinct integers"
-
-[limits."dd.dml.update.returning.t001"]
-hash = "8b067d58902efecbaf45360a17725d4c288c500bfb551b1f2c628a8d2fdd98e4"
-reason = "translation/dml/update.returning.toml#e001: missing rule: no rule handles `returning` set on update"
-
 [limits."dd.dml.update.t004"]
 hash = "d81bf1f3c6de7c8a0e43bec773255e211f6e00b842128c726726a597a141b84f"
 reason = "translation/dml/update.toml#e004: missing rule: the source key must contain distinct integers"
-
-[limits."dd.query.with.data-modifying.o001"]
-syntax_case = "dd.query.with.data-modifying.kf21232dedee2"
-hash = "f21232dedee2af0ca669248f1b8e897700af810293d3577a9fc7df5c0ee5ffd4"
-reason = "dd.query.with.data-modifying: SBL0002 node:insert: INSERT is outside self-contained query conversion"
 
 [limits."dd.security_admin.create-secret.create-secret-type.o001"]
 syntax_case = "dd.security_admin.create-secret.create-secret-type.k977d7a212ddf"
@@ -165,26 +77,6 @@ reason = "dd.security_admin.create-secret.create-secret-type: SBL0002 node:creat
 syntax_case = "dd.security_admin.create-secret.drop-secret.kc95aaa9fff0f"
 hash = "c95aaa9fff0fa80277d48c34364228d2be29ef730bbe279be2c899f3ac3bc9b7"
 reason = "dd.security_admin.create-secret.drop-secret: SBL0002 node:drop_secret: DROP SECRET is outside self-contained query conversion"
-
-[limits."dd.transaction_session.set.reset.o013"]
-syntax_case = "dd.transaction_session.set.reset.k57b1dfd6657a"
-hash = "57b1dfd6657ae974bc6573c0b89375f8cdeb18cb17276cbf41c2a9450e0b21a9"
-reason = "dd.transaction_session.set.reset: SBL0001 statement: the SQL does not parse: RESET LOCAL is not implemented."
-
-[limits."dd.transaction_session.set.set-to.o001"]
-syntax_case = "dd.transaction_session.set.set-to.k84fa693ed721"
-hash = "84fa693ed721652e33a83105f6f71aa7a49c6c5baf5b197ac47bd3cdb181393d"
-reason = "dd.transaction_session.set.set-to: SBL0002 node:set_statement: SET STATEMENT changes the source session"
-
-[limits."dd.transaction_session.use.o001"]
-syntax_case = "dd.transaction_session.use.k05edd822955c"
-hash = "05edd822955c8cdf243ddd0c7deb50dc3728f230fb098fe134ca7dad66ec2803"
-reason = "dd.transaction_session.use: SBL0002 node:use: USE changes the source session"
-
-[limits."dd.utility.analyze.o001"]
-syntax_case = "dd.utility.analyze.k217acdbed624"
-hash = "217acdbed6242ff0c4b45c2d2d20fabf7819587af3f045b0bbcd500b6f9c5107"
-reason = "dd.utility.analyze: SBL0002 node:utility_statement: ANALYZE is outside self-contained query conversion"
 
 [limits."dd.utility.attach.attach.o001"]
 syntax_case = "dd.utility.attach.attach.k4907b63f1b02"
@@ -256,11 +148,6 @@ syntax_case = "dd.utility.load-and-install.load.kd2fa49b4f551"
 hash = "d2fa49b4f551b24cb03fb706671a67f385198b1f5e1354fc24ca50d104661b3a"
 reason = "dd.utility.load-and-install.load: SBL0002 node:load_extension: LOAD EXTENSION manages DuckDB extensions"
 
-[limits."dd.utility.pragmas.pragma-assign.o001"]
-syntax_case = "dd.utility.pragmas.pragma-assign.ka238bd89a6cc"
-hash = "a238bd89a6cccb3bbec1ab7de0ff60769d87e45626543b81a0ff675ca7d22ed5"
-reason = "dd.utility.pragmas.pragma-assign: SBL0002 node:pragma: PRAGMA requires DuckDB session or catalog metadata"
-
 [limits."dd.utility.prepare.deallocate.o001"]
 syntax_case = "dd.utility.prepare.deallocate.k765056f7191b"
 hash = "765056f7191b683e376a8259eb8ec69f91910e22b61e90f9b85903fa09721028"
@@ -270,13 +157,3 @@ reason = "dd.utility.prepare.deallocate: SBL0002 node:utility_statement: DEALLOC
 syntax_case = "dd.utility.update-extensions.k093d630f1bf0"
 hash = "093d630f1bf031f51e593f5a4257f8c53204566a2ae4fb9fd4b67c0fba3735e6"
 reason = "dd.utility.update-extensions: SBL0002 node:update_extensions: UPDATE EXTENSIONS manages DuckDB extensions"
-
-[limits."dd.utility.vacuum.o001"]
-syntax_case = "dd.utility.vacuum.k0a4540e8c33c"
-hash = "0a4540e8c33c71222a68ff5ecc1a167b406de9961ac3cc69649c6152a6d7a9b7"
-reason = "dd.utility.vacuum: SBL0002 node:utility_statement: VACUUM is outside self-contained query conversion"
-
-[limits."dd.utility.vacuum.vacuum-full.o001"]
-syntax_case = "dd.utility.vacuum.vacuum-full.kb521e7595c8f"
-hash = "b521e7595c8ff54617dccc104442bdf9d2ea0cb647c2a62bea9b66a6ff72f9e1"
-reason = "dd.utility.vacuum.vacuum-full: SBL0002 node:utility_statement: VACUUM is outside self-contained query conversion"

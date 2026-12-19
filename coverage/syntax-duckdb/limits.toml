@@ -17,8 +17,8 @@ reason = "the page says json_serialize_sql(varchar) 'takes three optional parame
 [[reading]]
 form = "dd.ddl.alter-database"
 grammar_sha256 = "465292aab63c389c820a9886a31e3329d2858965ca39a3fc0bdb0e757d2835fd"
-grammar = []
-reason = "the page warns that ALTER DATABASE is not supported in DuckDB 2.0.0 (it fails with a parser error at RENAME), so the documented form is kept as observed [[limit]] rows only"
+grammar = ["ALTER DATABASE [ IF EXISTS ] <database-name> SET ALIAS TO <new-name>"]
+reason = "DuckDB 2.0.0 implements AlterDatabaseStmt with SET ALIAS TO. The diagram's RENAME TO fails at RENAME; keep both spellings of that refusal as observations."
 
 [[reading]]
 form = "dd.ddl.alter-table.table-options"
@@ -384,48 +384,80 @@ reason = "the diagram shares its ORDER BY with SELECT, but the parser refuses OR
 form = "dd.ddl.alter-table.add-check"
 grammar_sha256 = "78f14e976b3b6ac10acec7ac093de70c43aff59ab7ab65e1fe919f68927f9ff9"
 grammar = []
+source_rejections = [
+  "dd.ddl.alter-table.add-check.k81e32f849433",
+  "dd.ddl.alter-table.add-check.ka257194bfed5",
+]
 reason = "the documentation names this syntax only to say DuckDB 2.0.0 does not support it, and 2.0.0 refuses it (it parses and execution raises Not implemented: No support for adding CHECK constraints with ALTER TABLE); by the observed-limit rule (README) the form stays catalogued and its obligations are hand-written [[limit]] rows whose receipts show the refusal"
 
 [[reading]]
 form = "dd.ddl.alter-table.add-foreign-key"
 grammar_sha256 = "5887e3537227f4361f5208cc1271dc5c136986e606a6f052419491dc0761136d"
 grammar = []
+source_rejections = [
+  "dd.ddl.alter-table.add-foreign-key.k2133588fd24c",
+  "dd.ddl.alter-table.add-foreign-key.kd2daa60cbd03",
+  "dd.ddl.alter-table.add-foreign-key.kf8632c177079",
+]
 reason = "the documentation names this syntax only to say DuckDB 2.0.0 does not support it, and 2.0.0 refuses it (it parses and execution raises Not implemented: No support for adding FOREIGN_KEY constraints with ALTER TABLE); by the observed-limit rule (README) the form stays catalogued and its obligations are hand-written [[limit]] rows whose receipts show the refusal"
 
 [[reading]]
 form = "dd.ddl.alter-table.drop-constraint"
 grammar_sha256 = "b3f01fc8c9a072cce41112ccab36d41cb323401fccbaae6ec7b59e109ccd03e9"
 grammar = []
+source_rejections = [
+  "dd.ddl.alter-table.drop-constraint.k3ee2a4180944",
+]
 reason = "the documentation names this syntax only to say DuckDB 2.0.0 does not support it, and 2.0.0 refuses it (while parsing: Not implemented: No support for that ALTER TABLE option yet!); by the observed-limit rule (README) the form stays catalogued and its obligations are hand-written [[limit]] rows whose receipts show the refusal"
 
 [[reading]]
 form = "dd.utility.vacuum.vacuum-full"
 grammar_sha256 = "b521e7595c8ff54617dccc104442bdf9d2ea0cb647c2a62bea9b66a6ff72f9e1"
 grammar = []
+source_rejections = [
+  "dd.utility.vacuum.vacuum-full.kb521e7595c8f",
+]
 reason = "the documentation names this syntax only to say DuckDB 2.0.0 does not support it, and 2.0.0 refuses it (while parsing: Not implemented: FULL is not yet implemented, as vacuum.md quotes); by the observed-limit rule (README) the form stays catalogued and its obligations are hand-written [[limit]] rows whose receipts show the refusal"
 
 [[reading]]
 form = "dd.ddl.create-trigger.instead-of"
 grammar_sha256 = "91ca829c1de10300e5e3da857a02831c6c3c944434b70bcfe3008ff34e83fd0c"
 grammar = []
+source_rejections = [
+  "dd.ddl.create-trigger.instead-of.k2be6ca7a217f",
+  "dd.ddl.create-trigger.instead-of.k4d92780c50f7",
+  "dd.ddl.create-trigger.instead-of.kcbdaba251eee",
+]
 reason = "the documentation names this syntax only to say DuckDB 2.0.0 does not support it, and 2.0.0 refuses it (it parses and execution raises Not implemented: INSTEAD OF triggers are not yet supported); by the observed-limit rule (README) the form stays catalogued and its obligations are hand-written [[limit]] rows whose receipts show the refusal"
 
 [[reading]]
 form = "dd.ddl.create-trigger.temporary"
 grammar_sha256 = "d7e4ce1adde7dbc69d978e170cd3b161a24938d534d22f13206b94985d6d43c5"
 grammar = []
+source_rejections = [
+  "dd.ddl.create-trigger.temporary.k5f5441b8e9f3",
+  "dd.ddl.create-trigger.temporary.kaafc7bd1bd01",
+]
 reason = "the documentation names this syntax only to say DuckDB 2.0.0 does not support it, and 2.0.0 refuses it (while parsing: Parser Error: Temporary triggers are not supported); by the observed-limit rule (README) the form stays catalogued and its obligations are hand-written [[limit]] rows whose receipts show the refusal"
 
 [[reading]]
 form = "dd.ddl.comment-on.schema-or-database"
 grammar_sha256 = "028578d6ebd8d04e48fcf8c8188b3334bfb5108fce5205c76274cc8551cb8aa2"
 grammar = []
+source_rejections = [
+  "dd.ddl.comment-on.schema-or-database.k4dc462f3c100",
+  "dd.ddl.comment-on.schema-or-database.k5a53cf247d5d",
+]
 reason = "the documentation names this syntax only to say DuckDB 2.0.0 does not support it, and 2.0.0 refuses it (while parsing: Not implemented: Adding comments to schemas (databases) is not implemented); by the observed-limit rule (README) the form stays catalogued and its obligations are hand-written [[limit]] rows whose receipts show the refusal"
 
 [[reading]]
 form = "dd.ddl.create-table.foreign-key-on-delete-cascade"
 grammar_sha256 = "00fde328fd64f5906dc3855fd03a1e25ac4cc80da33105e89ef533cf2dcf0d03"
 grammar = []
+source_rejections = [
+  "dd.ddl.create-table.foreign-key-on-delete-cascade.k1da65ce53b5f",
+  "dd.ddl.create-table.foreign-key-on-delete-cascade.kd1c603f7eb5f",
+]
 reason = "the documentation names this syntax only to say DuckDB 2.0.0 does not support it, and 2.0.0 refuses it (while parsing: Parser Error: FOREIGN KEY constraints cannot use CASCADE, SET NULL or SET DEFAULT); by the observed-limit rule (README) the form stays catalogued and its obligations are hand-written [[limit]] rows whose receipts show the refusal"
 
 [[reading]]

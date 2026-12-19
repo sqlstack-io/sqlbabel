@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.114.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.113.0...v0.114.0) (2026-12-19)
+
+
+### Features
+
+* **snowflake:** convert closed SELECT flows through typed common tables ([#855](https://github.com/sqlstack-io/sqlbabel/issues/855)) ([b27ccf7](https://github.com/sqlstack-io/sqlbabel/commit/b27ccf7f464356f74a268b81dd0a9475fc5df6c6))
+
+## [0.113.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.112.0...v0.113.0) (2026-12-19)
+
+
+### Features
+
+* **databricks:** preserve bounded clock results and closed DuckDB writes ([#851](https://github.com/sqlstack-io/sqlbabel/issues/851)) ([90aef65](https://github.com/sqlstack-io/sqlbabel/commit/90aef6557ec8c45bb0507ae605478dbcbefea450))
+* **snowflake:** preserve local relation comments and verify table effects ([#852](https://github.com/sqlstack-io/sqlbabel/issues/852)) ([6c4b1a1](https://github.com/sqlstack-io/sqlbabel/commit/6c4b1a150118265fece2d762df17286b67894e4e))
+
+
+### Bug Fixes
+
+* **recorder:** preserve Snowflake flow results and expected UNSET errors ([#853](https://github.com/sqlstack-io/sqlbabel/issues/853)) ([b18f52c](https://github.com/sqlstack-io/sqlbabel/commit/b18f52c5ac7af5cee5e512e07d18f42456c78e20))
+* **snowflake:** resolve numbered relations only inside flow steps ([#854](https://github.com/sqlstack-io/sqlbabel/issues/854)) ([3347214](https://github.com/sqlstack-io/sqlbabel/commit/3347214250d62da5764c55741a38919a4f620ce3))
+
+## [0.112.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.111.0...v0.112.0) (2026-12-18)
+
+
+### Features
+
+* **databricks:** preserve DuckDB boundary values in direct results ([#840](https://github.com/sqlstack-io/sqlbabel/issues/840)) ([be7d30b](https://github.com/sqlstack-io/sqlbabel/commit/be7d30b0e8fdaeb67996b5fb4600182064235b61))
+* **databricks:** translate direct DuckDB estimates, JSON rows and bounded collections ([#837](https://github.com/sqlstack-io/sqlbabel/issues/837)) ([e9df4fc](https://github.com/sqlstack-io/sqlbabel/commit/e9df4fc1ee029823d683bec6a78061b31aff1ff2))
+* **snowflake:** translate grouped readers and load local effect recordings ([#847](https://github.com/sqlstack-io/sqlbabel/issues/847)) ([7d2d21d](https://github.com/sqlstack-io/sqlbabel/commit/7d2d21d410f9bd0069ddf4293c3fb560960c39dd))
+
+
+### Bug Fixes
+
+* **databricks:** check the effective literal collation before recording ([#848](https://github.com/sqlstack-io/sqlbabel/issues/848)) ([1b42f09](https://github.com/sqlstack-io/sqlbabel/commit/1b42f09a97e13924227ebcbeef8a4dab2e9362a8))
+* **snowflake:** reject unquoted reserved words in identifier positions ([#849](https://github.com/sqlstack-io/sqlbabel/issues/849)) ([13360e5](https://github.com/sqlstack-io/sqlbabel/commit/13360e56ff2cdbbd1fe9c34db4f33a6bdac6dd58))
+
 ## [0.111.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.110.0...v0.111.0) (2026-12-18)
 
 

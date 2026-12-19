@@ -248,6 +248,45 @@ fn given_a_recorded_databricks_error_when_read_then_its_class_names_the_kind() {
 }
 
 #[test]
+fn given_a_merge_cardinality_error_when_read_then_only_the_exact_condition_matches() {
+    let test_cases = [
+        FailureKindTestCase {
+            description: "multiple source rows attempt to change the same target row",
+            message: Some(
+                "[DELTA_MULTIPLE_SOURCE_ROW_MATCHING_TARGET_ROW_IN_MERGE] Cannot perform Merge",
+            ),
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
+            description: "another condition with the same SQLSTATE is unknown",
+            message: Some("[OTHER_MERGE_CONDITION] Cannot perform Merge"),
+            expected_kind: None,
+        },
+        FailureKindTestCase {
+            description: "a subclass does not inherit this mapping",
+            message: Some(
+                "[DELTA_MULTIPLE_SOURCE_ROW_MATCHING_TARGET_ROW_IN_MERGE.OTHER] Cannot perform Merge",
+            ),
+            expected_kind: None,
+        },
+    ];
+    for test_case in test_cases {
+        let failure = RecordedFailure {
+            environment: None,
+            errno: None,
+            sqlstate: Some("21506".to_owned()),
+            message: test_case.message.map(str::to_owned),
+        };
+        assert_eq!(
+            databricks_evidence().failure_kind(&failure),
+            Some(test_case.expected_kind),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_parser_disagreement_when_compared_then_only_the_declared_specific_raise_agrees() {
     let policy = load_policy(
         &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

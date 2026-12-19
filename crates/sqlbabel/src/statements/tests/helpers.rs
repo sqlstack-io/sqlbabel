@@ -12,6 +12,7 @@ pub(crate) fn statement(reference: &str, outcome: Outcome, code: &str, key: &str
         reference: reference.to_owned(),
         hash: String::new(),
         outcome,
+        signed_result_function: None,
         codes: [code]
             .into_iter()
             .filter(|code| !code.is_empty())

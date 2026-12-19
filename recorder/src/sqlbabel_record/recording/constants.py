@@ -7,8 +7,18 @@ import re
 RECORDER_NAME: str = "sqlbabel-record"
 RECORDER_VERSION: str = "0.1.0"
 EVIDENCE_FORMAT: int = 1
-COUNTED_DML: frozenset[str] = frozenset({"INSERT", "UPDATE", "DELETE"})
+MERGE: str = "MERGE"
+REQUIRED_MERGE_COUNTS: frozenset[str] = frozenset(
+    {"number of rows inserted", "number of rows updated"}
+)
+COUNTED_DML: frozenset[str] = frozenset({"INSERT", "UPDATE", "DELETE", "MERGE"})
+MERGE_COUNTS: frozenset[str] = frozenset(
+    {"number of rows inserted", "number of rows updated", "number of rows deleted"}
+)
 CREATE_TABLE: str = "CREATE TABLE"
+FLOW_OPERATOR: str = "->>"
+MISSING_VARIABLE_ERROR: int = 2211
+EXACT_CALL_TYPES: frozenset[str] = frozenset({"FIXED", "TEXT", "BOOLEAN"})
 TABLE_COPIES: frozenset[str] = frozenset({"AS", "LIKE"})
 DEFAULT_PENDING_DIR: str = "evidence/pending"
 DEFAULT_RESULTS_DIR: str = "evidence/results"

@@ -41,3 +41,39 @@ catches = "updating both rows, skipping NULL or changing the id"
 reading = "Compare ordered rows before and after the statement with signed, boundary and NULL inputs."
 cases = ["cases/translation/dml/update.toml#e001", "cases/translation/dml/update.toml#e002", "cases/translation/dml/update.toml#e003"]
 required = true
+
+[[obligation]]
+id = "sf.dml.insert-multi-table.all-intoclause.t001"
+form = "sf.dml.insert-multi-table.all-intoclause"
+kind = "effect"
+target = "INSERT ALL INTO archived VALUES (id, units) INTO snapshot VALUES (units, id) SELECT id, units FROM orders"
+note = "Both destinations receive each row with different column orders."
+catches = "routing a row to the wrong destination or reversing its values"
+reading = "Compare the ordered rows of each recorded table before and after the script."
+cases = ["cases/translation/dml/insert-multi-table.all-intoclause.toml#state001", "cases/translation/dml/insert-multi-table.all-intoclause.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.dml.insert-multi-table.first-all-when-then.t001"
+form = "sf.dml.insert-multi-table.first-all-when-then"
+kind = "effect"
+target = "INSERT FIRST WHEN id = 1 THEN INTO archived VALUES (id, units) WHEN id > 0 THEN INTO snapshot VALUES (id, units) SELECT id, units FROM orders"
+note = "The first matching branch wins for the row satisfying both conditions."
+catches = "routing a row to the wrong destination or reversing its values"
+reading = "Compare the ordered rows of each recorded table before and after the script."
+cases = ["cases/translation/dml/insert-multi-table.first-all-when-then.toml#state001", "cases/translation/dml/insert-multi-table.first-all-when-then.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.dml.merge.t001"
+form = "sf.dml.merge"
+kind = "effect"
+target = "MERGE INTO archived USING orders ON archived.id = orders.id WHEN MATCHED THEN UPDATE SET units = orders.units WHEN NOT MATCHED THEN INSERT (id, units) VALUES (orders.id, orders.units)"
+note = "Update a matched row and insert a missing row without removing an unrelated row."
+catches = "losing an unmatched row or inserting a duplicate of the matched row"
+reading = "Compare the ordered rows of each recorded table before and after the script."
+cases = ["cases/translation/dml/merge.toml#state001", "cases/translation/dml/merge.toml#state002"]
+required = true
+expects = "rows"

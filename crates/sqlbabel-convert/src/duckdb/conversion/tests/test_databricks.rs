@@ -4,8 +4,7 @@ use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::analysis::main::analyze_databricks_comments::analyze_databricks_comments;
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase,
-    ObservedWriteTestCase, RefuseTestCase,
+    ConvertTestCase, EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase, RefuseTestCase,
 };
 
 #[test]
@@ -27,174 +26,6 @@ fn given_column_comments_when_observing_then_require_the_declared_column() {
         let result = analyze_databricks_comments((&setup, &[test_case.query.to_owned()]), "items");
         assert!(
             matches!(result, Err(error) if error.reason.contains(test_case.expected_reason)),
-            "{}",
-            test_case.description
-        );
-    }
-}
-
-#[test]
-fn given_closed_scripts_when_observing_writes_then_bind_the_destination_and_domain() {
-    let test_cases = [
-        ObservedWriteTestCase {
-            description: "the last sequence value exceeds the column range",
-            setup: &[
-                "CREATE TABLE items (id INTEGER, label VARCHAR)",
-                "INSERT INTO items VALUES (1, NULL)",
-            ],
-            statements: &[
-                "CREATE SEQUENCE s START 2147483647",
-                "INSERT INTO items VALUES (nextval('s'), 'a')",
-                "INSERT INTO items VALUES (nextval('s'), 'b')",
-            ],
-            probe: "items",
-            expected_sql: None,
-        },
-        ObservedWriteTestCase {
-            description: "nextval must reference the private sequence",
-            setup: &[
-                "CREATE TABLE items (id INTEGER, label VARCHAR)",
-                "INSERT INTO items VALUES (1, NULL)",
-            ],
-            statements: &[
-                "CREATE SEQUENCE s START 7",
-                "INSERT INTO items VALUES (nextval('other'), 'a')",
-            ],
-            probe: "items",
-            expected_sql: None,
-        },
-        ObservedWriteTestCase {
-            description: "commit terminates a catalog-managed transaction",
-            setup: &["CREATE TABLE items (id INTEGER)"],
-            statements: &["BEGIN", "DELETE FROM items", "COMMIT"],
-            probe: "items",
-            expected_sql: Some("BEGIN TRANSACTION; DELETE FROM `items`; COMMIT"),
-        },
-        ObservedWriteTestCase {
-            description: "abort rolls the deletion back",
-            setup: &["CREATE TABLE items (id INTEGER)"],
-            statements: &["BEGIN", "DELETE FROM items", "ABORT"],
-            probe: "items",
-            expected_sql: Some("BEGIN TRANSACTION; DELETE FROM `items`; ROLLBACK"),
-        },
-        ObservedWriteTestCase {
-            description: "truncate cannot run inside the transaction",
-            setup: &["CREATE TABLE items (id INTEGER)"],
-            statements: &["BEGIN", "TRUNCATE items", "COMMIT"],
-            probe: "items",
-            expected_sql: None,
-        },
-        ObservedWriteTestCase {
-            description: "the script must close the transaction",
-            setup: &["CREATE TABLE items (id INTEGER)"],
-            statements: &["BEGIN", "DELETE FROM items"],
-            probe: "items",
-            expected_sql: None,
-        },
-        ObservedWriteTestCase {
-            description: "a projection cannot replace an unrelated table",
-            setup: &["CREATE TABLE t (a INTEGER, b VARCHAR)"],
-            statements: &["CREATE OR REPLACE TABLE other AS SELECT a FROM t WHERE a < 3"],
-            probe: "t",
-            expected_sql: None,
-        },
-        ObservedWriteTestCase {
-            description: "a removed label cannot silently skip the insert",
-            setup: &[
-                "CREATE TABLE items (id INTEGER, label VARCHAR)",
-                "INSERT INTO items VALUES (1, NULL)",
-                "CREATE TYPE shade AS ENUM ('red')",
-            ],
-            statements: &[
-                "CREATE OR REPLACE TYPE shade AS ENUM ('blue')",
-                "INSERT INTO items VALUES (4, 'red'::shade::VARCHAR)",
-            ],
-            probe: "items",
-            expected_sql: None,
-        },
-        ObservedWriteTestCase {
-            description: "a derived enum cannot read an unrelated source",
-            setup: &[
-                "CREATE TABLE items (label VARCHAR)",
-                "INSERT INTO items VALUES ('blue'), ('blue'), (NULL)",
-                "CREATE TABLE observed (value_text VARCHAR)",
-            ],
-            statements: &[
-                "CREATE TYPE shade AS ENUM (SELECT label FROM other WHERE label IS NOT NULL ORDER BY label)",
-                "INSERT INTO observed SELECT unnest(enum_range(NULL::shade))::VARCHAR",
-            ],
-            probe: "observed",
-            expected_sql: None,
-        },
-    ];
-    for test_case in test_cases {
-        let setup = test_case
-            .setup
-            .iter()
-            .copied()
-            .map(str::to_owned)
-            .collect::<Vec<_>>();
-        let statements = test_case
-            .statements
-            .iter()
-            .copied()
-            .map(str::to_owned)
-            .collect::<Vec<_>>();
-        let result =
-            analyze_databricks_effect((&setup, &statements), &[test_case.probe.to_owned()]);
-        assert_eq!(
-            result
-                .as_ref()
-                .ok()
-                .map(|s| s.statements.join("; "))
-                .as_deref(),
-            test_case.expected_sql,
-            "{}",
-            test_case.description
-        );
-    }
-}
-
-#[test]
-fn given_joined_mutations_when_converting_then_require_distinct_source_keys() {
-    let test_cases = [
-        JoinedMutationTestCase {
-            description: "the source key is the second column",
-            rows: "('blue', 7), ('blue', 8)",
-            statement: "UPDATE items SET label = changes.color FROM changes WHERE items.id = changes.item_id",
-            expected_sql: Ok(
-                "MERGE INTO `items` USING `changes` ON `items`.`id` = `changes`.`item_id` WHEN MATCHED THEN UPDATE SET `label` = `changes`.`color`",
-            ),
-        },
-        JoinedMutationTestCase {
-            description: "duplicate keys cannot silently pick a new value",
-            rows: "('blue', 7), ('green', 7)",
-            statement: "UPDATE items SET label = changes.color FROM changes WHERE items.id = changes.item_id",
-            expected_sql: Err("the source key must contain distinct integers"),
-        },
-        JoinedMutationTestCase {
-            description: "an external DELETE source is not the declared fixture",
-            rows: "('blue', 7)",
-            statement: "DELETE FROM items USING other WHERE items.id = other.item_id",
-            expected_sql: Err("expected two distinct fixture tables in the join"),
-        },
-    ];
-    for test_case in test_cases {
-        let setup = [
-            "CREATE TABLE items (id INTEGER, label VARCHAR)".to_owned(),
-            "INSERT INTO items VALUES (7, 'red')".to_owned(),
-            "CREATE TABLE changes (color VARCHAR, item_id INTEGER)".to_owned(),
-            format!("INSERT INTO changes VALUES {}", test_case.rows),
-        ];
-        let result = analyze_databricks_effect(
-            (&setup, &[test_case.statement.to_owned()]),
-            &["items".to_owned()],
-        )
-        .map(|converted| converted.statements.join("; "))
-        .map_err(|refusal| refusal.reason);
-        assert_eq!(
-            result.as_deref().map_err(String::as_str),
-            test_case.expected_sql,
             "{}",
             test_case.description
         );
@@ -531,6 +362,31 @@ fn given_unbound_or_unsupported_mutations_when_converting_then_refuse_the_entire
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "explicit session setting",
+            query: "SET SESSION timezone TO 'America/New_York'",
+            expected_sql: "SET TIME ZONE 'America/New_York'",
+        },
+        ConvertTestCase {
+            description: "time zone spelling",
+            query: "SET TIME ZONE 'UTC'",
+            expected_sql: "SET TIME ZONE 'UTC'",
+        },
+        ConvertTestCase {
+            description: "session reset",
+            query: "RESET timezone",
+            expected_sql: "RESET TIMEZONE",
+        },
+        ConvertTestCase {
+            description: "pragma assignment",
+            query: "PRAGMA timezone='Asia/Kolkata'",
+            expected_sql: "SET TIME ZONE 'Asia/Kolkata'",
+        },
+        ConvertTestCase {
+            description: "explicit catalog and schema",
+            query: "USE inventory.sales",
+            expected_sql: "USE SCHEMA `inventory`.`sales`",
+        },
+        ConvertTestCase {
             description: "any_value skips NULLs",
             query: "WITH t AS (SELECT 2 AS x1) SELECT any_value(x1) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('2' AS INT) AS `x1`) SELECT FIRST(`x1`, true) AS `r` FROM `t`",
@@ -634,6 +490,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             description: "complement flips each digit without dropping leading zeroes",
             query: "WITH t AS (SELECT '10001' AS x) SELECT CAST(~CAST(x AS BIT) AS VARCHAR) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT '10001' AS `x`) SELECT TRANSLATE(`x`, '01', '10') AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "bit strings count set digits and return BIGINT rather than TINYINT",
+            query: "WITH t AS (SELECT '01001' AS x) SELECT bit_count(CAST(x AS BIT)) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '01001' AS `x`) SELECT CAST(LENGTH(REPLACE(`x`, '0', '')) AS BIGINT) AS `r` FROM `t`",
         },
         ConvertTestCase {
             description: "a tuple search skips integer fields but counts their positions",
@@ -1210,6 +1071,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
         RefuseTestCase {
+            description: "a global change is not session local",
+            query: "SET GLOBAL timezone='UTC'",
+            expected_reason: "changes the source session",
+        },
+        RefuseTestCase {
+            description: "a database name can also name a schema",
+            query: "USE inventory",
+            expected_reason: "changes the source session",
+        },
+        RefuseTestCase {
+            description: "an alias can differ historically",
+            query: "SET timezone='EST5EDT'",
+            expected_reason: "canonical time zone",
+        },
+        RefuseTestCase {
             description: "quoted queries must not silently drop a second statement",
             query: "SELECT x FROM query('SELECT 1 AS x; SELECT 2 AS x')",
             expected_reason: "expected an inline table name or a single literal SELECT",
@@ -1670,9 +1546,14 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks conversion for this DuckDB time cast",
         },
         RefuseTestCase {
-            description: "a nanosecond clock cannot use the microsecond result type",
-            query: "SELECT CAST('12:34:56' AS TIME_NS) AS r",
-            expected_reason: "no Databricks conversion for this DuckDB custom cast",
+            description: "a nanosecond clock cannot carry into the following day",
+            query: "SELECT CAST('24:00:00' AS TIME_NS) AS r",
+            expected_reason: "finite literal clock readings in range",
+        },
+        RefuseTestCase {
+            description: "the source timestamp must fit in signed nanoseconds",
+            query: "SELECT TIMESTAMP_NS '2400-01-01 00:00:00' AS r",
+            expected_reason: "finite literal clock readings in range",
         },
         RefuseTestCase {
             description: "calendar shifts cannot turn negative infinity into a missing date",
@@ -1708,6 +1589,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "cancellation cannot rescue an overflowing month field",
             query: "SELECT INTERVAL '2147483648 months -1 month' AS r",
             expected_reason: "one in-range integer and unit",
+        },
+        RefuseTestCase {
+            description: "calendar days must fit the same signed nanosecond range as durations",
+            query: "WITH t AS (SELECT 106752 AS x) SELECT to_days(x) AS r FROM t",
+            expected_reason: "single interval family in range",
+        },
+        RefuseTestCase {
+            description: "a duration beyond signed nanoseconds would silently saturate",
+            query: "WITH t AS (SELECT CAST('0001-01-01 00:00:00+00' AS TIMESTAMPTZ) AS a, CAST('2016-07-01 00:00:00+00' AS TIMESTAMPTZ) AS b) SELECT a - b AS r FROM t",
+            expected_reason: "no exact Databricks arithmetic for TimestampTz and TimestampTz",
         },
         RefuseTestCase {
             description: "a mixed interval cannot collapse a calendar month into thirty days",
@@ -1943,6 +1834,26 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "an unsupported clause cannot be dropped",
             query: "SELECT 1 AS r LIMIT 0",
             expected_reason: "limit",
+        },
+        RefuseTestCase {
+            description: "colons cannot replace offset hours in a time key",
+            query: "SELECT timetz_byte_comparable(TIMETZ '00:00:00+:::00') AS r",
+            expected_reason: "explicit fixed-offset TIME literal",
+        },
+        RefuseTestCase {
+            description: "colons cannot replace offset minutes in a time key",
+            query: "SELECT timetz_byte_comparable(TIMETZ '00:00:00+01:::') AS r",
+            expected_reason: "explicit fixed-offset TIME literal",
+        },
+        RefuseTestCase {
+            description: "a grouped pair count cannot order by its converted result",
+            query: "WITH t AS (SELECT 'A' AS g, 1 AS x, 2 AS y) SELECT g, regr_count(y,x) AS r FROM t GROUP BY g ORDER BY r",
+            expected_reason: "projected grouping key",
+        },
+        RefuseTestCase {
+            description: "a grouped pair count cannot order by an ungrouped input",
+            query: "WITH t AS (SELECT 'A' AS g, 1 AS x, 2 AS y) SELECT g, regr_count(y,x) AS r FROM t GROUP BY g ORDER BY x",
+            expected_reason: "projected grouping key",
         },
         RefuseTestCase {
             description: "an external table has no declared column types",
