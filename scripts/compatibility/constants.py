@@ -121,6 +121,22 @@ RELATION_REFUSALS: dict[int, str] = {
     23: "Clearing a table metric schedule requires the Snowflake scheduling service.",
     24: "Clearing a view metric schedule requires the Snowflake scheduling service.",
 }
+LIFECYCLE_RECEIPT: str = "convert/snowflake/managed_tables/receipts/plan_lifecycle.json"
+LIFECYCLE_DIGEST: str = "28e88993db738c37aab285d4382e1abe7ee659f3d55fd9f6178ea45fb9355d19"
+LIFECYCLE_LIMITS: dict[str, str] = {
+    "sf.ddl.alter-table.add-storage-lifecycle-policy": (
+        "Snowflake listed NEVER_EXPIRE on the empty table. DuckDB has no such policy binding."
+    ),
+    "sf.ddl.alter-table.drop-storage-lifecycle-policy": (
+        "Dropping NEVER_EXPIRE cleared the empty table's reference. A no-op leaves it intact."
+    ),
+    "sf.ddl.alter-dynamic-table.storagelifecyclepolicyaction": (
+        "The empty dynamic table gained and lost a binding. Local snapshots lack policies."
+    ),
+    "sf.ddl.create-table.create-table-from-archive": (
+        "Snowflake returned 3005 without an archive. A populated restore is unverified."
+    ),
+}
 STAGE_RECEIPT: str = "convert/snowflake/stages/receipts/observations.json"
 STAGE_DIGEST: str = "cce1c8680745a29d1493e3fd13bac81c38ef3df937bc057a005cda88fb633fdb"
 STAGE_OBSERVATIONS: dict[str, str] = {

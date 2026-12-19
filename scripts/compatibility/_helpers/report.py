@@ -17,6 +17,7 @@ from scripts.compatibility._helpers.inputs import (
     digest,
     exclusions,
     external_assessments,
+    link_lifecycle,
     namespace_assessments,
     pinned_snapshot,
     script_assessments,
@@ -78,6 +79,7 @@ def report(dialect: str) -> Row:
         routines = script_assessments(snapshot=snapshot, forms=baseline["forms"], managed=False)
         managed = script_assessments(snapshot=snapshot, forms=baseline["forms"], managed=True)
         standalone = standalone_refusals(snapshot=snapshot, forms=baseline["forms"])
+        link_lifecycle(snapshot, namespaces | routines | managed | standalone)
     assessed: Counter[str] = states.copy()
     for assessments in (external, namespaces, routines, managed, standalone, recorded):
         assessed[UNMEASURED] -= len(assessments)
@@ -159,6 +161,8 @@ def render(data: Row) -> str:
             lines.append(f"{form}: refused ({commands}): {item['reason']}")
             continue
         source: str = item.get("case_id") or f"steps {item['steps']}"
+        if position := item.get("source_observation", {}).get("definition"):
+            source += f", grouped PLAN definition {position}, no deployment"
         if item.get("session"):
             source = f"session {item['session']}, {source}"
         lines.append(

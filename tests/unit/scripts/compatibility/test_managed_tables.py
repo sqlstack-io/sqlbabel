@@ -9,9 +9,31 @@ import pytest
 
 import sqlbabel
 from scripts.compatibility._helpers.inputs import script_assessments
-from scripts.compatibility.constants import MANAGED_RECEIPT
+from scripts.compatibility.constants import LIFECYCLE_RECEIPT, MANAGED_RECEIPT
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import ScriptTestCase
+
+
+@pytest.mark.parametrize("strict", [False, True])
+def test_given_empty_archive_when_converting_then_restore_is_refused(strict: bool) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    packet: Row = json.loads((root / LIFECYCLE_RECEIPT).read_text())
+    steps: list[Row] = packet["steps"]
+    assert steps[1]["rows"] == [["0"]] and steps[2]["errno"] == 3005
+    assert [steps[i]["rows"] for i in (5, 7, 10, 12)] == [
+        [["SAMPLES", "NEVER_EXPIRE"]],
+        [],
+        [["TOTALS", "NEVER_EXPIRE"]],
+        [],
+    ]
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(strict=strict, no_config=True)
+    statements: list[str] = packet["plan"]["definitions"] + [
+        steps[i]["sql"] for i in (2, 4, 6, 9, 11)
+    ]
+    for sql in statements:
+        conversion: sqlbabel.Conversion = sqlbabel.convert(sql=sql, options=options)
+        assert not conversion.converted and not conversion.sql, sql
+        assert [d.code for d in conversion.diagnostics] == ["SBL0002"], sql
 
 
 @pytest.mark.parametrize(
