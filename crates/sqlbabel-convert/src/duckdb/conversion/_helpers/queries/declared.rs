@@ -27,15 +27,18 @@ pub(crate) fn declared_query(
     (log, target): (&ProvenanceLog, Dialect),
 ) -> Option<Result<Projection, Refusal>> {
     let mut first = node.get("select")?;
-    while let Some(inner) = first["with"]["ctes"][0]["this"]
-        .get("select")
-        .or_else(|| first["from"]["expressions"][0]["subquery"]["this"].get("select"))
-    {
-        first = inner;
+    loop {
+        if !first["with"].is_null() {
+            first = first["with"]["ctes"][0]["this"].get("select")?;
+        } else if let Some(inner) =
+            first["from"]["expressions"][0]["subquery"]["this"].get("select")
+        {
+            first = inner;
+        } else {
+            break;
+        }
     }
-    if !first["with"].is_null()
-        || !plain(first["from"]["expressions"][0]["table"]["name"]["name"].as_str()?)
-    {
+    if !plain(first["from"]["expressions"][0]["table"]["name"]["name"].as_str()?) {
         return None;
     }
     let _rule = log.rule(QUERY_RULE);

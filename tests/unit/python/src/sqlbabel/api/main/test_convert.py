@@ -19,6 +19,7 @@ from tests.unit.python.src.sqlbabel.api.main._test_types import (
     CommandLineTestCase,
     ConfiguredAllowTestCase,
     DeepChainTestCase,
+    DuckdbFixtureTestCase,
     DuckdbJoinTestCase,
     DuckdbPercentileTestCase,
     DuckdbScaleTestCase,
@@ -44,6 +45,47 @@ from tests.unit.python.src.sqlbabel.api.main.helpers import (
 CONFIG: str = str(Path(__file__).resolve().parents[7] / "sqlbabel.toml")
 HASHED: str = "SELECT HASH(order_id) AS h FROM orders"
 DATED: str = "SELECT CURRENT_DATE() AS d"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        DuckdbFixtureTestCase(
+            description="FROM first with an explicit projection",
+            subquery="FROM orders SELECT ordinal, qty",
+            expected_projection="ordinal, qty",
+        ),
+        DuckdbFixtureTestCase(
+            description="FROM first with an implicit projection",
+            subquery="FROM orders",
+            expected_projection="ordinal, qty, item",
+        ),
+        DuckdbFixtureTestCase(
+            description="TABLE shorthand",
+            subquery="TABLE orders",
+            expected_projection="ordinal, qty, item",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_shadowing_fixture_when_read_in_a_subquery_then_use_its_rows(
+    test_case: DuckdbFixtureTestCase, tmp_path: Path
+) -> None:
+    (tmp_path / "sqlbabel.toml").write_text('[project]\nsources = "tables"\n')
+    tables: Path = tmp_path / "tables"
+    tables.mkdir()
+    (tables / "orders.yml").write_text(
+        "sources:\n  - name: orders\n    table: orders\n    columns:\n"
+        "      - name: status\n        type: VARCHAR\n"
+    )
+    result: Conversion = sqlbabel.convert(
+        sql="WITH orders AS (SELECT 1 AS ordinal, 3 AS qty, 5 AS item UNION ALL SELECT 2, -7, 6) "
+        f"SELECT * FROM ({test_case.subquery}) ORDER BY ordinal",
+        options=ConvertOptions(dialect="duckdb", target="bigquery", strict=True, project=tmp_path),
+    )
+    assert result.converted, result.diagnostics
+    assert "UNNEST([STRUCT(1 AS ordinal, 3 AS qty, 5 AS item), STRUCT(2, -7, 6)])" in result.sql
+    assert f"SELECT {test_case.expected_projection} FROM (" in result.sql
 
 
 @pytest.mark.parametrize(
