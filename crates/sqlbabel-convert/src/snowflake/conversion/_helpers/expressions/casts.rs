@@ -649,20 +649,11 @@ fn cast_sql(
         }
         (
             SnowflakeType::TimestampLtz { precision: 9 }
+            | SnowflakeType::TimestampTz { precision: 9 }
             | SnowflakeType::TimestampNtz { precision: 9 },
             SnowflakeType::Varchar,
             _,
         ) => timestamp_text(operand, target, (context, construct)),
-        (SnowflakeType::TimestampTz { precision: 9 }, SnowflakeType::Varchar, _)
-            if let Some(zone) = &operand.zone =>
-        {
-            let _rule = cast_rule(CAST_TO_TEXT, log);
-            Ok(bounded(
-                zoned_clock_text(&operand.sql, zone, false, log),
-                target,
-                log,
-            ))
-        }
         (
             SnowflakeType::TimestampLtz { precision },
             SnowflakeType::TimestampNtz { .. }
@@ -1431,7 +1422,17 @@ fn timestamp_text(
 ) -> Result<String, String> {
     let log = context.log;
     let _rule = cast_rule(CAST_TO_TEXT, log);
-    if matches!(operand.data_type, SnowflakeType::TimestampLtz { .. }) {
+    if let from @ SnowflakeType::TimestampTz { .. } = operand.data_type {
+        let zone = operand
+            .zone
+            .as_ref()
+            .ok_or_else(|| format!("casting {from} to VARCHAR has no proven conversion"))?;
+        Ok(bounded(
+            zoned_clock_text(&operand.sql, zone, false, log),
+            target,
+            log,
+        ))
+    } else if matches!(operand.data_type, SnowflakeType::TimestampLtz { .. }) {
         diverge(context, SESSION_TIMEZONE_UTC, construct).map_err(|refusal| refusal.reason)?;
         let wall = utc_wall_time(&operand.sql, log);
         let pattern = string_literal(&format!("{NTZ_OUTPUT_PATTERN} Z"), log);

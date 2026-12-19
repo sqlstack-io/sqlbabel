@@ -66,15 +66,15 @@ use crate::snowflake::conversion::_helpers::support::tree::{
     unexpected_fields,
 };
 use crate::snowflake::conversion::constants::{
-    ADD_MONTHS_RULE, CLOCK_NANOS_FORMAT, CLOCK_OFFSET_FORMAT, COALESCE, DATE_ARITHMETIC,
-    DATE_FORMAT_RULE, DATE_NAME, DATE_PART_RULE, DATE_PARTS, DAY_NAME_RULE, DAY_UNIT,
-    DECIMAL_EPOCH_RULE, FRACTIONAL_DATE_AMOUNT, FROM_PARTS, LAST_DAY_RULE, LEAST_GREATEST,
-    MAX_FRACTION_DIGITS_U8, MICROSECOND_DIGITS, MONTH_UNIT, MONTHS_BETWEEN_MONTH_NANOSECONDS,
-    MONTHS_BETWEEN_RULE, MONTHS_BETWEEN_TYPE, NULL_BRANCHES, OFFSET_FREE_UNITS, OFFSET_ZERO_ZONES,
-    SCALE_DIGITS, TEMPORAL_TEXT_FORMAT, TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TIME_ARITHMETIC,
-    TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_NTZ_NAME, TIMESTAMP_TIME_RULE,
-    TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL, UTC_OFFSET_ARITHMETIC, UTC_ZONE, WEEKDAY_RULE,
-    ZONE_COLUMNS, ZONED_PARTS,
+    ADD_MONTHS_RULE, CLOCK_NANOS_FORMAT, CLOCK_OFFSET_FORMAT, CLOCK_SECONDS_OFFSET_FORMAT,
+    COALESCE, DATE_ARITHMETIC, DATE_FORMAT_RULE, DATE_NAME, DATE_PART_RULE, DATE_PARTS,
+    DAY_NAME_RULE, DAY_UNIT, DECIMAL_EPOCH_RULE, FRACTIONAL_DATE_AMOUNT, FROM_PARTS, LAST_DAY_RULE,
+    LEAST_GREATEST, MAX_FRACTION_DIGITS_U8, MICROSECOND_DIGITS, MONTH_UNIT,
+    MONTHS_BETWEEN_MONTH_NANOSECONDS, MONTHS_BETWEEN_RULE, MONTHS_BETWEEN_TYPE, NULL_BRANCHES,
+    OFFSET_FREE_UNITS, OFFSET_ZERO_ZONES, SCALE_DIGITS, TEMPORAL_TEXT_FORMAT, TEXT_TO_TIME_RULE,
+    TEXT_TO_TIMESTAMP_RULE, TIME_ARITHMETIC, TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE,
+    TIMESTAMP_NTZ_NAME, TIMESTAMP_TIME_RULE, TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL,
+    UTC_OFFSET_ARITHMETIC, UTC_ZONE, WEEKDAY_RULE, ZONE_COLUMNS, ZONED_PARTS,
 };
 use crate::snowflake::text_formats::main::_clock_format::clock_format;
 use crate::snowflake::text_formats::main::_strftime_pattern::strftime_pattern;
@@ -1557,7 +1557,7 @@ pub(crate) fn temporal_text(
             return super::numeric_functions::number_text(&operand, &written, construct, site);
         }
         SnowflakeType::TimestampTz { .. }
-            if written == "YYYY-MM-DD HH24:MI:SS TZH:TZM"
+            if written == CLOCK_SECONDS_OFFSET_FORMAT
                 && let Some(zone) = &operand.zone =>
         {
             return Ok(Emitted::new(
@@ -1865,8 +1865,8 @@ pub(crate) fn timestamp_from_parts_call(
         _ => SnowflakeType::TimestampNtz { precision },
     };
     let zoned = !matches!(data_type, SnowflakeType::TimestampNtz { .. });
-    let (arguments, zone) = match arguments {
-        [parts @ .., zone] if name == "TIMESTAMP_TZ_FROM_PARTS" && parts.len() == 7 => {
+    let (arguments, zone) = match (data_type, arguments) {
+        (SnowflakeType::TimestampTz { .. }, [parts @ .., zone]) if matches!(parts.len(), 7) => {
             (parts, Some(zone_operand(zone, construct, site)?))
         }
         _ => (arguments, None),

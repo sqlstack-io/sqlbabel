@@ -10,6 +10,7 @@ pub(crate) const AS_TIMESTAMP_TZ: &str = "AS_TIMESTAMP_TZ";
 pub(crate) const CLOCK_NANOS_FORMAT: &str = "HH24:MI:SS.FF9";
 /// Recorded local timestamp with an explicit offset.
 pub(crate) const CLOCK_OFFSET_FORMAT: &str = "YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM";
+pub(crate) const CLOCK_SECONDS_OFFSET_FORMAT: &str = "YYYY-MM-DD HH24:MI:SS TZH:TZM";
 /// HASH.
 pub const HASH_RULE: &str = "rule.hash";
 /// The digits of HASH's result, NUMBER(19,0), a signed 64-bit integer.
