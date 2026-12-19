@@ -13,9 +13,13 @@ use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
 use sqlbabel_evidence::cases::models::{CatalogueKind, LoadedCase};
 use sqlbabel_evidence::databricks::profile::constants::{SESSION_PROBE_SQL, TIME_ZONE_SETTING};
 use sqlbabel_evidence::verify::models::{Conversion, EffectConversion};
+use sqlbabel_parse::duckdb::parse;
 use sqlbabel_policy::policy::models::DuckdbTarget;
 
-use crate::analysis::constants::{CASE_SETUP_UNREPLAYED, DUCKDB_CASE_EXTRAS, STATEMENT_REFUSAL};
+use crate::analysis::constants::{
+    CASE_SETUP_UNREPLAYED, DUCKDB_CASE_EXTRAS, INSERT_CTE, STATEMENT_REFUSAL,
+};
+use crate::analysis::main::insert_cte::insert_cte;
 use crate::analysis::main::refused_construct::refused_construct;
 
 /// The case's one statement as target SQL, or why it refuses.
@@ -135,6 +139,14 @@ pub(crate) fn duckdb_effect_conversion(
             analyze_databricks_returning(script, &probes)
         }
         _ if effect.returning => {
+            if let [sql] = effect.statements.as_slice()
+                && parse(sql).is_ok_and(|parsed| matches!(parsed.statements.as_slice(), [statement] if insert_cte(statement)))
+            {
+                return refused(
+                    INSERT_CTE.to_owned(),
+                    "this target cannot record rows returned by an INSERT in a CTE".to_owned(),
+                );
+            }
             return refused(
                 STATEMENT_REFUSAL.to_owned(),
                 "this target and probe cannot record returned rows".to_owned(),

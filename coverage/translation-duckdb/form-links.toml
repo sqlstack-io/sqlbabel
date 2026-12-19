@@ -1178,9 +1178,13 @@ reason = "An effect case's TRUNCATE."
 constructs = ["node:truncate"]
 
 [[cited_forms]]
-forms = ["dd.dml.insert", "dd.query.with.data-modifying"]
-reason = "An INSERT and a data-modifying CTE both write rows. Each needs its own case."
+forms = ["dd.dml.insert"]
+reason = "An effect case's INSERT."
 constructs = ["node:insert"]
+
+[[link]]
+constructs = ["node:insert_returning_cte"]
+forms = ["dd.query.with.data-modifying"]
 
 [[cited_forms]]
 forms = ["dd.dml.merge-into", "dd.dml.merge-into.using-columns"]
@@ -1258,9 +1262,8 @@ forms = ["dd.transaction_session.transactions.rollback", "dd.transaction_session
 reason = "ROLLBACK and ABORT share node:rollback."
 constructs = ["node:rollback"]
 
-[[cited_forms]]
+[[link]]
 forms = ["dd.transaction_session.use"]
-reason = "The probe reads the same table name before and after changing schemas."
 constructs = ["node:use"]
 
 # SET and RESET of a variable.
@@ -1275,7 +1278,7 @@ reason = "RESET VARIABLE and RESET of a session setting share the same statement
 constructs = ["node:reset_statement"]
 
 [[no_form]]
-constructs = ["node:transaction", "node:commit", "node:rollback", "node:set_statement", "node:reset_statement", "node:use"]
+constructs = ["node:transaction", "node:commit", "node:rollback", "node:set_statement", "node:reset_statement"]
 reason = "Each names a statement whose documented forms are listed under [[cited_forms]], which count only through their own cited cases."
 
 # Prepared-statement parameters, told apart by their spelling: ?, $1 and $name.

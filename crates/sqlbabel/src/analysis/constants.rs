@@ -6,6 +6,9 @@ pub(crate) const VIEW: &str = "VIEW";
 /// The key recorded for a refusal that names no construct.
 pub const STATEMENT_REFUSAL: &str = "statement";
 
+/// The key for a SELECT whose CTE returns inserted rows.
+pub(crate) const INSERT_CTE: &str = "node:insert_returning_cte";
+
 /// Settings every DuckDB session running converted SQL must have: the proofs hold only in UTC.
 pub const REQUIRED_DUCKDB_SETTINGS: &[(&str, &str)] = &[("TimeZone", "UTC")];
 
