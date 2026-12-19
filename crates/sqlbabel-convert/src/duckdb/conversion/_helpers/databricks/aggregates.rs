@@ -26,10 +26,11 @@ use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
 use crate::duckdb::conversion::_helpers::databricks::unions::union_projection;
 use crate::duckdb::conversion::_helpers::databricks::variants::variant_projection;
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::{AGGREGATE_RULE, WINDOW_RULE};
+use crate::duckdb::conversion::constants::{AGGREGATE_RULE, CAST_RULE, WINDOW_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 /// Keep estimates and unordered choices out of downstream expressions.
@@ -316,7 +317,6 @@ pub(super) fn projection(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
-    use DuckdbType::{Boolean, Double, Interval, Signed};
     if let Ok((name, args)) = scalar(&node["function"])
         && matches!(name.as_str(), "list_zip")
     {
@@ -378,6 +378,18 @@ pub(super) fn projection(
         let _rule = log.rule(WINDOW_RULE);
         return analytic(window, input, log);
     }
+    if node["cast"]["this"].get("window_function").is_some() {
+        return decimal_window(&node["cast"], input, log);
+    }
+    aggregate_projection(node, input, log)
+}
+
+fn aggregate_projection(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    use DuckdbType::{Boolean, Double, Interval, Signed};
     if let Some(call) = node.get("within_group") {
         let _rule = log.rule(AGGREGATE_RULE);
         return within_group(call, input);
@@ -539,6 +551,53 @@ fn fill(
     ))
 }
 
+fn decimal_window(
+    cast: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let _cast = log.rule(CAST_RULE);
+    let _window = log.rule(WINDOW_RULE);
+    understood(cast, "cast", &["this", "to"])?;
+    let target = target_type(&cast["to"])?;
+    let window = &cast["this"]["window_function"];
+    let (sql, ty) = analytic(window, input, log)?;
+    if let DuckdbType::Decimal {
+        precision,
+        scale: 0,
+    } = target
+        && ty == DuckdbType::BIGINT
+        && bounded_position(window, input, precision)
+    {
+        return Ok((format!("CAST({sql} AS DECIMAL({precision},0))"), target));
+    }
+    Err(outside(
+        "cast",
+        "window result may exceed the decimal range".to_owned(),
+    ))
+}
+
+/// A unique DECIMAL(p,0) key bounds the row count by 2 × 10^p − 1, so p + 1 digits suffice.
+fn bounded_position(window: &Value, input: &Input, digits: u8) -> bool {
+    let Some((_, call)) = node_kind(&window["this"]) else {
+        return false;
+    };
+    let name = call["name"]
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_uppercase();
+    matches!(
+        name.as_str(),
+        "COUNT" | "ROW_NUMBER" | "RANK" | "DENSE_RANK" | "NTILE"
+    ) && input.generated.is_none()
+        && input.outer.is_none()
+        && !input.grouped
+        && input.columns.iter().any(|(key, ty)| {
+            matches!(ty, DuckdbType::Decimal { precision, scale: 0 } if *precision < digits)
+                && input.distinct.contains(key)
+        })
+}
+
 struct WindowSpec<'a> {
     frame: &'a Value,
     order: &'a [Value],
@@ -570,9 +629,12 @@ fn aggregate_window(
             DuckdbType::BIGINT,
         ));
     }
-    let (item, ty @ DuckdbType::Signed { .. }) = bound_column(&arg["column"], input)? else {
+    let (item, ty) = bound_column(&arg["column"], input)?;
+    if input.infinite.contains(&item)
+        || (!matches!(name, "COUNT") && !matches!(ty, DuckdbType::Signed { .. }))
+    {
         return Err(invalid());
-    };
+    }
     if !frame.is_null() {
         let fields = understood(
             frame,
@@ -598,6 +660,12 @@ fn aggregate_window(
             {
                 "ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING".to_owned()
             }
+            (Some("Rows"), None)
+                if matches!(start.as_str(), Some("UnboundedPreceding"))
+                    && matches!(end.as_str(), Some("UnboundedFollowing")) =>
+            {
+                "ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING".to_owned()
+            }
             (Some("Rows"), None) if total && matches!(end.as_str(), Some("CurrentRow")) => {
                 let n = offset(&start["Preceding"]).ok_or_else(invalid)?;
                 format!("ROWS BETWEEN {n} PRECEDING AND CURRENT ROW")
@@ -618,6 +686,7 @@ fn aggregate_window(
     }
     let suffix = format!("OVER ({})", parts.join(" "));
     match name {
+        "COUNT" => Ok((format!("COUNT(`{item}`) {suffix}"), DuckdbType::BIGINT)),
         "SUM" if exact_integer_sum(input, &item) => Ok((
             format!("CAST(SUM(`{item}`) {suffix} AS DECIMAL(38,0))"),
             DuckdbType::Hugeint,

@@ -7,6 +7,11 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types() {
     let test_cases = [
         ConvertTestCase {
+            description: "count skips nulls and the unique decimal key bounds its result",
+            query: "WITH t AS (SELECT CAST(1 AS DECIMAL(1,0)) AS i, 'a' AS s UNION ALL SELECT CAST(2 AS DECIMAL(1,0)), NULL::VARCHAR) SELECT CAST(count(t.s) OVER (ORDER BY t.i NULLS LAST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS DECIMAL(2,0)) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i`, 'a' AS `s` UNION ALL SELECT CAST(CAST('2' AS INT) AS DECIMAL(1,0)) AS `i`, CAST(NULL AS STRING) AS `s`) SELECT CAST(COUNT(`s`) OVER (ORDER BY `i` ASC NULLS LAST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS DECIMAL(2,0)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "an explicit decimal holds all 38 digits without a floating point intermediate",
             query: "SELECT CAST(-99999999999999999999999999999999999999 AS DECIMAL(38,0)) AS a, CAST(0.1234567891 AS DECIMAL(38,10)) AS b",
             expected_sql: "SELECT CAST('-99999999999999999999999999999999999999' AS DECIMAL(38,0)) AS `a`, CAST('0.1234567891' AS DECIMAL(38,10)) AS `b`",
@@ -60,6 +65,11 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
 #[test]
 fn given_incompatible_rows_when_converting_then_refuse_the_union() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a repeated key gives no bound for a narrow count",
+            query: "WITH t AS (SELECT CAST(1 AS DECIMAL(1,0)) AS i UNION ALL SELECT CAST(1 AS DECIMAL(1,0))) SELECT CAST(count(*) OVER () AS DECIMAL(2,0)) AS r FROM t",
+            expected_reason: "decimal range",
+        },
         RefuseTestCase {
             description: "a wide integer cannot overflow the declared decimal",
             query: "SELECT CAST(99999999999999999999999999999999999999 AS DECIMAL(37,0)) AS r",
