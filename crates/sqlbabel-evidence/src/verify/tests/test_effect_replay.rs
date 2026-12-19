@@ -67,9 +67,13 @@ fn given_a_staged_csv_when_copying_then_only_the_verified_disposable_file_is_rea
             "COPY items FROM '{}' (FORMAT CSV, HEADER TRUE)",
             original.to_string_lossy().replace('\'', "''")
         );
-        let replay =
-            replay_with_input((&setup, &[statement, blocked], &[]), &settings, Some(&file))
-                .expect(test_case.description);
+        let replay = replay_with_input(
+            (&setup, &[statement, blocked]),
+            (&[], &[]),
+            &settings,
+            Some(&file),
+        )
+        .expect(test_case.description);
         assert!(
             matches!(replay.outcomes.as_slice(), [ReplayedStatement::Counted(n), ReplayedStatement::Raised(reason)] if *n == test_case.expected_count && reason.contains("disabled")),
             "{}: {:?}",

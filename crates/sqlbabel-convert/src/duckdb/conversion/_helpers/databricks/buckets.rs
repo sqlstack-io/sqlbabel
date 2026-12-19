@@ -49,7 +49,7 @@ fn bounded(
         .all(|s| matches!((parse(s), range), (Some(x), Some((a,b))) if (a..b).contains(&x))))
 }
 
-fn canonical(zone: &str) -> Option<&'static str> {
+pub(super) fn canonical(zone: &str) -> Option<&'static str> {
     Some(match zone.to_ascii_lowercase().as_str() {
         "utc" => "UTC",
         "america/new_york" | "est5edt" => "America/New_York",

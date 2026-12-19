@@ -5,11 +5,41 @@ use crate::analysis::_helpers::snowflake_conversion::{
 };
 use std::collections::BTreeMap;
 
-/// A manual partition's value comes only from a matching ADD in the same input.
 pub(crate) fn external_view(
     sql: &str,
-    bindings: &BTreeMap<String, String>,
-) -> Option<(String, String)> {
+    options: (&BTreeMap<String, String>, &[String]),
+) -> Result<Option<(String, String)>, String> {
+    let bindings = stage_bindings(options.0, options.1)?;
+    Ok(projection(sql, &bindings))
+}
+
+/// Resolve names like Snowflake unquoted identifiers, independently for each binding source.
+fn stage_bindings(
+    config: &BTreeMap<String, String>,
+    flags: &[String],
+) -> Result<BTreeMap<String, String>, String> {
+    let mut files: BTreeMap<String, String> = BTreeMap::new();
+    for (name, path) in config {
+        let key = stage_key(name).ok_or("[bind] requires an unquoted @stage name")?;
+        if files.insert(key, path.clone()).is_some() {
+            return Err(format!("duplicate [bind] stage: {name}"));
+        }
+    }
+    for flag in flags {
+        let (name, path) = flag.split_once('=').ok_or("--bind requires @stage=file")?;
+        let key = stage_key(name).ok_or("--bind requires an unquoted @stage name")?;
+        files.insert(key, path.to_owned());
+    }
+    for (stage, path) in &files {
+        if path.trim().is_empty() || path.chars().any(char::is_control) || path.contains("://") {
+            return Err(format!("--bind needs a local file or glob for {stage}"));
+        }
+    }
+    Ok(files)
+}
+
+/// A manual partition's value comes only from a matching ADD in the same input.
+fn projection(sql: &str, bindings: &BTreeMap<String, String>) -> Option<(String, String)> {
     let words = script_words(sql)?;
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
     let words = words.strip_suffix(&[";"]).unwrap_or(&words);

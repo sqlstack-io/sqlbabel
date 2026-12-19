@@ -2,8 +2,9 @@
 
 use crate::analysis::constants::{
     ARGUMENT_SEPARATOR, MAX_SCRIPT_COMMENT, MAX_SCRIPT_DIGITS, MAX_STAGE_PARTS, NUMBER_SIGNATURE,
-    SQL_NULL,
+    SQL_NULL, TEXT_SIGNATURE,
 };
+use crate::analysis::types::{MetricTable, MetricTables};
 use sqlbabel_convert::snowflake::analysis::models::Analysis;
 use sqlbabel_evidence::cases::models::{CatalogueKind, LoadedCase};
 use sqlbabel_evidence::constants::NO_EFFECT_RULE;
@@ -1069,6 +1070,210 @@ pub(crate) fn routine_definition<'a>(
         }
         _ => return None,
     })
+}
+
+pub(crate) fn custom_metric(
+    def: &[&str],
+    args: &[&str],
+    scope: &[&str],
+    tables: &MetricTables<'_>,
+) -> Option<String> {
+    let [
+        signature @ ..,
+        "RETURNS",
+        "NUMBER",
+        "COMMENT",
+        "=",
+        comment,
+        "AS",
+        body,
+    ] = def
+    else {
+        return None;
+    };
+    if !script_comment(comment) {
+        return None;
+    }
+    let body = body.to_ascii_uppercase();
+    if signature == ["(", "T", "TABLE", "(", "X", "NUMBER", ")", ")"] {
+        let t = metric_projection(args, scope, tables, (NUMBER_SIGNATURE, false))?;
+        return Some(match body.as_str() {
+            "'SELECT COUNT(*) FROM T WHERE X <= 0'" => {
+                format!("SELECT count(*) FROM {t} t(x) WHERE x <= 0")
+            }
+            "'SELECT 100 * COUNT_IF(X <= 0) / COUNT(*) FROM T'" => format!(
+                "SELECT CAST(100 * count_if(x <= 0) / count(*) AS DECIMAL(38,6)) FROM {t} t(x)"
+            ),
+            _ => return None,
+        });
+    }
+    let pair = match signature {
+        [
+            "(",
+            "T",
+            "TABLE",
+            "(",
+            "X",
+            "NUMBER",
+            ")",
+            ",",
+            "U",
+            "TABLE",
+            "(",
+            "Y",
+            "NUMBER",
+            ")",
+            ")",
+        ] => false,
+        [
+            "(",
+            "T",
+            "TABLE",
+            "(",
+            "X",
+            "NUMBER",
+            ",",
+            "A",
+            "NUMBER",
+            ")",
+            ",",
+            "U",
+            "TABLE",
+            "(",
+            "Y",
+            "NUMBER",
+            ",",
+            "B",
+            "NUMBER",
+            ")",
+            ")",
+        ] => true,
+        _ => return None,
+    };
+    let split = args.iter().position(|w| matches!(*w, ")"))?;
+    let left = args.get(1..split)?;
+    args.strip_prefix(&["("])?;
+    let right = args
+        .get(split..)?
+        .strip_prefix(&[")", ",", "("])?
+        .strip_suffix(&[")"])?;
+    let t = metric_projection(left, scope, tables, (NUMBER_SIGNATURE, pair))?;
+    let u = metric_projection(right, scope, tables, (NUMBER_SIGNATURE, pair))?;
+    Some(match (pair, body.as_str()) {
+        (false, "'SELECT COUNT(*) FROM T WHERE X NOT IN (SELECT Y FROM U)'") => {
+            format!("SELECT count(*) FROM {t} t(x) WHERE x NOT IN {u}")
+        }
+        (true, "'SELECT COUNT(*) FROM T WHERE (X, A) NOT IN (SELECT Y, B FROM U)'") => {
+            format!("SELECT count(*) FROM {t} t(x,a) WHERE (x,a) NOT IN {u}")
+        }
+        (false, "'SELECT (SELECT COUNT(*) FROM T) - (SELECT COUNT(*) FROM U)'") => {
+            format!("SELECT (SELECT count(*) FROM {t}) - (SELECT count(*) FROM {u})")
+        }
+        _ => return None,
+    })
+}
+
+fn literal_rows(mut rest: &[&str], types: &[&str]) -> Option<String> {
+    let mut rows: Vec<String> = Vec::new();
+    loop {
+        rest = rest.strip_prefix(&["("])?;
+        let mut row: Vec<String> = Vec::new();
+        for &kind in types {
+            if !row.is_empty() {
+                rest = rest.strip_prefix(&[","])?;
+            }
+            let (value, tail) = match rest {
+                ["NULL", tail @ ..] if kind == TEXT_SIGNATURE => (SQL_NULL.to_owned(), tail),
+                [text, tail @ ..] if kind == TEXT_SIGNATURE && script_comment(text) => {
+                    (text.to_string(), tail)
+                }
+                ["-", n, tail @ ..] if kind == NUMBER_SIGNATURE => {
+                    (format!("-{}", script_integer(n)?), tail)
+                }
+                [n, tail @ ..] if kind == NUMBER_SIGNATURE => (script_integer(n)?.to_owned(), tail),
+                _ => return None,
+            };
+            row.push(value);
+            rest = tail;
+        }
+        rows.push(format!("({})", row.join(", ")));
+        rest = rest.strip_prefix(&[")"])?;
+        if rest.is_empty() {
+            return Some(rows.join(", "));
+        }
+        rest = rest.strip_prefix(&[","])?;
+    }
+}
+
+pub(crate) fn metric_table<'a>(
+    statement: &[&'a str],
+    scope: &[&'a str],
+) -> Option<MetricTable<'a>> {
+    let [id, "COMMENT", "=", comment, "AS", "SELECT", rest @ ..] = statement
+        .strip_prefix(&["CREATE", "TRANSIENT", "TABLE"])?
+        .strip_prefix(scope)?
+    else {
+        return None;
+    };
+    let id = script_identifier(id)?;
+    let mut rest = rest;
+    if !script_comment(comment) {
+        return None;
+    }
+    let mut columns: BTreeMap<&str, &str> = BTreeMap::new();
+    let mut types: Vec<&str> = Vec::new();
+    let mut projection: Vec<String> = Vec::new();
+    loop {
+        let [source, "::", kind, "AS", col, tail @ ..] = rest else {
+            return None;
+        };
+        let col = script_identifier(col)?;
+        let index = types.len() + 1;
+        if *source != format!("COLUMN{index}") || columns.insert(col, *kind).is_some() {
+            return None;
+        }
+        let cast = match *kind {
+            "NUMBER" => "DECIMAL(38,0)",
+            "VARCHAR" => "VARCHAR",
+            _ => return None,
+        };
+        projection.push(format!("col{}::{cast} AS \"{col}\"", index - 1));
+        types.push(*kind);
+        if let Some(rows) = tail.strip_prefix(&["FROM", "VALUES"]) {
+            let rows = literal_rows(rows, &types)?;
+
+            return Some((
+                id,
+                columns,
+                format!(
+                    "CREATE TABLE \"{id}\" AS SELECT {} FROM (VALUES {rows});\nCOMMENT ON TABLE \"{id}\" IS {comment}",
+                    projection.join(", ")
+                ),
+            ));
+        }
+        rest = tail.strip_prefix(&[","])?;
+    }
+}
+
+pub(crate) fn metric_projection(
+    query: &[&str],
+    scope: &[&str],
+    tables: &MetricTables<'_>,
+    (kind, pair): (&str, bool),
+) -> Option<String> {
+    let ["SELECT", cols @ .., "FROM", _, _, _, _, id] = query else {
+        return None;
+    };
+    query.strip_suffix(&[*id])?.strip_suffix(scope)?;
+    let columns = tables.get(id)?;
+    let valid = |col: &str| columns.get(col).copied() == Some(kind);
+    match cols {
+        [x] if !pair && valid(x) => Some(format!("(SELECT \"{x}\" FROM \"{id}\")")),
+        [x, ",", a] if pair && valid(x) && valid(a) => {
+            Some(format!("(SELECT \"{x}\", \"{a}\" FROM \"{id}\")"))
+        }
+        _ => None,
+    }
 }
 
 pub(crate) fn stage_key(name: &str) -> Option<String> {

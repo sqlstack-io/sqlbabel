@@ -22,8 +22,10 @@ from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.grammar_obligations.models import DialectConfig, Draft, Node, ReceiptView, Rendered
 from scripts.grammar_obligations.types import Row
 from scripts.syntax_obligations_duckdb.constants import (
+    ALTER_DATABASE,
     CAPTURE_FRESH,
     CASES_DIR,
+    DATABASE_RENAME,
     DIGEST_WIDTH,
     FAMILIES,
     FORM_SETUPS,
@@ -79,6 +81,8 @@ def family_cases(  # noqa: PLR0913
     for sql, (first, rendered, obligations) in by_sql.items():
         sha: str = digest(sql)
         setup: list[str] = FORM_SETUPS.get(first, [])
+        if first == ALTER_DATABASE and not DATABASE_RENAME.search(sql):
+            setup = ["ATTACH ':memory:' AS d1"]
         form: str = case_prefix(sha=sha, first=first, obligations=obligations, kept=kept)
         case: Row = {
             "case_id": f"{form}.k{sha[:DIGEST_WIDTH]}",

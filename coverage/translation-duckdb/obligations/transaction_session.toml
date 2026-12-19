@@ -49,6 +49,28 @@ cases = ["cases/translation/transaction_session/set-variable.set-variable-to.han
 required = true
 
 [[obligation]]
+id = "dd.transaction_session.set.reset.t001"
+form = "dd.transaction_session.set.reset"
+kind = "effect"
+target = "no input"
+note = "Reset a nondefault time zone and read back the session default."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set.reset.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.transaction_session.set.set-to.t001"
+form = "dd.transaction_session.set.set-to"
+kind = "effect"
+target = "no input"
+note = "Change the session time zone from UTC to New York."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set.set-to.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.transaction_session.transactions.abort.t001"
 form = "dd.transaction_session.transactions.abort"
 kind = "effect"
@@ -90,4 +112,15 @@ note = "ROLLBACK undoes a DELETE. Hand-written."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/transaction_session/transactions.rollback.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.transaction_session.use.t001"
+form = "dd.transaction_session.use"
+kind = "effect"
+target = "no input"
+note = "Switch to a qualified schema where the same table name reads only the larger quantities."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/use.hand.toml#h001"]
 required = true

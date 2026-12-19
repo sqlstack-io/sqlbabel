@@ -49,7 +49,6 @@ use crate::analysis::main::override_macros::override_macros;
 use crate::analysis::main::python_functions::python_functions;
 use crate::analysis::main::refused_construct::refused_construct;
 use crate::analysis::main::routine_script::routine_script;
-use crate::analysis::main::stage_bindings::stage_bindings;
 use crate::analysis::main::with_helpers::with_helpers;
 use crate::analysis::main::with_overrides::with_overrides;
 use crate::analysis::models::RuleDialect;
@@ -1473,11 +1472,11 @@ pub(crate) fn apply_external_view(
     mut report: ConvertReport,
     parsed: bool,
 ) -> Result<ConvertReport, String> {
-    let bindings = stage_bindings(options.0, options.1)?;
+    let projected = external_view(sql, options)?;
     if !parsed || report.converted {
         return Ok(report);
     }
-    if let Some((view, warning)) = external_view(sql, &bindings) {
+    if let Some((view, warning)) = projected {
         report.sql = view;
         report.converted = true;
         report.refusals.clear();

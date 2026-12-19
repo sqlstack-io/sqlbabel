@@ -7,6 +7,7 @@ use crate::cases::models::{CaseDefinition, Spelling, StateProbe};
 use crate::databricks::journal::constants::WINDOW_LITERAL_OPENING;
 use crate::databricks::profile::_helpers::case_names::marked_statement;
 use crate::databricks::profile::_helpers::cells::{decode_nested, text_result};
+use crate::databricks::profile::_helpers::ctas::full_readback;
 use crate::databricks::profile::_helpers::effect_scope::{atomic_block, effect_scope_problems};
 use crate::databricks::profile::_helpers::failures::databricks_kind;
 use crate::databricks::profile::_helpers::probes::{databricks_probe, moves_schema};
@@ -14,7 +15,8 @@ use crate::databricks::profile::_helpers::source_sql::values_source_sql;
 use crate::databricks::profile::constants::{EMPTY_SEED, NOT_NULL_MARKER};
 use crate::dialects::types::EvidenceProfile;
 use crate::errors::EvidenceError;
-use crate::results::models::{RecordedFailure, ResultMetadata};
+use crate::replay::models::ReplayedStatement;
+use crate::results::models::{EffectReceipt, RecordedFailure, ResultMetadata};
 use crate::reverse::types::ReverseTarget;
 use sqlbabel_diagnostics::failures::models::ErrorKind;
 use sqlbabel_policy::policy::models::EvidenceDialect;
@@ -30,6 +32,16 @@ impl ReverseTarget for DatabricksEvidence {
 
     fn key_format(&self) -> &'static str {
         "sqlbabel-reverse/databricks/1"
+    }
+
+    fn count_exception(
+        &self,
+        sql: (&[String], &[String]),
+        receipt: &EffectReceipt,
+        index: usize,
+        replayed: &ReplayedStatement,
+    ) -> bool {
+        full_readback(sql, receipt, index, replayed)
     }
 
     fn decode_rows(&self, result: RecordedResult) -> Result<RecordedResult, String> {

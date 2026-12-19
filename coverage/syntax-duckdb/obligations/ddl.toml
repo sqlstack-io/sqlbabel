@@ -2,6 +2,128 @@
 # See coverage/syntax-duckdb/README.md.
 
 [[obligation]]
+id = "dd.ddl.alter-database.o003"
+kind = "positive"
+required = true
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "dd.ddl.alter-database.o004"
+kind = "option_present"
+required = true
+target = "[ IF EXISTS ]"
+
+[[obligation]]
+id = "dd.ddl.alter-database.o005"
+kind = "option_absent"
+required = true
+target = "[ IF EXISTS ]"
+
+[[obligation]]
+id = "dd.ddl.alter-database.o006"
+kind = "required_operand_missing"
+required = true
+target = "<database-name>"
+note = "omit <database-name>"
+
+[[obligation]]
+id = "dd.ddl.alter-database.o007"
+kind = "operand_type_class"
+required = true
+target = "<database-name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "dd.ddl.alter-database.o008"
+kind = "negative_neighbour"
+required = true
+target = "<database-name>"
+note = "a string literal in place of <database-name>"
+
+[[obligation]]
+id = "dd.ddl.alter-database.o009"
+kind = "required_operand_missing"
+required = true
+target = "<new-name>"
+note = "omit <new-name>"
+
+[[obligation]]
+id = "dd.ddl.alter-database.o010"
+kind = "operand_type_class"
+required = true
+target = "<new-name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "dd.ddl.alter-database.o011"
+kind = "negative_neighbour"
+required = true
+target = "<new-name>"
+note = "a string literal in place of <new-name>"
+
+[[obligation]]
+id = "dd.ddl.alter-database.o012"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required DATABASE"
+
+[[obligation]]
+id = "dd.ddl.alter-database.o013"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required EXISTS in [ IF EXISTS ]"
+
+[[obligation]]
+id = "dd.ddl.alter-database.o014"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required SET"
+
+[[obligation]]
+id = "dd.ddl.alter-database.o015"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ALIAS"
+
+[[obligation]]
+id = "dd.ddl.alter-database.o016"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required TO"
+
+[[obligation]]
+id = "dd.ddl.alter-database.o017"
+kind = "identifier_class"
+required = true
+target = "<database-name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "dd.ddl.alter-database.o018"
+kind = "identifier_class"
+required = true
+target = "<database-name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "dd.ddl.alter-database.o019"
+kind = "identifier_class"
+required = true
+target = "<new-name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "dd.ddl.alter-database.o020"
+kind = "identifier_class"
+required = true
+target = "<new-name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
 id = "dd.ddl.alter-database.o001"
 kind = "positive"
 required = true

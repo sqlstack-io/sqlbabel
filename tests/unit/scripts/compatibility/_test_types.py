@@ -54,6 +54,13 @@ class ColumnTestCase:
 
 
 @dataclass(frozen=True)
+class MetricTestCase:
+    description: str
+    strict: bool
+    expected_reads: int
+
+
+@dataclass(frozen=True)
 class ScriptTestCase:
     description: str
     strict: bool

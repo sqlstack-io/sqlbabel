@@ -516,7 +516,7 @@ constructs = ["fn:REGEXP_MATCHES"]
 # a BIT cast distinguishes the bit-string overloads from ordinary text and blob calls.
 [[within]]
 constructs = ["cast:BIT"]
-forms = ["dd.functions.bitstring.bit-length", "dd.functions.bitstring.length", "dd.functions.bitstring.octet-length"]
+forms = ["dd.functions.bitstring.bit-count", "dd.functions.bitstring.bit-length", "dd.functions.bitstring.length", "dd.functions.bitstring.octet-length"]
 
 # bit_and, bit_or and bit_xor name a bit-string aggregate beside their integer one; a call reaches
 # the bit-string form only beside a BIT cast.
@@ -1099,6 +1099,11 @@ forms = ["dd.ddl.comment-on"]
 constructs = ["node:comment"]
 
 [[cited_forms]]
+forms = ["dd.dml.copy.from", "dd.dml.copy.legacy-options", "dd.dml.copy.from-database-to-schema"]
+constructs = ["node:copy"]
+reason = "File imports and a schema-only copy share the COPY node. Each script exercises only its own form."
+
+[[cited_forms]]
 forms = ["dd.ddl.create-sequence.if-not-exists", "dd.ddl.create-sequence.sequence"]
 constructs = ["node:create_sequence"]
 reason = "Guarded and unguarded sequence declarations share one node. Each script exercises only its own form."
@@ -1117,9 +1122,7 @@ reason = "The declaration node alone does not distinguish a replacement or a que
 # effect cases its own required obligations cite.
 [[cited_forms]]
 forms = [
-  "dd.ddl.alter-table.add-check",
   "dd.ddl.alter-table.add-constraint",
-  "dd.ddl.alter-table.add-foreign-key",
   "dd.ddl.alter-table.add-primary-key",
   "dd.ddl.alter-table.alter",
   "dd.ddl.alter-table.drop",
@@ -1138,7 +1141,6 @@ constructs = ["node:alter_view"]
 [[cited_forms]]
 forms = [
   "dd.ddl.create-table.as",
-  "dd.ddl.create-table.foreign-key-on-delete-cascade",
   "dd.ddl.create-table.named-check",
   "dd.ddl.text.column-compression",
 ]
@@ -1177,8 +1179,12 @@ constructs = ["node:truncate"]
 
 [[cited_forms]]
 forms = ["dd.dml.insert"]
-reason = "An effect case's INSERT, which most effect cases' setup also writes."
+reason = "An effect case's INSERT."
 constructs = ["node:insert"]
+
+[[link]]
+constructs = ["node:insert_returning_cte"]
+forms = ["dd.query.with.data-modifying"]
 
 [[cited_forms]]
 forms = ["dd.dml.merge-into", "dd.dml.merge-into.using-columns"]
@@ -1198,7 +1204,7 @@ forms = ["dd.ddl.constraints"]
 
 # The statement nodes of effect cases, and the parts of them no construct key tells apart.
 [[no_form]]
-constructs = ["node:alter_table", "node:alter_view", "node:create_schema", "node:create_sequence", "node:create_table", "node:create_view", "node:drop_table", "node:drop_view", "node:delete", "node:truncate", "node:insert", "node:on_conflict", "node:merge", "node:update"]
+constructs = ["node:alter_table", "node:alter_view", "node:copy", "node:create_schema", "node:create_sequence", "node:create_table", "node:create_view", "node:drop_table", "node:drop_view", "node:delete", "node:truncate", "node:insert", "node:on_conflict", "node:merge", "node:update"]
 reason = "Each names a statement whose documented forms are listed under the effect cases' [[cited_forms]], which count only through their own cited cases."
 
 [[no_form]]
@@ -1256,15 +1262,19 @@ forms = ["dd.transaction_session.transactions.rollback", "dd.transaction_session
 reason = "ROLLBACK and ABORT share node:rollback."
 constructs = ["node:rollback"]
 
+[[link]]
+forms = ["dd.transaction_session.use"]
+constructs = ["node:use"]
+
 # SET and RESET of a variable.
 [[cited_forms]]
-forms = ["dd.transaction_session.set-variable.set-variable-to"]
-reason = "An effect case's SET VARIABLE; SET of a setting, which shares node:set_statement, converts to a refusal."
+forms = ["dd.transaction_session.set-variable.set-variable-to", "dd.transaction_session.set.set-to"]
+reason = "SET VARIABLE and SET of a session setting share the same statement node."
 constructs = ["node:set_statement"]
 
 [[cited_forms]]
-forms = ["dd.transaction_session.set-variable.reset-variable"]
-reason = "An effect case's RESET VARIABLE; RESET of a setting, which shares node:reset_statement, converts to a refusal."
+forms = ["dd.transaction_session.set-variable.reset-variable", "dd.transaction_session.set.reset"]
+reason = "RESET VARIABLE and RESET of a session setting share the same statement node."
 constructs = ["node:reset_statement"]
 
 [[no_form]]
@@ -1396,8 +1406,8 @@ reason = "These commands share node:describe. Only a case that writes the comman
 constructs = ["node:describe"]
 
 [[cited_forms]]
-forms = ["dd.utility.pragmas.pragma", "dd.utility.pragmas.pragma-call"]
-reason = "A bare PRAGMA and a PRAGMA with arguments return different metadata. Each needs its own case."
+forms = ["dd.utility.pragmas.pragma", "dd.utility.pragmas.pragma-call", "dd.utility.pragmas.pragma-assign"]
+reason = "PRAGMA reads and assignments share a node. Each needs its own case."
 constructs = ["node:pragma"]
 
 [[cited_forms]]
@@ -1415,6 +1425,11 @@ forms = ["dd.utility.prepare.execute"]
 reason = "Repeated executions of the same prepared insert must each bind their own arguments."
 constructs = ["node:execute"]
 
+[[cited_forms]]
+forms = ["dd.utility.analyze", "dd.utility.vacuum"]
+reason = "Statistics commands share a utility node. Each needs its own column scope and observation."
+constructs = ["node:utility_statement"]
+
 [[no_form]]
-constructs = ["node:describe", "node:show", "node:pragma", "node:call", "node:property"]
+constructs = ["node:describe", "node:show", "node:pragma", "node:call", "node:property", "node:utility_statement"]
 reason = "The command and option nodes count only through their cited cases. A property alone does not identify EXPLAIN (SQL)."

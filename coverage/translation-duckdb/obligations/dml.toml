@@ -5,6 +5,39 @@
 # statement of a signed declared-refusal group is a declared refusal. See README.md.
 
 [[obligation]]
+id = "dd.dml.copy.from.t001"
+form = "dd.dml.copy.from"
+kind = "effect"
+target = "no input"
+note = "Append the staged CSV using COPY from and preserve quoted newlines, doubled quotes, duplicates and missing quantities."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/copy.from.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.dml.copy.from-database-to-schema.t001"
+form = "dd.dml.copy.from-database-to-schema"
+kind = "effect"
+target = "no input"
+note = "Copy the quantity and label definitions with their nullability but leave the new table empty."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/copy.from-database-to-schema.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.dml.copy.legacy-options.t001"
+form = "dd.dml.copy.legacy-options"
+kind = "effect"
+target = "no input"
+note = "Append the staged CSV using COPY legacy-options and preserve quoted newlines, doubled quotes, duplicates and missing quantities."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/copy.legacy-options.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.dml.delete.delete-from.t001"
 form = "dd.dml.delete.delete-from"
 kind = "effect"
@@ -222,4 +255,15 @@ note = "UPDATE t SET a = a + 1 RETURNING a, b"
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/dml/update.returning.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.dml.update.returning.t002"
+form = "dd.dml.update.returning"
+kind = "effect"
+target = "no input"
+note = "Overflow on the second update must leave the first row untouched."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update.returning.toml#e002"]
 required = true

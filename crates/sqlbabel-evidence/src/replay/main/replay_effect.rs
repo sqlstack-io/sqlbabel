@@ -5,8 +5,8 @@ use crate::replay::models::{EffectReplay, ReplaySettings};
 
 /// Setup, each probe, each statement, then each probe again, in a new single-threaded in-memory database with external access off; the error when setup or a probe fails.
 pub fn replay_effect(
-    script: (&[String], &[String], &[String]),
+    (setup, statements, probes): (&[String], &[String], &[String]),
     settings: &ReplaySettings,
 ) -> Result<EffectReplay, String> {
-    replay_with_input(script, settings, None)
+    replay_with_input((setup, statements), (probes, probes), settings, None)
 }
