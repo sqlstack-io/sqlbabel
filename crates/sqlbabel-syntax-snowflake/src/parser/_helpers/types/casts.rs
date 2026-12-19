@@ -859,8 +859,11 @@ impl Parser {
         Ok((Some(precision), scale))
     }
 
-    /// Checks that the modifier fits the syntax tree. Snowflake rejects `NUMBER(39)` at type checking.
+    /// Checks only Snowflake modifiers because PostgreSQL allows negative scales. Snowflake rejects `NUMBER(39)` at type checking.
     fn decimal_modifier(&mut self, name: &str) -> Result<u32> {
+        if !self.is_snowflake() {
+            return Ok(self.expect_number()? as u32);
+        }
         let invalid = || format!("Decimal {name} out of range");
         let number = self
             .expect_number()
