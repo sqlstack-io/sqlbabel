@@ -1041,6 +1041,13 @@ fn column_key(column: &Column, level: RuleLevel<'_, '_>) -> (Option<String>, Str
     (table, name)
 }
 
+/// Whether only a source whose columns are unknown can hold the column `name`: no source with known columns offers it, so an unqualified reference to it may be any such source's.
+fn held_unseen(name: &str, level: RuleLevel<'_, '_>) -> bool {
+    let sources: &[ScopeSource] = &level.scope.sources;
+    sources.iter().any(|source| source.query.open)
+        && !sources.iter().any(|source| offers(source, name, level))
+}
+
 /// Whether `source` has a column named `name`.
 fn offers(source: &ScopeSource, name: &str, level: RuleLevel<'_, '_>) -> bool {
     source
@@ -1115,7 +1122,7 @@ fn grouping(
                 && match (grouped_table, table) {
                     (Some(left), Some(right)) => same(left, right),
                     (None, None) => true,
-                    _ => false,
+                    _ => held_unseen(name, level),
                 }
         })
     };

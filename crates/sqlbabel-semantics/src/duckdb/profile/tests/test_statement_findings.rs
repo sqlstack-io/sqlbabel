@@ -22,6 +22,30 @@ fn given_a_duckdb_name_not_definitely_unresolved_when_resolving_names_then_nothi
             expected_findings: &[],
         },
         QueryFindingsTestCase {
+            description: "an unqualified GROUP BY key that only a source with unknown columns can hold groups that source's column",
+            sql: "SELECT cast(u.visit_source_concept_id AS VARCHAR), count(*) AS n FROM undeclared u \
+                  JOIN orders o ON u.person_id = o.customer_id GROUP BY visit_source_concept_id",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "an unqualified GROUP BY key beside two sources with unknown columns may be either's",
+            sql: "SELECT u.visit_source_concept_id, count(*) AS n FROM undeclared u JOIN other_undeclared w ON TRUE \
+                  GROUP BY visit_source_concept_id",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a qualified GROUP BY key groups the unqualified column only a source with unknown columns can hold",
+            sql: "SELECT visit_source_concept_id, count(*) AS n FROM undeclared u JOIN orders o ON TRUE \
+                  GROUP BY u.visit_source_concept_id",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a qualified GROUP BY key beside two sources with unknown columns may group the unqualified column",
+            sql: "SELECT visit_source_concept_id, count(*) AS n FROM undeclared u JOIN other_undeclared w ON TRUE \
+                  GROUP BY u.visit_source_concept_id",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
             description: "a SEMI join's right side does not make a name ambiguous",
             sql: "SELECT id FROM orders o SEMI JOIN customers c ON o.customer_id = c.id",
             expected_findings: &[],
@@ -106,6 +130,22 @@ fn given_a_duckdb_name_not_definitely_unresolved_when_resolving_names_then_nothi
 #[test]
 fn given_a_duckdb_query_when_a_name_is_definitely_unresolved_then_it_is_still_found() {
     let test_cases = [
+        QueryFindingsTestCase {
+            description: "an unqualified GROUP BY key two sources with known columns both offer groups neither's column",
+            sql: "SELECT o.id, count(*) AS n FROM orders o JOIN customers c ON o.customer_id = c.id GROUP BY id",
+            expected_findings: &[
+                (
+                    "E230",
+                    "Column must be grouped or used in an aggregate function",
+                    7,
+                ),
+                (
+                    "E221",
+                    "Ambiguous unqualified column 'id' found in 2 referenced tables",
+                    91,
+                ),
+            ],
+        },
         QueryFindingsTestCase {
             description: "an unknown column of a closed relation",
             sql: "SELECT qty FROM orders",
