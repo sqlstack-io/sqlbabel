@@ -161,6 +161,12 @@ fn given_direct_results_when_projected_then_require_the_named_opt_in() {
             expected_divergences: &["signed_integer_result"],
         },
         ReliedTestCase {
+            description: "grouped any_value skips nulls but still depends on an unordered choice",
+            query: "WITH t AS (SELECT 'A' AS g, NULL::INT AS x UNION ALL SELECT 'A' AS g, 7 AS x) SELECT g, any_value(x) AS r FROM t GROUP BY g ORDER BY g",
+            expected_sql: "FIRST(`x`, true) AS `r`",
+            expected_divergences: &["unordered_pick"],
+        },
+        ReliedTestCase {
             description: "negative offsets sort after UTC at the same wall time",
             query: "SELECT timetz_byte_comparable(TIMETZ '00:00:00-03:30') AS r",
             expected_sql: "CAST('1177743785984070199' AS BIGINT)",

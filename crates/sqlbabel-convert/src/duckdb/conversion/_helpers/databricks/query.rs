@@ -185,7 +185,7 @@ fn bind_input(select: &Payload, log: &ProvenanceLog) -> Result<(String, String, 
     Ok((sql, from, input))
 }
 
-fn grouped_pair_count(
+fn grouped_direct_aggregate(
     select: &Payload,
     items: &[Value],
     input: &Input,
@@ -195,9 +195,15 @@ fn grouped_pair_count(
         return Ok(None);
     };
     let alias = &item["alias"];
+    let Ok((op, _)) = scalar(&alias["this"]["function"]) else {
+        return Ok(None);
+    };
     if !input.grouped
         || key.get("column").is_none()
-        || !matches!(scalar(&alias["this"]["function"]), Ok((op, _)) if op == "regr_count")
+        || !matches!(
+            op.as_str(),
+            "regr_count" | "first" | "last" | "arbitrary" | "any_value"
+        )
     {
         return Ok(None);
     }
@@ -209,13 +215,13 @@ fn grouped_pair_count(
     {
         return Err(outside(
             "group_by",
-            "expected a single grouping key and a distinct count alias".to_owned(),
+            "expected a single grouping key and a distinct aggregate alias".to_owned(),
         ));
     }
-    let (count, output) = direct_aggregate(&alias["this"], input, log)?
-        .ok_or_else(|| outside("regr_count", "expected bounded numeric pairs".to_owned()))?;
+    let (aggregate, output) = direct_aggregate(&alias["this"], input, log)?
+        .ok_or_else(|| outside(&op, "unsupported grouped aggregate arguments".to_owned()))?;
     Ok(Some((
-        format!("`{key}`, {count} AS `{result}`"),
+        format!("`{key}`, {aggregate} AS `{result}`"),
         vec![(key, ty), (result, output)],
     )))
 }
@@ -241,10 +247,10 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
     } else {
         items
     };
-    let pairs = grouped_pair_count(select, items, &input, log)?;
-    let grouped_count = pairs.is_some();
-    let (projected, columns) = if let Some(pair) = pairs {
-        pair
+    let grouped = grouped_direct_aggregate(select, items, &input, log)?;
+    let grouped_direct = grouped.is_some();
+    let (projected, columns) = if let Some(projection) = grouped {
+        projection
     } else if let [item] = items
         && let Some(alias) = item.get("alias")
         && let Some((value, ty)) = signed_result(&alias["this"], &input, log)?
@@ -292,13 +298,13 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
                 "order by input columns or the projected grouping key".to_owned(),
             )
         };
-        if (input.grouped && !grouped_count) || !order["all"].is_null() {
+        if (input.grouped && !grouped_direct) || !order["all"].is_null() {
             return Err(invalid());
         }
         if let Some(keys) = order["expressions"].as_array() {
             for key in keys {
                 let term = name(&key["this"]["column"]["name"])?;
-                if grouped_count {
+                if grouped_direct {
                     if !columns
                         .first()
                         .is_some_and(|(key, _)| key.eq_ignore_ascii_case(&term))
