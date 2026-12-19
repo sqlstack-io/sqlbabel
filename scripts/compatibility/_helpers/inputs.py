@@ -13,6 +13,9 @@ from scripts.compatibility.constants import (
     EXCLUDED,
     EXTERNAL_DIGEST,
     EXTERNAL_RECEIPT,
+    LIFECYCLE_DIGEST,
+    LIFECYCLE_LIMITS,
+    LIFECYCLE_RECEIPT,
     MANAGED_DIGEST,
     MANAGED_RECEIPT,
     MANAGED_REFUSALS,
@@ -27,6 +30,8 @@ from scripts.compatibility.constants import (
     RELATION_DIGEST,
     RELATION_RECEIPT,
     RELATION_REFUSALS,
+    RESTORE_DIGEST,
+    RESTORE_RECEIPT,
     ROUTINE_DIGEST,
     ROUTINE_RECEIPT,
     ROUTINE_REFUSALS,
@@ -137,6 +142,35 @@ def script_assessments(*, snapshot: Path, forms: dict[str, str], managed: bool) 
         if forms.get(form) != UNMEASURED:
             raise InputMismatch(f"review script evidence after the strict outcome changed: {form}")
     return assessments
+
+
+def lifecycle_observations(snapshot: Path) -> dict[str, Row]:
+    """Keep the original standalone refusals distinct from the grouped source checks."""
+    path: Path = snapshot / LIFECYCLE_RECEIPT
+    if digest(path) != LIFECYCLE_DIGEST:
+        raise InputMismatch("plan and lifecycle observations differ from the reviewed receipt")
+    packet: Row = json.loads(path.read_text())
+    links: dict[str, Row] = {}
+    for form, position in packet["plan"]["forms"].items():
+        links[form] = {
+            "source_observation": {
+                "receipt": LIFECYCLE_RECEIPT,
+                "definition": position,
+                "deployments": packet["plan"]["deployments"],
+            }
+        }
+    for form, steps in packet["forms"].items():
+        links[form] = {
+            "source_observation": {"receipt": LIFECYCLE_RECEIPT, "steps": steps},
+            "reason": LIFECYCLE_LIMITS[form],
+        }
+    path = snapshot / RESTORE_RECEIPT
+    if digest(path) != RESTORE_DIGEST:
+        raise InputMismatch("experiment and restore observations differ from the reviewed receipt")
+    packet = json.loads(path.read_text())
+    for form, steps in packet["forms"].items():
+        links[form] = {"source_observation": {"receipt": RESTORE_RECEIPT, "steps": steps}}
+    return links
 
 
 def model_refusals(snapshot: Path) -> dict[str, Row]:
