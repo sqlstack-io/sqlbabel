@@ -48,15 +48,22 @@ DATED: str = "SELECT CURRENT_DATE() AS d"
     "test_case",
     (
         DuckdbJoinTestCase(
-            description="BigQuery equality keys", target="bigquery", expected_operator="IFNULL"
+            description="BigQuery equality keys",
+            target="bigquery",
+            expected_operator="IFNULL",
+            expected_week="ISOWEEK",
         ),
         DuckdbJoinTestCase(
-            description="Databricks null-safe keys", target="databricks", expected_operator="<=>"
+            description="Databricks null-safe keys",
+            target="databricks",
+            expected_operator="<=>",
+            expected_week="DATE_TRUNC('WEEK'",
         ),
         DuckdbJoinTestCase(
             description="Snowflake null-safe keys",
             target="snowflake",
             expected_operator="IS NOT DISTINCT FROM",
+            expected_week="DAYOFWEEKISO",
         ),
     ),
     ids=lambda case: case.description,
@@ -89,7 +96,25 @@ def test_given_joined_sources_when_converting_then_bind_each_scope(
     assert test_case.expected_operator in joined.sql
     for clause in ("LEFT OUTER JOIN", "FULL OUTER JOIN", "CROSS JOIN", "IS NULL", "COALESCE"):
         assert clause in joined.sql
+    grouped: Conversion = sqlbabel.convert(
+        sql="WITH totals AS (SELECT DATE_TRUNC('week', opened) AS period, "
+        "TRUE AS present, status, COUNT(DISTINCT opened) AS days, "
+        "SUM(CASE WHEN closed IS NOT NULL THEN 1 ELSE 0 END) AS completed "
+        "FROM orders WHERE CAST(opened AS TIMESTAMP) >= CAST('2024-02-29' AS TIMESTAMP) "
+        "GROUP BY ALL) SELECT period, status, CASE WHEN present THEN "
+        "CAST(completed AS DOUBLE) / CAST(NULLIF(days, 0) AS DOUBLE) END AS ratio FROM totals",
+        options=options,
+    )
+    assert grouped.converted, grouped.diagnostics
+    assert test_case.expected_week in grouped.sql
+    assert "GROUP BY 1, 3" in grouped.sql
+    assert "COUNT(DISTINCT" in grouped.sql
+    assert "NULLIF(" in grouped.sql
     for sql in (
+        "SELECT status, COUNT(*) AS n FROM orders",
+        "SELECT status, COUNT(*) AS n FROM orders GROUP BY opened",
+        "SELECT CAST('2025-02-29' AS TIMESTAMP) AS d FROM orders",
+        "SELECT CAST(1 AS DOUBLE) / CAST(0 AS DOUBLE) AS ratio FROM orders",
         "SELECT status FROM orders a CROSS JOIN orders b",
         "SELECT a.status FROM orders a CROSS JOIN orders A",
         "SELECT a.status FROM orders a JOIN orders b ON a.status = b.closed",

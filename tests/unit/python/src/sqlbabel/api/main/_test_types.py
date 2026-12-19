@@ -13,6 +13,7 @@ class DuckdbJoinTestCase:
     description: str
     target: str
     expected_operator: str
+    expected_week: str
 
 
 @dataclass(frozen=True)

@@ -5,11 +5,14 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::tokens::models::Dialect;
 
+use crate::duckdb::conversion::_helpers::expressions::temporal::calendar_date;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, identifier, list, node_kind, outside, refused, understood, unresolved_node,
 };
-use crate::duckdb::conversion::constants::QUERY_RULE;
+use crate::duckdb::conversion::constants::{
+    INT64_DECIMAL_WIDTH, MAX_DECIMAL_PRECISION, MIN_ADJUSTED_SCALE, QUERY_RULE,
+};
 use crate::duckdb::conversion::models::DuckdbType;
 
 /// Target SQL, ordered result columns and any warning about a changed label.
@@ -158,7 +161,14 @@ impl Project<'_> {
         let select = understood(
             &node["select"],
             "select",
-            &["expressions", "from", "with", "joins", "where_clause"],
+            &[
+                "expressions",
+                "from",
+                "with",
+                "joins",
+                "where_clause",
+                "group_by",
+            ],
         )?;
         let mut ctes = inherited.to_vec();
         let mut definitions: Vec<String> = Vec::new();
@@ -250,7 +260,17 @@ impl Project<'_> {
                 self.condition(field(filter, "this"), &inputs)?
             ));
         }
-        let (values, output, warning) = self.project(list(select, "expressions"), &inputs)?;
+        let group = field(select, "group_by");
+        if !group.is_null() {
+            understood(group, "group_by", &["all"])?;
+            if group["all"] != true {
+                return Err(refused("group_by", "expected GROUP BY ALL".to_owned()));
+            }
+        }
+        let (values, output, warning) = self.project(
+            list(select, "expressions"),
+            (&inputs, !group.is_null(), &mut relation),
+        )?;
         Ok((
             format!("{prefix}SELECT {values} FROM {relation}"),
             output,
@@ -258,11 +278,17 @@ impl Project<'_> {
         ))
     }
 
-    fn project(&self, items: &[Value], inputs: &[Input]) -> Result<Projection, Refusal> {
+    fn project(
+        &self,
+        items: &[Value],
+        (inputs, grouped, relation): (&[Input], bool, &mut String),
+    ) -> Result<Projection, Refusal> {
         let target = self.target;
         let mut warning = None;
         let mut sql: Vec<String> = Vec::new();
         let mut output = Columns::new();
+        let mut keys: Vec<String> = Vec::new();
+        let mut aggregated = false;
         for item in items {
             if let Some(star) = item.get("star") {
                 let star = understood(star, "star", &["table"])?;
@@ -276,6 +302,7 @@ impl Project<'_> {
                     found = true;
                     for (key, ty) in &input.columns {
                         sql.push(self.reference(input, key)?);
+                        keys.push(sql.len().to_string());
                         output.push((key.clone(), *ty));
                     }
                 }
@@ -294,7 +321,10 @@ impl Project<'_> {
                 }
                 _ => (item, None),
             };
-            let (value, key, ty) = if let Some(function) = expr.get("function").filter(|f| {
+            let function = expr
+                .get("function")
+                .or_else(|| expr.get("aggregate_function"));
+            let (value, key, ty) = if let Some(function) = function.filter(|f| {
                 f["name"]
                     .as_str()
                     .is_some_and(|s| s.eq_ignore_ascii_case("sum"))
@@ -303,68 +333,68 @@ impl Project<'_> {
                 let [arg] = list(call, "args") else {
                     return Err(refused("function", "expected one SUM input".to_owned()));
                 };
-                if items.len() != 1
-                    || !matches!(field(call, "set_quantifier").as_str(), None | Some("none"))
-                {
+                aggregated = true;
+                if !matches!(field(call, "set_quantifier").as_str(), None | Some("none")) {
                     return Err(refused(
                         "function",
                         "expected a single ordinary SUM".to_owned(),
                     ));
                 }
-                let BoundColumn {
-                    key,
-                    ty,
-                    spelling,
-                    sql: reference,
-                } = self.column(arg, inputs)?;
-                let (scale, result) = match ty {
-                    DuckdbType::Decimal { scale, .. } => (
-                        scale,
-                        DuckdbType::Decimal {
-                            precision: 38,
-                            scale,
-                        },
-                    ),
-                    DuckdbType::Signed { .. } => (0, DuckdbType::Hugeint),
-                    _ => {
-                        return Err(outside(
-                            "sum",
-                            format!("SUM needs an exact number, got {}", ty.name()),
-                        ));
-                    }
-                };
-                let wide = match target {
-                    Dialect::BigQuery => "BIGNUMERIC".to_owned(),
-                    Dialect::Snowflake => format!("NUMBER(38, {scale})"),
-                    _ => format!("DECIMAL(38, {scale})"),
-                };
-                let sum = format!("SUM(CAST({reference} AS {wide}))");
-                let sum = match (target, result) {
-                    (Dialect::BigQuery, DuckdbType::Decimal { scale, .. }) => format!(
-                        "IF(ABS({sum}) >= BIGNUMERIC '1e{}', ERROR('Overflow in SUM of DECIMAL'), {sum})",
-                        38 - scale
-                    ),
-                    (Dialect::BigQuery, DuckdbType::Hugeint) => format!(
-                        "IF({sum} < BIGNUMERIC '{}' OR {sum} > BIGNUMERIC '{}', ERROR('Overflow in SUM of integers'), {sum})",
-                        i128::MIN,
-                        i128::MAX
-                    ),
-                    _ => sum,
-                };
-                let label = sum_label(&spelling);
-                if alias.is_none() && target == Dialect::BigQuery {
-                    warning = Some(format!(
-                        "BigQuery cannot use parentheses in column names. Renamed `{label}` to `sum_{key}`. Supply an explicit alias to choose the result name."
-                    ));
-                    (sum, format!("sum_{key}"), result)
+                let (reference, ty, source) = if alias.is_some() {
+                    let (sql, ty) = self.expression(arg, inputs)?;
+                    (sql, ty, None)
                 } else {
-                    (sum, label, result)
+                    let col = self.column(arg, inputs)?;
+                    (col.sql, col.ty, Some((col.key, col.spelling)))
+                };
+                let (sum, result) = self.exact_sum(&reference, ty)?;
+                if let Some((key, spelling)) = source {
+                    let label = sum_label(&spelling);
+                    if target == Dialect::BigQuery {
+                        if warning.is_some() {
+                            return Err(outside(
+                                "sum",
+                                "give multiple sums explicit aliases".to_owned(),
+                            ));
+                        }
+                        warning = Some(format!(
+                            "BigQuery cannot use parentheses in column names. Renamed `{label}` to `sum_{key}`. Supply an explicit alias to choose the result name."
+                        ));
+                        (sum, format!("sum_{key}"), result)
+                    } else {
+                        (sum, label, result)
+                    }
+                } else {
+                    (sum, String::new(), result)
                 }
+            } else if let Some(call) = function.filter(|f| {
+                matches!(
+                    f["name"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_ascii_lowercase()
+                        .as_str(),
+                    "count" | "max" | "avg"
+                )
+            }) {
+                aggregated = true;
+                let Some(key) = &alias else {
+                    return Err(outside(
+                        "aggregate",
+                        "provide an aggregate alias".to_owned(),
+                    ));
+                };
+                let (value, ty) = self.aggregate(call, inputs)?;
+                (value, key.clone(), ty)
             } else if let Some(key) = &alias {
                 let (sql, ty) = self.expression(expr, inputs)?;
+                if !matches!(node_kind(expr), Some(("boolean" | "literal", _))) {
+                    keys.push((output.len() + 1).to_string());
+                }
                 (sql, key.clone(), ty)
             } else {
                 let column = self.column(expr, inputs)?;
+                keys.push((output.len() + 1).to_string());
                 (column.sql, column.key, column.ty)
             };
             let result = alias.unwrap_or(key);
@@ -372,7 +402,92 @@ impl Project<'_> {
             output.push((result, ty));
         }
         unique(&output)?;
+        if grouped && !keys.is_empty() {
+            relation.push_str(&format!(" GROUP BY {}", keys.join(", ")));
+        } else if (aggregated && !keys.is_empty()) || (grouped && !aggregated) {
+            return Err(outside(
+                "group_by",
+                "expected grouped keys or a scalar aggregate".to_owned(),
+            ));
+        }
         Ok((sql.join(", "), output, warning))
+    }
+
+    fn exact_sum(&self, reference: &str, ty: DuckdbType) -> Result<(String, DuckdbType), Refusal> {
+        let target = self.target;
+        let (scale, result) = match ty {
+            DuckdbType::Decimal { scale, .. } => (
+                scale,
+                DuckdbType::Decimal {
+                    precision: 38,
+                    scale,
+                },
+            ),
+            DuckdbType::Signed { .. } => (0, DuckdbType::Hugeint),
+            _ => {
+                return Err(outside(
+                    "sum",
+                    format!("SUM needs an exact number, got {}", ty.name()),
+                ));
+            }
+        };
+        let wide = match target {
+            Dialect::BigQuery => "BIGNUMERIC".to_owned(),
+            Dialect::Snowflake => format!("NUMBER(38, {scale})"),
+            _ => format!("DECIMAL(38, {scale})"),
+        };
+        let sum = format!("SUM(CAST({reference} AS {wide}))");
+        let sum = match (target, result) {
+            (Dialect::BigQuery, DuckdbType::Decimal { scale, .. }) => format!(
+                "IF(ABS({sum}) >= BIGNUMERIC '1e{}', ERROR('Overflow in SUM of DECIMAL'), {sum})",
+                38 - scale
+            ),
+            (Dialect::BigQuery, DuckdbType::Hugeint) => format!(
+                "IF({sum} < BIGNUMERIC '{}' OR {sum} > BIGNUMERIC '{}', ERROR('Overflow in SUM of integers'), {sum})",
+                i128::MIN,
+                i128::MAX
+            ),
+            _ => sum,
+        };
+        Ok((sum, result))
+    }
+
+    fn aggregate(&self, call: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
+        let fields = understood(call, "aggregate", &["name", "args", "set_quantifier"])?;
+        let [arg] = list(fields, "args") else {
+            return Err(refused("aggregate", "expected one argument".to_owned()));
+        };
+        let op = call["name"]
+            .as_str()
+            .unwrap_or_default()
+            .to_ascii_uppercase();
+        let quantifier = call["set_quantifier"].as_str();
+        if matches!((op.as_str(), quantifier), ("COUNT", Some("none")))
+            && let Some(star) = arg.get("star")
+        {
+            understood(star, "star", &[])?;
+            return Ok(("COUNT(*)".to_owned(), DuckdbType::BIGINT));
+        }
+        let (sql, ty) = self.expression(arg, inputs)?;
+        match (op.as_str(), quantifier) {
+            ("COUNT", Some("distinct")) => {
+                Ok((format!("COUNT(DISTINCT {sql})"), DuckdbType::BIGINT))
+            }
+            ("COUNT", Some("none")) => Ok((format!("COUNT({sql})"), DuckdbType::BIGINT)),
+            ("MAX", Some("none")) if ty != DuckdbType::Boolean => Ok((format!("MAX({sql})"), ty)),
+            ("AVG", Some("none")) if matches!(ty, DuckdbType::Signed { .. }) => {
+                let (sum, _) = self.exact_sum(&sql, ty)?;
+                let float = match self.target {
+                    Dialect::BigQuery => "FLOAT64",
+                    _ => "DOUBLE",
+                };
+                Ok((
+                    format!("CAST({sum} AS {float}) / NULLIF(COUNT({sql}), 0)"),
+                    DuckdbType::Double,
+                ))
+            }
+            _ => Err(outside("aggregate", format!("unsupported {op} input"))),
+        }
     }
 
     fn reference(&self, input: &Input, key: &str) -> Result<String, Refusal> {
@@ -413,6 +528,176 @@ impl Project<'_> {
         Ok(sql)
     }
 
+    fn midnight(&self, value: &str) -> String {
+        let ty = match self.target {
+            Dialect::BigQuery => "DATETIME",
+            _ => "TIMESTAMP_NTZ",
+        };
+        format!("CAST({value} AS {ty})")
+    }
+
+    fn truncate(&self, body: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
+        let call = understood(body, "function", &["name", "args", "set_quantifier"])?;
+        let [unit, arg] = list(call, "args") else {
+            return Err(refused(
+                "date_trunc",
+                "expected a calendar unit and value".to_owned(),
+            ));
+        };
+        let unit = unit["literal"]["value"]
+            .as_str()
+            .unwrap_or_default()
+            .to_ascii_uppercase();
+        if !matches!(unit.as_str(), "YEAR" | "QUARTER" | "MONTH" | "WEEK" | "DAY") {
+            return Err(outside("date_trunc", "expected a calendar unit".to_owned()));
+        }
+        let (value, ty) = self.expression(arg, inputs)?;
+        let time = match ty {
+            DuckdbType::Date => self.midnight(&value),
+            DuckdbType::Timestamp => value,
+            _ => {
+                return Err(outside(
+                    "date_trunc",
+                    "expected a date or timestamp".to_owned(),
+                ));
+            }
+        };
+        let sql = match (self.target, unit.as_str()) {
+            (Dialect::BigQuery, "WEEK") => format!("DATETIME_TRUNC({time}, ISOWEEK)"),
+            (Dialect::BigQuery, _) => format!("DATETIME_TRUNC({time}, {unit})"),
+            (Dialect::Snowflake, "WEEK") => {
+                format!("DATEADD(day, 1 - DAYOFWEEKISO({time}), DATE_TRUNC('DAY', {time}))")
+            }
+            (Dialect::Databricks, _) => {
+                format!("CAST(DATE_TRUNC('{unit}', {time}) AS TIMESTAMP_NTZ)")
+            }
+            _ => format!("DATE_TRUNC('{unit}', {time})"),
+        };
+        Ok((sql, DuckdbType::Timestamp))
+    }
+
+    fn cast(&self, body: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
+        let fields = understood(body, "cast", &["this", "to"])?;
+        let to = field(fields, "to");
+        understood(to, "data_type", &["data_type"])?;
+        if !to["precision"].is_null() {
+            return Err(outside(
+                "cast",
+                "timestamp precision is not supported".to_owned(),
+            ));
+        }
+        let arg = field(fields, "this");
+        let (value, ty) = self.expression(arg, inputs)?;
+        match (to["data_type"].as_str(), ty) {
+            (Some("timestamp"), DuckdbType::Date) => {
+                Ok((self.midnight(&value), DuckdbType::Timestamp))
+            }
+            (Some("timestamp"), DuckdbType::Timestamp) => Ok((value, ty)),
+            (Some("timestamp"), DuckdbType::Varchar) if calendar_literal(arg) => Ok((
+                self.midnight(&format!("DATE {value}")),
+                DuckdbType::Timestamp,
+            )),
+            (
+                Some("double"),
+                DuckdbType::Signed { .. } | DuckdbType::Hugeint | DuckdbType::Decimal { .. },
+            ) => {
+                let float = if self.target == Dialect::BigQuery {
+                    "FLOAT64"
+                } else {
+                    "DOUBLE"
+                };
+                Ok((format!("CAST({value} AS {float})"), DuckdbType::Double))
+            }
+            _ => Err(outside("cast", "unsupported metric cast".to_owned())),
+        }
+    }
+
+    fn arithmetic(
+        &self,
+        body: &Value,
+        inputs: &[Input],
+        subtract: bool,
+    ) -> Result<(String, DuckdbType), Refusal> {
+        let fields = understood(body, "arithmetic", &["left", "right"])?;
+        let (left, ty) = self.expression(field(fields, "left"), inputs)?;
+        let rhs = field(fields, "right");
+        if let Some(span) = rhs.get("interval")
+            && ty == DuckdbType::Timestamp
+        {
+            understood(span, "interval", &["this", "unit"])?;
+            let unit = match span["unit"]["unit"].as_str() {
+                Some("Day") => "DAY",
+                Some("Month") => "MONTH",
+                Some("Week") => "WEEK",
+                Some("Year") => "YEAR",
+                _ => {
+                    return Err(outside(
+                        "interval",
+                        "unsupported calendar interval".to_owned(),
+                    ));
+                }
+            };
+            let (count, kind) = self.expression(&span["this"], inputs)?;
+            if kind != DuckdbType::INTEGER || span["this"].get("literal").is_none() {
+                return Err(outside(
+                    "interval",
+                    "expected a literal interval".to_owned(),
+                ));
+            }
+            let sql = match self.target {
+                Dialect::BigQuery => {
+                    let op = if subtract {
+                        "DATETIME_SUB"
+                    } else {
+                        "DATETIME_ADD"
+                    };
+                    format!("{op}({left}, INTERVAL {count} {unit})")
+                }
+                _ => {
+                    let sign = if subtract { "-" } else { "" };
+                    let shifted = format!("DATEADD({unit}, {sign}{count}, {left})");
+                    if self.target == Dialect::Databricks {
+                        format!("CAST({shifted} AS TIMESTAMP_NTZ)")
+                    } else {
+                        shifted
+                    }
+                }
+            };
+            return Ok((sql, ty));
+        }
+        let (right, other) = self.expression(rhs, inputs)?;
+        let DuckdbType::Decimal { precision, scale } = ty else {
+            return Err(outside(
+                "arithmetic",
+                "expected decimal operands".to_owned(),
+            ));
+        };
+        if ty != other
+            || precision == INT64_DECIMAL_WIDTH
+            || (precision == MAX_DECIMAL_PRECISION && scale > MIN_ADJUSTED_SCALE)
+        {
+            return Err(outside(
+                "arithmetic",
+                "unsupported decimal promotion".to_owned(),
+            ));
+        }
+        let op = if subtract { "-" } else { "+" };
+        let mut sql = format!("({left} {op} {right})");
+        if precision == MAX_DECIMAL_PRECISION && self.target == Dialect::BigQuery {
+            sql = format!(
+                "IF(ABS({sql}) >= BIGNUMERIC '1e{}', ERROR('Decimal overflow'), {sql})",
+                38 - scale
+            );
+        }
+        Ok((
+            sql,
+            DuckdbType::Decimal {
+                precision: (precision + 1).min(MAX_DECIMAL_PRECISION),
+                scale,
+            },
+        ))
+    }
+
     fn expression(&self, node: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
         let Some((kind, body)) = node_kind(node) else {
             return Err(refused("expression", "missing expression".to_owned()));
@@ -423,6 +708,73 @@ impl Project<'_> {
                 Ok((column.sql, column.ty))
             }
             "paren" => self.expression(field(understood(body, kind, &["this"])?, "this"), inputs),
+            "function"
+                if body["name"]
+                    .as_str()
+                    .is_some_and(|n| n.eq_ignore_ascii_case("date_trunc"))
+                    && matches!(body["set_quantifier"].as_str(), Some("none")) =>
+            {
+                self.truncate(body, inputs)
+            }
+            "cast" => self.cast(body, inputs),
+            "add" | "sub" => self.arithmetic(body, inputs, matches!(kind, "sub")),
+            "div" => {
+                let fields = understood(body, kind, &["left", "right"])?;
+                let denominator = field(fields, "right");
+                let (left, lty) = self.expression(field(fields, "left"), inputs)?;
+                let (right, rty) = self.expression(denominator, inputs)?;
+                if lty != DuckdbType::Double
+                    || rty != DuckdbType::Double
+                    || !null_if_zero(&denominator["cast"]["this"])
+                {
+                    return Err(outside(
+                        kind,
+                        "expected a floating ratio with a zero guard".to_owned(),
+                    ));
+                }
+                Ok((format!("({left} / {right})"), DuckdbType::Double))
+            }
+            "function" if null_if_zero(node) => {
+                let call = understood(body, kind, &["name", "args", "set_quantifier"])?;
+                let (value, ty) = self.expression(&field(call, "args")[0], inputs)?;
+                if !matches!(
+                    ty,
+                    DuckdbType::Signed { .. } | DuckdbType::Hugeint | DuckdbType::Decimal { .. }
+                ) {
+                    return Err(outside(kind, "expected a numeric input".to_owned()));
+                }
+                Ok((format!("NULLIF({value}, 0)"), ty))
+            }
+            "case" => {
+                let fields = understood(body, kind, &["whens", "else_"])?;
+                let [pair] = list(fields, "whens") else {
+                    return Err(refused(kind, "expected one searched condition".to_owned()));
+                };
+                let predicate = self.condition(&pair[0], inputs)?;
+                let (value, ty) = self.expression(&pair[1], inputs)?;
+                let otherwise = match field(fields, "else_") {
+                    Value::Null => String::new(),
+                    node => {
+                        let (alternate, other) = self.expression(node, inputs)?;
+                        if ty != other {
+                            return Err(outside(kind, "CASE needs matching branches".to_owned()));
+                        }
+                        format!(" ELSE {alternate}")
+                    }
+                };
+                Ok((
+                    format!("CASE WHEN {predicate} THEN {value}{otherwise} END"),
+                    ty,
+                ))
+            }
+            "literal" if matches!(body["literal_type"].as_str(), Some("number")) => {
+                let value = body["value"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .parse::<i32>()
+                    .map_err(|_| outside(kind, "expected an integer literal".to_owned()))?;
+                Ok((value.to_string(), DuckdbType::INTEGER))
+            }
             "boolean" => Ok((
                 if body["value"] == true {
                     "TRUE"
@@ -470,57 +822,77 @@ impl Project<'_> {
                 };
                 Ok((format!("({value} {test})"), DuckdbType::Boolean))
             }
-            _ => {
-                let op = match kind {
-                    "eq" => "=",
-                    "neq" => "<>",
-                    "lt" => "<",
-                    "gt" => ">",
-                    "lte" => "<=",
-                    "gte" => ">=",
-                    "and" => "AND",
-                    "or" => "OR",
-                    "null_safe_eq" if self.target == Dialect::Databricks => "<=>",
-                    "null_safe_eq" => "IS NOT DISTINCT FROM",
-                    _ => {
-                        return Err(refused(
-                            kind,
-                            format!("unsupported declared expression `{kind}`"),
-                        ));
-                    }
-                };
-                let fields = understood(body, kind, &["left", "right"])?;
-                let (left, ty) = self.expression(field(fields, "left"), inputs)?;
-                let (right, other) = self.expression(field(fields, "right"), inputs)?;
-                if ty != other || (matches!(kind, "and" | "or") && ty != DuckdbType::Boolean) {
-                    return Err(outside(
-                        kind,
-                        "predicate needs matching operand types".to_owned(),
-                    ));
-                }
-                if matches!(kind, "null_safe_eq") && self.target == Dialect::BigQuery {
-                    let fallback = match ty {
-                        DuckdbType::Varchar => "''",
-                        DuckdbType::Boolean => "FALSE",
-                        DuckdbType::Date => "DATE '1970-01-01'",
-                        DuckdbType::Timestamp => "DATETIME '1970-01-01 00:00:00'",
-                        DuckdbType::Signed { .. }
-                        | DuckdbType::Decimal { .. }
-                        | DuckdbType::Hugeint => "0",
-                        _ => return Err(outside(kind, "unsupported null-safe key".to_owned())),
-                    };
-                    return Ok((
-                        format!(
-                            "(({left} IS NULL) = ({right} IS NULL) AND IFNULL({left}, {fallback}) = IFNULL({right}, {fallback}))"
-                        ),
-                        DuckdbType::Boolean,
-                    ));
-                }
-                Ok((format!("({left} {op} {right})"), DuckdbType::Boolean))
-            }
+            _ => self.predicate((kind, body), inputs),
         }
     }
 
+    fn predicate(
+        &self,
+        (kind, body): (&str, &Value),
+        inputs: &[Input],
+    ) -> Result<(String, DuckdbType), Refusal> {
+        let op = match kind {
+            "eq" => "=",
+            "neq" => "<>",
+            "lt" => "<",
+            "gt" => ">",
+            "lte" => "<=",
+            "gte" => ">=",
+            "and" => "AND",
+            "or" => "OR",
+            "null_safe_eq" if self.target == Dialect::Databricks => "<=>",
+            "null_safe_eq" => "IS NOT DISTINCT FROM",
+            _ => {
+                return Err(refused(
+                    kind,
+                    format!("unsupported declared expression `{kind}`"),
+                ));
+            }
+        };
+        let fields = understood(body, kind, &["left", "right"])?;
+        let (mut left, mut ty) = self.expression(field(fields, "left"), inputs)?;
+        let (mut right, mut other) = self.expression(field(fields, "right"), inputs)?;
+        match (ty, other) {
+            (DuckdbType::Timestamp, DuckdbType::Varchar)
+                if calendar_literal(field(fields, "right")) =>
+            {
+                right = self.midnight(&format!("DATE {right}"));
+                other = ty;
+            }
+            (DuckdbType::Timestamp, DuckdbType::Date) => {
+                right = self.midnight(&right);
+                other = ty;
+            }
+            (DuckdbType::Date, DuckdbType::Timestamp) => {
+                left = self.midnight(&left);
+                ty = other;
+            }
+            _ => {}
+        }
+        if ty != other || (matches!(kind, "and" | "or") && ty != DuckdbType::Boolean) {
+            return Err(outside(
+                kind,
+                "predicate needs matching operand types".to_owned(),
+            ));
+        }
+        if matches!(kind, "null_safe_eq") && self.target == Dialect::BigQuery {
+            let fallback = match ty {
+                DuckdbType::Varchar => "''",
+                DuckdbType::Boolean => "FALSE",
+                DuckdbType::Date => "DATE '1970-01-01'",
+                DuckdbType::Timestamp => "DATETIME '1970-01-01 00:00:00'",
+                DuckdbType::Signed { .. } | DuckdbType::Decimal { .. } | DuckdbType::Hugeint => "0",
+                _ => return Err(outside(kind, "unsupported null-safe key".to_owned())),
+            };
+            return Ok((
+                format!(
+                    "(({left} IS NULL) = ({right} IS NULL) AND IFNULL({left}, {fallback}) = IFNULL({right}, {fallback}))"
+                ),
+                DuckdbType::Boolean,
+            ));
+        }
+        Ok((format!("({left} {op} {right})"), DuckdbType::Boolean))
+    }
     fn column(&self, node: &Value, inputs: &[Input]) -> Result<BoundColumn, Refusal> {
         let (key, prefix) = if let Some(full) = node.get("name_path") {
             let fields = understood(full, "name_path", &["parts"])?;
@@ -577,6 +949,22 @@ impl Project<'_> {
         }
         found.ok_or_else(|| unresolved_node("column", format!("no declared column `{spelling}`")))
     }
+}
+
+fn null_if_zero(node: &Value) -> bool {
+    let call = &node["function"];
+    call["name"]
+        .as_str()
+        .is_some_and(|name| name.eq_ignore_ascii_case("nullif"))
+        && matches!(call["set_quantifier"].as_str(), Some("none"))
+        && matches!(call["args"].as_array().map(Vec::as_slice), Some([_,zero]) if matches!(zero["literal"]["literal_type"].as_str(),Some("number")) && matches!(zero["literal"]["value"].as_str(),Some("0")))
+}
+
+fn calendar_literal(node: &Value) -> bool {
+    let Some(text) = node["literal"]["value"].as_str() else {
+        return false;
+    };
+    text.len() == "YYYY-MM-DD".len() && matches!(calendar_date(text), Some((1.., _, _)))
 }
 
 /// A BigQuery FULL JOIN needs an equality between keys from opposite sides.

@@ -351,7 +351,7 @@ fn infinite(text: &str) -> bool {
 }
 
 /// The year, month and day of `YYYY-M-D`, with one or two digits for the month and day; `None` for any other text or a day the month lacks.
-fn calendar_date(text: &str) -> Option<(i32, u32, u32)> {
+pub(crate) fn calendar_date(text: &str) -> Option<(i32, u32, u32)> {
     let mut parts = text.split('-');
     let (year, month, day) = (parts.next()?, parts.next()?, parts.next()?);
     if parts.next().is_some()

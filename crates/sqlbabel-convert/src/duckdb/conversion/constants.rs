@@ -514,6 +514,8 @@ pub const URL_DECODE_ERROR_END: &str = "\" using URL decoding - decoded value is
 pub const TRY_CAST_KIND: &str = "try_cast";
 /// The most digits a DuckDB DECIMAL holds.
 pub const MAX_DECIMAL_PRECISION: u8 = 38;
+/// Minimum scale retained when Databricks reduces an over-wide decimal result.
+pub const MIN_ADJUSTED_SCALE: u8 = 6;
 /// Zero as a DOUBLE, which equals -0.
 pub const DOUBLE_ZERO: f64 = 0.0;
 /// The fewest CASE or IF branches that may be zero whose zeros BigQuery can merge.
