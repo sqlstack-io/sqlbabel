@@ -81,6 +81,11 @@ fn given_unsafe_queries_when_converting_then_refuse() {
             expected_reason: "coalesce",
         },
         RefuseTestCase {
+            description: "NULLIF takes its result type from the first argument even in parentheses",
+            query: "SELECT nullif((NULL), 'a') AS result",
+            expected_reason: "nullif",
+        },
+        RefuseTestCase {
             description: "DuckDB reverses grapheme clusters rather than individual code points",
             query: "SELECT reverse('a\u{301}b') AS x",
             expected_reason: "reverse",

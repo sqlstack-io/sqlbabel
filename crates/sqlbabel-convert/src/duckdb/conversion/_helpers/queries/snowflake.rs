@@ -224,6 +224,9 @@ fn conditional(
     let mut result = DuckdbType::Null;
     for (index, arg) in args.iter().enumerate() {
         let (x, ty) = scalar(arg, scope, log)?;
+        if matches!((name, index, ty), ("nullif", 0, DuckdbType::Null)) {
+            return Err(unsupported(name));
+        }
         if matches!((name, index), ("if", 0)) {
             if ty != DuckdbType::Boolean {
                 return Err(unsupported(name));
@@ -239,7 +242,7 @@ fn conditional(
     let target = match (name, args) {
         ("if", [_, _, _]) => "IFF",
         ("ifnull", [_, _]) | ("coalesce", [_, _, ..]) => "COALESCE",
-        ("nullif", [first, _]) if first.get("null").is_none() => "NULLIF",
+        ("nullif", [_, _]) => "NULLIF",
         ("greatest", [_, _, ..]) => "GREATEST_IGNORE_NULLS",
         ("least", [_, _, ..]) => "LEAST_IGNORE_NULLS",
         ("concat", [_, _, ..]) if result == DuckdbType::Varchar => {
