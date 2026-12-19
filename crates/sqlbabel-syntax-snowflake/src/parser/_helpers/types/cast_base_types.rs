@@ -26,7 +26,7 @@ impl Parser {
             "INTERVAL" => self.parse_cast_interval_type()?,
             "VARCHAR" | "NVARCHAR" => self.parse_cast_varchar_type(name)?,
             "VARBINARY" => self.parse_cast_varbinary_type()?,
-            "DECIMAL" | "NUMERIC" | "NUMBER" => self.parse_cast_decimal_type()?,
+            "DECIMAL" | "NUMERIC" | "NUMBER" => self.parse_decimal_data_type()?,
             "INT" | "INTEGER" => {
                 if self.is_snowflake() && self.check(TokenType::LParen) {
                     return Err(self.parse_error("Snowflake's INT and INTEGER take no precision"));
@@ -515,35 +515,6 @@ impl Parser {
                 }
             } else {
                 DataType::VarBinary { length: None }
-            }
-        })
-    }
-
-    pub(crate) fn parse_cast_decimal_type(&mut self) -> Result<DataType> {
-        Ok({
-            if self.match_token(TokenType::LParen) {
-                let precision = Some(self.expect_number()? as u32);
-                let scale = if self.match_token(TokenType::Comma) {
-                    Some(self.expect_number()? as u32)
-                } else {
-                    None
-                };
-                self.expect_token(TokenType::RParen)?;
-                DataType::Decimal {
-                    precision,
-                    scale,
-                    spelling: None,
-                    empty_parens: false,
-                    empty_scale: false,
-                }
-            } else {
-                DataType::Decimal {
-                    precision: None,
-                    scale: None,
-                    spelling: None,
-                    empty_parens: false,
-                    empty_scale: false,
-                }
             }
         })
     }
