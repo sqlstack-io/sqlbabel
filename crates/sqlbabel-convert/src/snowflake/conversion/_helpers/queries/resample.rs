@@ -103,7 +103,9 @@ pub(super) fn fill(
         let (value, data_type) = match function.as_str() {
             "IS_GENERATED" => ("__rs_index > 0".to_owned(), SnowflakeType::Boolean),
             "BUCKET_START" => (
-                format!("CASE WHEN __rs_index = 0 THEN cast_to_type(__rs_bucket, t.{k}) ELSE {generated} END"),
+                format!(
+                    "CASE WHEN __rs_index = 0 THEN cast_to_type(__rs_bucket, t.{k}) ELSE {generated} END"
+                ),
                 ty,
             ),
             _ => return None,

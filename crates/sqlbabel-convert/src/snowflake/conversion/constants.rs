@@ -1,7 +1,7 @@
 //! The conversion rules, each with the constructs it converts and its type conditions.
 
-use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::snowflake::conversion::models::{CallShape, SpellingPair, SpellingRule};
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 /// A typed read of a zoned timestamp in a VARIANT.
 pub(crate) const AS_TIMESTAMP_TZ: &str = "AS_TIMESTAMP_TZ";
