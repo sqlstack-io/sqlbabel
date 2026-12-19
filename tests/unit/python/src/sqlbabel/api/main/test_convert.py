@@ -80,6 +80,8 @@ def test_given_joined_sources_when_converting_then_bind_each_scope(
         "      - name: status\n        type: VARCHAR\n"
         "      - name: opened\n        type: DATE\n"
         "      - name: closed\n        type: DATE\n"
+        "      - name: amount\n        type: DECIMAL(12,2)\n"
+        "      - name: units\n        type: INTEGER\n"
     )
     options: ConvertOptions = ConvertOptions(
         dialect="duckdb", target=test_case.target, project=tmp_path
@@ -128,6 +130,33 @@ def test_given_joined_sources_when_converting_then_bind_each_scope(
         == 3
     )
     assert "NULLIF(COUNT(" in weekly.sql
+    ratio: Conversion = sqlbabel.convert(
+        sql="SELECT 1 - amount / units AS remaining FROM orders", options=options
+    )
+    assert ratio.converted, ratio.diagnostics
+    assert ("IEEE_DIVIDE(" in ratio.sql) == (test_case.target == "bigquery")
+    with duckdb.connect() as connection:
+        connection.execute("CREATE MACRO ieee_divide(x, y) AS (x / y)")
+        connection.execute("CREATE TABLE orders(amount DECIMAL(12,2), units INTEGER)")
+        connection.execute(
+            "INSERT INTO orders VALUES (3, 0), (-2, 0), (0, 0), (NULL, 0), (1, NULL), (1, 4)"
+        )
+        converted: str = ratio.sql.replace("`", '"').replace("FLOAT64", "DOUBLE")
+        assert connection.execute(
+            f"SELECT IF(isnan(remaining), 'nan', CAST(remaining AS VARCHAR)) FROM ({converted})"
+        ).fetchall() == [("-inf",), ("inf",), ("nan",), (None,), (None,), ("0.75",)]
+    percentile: str = "SELECT PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY amount) AS p FROM orders"
+    ordered: Conversion = sqlbabel.convert(sql=percentile, options=options)
+    assert ordered.converted, ordered.diagnostics
+    assert " * 100" in ordered.sql
+    assert "0.01" in ordered.sql
+    assert "FLOOR(" in ordered.sql and "CEIL(" in ordered.sql
+    for invalid in (
+        percentile.replace("0.9", "1.1"),
+        percentile.replace("amount", "amount DESC"),
+        percentile.replace("amount", "status"),
+    ):
+        assert not sqlbabel.convert(sql=invalid, options=options).converted
     for unsafe in (
         frame.replace("ORDER BY opened", "ORDER BY n"),
         frame.replace("ORDER BY opened", "ORDER BY opened DESC"),

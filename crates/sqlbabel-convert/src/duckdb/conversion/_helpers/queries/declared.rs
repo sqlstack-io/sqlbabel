@@ -11,7 +11,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, identifier, list, node_kind, outside, refused, understood, unresolved_node,
 };
 use crate::duckdb::conversion::constants::{
-    INT64_DECIMAL_WIDTH, MAX_DECIMAL_PRECISION, MIN_ADJUSTED_SCALE, QUERY_RULE,
+    DOUBLE_DECIMAL_DIGITS, INT64_DECIMAL_WIDTH, MAX_DECIMAL_PRECISION, MIN_ADJUSTED_SCALE,
+    QUERY_RULE,
 };
 use crate::duckdb::conversion::models::DuckdbType;
 
@@ -378,15 +379,17 @@ impl Project<'_> {
                 } else {
                     (sum, String::new(), result)
                 }
-            } else if let Some(call) = function.filter(|f| {
-                matches!(
-                    f["name"]
-                        .as_str()
-                        .unwrap_or_default()
-                        .to_ascii_lowercase()
-                        .as_str(),
-                    "count" | "max" | "avg"
-                )
+            } else if let Some(call) = expr.get("within_group").or_else(|| {
+                function.filter(|f| {
+                    matches!(
+                        f["name"]
+                            .as_str()
+                            .unwrap_or_default()
+                            .to_ascii_lowercase()
+                            .as_str(),
+                        "count" | "max" | "avg"
+                    )
+                })
             }) {
                 aggregated = true;
                 let Some(key) = &alias else {
@@ -395,7 +398,11 @@ impl Project<'_> {
                         "provide an aggregate alias".to_owned(),
                     ));
                 };
-                let (value, ty) = self.aggregate(call, inputs)?;
+                let (value, ty) = if expr.get("within_group").is_some() {
+                    self.percentile(call, inputs)?
+                } else {
+                    self.aggregate(call, inputs)?
+                };
                 (value, key.clone(), ty)
             } else if let Some(key) = &alias {
                 let (sql, ty) = match expr.get("window_function") {
@@ -508,6 +515,52 @@ impl Project<'_> {
             }
             _ => Err(outside("aggregate", format!("unsupported {op} input"))),
         }
+    }
+
+    fn percentile(&self, body: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
+        let fields = understood(body, "within_group", &["this", "order_by"])?;
+        let call = understood(
+            &body["this"]["function"],
+            "function",
+            &["name", "args", "set_quantifier"],
+        )?;
+        let ([arg], [order]) = (list(call, "args"), list(fields, "order_by")) else {
+            return Err(outside(
+                "within_group",
+                "expected one percentile and ordering key".to_owned(),
+            ));
+        };
+        let sort = understood(order, "order_by", &["this"])?;
+        let fraction = arg["literal"]["value"].as_str().unwrap_or_default();
+        if !field(call, "name")
+            .as_str()
+            .is_some_and(|n| n.eq_ignore_ascii_case("percentile_cont"))
+            || !matches!(field(call, "set_quantifier").as_str(), Some("none"))
+            || !matches!(arg["literal"]["literal_type"].as_str(), Some("number"))
+            || !fraction
+                .parse::<f64>()
+                .is_ok_and(|q| (0.0..=1.0).contains(&q))
+        {
+            return Err(outside(
+                "within_group",
+                "expected a continuous percentile between zero and one".to_owned(),
+            ));
+        }
+        let col = self.column(field(sort, "this"), inputs)?;
+        let DuckdbType::Decimal { precision, scale } = col.ty else {
+            return Err(outside(
+                "within_group",
+                "expected a decimal ordering key".to_owned(),
+            ));
+        };
+        if precision > DOUBLE_DECIMAL_DIGITS {
+            return Err(outside(
+                "within_group",
+                "scaled values must fit exactly in DOUBLE".to_owned(),
+            ));
+        }
+        let sql = decimal_percentile(self.target, &col.sql, fraction, scale);
+        Ok((sql, col.ty))
     }
 
     fn window(&self, body: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
@@ -772,6 +825,9 @@ impl Project<'_> {
             return Ok((sql, ty));
         }
         let (right, other) = self.expression(rhs, inputs)?;
+        if subtract && ty == DuckdbType::INTEGER && other == DuckdbType::Double {
+            return Ok((format!("({left} - {right})"), DuckdbType::Double));
+        }
         let DuckdbType::Decimal { precision, scale } = ty else {
             return Err(outside(
                 "arithmetic",
@@ -804,6 +860,42 @@ impl Project<'_> {
         ))
     }
 
+    /// Exact inputs have no negative zero. A floating divisor also needs its sign bit.
+    fn ratio(&self, body: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
+        let fields = understood(body, "div", &["left", "right"])?;
+        let denominator = field(fields, "right");
+        let (left, lty) = self.expression(field(fields, "left"), inputs)?;
+        let (right, rty) = self.expression(denominator, inputs)?;
+        if lty == DuckdbType::Double
+            && rty == DuckdbType::Double
+            && null_if_zero(&denominator["cast"]["this"])
+        {
+            return Ok((format!("({left} / {right})"), DuckdbType::Double));
+        }
+        if lty.as_decimal().is_none() || rty.as_decimal().is_none() {
+            return Err(outside(
+                "div",
+                "expected exact inputs or a guarded floating ratio".to_owned(),
+            ));
+        }
+        let sql = if self.target == Dialect::BigQuery {
+            format!("IEEE_DIVIDE(CAST({left} AS FLOAT64), CAST({right} AS FLOAT64))")
+        } else {
+            let infinity = if self.target == Dialect::Snowflake {
+                "inf"
+            } else {
+                "Infinity"
+            };
+            format!(
+                "CASE WHEN {right} = 0 THEN CASE WHEN {left} IS NULL THEN NULL \
+                 WHEN {left} = 0 THEN CAST('NaN' AS DOUBLE) \
+                 WHEN {left} < 0 THEN CAST('-{infinity}' AS DOUBLE) ELSE CAST('{infinity}' AS DOUBLE) END \
+                 ELSE CAST({left} AS DOUBLE) / CAST(NULLIF({right}, 0) AS DOUBLE) END"
+            )
+        };
+        Ok((sql, DuckdbType::Double))
+    }
+
     fn expression(&self, node: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
         let Some((kind, body)) = node_kind(node) else {
             return Err(refused("expression", "missing expression".to_owned()));
@@ -824,22 +916,7 @@ impl Project<'_> {
             }
             "cast" => self.cast(body, inputs),
             "add" | "sub" => self.arithmetic(body, inputs, matches!(kind, "sub")),
-            "div" => {
-                let fields = understood(body, kind, &["left", "right"])?;
-                let denominator = field(fields, "right");
-                let (left, lty) = self.expression(field(fields, "left"), inputs)?;
-                let (right, rty) = self.expression(denominator, inputs)?;
-                if lty != DuckdbType::Double
-                    || rty != DuckdbType::Double
-                    || !null_if_zero(&denominator["cast"]["this"])
-                {
-                    return Err(outside(
-                        kind,
-                        "expected a floating ratio with a zero guard".to_owned(),
-                    ));
-                }
-                Ok((format!("({left} / {right})"), DuckdbType::Double))
-            }
+            "div" => self.ratio(body, inputs),
             "function" if null_if_zero(node) => {
                 let call = understood(body, kind, &["name", "args", "set_quantifier"])?;
                 let (value, ty) = self.expression(&field(call, "args")[0], inputs)?;
@@ -1061,6 +1138,43 @@ impl Project<'_> {
             }
         }
         found.ok_or_else(|| unresolved_node("column", format!("no declared column `{spelling}`")))
+    }
+}
+
+/// DuckDB interpolates the stored integers in DOUBLE, then truncates toward zero before rescaling.
+fn decimal_percentile(target: Dialect, value: &str, fraction: &str, scale: u8) -> String {
+    let float = if target == Dialect::BigQuery {
+        "FLOAT64"
+    } else {
+        "DOUBLE"
+    };
+    let rank = format!("(GREATEST(COUNT({value}) - 1, 0) * CAST({fraction} AS {float}))");
+    let factor = 10_u64.pow(u32::from(scale));
+    let unit = if scale == 0 {
+        "1".to_owned()
+    } else {
+        format!("0.{}1", "0".repeat(usize::from(scale - 1)))
+    };
+    let at = |round: &str| {
+        let index = format!("{round}({rank})");
+        let item = match target {
+            Dialect::BigQuery => format!(
+                "ARRAY_AGG({value} * {factor} IGNORE NULLS ORDER BY {value})[SAFE_OFFSET(CAST({index} AS INT64))]"
+            ),
+            Dialect::Snowflake => format!(
+                "GET(ARRAY_AGG({value} * {factor}) WITHIN GROUP (ORDER BY {value}), CAST({index} AS INTEGER))"
+            ),
+            _ => format!("GET(SORT_ARRAY(COLLECT_LIST({value} * {factor})), CAST({index} AS INT))"),
+        };
+        format!("CAST({item} AS {float})")
+    };
+    let low = at("FLOOR");
+    let high = at("CEIL");
+    let raw = format!("({low} + ({high} - {low}) * ({rank} - FLOOR({rank})))");
+    match target {
+        Dialect::BigQuery => format!("(CAST(TRUNC({raw}) AS BIGNUMERIC) * BIGNUMERIC '{unit}')"),
+        Dialect::Snowflake => format!("(CAST(TRUNC({raw}) AS NUMBER(15, 0)) * {unit})"),
+        _ => format!("(CAST({raw} AS BIGINT) * {unit})"),
     }
 }
 
