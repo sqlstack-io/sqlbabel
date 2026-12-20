@@ -45,11 +45,13 @@ pub(super) fn common(pattern: &str) -> Option<String> {
                     previous = Some(ch);
                 }
             }
-            '\\' if chars.next() == Some('w') => (),
+            '\\' if matches!(chars.next(), Some('w' | '.')) => (),
             _ if c.is_ascii_alphanumeric() || matches!(c, ',' | '-' | '_' | ' ' | '.') => (),
             _ => return None,
         }
-        if chars.next_if_eq(&'*').is_none() {
+        if chars.next_if_eq(&'*').is_some() {
+            chars.next_if_eq(&'?');
+        } else {
             chars.next_if_eq(&'+');
             required = true;
         }
@@ -135,7 +137,9 @@ fn literal_pattern(pattern: &str, allow_inline: bool) -> Option<(String, usize, 
             }
         }
     }
-    let mut body = if allow_inline && inline.is_empty() {
+    let mut body = if let Some(prefix) = pattern.strip_suffix('$') {
+        format!(r"{}\z", common(prefix)?)
+    } else if allow_inline && inline.is_empty() {
         full_guard(pattern).or_else(|| common(pattern))?
     } else {
         common(pattern)?
@@ -208,6 +212,19 @@ pub(super) fn regex_call(
         return Ok((
             format!("({sql} RLIKE CONCAT({start}, `{key}`, {end}))"),
             Boolean,
+        ));
+    }
+    if matches!(name, "regexp_extract_all")
+        && rest.is_empty()
+        && let Some(width) = literal(pattern)?
+            .strip_prefix(".{1,")
+            .and_then(|s| s.strip_suffix('}'))
+        && let Ok(n @ 1..=1000) = width.parse::<u16>()
+        && width == n.to_string()
+    {
+        return Ok((
+            format!("REGEXP_EXTRACT_ALL({sql}, '(?d).{{1,{n}}}', 0)"),
+            DuckdbType::list_of(Varchar),
         ));
     }
     let (mut body, groups, ignore_case) = literal_pattern(

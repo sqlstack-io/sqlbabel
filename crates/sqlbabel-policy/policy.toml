@@ -32,6 +32,11 @@ duckdb = "DECIMAL(p,s)"
 reason = "Fixed-point numbers with the same precision and scale hold the same values."
 
 [[comparator.type_equality]]
+snowflake = "NUMBER(0,0)"
+duckdb = "SPATIAL_INTEGER"
+reason = "Snowflake reports zero precision for spatial dimensions and point counts. Require the exact recorded signed integer width (8 or 64 bits), including on NULL results."
+
+[[comparator.type_equality]]
 snowflake = "FLOAT"
 duckdb = "DOUBLE"
 reason = "Snowflake FLOAT is a 64-bit IEEE 754 double."

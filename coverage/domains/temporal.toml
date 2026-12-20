@@ -308,7 +308,8 @@ arguments = [
 template = "TRY_TO_DATE({1}, {0})"
 category = "temporal"
 benign = { "0" = "'YYYY-MM-DD'" }
-divergences = { "text.dollar_prefix" = "date_text_spelling", "text.slash_prefix" = "date_text_spelling", "text.dots_brackets" = "date_text_spelling", "text.quotes_backslashes" = "date_text_spelling", "text.non_ascii" = "date_text_spelling", "text.title_case_digraph" = "date_text_spelling", "text.case_only" = "date_text_spelling", "text.whitespace" = "date_text_spelling", "text.number_text" = "date_text_spelling", "1.text.dots_brackets" = "", "1.text.case_only" = "", "1.text.dollar_prefix" = "", "1.text.non_ascii" = "", "1.text.quotes_backslashes" = "", "1.text.slash_prefix" = "", "1.text.title_case_digraph" = "", "1.text.whitespace" = "" }
+divergences = { "text.dollar_prefix" = "date_text_spelling", "text.slash_prefix" = "date_text_spelling", "text.dots_brackets" = "date_text_spelling", "text.quotes_backslashes" = "date_text_spelling", "text.non_ascii" = "date_text_spelling", "text.title_case_digraph" = "date_text_spelling", "text.case_only" = "date_text_spelling", "text.whitespace" = "date_text_spelling", "text.number_text" = "date_text_spelling", "1.text.dots_brackets" = "", "1.text.case_only" = "", "1.text.dollar_prefix" = "", "1.text.non_ascii" = "", "1.text.quotes_backslashes" = "", "1.text.slash_prefix" = "", "1.text.title_case_digraph" = "", "1.text.whitespace" = "", "1.text.number_text" = "" }
+alone = ["1.text.number_text"]
 
 [[rule]]
 id = "rule.timestamp_format"
@@ -474,7 +475,7 @@ arguments = [
 ]
 template = "TRY_TO_TIME({0})"
 category = "temporal"
-divergences = { "text.dots_brackets" = "date_text_spelling", "text.number_text" = "date_text_spelling" }
+alone = ["0.text.dots_brackets", "0.text.number_text"]
 
 [[rule.form]]
 construct = "fn:TO_TIME"
@@ -486,7 +487,7 @@ arguments = [
 template = "TRY_TO_TIME({1}, {0})"
 category = "temporal"
 benign = { "0" = "'HH24:MI'" }
-divergences = { "text.dots_brackets" = "date_text_spelling", "text.number_text" = "date_text_spelling" }
+alone = ["1.text.dots_brackets", "1.text.number_text"]
 
 [[rule]]
 id = "rule.from_parts"

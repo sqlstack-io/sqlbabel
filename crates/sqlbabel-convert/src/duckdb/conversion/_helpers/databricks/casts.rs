@@ -15,13 +15,18 @@ use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::enum_projection;
 use crate::duckdb::conversion::_helpers::databricks::json::{json_call, numeric_path};
 use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
+use crate::duckdb::conversion::_helpers::databricks::series::integer;
+use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::databricks::variants::variant_projection;
 use crate::duckdb::conversion::_helpers::expressions::casts::{
     decimal_text_value, integer_text, target_type,
 };
 use crate::duckdb::conversion::_helpers::expressions::json_numbers::printed_double;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, understood};
-use crate::duckdb::conversion::constants::{CAST_RULE, MAX_FRACTION_DIGITS, TEXT_RULE};
+use crate::duckdb::conversion::constants::{
+    BYTE_DECIMAL_DIGITS, BYTE_HEX_DIGITS, CAST_RULE, MAX_FRACTION_DIGITS, TEXT_RULE,
+    UINT64_DECIMAL_DIGITS,
+};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 /// Only a final result can change representation. Never feed the new type to another operation.
@@ -516,6 +521,54 @@ fn converted(name: &str, values: &[String], target: DuckdbType, spelling: &str) 
         _ => return None,
     };
     valid.then(|| format!("CAST(`{name}` AS {spelling})"))
+}
+
+/// CONV accepts partial input, so only use it for nonempty, bounded hexadecimal digits.
+pub(super) fn hex_decimal(
+    cast: &Value,
+    precision: u8,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<String>, Refusal> {
+    let value = &cast["this"];
+    let value = value.get("paren").map_or(value, |p| &p["this"]);
+    let Some(concat) = value.get("concat") else {
+        return Ok(None);
+    };
+    understood(cast, "cast", &["this", "to"])?;
+    let fields = understood(concat, "concat", &["left", "right"])?;
+    let digits = field(fields, "right");
+    if !matches!(literal(field(fields, "left")), Ok("0x")) {
+        return Ok(None);
+    }
+    let Ok((op, args)) = scalar(&digits["function"]) else {
+        return Ok(None);
+    };
+    let Some(width) = args.get(1).and_then(integer) else {
+        return Ok(None);
+    };
+    let sql = match (target_type(&cast["to"])?, op.as_str(), args) {
+        (DuckdbType::Unsigned { bits: 64 }, "left" | "right", [digest, _])
+            if precision >= UINT64_DECIMAL_DIGITS
+                && (1..=16).contains(&width)
+                && matches!(scalar(&digest["function"]), Ok((name, [_])) if matches!(name.as_str(), "md5" | "sha1" | "sha256")) =>
+        {
+            let (hash, _) = expression(digest, input, log)?;
+            format!("{}({hash}, {width})", op.to_ascii_uppercase())
+        }
+        (DuckdbType::INTEGER, "rpad", [hex, _, fill])
+            if precision >= BYTE_DECIMAL_DIGITS
+                && width == BYTE_HEX_DIGITS
+                && matches!(literal(fill), Ok("0"))
+                && matches!(scalar(&hex["function"]), Ok((name, [_])) if name == "hex") =>
+        {
+            expression(digits, input, log)?.0
+        }
+        _ => return Ok(None),
+    };
+    Ok(Some(format!(
+        "CAST(CONV({sql}, 16, 10) AS DECIMAL({precision},0))"
+    )))
 }
 
 /// Fold little-endian bytes into two decimal limbs to avoid DECIMAL(39).

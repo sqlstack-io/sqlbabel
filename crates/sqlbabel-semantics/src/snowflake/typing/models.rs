@@ -16,6 +16,10 @@ pub enum SnowflakeType {
         /// Digits after the point.
         scale: u8,
     },
+    /// Spatial readers report NUMBER(0,0), an integer with no decimal precision.
+    SpatialDimension,
+    /// Point counts have the same metadata but a signed 64-bit physical result.
+    SpatialPointCount,
     /// `FLOAT`, a 64-bit double.
     Float,
     /// `VARCHAR`; the declared length never changes a value.
@@ -79,6 +83,7 @@ impl Display for SnowflakeType {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Number { precision, scale } => write!(formatter, "NUMBER({precision},{scale})"),
+            Self::SpatialDimension | Self::SpatialPointCount => formatter.write_str("NUMBER(0,0)"),
             Self::Float => formatter.write_str("FLOAT"),
             Self::Varchar => formatter.write_str("VARCHAR"),
             Self::Binary => formatter.write_str("BINARY"),

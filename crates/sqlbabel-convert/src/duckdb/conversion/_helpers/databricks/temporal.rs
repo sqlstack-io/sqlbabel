@@ -149,6 +149,56 @@ pub(super) fn time_result(node: &Value, input: &Input, log: &ProvenanceLog) -> O
     Some(format!("CAST(TIMESTAMP_MICROS({micros}) AS TIME(6))"))
 }
 
+/// Compute the last day without constructing the first timestamp of the next year.
+pub(super) fn period_end(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<Scalar>, Refusal> {
+    let Some(cast) = node.get("cast") else {
+        return Ok(None);
+    };
+    let Some(add) = cast["this"].get("add") else {
+        return Ok(None);
+    };
+    let Ok((op, [part, date])) = scalar(&add["left"]["function"]) else {
+        return Ok(None);
+    };
+    if !matches!(op.as_str(), "date_trunc" | "datetrunc")
+        || target_type(&cast["to"])? != DuckdbType::Date
+        || add["right"].get("interval").is_none()
+    {
+        return Ok(None);
+    }
+    understood(cast, "cast", &["this", "to"])?;
+    understood(add, "add", &["left", "right"])?;
+    let _rule = log.rule(TEMPORAL_RULE);
+    let span = interval_span(&add["right"]["interval"])?;
+    let (sql, DuckdbType::Date) = expression(date, input, log)? else {
+        return Ok(None);
+    };
+    let result = match (unit(part)?.as_str(), span.months, span.days, span.micros) {
+        ("year", 12, 0, 0) => format!("MAKE_DATE(YEAR({sql}), 12, 31)"),
+        ("quarter", 3, 0, 0) => format!("LAST_DAY(ADD_MONTHS(TRUNC({sql}, 'QUARTER'), 2))"),
+        ("month", 1, 0, 0) => format!("LAST_DAY({sql})"),
+        ("week", 0, 7, 0) => {
+            let Ok((key, _)) = bound_column(&date["column"], input) else {
+                return Ok(None);
+            };
+            let Some((_, values)) = input.text_values.iter().find(|(name, _)| *name == key) else {
+                return Ok(None);
+            };
+            let last_year = MAX_YEAR.to_string();
+            if values.iter().any(|s| s.starts_with(&last_year)) {
+                return Ok(None);
+            }
+            format!("DATE_ADD(TRUNC({sql}, 'WEEK'), 6)")
+        }
+        _ => return Ok(None),
+    };
+    Ok(Some((result, DuckdbType::Date)))
+}
+
 /// The result transport drops the era. Bound every intermediate shift before emitting SQL.
 pub(super) fn calendar_operator(
     kind: &str,
@@ -537,6 +587,10 @@ fn parse_time(name: &str, arg: &Value, pattern: &Value, input: &Input) -> Result
 
 /// Removing the offset before parsing preserves local fields rather than converting to UTC.
 fn local_clock(source: &Value, input: &Input) -> Option<String> {
+    if let Ok(stamp) = literal(source) {
+        naive_instant(stamp)?.checked_mul(1_000)?;
+        return typed_text(stamp, DuckdbType::Timestamp);
+    }
     let Ok((op, [arg, pattern, replacement])) = scalar(&source["function"]) else {
         return None;
     };

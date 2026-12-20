@@ -8,7 +8,7 @@ use crate::duckdb::conversion::_helpers::databricks::arithmetic::{
     arithmetic, common_factor, double_call, rounding,
 };
 use crate::duckdb::conversion::_helpers::databricks::collections::{collection_call, set_consumer};
-use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{cast_type, column, expression};
 use crate::duckdb::conversion::_helpers::databricks::formatting::formatted;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::texts;
 use crate::duckdb::conversion::_helpers::databricks::json::{create_json, json_call};
@@ -117,6 +117,20 @@ fn conditional(
     sql: &str,
 ) -> Result<(String, DuckdbType), Refusal> {
     match (name, args) {
+        ("nullif" | "coalesce", [(value, ty), (_, DuckdbType::INTEGER)])
+            if integer(&raw[1]) == Some(0)
+                && (matches!(ty, DuckdbType::Double)
+                    || (matches!(name, "nullif") && matches!(ty, DuckdbType::Decimal { .. }))) =>
+        {
+            let spelling = cast_type(*ty, *ty)?;
+            Ok((
+                format!(
+                    "{}({value}, CAST(0 AS {spelling}))",
+                    name.to_ascii_uppercase()
+                ),
+                *ty,
+            ))
+        }
         ("coalesce", _)
             if args.iter().any(|(_, ty)| *ty == DuckdbType::BIGINT)
                 && args
@@ -313,6 +327,7 @@ pub(super) fn call(
             separator["literal"]["literal_type"].as_str(),
             Some("string")
         )
+        && !matches!(scalar(&separator["function"]), Ok((op, [n])) if op == "chr" && integer(n).is_some())
     {
         return Err(refused_function(
             &name,

@@ -474,7 +474,9 @@ pub(crate) fn snowflake_source_types(analysis: &Analysis) -> Option<Vec<String>>
 /// The name the Snowflake connector reports for `data_type`, `None` for a semi-structured or untyped one.
 fn connector_name(data_type: SnowflakeType) -> Option<&'static str> {
     Some(match data_type {
-        SnowflakeType::Number { .. } => "FIXED",
+        SnowflakeType::SpatialDimension
+        | SnowflakeType::SpatialPointCount
+        | SnowflakeType::Number { .. } => "FIXED",
         SnowflakeType::Float => "REAL",
         SnowflakeType::Vector { .. } => "VECTOR",
         SnowflakeType::Varchar => "TEXT",

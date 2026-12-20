@@ -360,6 +360,14 @@ pub const NUMERIC_RANGE_DIVERGENCE: &str = "numeric_range_raise";
 pub const SIZE_RAISE_DIVERGENCE: &str = "size_raise";
 /// The code points below which JSON text escapes a character as `\uXXXX`.
 pub const JSON_CONTROL_LIMIT: u32 = 0x20;
+/// The hexadecimal digits of one byte.
+pub const BYTE_HEX_DIGITS: i64 = 2;
+/// The decimal precision needed for every unsigned byte.
+pub const BYTE_DECIMAL_DIGITS: u8 = 3;
+/// The maximum width of the day count between two four-digit calendar dates.
+pub const DATE_DISTANCE_DIGITS: u8 = 7;
+/// The decimal precision needed for every unsigned 64-bit integer.
+pub const UINT64_DECIMAL_DIGITS: u8 = 20;
 /// The hexadecimal digits of a UUID.
 pub const UUID_HEX_DIGITS: usize = 32;
 /// The divergence of text holding a character Unicode added after DuckDB 2.0's 15.1 tables, which BigQuery's normalization may compose, reorder, decompose or strip as a mark.

@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 
 use serde_json::Value;
+use sqlbabel_blocks::text::main::soundex::soundex;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
@@ -12,13 +13,15 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     bound_column, expression, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::support::tree::{outside, understood};
-use crate::duckdb::conversion::constants::CAST_RULE;
+use crate::duckdb::conversion::constants::{CAST_RULE, TEXT_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 const MAX_PAIRS: usize = 256;
 const MAX_DISTANCE_BYTES: usize = 128;
+const PHONETIC_WIDTH: usize = 4;
 const WINKLER_THRESHOLD: f64 = 0.7;
 
 pub(super) fn texts<'a>(node: &'a Value, input: &'a DatabricksInput) -> Option<BTreeSet<&'a str>> {
@@ -130,8 +133,65 @@ pub(super) fn enum_projection(
     Ok(Some(projection))
 }
 
+/// Match the entire transform before choosing whether the first letter starts a run.
+pub(super) fn phonetic_key(
+    node: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<String>, Refusal> {
+    let args = &node["subscript"]["this"]["function"]["args"];
+    let arg = &args[0]["array"]["expressions"][0];
+    if arg.get("column").is_none()
+        || !args[1]["lambda"]["body"]["case"]["else_"]["function"]["name"]
+            .as_str()
+            .is_some_and(|name| name.eq_ignore_ascii_case("rpad"))
+    {
+        return Ok(None);
+    }
+    let source = qualified(&arg["column"])?;
+    for variant in ["SOUNDEX", "SOUNDEX_P123"] {
+        if matches_formula(node, &soundex(variant, &source))? {
+            let _rule = log.rule(TEXT_RULE);
+            let (sql, _) = expression(arg, input, log)?;
+            return Ok(map_text(variant, &sql, arg, input));
+        }
+    }
+    Ok(None)
+}
+
+fn phonetic_code(value: &str, skip_initial: bool) -> Option<String> {
+    let mut code = String::new();
+    let mut previous = '0';
+    for (i, c) in value.chars().enumerate() {
+        let letter = c.to_ascii_uppercase();
+        let digit = match letter {
+            'B' | 'F' | 'P' | 'V' => '1',
+            'C' | 'G' | 'J' | 'K' | 'Q' | 'S' | 'X' | 'Z' => '2',
+            'D' | 'T' => '3',
+            'L' => '4',
+            'M' | 'N' => '5',
+            'R' => '6',
+            'H' | 'W' if i != 0 => continue,
+            _ if letter.is_ascii_alphanumeric() => '0',
+            _ => return None,
+        };
+        if i == 0 {
+            code.push(letter);
+            if skip_initial {
+                continue;
+            }
+        } else if digit != '0' && digit != previous && code.len() < PHONETIC_WIDTH {
+            code.push(digit);
+        }
+        previous = digit;
+    }
+    Some(format!("{code:0<PHONETIC_WIDTH$}"))
+}
+
 fn mapped(name: &str, value: &str) -> Option<String> {
     match name {
+        "SOUNDEX" => phonetic_code(value, false),
+        "SOUNDEX_P123" => phonetic_code(value, true),
         "ilike" if !value.contains('İ') => mapped("lower", value),
         "lower" | "lcase" => value
             .chars()

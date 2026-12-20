@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    binary_literal, bound_column, typed_text,
+    binary_literal, bound_column, expression, typed_text,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
@@ -159,6 +159,7 @@ pub(super) fn exact_result(
             "exp" => x.exp(),
             "ln" => x.ln(),
             "log" | "log10" => x.log10(),
+            "sin" => x.sin(),
             "sinh" => x.sinh(),
             "tan" => x.tan(),
             "tanh" => x.tanh(),
@@ -191,6 +192,11 @@ pub(super) fn rounded_result(
     let (op, args) = scalar(call)?;
     let invalid = || refused_function(&op, "expected a literal numeric column".to_owned());
     let [arg] = args else { return Err(invalid()) };
+    if matches!(op.as_str(), "sin") && double_input(arg, input).is_some() {
+        let _rule = log.rule(MATH_RULE);
+        let (x, _) = expression(arg, input, log)?;
+        return exact_result(&op, args, input, format!("SIN({x})"));
+    }
     let (key, _) = bound_column(arg.get("column").ok_or_else(invalid)?, input)?;
     let (_, values) = input
         .numeric_values

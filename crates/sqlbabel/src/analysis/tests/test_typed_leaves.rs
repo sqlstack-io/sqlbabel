@@ -203,6 +203,21 @@ fn given_typed_leaves_when_compared_then_direct_boxes_keep_their_types_and_ambig
 fn given_variants_whose_typed_leaves_are_one_kind_when_compared_then_they_convert_as_recorded() {
     let test_cases = [
         FirstValueTestCase {
+            description: "a projected DATE leaf survives an identity VARIANT cast",
+            sql: "WITH t AS (SELECT TO_VARIANT(DATE '2024-02-29')::VARIANT AS v) SELECT IS_DATE(v) AS d FROM t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a container holding only dates is not itself a DATE",
+            sql: "SELECT IS_DATE(ARRAY_CONSTRUCT(DATE '2024-02-29')) AS d",
+            expected_outcome: Ok("false"),
+        },
+        FirstValueTestCase {
+            description: "a timestamp without a zone is not a local timestamp",
+            sql: "WITH t AS (SELECT TO_VARIANT('2024-02-29'::TIMESTAMP_NTZ) AS v) SELECT IS_TIMESTAMP_LTZ(v) AS d FROM t",
+            expected_outcome: Ok("false"),
+        },
+        FirstValueTestCase {
             description: "= of arrays of equal DATEs is true",
             sql: "SELECT ARRAY_CONSTRUCT('2024-01-01'::DATE) = ARRAY_CONSTRUCT('2024-01-01'::DATE) AS e",
             expected_outcome: Ok("true"),

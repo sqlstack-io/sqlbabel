@@ -19,7 +19,6 @@ use sqlbabel_blocks::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
 use sqlbabel_blocks::temporal::main::formatted_text_to_date::formatted_text_to_date;
 use sqlbabel_blocks::temporal::main::formatted_text_to_timestamp::formatted_text_to_timestamp;
 use sqlbabel_blocks::temporal::main::submicro_check::submicro_check;
-use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
 use sqlbabel_blocks::temporal::main::timestamp_format::timestamp_format;
 use sqlbabel_blocks::temporal::main::timestamp_from_parts::timestamp_from_parts;
 use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
@@ -57,7 +56,6 @@ use crate::snowflake::conversion::_helpers::expressions::temporal::{
 };
 use crate::snowflake::conversion::_helpers::support::declared::rely_on_declared;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
-use crate::snowflake::conversion::_helpers::support::failure::text_failure;
 use crate::snowflake::conversion::_helpers::support::scope::Context;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
@@ -1207,13 +1205,11 @@ pub(crate) fn to_timestamp(
             if !date_only {
                 diverge(site.context, TIMESTAMP_RANGE, construct)?;
             }
-            let data_type = match date_only {
-                true => SnowflakeType::Date,
-                false => SnowflakeType::TimestampNtz { precision: 9 },
-            };
-            Ok(Emitted::new(
-                text_to_timestamp(&operand.sql, (text_failure(trying), date_only), log),
-                data_type,
+            Ok(super::temporal::auto_temporal(
+                operand.sql,
+                trying,
+                date_only,
+                site,
             ))
         }
         (SnowflakeType::Number { scale: 0, .. }, scale, false) if !trying => {

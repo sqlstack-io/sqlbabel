@@ -16,6 +16,7 @@ use sqlbabel_syntax::tokens::models::SourceLines;
 use crate::snowflake::conversion::_helpers::queries::function_body::{
     column_types, function_stub, override_stub,
 };
+use crate::snowflake::conversion::_helpers::queries::output_names::private_alias;
 use crate::snowflake::conversion::_helpers::queries::query::convert_query;
 use crate::snowflake::conversion::_helpers::support::depth::positioned;
 use crate::snowflake::conversion::_helpers::support::locations::Locator;
@@ -37,6 +38,7 @@ pub fn convert_statement(
     let positioned = positioned(statement)?;
     let tree = session_tree(&positioned, options.quoted_identifiers_ignore_case)
         .map_err(|reason| outside_conditions(node_construct("statement"), reason))?;
+    let (tree, restore) = private_alias(tree);
     let locator = Locator::new(&tree, &positioned, lines);
     let typed = TypedLeaves::default();
     let tracks = StatementTracks::default();
@@ -60,7 +62,14 @@ pub fn convert_statement(
     };
     let (sql, mut columns) = checked(&typed, convert_query(&tree, None, &context, true))
         .map_err(|refusal| locator.placed(refusal, &tree))?;
-    let (sql, raises) = locator.finished(&output_variants(sql, &columns, &context)?, &tree);
+    let mut sql = output_variants(sql, &columns, &context)?;
+    if let Some((index, name)) = restore {
+        let private = quoted_identifier(&columns[index].name, &log);
+        let public = quoted_identifier(&name, &log);
+        sql = format!("SELECT * RENAME ({private} AS {public}) FROM ({sql}) AS {OUTPUT_ALIAS}");
+        columns[index].name = name;
+    }
+    let (sql, raises) = locator.finished(&sql, &tree);
     for column in &mut columns {
         if column.data_type == SnowflakeType::Null {
             column.data_type = SnowflakeType::Varchar;

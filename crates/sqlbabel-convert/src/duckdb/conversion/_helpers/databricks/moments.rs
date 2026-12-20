@@ -24,7 +24,7 @@ fn invalid() -> Refusal {
     )
 }
 
-fn qualified(column: &Value) -> Result<String, Refusal> {
+pub(super) fn qualified(column: &Value) -> Result<String, Refusal> {
     let field = name(&column["name"])?;
     if column["table"].is_null() {
         return Ok(format!("\"{field}\""));
@@ -76,7 +76,7 @@ fn same(a: &Value, b: &Value) -> bool {
     }
 }
 
-fn matches_formula(node: &Value, sql: &str) -> Result<bool, Refusal> {
+pub(super) fn matches_formula(node: &Value, sql: &str) -> Result<bool, Refusal> {
     let parsed = sqlbabel_parse::duckdb::parse(&format!("SELECT {sql}")).map_err(|_| invalid())?;
     let [statement] = parsed.statements.as_slice() else {
         return Err(invalid());

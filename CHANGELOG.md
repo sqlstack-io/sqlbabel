@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.123.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.122.0...v0.123.0) (2026-12-20)
+
+
+### Features
+
+* **databricks:** preserve guarded quotients, text transforms and calendar boundaries ([#909](https://github.com/sqlstack-io/sqlbabel/issues/909)) ([fbed085](https://github.com/sqlstack-io/sqlbabel/commit/fbed0852c56f9d0b3c3ba2d90d53bb7bed2becfd))
+* **snowflake:** preserve typed values, spatial counts and guarded aggregates ([#910](https://github.com/sqlstack-io/sqlbabel/issues/910)) ([11cd791](https://github.com/sqlstack-io/sqlbabel/commit/11cd791ea52e5300a9d61127ef74801ad5cf1b73))
+
+## [0.122.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.121.0...v0.122.0) (2026-12-20)
+
+
+### Features
+
+* **databricks:** preserve guarded expressions, date pairs and grouped results ([#906](https://github.com/sqlstack-io/sqlbabel/issues/906)) ([359afe0](https://github.com/sqlstack-io/sqlbabel/commit/359afe034322f6517c1357cfd23fd0e91550d45a))
+* **databricks:** preserve guarded pair statistics and encoded values ([#907](https://github.com/sqlstack-io/sqlbabel/issues/907)) ([b4328e3](https://github.com/sqlstack-io/sqlbabel/commit/b4328e3aed090a17fa9ed9f72e1681cc4810fe3d))
+* **snowflake:** handle wide divisors, ordered percentiles and informational keys ([#905](https://github.com/sqlstack-io/sqlbabel/issues/905)) ([8e2d879](https://github.com/sqlstack-io/sqlbabel/commit/8e2d879c760dc2245b3a96ae5c35daa5c20479a5))
+* **snowflake:** replay closed lifecycle, staged file and dynamic table scripts ([#900](https://github.com/sqlstack-io/sqlbabel/issues/900)) ([58fddba](https://github.com/sqlstack-io/sqlbabel/commit/58fddba70068ab85b061fb9cb156c8dc7f674afd))
+
 ## [0.121.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.120.0...v0.121.0) (2026-12-20)
 
 

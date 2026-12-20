@@ -5,7 +5,6 @@ from __future__ import annotations
 from scripts.case_generators._helpers.json_texts import text_literal
 from scripts.case_generators.constants import (
     CONSTRUCT_GRIDS,
-    CONVERTED_TYPED_SOURCES,
     DIRECT_TYPED_READS,
     ELEMENT_TYPED_WRAPPERS,
     EXCEPT_PAIRS,
@@ -27,7 +26,6 @@ from scripts.case_generators.constants import (
     OBJECT_KEYS,
     OUTPUT_DOCUMENTS,
     PICK_KEY_LISTS,
-    RAISING_TYPED_READS,
     RAISING_TYPED_SOURCES,
     TYPED_CHECKS,
     TYPED_READS,
@@ -273,9 +271,7 @@ def typed_divergence(*, source: str, read: str, wrapper: str | None = None) -> s
         return None
     if wrapper is not None and read in DIRECT_TYPED_READS:
         return None
-    if source in RAISING_TYPED_SOURCES or (
-        source in CONVERTED_TYPED_SOURCES and read in RAISING_TYPED_READS
-    ):
+    if source in RAISING_TYPED_SOURCES:
         return VARIANT_TYPED_VALUES
     return None
 
