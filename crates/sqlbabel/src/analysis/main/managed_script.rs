@@ -4,7 +4,7 @@ use crate::analysis::_helpers::snowflake_conversion::{
     script_comment, script_identifier as name, script_integer, script_words,
 };
 use crate::analysis::_helpers::snowflake_models::{
-    insert_pairs, lifecycle_script, projection_snapshots, relation_tags,
+    insert_pairs, lifecycle_script, masked_read, projection_snapshots, relation_tags,
 };
 use crate::analysis::constants::TERMINATOR;
 
@@ -31,6 +31,9 @@ fn base_columns<'a>(statement: &[&'a str]) -> Option<(&'a str, &'a str, &'a str)
 pub(crate) fn managed_script(sql: &str, count: usize) -> Option<(Vec<String>, Vec<String>)> {
     let tokens = script_words(sql)?;
     let words = tokens.iter().map(String::as_str).collect::<Vec<_>>();
+    if words.starts_with(&["CREATE", "MASKING", "POLICY"]) {
+        return masked_read(&words, count);
+    }
     if matches!(
         words.as_slice(),
         [

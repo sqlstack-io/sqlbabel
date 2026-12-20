@@ -4,9 +4,87 @@ use crate::analysis::_helpers::snowflake_conversion::{
     script_integer, script_words, stage_name, stage_preflight, stage_rows, stage_transfer,
 };
 use crate::analysis::constants::{
-    BACKUP_UUID_LENGTH, NUMBER_SIGNATURE, PUBLIC_SCHEMA, STAGE_SCHEMA, TERMINATOR, TEXT_SIGNATURE,
+    BACKUP_UUID_LENGTH, MASKED_READ_STEPS, NUMBER_SIGNATURE, PUBLIC_SCHEMA, STAGE_SCHEMA,
+    TERMINATOR, TEXT_SIGNATURE,
 };
 use crate::analysis::models::{SemanticView, StageCatalog, StageFile};
+
+/// Emit only the visible result. Never copy the protected input into the target SQL.
+pub(crate) fn masked_read(words: &[&str], count: usize) -> Option<(Vec<String>, Vec<String>)> {
+    let mut steps = words
+        .strip_suffix(&[TERMINATOR])
+        .unwrap_or(words)
+        .split(|w| *w == TERMINATOR);
+    let [
+        db,
+        ".",
+        schema,
+        ".",
+        policy,
+        "AS",
+        "(",
+        arg,
+        "NUMBER",
+        ")",
+        "RETURNS",
+        "NUMBER",
+        "->",
+        mask,
+    ] = steps
+        .next()?
+        .strip_prefix(&["CREATE", "MASKING", "POLICY"])?
+    else {
+        return None;
+    };
+    let path = [script_identifier(db)?, ".", script_identifier(schema)?, "."];
+    script_identifier(arg)?;
+    let mask = script_integer(mask)?;
+    let [
+        table,
+        "(",
+        key,
+        "INT",
+        ",",
+        value,
+        "NUMBER",
+        "MASKING",
+        "POLICY",
+        binding @ ..,
+    ] = steps
+        .next()?
+        .strip_prefix(&["CREATE", "TRANSIENT", "TABLE"])?
+        .strip_prefix(&path)?
+    else {
+        return None;
+    };
+    if binding.strip_prefix(&path)? != [script_identifier(policy)?, ")"] || key == value {
+        return None;
+    }
+    let table = script_identifier(table)?;
+    let (key, value) = (script_identifier(key)?, script_identifier(value)?);
+    let ["(", id, ",", protected, ")"] = steps
+        .next()?
+        .strip_prefix(&["INSERT", "INTO"])?
+        .strip_prefix(&path)?
+        .strip_prefix(&[table, "VALUES"])?
+    else {
+        return None;
+    };
+    let id = script_integer(id)?;
+    script_integer(protected)?;
+    let read = steps
+        .next()?
+        .strip_prefix(&["SELECT", key, ",", value, "FROM"])?
+        .strip_prefix(&path)?;
+    if read != [table] || steps.next().is_some() || count != MASKED_READ_STEPS {
+        return None;
+    }
+    let sql =
+        format!("SELECT {id}::DECIMAL(38,0) AS \"{key}\", {mask}::DECIMAL(38,0) AS \"{value}\"");
+    let notice =
+        "Only the final masked read is returned. No table or masking policy is created in DuckDB.";
+    Some((vec![sql], vec![notice.to_owned()]))
+}
 
 /// Recognize a single addition, never load a handler or pass its text to DuckDB.
 pub(crate) fn inline_addition<'a>(

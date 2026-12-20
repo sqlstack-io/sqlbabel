@@ -121,6 +121,42 @@ def test_given_local_relations_when_reading_tags_then_each_value_belongs_to_its_
 
 @pytest.mark.parametrize(
     "test_case",
+    (SessionTestCase("default", False, 1), SessionTestCase("strict", True, 1)),
+    ids=lambda case: case.description,
+)
+def test_given_constant_mask_when_reading_then_the_protected_value_never_reaches_duckdb(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / RELATION_RECEIPT).read_text())["steps"]
+    source: str = "; ".join(step["sql"] for step in steps[18:22])
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
+    assert result.converted and "final masked read" in result.notes[0]
+    with duckdb.connect() as db:
+        rows: list[tuple] = db.execute(result.sql).fetchall()
+        assert len(rows) == test_case.expected_rows
+        assert [list(map(str, row)) for row in rows] == steps[21]["observation"]
+        alternate: str = source.replace("-> 0", "-> 43").replace("(1, 7)", "(31, 678901)")
+        masked: sqlbabel.Conversion = sqlbabel.convert(sql=alternate, options=options)
+        assert masked.converted and "678901" not in masked.sql
+        assert db.execute(masked.sql).fetchall() == [(31, 43)]
+        assert not db.execute("SHOW TABLES").fetchall()
+    for changed in (
+        source.replace("-> 0", "-> N"),
+        source.replace("MASK_UNITS)", "OTHER)"),
+        source.replace("INVENTORY.MASK_UNITS)", "OTHER.MASK_UNITS)"),
+        source.replace("SELECT ID, UNITS", "SELECT UNITS, ID"),
+        source.replace("(1, 7)", "(1, 7 / 0)"),
+        source + "; SELECT * FROM PRODUCTS.INVENTORY.MASKED",
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
     (CommandTestCase("default", False, "SBL0002"), CommandTestCase("strict", True, "SBL0002")),
     ids=lambda case: case.description,
 )

@@ -56,10 +56,6 @@ def test_given_inline_additions_when_converting_then_only_numeric_macros_run(
         assert result.converted
         with duckdb.connect() as db:
             assert db.execute(result.sql).fetchall() == [(20,)]
-        if "JAVASCRIPT" in source:
-            assert not sqlbabel.convert(
-                sql=source.replace("::DOUBLE", ""), options=options
-            ).converted
         for changed in (
             source.replace("+", "-"),
             source.replace("+", "+ 0 +"),
@@ -67,6 +63,15 @@ def test_given_inline_additions_when_converting_then_only_numeric_macros_run(
             source.replace("(4", "(1000000000"),
         ):
             assert not sqlbabel.convert(sql=changed, options=options).converted
+    define, call = receipt["forms"][
+        "sf.ddl.create-function.create-function-returns-table.javascript-handler"
+    ]
+    uncast: str = (
+        (steps[define]["sql"] + "; " + steps[call]["sql"])
+        .replace("PRODUCTS.INVENTORY.", "")
+        .replace("::DOUBLE", "")
+    )
+    assert not sqlbabel.convert(sql=uncast, options=options).converted
 
 
 @pytest.mark.parametrize(
