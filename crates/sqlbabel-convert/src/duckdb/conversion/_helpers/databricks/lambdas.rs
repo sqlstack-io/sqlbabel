@@ -96,9 +96,9 @@ pub(super) fn lambda_call(
         && (matches!(item["cast"]["to"]["data_type"].as_str(), Some("big_int"))
             || double_input(item, input).is_some()
             || (item.get("column").is_some() && payload["else_"]["cast"].is_object())
-            || item["function"]["name"]
-                .as_str()
-                .is_some_and(|name| name.eq_ignore_ascii_case("row")))
+            || item["function"]["name"].as_str().is_some_and(|name| {
+                name.eq_ignore_ascii_case("row") || name.eq_ignore_ascii_case("unicode")
+            }))
     {
         let _rule = log.rule(LAMBDA_RULE);
         let mut local = Input::default();
@@ -123,7 +123,7 @@ pub(super) fn lambda_call(
         let (mapped, ty) = case(payload, &local, log, true)?;
         if !matches!(
             ty,
-            DuckdbType::Varchar | DuckdbType::Boolean | DuckdbType::Double
+            DuckdbType::Varchar | DuckdbType::Boolean | DuckdbType::Double | DuckdbType::INTEGER
         ) {
             return Err(invalid());
         }

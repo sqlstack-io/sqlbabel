@@ -59,6 +59,21 @@ fn given_guarded_moments_when_converting_then_require_the_same_complete_pairs() 
 fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types() {
     let test_cases = [
         ConvertTestCase {
+            description: "the lower digest half keeps big-endian digits above the signed range",
+            query: "SELECT CAST(CAST(('0x' || right(md5('abc'), 16)) AS UBIGINT) AS DECIMAL(38,0)) AS r",
+            expected_sql: "SELECT CAST(CONV(RIGHT(MD5('abc'), 16), 16, 10) AS DECIMAL(38,0)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a two-digit hex prefix keeps the first byte of a multibyte character",
+            query: "SELECT CAST(CAST('0x' || rpad(hex('é'), 2, '0') AS INTEGER) AS DECIMAL(4,0)) AS r",
+            expected_sql: "SELECT CAST(CONV(RPAD(HEX('é'), CAST('2' AS INT), '0'), 16, 10) AS DECIMAL(4,0)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a local code point can replace the empty string sentinel without changing nulls",
+            query: "SELECT list_transform([unicode('')], lambda u: CASE WHEN u = -1 THEN 0 ELSE u END) AS r",
+            expected_sql: "SELECT TRANSFORM(ARRAY(IF('' = '', -1, AGGREGATE(TRANSFORM(REGEXP_EXTRACT_ALL(HEX(SUBSTRING('', 1, 1)), '..', 0), octet -> CAST(CONV(octet, 16, 10) AS INT)), 0, (cp, b) -> cp * 64 + (b & CASE WHEN b < 128 THEN 127 WHEN b < 192 THEN 63 WHEN b < 224 THEN 31 WHEN b < 240 THEN 15 ELSE 7 END)))), u -> CASE WHEN (`u` = CAST('-1' AS INT)) THEN CAST('0' AS INT) ELSE `u` END) AS `r`",
+        },
+        ConvertTestCase {
             description: "a null is a distinct choice alongside a non-null value",
             query: "WITH t AS (SELECT 'a' AS x UNION ALL SELECT CAST(NULL AS VARCHAR)) SELECT CASE WHEN count(DISTINCT struct_pack(v := \"x\")) OVER () > 1 THEN CAST(CAST('ambiguous choice' AS INTEGER) AS \"NULL\") ELSE min(\"x\") OVER () END AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT 'a' AS `x` UNION ALL SELECT CAST(NULL AS STRING) AS `x`) SELECT CASE WHEN SIZE(COLLECT_SET(NAMED_STRUCT('v', `x`)) OVER ()) > 1 THEN RAISE_ERROR('ambiguous choice') ELSE MIN(`x`) OVER () END AS `r` FROM `t`",
@@ -277,6 +292,16 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
 #[test]
 fn given_incompatible_rows_when_converting_then_refuse_the_union() {
     let test_cases = [
+        RefuseTestCase {
+            description: "seventeen digest digits can overflow the intermediate unsigned cast",
+            query: "SELECT CAST(CAST(('0x' || left(md5('abc'), 17)) AS UBIGINT) AS DECIMAL(38,0)) AS r",
+            expected_reason: "no Databricks cast from Varchar to Unsigned",
+        },
+        RefuseTestCase {
+            description: "a numeric prefix cannot justify ignoring the rest of a string",
+            query: "SELECT CAST(CAST(('0x' || right('1g', 16)) AS UBIGINT) AS DECIMAL(38,0)) AS r",
+            expected_reason: "no Databricks cast from Varchar to Unsigned",
+        },
         RefuseTestCase {
             description: "a later row can require more than 64 bits in a partition",
             query: "WITH t AS (SELECT 1::DECIMAL(38,0) AS x UNION ALL SELECT 9223372036854775808::DECIMAL(38,0)) SELECT CAST(bit_or(x::HUGEINT) OVER () AS DECIMAL(38,0)) AS m FROM t",

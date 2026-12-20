@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
 use crate::duckdb::conversion::_helpers::databricks::buckets::timezone;
+use crate::duckdb::conversion::_helpers::databricks::casts::hex_decimal;
 use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::date_pairs::date_pair;
@@ -707,6 +708,15 @@ fn cast(
         && let Some(sql) = wide_decimal(value, precision, scale)
     {
         let _literal = log.rule(LITERAL_RULE);
+        return Ok((sql, target));
+    }
+    if let DuckdbType::Decimal {
+        precision,
+        scale: 0,
+    } = target
+        && let Some(inner) = value.get("cast")
+        && let Some(sql) = hex_decimal(inner, precision, columns, log)?
+    {
         return Ok((sql, target));
     }
     let (sql, source) = expression(value, columns, log)?;
