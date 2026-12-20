@@ -1253,9 +1253,9 @@ fn plain(
         .is_some_and(|(low, high)| low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX));
     let (bigquery, data_type) = match (name, x.data_type) {
         ("count", DuckdbType::Struct) if modifiers.distinct => {
-            return Err(refused_function(
+            return Err(outside_function(
                 name,
-                "BigQuery does not accept COUNT(DISTINCT STRUCT)".to_owned(),
+                "BigQuery requires a separate distinct projection for STRUCT counts".to_owned(),
             ));
         }
         ("count", _) => ("COUNT", DuckdbType::BIGINT),

@@ -1,5 +1,7 @@
 //! What an expression can see: the columns of the relation it reads.
 
+use std::cell::Cell;
+
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
@@ -21,6 +23,8 @@ pub(crate) struct Scope {
     pub(crate) alias: Option<String>,
     /// Whether an aggregate needs qualified inputs to distinguish them from result aliases.
     pub(crate) qualify_aggregates: bool,
+    /// Whether this block reused a projected subquery as a group or sort key.
+    pub(crate) projected_group: Cell<bool>,
     /// The block's own output names and expressions, which `ORDER BY` may name.
     pub(crate) outputs: Vec<(String, Emitted)>,
     /// The columns whose every value is known and none NULL.

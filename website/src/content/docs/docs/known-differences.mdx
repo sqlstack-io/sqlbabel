@@ -452,6 +452,8 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 |------------------|------|---------|------------|
 | [Cube roots and base-two logarithms can round differently](#math_last_digits) | `math_last_digits` | allowed | a different value |
 | [BigQuery samples different rows](#sample_different_rows) | `sample_different_rows` | refused | a different value |
+| [Decimal results use BigQuery's precision and scale](#numeric_result_precision) | `numeric_result_precision` | refused | a different value |
+| [Time results have microsecond precision](#microsecond_result) | `microsecond_result` | refused | a different value |
 | [Oversized integers come back as text](#wide_integer_as_text) | `wide_integer_as_text` | refused | a different value |
 | [Bit strings come back as text](#bit_as_text) | `bit_as_text` | refused | a different value |
 | [Times with offsets come back as text](#time_with_offset_as_text) | `time_with_offset_as_text` | refused | a different value |
@@ -516,6 +518,22 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **Fine when:** You want a fresh sample for exploration.
 - **Wrong when:** You need the same rows or groups: BigQuery can select others, with no error.
 - **Details:** Use an unseeded row count to draw up to that many rows. A percentage gives each row that chance of appearing and can return a different number of rows.
+
+### `numeric_result_precision`
+
+**Decimal results use BigQuery's precision and scale.** Refused by default.
+
+- **What differs:** BigQuery drops decimal parameters. A DECIMAL(18,0) count comes back as NUMERIC with precision 38 and scale 9.
+- **Fine when:** You read the numeric value without using its declared precision or scale.
+- **Wrong when:** Your client formats amounts by scale: BigQuery can change that scale, with no error.
+
+### `microsecond_result`
+
+**Time results have microsecond precision.** Refused by default.
+
+- **What differs:** BigQuery returns times and timestamps with at most six fractional digits. The result type cannot preserve nanosecond precision.
+- **Fine when:** Your values fit in microseconds and you do not depend on the declared precision.
+- **Wrong when:** You need a nanosecond column: BigQuery returns a microsecond type, with no error.
 
 ### `wide_integer_as_text`
 
