@@ -27,6 +27,10 @@ NAMESPACE_SCRIPTS: dict[int, str] = {
     35: "Copy the attached database into a new in-memory database.",
     40: "Copy the database under a fresh name and detach the original.",
     42: "Exchange two attached databases through a fresh in-memory copy.",
+    46: "Store a schema tag in a new local tag table.",
+    48: "Remove the schema tag and read back NULL without inherited values.",
+    50: "Store a database tag in a new local tag table.",
+    52: "Remove the database tag and read back NULL.",
     54: "Drop a locally created schema and its tables.",
     56: "Detach a database created in this script.",
 }
@@ -42,10 +46,6 @@ NAMESPACE_REFUSALS: dict[int, str] = {
     29: "CREATE OR ALTER changes database retention and comments in place.",
     31: "Attached databases have no adjustable data extension period.",
     33: "DuckDB cannot restore the inherited data extension period.",
-    46: "Schema tags require Snowflake tag metadata and lookup.",
-    48: "DuckDB has no corresponding schema tag association to remove.",
-    50: "Database tags require Snowflake tag metadata and lookup.",
-    52: "DuckDB has no corresponding database tag association to remove.",
 }
 
 MANAGED_RECEIPT: str = "convert/snowflake/managed_tables/receipts/observations.json"
@@ -71,6 +71,8 @@ ROUTINE_SCRIPTS: dict[int, str] = {
     1: "A SQL scalar macro adds a nonnegative integer to a NUMBER argument.",
     5: "A scalar macro can carry a plain comment.",
     7: "A scalar macro can clear its comment, not remote headers.",
+    14: "Read a new tag assigned directly to the script's SQL scalar function.",
+    16: "Removing the direct assignment returns NULL on the next tag read.",
     18: "Recreate a local macro under the new name and remove the old definition.",
     21: "Drop the macro only when its declared signature matches.",
     23: "A SQL table macro emits the argument and its offset with UNION ALL.",
@@ -84,8 +86,6 @@ ROUTINE_REFUSALS: dict[int, str] = {
     4: "The function listing includes Snowflake signatures, visibility and security flags.",
     9: "A macro cannot enforce secure function visibility.",
     11: "DuckDB has no matching security, log or trace settings to clear.",
-    14: "Macro comments do not implement Snowflake governance tags.",
-    16: "Removing a comment would not remove the named tag assignment.",
     30: "JavaScript table function creation succeeded, but the read failed at step 31 "
     "(1044, 42P13). No table rows verified. Scalar multiplication is separate.",
     41: "DuckDB does not provide the same ordered sequence description.",
@@ -127,13 +127,13 @@ LIFECYCLE_RECEIPT: str = "convert/snowflake/managed_tables/receipts/plan_lifecyc
 LIFECYCLE_DIGEST: str = "28e88993db738c37aab285d4382e1abe7ee659f3d55fd9f6178ea45fb9355d19"
 LIFECYCLE_LIMITS: dict[str, str] = {
     "sf.ddl.alter-table.add-storage-lifecycle-policy": (
-        "Snowflake listed NEVER_EXPIRE on the empty table. DuckDB has no such policy binding."
+        "Reading a local binding requires the empty table and false policy in the same script."
     ),
     "sf.ddl.alter-table.drop-storage-lifecycle-policy": (
-        "Dropping NEVER_EXPIRE cleared the empty table's reference. A no-op leaves it intact."
+        "Dropping a binding requires its prior assignment in the same script."
     ),
     "sf.ddl.alter-dynamic-table.storagelifecyclepolicyaction": (
-        "The empty dynamic table gained and lost a binding. Local snapshots lack policies."
+        "Reading a binding requires the downstream snapshot and false policy in the same script."
     ),
     "sf.ddl.create-table.create-table-from-archive": (
         "Snowflake returned 3005 without an archive. A populated restore is unverified."

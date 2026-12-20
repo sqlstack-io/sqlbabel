@@ -1016,11 +1016,13 @@ pub(crate) fn projection_words(sql: &str) -> Option<Vec<String>> {
         let text = token.text(sql);
         let key =
             matches!(words.as_slice(), [.., value, colon] if value == "VALUE" && colon == ":");
-        words.push(if text.starts_with(['\'', '"']) || key {
-            text.to_owned()
-        } else {
-            text.to_ascii_uppercase()
-        });
+        words.push(
+            if text.starts_with(['\'', '"']) || text.starts_with("$$") || key {
+                text.to_owned()
+            } else {
+                text.to_ascii_uppercase()
+            },
+        );
     }
     Some(words)
 }

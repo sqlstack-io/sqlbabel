@@ -16,8 +16,126 @@ from tests.unit.scripts.compatibility._test_types import (
     ColumnTestCase,
     CommandTestCase,
     NamespaceTestCase,
+    SessionTestCase,
     StaleTestCase,
 )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 2), SessionTestCase("strict", True, 2)),
+    ids=lambda case: case.description,
+)
+def test_given_table_backups_when_the_source_refreshes_then_the_copy_keeps_its_rows(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    receipt: Path = root / "convert/snowflake/managed_tables/receipts/table_restores.json"
+    steps: list[Row] = json.loads(receipt.read_text())["steps"]
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    for before, listing, after, expected in (
+        (steps[:7], steps[7], [8, 9, 11, 12], (11, 12)),
+        ([*steps[:5], steps[8], *steps[13:16]], steps[16], [17, 18, 19, 20, 22], (19, 22)),
+    ):
+        setup: str = "; ".join(step["sql"].replace(" COMMENT = 'Example'", "") for step in before)
+        binding: str = f"/* sqlbabel:backup_id={listing['rows'][0][0]} */"
+        sql: str = f"{setup} {binding}; " + "; ".join(steps[n]["sql"] for n in after)
+        result: sqlbabel.Conversion = sqlbabel.convert(sql=sql, options=options)
+        assert result.converted
+        by_type: dict[duckdb.StatementType, list[list[list[str]]]] = {}
+        with duckdb.connect() as db:
+            for statement in duckdb.extract_statements(result.sql):
+                db.execute(statement)
+                by_type.setdefault(statement.type, []).append(
+                    [[str(value)] for (value,) in db.fetchall()]
+                )
+        reads: list[list[list[str]]] = by_type[duckdb.StatementType.SELECT]
+        assert len(reads) == test_case.expected_rows
+        assert reads == [steps[n]["rows"] for n in expected]
+        for changed in (
+            sql.replace(binding, ""),
+            sql.replace("backup_id=0", "backup_id=f"),
+            sql.replace("FROM BACKUP SET ARCHIVE", "FROM BACKUP SET OTHER"),
+            sql.replace("TABLE PRODUCTS.SAMPLES.", "TABLE PRODUCTS.OTHER.", 1),
+            sql.replace("FROM ARCHIVE.PUBLIC.COPY_", "FROM PRODUCTS.PUBLIC.COPY_"),
+        ):
+            assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 2), SessionTestCase("strict", True, 2)),
+    ids=lambda case: case.description,
+)
+def test_given_a_bound_backup_when_the_source_changes_then_the_restore_stays_frozen(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    receipt: Path = root / "convert/snowflake/managed_tables/receipts/populated_restores.json"
+    steps: list[Row] = json.loads(receipt.read_text())["steps"]
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    for start, seed in ((5, steps[:5]), (13, [*steps[:5], steps[10]])):
+        create, add, listing, restore, _, later, source, copy = steps[start : start + 8]
+        setup: str = "; ".join(item["sql"].split(" COMMENT =")[0] for item in [*seed, create, add])
+        binding: str = f"/* sqlbabel:backup_id={listing['rows'][0][0]} */"
+        for first, second in ((restore, later), (later, restore)):
+            sql: str = f"{setup} {binding}; {first['sql']}; {second['sql']}; {source['sql']}; {copy['sql']}"
+            result: sqlbabel.Conversion = sqlbabel.convert(sql=sql, options=options)
+            assert result.converted
+            by_type: dict[duckdb.StatementType, list[list[list[str]]]] = {}
+            with duckdb.connect() as db:
+                for statement in duckdb.extract_statements(result.sql):
+                    db.execute(statement)
+                    by_type.setdefault(statement.type, []).append(
+                        [[str(value)] for (value,) in db.fetchall()]
+                    )
+            reads: list[list[list[str]]] = by_type[duckdb.StatementType.SELECT]
+            assert len(reads) == test_case.expected_rows
+            assert reads == [source["rows"], copy["rows"]]
+            for changed in (
+                sql.replace(binding, ""),
+                sql.replace("backup_id=0", "backup_id=f"),
+                sql.replace("FROM BACKUP SET ARCHIVE", "FROM BACKUP SET OTHER"),
+            ):
+                assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 4), SessionTestCase("strict", True, 4)),
+    ids=lambda case: case.description,
+)
+def test_given_a_local_tag_when_removed_then_the_recorded_value_disappears(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / NAMESPACE_RECEIPT).read_text())["steps"]
+    setup: str = "CREATE TRANSIENT DATABASE products; CREATE TRANSIENT SCHEMA products.orders; "
+    sql: str = setup + "; ".join(step["sql"] for step in steps[44:53])
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    read: sqlbabel.Conversion = sqlbabel.convert(sql=sql, options=options)
+    assert read.converted
+    by_type: dict[duckdb.StatementType, list[list[list[str | None]]]] = {}
+    with duckdb.connect() as db:
+        for statement in duckdb.extract_statements(read.sql):
+            db.execute(statement)
+            by_type.setdefault(statement.type, []).append([list(row) for row in db.fetchall()])
+    results: list[list[list[str | None]]] = by_type[duckdb.StatementType.SELECT]
+    assert len(results) == test_case.expected_rows
+    assert results == [step["observation"] for step in steps[46:53:2]]
+    for changed in (
+        sql.replace("'PRODUCTS.ORDERS'", "'PRODUCTS.UNKNOWN'"),
+        sql.replace("'PRODUCTS.PUBLIC.LABEL'", "'PRODUCTS.PUBLIC.OTHER'"),
+        sql.replace("'SCHEMA'", "'DATABASE'"),
+        sql.replace(steps[50]["sql"], steps[46]["sql"]),
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
 
 
 @pytest.mark.parametrize(
@@ -70,8 +188,9 @@ def test_given_namespace_commands_when_converting_alone_then_refusals_match(
     items: dict[str, Row] = namespace_assessments(snapshot=root, forms=baseline["forms"])
     packet: Row = json.loads((root / NAMESPACE_RECEIPT).read_text())
     assert len(items) == 41
-    assert sum(item["outcome"] == "partial" for item in items.values()) == 11
+    assert sum(item["outcome"] == "partial" for item in items.values()) == 15
     assert len(packet["offline"]) == 15
+    reasons: dict[str, str] = {}
     for form in packet["offline"]:
         assert items[form]["case_id"] and items[form]["reason"]
         assert items[form]["refusals"] == [test_case.expected_code]
@@ -82,6 +201,12 @@ def test_given_namespace_commands_when_converting_alone_then_refusals_match(
         )
         assert not conversion.converted and not conversion.sql, form
         assert [d.code for d in conversion.diagnostics] == item["refusals"], form
+        reasons[form] = conversion.report["refusals"][0]["reason"]
+    for form in packet["offline"]:
+        assert " needs " in reasons[form], form
+    assert "access rights" in reasons["sf.ddl.create-database.create-database-from-listing"]
+    assert "remote primary" in reasons["sf.ddl.create-database.create-database-as-replica"]
+    assert "deployment plan" in reasons["sf.ddl.create-schema.define-schema"]
 
 
 @pytest.mark.parametrize(

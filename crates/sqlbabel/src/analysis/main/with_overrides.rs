@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use sqlbabel_convert::snowflake::conversion::models::ConversionOptions;
 use walkdir::WalkDir;
 
-use crate::analysis::_helpers::override_definition::{load_override, verified_override};
+use crate::analysis::_helpers::functions::override_definition::{load_override, verified_override};
 use crate::analysis::constants::OVERRIDE_EXTENSION;
 
 /// `options` with the overrides at `path`, a `.sql` file or a directory, and `NAME=<sha256>` verified; errors name the files.
