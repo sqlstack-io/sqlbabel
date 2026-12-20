@@ -397,10 +397,7 @@ pub(crate) fn namespace_tags(sql: &str) -> Option<Vec<String>> {
                     if !assigned.contains(*db)
                         && databases
                             .get(db)?
-                            .contains_key(target.strip_prefix(&format!("{db}."))?) =>
-                {
-                    ()
-                }
+                            .contains_key(target.strip_prefix(&format!("{db}."))?) => {}
                 _ => return None,
             }
             output.push(format!(
@@ -955,7 +952,7 @@ pub(crate) fn file_step(
                 return None;
             };
             if !catalog.refreshed.contains(&name)
-                || !(tail == &["ORDER", "BY", "1"] || tail.is_empty() && paths.len() == 1)
+                || !(tail == ["ORDER", "BY", "1"] || tail.is_empty() && paths.len() == 1)
             {
                 return None;
             }
