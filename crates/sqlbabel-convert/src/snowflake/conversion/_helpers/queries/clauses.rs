@@ -22,12 +22,12 @@ use crate::snowflake::conversion::_helpers::queries::group_all::group_all_positi
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Scope, resolve};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
-    Payload, field, flag, function_construct, identifier_name, integer_literal, list,
+    Payload, column, field, flag, function_construct, identifier_name, integer_literal, list,
     node_construct, node_kind, payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::{
-    AMBIGUOUS_SUFFIX, CALL_KIND, GROUP_BY_ALIAS_RULE, GROUP_BY_ALL_RULE, LIMIT, ORDER_BY,
-    SYSTEM_TYPEOF_NAME, TYPE_SUFFIX_UNREMOVED, VARIANT_HELD_UNREAD,
+    AGGREGATE_NODE_KINDS, AMBIGUOUS_SUFFIX, CALL_KIND, GROUP_BY_ALIAS_RULE, GROUP_BY_ALL_RULE,
+    LIMIT, ORDER_BY, SYSTEM_TYPEOF_NAME, TYPE_SUFFIX_UNREMOVED, VARIANT_HELD_UNREAD,
 };
 
 /// The clauses that keep a query's first rows, by field.
@@ -365,7 +365,7 @@ pub(crate) fn order_and_limit(
         let order = payload_object(order, &construct)?;
         require_understood(order, &["expressions", "all"], &construct)?;
         let suffixed = matches!(outputs, [(_, output)] if output.suffixed);
-        let grouped_names = bare_group_names(query);
+        let grouped_names = unchecked_group_names(query);
         let mut items: Vec<String> = Vec::new();
         if let Some(all) = order.get("all").and_then(Value::as_object) {
             if outputs.is_empty()
@@ -480,8 +480,8 @@ fn fixture_ordering(order: &Value, site: Site<'_>) -> bool {
         })
 }
 
-/// The unqualified names GROUP BY keys on, each of which Snowflake reads as a FROM column.
-fn bare_group_names(query: &Payload) -> Vec<String> {
+/// Input keys whose ORDER BY alias might still read an ungrouped column, as in YEAR(ts) AS c GROUP BY c.
+fn unchecked_group_names(query: &Payload) -> Vec<String> {
     let group = query.get("group_by").and_then(Value::as_object);
     group
         .map(|group| list(group, "expressions"))
@@ -493,7 +493,27 @@ fn bare_group_names(query: &Payload) -> Vec<String> {
             }
             _ => None,
         })
+        .filter(|name| !grouped_alias(query, name))
         .collect()
+}
+
+/// A direct aggregate or the negation of the grouped input itself.
+fn grouped_alias(query: &Payload, name: &str) -> bool {
+    list(query, "expressions").iter().any(|item| {
+        if item
+            .pointer("/alias/alias")
+            .and_then(identifier_name)
+            .as_deref()
+            != Some(name)
+        {
+            return false;
+        }
+        match item.pointer("/alias/this").and_then(node_kind) {
+            Some((kind, _)) if AGGREGATE_NODE_KINDS.contains(&kind) => true,
+            Some(("neg", neg)) => neg.get("this").and_then(column).as_deref() == Some(name),
+            _ => false,
+        }
+    })
 }
 
 /// An ORDER BY key; a name both an alias and a FROM column means the alias, grouped or not, as recorded.
