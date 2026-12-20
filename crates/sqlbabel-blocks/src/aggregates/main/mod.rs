@@ -1,5 +1,6 @@
 //! One building block per module.
 
+pub mod guarded_percentile;
 pub mod json_variant_extreme;
 pub mod list_median;
 pub mod value_at_extreme;

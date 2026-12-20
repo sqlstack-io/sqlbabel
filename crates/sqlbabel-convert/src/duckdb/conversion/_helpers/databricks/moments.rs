@@ -93,7 +93,10 @@ pub(super) fn matches_formula(node: &Value, sql: &str) -> Result<bool, Refusal> 
     Ok(!expected.is_null() && same(node, &expected))
 }
 
-fn partition(window: Option<&Value>, input: &Input) -> Result<(String, String), Refusal> {
+pub(super) fn partition(
+    window: Option<&Value>,
+    input: &Input,
+) -> Result<(String, String), Refusal> {
     let Some(w) = window else {
         return Ok((String::new(), String::new()));
     };
