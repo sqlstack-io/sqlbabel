@@ -537,12 +537,19 @@ pub(super) fn percentile(
         return Err(invalid());
     }
     let values = format!("SORT_ARRAY(COLLECT_LIST(CAST(`{key}` AS DOUBLE)){target})");
+    let estimate = if fraction == MEDIAN_THOUSANDTHS {
+        "(xs[(SIZE(xs) - 1) DIV 2] + xs[SIZE(xs) DIV 2]) / 2D".to_owned()
+    } else {
+        format!(
+            "TRANSFORM(ARRAY((SIZE(xs) - 1) * {fraction}), pos -> \
+            xs[pos DIV 1000] + (xs[(pos + 999) DIV 1000] - xs[pos DIV 1000]) * (pos % 1000) / 1000D)[0]"
+        )
+    };
     Ok(Some(format!(
         "TRANSFORM(ARRAY({values}), xs -> CASE WHEN SIZE(xs) = 0 THEN NULL \
          WHEN SIZE(xs) > 6 THEN RAISE_ERROR('Percentile exceeds six uncompressed observations') \
          WHEN EXISTS(xs, x -> ABS(x) > 1125899906842624D OR x * 4D <> FLOOR(x * 4D)) \
          THEN RAISE_ERROR('Percentile requires exactly representable quarter steps within 2^50') \
-         ELSE TRANSFORM(ARRAY((SIZE(xs) - 1) * {fraction}), pos -> \
-         xs[pos DIV 1000] + (xs[(pos + 999) DIV 1000] - xs[pos DIV 1000]) * (pos % 1000) / 1000D)[0] END)[0]"
+         ELSE {estimate} END)[0]"
     )))
 }

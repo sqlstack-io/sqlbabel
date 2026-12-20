@@ -19,11 +19,20 @@ fn given_guarded_sketches_when_converting_then_preserve_bounds_and_set_membershi
     let rows = r#"WITH t AS (SELECT 'a' AS g, 2::DECIMAL(38,0) AS x UNION ALL SELECT 'b', NULL::DECIMAL(38,0))"#;
     let quantile = guarded_percentile("\"x\"", " OVER (PARTITION BY \"g\")", 250);
     let percentile = format!("{rows} SELECT {quantile} AS q FROM t");
+    let median = guarded_percentile("\"x\"", "", 500);
     let error = r#"CAST(CAST('MINHASH similarity requires equal or disjoint nonempty sets' AS INTEGER) AS "NULL")"#;
     let similarity = format!(
         "{rows} SELECT CASE WHEN n < 2 OR empty THEN {error} WHEN has_null THEN 0.0::DOUBLE WHEN len(sets)=1 THEN 1.0::DOUBLE WHEN len(sets)=2 AND NOT list_has_any(sets[1],sets[2]) THEN 0.0::DOUBLE ELSE {error} END AS r FROM (SELECT count(__mh_state) AS n, bool_or(__mh_state IS NULL) AS has_null, bool_or(len(__mh_state)=0) AS empty, list(DISTINCT __mh_state) AS sets FROM (SELECT g AS g, list_sort(list_distinct(list(row(x,g)))) AS __mh_state FROM t GROUP BY 1) AS groups_in)"
     );
     let test_cases = [
+        MetricTestCase {
+            description: "the midpoint is 1, while interpolation through thousandths gives 0.984375",
+            setup: None,
+            query: format!(
+                "WITH t AS (SELECT CAST(-100000000000000 AS DECIMAL(38,0)) AS x UNION ALL SELECT CAST(100000000000002 AS DECIMAL(38,0))) SELECT {median} AS m FROM t"
+            ),
+            expected_sql: Some("(xs[(SIZE(xs) - 1) DIV 2] + xs[SIZE(xs) DIV 2]) / 2D"),
+        },
         MetricTestCase {
             description: "preserve the full partition",
             setup: None,
