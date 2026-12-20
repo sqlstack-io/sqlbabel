@@ -314,6 +314,36 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             expected_outcome: Ok("JK"),
         },
         FirstValueTestCase {
+            description: "a valid digest size missing from DuckDB names the requested function",
+            sql: "SELECT SHA2('a', 224) AS s",
+            expected_outcome: Err("SHA2 requests 224 bits; DuckDB supports SHA2-256 and SHA1"),
+        },
+        FirstValueTestCase {
+            description: "the hex alias keeps its name",
+            sql: "SELECT SHA2_HEX('a', 384) AS s",
+            expected_outcome: Err("SHA2_HEX requests 384 bits"),
+        },
+        FirstValueTestCase {
+            description: "the binary form does not report its internal hex alias",
+            sql: "SELECT SHA2_BINARY('a', 512) AS s",
+            expected_outcome: Err("SHA2_BINARY requests 512 bits"),
+        },
+        FirstValueTestCase {
+            description: "a NULL digest size raises the Snowflake parameter error",
+            sql: "SELECT SHA2('a', NULL) AS s",
+            expected_outcome: Err("sqlbabel:100050#"),
+        },
+        FirstValueTestCase {
+            description: "a NULL hex digest size is invalid zero",
+            sql: "SELECT SHA2_HEX('a', NULL) AS s",
+            expected_outcome: Err("Invalid parameter value: 0. Reason: invalid SHA2 digest size"),
+        },
+        FirstValueTestCase {
+            description: "the binary decoder propagates the digest size error",
+            sql: "SELECT SHA2_BINARY('a', NULL) AS s",
+            expected_outcome: Err("sqlbabel:100050#"),
+        },
+        FirstValueTestCase {
             description: "REGEXP_LIKE with a pattern column in the recorded syntax runs",
             sql: "SELECT REGEXP_LIKE(s, p) AS m FROM (SELECT 'yielding' AS s, '[a-z]+ing' AS p) AS t",
             expected_outcome: Ok("true"),

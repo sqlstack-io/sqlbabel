@@ -36,7 +36,7 @@ use crate::analysis::_helpers::bigquery_conversion::{
     bigquery_conversion, bigquery_effect_conversion, bigquery_source_types,
 };
 use crate::analysis::_helpers::case_functions::{
-    assigned_projection, case_functions, physical_input,
+    assigned_projection, case_functions, isolated_read, physical_input,
 };
 use crate::analysis::_helpers::clickhouse_conversion::{
     clickhouse_conversion, clickhouse_source_types,
@@ -185,6 +185,11 @@ impl PipelineConverter {
             )
         {
             functions.setup = writes;
+            projection = query;
+            sql = &projection;
+        } else if !case.setup.is_empty()
+            && let Some(query) = isolated_read(case)
+        {
             projection = query;
             sql = &projection;
         } else if !case.setup.is_empty() {

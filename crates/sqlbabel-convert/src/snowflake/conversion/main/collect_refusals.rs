@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::tokens::models::SourceLines;
 
+use crate::snowflake::conversion::_helpers::queries::output_names::private_alias;
 use crate::snowflake::conversion::_helpers::queries::query::convert_query;
 use crate::snowflake::conversion::_helpers::support::collecting::{Collector, collected};
 use crate::snowflake::conversion::_helpers::support::depth::within_depth;
@@ -73,6 +74,7 @@ fn collected_conversion(
 ) -> (ConvertedQuery, Collector, Option<Refusal>) {
     let tree = session_tree(positioned, options.quoted_identifiers_ignore_case)
         .unwrap_or_else(|_| strip_positions(positioned));
+    let (tree, restore) = private_alias(tree);
     let locator = Locator::new(&tree, positioned, lines);
     let log = ProvenanceLog::default();
     let typed = TypedLeaves::default();
@@ -98,6 +100,13 @@ fn collected_conversion(
     let refusal = typed
         .refusal()
         .map(|refusal| locator.placed(refusal, &tree));
-    let result = result.map(|(sql, columns)| (sql, typed.marked(columns)));
+    let result = result.map(|(sql, mut columns)| {
+        if let Some((index, name)) = restore
+            && let Some(column) = columns.get_mut(index)
+        {
+            column.name = name;
+        }
+        (sql, typed.marked(columns))
+    });
     (result, found, refusal)
 }

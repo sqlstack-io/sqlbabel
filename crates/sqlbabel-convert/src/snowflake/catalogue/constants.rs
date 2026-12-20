@@ -85,7 +85,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: SELECT,
         constructs: &["node:select", "clause:with"],
-        conditions: "Every result column has a name: a column, or an alias; columns differing only in case are refused.",
+        conditions: "Every result column has a name: a column, or an alias. Names differing only in case refuse unless a direct projection can isolate a trailing subquery alias until the final output.",
         failures: &[],
     },
     RuleSpec {

@@ -9,6 +9,8 @@ pub(crate) fn duckdb_type(data_type: SnowflakeType, log: &ProvenanceLog) -> Resu
     log.building_block(TYPE_NAME);
     match data_type {
         SnowflakeType::Number { precision, scale } => Ok(format!("DECIMAL({precision},{scale})")),
+        SnowflakeType::SpatialDimension => Ok("TINYINT".to_owned()),
+        SnowflakeType::SpatialPointCount => Ok("BIGINT".to_owned()),
         SnowflakeType::Float => Ok("DOUBLE".to_owned()),
         SnowflakeType::Vector { integer, dimension } => {
             let element = if integer { "INTEGER" } else { "FLOAT" };

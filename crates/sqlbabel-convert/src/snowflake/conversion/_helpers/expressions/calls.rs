@@ -374,7 +374,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         (
             "ST_ASWKT" | "ST_ASGEOJSON" | "ST_ASTEXT" | "ST_ASEWKT" | "ST_ASWKB" | "ST_ASBINARY"
             | "ST_ASEWKB" | "ST_SRID" | "ST_ISVALID" | "ST_X" | "ST_Y" | "ST_XMIN" | "ST_YMIN"
-            | "ST_XMAX" | "ST_YMAX" | "ST_AREA" | "ST_LENGTH" | "ST_PERIMETER",
+            | "ST_XMAX" | "ST_YMAX" | "ST_AREA" | "ST_LENGTH" | "ST_PERIMETER" | "ST_NPOINTS" | "ST_DIMENSION",
             [value],
         ) => geometry_reader(&name, value, &construct, site),
         (
@@ -599,10 +599,6 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ("MINHASH", _) => Err(outside_conditions(
             construct,
             "MINHASH requires a supported similarity reader and non-null inputs; nullable tuples need Snowflake's hash functions".to_owned(),
-        )),
-        ("ST_NPOINTS" | "ST_DIMENSION", _) => Err(missing(
-            construct,
-            format!("Snowflake reports {name} as NUMBER(0,0), which has no matching DuckDB decimal precision"),
         )),
         ("ENCRYPT_RAW" | "DECRYPT_RAW" | "TRY_DECRYPT_RAW", _) => Err(missing(
             construct,

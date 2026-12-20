@@ -4,8 +4,8 @@ use serde_json::Value;
 
 use crate::snowflake::conversion::_helpers::support::locations::Locator;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    LITERAL_DATE, LITERAL_NUMBER, LITERAL_STRING, LITERAL_TIMESTAMP, is_inert, list, node_kind,
-    unexpected_fields,
+    LITERAL_DATE, LITERAL_NUMBER, LITERAL_STRING, LITERAL_TIMESTAMP, column, identifier_name,
+    is_inert, list, node_kind, unexpected_fields,
 };
 use crate::snowflake::conversion::constants::DOLLAR_PARAMETER;
 
@@ -239,4 +239,67 @@ fn recorded_literal(node: &Value) -> bool {
         }),
         _ => false,
     }
+}
+
+/// Give a trailing alias a private spelling until the direct projection restores its name.
+pub(crate) fn private_alias(mut tree: Value) -> (Value, Option<(usize, String)>) {
+    let private = "_sqlbabel_case_column";
+    let Some((last, index, name)) = collision(&tree, private) else {
+        return (tree, None);
+    };
+    let alias = serde_json::json!({"name":private,"quoted":true});
+    let source = &mut tree["select"]["from"]["expressions"][0];
+    source["subquery"]["this"]["select"]["expressions"][last]["alias"]["alias"] = alias.clone();
+    tree["select"]["expressions"][index]["column"]["name"] = alias;
+    (tree, Some((index, name)))
+}
+
+/// No later inner expression or ordering clause may read a renamed alias.
+fn collision(tree: &Value, private: &str) -> Option<(usize, usize, String)> {
+    let select = tree.get("select")?.as_object()?;
+    let [source] = list(select.get("from")?.as_object()?, "expressions") else {
+        return None;
+    };
+    let subquery = source.get("subquery")?.as_object()?;
+    let inner = source.pointer("/subquery/this/select")?.as_object()?;
+    if !unexpected_fields(select, &["with", "from", "expressions", "order_by"]).is_empty()
+        || !unexpected_fields(subquery, &["this", "alias"]).is_empty()
+        || !unexpected_fields(inner, &["from", "expressions"]).is_empty()
+    {
+        return None;
+    }
+    let (last, earlier) = list(inner, "expressions").split_last()?;
+    let name = identifier_name(last.pointer("/alias/alias")?)?;
+    let mut collision = false;
+    for item in earlier {
+        let other = item
+            .pointer("/alias/alias")
+            .and_then(identifier_name)
+            .or_else(|| column(item))?;
+        if other == name || other.eq_ignore_ascii_case(private) {
+            return None;
+        }
+        collision |= other.eq_ignore_ascii_case(&name);
+    }
+    if !collision {
+        return None;
+    }
+    if let Some(order) = select.get("order_by").and_then(Value::as_object) {
+        for key in list(order, "expressions") {
+            let field = column(key.get("this")?)?;
+            if field.eq_ignore_ascii_case(&name) || field.eq_ignore_ascii_case(private) {
+                return None;
+            }
+        }
+    }
+    let mut position = None;
+    for (index, item) in list(select, "expressions").iter().enumerate() {
+        let field = column(item)?;
+        if field.eq_ignore_ascii_case(private)
+            || (field == name && position.replace(index).is_some())
+        {
+            return None;
+        }
+    }
+    Some((earlier.len(), position?, name))
 }
