@@ -105,6 +105,49 @@ def test_given_lifecycle_observations_when_converting_then_standalone_commands_a
 
 @pytest.mark.parametrize(
     "test_case",
+    (SessionTestCase("default", False, 5), SessionTestCase("strict", True, 5)),
+    ids=lambda case: case.description,
+)
+def test_given_empty_tables_when_binding_a_false_policy_then_only_its_references_change(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / LIFECYCLE_RECEIPT).read_text())["steps"]
+    source: str = "; ".join(step["sql"] for step in [*steps[:2], *steps[3:]])
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
+    assert result.converted, result.diagnostics
+    assert "references only" in result.notes[0]
+    with duckdb.connect() as db:
+        observations: dict[duckdb.StatementType, list[object]] = {}
+        for statement in duckdb.extract_statements(result.sql):
+            db.execute(statement)
+            observations.setdefault(statement.type, []).append(
+                [list(map(str, row)) for row in db.fetchall()]
+            )
+        reads: list[object] = observations[duckdb.StatementType.SELECT]
+        assert len(reads) == test_case.expected_rows
+        assert reads == [steps[n]["rows"] for n in (1, 5, 7, 10, 12)]
+        assert db.execute("SELECT * FROM samples UNION ALL SELECT * FROM totals").fetchall() == []
+    for changed in (
+        source.replace("-> FALSE", "-> TRUE"),
+        source.replace("ON (ID)", "ON (OTHER)"),
+        source.replace("PRODUCTS.INFORMATION_SCHEMA", "OTHER.INFORMATION_SCHEMA"),
+        source.replace("'PRODUCTS.INVENTORY.NEVER_EXPIRE'", "'PRODUCTS.OTHER.NEVER_EXPIRE'"),
+        source.replace("SAMPLES DROP", "TOTALS DROP"),
+        source.replace(
+            "DYNAMIC TABLE PRODUCTS.INVENTORY.TOTALS ADD", "TABLE PRODUCTS.INVENTORY.TOTALS ADD"
+        ),
+        source.replace("DOWNSTREAM", "'5 minutes'"),
+        source + "; INSERT INTO PRODUCTS.INVENTORY.SAMPLES VALUES (1)",
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
     (ScriptTestCase("default", False, 8), ScriptTestCase("strict", True, 8)),
     ids=lambda case: case.description,
 )

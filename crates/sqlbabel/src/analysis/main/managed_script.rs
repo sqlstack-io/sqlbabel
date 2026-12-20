@@ -3,7 +3,7 @@
 use crate::analysis::_helpers::snowflake_conversion::{
     script_comment, script_identifier as name, script_integer, script_words,
 };
-use crate::analysis::_helpers::snowflake_models::{insert_pairs, relation_tags};
+use crate::analysis::_helpers::snowflake_models::{insert_pairs, lifecycle_script, relation_tags};
 use crate::analysis::constants::TERMINATOR;
 
 fn base_columns<'a>(statement: &[&'a str]) -> Option<(&'a str, &'a str, &'a str)> {
@@ -31,6 +31,9 @@ pub(crate) fn managed_script(sql: &str, count: usize) -> Option<(Vec<String>, Ve
     let words = tokens.iter().map(String::as_str).collect::<Vec<_>>();
     if words.contains(&"SYSTEM$GET_TAG") {
         return relation_tags(&words, count);
+    }
+    if words.contains(&"POLICY_REFERENCES") {
+        return lifecycle_script(&words, count);
     }
     dynamic_script(&words, count).map(|sql| (sql, Vec::new()))
 }

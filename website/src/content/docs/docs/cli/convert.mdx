@@ -238,8 +238,15 @@ The files persist in the database after you disconnect. For example, `@inbox` us
 Run `DEFINE` statements together in a Snowflake project plan. SQLBabel refuses to turn them
 into `CREATE` statements because that would apply changes before you deploy the plan.
 
-Keep storage lifecycle policies and archive restores in Snowflake too. Even a policy that
-always returns `FALSE` changes the policy references on an empty table. SQLBabel refuses
+To check storage policy references locally, create an empty transient table with one `INT`
+column and a storage lifecycle policy that always returns `FALSE`. Include both comments
+and use fully qualified names in one schema. In the same script, add the policy, query
+`REF_ENTITY_NAME, POLICY_NAME` through `INFORMATION_SCHEMA.POLICY_REFERENCES` and drop the
+binding. You can repeat this on a new downstream dynamic table that selects the same column.
+Run the script in a fresh DuckDB session. It tracks references only. Keep expiration and
+archiving in Snowflake.
+
+SQLBabel refuses
 `CREATE TABLE … FROM ARCHIVE OF` with `SBL0002`. Snowflake returned error 3005 for an empty
 table without an archive. That result says nothing about restoring a populated archive.
 

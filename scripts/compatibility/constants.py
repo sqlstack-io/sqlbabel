@@ -127,13 +127,13 @@ LIFECYCLE_RECEIPT: str = "convert/snowflake/managed_tables/receipts/plan_lifecyc
 LIFECYCLE_DIGEST: str = "28e88993db738c37aab285d4382e1abe7ee659f3d55fd9f6178ea45fb9355d19"
 LIFECYCLE_LIMITS: dict[str, str] = {
     "sf.ddl.alter-table.add-storage-lifecycle-policy": (
-        "Snowflake listed NEVER_EXPIRE on the empty table. DuckDB has no such policy binding."
+        "Reading a local binding requires the empty table and false policy in the same script."
     ),
     "sf.ddl.alter-table.drop-storage-lifecycle-policy": (
-        "Dropping NEVER_EXPIRE cleared the empty table's reference. A no-op leaves it intact."
+        "Dropping a binding requires its prior assignment in the same script."
     ),
     "sf.ddl.alter-dynamic-table.storagelifecyclepolicyaction": (
-        "The empty dynamic table gained and lost a binding. Local snapshots lack policies."
+        "Reading a binding requires the downstream snapshot and false policy in the same script."
     ),
     "sf.ddl.create-table.create-table-from-archive": (
         "Snowflake returned 3005 without an archive. A populated restore is unverified."

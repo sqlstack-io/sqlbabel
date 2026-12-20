@@ -1265,3 +1265,173 @@ pub(crate) fn insert_pairs(base: &str, mut rest: &[&str]) -> Option<String> {
         values.join(", ")
     ))
 }
+
+/// A constant false policy on an empty table can only change its references.
+pub(crate) fn lifecycle_script(words: &[&str], count: usize) -> Option<(Vec<String>, Vec<String>)> {
+    let mut steps = words
+        .strip_suffix(&[TERMINATOR])
+        .unwrap_or(words)
+        .split(|w| *w == TERMINATOR);
+    let [
+        "CREATE",
+        "TRANSIENT",
+        "TABLE",
+        db,
+        ".",
+        schema,
+        ".",
+        base,
+        "(",
+        key,
+        "INT",
+        ")",
+        "COMMENT",
+        "=",
+        comment,
+    ] = steps.next()?
+    else {
+        return None;
+    };
+    let path = [script_identifier(db)?, ".", script_identifier(schema)?, "."];
+    let (base, key) = (script_identifier(base)?, script_identifier(key)?);
+    if !script_comment(comment) {
+        return None;
+    }
+    let mut output = vec![format!(
+        "CREATE TABLE \"{base}\" (\"{key}\" DECIMAL(38,0)); COMMENT ON TABLE \"{base}\" IS {comment}"
+    )];
+    let mut definition = steps.next()?;
+    if let Some(source) = definition.strip_prefix(&["SELECT", "COUNT", "(", "*", ")", "FROM"]) {
+        if source.strip_prefix(&path)? != [base] {
+            return None;
+        }
+        output.push(format!("SELECT COUNT(*) FROM \"{base}\""));
+        definition = steps.next()?;
+    }
+    let [
+        policy,
+        "AS",
+        "(",
+        arg,
+        "INT",
+        ")",
+        "RETURNS",
+        "BOOLEAN",
+        "->",
+        "FALSE",
+        "COMMENT",
+        "=",
+        description,
+    ] = definition
+        .strip_prefix(&["CREATE", "STORAGE", "LIFECYCLE", "POLICY"])?
+        .strip_prefix(&path)?
+    else {
+        return None;
+    };
+    let policy = script_identifier(policy)?;
+    if policy == base || script_identifier(arg)? != key || !script_comment(description) {
+        return None;
+    }
+    output.push(format!(
+        "CREATE TEMP TABLE \"{policy}\" (\"REF_ENTITY_NAME\" VARCHAR, \"POLICY_NAME\" VARCHAR)"
+    ));
+    let (mut leaf, mut bound, mut observed) = (None, None, false);
+    for step in steps {
+        let next = match step {
+            ["CREATE", "TRANSIENT", "DYNAMIC", "TABLE", rest @ ..] if leaf.is_none() => {
+                let [
+                    id,
+                    "TARGET_LAG",
+                    "=",
+                    "DOWNSTREAM",
+                    "WAREHOUSE",
+                    "=",
+                    warehouse,
+                    "REFRESH_MODE",
+                    "=",
+                    "FULL",
+                    "INITIALIZE",
+                    "=",
+                    "ON_CREATE",
+                    "COMMENT",
+                    "=",
+                    text,
+                    "AS",
+                    "SELECT",
+                    column,
+                    "FROM",
+                    source @ ..,
+                ] = rest.strip_prefix(&path)?
+                else {
+                    return None;
+                };
+                script_identifier(warehouse)?;
+                let id = script_identifier(id)?;
+                if [base, policy].contains(&id)
+                    || !script_comment(text)
+                    || *column != key
+                    || source.strip_prefix(&path)? != [base]
+                {
+                    return None;
+                }
+                leaf = Some(id);
+                format!(
+                    "CREATE TABLE \"{id}\" AS SELECT \"{key}\" FROM \"{base}\"; COMMENT ON TABLE \"{id}\" IS {text}"
+                )
+            }
+            [
+                "SELECT",
+                "REF_ENTITY_NAME",
+                ",",
+                "POLICY_NAME",
+                "FROM",
+                "TABLE",
+                "(",
+                catalog,
+                ".",
+                "INFORMATION_SCHEMA",
+                ".",
+                "POLICY_REFERENCES",
+                "(",
+                "POLICY_NAME",
+                "=>",
+                requested,
+                ")",
+                ")",
+            ] if catalog == db && *requested == format!("'{db}.{schema}.{policy}'") => {
+                observed |= bound.is_some();
+                format!("SELECT \"REF_ENTITY_NAME\", \"POLICY_NAME\" FROM \"{policy}\"")
+            }
+            _ => {
+                let (target, rest) = match step {
+                    ["ALTER", "TABLE", rest @ ..] => (base, rest),
+                    ["ALTER", "DYNAMIC", "TABLE", rest @ ..] => (leaf?, rest),
+                    _ => return None,
+                };
+                match rest.strip_prefix(&path)?.strip_prefix(&[target])? {
+                    ["ADD", "STORAGE", "LIFECYCLE", "POLICY", tail @ ..]
+                        if bound.is_none()
+                            && tail.strip_prefix(&path)? == [policy, "ON", "(", key, ")"] =>
+                    {
+                        bound = Some(target);
+                        format!("INSERT INTO \"{policy}\" VALUES ('{target}', '{policy}')")
+                    }
+                    ["DROP", "STORAGE", "LIFECYCLE", "POLICY"] if bound == Some(target) => {
+                        bound = None;
+                        format!("DELETE FROM \"{policy}\"")
+                    }
+                    _ => return None,
+                }
+            }
+        };
+        output.push(next);
+    }
+    if !observed || output.len() != count {
+        return None;
+    }
+    let notice = format!(
+        "Run in a fresh DuckDB session. The {db}.{schema} objects use local names. \
+         The temporary table {policy} tracks references only; no rows expire or refresh automatically."
+    );
+    Some((output, vec![notice]))
+}
