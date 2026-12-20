@@ -90,8 +90,8 @@ def result_type(*, operator: Operator, left: NumberType, right: NumberType) -> N
     return capped(leading=left_leading + right.scale, scale=scale)
 
 
-def division_guarded(*, left: NumberType, right: NumberType, divisor: Decimal) -> bool:
-    """Whether exact division raises `numeric_range`, as duckdb.exact_decimal_divide guards it."""
+def wide_divisor(*, left: NumberType, right: NumberType, divisor: Decimal) -> bool:
+    """Whether scaling a remainder as large as this divisor would need more than 38 digits."""
     if left.is_float or right.is_float:
         return False
     result: NumberType = result_type(operator=Operator.DIVIDE, left=left, right=right)
@@ -102,18 +102,6 @@ def division_guarded(*, left: NumberType, right: NumberType, divisor: Decimal) -
         context.prec = WORKING_PRECISION
         unscaled: Decimal = divisor.copy_abs() * Decimal(10) ** right.scale
         return unscaled >= Decimal(10) ** (MAX_PRECISION - shift)
-
-
-def division_exact(*, left: NumberType, right: NumberType) -> bool:
-    """Whether exact_decimal_divide divides columns of these types in 128 bits for every divisor."""
-    result: NumberType = result_type(operator=Operator.DIVIDE, left=left, right=right)
-    shift: int = result.scale + right.scale - left.scale
-    return (
-        shift >= 0
-        and left.precision + left.scale <= MAX_PRECISION
-        and right.precision + right.scale <= MAX_PRECISION
-        and left.precision + shift <= MAX_PRECISION
-    )
 
 
 def common_digits(*, value: Decimal, left: NumberType, right: NumberType) -> bool:

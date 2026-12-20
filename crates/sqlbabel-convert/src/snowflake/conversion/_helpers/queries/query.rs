@@ -1363,7 +1363,7 @@ pub(crate) fn star(
     let allowed: &[&str] = if projection {
         &["table", "except", "ilike", "replace", "rename"]
     } else {
-        &["table", "except"]
+        &["table", "except", "ilike"]
     };
     require_understood(star, allowed, &construct)?;
     let qualifier = star.get("table").and_then(identifier_name);
