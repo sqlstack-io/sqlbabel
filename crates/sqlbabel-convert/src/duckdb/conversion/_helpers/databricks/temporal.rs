@@ -537,6 +537,10 @@ fn parse_time(name: &str, arg: &Value, pattern: &Value, input: &Input) -> Result
 
 /// Removing the offset before parsing preserves local fields rather than converting to UTC.
 fn local_clock(source: &Value, input: &Input) -> Option<String> {
+    if let Ok(stamp) = literal(source) {
+        naive_instant(stamp)?.checked_mul(1_000)?;
+        return typed_text(stamp, DuckdbType::Timestamp);
+    }
     let Ok((op, [arg, pattern, replacement])) = scalar(&source["function"]) else {
         return None;
     };

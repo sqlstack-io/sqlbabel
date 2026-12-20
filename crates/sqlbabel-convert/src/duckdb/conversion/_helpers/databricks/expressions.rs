@@ -37,8 +37,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     ARITHMETIC_RULE, BITWISE_RULE, CASE_KIND, CAST_RULE, COMPARISON_RULE, CONDITIONAL_RULE,
-    DOUBLE_DECIMAL_DIGITS, INT64_DECIMAL_WIDTH, LIST_RULE, LITERAL_RULE, LOGIC_RULE,
-    MAX_DECIMAL_PRECISION, MEDIAN_BIGINT_DIGITS, NUMERIC_INTEGER_DIGITS, NUMERIC_SCALE,
+    DATE_DISTANCE_DIGITS, DOUBLE_DECIMAL_DIGITS, INT64_DECIMAL_WIDTH, LIST_RULE, LITERAL_RULE,
+    LOGIC_RULE, MAX_DECIMAL_PRECISION, MEDIAN_BIGINT_DIGITS, NUMERIC_INTEGER_DIGITS, NUMERIC_SCALE,
     TEMPORAL_RULE, TEXT_RULE,
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
@@ -176,6 +176,29 @@ fn binary(
             (sql, ty)
         };
         return arithmetic(kind, &operand("left", left), &operand("right", right), log);
+    }
+    if matches!(kind, "add" | "sub")
+        && let (
+            DuckdbType::Decimal {
+                precision: MAX_DECIMAL_PRECISION,
+                scale: a,
+            },
+            DuckdbType::Decimal {
+                precision: MAX_DECIMAL_PRECISION,
+                scale: b,
+            },
+        ) = (left.1, right.1)
+        && let Some(x) = bounded_addend(field(pair, "left"), &left.0, a, columns)
+        && let Some(y) = bounded_addend(field(pair, "right"), &right.0, b, columns)
+    {
+        let _rule = log.rule(ARITHMETIC_RULE);
+        let op = if matches!(kind, "add") { "+" } else { "-" };
+        let result = DuckdbType::Decimal {
+            precision: MAX_DECIMAL_PRECISION,
+            scale: a.max(b),
+        };
+        let spelling = cast_type(result, result)?;
+        return Ok((format!("CAST(({x} {op} {y}) AS {spelling})"), result));
     }
     if matches!(kind, "add" | "sub")
         && let Some(result) = calendar_operator(kind, &left, &right, columns)
@@ -576,7 +599,9 @@ pub(super) fn case(
                 format!("CAST(RAISE_ERROR({message}) AS {sql_type})"),
                 target,
             )
-        } else if guarded_lambda && let Some(failure) = guard_failure(node)? {
+        } else if (guarded_lambda || field(fields, "else_").get("column").is_some())
+            && let Some(failure) = guard_failure(node)?
+        {
             let (message, _) = emit(failure)?;
             return Ok(format!("RAISE_ERROR({message})"));
         } else {
@@ -627,6 +652,16 @@ fn cast(
         failure
     })?;
     let value = field(cast, "this");
+    if matches!(target, DuckdbType::Decimal { .. })
+        && let Ok((op, [arg, zero])) = scalar(&value["function"])
+        && matches!(op.as_str(), "coalesce")
+        && integer(zero) == Some(0)
+        && let Ok((sql, ty)) = input_column(&arg["column"], columns)
+        && ty == target
+    {
+        let spelling = cast_type(ty, target)?;
+        return Ok((format!("COALESCE({sql}, CAST(0 AS {spelling}))"), target));
+    }
     if target == DuckdbType::Varchar
         && let Some(call) = value.get("function")
         && matches!(call["name"].as_str(), Some(s) if s.eq_ignore_ascii_case("get_type") || s.eq_ignore_ascii_case("make_type"))
@@ -759,8 +794,57 @@ fn cast(
     Ok((format!("CAST({sql} AS {spelling})"), target))
 }
 
+/// Keep a carry digit available so Spark cannot reduce the fractional scale of an addition.
+fn bounded_addend(node: &Value, sql: &str, scale: u8, input: &Input) -> Option<String> {
+    let arg = &node.get("cast")?["this"];
+    let bounded = if let Some(cast) = arg.get("cast") {
+        let Ok(DuckdbType::Decimal {
+            precision,
+            scale: inner,
+        }) = target_type(&cast["to"])
+        else {
+            return None;
+        };
+        if inner != scale {
+            return None;
+        }
+        if precision <= INT64_DECIMAL_WIDTH {
+            true
+        } else {
+            let Ok((op, [column, zero])) = scalar(&cast["this"]["function"]) else {
+                return None;
+            };
+            matches!(op.as_str(), "coalesce")
+                && integer(zero) == Some(0)
+                && bound_column(&column["column"], input).is_ok_and(|(key, ty)| {
+                    ty.as_decimal() == Some((precision, scale))
+                        && input.small_decimals.contains(&key)
+                })
+        }
+    } else {
+        scale == 0 && integer(arg).is_some()
+    };
+    bounded.then(|| format!("CAST({sql} AS DECIMAL({INT64_DECIMAL_WIDTH},{scale}))"))
+}
+
 /// Calendar fields and the magnitude of a signed literal can fit narrower decimals than BIGINT.
 fn decimal_integer_fits(value: &Value, digits: u8, columns: &Input) -> bool {
+    let inner = value.get("paren").map_or(value, |p| &p["this"]);
+    if let Some(diff) = inner.get("sub") {
+        let date = |v: &Value| {
+            matches!(
+                bound_column(&v["column"], columns),
+                Ok((_, DuckdbType::Date))
+            ) || matches!(v["literal"]["literal_type"].as_str(), Some("date"))
+                || matches!(target_type(&v["cast"]["to"]), Ok(DuckdbType::Date))
+                    && text_literal(&v["cast"]["this"])
+                        .is_ok_and(|s| typed_text(s, DuckdbType::Date).is_some())
+        };
+        return digits >= DATE_DISTANCE_DIGITS
+            && columns.infinite.is_empty()
+            && date(&diff["left"])
+            && date(&diff["right"]);
+    }
     let magnitude = value.get("neg").map_or(value, |neg| &neg["this"]);
     if let Some(text) = magnitude["literal"]["value"].as_str() {
         return text.len() <= usize::from(digits) && text.bytes().all(|b| b.is_ascii_digit());
@@ -777,7 +861,7 @@ fn decimal_integer_fits(value: &Value, digits: u8, columns: &Input) -> bool {
         {
             2
         }
-        "year" | "day" | "hour"
+        "year" | "isoyear" | "day" | "hour"
             if matches!(
                 bound_column(&arg["column"], columns),
                 Ok((
@@ -786,12 +870,13 @@ fn decimal_integer_fits(value: &Value, digits: u8, columns: &Input) -> bool {
                 ))
             ) || matches!(scalar(&arg["function"]), Ok((op, [_])) if op == "make_timestamp") =>
         {
-            if matches!(name.as_str(), "year") {
+            if matches!(name.as_str(), "year" | "isoyear") {
                 4
             } else {
                 2
             }
         }
+        "quarter" => 1,
         "month" | "minute" | "second" | "dayofweek" | "dow" | "isodow" | "week" | "weekofyear"
         | "dayofmonth" | "days_in_month" => 2,
         "dayofyear" => 3,

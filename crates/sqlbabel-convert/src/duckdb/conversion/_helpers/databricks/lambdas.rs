@@ -214,7 +214,7 @@ fn applies_to(mut node: &Value, operations: &[&str], parameter: &str) -> bool {
 }
 
 /// Keep the full-match guard: the target decoders alone accept odd hex lengths or missing padding.
-fn encoded_text(body: &Value, parameter: &str) -> Result<String, Refusal> {
+fn encoded_text(body: &Value, parameter: &str, log: &ProvenanceLog) -> Result<String, Refusal> {
     let case = understood(&body["case"], "case", &["whens"])?;
     let [pair] = list(case, "whens") else {
         return Err(invalid());
@@ -234,16 +234,33 @@ fn encoded_text(body: &Value, parameter: &str) -> Result<String, Refusal> {
         }
         let message = guard_failure(field(cast, "this"))?.ok_or_else(invalid)?;
         let error = string_literal(literal(message)?);
-        let nested = understood(&inner["case"], "case", &["whens"])?;
-        let [checked] = list(nested, "whens") else {
-            return Err(invalid());
+        let (binding, decoded) = if let Some(nested) = inner.get("case") {
+            let [checked] = list(understood(nested, "case", &["whens"])?, "whens") else {
+                return Err(invalid());
+            };
+            ("x".to_owned(), encoded_value(checked, parameter)?)
+        } else {
+            if !parameter.starts_with(|c: char| c.is_ascii_alphabetic())
+                || parameter.contains(' ')
+                || !matches!(scalar(&inner["subscript"]["this"]["function"]), Ok((op, _)) if op == "list_transform")
+            {
+                return Err(invalid());
+            }
+            let local = Input {
+                columns: vec![(parameter.to_owned(), DuckdbType::Varchar)],
+                ..Input::default()
+            };
+            let (sql, ty) = expression(inner, &local, log)?;
+            if ty != DuckdbType::Varchar {
+                return Err(invalid());
+            }
+            (parameter.to_owned(), sql)
         };
-        let decoded = encoded_value(checked, parameter)?;
         return Ok(format!(
-            "CASE WHEN x IS NOT NULL THEN COALESCE({decoded}, CAST(RAISE_ERROR({error}) AS STRING)) END"
+            "{binding} -> CASE WHEN {binding} IS NOT NULL THEN COALESCE({decoded}, CAST(RAISE_ERROR({error}) AS STRING)) END"
         ));
     }
-    encoded_value(pair, parameter)
+    Ok(format!("x -> {}", encoded_value(pair, parameter)?))
 }
 
 fn encoded_value(pair: &Value, parameter: &str) -> Result<String, Refusal> {
@@ -287,8 +304,16 @@ fn mapped(
         && ty == DuckdbType::list_of(DuckdbType::Varchar)
     {
         if body.get("case").is_some() {
-            let mapped = encoded_text(body, parameter)?;
-            return Ok((format!("TRANSFORM({sql}, x -> {mapped})"), ty));
+            let mapped = encoded_text(body, parameter, log)?;
+            return Ok((format!("TRANSFORM({sql}, {mapped})"), ty));
+        }
+        if applies_to(body, &["try", "decode", "unhex"], parameter) {
+            return Ok((
+                format!(
+                    "TRANSFORM({sql}, x -> TRY_VALIDATE_UTF8(CAST(UNHEX(CONCAT(REPEAT('0', LENGTH(x) % 2), x)) AS STRING)))"
+                ),
+                ty,
+            ));
         }
         if parameter.starts_with(|c: char| c.is_ascii_alphabetic())
             && !parameter.contains(' ')

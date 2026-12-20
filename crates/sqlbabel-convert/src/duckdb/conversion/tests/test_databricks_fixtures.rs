@@ -59,6 +59,46 @@ fn given_guarded_moments_when_converting_then_require_the_same_complete_pairs() 
 fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types() {
     let test_cases = [
         ConvertTestCase {
+            description: "projection positions use output names and explicit null ordering",
+            query: "SELECT 9 AS a, 2 AS b ORDER BY 2 DESC, 1",
+            expected_sql: "SELECT CAST('9' AS INT) AS `a`, CAST('2' AS INT) AS `b` ORDER BY `b` DESC NULLS LAST, `a` ASC NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "calendar day differences fit seven digits even across leap days",
+            query: "SELECT (DATE '2020-03-01' - DATE '2020-02-28')::DECIMAL(7,0) AS r",
+            expected_sql: "SELECT CAST((CAST(UNIX_DATE(DATE '2020-03-01') AS BIGINT) - UNIX_DATE(DATE '2020-02-28')) AS DECIMAL(7,0)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "nested Base64 guards bind the outer input and raise only for non-null failures",
+            query: "SELECT list_transform(['YQ=='], lambda src: CASE WHEN src IS NOT NULL THEN coalesce(list_transform([src], lambda b: CASE WHEN regexp_full_match(b, '(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?') THEN hex(from_base64(b)) END)[1], CAST(CAST(CAST('invalid base64' AS INTEGER) AS \"NULL\") AS VARCHAR)) END) AS r",
+            expected_sql: r"SELECT TRANSFORM(CAST(ARRAY('YQ==') AS ARRAY<STRING>), src -> CASE WHEN src IS NOT NULL THEN COALESCE(TRY_ELEMENT_AT(TRANSFORM(CAST(ARRAY(`src`) AS ARRAY<STRING>), x -> CASE WHEN LENGTH(x) % 4 = 0 AND x RLIKE r'\A[A-Za-z0-9+/]*={0,2}\z' THEN HEX(UNBASE64(x)) END), CASE WHEN CAST('1' AS INT) BETWEEN -2147483647 AND 2147483647 THEN NULLIF(CAST(CAST('1' AS INT) AS INT), 0) END), CAST(RAISE_ERROR('invalid base64') AS STRING)) END) AS `r`",
+        },
+        ConvertTestCase {
+            description: "unguarded hex pads an odd digit and returns null for invalid UTF-8",
+            query: "SELECT list_transform(['041','FF'], lambda x: try(decode(unhex(x)))) AS r",
+            expected_sql: "SELECT TRANSFORM(CAST(ARRAY('041', 'FF') AS ARRAY<STRING>), x -> TRY_VALIDATE_UTF8(CAST(UNHEX(CONCAT(REPEAT('0', LENGTH(x) % 2), x)) AS STRING))) AS `r`",
+        },
+        ConvertTestCase {
+            description: "zero keeps the restored decimal precision and scale",
+            query: "WITH t AS (SELECT 2.50::DECIMAL(10,2) AS a) SELECT coalesce(a,0)::DECIMAL(10,2) AS x, nullif(a,0) AS y FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('2.50' AS DECIMAL(3,2)) AS DECIMAL(10,2)) AS `a`) SELECT COALESCE(`a`, CAST(0 AS DECIMAL(10,2))) AS `x`, NULLIF(`a`, CAST(0 AS DECIMAL(10,2))) AS `y` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a closed double cast keeps the checked sine instead of permitting a rounding difference",
+            query: "WITH t AS (SELECT 1::DOUBLE AS x) SELECT sin(x::DOUBLE) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DOUBLE) AS `x`) SELECT CASE WHEN `x` IS NULL THEN CAST(NULL AS DOUBLE) WHEN CAST(`x` AS DOUBLE) = CAST('1.0' AS DOUBLE) THEN CAST('0.8414709848078965' AS DOUBLE) ELSE RAISE_ERROR('Unexpected DOUBLE input') END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a December date can belong to the following ISO week year",
+            query: "WITH t AS (SELECT DATE '2019-12-30' AS d) SELECT isoyear(d)::DECIMAL(4,0) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT DATE '2019-12-30' AS `d`) SELECT CAST(CAST(EXTRACT(YEAROFWEEK FROM `d`) AS BIGINT) AS DECIMAL(4,0)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "bounded operands leave a carry digit before restoring the full result width",
+            query: "SELECT (1::DECIMAL(18,0)::DECIMAL(38,0) + 2::DECIMAL(38,0)) AS r",
+            expected_sql: "SELECT CAST((CAST(CAST(CAST(CAST('1' AS INT) AS DECIMAL(18,0)) AS DECIMAL(38,0)) AS DECIMAL(18,0)) + CAST(CAST(CAST('2' AS INT) AS DECIMAL(38,0)) AS DECIMAL(18,0))) AS DECIMAL(38,0)) AS `r`",
+        },
+        ConvertTestCase {
             description: "the lower digest half keeps big-endian digits above the signed range",
             query: "SELECT CAST(CAST(('0x' || right(md5('abc'), 16)) AS UBIGINT) AS DECIMAL(38,0)) AS r",
             expected_sql: "SELECT CAST(CONV(RIGHT(MD5('abc'), 16), 16, 10) AS DECIMAL(38,0)) AS `r`",
@@ -292,6 +332,16 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
 #[test]
 fn given_incompatible_rows_when_converting_then_refuse_the_union() {
     let test_cases = [
+        RefuseTestCase {
+            description: "order positions are one based",
+            query: "SELECT 2 AS a ORDER BY 0",
+            expected_reason: "expected a finite projected column position",
+        },
+        RefuseTestCase {
+            description: "a later wide value prevents narrowing a whole addend",
+            query: "WITH t AS (SELECT 1::DECIMAL(38,0) AS a UNION ALL SELECT 1000000000000000000::DECIMAL(38,0)) SELECT (coalesce(a,0)::DECIMAL(38,0)::DECIMAL(38,0)+1::DECIMAL(38,0)) AS r FROM t",
+            expected_reason: "no exact Databricks arithmetic",
+        },
         RefuseTestCase {
             description: "seventeen digest digits can overflow the intermediate unsigned cast",
             query: "SELECT CAST(CAST(('0x' || left(md5('abc'), 17)) AS UBIGINT) AS DECIMAL(38,0)) AS r",

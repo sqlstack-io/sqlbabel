@@ -23,6 +23,7 @@ fn calendar_part(op: &str) -> bool {
     matches!(
         op,
         "year"
+            | "isoyear"
             | "month"
             | "day"
             | "hour"
