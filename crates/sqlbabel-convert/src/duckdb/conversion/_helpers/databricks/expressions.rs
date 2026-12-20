@@ -657,7 +657,11 @@ fn cast(
     {
         return Ok((format!("CAST(ROUND({sql}, 0) AS BIGINT)"), target));
     }
-    let spelling = cast_type(source, target)?;
+    let spelling = match (source, target) {
+        (DuckdbType::Timestamp, DuckdbType::Date) => "DATE".to_owned(),
+        (DuckdbType::Boolean, DuckdbType::BIGINT) => "BIGINT".to_owned(),
+        _ => cast_type(source, target)?,
+    };
     Ok((format!("CAST({sql} AS {spelling})"), target))
 }
 

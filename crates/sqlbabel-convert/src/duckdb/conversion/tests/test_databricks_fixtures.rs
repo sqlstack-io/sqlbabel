@@ -7,6 +7,16 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types() {
     let test_cases = [
         ConvertTestCase {
+            description: "a comparison flag preserves true, false and unknown as nullable integers",
+            query: "WITH t AS (SELECT TRUE AS b UNION ALL SELECT FALSE UNION ALL SELECT NULL::BOOLEAN) SELECT CAST(t.b AS BIGINT) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT true AS `b` UNION ALL SELECT false AS `b` UNION ALL SELECT CAST(NULL AS BOOLEAN) AS `b`) SELECT CAST(`t`.`b` AS BIGINT) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the local date keeps the day before the epoch and preserves NULL",
+            query: "WITH t AS (SELECT '1969-12-31 23:59:59.999999'::TIMESTAMP AS d UNION ALL SELECT NULL::TIMESTAMP) SELECT CAST(t.d AS DATE) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(TIMESTAMP_MICROS(-1) AS TIMESTAMP_NTZ) AS `d` UNION ALL SELECT CAST(NULL AS TIMESTAMP_NTZ) AS `d`) SELECT CAST(`t`.`d` AS DATE) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a unique one-digit key bounds both the row count and the distinct count",
             query: "WITH t AS (SELECT 1::DECIMAL(1,0) AS i UNION ALL SELECT 2::DECIMAL(1,0)) SELECT CAST(count(*) AS DECIMAL(2,0)) AS n, CAST(count(distinct t.i) AS DECIMAL(2,0)) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i` UNION ALL SELECT CAST(CAST('2' AS INT) AS DECIMAL(1,0)) AS `i`) SELECT CAST(COUNT(*) AS DECIMAL(2,0)) AS `n`, CAST(COUNT(DISTINCT `i`) AS DECIMAL(2,0)) AS `r` FROM `t`",
@@ -125,6 +135,11 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
 #[test]
 fn given_incompatible_rows_when_converting_then_refuse_the_union() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a zoned instant needs a time zone before choosing a date",
+            query: "WITH t AS (SELECT '1970-01-01 00:00:00+00'::TIMESTAMPTZ AS d) SELECT CAST(t.d AS DATE) AS r FROM t",
+            expected_reason: "no Databricks cast from TimestampTz to Date",
+        },
         RefuseTestCase {
             description: "a different correction cannot be folded away",
             query: "WITH t AS (SELECT '1969-12-31 23:59:59.999999'::TIMESTAMP_NS AS d) SELECT CAST(year(make_timestamp((epoch_ns(t.d) // 1000 - (CASE WHEN epoch_ns(t.d) % 1000 < 0 THEN 1 ELSE 1 END)))) AS DECIMAL(4,0)) AS r FROM t",
