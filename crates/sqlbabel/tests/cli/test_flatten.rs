@@ -69,7 +69,7 @@ fn given_flatten_rows_no_order_by_decides_when_running_then_they_come_as_snowfla
 "#;
     let setup = "SET TimeZone = 'UTC'; CREATE TABLE \"DOCS\" (\"K\" INTEGER, \"J\" VARCHAR); \
                  INSERT INTO \"DOCS\" VALUES (1, '{\"b\": {\"sku\": \"C-30\"}, \"a\": {\"sku\": \"D-40\"}}'), \
-                 (2, '[[1, [2]], {\"b\": {\"a\": 1}}]'), (3, '{\"b\": 1, \"a\": 2}'); \
+                 (2, '[[1, [2]], {\"b\": {\"a\": 1}}]'), (3, '{\"b\": 1, \"a\": 2}'), (4, '[1, 1, 2]'); \
                  CREATE TABLE \"ITEMS\" (\"INDEX\" INTEGER, \"KEY\" VARCHAR, \"PATH\" INTEGER, \"VALUE\" VARCHAR); \
                  INSERT INTO \"ITEMS\" VALUES (1, 'k', 2, 'v')";
     let test_cases = [
@@ -105,6 +105,38 @@ fn given_flatten_rows_no_order_by_decides_when_running_then_they_come_as_snowfla
             sql: "SELECT f.path FROM docs d, LATERAL FLATTEN(input => PARSE_JSON(d.j)) f \
                   WHERE d.k = 2 QUALIFY ROW_NUMBER() OVER (PARTITION BY d.k ORDER BY f.index DESC) = 1",
             expected_value: Some("[1]"),
+            expected_tie_raised: false,
+        },
+        FlattenOrderTestCase {
+            description: "LAG on the one row QUALIFY keeps raises where its predecessor is one of two tied rows",
+            sql: "SELECT (LAG(f.index) OVER (ORDER BY f.value::NUMBER))::VARCHAR AS prev \
+                  FROM docs d, LATERAL FLATTEN(input => PARSE_JSON(d.j)) f WHERE d.k = 4 \
+                  QUALIFY RANK() OVER (ORDER BY f.value::NUMBER) = 3",
+            expected_value: None,
+            expected_tie_raised: true,
+        },
+        FlattenOrderTestCase {
+            description: "FIRST_VALUE on the one row QUALIFY keeps raises where the first rows tie",
+            sql: "SELECT (FIRST_VALUE(f.index) OVER (ORDER BY f.value::NUMBER))::VARCHAR AS first \
+                  FROM docs d, LATERAL FLATTEN(input => PARSE_JSON(d.j)) f WHERE d.k = 4 \
+                  QUALIFY RANK() OVER (ORDER BY f.value::NUMBER) = 3",
+            expected_value: None,
+            expected_tie_raised: true,
+        },
+        FlattenOrderTestCase {
+            description: "ROW_NUMBER on the one row QUALIFY keeps, which has no peer, keeps its value",
+            sql: "SELECT (ROW_NUMBER() OVER (ORDER BY f.value::NUMBER))::VARCHAR AS n \
+                  FROM docs d, LATERAL FLATTEN(input => PARSE_JSON(d.j)) f WHERE d.k = 4 \
+                  QUALIFY RANK() OVER (ORDER BY f.value::NUMBER) = 3",
+            expected_value: Some("3"),
+            expected_tie_raised: false,
+        },
+        FlattenOrderTestCase {
+            description: "LAG over array elements, whose INDEX ties nowhere, reads its predecessor",
+            sql: "SELECT (LAG(f.index) OVER (ORDER BY f.index))::VARCHAR AS prev \
+                  FROM docs d, LATERAL FLATTEN(input => PARSE_JSON(d.j)) f WHERE d.k = 2 \
+                  QUALIFY ROW_NUMBER() OVER (ORDER BY f.index DESC) = 1",
+            expected_value: Some("0"),
             expected_tie_raised: false,
         },
         FlattenOrderTestCase {

@@ -548,7 +548,7 @@ constructs = ["node:window_function"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "A window function whose value depends on row order, such as ROW_NUMBER, NTILE, LAG, LEAD, FIRST_VALUE or a ROWS frame, picks among FLATTEN rows tied on its ORDER BY in an order Snowflake leaves undefined: object keys share a NULL INDEX, and every element of one input shares that input's columns. The converted SQL returns the value where no row has a peer on the window's PARTITION BY and ORDER BY keys, and raises otherwise. The failure is loud, never a wrong value."
+reason = "A window function whose value depends on row order, such as ROW_NUMBER, NTILE, LAG, LEAD, FIRST_VALUE or a ROWS frame short of the whole partition, picks among FLATTEN rows tied on its ORDER BY in an order Snowflake leaves undefined: object keys share a NULL INDEX, and every element of one input shares that input's columns. The converted SQL returns ROW_NUMBER and NTILE where the row has no peer on the window's PARTITION BY and ORDER BY keys, and the others where no rows of the partition tie, and raises otherwise, even on a row a later QUALIFY keeps. The failure is loud, never a wrong value."
 
 [divergences.mode_ties]
 constructs = ["fn:MODE"]

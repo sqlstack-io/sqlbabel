@@ -461,7 +461,8 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                   leaves undefined.",
         details: Some(
             "It covers ROW_NUMBER, NTILE, LAG, LEAD, FIRST_VALUE, LAST_VALUE, NTH_VALUE and \
-                       ROWS frames. RANK, DENSE_RANK and RANGE frames treat tied rows alike, so \
+                       ROWS frames short of the whole partition. ROW_NUMBER and NTILE raise on a \
+                       row with a peer; the others raise wherever the partition holds a tie. RANK, DENSE_RANK and RANGE frames treat tied rows alike, so \
                        they convert as usual.",
         ),
         fine_when: "No row shares its PARTITION BY and ORDER BY values with another row.",
