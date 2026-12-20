@@ -258,6 +258,40 @@ pub(crate) fn populated_restore(sql: &str) -> Option<Vec<String>> {
     while steps.peek()?.starts_with(&["INSERT"]) {
         output.push(insert(steps.next()?)?);
     }
+    let mut subject = *table;
+    if steps.peek()?.starts_with(&["CREATE", "DYNAMIC"]) {
+        let [
+            leaf,
+            "TARGET_LAG",
+            "=",
+            "DOWNSTREAM",
+            "WAREHOUSE",
+            "=",
+            warehouse,
+            "REFRESH_MODE",
+            "=",
+            "FULL",
+            "INITIALIZE",
+            "=",
+            "ON_CREATE",
+        ] = steps
+            .next()?
+            .strip_prefix(&["CREATE", "DYNAMIC", "TABLE", &db, ".", schema, "."])?
+            .strip_suffix(&["AS", "SELECT", field, "FROM", &db, ".", schema, ".", table])?
+        else {
+            return None;
+        };
+        script_identifier(warehouse)?;
+        subject = script_identifier(leaf)?;
+        if subject == *table {
+            return None;
+        }
+        output.push(format!(
+            "CREATE TABLE \"{db}\".\"{schema}\".\"{subject}\" AS SELECT * FROM {source}"
+        ));
+    }
+    let dynamic = subject != *table;
+    let origin = format!("\"{db}\".\"{schema}\".\"{subject}\"");
     let [set, "FOR", scope @ ..] = steps
         .next()?
         .strip_prefix(&["CREATE", "BACKUP", "SET", &archive, ".", "PUBLIC", "."])?
@@ -277,10 +311,30 @@ pub(crate) fn populated_restore(sql: &str) -> Option<Vec<String>> {
         "CREATE TABLE {frozen} (backup_id UUID, item DECIMAL(38,0))"
     ));
     output.push(format!(
-        "INSERT INTO {frozen} SELECT '{id}'::UUID, \"{field}\" FROM {source}"
+        "INSERT INTO {frozen} SELECT '{id}'::UUID, \"{field}\" FROM {origin}"
     ));
     while steps.peek()?.starts_with(&["INSERT"]) {
         output.push(insert(steps.next()?)?);
+    }
+    if dynamic {
+        if steps.next()?
+            != [
+                "ALTER", "DYNAMIC", "TABLE", &db, ".", schema, ".", subject, "REFRESH",
+            ]
+        {
+            return None;
+        }
+        output.push(format!(
+            "DELETE FROM {origin}; INSERT INTO {origin} SELECT * FROM {source}"
+        ));
+        if steps.next()?
+            != [
+                "SELECT", field, "FROM", &db, ".", schema, ".", subject, "ORDER", "BY", field,
+            ]
+        {
+            return None;
+        }
+        output.push(format!("SELECT \"{field}\" FROM {origin} ORDER BY 1"));
     }
     let identifier = format!("'{id}'");
     let restore = steps.next()?.strip_suffix(&[
@@ -295,25 +349,66 @@ pub(crate) fn populated_restore(sql: &str) -> Option<Vec<String>> {
         "IDENTIFIER",
         &identifier,
     ])?;
-    let (destination, area, setup) = match (scope, restore) {
-        (["SCHEMA", a, ".", b], ["CREATE", "SCHEMA", c, ".", target])
-            if *a == db && b == schema && *c == archive && *target != PUBLIC_SCHEMA =>
+    let (destination, area, restored_name, setup) = match (scope, restore) {
+        (["TABLE", a, ".", b, ".", t], ["CREATE", "TABLE", c, ".", "PUBLIC", ".", target])
+            if !dynamic
+                && *a == db
+                && b == schema
+                && *t == subject
+                && *c == archive
+                && target != set =>
         {
-            (archive.as_str(), script_identifier(target)?, String::new())
+            (
+                archive.as_str(),
+                PUBLIC_SCHEMA,
+                script_identifier(target)?,
+                String::new(),
+            )
+        }
+        (
+            ["DYNAMIC", "TABLE", a, ".", b, ".", t],
+            ["CREATE", "DYNAMIC", "TABLE", c, ".", "PUBLIC", ".", target],
+        ) if dynamic
+            && *a == db
+            && b == schema
+            && *t == subject
+            && *c == archive
+            && target != set =>
+        {
+            (
+                archive.as_str(),
+                PUBLIC_SCHEMA,
+                script_identifier(target)?,
+                String::new(),
+            )
+        }
+        (["SCHEMA", a, ".", b], ["CREATE", "SCHEMA", c, ".", target])
+            if !dynamic && *a == db && b == schema && *c == archive && *target != PUBLIC_SCHEMA =>
+        {
+            (
+                archive.as_str(),
+                script_identifier(target)?,
+                *table,
+                format!("CREATE SCHEMA \"{archive}\".\"{target}\"; "),
+            )
         }
         (["DATABASE", a], ["CREATE", "DATABASE", target])
-            if *a == db && *target != db && *target != archive =>
+            if !dynamic && *a == db && *target != db && *target != archive =>
         {
             (
                 script_identifier(target)?,
                 *schema,
-                format!("{}; ", attach(target)),
+                *table,
+                format!(
+                    "{}; CREATE SCHEMA \"{target}\".\"{schema}\"; ",
+                    attach(target)
+                ),
             )
         }
         _ => return None,
     };
-    let restored = format!("\"{destination}\".\"{area}\".\"{table}\"");
-    output.push(format!("{setup}CREATE SCHEMA \"{destination}\".\"{area}\"; CREATE TABLE {restored} AS SELECT item AS \"{field}\" FROM {frozen} WHERE backup_id = '{id}'::UUID"));
+    let restored = format!("\"{destination}\".\"{area}\".\"{restored_name}\"");
+    output.push(format!("{setup}CREATE TABLE {restored} AS SELECT item AS \"{field}\" FROM {frozen} WHERE backup_id = '{id}'::UUID"));
     for step in steps {
         if let [
             "SELECT",
@@ -331,14 +426,16 @@ pub(crate) fn populated_restore(sql: &str) -> Option<Vec<String>> {
         {
             if key != field
                 || key != order
-                || t != table
-                || !((*d == db && s == schema) || (*d == destination && *s == area))
+                || !((*d == db && s == schema && *t == subject)
+                    || (*d == destination && *s == area && *t == restored_name))
             {
                 return None;
             }
             output.push(format!(
                 "SELECT \"{field}\" FROM \"{d}\".\"{s}\".\"{t}\" ORDER BY 1"
             ));
+        } else if dynamic {
+            return None;
         } else {
             output.push(insert(step)?);
         }

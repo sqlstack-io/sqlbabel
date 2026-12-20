@@ -246,10 +246,12 @@ table without an archive. That result says nothing about restoring a populated a
 SQLBabel also refuses database imports from shares and listings, database feature policy
 changes, and reads of experiment run parameters and metrics.
 
-## Replaying a database or schema backup
+## Replaying a Snowflake backup
 
-To replay a backup locally, include the setup, backup and restore in one script. Use new
-databases with `DATA_RETENTION_TIME_IN_DAYS = 0` and one table with a single integer column.
+To replay a database, schema, table or dynamic table backup locally, include the setup,
+backup and restore in one script. Use new databases with `DATA_RETENTION_TIME_IN_DAYS = 0`
+and one base table with a single integer column. Restore individual tables into the `PUBLIC`
+schema of the database that holds the backup set.
 Copy the identifier from `SHOW BACKUPS` into a comment immediately after `ADD BACKUP`:
 
 ```sql
@@ -259,8 +261,13 @@ CREATE SCHEMA archive.copy_schema FROM BACKUP SET archive.public.snapshot
 ```
 
 Use the same backup set and identifier in both statements. The restore copies the rows as
-they stood at `ADD BACKUP`, even if you insert more rows before the restore. SQLBabel can't
-fetch an existing Snowflake backup. Restore those backups in Snowflake before copying the data.
+they stood at `ADD BACKUP`, even if you insert more rows before the restore.
+
+For a dynamic table, select the integer column directly from the base table. Use
+`TARGET_LAG = DOWNSTREAM`, `REFRESH_MODE = FULL` and `INITIALIZE = ON_CREATE`. After the
+backup, refresh the source explicitly and read the column in order before restoring.
+The restored table is a snapshot. DuckDB won't schedule refreshes or fetch an existing
+Snowflake backup.
 
 ## Binding SQLite parameters
 

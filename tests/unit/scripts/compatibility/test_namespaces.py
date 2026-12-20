@@ -26,6 +26,49 @@ from tests.unit.scripts.compatibility._test_types import (
     (SessionTestCase("default", False, 2), SessionTestCase("strict", True, 2)),
     ids=lambda case: case.description,
 )
+def test_given_table_backups_when_the_source_refreshes_then_the_copy_keeps_its_rows(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    receipt: Path = root / "convert/snowflake/managed_tables/receipts/table_restores.json"
+    steps: list[Row] = json.loads(receipt.read_text())["steps"]
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    for before, listing, after, expected in (
+        (steps[:7], steps[7], [8, 9, 11, 12], (11, 12)),
+        ([*steps[:5], steps[8], *steps[13:16]], steps[16], [17, 18, 19, 20, 22], (19, 22)),
+    ):
+        setup: str = "; ".join(step["sql"].replace(" COMMENT = 'Example'", "") for step in before)
+        binding: str = f"/* sqlbabel:backup_id={listing['rows'][0][0]} */"
+        sql: str = f"{setup} {binding}; " + "; ".join(steps[n]["sql"] for n in after)
+        result: sqlbabel.Conversion = sqlbabel.convert(sql=sql, options=options)
+        assert result.converted
+        by_type: dict[duckdb.StatementType, list[list[list[str]]]] = {}
+        with duckdb.connect() as db:
+            for statement in duckdb.extract_statements(result.sql):
+                db.execute(statement)
+                by_type.setdefault(statement.type, []).append(
+                    [[str(value)] for (value,) in db.fetchall()]
+                )
+        reads: list[list[list[str]]] = by_type[duckdb.StatementType.SELECT]
+        assert len(reads) == test_case.expected_rows
+        assert reads == [steps[n]["rows"] for n in expected]
+        for changed in (
+            sql.replace(binding, ""),
+            sql.replace("backup_id=0", "backup_id=f"),
+            sql.replace("FROM BACKUP SET ARCHIVE", "FROM BACKUP SET OTHER"),
+            sql.replace("TABLE PRODUCTS.SAMPLES.", "TABLE PRODUCTS.OTHER.", 1),
+            sql.replace("FROM ARCHIVE.PUBLIC.COPY_", "FROM PRODUCTS.PUBLIC.COPY_"),
+        ):
+            assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 2), SessionTestCase("strict", True, 2)),
+    ids=lambda case: case.description,
+)
 def test_given_a_bound_backup_when_the_source_changes_then_the_restore_stays_frozen(
     test_case: SessionTestCase,
 ) -> None:
