@@ -32,6 +32,7 @@ pub(crate) mod semi_structured;
 pub(crate) mod sketches;
 pub(crate) mod spatial_counts;
 pub(crate) mod spatial_readers;
+pub(crate) mod spatial_simplify;
 pub(crate) mod spellings;
 pub(crate) mod statistics;
 pub(crate) mod strings;

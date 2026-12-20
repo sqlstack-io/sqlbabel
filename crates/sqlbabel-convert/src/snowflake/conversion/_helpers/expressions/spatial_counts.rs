@@ -166,6 +166,39 @@ pub(super) fn line_property(
     Ok(None)
 }
 
+/// For incompatible planar inputs, verify the resolved references before reporting a source error.
+pub(super) fn incompatible_line(
+    left: &Value,
+    right: &Value,
+    site: Site<'_>,
+) -> Result<Option<Emitted>, Refusal> {
+    let reference = |node| match builtin(node, "TO_GEOMETRY", site)? {
+        [_] => Some(0),
+        [_, id] => crate::snowflake::conversion::_helpers::support::tree::integer_literal(id),
+        _ => None,
+    };
+    if reference(left)
+        .zip(reference(right))
+        .is_none_or(|(a, b)| a == b)
+    {
+        return Ok(None);
+    }
+    let _rule = site.context.log.rule(GEOMETRY_READER);
+    let (Some(a), Some(b)) = (geometry(left, site, false)?, geometry(right, site, false)?) else {
+        return Ok(None);
+    };
+    let mismatch = raised(&tagged_message(INCOMPATIBLE_SRID, "Incompatible SRID"));
+    let guard = raised("A raw line with matching references is unsupported");
+    Ok(Some(Emitted::new(
+        format!(
+            "list_transform([row({a},{b})],lambda pair: CASE \
+             WHEN pair[1]['wkt'] IS NULL OR pair[2]['wkt'] IS NULL THEN NULL \
+             WHEN pair[1]['srid'] <> pair[2]['srid'] THEN {mismatch} ELSE {guard} END)[1]"
+        ),
+        SnowflakeType::Null,
+    )))
+}
+
 /// Join the two coordinate sequences in input order. Do not expose a reconstructed shape.
 fn line_read(
     reader: &str,

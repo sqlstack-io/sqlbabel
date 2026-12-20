@@ -373,6 +373,8 @@ fn array_search(
 ) -> Result<String, Refusal> {
     let context = site.context;
     let reads = context.typed.reads();
+    let label = matches!(super::casts::literal_cast(needle), Some((text, SnowflakeType::SemiStructured))
+        if text.bytes().all(|b| b.is_ascii_alphabetic()) && text.bytes().any(|b| !b.is_ascii_hexdigit()));
     let needle = convert_expression(needle, site)?;
     let sql = match needle.data_type {
         SnowflakeType::SemiStructured => &needle.sql,
@@ -435,7 +437,8 @@ fn array_search(
             )
         });
     }
-    compared_by_text(context.typed.since(reads), construct, context)?;
+    let (untainted, sourced) = context.typed.since(reads);
+    compared_by_text((untainted, sourced && !label), construct, context)?;
     Ok(if position {
         json_array_position((sql, &array.sql), context.log)
     } else {
@@ -749,6 +752,20 @@ fn parse_ip(
     )))
 }
 
+/// OBJECT_KEYS returns only strings; the types of the values do not enter the set comparison.
+fn except_operand(
+    node: &Value,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<(String, bool), Refusal> {
+    let reads = site.context.typed.reads();
+    let result = free_variant(node, construct, site)?;
+    if builtin(node, "OBJECT_KEYS", site).is_none() {
+        compared_by_text(site.context.typed.since(reads), construct, site.context)?;
+    }
+    Ok(result)
+}
+
 /// One of the semi-structured functions this module converts, by its upper-case name.
 pub(crate) fn variant_function(
     name: &str,
@@ -786,10 +803,8 @@ pub(crate) fn variant_function(
         ("ARRAY_EXCEPT", [left, right]) => {
             let _rule = log.rule(ARRAY_EXCEPT_RULE);
             diverge(site.context, JSON_FIDELITY, construct)?;
-            let reads = site.context.typed.reads();
-            let (left, left_unordered) = free_variant(left, construct, site)?;
-            let (right, right_unordered) = free_variant(right, construct, site)?;
-            compared_by_text(site.context.typed.since(reads), construct, site.context)?;
+            let (left, left_unordered) = except_operand(left, construct, site)?;
+            let (right, right_unordered) = except_operand(right, construct, site)?;
             Ok(Emitted {
                 unordered: left_unordered || right_unordered,
                 ..semi_structured(json_array_except((&left, &right), log))

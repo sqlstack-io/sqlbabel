@@ -2,8 +2,52 @@ use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
 use crate::analysis::tests::helpers::{divergence_outcome, numeric_range, python_outcome};
 use crate::analysis::tests::test_types::{
-    DivergenceModeOutcome, DivergenceModeTestCase, PythonModeTestCase,
+    DivergenceModeOutcome, DivergenceModeTestCase, GuardedConditionTestCase, PythonModeTestCase,
 };
+
+#[test]
+fn given_source_arrays_when_searching_then_only_unambiguous_labels_avoid_the_json_assumption() {
+    let test_cases = [
+        GuardedConditionTestCase {
+            description: "an alphabetic label cannot be a temporal or hex value",
+            sql: "SELECT ARRAY_POSITION('sku'::VARIANT, payload) AS pos FROM events",
+            expected_gated: false,
+        },
+        GuardedConditionTestCase {
+            description: "a hex label can also represent binary data",
+            sql: "SELECT ARRAY_POSITION('CAFE'::VARIANT, payload) AS pos FROM events",
+            expected_gated: true,
+        },
+        GuardedConditionTestCase {
+            description: "a date string may stand for a typed date",
+            sql: "SELECT ARRAY_CONTAINS('2024-02-29'::VARIANT, payload) AS found FROM events",
+            expected_gated: true,
+        },
+        GuardedConditionTestCase {
+            description: "both sets are known strings",
+            sql: "SELECT ARRAY_EXCEPT(OBJECT_KEYS(payload), ARRAY_CONSTRUCT('a')) AS v FROM events",
+            expected_gated: false,
+        },
+        GuardedConditionTestCase {
+            description: "object keys do not prove the other operand",
+            sql: "SELECT ARRAY_EXCEPT(OBJECT_KEYS(payload), payload) AS v FROM events",
+            expected_gated: true,
+        },
+    ];
+    for test_case in test_cases {
+        let result = divergence_outcome(test_case.sql, false);
+        assert!(result.converted, "{}", test_case.description);
+        assert_eq!(
+            result
+                .divergences
+                .iter()
+                .any(|(name, _)| name == "source_variant_json"),
+            test_case.expected_gated,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_a_known_divergence_when_converting_then_default_mode_warns_and_strict_mode_refuses() {
