@@ -1188,6 +1188,24 @@ impl Parser {
         )
     }
 
+    /// Refuse the unquoted reserved `word` used as a `role`, at the word's first character, suggesting it be quoted.
+    pub(crate) fn reserved_word_error(&self, word: &str, role: &str, span: Span) -> Error {
+        if let Some(error) = self.recursion.error() {
+            return error;
+        }
+        let word: String = word.to_ascii_uppercase();
+        let at_word: Span = Span {
+            column: span.column.saturating_sub(span.end - span.start),
+            ..span
+        };
+        Error::parse(
+            format!(
+                "Reserved word {word} cannot be an unquoted {role}; quote it as \"{word}\" to use it as a name"
+            ),
+            at_word,
+        )
+    }
+
     /// Create a parse error with position from the current token
     pub(crate) fn parse_error(&self, message: impl Into<String>) -> Error {
         if let Some(error) = self.recursion.error() {

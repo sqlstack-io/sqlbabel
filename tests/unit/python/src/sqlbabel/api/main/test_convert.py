@@ -21,6 +21,7 @@ from tests.unit.python.src.sqlbabel.api.main._test_types import (
     DeepChainTestCase,
     DuckdbFixtureTestCase,
     DuckdbJoinTestCase,
+    DuckdbPercentileTestCase,
     DuckdbScaleTestCase,
     DuckdbSourceTestCase,
     FailureTestCase,
@@ -122,6 +123,8 @@ def test_given_joined_sources_when_converting_then_bind_each_scope(
         "      - name: status\n        type: VARCHAR\n"
         "      - name: opened\n        type: DATE\n"
         "      - name: closed\n        type: DATE\n"
+        "      - name: amount\n        type: DECIMAL(12,2)\n"
+        "      - name: units\n        type: INTEGER\n"
     )
     options: ConvertOptions = ConvertOptions(
         dialect="duckdb", target=test_case.target, project=tmp_path
@@ -153,6 +156,58 @@ def test_given_joined_sources_when_converting_then_bind_each_scope(
     assert "GROUP BY 1, 3" in grouped.sql
     assert "COUNT(DISTINCT" in grouped.sql
     assert "NULLIF(" in grouped.sql
+    daily: str = "WITH daily AS (SELECT opened, COUNT(*) AS n FROM orders GROUP BY ALL) "
+    frame: str = (
+        "OVER (PARTITION BY DATE_TRUNC('week', opened) ORDER BY opened "
+        "ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)"
+    )
+    weekly: Conversion = sqlbabel.convert(
+        sql=daily + f"SELECT DISTINCT FIRST_VALUE(n) {frame} AS initial, "
+        f"AVG(n) {frame} AS mean_value FROM daily",
+        options=options,
+    )
+    assert weekly.converted, weekly.diagnostics
+    assert "SELECT DISTINCT FIRST_VALUE(" in weekly.sql
+    assert (
+        weekly.sql.count("ASC NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING")
+        == 3
+    )
+    assert "NULLIF(COUNT(" in weekly.sql
+    ratio: Conversion = sqlbabel.convert(
+        sql="SELECT 1 - amount / units AS remaining FROM orders", options=options
+    )
+    assert ratio.converted, ratio.diagnostics
+    assert ("IEEE_DIVIDE(" in ratio.sql) == (test_case.target == "bigquery")
+    with duckdb.connect() as connection:
+        connection.execute("CREATE MACRO ieee_divide(x, y) AS (x / y)")
+        connection.execute("CREATE TABLE orders(amount DECIMAL(12,2), units INTEGER)")
+        connection.execute(
+            "INSERT INTO orders VALUES (3, 0), (-2, 0), (0, 0), (NULL, 0), (1, NULL), (1, 4)"
+        )
+        converted: str = ratio.sql.replace("`", '"').replace("FLOAT64", "DOUBLE")
+        assert connection.execute(
+            f"SELECT IF(isnan(remaining), 'nan', CAST(remaining AS VARCHAR)) FROM ({converted})"
+        ).fetchall() == [("-inf",), ("inf",), ("nan",), (None,), (None,), ("0.75",)]
+    percentile: str = "SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY amount) AS p FROM orders"
+    ordered: Conversion = sqlbabel.convert(sql=percentile, options=options)
+    assert ordered.converted, ordered.diagnostics
+    assert " * 100" in ordered.sql
+    assert "0.01" in ordered.sql
+    assert "FLOOR(" in ordered.sql and "CEIL(" in ordered.sql
+    for invalid in (
+        percentile.replace("0.5", "1.1"),
+        percentile.replace("amount", "amount DESC"),
+        percentile.replace("amount", "status"),
+    ):
+        assert not sqlbabel.convert(sql=invalid, options=options).converted
+    for unsafe in (
+        frame.replace("ORDER BY opened", "ORDER BY n"),
+        frame.replace("ORDER BY opened", "ORDER BY opened DESC"),
+        frame.replace("UNBOUNDED FOLLOWING", "CURRENT ROW"),
+    ):
+        assert not sqlbabel.convert(
+            sql=daily + f"SELECT FIRST_VALUE(n) {unsafe} AS initial FROM daily", options=options
+        ).converted
     with duckdb.connect() as connection:
         connection.execute("CREATE TABLE orders AS SELECT 'open' AS status FROM range(5)")
         for query in (
@@ -178,6 +233,52 @@ def test_given_joined_sources_when_converting_then_bind_each_scope(
         "SELECT o.status FROM (SELECT status FROM orders o) t",
     ):
         assert not sqlbabel.convert(sql=sql, options=options).converted, sql
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        DuckdbPercentileTestCase("negative endpoint", "0.9", "(-1.00), (0.00)", "-0.09"),
+        DuckdbPercentileTestCase("crossing zero", "0.1", "(-0.11), (0.69)", "-0.02"),
+        DuckdbPercentileTestCase("whole cent boundary", "0.7", "(-1.00), (1.00)", "0.39"),
+        DuckdbPercentileTestCase("ties and NULL", "0.9", "(-1), (NULL), (-1), (0)", "-0.19"),
+        DuckdbPercentileTestCase(
+            "18 digit limit", "0.5", "(-9999999999999999.99), (9999999999999999.99)", "0.00", 18
+        ),
+        DuckdbPercentileTestCase(
+            "38 digit limit",
+            "0.5",
+            "(-999999999999999999999999999999999999.99), (999999999999999999999999999999999999.99)",
+            "0.00",
+            38,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_duckdb_2_0_0_when_interpolation_is_unproven_then_refuse_decimal_percentiles(
+    test_case: DuckdbPercentileTestCase, tmp_path: Path
+) -> None:
+    assert duckdb.__version__ == "2.0.0"
+    declared: str = f"DECIMAL({test_case.precision},2)"
+    query: str = f"SELECT PERCENTILE_CONT({test_case.fraction}) WITHIN GROUP (ORDER BY amount) AS p FROM orders"
+    with duckdb.connect() as connection:
+        connection.execute(f"CREATE TABLE orders(amount {declared})")
+        connection.execute(f"INSERT INTO orders VALUES {test_case.values}")
+        assert connection.execute(query).fetchone() == (Decimal(test_case.expected_value),)
+    (tmp_path / "sqlbabel.toml").write_text('[project]\nsources = "tables"\n')
+    tables: Path = tmp_path / "tables"
+    tables.mkdir()
+    (tables / "orders.yml").write_text(
+        "sources:\n  - name: orders\n    table: orders\n    columns:\n"
+        f"      - name: amount\n        type: {declared}\n"
+    )
+    for target in ("bigquery", "databricks", "snowflake"):
+        result: Conversion = sqlbabel.convert(
+            sql=query, options=ConvertOptions(dialect="duckdb", target=target, project=tmp_path)
+        )
+        assert not result.converted and not result.sql
+        assert "PERCENTILE_CONT" in result.diagnostics[0].label
+        assert target in result.diagnostics[0].label.lower()
 
 
 @pytest.mark.parametrize(

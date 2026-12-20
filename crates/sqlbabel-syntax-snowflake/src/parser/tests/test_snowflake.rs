@@ -1,3 +1,4 @@
+use crate::parser::models::Dialect;
 use crate::parser::tests::helpers::decision;
 use crate::parser::tests::helpers::first_token_text;
 use crate::parser::tests::helpers::kind_at;
@@ -7,6 +8,7 @@ use crate::parser::tests::test_types::DecisionTestCase;
 use crate::parser::tests::test_types::DialectTokenTestCase;
 use crate::parser::tests::test_types::ParseErrorTestCase;
 use crate::parser::tests::test_types::ParseKindTestCase;
+use crate::parser::tests::test_types::ReservedWordErrorTestCase;
 use sqlbabel_syntax::tokens::models::DialectType;
 use sqlbabel_syntax::tokens::models::TokenType;
 
@@ -529,6 +531,61 @@ fn given_a_colon_path_after_an_aggregate_when_parsing_then_it_reads_the_aggregat
         assert_eq!(
             kind_at(test_case.dialect, test_case.sql, test_case.pointer),
             test_case.expected_kind.map(str::to_owned),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_unquoted_reserved_name_when_parsing_then_the_error_points_at_it_and_suggests_quoting() {
+    let test_cases = [
+        ReservedWordErrorTestCase {
+            description: "a table named by a reserved word on a later line",
+            sql: "SELECT *\nFROM table",
+            expected_message: "Reserved word TABLE cannot be an unquoted object name; quote it as \"TABLE\" to use it as a name",
+            expected_line: 2,
+            expected_column: 6,
+            expected_start: 14,
+        },
+        ReservedWordErrorTestCase {
+            description: "the reserved part of a qualified table name",
+            sql: "SELECT * FROM sales.table",
+            expected_message: "Reserved word TABLE cannot be an unquoted object name; quote it as \"TABLE\" to use it as a name",
+            expected_line: 1,
+            expected_column: 21,
+            expected_start: 20,
+        },
+        ReservedWordErrorTestCase {
+            description: "a column alias named by a reserved word",
+            sql: "SELECT a AS values FROM orders",
+            expected_message: "Reserved word VALUES cannot be an unquoted name part; quote it as \"VALUES\" to use it as a name",
+            expected_line: 1,
+            expected_column: 13,
+            expected_start: 12,
+        },
+        ReservedWordErrorTestCase {
+            description: "a cast to a type named by a reserved word",
+            sql: "SELECT CAST(1 AS order)",
+            expected_message: "Reserved word ORDER cannot be an unquoted type name; quote it as \"ORDER\" to use it as a name",
+            expected_line: 1,
+            expected_column: 18,
+            expected_start: 17,
+        },
+    ];
+    for test_case in test_cases {
+        let error = Dialect::get(DialectType::Snowflake)
+            .parse(test_case.sql)
+            .expect_err(test_case.description);
+        assert_eq!(
+            (error.to_string(), error.start()),
+            (
+                format!(
+                    "Parse error at line {}, column {}: {}",
+                    test_case.expected_line, test_case.expected_column, test_case.expected_message
+                ),
+                Some(test_case.expected_start),
+            ),
             "{}",
             test_case.description
         );

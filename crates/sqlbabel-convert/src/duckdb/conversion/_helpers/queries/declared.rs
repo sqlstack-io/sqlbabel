@@ -11,13 +11,14 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, identifier, list, node_kind, outside, refused, understood, unresolved_node,
 };
 use crate::duckdb::conversion::constants::{
-    INT64_DECIMAL_WIDTH, MAX_DECIMAL_PRECISION, MIN_ADJUSTED_SCALE, QUERY_RULE,
+    DOUBLE_DECIMAL_DIGITS, INT64_DECIMAL_WIDTH, MAX_DECIMAL_PRECISION, MIN_ADJUSTED_SCALE,
+    QUERY_RULE,
 };
 use crate::duckdb::conversion::models::DuckdbType;
 
 /// Target SQL, ordered result columns and any warning about a changed label.
 type Projection = (String, Columns, Option<String>);
-type ColumnsByName = [(String, Columns)];
+type ColumnsByName = [(String, Columns, Option<String>)];
 
 /// Keep self-contained fixtures and file readers on their original conversion paths.
 pub(crate) fn declared_query(
@@ -53,6 +54,7 @@ struct Input {
     qualifier: String,
     path: Option<String>,
     columns: Columns,
+    unique_key: Option<String>,
 }
 
 struct BoundColumn {
@@ -100,6 +102,7 @@ impl Project<'_> {
                     qualifier,
                     columns,
                     path: None,
+                    unique_key: None,
                 },
             ));
         }
@@ -115,10 +118,11 @@ impl Project<'_> {
             .map(name)
             .collect::<Result<Vec<_>, _>>()?
             .join(".");
-        let (declared, columns) = if let Some((key, columns)) =
-            ctes.iter().find(|(key, _)| key.eq_ignore_ascii_case(&path))
+        let (declared, columns, unique_key) = if let Some((key, columns, unique_key)) = ctes
+            .iter()
+            .find(|(key, ..)| key.eq_ignore_ascii_case(&path))
         {
-            (key, columns.clone())
+            (key, columns.clone(), unique_key.clone())
         } else {
             let (declared, columns) = self
                 .tables
@@ -130,7 +134,7 @@ impl Project<'_> {
                         format!("`{path}` is not declared in the project's sources"),
                     )
                 })?;
-            (declared, declared_columns(columns)?)
+            (declared, declared_columns(columns)?, None)
         };
         let qualifier = match field(table, "alias") {
             Value::Null => name(field(table, "name"))?,
@@ -148,6 +152,7 @@ impl Project<'_> {
                 qualifier,
                 path: field(table, "alias").is_null().then_some(path),
                 columns,
+                unique_key,
             },
         ))
     }
@@ -171,6 +176,7 @@ impl Project<'_> {
                 "joins",
                 "where_clause",
                 "group_by",
+                "distinct",
             ],
         )?;
         let mut ctes = inherited.to_vec();
@@ -182,13 +188,14 @@ impl Project<'_> {
                 let key = name(field(cte, "alias"))?;
                 if ctes
                     .iter()
-                    .any(|(prior, _)| prior.eq_ignore_ascii_case(&key))
+                    .any(|(prior, ..)| prior.eq_ignore_ascii_case(&key))
                 {
                     return Err(outside("cte", format!("repeated CTE `{key}`")));
                 }
                 let (body, columns) = self.nested(field(cte, "this"), &ctes)?;
                 definitions.push(format!("{} AS ({body})", self.quote(&key)?));
-                ctes.push((key, columns));
+                let unique_key = grouped_key(&field(cte, "this")["select"], &columns);
+                ctes.push((key, columns, unique_key));
             }
         }
         let prefix = if definitions.is_empty() {
@@ -274,8 +281,13 @@ impl Project<'_> {
             list(select, "expressions"),
             (&inputs, !group.is_null(), &mut relation),
         )?;
+        let distinct = if field(select, "distinct") == true {
+            "DISTINCT "
+        } else {
+            ""
+        };
         Ok((
-            format!("{prefix}SELECT {values} FROM {relation}"),
+            format!("{prefix}SELECT {distinct}{values} FROM {relation}"),
             output,
             warning,
         ))
@@ -370,15 +382,17 @@ impl Project<'_> {
                 } else {
                     (sum, String::new(), result)
                 }
-            } else if let Some(call) = function.filter(|f| {
-                matches!(
-                    f["name"]
-                        .as_str()
-                        .unwrap_or_default()
-                        .to_ascii_lowercase()
-                        .as_str(),
-                    "count" | "max" | "avg"
-                )
+            } else if let Some(call) = expr.get("within_group").or_else(|| {
+                function.filter(|f| {
+                    matches!(
+                        f["name"]
+                            .as_str()
+                            .unwrap_or_default()
+                            .to_ascii_lowercase()
+                            .as_str(),
+                        "count" | "max" | "avg"
+                    )
+                })
             }) {
                 aggregated = true;
                 let Some(key) = &alias else {
@@ -387,10 +401,17 @@ impl Project<'_> {
                         "provide an aggregate alias".to_owned(),
                     ));
                 };
-                let (value, ty) = self.aggregate(call, inputs)?;
+                let (value, ty) = if expr.get("within_group").is_some() {
+                    self.percentile(call, inputs)?
+                } else {
+                    self.aggregate(call, inputs)?
+                };
                 (value, key.clone(), ty)
             } else if let Some(key) = &alias {
-                let (sql, ty) = self.expression(expr, inputs)?;
+                let (sql, ty) = match expr.get("window_function") {
+                    Some(window) if !grouped => self.window(window, inputs)?,
+                    _ => self.expression(expr, inputs)?,
+                };
                 if reads_input(expr) {
                     keys.push((output.len() + 1).to_string());
                 }
@@ -496,6 +517,140 @@ impl Project<'_> {
                 ))
             }
             _ => Err(outside("aggregate", format!("unsupported {op} input"))),
+        }
+    }
+
+    fn percentile(&self, body: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
+        let fields = understood(body, "within_group", &["this", "order_by"])?;
+        let call = understood(
+            &body["this"]["function"],
+            "function",
+            &["name", "args", "set_quantifier"],
+        )?;
+        let ([arg], [order]) = (list(call, "args"), list(fields, "order_by")) else {
+            return Err(outside(
+                "within_group",
+                "expected one percentile and ordering key".to_owned(),
+            ));
+        };
+        let sort = understood(order, "order_by", &["this"])?;
+        let fraction = arg["literal"]["value"].as_str().unwrap_or_default();
+        if !field(call, "name")
+            .as_str()
+            .is_some_and(|n| n.eq_ignore_ascii_case("percentile_cont"))
+            || !matches!(field(call, "set_quantifier").as_str(), Some("none"))
+            || !matches!(arg["literal"]["literal_type"].as_str(), Some("number"))
+        {
+            return Err(outside(
+                "within_group",
+                "expected a continuous percentile between zero and one".to_owned(),
+            ));
+        }
+        let col = self.column(field(sort, "this"), inputs)?;
+        let DuckdbType::Decimal { precision, scale } = col.ty else {
+            return Err(outside(
+                "within_group",
+                "expected a decimal ordering key".to_owned(),
+            ));
+        };
+        if precision > DOUBLE_DECIMAL_DIGITS
+            || !matches!(fraction.trim_end_matches('0'), "0.5" | ".5")
+        {
+            return Err(outside(
+                "within_group",
+                format!(
+                    "{:?} cannot guarantee DuckDB 2.0.0 decimal PERCENTILE_CONT rounding for this fraction or precision. For a median, use PERCENTILE_CONT(0.5) on a DECIMAL with at most 15 digits.",
+                    self.target
+                ),
+            ));
+        }
+        let sql = decimal_median(self.target, &col.sql, scale);
+        Ok((sql, col.ty))
+    }
+
+    fn window(&self, body: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
+        let [input] = inputs else {
+            return Err(outside("window", "expected one grouped input".to_owned()));
+        };
+        understood(body, "window_function", &["this", "over"])?;
+        let call = understood(
+            &body["this"]["function"],
+            "function",
+            &["name", "args", "set_quantifier"],
+        )?;
+        let over = understood(
+            &body["over"],
+            "over",
+            &["partition_by", "order_by", "frame"],
+        )?;
+        let frame = field(over, "frame");
+        understood(frame, "frame", &["kind", "kind_text", "start", "end"])?;
+        if !matches!(
+            (
+                frame["kind"].as_str(),
+                frame["start"].as_str(),
+                frame["end"].as_str()
+            ),
+            (
+                Some("Rows"),
+                Some("UnboundedPreceding"),
+                Some("UnboundedFollowing")
+            )
+        ) || !matches!(field(call, "set_quantifier").as_str(), Some("none"))
+        {
+            return Err(outside(
+                "window",
+                "expected an explicit full-partition ROWS frame".to_owned(),
+            ));
+        }
+        let ([arg], [partition], [order]) = (
+            list(call, "args"),
+            list(over, "partition_by"),
+            list(over, "order_by"),
+        ) else {
+            return Err(outside(
+                "window",
+                "expected one value, partition and ordering key".to_owned(),
+            ));
+        };
+        let sort = understood(order, "order_by", &["this"])?;
+        if !field(sort, "nulls_first").is_null() {
+            return Err(outside(
+                "window",
+                "expected default null ordering".to_owned(),
+            ));
+        }
+        let key = self.column(field(sort, "this"), inputs)?;
+        if input.unique_key.as_ref() != Some(&key.key) {
+            return Err(outside("window", "ordering key is not unique".to_owned()));
+        }
+        let (partition, _) = self.expression(partition, inputs)?;
+        let value = self.column(arg, inputs)?;
+        let spec = format!(
+            "OVER (PARTITION BY {partition} ORDER BY {} ASC NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)",
+            key.sql
+        );
+        let name = field(call, "name")
+            .as_str()
+            .unwrap_or_default()
+            .to_ascii_uppercase();
+        match name.as_str() {
+            "FIRST_VALUE" => Ok((format!("FIRST_VALUE({}) {spec}", value.sql), value.ty)),
+            "AVG" if matches!(value.ty, DuckdbType::Signed { .. }) => {
+                let (wide, float) = match self.target {
+                    Dialect::BigQuery => ("BIGNUMERIC", "FLOAT64"),
+                    Dialect::Snowflake => ("NUMBER(38,0)", "DOUBLE"),
+                    _ => ("DECIMAL(38,0)", "DOUBLE"),
+                };
+                Ok((
+                    format!(
+                        "CAST(SUM(CAST({0} AS {wide})) {spec} AS {float}) / NULLIF(COUNT({0}) {spec}, 0)",
+                        value.sql
+                    ),
+                    DuckdbType::Double,
+                ))
+            }
+            _ => Err(outside("window", format!("unsupported window {name}"))),
         }
     }
 
@@ -675,6 +830,9 @@ impl Project<'_> {
             return Ok((sql, ty));
         }
         let (right, other) = self.expression(rhs, inputs)?;
+        if subtract && ty == DuckdbType::INTEGER && other == DuckdbType::Double {
+            return Ok((format!("({left} - {right})"), DuckdbType::Double));
+        }
         let DuckdbType::Decimal { precision, scale } = ty else {
             return Err(outside(
                 "arithmetic",
@@ -707,6 +865,42 @@ impl Project<'_> {
         ))
     }
 
+    /// Exact inputs have no negative zero. A floating divisor also needs its sign bit.
+    fn ratio(&self, body: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
+        let fields = understood(body, "div", &["left", "right"])?;
+        let denominator = field(fields, "right");
+        let (left, lty) = self.expression(field(fields, "left"), inputs)?;
+        let (right, rty) = self.expression(denominator, inputs)?;
+        if lty == DuckdbType::Double
+            && rty == DuckdbType::Double
+            && null_if_zero(&denominator["cast"]["this"])
+        {
+            return Ok((format!("({left} / {right})"), DuckdbType::Double));
+        }
+        if lty.as_decimal().is_none() || rty.as_decimal().is_none() {
+            return Err(outside(
+                "div",
+                "expected exact inputs or a guarded floating ratio".to_owned(),
+            ));
+        }
+        let sql = if self.target == Dialect::BigQuery {
+            format!("IEEE_DIVIDE(CAST({left} AS FLOAT64), CAST({right} AS FLOAT64))")
+        } else {
+            let infinity = if self.target == Dialect::Snowflake {
+                "inf"
+            } else {
+                "Infinity"
+            };
+            format!(
+                "CASE WHEN {right} = 0 THEN CASE WHEN {left} IS NULL THEN NULL \
+                 WHEN {left} = 0 THEN CAST('NaN' AS DOUBLE) \
+                 WHEN {left} < 0 THEN CAST('-{infinity}' AS DOUBLE) ELSE CAST('{infinity}' AS DOUBLE) END \
+                 ELSE CAST({left} AS DOUBLE) / CAST(NULLIF({right}, 0) AS DOUBLE) END"
+            )
+        };
+        Ok((sql, DuckdbType::Double))
+    }
+
     fn expression(&self, node: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
         let Some((kind, body)) = node_kind(node) else {
             return Err(refused("expression", "missing expression".to_owned()));
@@ -727,22 +921,7 @@ impl Project<'_> {
             }
             "cast" => self.cast(body, inputs),
             "add" | "sub" => self.arithmetic(body, inputs, matches!(kind, "sub")),
-            "div" => {
-                let fields = understood(body, kind, &["left", "right"])?;
-                let denominator = field(fields, "right");
-                let (left, lty) = self.expression(field(fields, "left"), inputs)?;
-                let (right, rty) = self.expression(denominator, inputs)?;
-                if lty != DuckdbType::Double
-                    || rty != DuckdbType::Double
-                    || !null_if_zero(&denominator["cast"]["this"])
-                {
-                    return Err(outside(
-                        kind,
-                        "expected a floating ratio with a zero guard".to_owned(),
-                    ));
-                }
-                Ok((format!("({left} / {right})"), DuckdbType::Double))
-            }
+            "div" => self.ratio(body, inputs),
             "function" if null_if_zero(node) => {
                 let call = understood(body, kind, &["name", "args", "set_quantifier"])?;
                 let (value, ty) = self.expression(&field(call, "args")[0], inputs)?;
@@ -814,6 +993,13 @@ impl Project<'_> {
                 let mut args = vec![sql];
                 for arg in rest {
                     let (value, other) = self.expression(arg, inputs)?;
+                    if matches!(ty,DuckdbType::Decimal{precision:MAX_DECIMAL_PRECISION,scale} if scale < MAX_DECIMAL_PRECISION)
+                        && matches!(arg["literal"]["value"].as_str(), Some("0"))
+                        && other == DuckdbType::INTEGER
+                    {
+                        args.push(value);
+                        continue;
+                    }
                     if ty != other {
                         return Err(outside(kind, "COALESCE needs matching types".to_owned()));
                     }
@@ -960,6 +1146,43 @@ impl Project<'_> {
     }
 }
 
+/// At half rank DuckDB 2.0.0’s fused interpolation is exact for 15-digit scaled integers before truncation.
+fn decimal_median(target: Dialect, value: &str, scale: u8) -> String {
+    let (integer, half) = if target == Dialect::BigQuery {
+        ("BIGNUMERIC", "NUMERIC '0.5'")
+    } else {
+        ("DECIMAL(15, 0)", "0.5")
+    };
+    let rank = format!("(GREATEST(COUNT({value}) - 1, 0) * {half})");
+    let factor = 10_u64.pow(u32::from(scale));
+    let unit = if scale == 0 {
+        "1".to_owned()
+    } else {
+        format!("0.{}1", "0".repeat(usize::from(scale - 1)))
+    };
+    let at = |round: &str| {
+        let index = format!("{round}({rank})");
+        let item = match target {
+            Dialect::BigQuery => format!(
+                "ARRAY_AGG({value} * {factor} IGNORE NULLS ORDER BY {value})[SAFE_OFFSET(CAST({index} AS INT64))]"
+            ),
+            Dialect::Snowflake => format!(
+                "GET(ARRAY_AGG({value} * {factor}) WITHIN GROUP (ORDER BY {value}), CAST({index} AS INTEGER))"
+            ),
+            _ => format!("GET(SORT_ARRAY(COLLECT_LIST({value} * {factor})), CAST({index} AS INT))"),
+        };
+        format!("CAST({item} AS {integer})")
+    };
+    let low = at("FLOOR");
+    let high = at("CEIL");
+    let raw = format!("(({low} + {high}) * {half})");
+    match target {
+        Dialect::BigQuery => format!("(CAST(TRUNC({raw}) AS BIGNUMERIC) * BIGNUMERIC '{unit}')"),
+        Dialect::Snowflake => format!("(CAST(TRUNC({raw}) AS NUMBER(15, 0)) * {unit})"),
+        _ => format!("(CAST({raw} AS BIGINT) * {unit})"),
+    }
+}
+
 /// GROUP BY ALL excludes expressions that read no input, even inside a function.
 fn reads_input(node: &Value) -> bool {
     match node {
@@ -969,6 +1192,26 @@ fn reads_input(node: &Value) -> bool {
         }
         Value::Array(items) => items.iter().any(reads_input),
         _ => false,
+    }
+}
+
+/// A sole GROUP BY ALL dimension gives the next query a deterministic window order.
+fn grouped_key(select: &Value, columns: &Columns) -> Option<String> {
+    if select["group_by"]["all"] != true {
+        return None;
+    }
+    let items = select["expressions"].as_array()?;
+    let [dimension, measure] = items.as_slice() else {
+        return None;
+    };
+    dimension.get("column")?;
+    let expr = &measure["alias"]["this"];
+    let function = expr
+        .get("function")
+        .or_else(|| expr.get("aggregate_function"))?;
+    match function["name"].as_str()?.to_ascii_uppercase().as_str() {
+        "SUM" | "COUNT" | "AVG" | "MAX" => Some(columns.first()?.0.clone()),
+        _ => None,
     }
 }
 
