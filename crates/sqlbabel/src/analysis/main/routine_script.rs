@@ -4,7 +4,9 @@ use crate::analysis::_helpers::snowflake_conversion::{
     custom_metric, metric_projection, metric_table, routine_calls, routine_definition,
     routine_name, script_comment, script_identifier, script_integer, script_words,
 };
-use crate::analysis::_helpers::snowflake_models::{semantic_script, snapshot_script};
+use crate::analysis::_helpers::snowflake_models::{
+    inline_addition, semantic_script, snapshot_script,
+};
 use crate::analysis::constants::{
     MACRO_KIND, NUMBER_SIGNATURE, TERMINATOR, TEXT_SIGNATURE, TYPE_KIND,
 };
@@ -30,7 +32,8 @@ fn single_definition(words: &[&str], count: usize) -> Option<Vec<String>> {
         .unwrap_or(words)
         .split(|word| *word == TERMINATOR);
     let first = statements.next()?;
-    let (signature, definition, column) = routine_definition(first)?;
+    let (signature, definition, column) =
+        routine_definition(first).or_else(|| inline_addition(first))?;
     let mut name = routine_name(first.get(2)?, signature)?;
     let kind = match (signature, column) {
         ("", _) => TYPE_KIND,
@@ -105,12 +108,42 @@ fn single_definition(words: &[&str], count: usize) -> Option<Vec<String>> {
                 func,
                 "(",
                 value,
+                "::",
+                "DOUBLE",
                 ")",
                 ")",
                 "ORDER",
                 "BY",
                 order,
-            ] if Some(*col) == column && col == order && *func == name => {
+            ] if Some(*col) == column
+                && col == order
+                && *func == name
+                && matches!(signature, "DOUBLE") =>
+            {
+                format!(
+                    "SELECT \"{col}\" FROM \"{name}\"({}::DOUBLE) ORDER BY \"{col}\"",
+                    script_integer(value)?
+                )
+            }
+            [
+                "SELECT",
+                col,
+                "FROM",
+                "TABLE",
+                "(",
+                func,
+                "(",
+                value,
+                ")",
+                ")",
+                "ORDER",
+                "BY",
+                order,
+            ] if Some(*col) == column
+                && col == order
+                && *func == name
+                && !matches!(signature, "DOUBLE") =>
+            {
                 format!(
                     "SELECT \"{col}\" FROM \"{name}\"({}) ORDER BY \"{col}\"",
                     script_integer(value)?

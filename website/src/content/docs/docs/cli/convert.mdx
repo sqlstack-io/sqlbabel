@@ -246,6 +246,17 @@ binding. You can repeat this on a new downstream dynamic table that selects the 
 Run the script in a fresh DuckDB session. It tracks references only. Keep expiration and
 archiving in Snowflake.
 
+To compare snapshots in a fresh DuckDB database, create transient tables from two `NUMBER`
+columns in `VALUES`. Keep the inputs unchanged and select both columns in order. You can
+swap downstream dynamic tables, read a direct tag or restore a table immediately after
+dropping it. A managed dynamic Iceberg table and its clone copy rows locally. DuckDB does
+not schedule refreshes, retain dropped data or create Iceberg storage.
+
+For a single numeric addition, include the inline function and its call together. SQLBabel
+recognizes specific JavaScript, Python and Java table functions and Scala scalar functions.
+Use an integer literal, cast to `DOUBLE` for JavaScript. DuckDB runs a SQL macro without
+loading the handler or its dependencies.
+
 SQLBabel refuses
 `CREATE TABLE … FROM ARCHIVE OF` with `SBL0002`. Snowflake returned error 3005 for an empty
 table without an archive. That result says nothing about restoring a populated archive.

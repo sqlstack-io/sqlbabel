@@ -8,6 +8,348 @@ use crate::analysis::constants::{
 };
 use crate::analysis::models::{SemanticView, StageCatalog, StageFile};
 
+/// Recognize a single addition, never load a handler or pass its text to DuckDB.
+pub(crate) fn inline_addition<'a>(
+    first: &[&'a str],
+) -> Option<(&'static str, String, Option<&'a str>)> {
+    let [
+        "CREATE",
+        "FUNCTION",
+        _,
+        "(",
+        arg,
+        ty,
+        ")",
+        "RETURNS",
+        returns @ ..,
+    ] = first
+    else {
+        return None;
+    };
+    let arg = script_identifier(arg)?;
+    let (column, language) = match returns {
+        ["TABLE", "(", col, result, ")", "LANGUAGE", rest @ ..] if result == ty => {
+            (Some(script_identifier(col)?), rest)
+        }
+        [result, "LANGUAGE", rest @ ..] if result == ty => (None, rest),
+        _ => return None,
+    };
+    let (signature, target, offset) = match (*ty, column, language) {
+        ("DOUBLE", Some(col), ["JAVASCRIPT", "AS", body]) => {
+            let start = format!(
+                "'({{processRow: function(row, writer, context) {{writer.writeRow({{{col}: row.{arg} + "
+            );
+            (
+                "DOUBLE",
+                "DOUBLE",
+                body.strip_prefix(&start)?.strip_suffix("});}})'")?,
+            )
+        }
+        (
+            "INT",
+            Some(_),
+            [
+                "PYTHON",
+                "RUNTIME_VERSION",
+                "=",
+                "'3.11'",
+                "HANDLER",
+                "=",
+                "'Rows'",
+                "AS",
+                body,
+            ],
+        ) => {
+            let method = body.strip_prefix("$$class Rows:")?.trim_start_matches(' ');
+            (
+                "INT",
+                "DECIMAL(38,0)",
+                method
+                    .strip_prefix("\n    def process(self, n): yield (n + ")?
+                    .strip_suffix(",)$$")?,
+            )
+        }
+        ("INT", Some(col), ["JAVA", "HANDLER", "=", "'Rows'", "AS", body]) => {
+            let start = format!(
+                "$$class Rows {{public static class Output {{public int {col}; public Output(int n) {{{col}=n;}}}} public static Class getOutputClass() {{return Output.class;}} public java.util.stream.Stream<Output> process(int n) {{return java.util.stream.Stream.of(new Output(n+"
+            );
+            (
+                "INT",
+                "DECIMAL(38,0)",
+                body.strip_prefix(&start)?.strip_suffix("));}}$$")?,
+            )
+        }
+        (
+            "INT",
+            None,
+            [
+                "SCALA",
+                "RUNTIME_VERSION",
+                "=",
+                "'2.12'",
+                "HANDLER",
+                "=",
+                "'Units.add'",
+                "AS",
+                body,
+            ],
+        ) => (
+            "INT",
+            "DECIMAL(38,0)",
+            body.strip_prefix("$$object Units {def add(n: Int): Int = n + ")?
+                .strip_suffix("}$$")?,
+        ),
+        _ => return None,
+    };
+    let offset = script_integer(offset)?;
+    if offset.starts_with('0') {
+        return None;
+    }
+    let expression = format!("(x + {offset})::{target}");
+    let result = match column {
+        Some(col) => format!("TABLE SELECT {expression} AS \"{col}\""),
+        None => expression,
+    };
+    Some((signature, format!("(x {target}) AS {result}"), column))
+}
+
+/// Each base is immutable, so a direct projection stays current without a scheduler.
+pub(crate) fn projection_snapshots(
+    words: &[&str],
+    count: usize,
+) -> Option<(Vec<String>, Vec<String>)> {
+    let mut steps = words
+        .strip_suffix(&[TERMINATOR])
+        .unwrap_or(words)
+        .split(|w| *w == TERMINATOR);
+    if steps.clone().count() != count {
+        return None;
+    }
+    let mut bases: std::collections::BTreeSet<&str> = Default::default();
+    let mut leaves: std::collections::BTreeMap<&str, &str> = Default::default();
+    let mut ice: std::collections::BTreeSet<&str> = Default::default();
+    let mut output: Vec<String> = Vec::new();
+    let mut columns = None;
+    let mut read = false;
+    while let Some(step) = steps.next() {
+        if let [
+            "CREATE",
+            "TRANSIENT",
+            "TABLE",
+            id,
+            "AS",
+            "SELECT",
+            "COLUMN1",
+            "::",
+            "NUMBER",
+            "AS",
+            k,
+            ",",
+            "COLUMN2",
+            "::",
+            "NUMBER",
+            "AS",
+            v,
+            "FROM",
+            "VALUES",
+            rows @ ..,
+        ] = step
+        {
+            let pair = (script_identifier(k)?, script_identifier(v)?);
+            if k == v
+                || !leaves.is_empty()
+                || columns.is_some_and(|old| old != pair)
+                || !bases.insert(script_identifier(id)?)
+            {
+                return None;
+            }
+            columns = Some(pair);
+            let values = literal_rows(rows, &[NUMBER_SIGNATURE, NUMBER_SIGNATURE])?;
+            output.push(format!("CREATE TABLE \"{id}\" (\"{k}\" DECIMAL(38,0), \"{v}\" DECIMAL(38,0)); INSERT INTO \"{id}\" VALUES {values}"));
+            continue;
+        }
+        let (key, value) = columns?;
+        let sql = match step {
+            [
+                "CREATE",
+                "DYNAMIC",
+                "ICEBERG",
+                "TABLE",
+                id,
+                "CLONE",
+                source,
+                "TARGET_LAG",
+                "=",
+                "DOWNSTREAM",
+                "WAREHOUSE",
+                "=",
+                warehouse,
+            ] if ice.contains(source) => {
+                script_identifier(warehouse)?;
+                let id = script_identifier(id)?;
+                if bases.contains(id) || leaves.insert(id, *leaves.get(source)?).is_some() {
+                    return None;
+                }
+                ice.insert(id);
+                format!("CREATE TABLE \"{id}\" AS SELECT * FROM \"{source}\"")
+            }
+            ["CREATE", "TRANSIENT" | "OR" | "DYNAMIC", ..] => {
+                let reconcile = step.starts_with(&["CREATE", "OR", "ALTER"]);
+                let (id, source, iceberg) = projection_source(step, key, value)?;
+                if !bases.contains(source) || bases.contains(id) {
+                    return None;
+                }
+                if let Some(old) = leaves.insert(id, source) {
+                    if !reconcile || old != source || ice.contains(id) {
+                        return None;
+                    }
+                    continue;
+                }
+                if reconcile {
+                    return None;
+                }
+                if iceberg {
+                    ice.insert(id);
+                }
+                format!("CREATE TABLE \"{id}\" AS SELECT * FROM \"{source}\"")
+            }
+            ["ALTER", "DYNAMIC", "TABLE", a, "SWAP", "WITH", b]
+                if a != b && !ice.contains(a) && !ice.contains(b) =>
+            {
+                let (left, right) = (*leaves.get(a)?, *leaves.get(b)?);
+                if bases.contains("_SQLBABEL_SWAP") || leaves.contains_key("_SQLBABEL_SWAP") {
+                    return None;
+                }
+                leaves.insert(a, right);
+                leaves.insert(b, left);
+                format!(
+                    "BEGIN TRANSACTION; ALTER TABLE \"{a}\" RENAME TO _sqlbabel_swap; ALTER TABLE \"{b}\" RENAME TO \"{a}\"; ALTER TABLE _sqlbabel_swap RENAME TO \"{b}\"; COMMIT"
+                )
+            }
+            [
+                "ALTER",
+                "DYNAMIC",
+                "TABLE",
+                id,
+                "SET",
+                "DATA_RETENTION_TIME_IN_DAYS",
+                "=",
+                "1",
+            ] if leaves.contains_key(id) && !ice.contains(id) => {
+                if steps.next()? != ["DROP", "DYNAMIC", "TABLE", *id]
+                    || steps.next()? != ["UNDROP", "DYNAMIC", "TABLE", *id]
+                    || steps.next()? != ["SELECT", key, ",", value, "FROM", *id, "ORDER", "BY", key]
+                    || steps.next().is_some()
+                {
+                    return None;
+                }
+                read = true;
+                format!("SELECT * FROM \"{id}\" ORDER BY \"{key}\"")
+            }
+            ["CREATE", "TAG", tag] => {
+                let tag = script_identifier(tag)?;
+                let [
+                    "ALTER",
+                    "DYNAMIC",
+                    "TABLE",
+                    id,
+                    "SET",
+                    "TAG",
+                    label,
+                    "=",
+                    text,
+                ] = steps.next()?
+                else {
+                    return None;
+                };
+                if !leaves.contains_key(id)
+                    || ice.contains(id)
+                    || *label != tag
+                    || !script_comment(text)
+                    || steps.next()?
+                        != [
+                            "SELECT",
+                            "SYSTEM$GET_TAG",
+                            "(",
+                            &format!("'{tag}'"),
+                            ",",
+                            &format!("'{id}'"),
+                            ",",
+                            "'TABLE'",
+                            ")",
+                        ]
+                    || steps.clone().any(|s| matches!(s, ["CREATE", "TAG", ..]))
+                {
+                    return None;
+                }
+                read = true;
+                format!("SELECT {text} AS tag_value")
+            }
+            ["SELECT", k, ",", v, "FROM", id, "ORDER", "BY", order]
+                if *k == key && *v == value && k == order && leaves.contains_key(id) =>
+            {
+                read = true;
+                format!("SELECT * FROM \"{id}\" ORDER BY \"{key}\"")
+            }
+            _ => return None,
+        };
+        output.push(sql);
+    }
+    let note = "Use a fresh database. DuckDB copies immutable rows without Iceberg storage or scheduling. Direct tag reads return the assigned value only. Immediate drop and restore keep the rows in place without retention.";
+    read.then_some((output, vec![note.to_owned()]))
+}
+
+fn projection_source<'a>(
+    step: &[&'a str],
+    key: &'a str,
+    value: &'a str,
+) -> Option<(&'a str, &'a str, bool)> {
+    let (id, rest, iceberg) = match step {
+        ["CREATE", "TRANSIENT", "DYNAMIC", "TABLE", id, rest @ ..] => (id, rest, false),
+        [
+            "CREATE",
+            "OR",
+            "ALTER",
+            "TRANSIENT",
+            "DYNAMIC",
+            "TABLE",
+            id,
+            rest @ ..,
+        ] => (id, rest, false),
+        ["CREATE", "DYNAMIC", "ICEBERG", "TABLE", id, rest @ ..] => (id, rest, true),
+        _ => return None,
+    };
+    let [
+        "TARGET_LAG",
+        "=",
+        "DOWNSTREAM",
+        "WAREHOUSE",
+        "=",
+        warehouse,
+        options @ ..,
+    ] = rest
+    else {
+        return None;
+    };
+    script_identifier(warehouse)?;
+    let query = if iceberg {
+        options.strip_prefix(&[
+            "EXTERNAL_VOLUME",
+            "=",
+            "'SNOWFLAKE_MANAGED'",
+            "CATALOG",
+            "=",
+            "'SNOWFLAKE'",
+        ])?
+    } else {
+        options.strip_prefix(&["REFRESH_MODE", "=", "FULL", "INITIALIZE", "=", "ON_CREATE"])?
+    };
+    let [source] = query.strip_prefix(&["AS", "SELECT", key, ",", value, "FROM"])? else {
+        return None;
+    };
+    Some((script_identifier(id)?, source, iceberg))
+}
+
 /// Keep tag values on the new stage only. No inherited or pre-existing tags participate.
 pub(crate) fn stage_tags(sql: &str) -> Option<Vec<String>> {
     let tokens = script_words(sql.trim().trim_end_matches(';'))?;

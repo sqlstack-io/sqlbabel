@@ -21,6 +21,56 @@ from tests.unit.scripts.compatibility._test_types import (
 
 @pytest.mark.parametrize(
     "test_case",
+    (SessionTestCase("default", False, 4), SessionTestCase("strict", True, 4)),
+    ids=lambda case: case.description,
+)
+def test_given_inline_additions_when_converting_then_only_numeric_macros_run(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    receipt: Row = json.loads((root / ROUTINE_RECEIPT).with_name("inline.json").read_text())
+    steps: dict[int, Row] = {step["step"]: step for step in receipt["steps"]}
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    assert len(receipt["forms"]) == test_case.expected_rows
+    for define, call in receipt["forms"].values():
+        source: str = (steps[define]["sql"] + "; " + steps[call]["sql"]).replace(
+            "PRODUCTS.INVENTORY.", ""
+        )
+        result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
+        assert result.converted and result.sql.startswith("CREATE MACRO")
+        assert "HANDLER" not in result.sql and "LANGUAGE" not in result.sql
+        with duckdb.connect() as db:
+            assert [list(map(str, row)) for row in db.execute(result.sql).fetchall()] == steps[
+                call
+            ]["rows"]
+        alternate: str = (
+            source.replace("(4", "(13")
+            .replace(" + 3", " + 7")
+            .replace(" + 4", " + 7")
+            .replace("n+5", "n+7")
+            .replace(" + 6", " + 7")
+        )
+        result = sqlbabel.convert(sql=alternate, options=options)
+        assert result.converted
+        with duckdb.connect() as db:
+            assert db.execute(result.sql).fetchall() == [(20,)]
+        if "JAVASCRIPT" in source:
+            assert not sqlbabel.convert(
+                sql=source.replace("::DOUBLE", ""), options=options
+            ).converted
+        for changed in (
+            source.replace("+", "-"),
+            source.replace("+", "+ 0 +"),
+            source.replace("(4", "(NULL"),
+            source.replace("(4", "(1000000000"),
+        ):
+            assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
     (SessionTestCase("default", False, 2), SessionTestCase("strict", True, 2)),
     ids=lambda case: case.description,
 )

@@ -25,6 +25,59 @@ from tests.unit.scripts.compatibility._test_types import (
 
 @pytest.mark.parametrize(
     "test_case",
+    (SessionTestCase("default", False, 9), SessionTestCase("strict", True, 9)),
+    ids=lambda case: case.description,
+)
+def test_given_immutable_projections_when_swapping_then_the_definition_moves_with_its_rows(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    packet: Row = json.loads((root / MANAGED_RECEIPT).with_name("projections.json").read_text())
+    steps: dict[int, Row] = {s["step"]: s for s in packet["steps"]}
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    snapshots: tuple[int, ...] = (6, 7, *range(25, 32), *range(36, 45))
+    iceberg: tuple[int, ...] = (7, 48, 49, 50, 51)
+    scripts: list[str] = []
+    reads: list[object] = []
+    for sequence in (snapshots, iceberg):
+        source: str = "; ".join(steps[n]["sql"] for n in sequence).replace(
+            "PRODUCTS.INVENTORY.", ""
+        )
+        scripts.append(source)
+        result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
+        assert result.converted and "immutable rows" in result.notes[0]
+        with duckdb.connect() as db:
+            observations: dict[duckdb.StatementType, list[object]] = {}
+            for statement in duckdb.extract_statements(result.sql):
+                db.execute(statement)
+                observations.setdefault(statement.type, []).append(
+                    [list(map(str, row)) for row in db.fetchall()]
+                )
+            reads.extend(observations[duckdb.StatementType.SELECT])
+    assert len(reads) == test_case.expected_rows
+    assert reads == [steps[n]["rows"] for n in (27, 28, 30, 31, 38, 40, 44, 49, 51)]
+    assert steps[53]["rows"] == steps[49]["rows"] != steps[27]["rows"]
+    changed_definition: str = "; ".join(steps[n]["sql"] for n in (6, *iceberg, 52, 53)).replace(
+        "PRODUCTS.INVENTORY.", ""
+    )
+    for changed in (
+        changed_definition,
+        scripts[0].replace("SWAP WITH OTHER", "SWAP WITH SAMPLES"),
+        scripts[0].replace("'TOTALS'", "'OTHER'"),
+        scripts[0].replace("UNDROP DYNAMIC TABLE OTHER", "UNDROP DYNAMIC TABLE TOTALS"),
+        scripts[0].replace("DATA_RETENTION_TIME_IN_DAYS = 1", "DATA_RETENTION_TIME_IN_DAYS = 0"),
+        scripts[0].replace("ALTER DYNAMIC TABLE TOTALS SWAP WITH OTHER; ", ""),
+        scripts[1].replace("CLONE CUBES", "CLONE PARENTS"),
+        scripts[1].replace("'SNOWFLAKE_MANAGED'", "'OTHER'"),
+        scripts[1].replace("SELECT ID, PART FROM PARENTS", "SELECT PART, ID FROM PARENTS"),
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
     (SessionTestCase("default", False, 4), SessionTestCase("strict", True, 4)),
     ids=lambda case: case.description,
 )
