@@ -2,9 +2,8 @@
 
 use crate::analysis::_helpers::snowflake_conversion::{
     create_stage, stage_head, stage_name, stage_preflight, stage_statements, stage_table,
-    stage_transfer,
 };
-use crate::analysis::_helpers::snowflake_models::{directory_copy, named_rows};
+use crate::analysis::_helpers::snowflake_models::{directory_copy, file_step};
 use crate::analysis::constants::STAGE_SCHEMA;
 use crate::analysis::models::{StageCatalog, StageFile, StageTable};
 
@@ -13,7 +12,28 @@ pub(crate) fn stage_script(sql: &str, count: usize) -> Option<Vec<String>> {
     let mut catalog = StageCatalog::default();
     let mut converted: Vec<String> = Vec::new();
     let mut created = false;
-    for statement in stage_statements(sql, count)? {
+    let mut steps = stage_statements(sql, count)?.into_iter();
+    while let Some(statement) = steps.next() {
+        let upper = statement.to_ascii_uppercase();
+        if let ["DROP", "STAGE", raw] = upper
+            .split_ascii_whitespace()
+            .collect::<Vec<_>>()
+            .as_slice()
+            && let Some(name) = stage_name(raw)
+            && catalog.retained.contains(&name)
+        {
+            if !steps
+                .next()?
+                .eq_ignore_ascii_case(&format!("UNDROP STAGE {raw}"))
+            {
+                return None;
+            }
+            converted.extend([
+                format!("ALTER TABLE {STAGE_SCHEMA}.{name} RENAME TO retained_{name}"),
+                format!("ALTER TABLE {STAGE_SCHEMA}.retained_{name} RENAME TO {name}"),
+            ]);
+            continue;
+        }
         let (next, target, added) = stage_step(statement, catalog)?;
         created |= added;
         catalog = next;
@@ -59,6 +79,21 @@ fn stage_step(statement: &str, mut catalog: StageCatalog) -> Option<(StageCatalo
             ],
             None,
         )
+        | (
+            [
+                "CREATE",
+                "STAGE",
+                name,
+                "DIRECTORY",
+                "=",
+                "(ENABLE",
+                "=",
+                "TRUE)",
+                "COMMENT",
+                "=",
+            ],
+            Some(_),
+        )
         | (["CREATE", "OR", "ALTER", "STAGE", name, "COMMENT", "="], Some(_)) => {
             let name = stage_name(name)?;
             if catalog
@@ -89,13 +124,11 @@ fn stage_step(statement: &str, mut catalog: StageCatalog) -> Option<(StageCatalo
             let name = stage_name(name)?;
             catalog.stages.remove(&name)?;
             catalog.directories.remove(&name);
+            catalog.refreshed.remove(&name);
             format!("DROP TABLE {STAGE_SCHEMA}.{name}")
         }
-        (["SELECT", "$1::INT,", "$2::INT", "FROM", source], None) => {
-            named_rows(&catalog, source, statement)?
-        }
         (_, None) => {
-            let (next, sql) = stage_transfer(statement, &words, catalog)?;
+            let (next, sql) = file_step(statement, &words, catalog)?;
             catalog = next;
             sql
         }
@@ -112,6 +145,12 @@ fn rename_stage(
     let name = stage_name(name)?;
     let new = stage_name(new)?;
     let file = catalog.stages.remove(&name)?;
+    if catalog.retained.contains(&name) {
+        return None;
+    }
+    if catalog.refreshed.remove(&name) {
+        catalog.refreshed.insert(new.clone());
+    }
     if catalog.directories.remove(&name) {
         catalog.directories.insert(new.clone());
     }

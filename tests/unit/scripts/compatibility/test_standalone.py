@@ -14,10 +14,45 @@ from scripts.compatibility.constants import (
     METRIC_ASSOCIATIONS,
     MODEL_RECEIPT,
     SESSION_RECEIPT,
+    STAGE_RECEIPT,
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import ScriptTestCase, SessionTestCase
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 4), SessionTestCase("strict", True, 4)),
+    ids=lambda case: case.description,
+)
+def test_given_a_retained_stage_when_restored_then_only_remaining_files_are_visible(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    receipt: Path = (root / STAGE_RECEIPT).with_name("projections.json")
+    steps: list[Row] = json.loads(receipt.read_text())["steps"]
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    setup: str = "; ".join(steps[n - 1]["sql"] for n in (7, 9, 13, 14, 15, 17, 22, 24, 26))
+    reads: list[Row] = steps[29:33]
+    assert len(reads) == test_case.expected_rows
+    for step in reads:
+        sql: str = f"{setup}; {step['sql']}".replace("PRODUCTS.INVENTORY.", "")
+        result: sqlbabel.Conversion = sqlbabel.convert(sql=sql, options=options)
+        assert result.converted
+        with duckdb.connect() as db:
+            rows: list[list[str]] = []
+            for row in db.execute(result.sql).fetchall():
+                rows.append(list(map(str, row)))
+            assert rows == step["rows"]
+        for changed in (
+            sql.replace("UNDROP STAGE INBOX", "UNDROP STAGE OTHER"),
+            sql.replace("REMOVE @INBOX/gone.csv", "REMOVE @INBOX/Gone.csv"),
+            sql.replace("right.csv", "left.csv"),
+        ):
+            assert not sqlbabel.convert(sql=changed, options=options).converted
 
 
 @pytest.mark.parametrize(

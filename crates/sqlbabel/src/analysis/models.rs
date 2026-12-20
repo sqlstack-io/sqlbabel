@@ -68,15 +68,17 @@ use crate::analysis::main::with_helpers::with_helpers;
 pub(crate) struct StageCatalog {
     pub(crate) stages: BTreeMap<String, StageFile>,
     pub(crate) directories: BTreeSet<String>,
+    pub(crate) refreshed: BTreeSet<String>,
+    pub(crate) retained: BTreeSet<String>,
     pub(crate) tables: BTreeMap<String, StageTable>,
 }
 
-/// A stage can receive one file. Removal does not authorize an overwrite.
+/// Keep named CSV files separate from the single default unload path.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum StageFile {
     Empty,
     Written,
-    Named(String),
+    Named(BTreeSet<String>),
     Removed,
 }
 

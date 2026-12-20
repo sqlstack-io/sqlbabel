@@ -23,6 +23,46 @@ from tests.unit.scripts.compatibility._test_types import (
 
 @pytest.mark.parametrize(
     "test_case",
+    (SessionTestCase("default", False, 2), SessionTestCase("strict", True, 2)),
+    ids=lambda case: case.description,
+)
+def test_given_a_bound_backup_when_the_source_changes_then_the_restore_stays_frozen(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    receipt: Path = root / "convert/snowflake/managed_tables/receipts/populated_restores.json"
+    steps: list[Row] = json.loads(receipt.read_text())["steps"]
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    for start, seed in ((5, steps[:5]), (13, [*steps[:5], steps[10]])):
+        create, add, listing, restore, _, later, source, copy = steps[start : start + 8]
+        setup: str = "; ".join(item["sql"].split(" COMMENT =")[0] for item in [*seed, create, add])
+        binding: str = f"/* sqlbabel:backup_id={listing['rows'][0][0]} */"
+        for first, second in ((restore, later), (later, restore)):
+            sql: str = f"{setup} {binding}; {first['sql']}; {second['sql']}; {source['sql']}; {copy['sql']}"
+            result: sqlbabel.Conversion = sqlbabel.convert(sql=sql, options=options)
+            assert result.converted
+            by_type: dict[duckdb.StatementType, list[list[list[str]]]] = {}
+            with duckdb.connect() as db:
+                for statement in duckdb.extract_statements(result.sql):
+                    db.execute(statement)
+                    by_type.setdefault(statement.type, []).append(
+                        [[str(value)] for (value,) in db.fetchall()]
+                    )
+            reads: list[list[list[str]]] = by_type[duckdb.StatementType.SELECT]
+            assert len(reads) == test_case.expected_rows
+            assert reads == [source["rows"], copy["rows"]]
+            for changed in (
+                sql.replace(binding, ""),
+                sql.replace("backup_id=0", "backup_id=f"),
+                sql.replace("FROM BACKUP SET ARCHIVE", "FROM BACKUP SET OTHER"),
+            ):
+                assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
     (SessionTestCase("default", False, 4), SessionTestCase("strict", True, 4)),
     ids=lambda case: case.description,
 )
