@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.124.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.123.0...v0.124.0) (2026-12-20)
+
+
+### Features
+
+* **databricks:** translate closed metrics and preserve text positions ([#916](https://github.com/sqlstack-io/sqlbabel/issues/916)) ([060602f](https://github.com/sqlstack-io/sqlbabel/commit/060602fe42058150f0510b1d332e5f1944853e6f))
+* **snowflake:** resolve grouped aliases in ORDER BY and verify scoped reads ([#914](https://github.com/sqlstack-io/sqlbabel/issues/914)) ([e7f18ab](https://github.com/sqlstack-io/sqlbabel/commit/e7f18ab3f72a76fcf737427fa415242b96bd763f))
+
 ## [0.123.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.122.0...v0.123.0) (2026-12-20)
 
 
