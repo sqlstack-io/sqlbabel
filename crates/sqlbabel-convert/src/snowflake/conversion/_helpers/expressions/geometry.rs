@@ -52,6 +52,25 @@ pub(crate) fn geometry_reader(
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
+    if let Some(result) = super::spatial_simplify::read(name, node, site)? {
+        return Ok(result);
+    }
+    if matches!(name, "ST_NPOINTS" | "ST_ASGEOJSON")
+        && let Some(result) = super::spatial_counts::collection(name, node, site)?
+    {
+        return Ok(result);
+    }
+    if matches!(name, "ST_NPOINTS" | "ST_DIMENSION") {
+        return super::spatial_counts::read(name, node, site)?.ok_or_else(|| {
+            missing(
+                construct.clone(),
+                format!("{name} requires a supported shape"),
+            )
+        });
+    }
+    if let Some(result) = super::spatial_counts::line_property(name, node, site)? {
+        return Ok(result);
+    }
     if let Some(result) = super::spatial_readers::read(name, node, site)? {
         return Ok(result);
     }
@@ -212,6 +231,14 @@ pub(crate) fn spatial_relation(
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
+    if matches!(name, "ST_MAKELINE") {
+        return super::spatial_counts::incompatible_line(left, right, site)?.ok_or_else(|| {
+            missing(
+                construct.clone(),
+                "a raw line requires incompatible planar references".to_owned(),
+            )
+        });
+    }
     if matches!(name, "ST_CONTAINS")
         && let Some(result) = super::spatial_readers::cell_contains(left, right, site)?
     {

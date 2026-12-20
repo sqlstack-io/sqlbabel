@@ -49,7 +49,7 @@ use crate::analysis::_helpers::dialects::sqlite::{
     sqlite_conversion, sqlite_effect_conversion, sqlite_source_types,
 };
 use crate::analysis::_helpers::functions::case_functions::{
-    assigned_projection, case_functions, physical_input,
+    assigned_projection, case_functions, isolated_read, physical_input,
 };
 use crate::analysis::_helpers::functions::override_definition::load_override;
 use crate::analysis::_helpers::snowflake::conversion::{
@@ -187,6 +187,11 @@ impl PipelineConverter {
             )
         {
             functions.setup = writes;
+            projection = query;
+            sql = &projection;
+        } else if !case.setup.is_empty()
+            && let Some(query) = isolated_read(case)
+        {
             projection = query;
             sql = &projection;
         } else if !case.setup.is_empty() {

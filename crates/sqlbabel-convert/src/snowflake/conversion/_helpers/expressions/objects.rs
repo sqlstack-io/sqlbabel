@@ -367,9 +367,17 @@ pub(crate) fn variant(
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<String, Refusal> {
+    Ok(variant_value(node, construct, site)?.sql)
+}
+
+pub(super) fn variant_value(
+    node: &Value,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     let emitted = convert_expression(node, site)?;
     match emitted.data_type {
-        SnowflakeType::SemiStructured => Ok(emitted.sql),
+        SnowflakeType::SemiStructured => Ok(emitted),
         other => Err(refused(
             construct,
             &format!("an object argument of type {other}"),

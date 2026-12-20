@@ -37,7 +37,9 @@ pub(crate) fn shape_argument(node: &Value, emitted: &Emitted) -> ShapeArgument {
 /// The type family hazards and domains name for a Snowflake type.
 pub(crate) fn type_family(data_type: SnowflakeType) -> &'static str {
     match data_type {
-        SnowflakeType::Number { scale: 0, .. } => "integer",
+        SnowflakeType::SpatialDimension
+        | SnowflakeType::SpatialPointCount
+        | SnowflakeType::Number { scale: 0, .. } => "integer",
         SnowflakeType::Number { .. } => "decimal",
         SnowflakeType::Float => "float",
         SnowflakeType::Vector { .. } => "vector",

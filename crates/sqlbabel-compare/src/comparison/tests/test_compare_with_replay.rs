@@ -17,6 +17,18 @@ fn given_recorded_and_replayed_results_when_comparing_then_only_exact_agreement_
     };
     let test_cases = [
         ReplayTestCase {
+            description: "a NULL spatial dimension cannot be widened to the point count type",
+            recorded: vec![column(
+                "D",
+                "NUMBER(0,0)",
+                arrow::array::new_null_array(&DataType::Int8, 1),
+            )],
+            replayed: vec![column("d", "", int64(&[None]))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::ColumnType),
+        },
+        ReplayTestCase {
             description: "a NULL vector still has a fixed dimension",
             recorded: vec![column("V", "VECTOR", vector(DataType::Float32, 3))],
             replayed: vec![column("v", "", vector(DataType::Float32, 2))],

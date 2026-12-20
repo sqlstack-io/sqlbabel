@@ -455,6 +455,32 @@ pub(super) fn formatted_clock(value: &Value, site: Site<'_>) -> Result<Option<Em
     )))
 }
 
+/// AUTO date and timestamp input, including dotted dates with trailing text rejected by TRY_TO_DATE.
+pub(super) fn auto_temporal(
+    input: String,
+    trying: bool,
+    date_only: bool,
+    site: Site<'_>,
+) -> Emitted {
+    use crate::snowflake::conversion::_helpers::support::failure::text_failure;
+    use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
+    let data_type = match date_only {
+        true => SnowflakeType::Date,
+        false => SnowflakeType::TimestampNtz {
+            precision: NANOSECOND_DIGITS,
+        },
+    };
+    let input = if date_only && trying {
+        format!(r"regexp_replace({input}, '^\d{{4}}\.\d\d\.\d\d [a-zA-Z]$', '')")
+    } else {
+        input
+    };
+    Emitted::new(
+        text_to_timestamp(&input, (text_failure(trying), date_only), site.context.log),
+        data_type,
+    )
+}
+
 /// A NULL mask returns NULL rather than selecting AUTO.
 pub(super) fn clock_format_column(
     (source, mask): (&Value, &Value),
