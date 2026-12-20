@@ -1326,6 +1326,20 @@ pub(crate) fn relation_script(words: &[&str], count: usize) -> Option<(Vec<Strin
         ));
         step = steps.next()?;
     }
+    if step == ["ALTER", "TABLE", table, "UNSET", "DATA_METRIC_SCHEDULE"] {
+        if steps.next()? != ["ALTER", "VIEW", view, "UNSET", "DATA_METRIC_SCHEDULE"]
+            || steps.next()? != ["SELECT", key, ",", value, "FROM", view, "ORDER", "BY", key]
+            || steps.next().is_some()
+            || output.len() + 3 != count
+        {
+            return None;
+        }
+        output.push(format!(
+            "SELECT {columns} FROM \"{view}\" ORDER BY \"{key}\""
+        ));
+        let notice = "No metrics are attached to these new objects. Only the row read is reproduced. DuckDB omits the two schedule resets and the informational primary key.";
+        return Some((output, vec![notice.to_owned()]));
+    }
     if step.contains(&"->>") {
         for read in std::iter::once(step).chain(steps) {
             output.push(relation_metadata(read, table, view, key)?);
@@ -1412,166 +1426,6 @@ pub(crate) fn insert_pairs(base: &str, mut rest: &[&str]) -> Option<String> {
         "INSERT INTO \"{base}\" VALUES {}",
         values.join(", ")
     ))
-}
-
-/// Hybrid keys are enforced. LIKE copies an empty constrained schema, unlike CTAS.
-pub(crate) fn hybrid_script(words: &[&str], count: usize) -> Option<(Vec<String>, Vec<String>)> {
-    let mut steps = words
-        .strip_suffix(&[TERMINATOR])
-        .unwrap_or(words)
-        .split(|w| *w == TERMINATOR);
-    let [
-        "CREATE",
-        "HYBRID",
-        "TABLE",
-        base,
-        "(",
-        key,
-        "INT",
-        "PRIMARY",
-        "KEY",
-        ",",
-        value,
-        "INT",
-        ")",
-    ] = steps.next()?
-    else {
-        return None;
-    };
-    let (base, key, value) = (
-        script_identifier(base)?,
-        script_identifier(key)?,
-        script_identifier(value)?,
-    );
-    if key == value {
-        return None;
-    }
-    let schema = format!("(\"{key}\" DECIMAL(38,0) PRIMARY KEY, \"{value}\" DECIMAL(38,0))");
-    let mut output = vec![format!("CREATE TABLE \"{base}\" {schema}")];
-    let mut tables = std::collections::BTreeSet::from([base]);
-    let mut index = None;
-    let mut read = false;
-    for step in steps {
-        let sql = match step {
-            ["INSERT", "INTO", id, "VALUES", rows @ ..] if tables.contains(id) => {
-                insert_pairs(id, rows)?
-            }
-            ["CREATE", "HYBRID", "TABLE", id, "LIKE", source]
-                if *source == base && index.is_none() && tables.insert(script_identifier(id)?) =>
-            {
-                format!("CREATE TABLE \"{id}\" {schema}")
-            }
-            ["CREATE", "HYBRID", "TABLE", id, columns @ ..]
-                if columns
-                    == [
-                        "(", key, "INT", "PRIMARY", "KEY", ",", value, "INT", ")", "AS", "SELECT",
-                        key, ",", value, "FROM", base,
-                    ]
-                    && tables.insert(script_identifier(id)?) =>
-            {
-                format!(
-                    "BEGIN TRANSACTION; CREATE TABLE \"{id}\" {schema}; INSERT INTO \"{id}\" SELECT \"{key}\", \"{value}\" FROM \"{base}\"; COMMIT"
-                )
-            }
-            ["CREATE", "INDEX", name, "ON", id, "(", col, ")"]
-                if *id == base && *col == value && index.is_none() =>
-            {
-                index = Some(script_identifier(name)?);
-                format!("CREATE INDEX \"{name}\" ON \"{base}\" (\"{value}\")")
-            }
-            ["DROP", "INDEX", id, ".", name] if *id == base && index == Some(*name) => {
-                index = None;
-                format!("DROP INDEX \"{name}\"")
-            }
-            ["SELECT", k, ",", v, "FROM", id, "ORDER", "BY", order]
-                if *k == key && *v == value && k == order && tables.contains(id) =>
-            {
-                read = true;
-                format!("SELECT \"{key}\", \"{value}\" FROM \"{id}\" ORDER BY \"{key}\"")
-            }
-            _ => return None,
-        };
-        output.push(sql);
-    }
-    let notice = "Run in a fresh database with one writer. DuckDB enforces the primary key and builds indexes locally. Hybrid storage, row locking and background index builds are not reproduced.";
-    (read && output.len() == count).then_some((output, vec![notice.to_owned()]))
-}
-
-/// Emit only the visible result. Never copy the protected input into the target SQL.
-pub(crate) fn masked_read(words: &[&str], count: usize) -> Option<(Vec<String>, Vec<String>)> {
-    let mut steps = words
-        .strip_suffix(&[TERMINATOR])
-        .unwrap_or(words)
-        .split(|w| *w == TERMINATOR);
-    let [
-        db,
-        ".",
-        schema,
-        ".",
-        policy,
-        "AS",
-        "(",
-        arg,
-        "NUMBER",
-        ")",
-        "RETURNS",
-        "NUMBER",
-        "->",
-        mask,
-    ] = steps
-        .next()?
-        .strip_prefix(&["CREATE", "MASKING", "POLICY"])?
-    else {
-        return None;
-    };
-    let path = [script_identifier(db)?, ".", script_identifier(schema)?, "."];
-    script_identifier(arg)?;
-    let mask = script_integer(mask)?;
-    let [
-        table,
-        "(",
-        key,
-        "INT",
-        ",",
-        value,
-        "NUMBER",
-        "MASKING",
-        "POLICY",
-        binding @ ..,
-    ] = steps
-        .next()?
-        .strip_prefix(&["CREATE", "TRANSIENT", "TABLE"])?
-        .strip_prefix(&path)?
-    else {
-        return None;
-    };
-    if binding.strip_prefix(&path)? != [script_identifier(policy)?, ")"] || key == value {
-        return None;
-    }
-    let table = script_identifier(table)?;
-    let (key, value) = (script_identifier(key)?, script_identifier(value)?);
-    let ["(", id, ",", protected, ")"] = steps
-        .next()?
-        .strip_prefix(&["INSERT", "INTO"])?
-        .strip_prefix(&path)?
-        .strip_prefix(&[table, "VALUES"])?
-    else {
-        return None;
-    };
-    let id = script_integer(id)?;
-    script_integer(protected)?;
-    let read = steps
-        .next()?
-        .strip_prefix(&["SELECT", key, ",", value, "FROM"])?
-        .strip_prefix(&path)?;
-    if read != [table] || steps.next().is_some() || count != MASKED_READ_STEPS {
-        return None;
-    }
-    let sql =
-        format!("SELECT {id}::DECIMAL(38,0) AS \"{key}\", {mask}::DECIMAL(38,0) AS \"{value}\"");
-    let notice =
-        "Only the final masked read is returned. No table or masking policy is created in DuckDB.";
-    Some((vec![sql], vec![notice.to_owned()]))
 }
 
 /// The pipe exposes just the recorded fields of the named, downstream-only leaf.
@@ -1802,6 +1656,65 @@ fn base_columns<'a>(statement: &[&'a str]) -> Option<(&'a str, &'a str, &'a str)
     ))
 }
 
+fn downstream_definition<'a>(
+    step: &[&'a str],
+    base: &str,
+    key: &str,
+    value: &str,
+) -> Option<(&'a str, String, bool)> {
+    let (id, options) = match step {
+        ["CREATE", "TRANSIENT", "DYNAMIC", "TABLE", id, options @ ..] => (id, options),
+        [
+            "CREATE",
+            "OR",
+            "ALTER",
+            "TRANSIENT",
+            "DYNAMIC",
+            "TABLE",
+            id,
+            rest @ ..,
+        ] => (
+            id,
+            rest.strip_prefix(&["(", key, "INT", ",", value, "INT", ")"])?,
+        ),
+        _ => return None,
+    };
+    let [
+        "TARGET_LAG",
+        "=",
+        "DOWNSTREAM",
+        "WAREHOUSE",
+        "=",
+        warehouse,
+        "REFRESH_MODE",
+        "=",
+        "FULL",
+        "INITIALIZE",
+        "=",
+        "ON_CREATE",
+        rest @ ..,
+    ] = options
+    else {
+        return None;
+    };
+    script_identifier(warehouse)?;
+    let retained = rest.strip_prefix(&["DATA_RETENTION_TIME_IN_DAYS", "=", "1"]);
+    let [offset, "AS", alias, "FROM", table] = retained
+        .unwrap_or(rest)
+        .strip_prefix(&["AS", "SELECT", key, ",", value, "+"])?
+    else {
+        return None;
+    };
+    if *id == base || *table != base || *alias != value {
+        return None;
+    }
+    let select = format!(
+        "SELECT \"{key}\", \"{value}\" + {} AS \"{value}\" FROM \"{base}\"",
+        script_integer(offset)?
+    );
+    Some((script_identifier(id)?, select, retained.is_some()))
+}
+
 pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>> {
     let mut statements = words
         .strip_suffix(&[";"])
@@ -1812,6 +1725,7 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
         "CREATE TABLE \"{base}\" (\"{key}\" DECIMAL(38,0), \"{value}\" DECIMAL(38,0))"
     )];
     let (mut query, mut leaf, mut copy) = (None, None, None);
+    let mut retained = false;
     let (mut commented, mut column_comment) = (false, false);
     if statements.clone().count() + 1 != count {
         return None;
@@ -1857,48 +1771,10 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
             ["INSERT", "INTO", table, "VALUES", rows @ ..] if *table == base => {
                 insert_pairs(base, rows)?
             }
-            [
-                "CREATE",
-                "TRANSIENT",
-                "DYNAMIC",
-                "TABLE",
-                id,
-                "TARGET_LAG",
-                "=",
-                "DOWNSTREAM",
-                "WAREHOUSE",
-                "=",
-                warehouse,
-                "REFRESH_MODE",
-                "=",
-                "FULL",
-                "INITIALIZE",
-                "=",
-                "ON_CREATE",
-                "AS",
-                "SELECT",
-                k,
-                ",",
-                v,
-                "+",
-                offset,
-                "AS",
-                alias,
-                "FROM",
-                table,
-            ] if query.is_none()
-                && *id != base
-                && *k == key
-                && *v == value
-                && v == alias
-                && *table == base =>
-            {
-                script_identifier(warehouse)?;
-                leaf = Some(script_identifier(id)?);
-                let select = format!(
-                    "SELECT \"{key}\", \"{value}\" + {} AS \"{value}\" FROM \"{base}\"",
-                    script_integer(offset)?
-                );
+            ["CREATE", ..] if query.is_none() => {
+                let (id, select, retention) = downstream_definition(statement, base, key, value)?;
+                leaf = Some(id);
+                retained = retention;
                 let create = format!("CREATE TABLE \"{id}\" AS {select}");
                 query = Some(select);
                 create
@@ -1952,10 +1828,17 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
                 ["SET", "TARGET_LAG", "=", "DOWNSTREAM"] => {
                     downstream_status(statements.next()?, id, false)?
                 }
-                ["REFRESH"] => format!(
-                    "BEGIN TRANSACTION; DELETE FROM \"{id}\"; INSERT INTO \"{id}\" {}; COMMIT",
-                    query.as_ref()?
-                ),
+                ["REFRESH"] | ["UNSET", "INITIALIZATION_WAREHOUSE"] => {
+                    if matches!(action, ["UNSET", _])
+                        && statements.next()? != ["ALTER", "DYNAMIC", "TABLE", *id, "REFRESH"]
+                    {
+                        return None;
+                    }
+                    format!(
+                        "BEGIN TRANSACTION; DELETE FROM \"{id}\"; INSERT INTO \"{id}\" {}; COMMIT",
+                        query.as_ref()?
+                    )
+                }
                 ["RENAME", "TO", new] if new != id && *new != base && copy != Some(*new) => {
                     leaf = Some(script_identifier(new)?);
                     format!("ALTER TABLE \"{id}\" RENAME TO \"{new}\"")
@@ -1976,6 +1859,21 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
                 }
                 _ => return None,
             },
+            ["DROP", "DYNAMIC", "TABLE", id]
+                if retained
+                    && Some(*id) == leaf
+                    && statements.clone().next()
+                        == Some(&["UNDROP", "DYNAMIC", "TABLE", *id][..]) =>
+            {
+                statements.next()?;
+                if statements.next()?
+                    != ["SELECT", key, ",", value, "FROM", *id, "ORDER", "BY", key]
+                    || statements.next().is_some()
+                {
+                    return None;
+                }
+                format!("SELECT \"{key}\", \"{value}\" FROM \"{id}\" ORDER BY \"{key}\"")
+            }
             ["DROP", "DYNAMIC", "TABLE", id] => {
                 if Some(*id) == copy {
                     copy = None;
@@ -1991,4 +1889,81 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
         output.push(next);
     }
     query.map(|_| output)
+}
+
+/// Emit only the visible result. Never copy the protected input into the target SQL.
+pub(crate) fn masked_read(words: &[&str], count: usize) -> Option<(Vec<String>, Vec<String>)> {
+    let mut steps = words
+        .strip_suffix(&[TERMINATOR])
+        .unwrap_or(words)
+        .split(|w| *w == TERMINATOR);
+    let [
+        db,
+        ".",
+        schema,
+        ".",
+        policy,
+        "AS",
+        "(",
+        arg,
+        "NUMBER",
+        ")",
+        "RETURNS",
+        "NUMBER",
+        "->",
+        mask,
+    ] = steps
+        .next()?
+        .strip_prefix(&["CREATE", "MASKING", "POLICY"])?
+    else {
+        return None;
+    };
+    let path = [script_identifier(db)?, ".", script_identifier(schema)?, "."];
+    script_identifier(arg)?;
+    let mask = script_integer(mask)?;
+    let [
+        table,
+        "(",
+        key,
+        "INT",
+        ",",
+        value,
+        "NUMBER",
+        "MASKING",
+        "POLICY",
+        binding @ ..,
+    ] = steps
+        .next()?
+        .strip_prefix(&["CREATE", "TRANSIENT", "TABLE"])?
+        .strip_prefix(&path)?
+    else {
+        return None;
+    };
+    if binding.strip_prefix(&path)? != [script_identifier(policy)?, ")"] || key == value {
+        return None;
+    }
+    let table = script_identifier(table)?;
+    let (key, value) = (script_identifier(key)?, script_identifier(value)?);
+    let ["(", id, ",", protected, ")"] = steps
+        .next()?
+        .strip_prefix(&["INSERT", "INTO"])?
+        .strip_prefix(&path)?
+        .strip_prefix(&[table, "VALUES"])?
+    else {
+        return None;
+    };
+    let id = script_integer(id)?;
+    script_integer(protected)?;
+    let read = steps
+        .next()?
+        .strip_prefix(&["SELECT", key, ",", value, "FROM"])?
+        .strip_prefix(&path)?;
+    if read != [table] || steps.next().is_some() || count != MASKED_READ_STEPS {
+        return None;
+    }
+    let sql =
+        format!("SELECT {id}::DECIMAL(38,0) AS \"{key}\", {mask}::DECIMAL(38,0) AS \"{value}\"");
+    let notice =
+        "Only the final masked read is returned. No table or masking policy is created in DuckDB.";
+    Some((vec![sql], vec![notice.to_owned()]))
 }

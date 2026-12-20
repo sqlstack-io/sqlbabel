@@ -25,6 +25,52 @@ from tests.unit.scripts.compatibility._test_types import (
 
 @pytest.mark.parametrize(
     "test_case",
+    (SessionTestCase("default", False, 2), SessionTestCase("strict", True, 2)),
+    ids=lambda case: case.description,
+)
+def test_given_view_reads_when_inserting_then_the_projection_stays_current(
+    test_case: SessionTestCase,
+) -> None:
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    source: str = (
+        "CREATE TABLE STOCK (ID INT, UNITS INT); INSERT INTO STOCK VALUES (2, 7); "
+        "CREATE MATERIALIZED VIEW AVAILABLE AS SELECT ID, UNITS FROM STOCK; "
+        "SELECT ID, UNITS FROM AVAILABLE ORDER BY ID, UNITS; "
+        "INSERT INTO STOCK VALUES (2, 4); SELECT ID, UNITS FROM AVAILABLE ORDER BY ID, UNITS"
+    )
+    result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
+    assert result.converted and "current rows" in result.notes[0]
+    with duckdb.connect() as db:
+        statements: list[duckdb.Statement] = duckdb.extract_statements(result.sql)
+        for statement in statements[:3]:
+            db.execute(statement)
+        assert db.execute(statements[3]).fetchall() == [(2, 7)]
+        db.execute(statements[4])
+        assert db.execute(statements[5]).fetchall() == [(2, 4), (2, 7)]
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / RELATION_RECEIPT).read_text())["steps"]
+    reset: str = "; ".join(steps[n]["sql"] for n in (0, 1, 2, 22, 23, 3)).replace(
+        "PRODUCTS.INVENTORY.", ""
+    )
+    result = sqlbabel.convert(sql=reset, options=options)
+    assert result.converted and "omits the two schedule resets" in result.notes[0]
+    with duckdb.connect() as db:
+        rows: list[tuple] = db.execute(result.sql).fetchall()
+        assert len(rows) == test_case.expected_rows
+        assert [list(map(str, row)) for row in rows] == steps[3]["observation"]
+    for changed in (
+        source.replace("FROM STOCK", "FROM OTHER"),
+        source.replace("ORDER BY ID, UNITS", "ORDER BY ID"),
+        reset.replace("VIEW ITEMS UNSET", "VIEW OTHER UNSET"),
+        reset.replace("UNSET", "SET"),
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
     (SessionTestCase("default", False, 3), SessionTestCase("strict", True, 3)),
     ids=lambda case: case.description,
 )
@@ -352,6 +398,44 @@ def test_given_downstream_metadata_when_projected_then_status_follows_the_leaf(
         no_config=True, session={"QUOTED_IDENTIFIERS_IGNORE_CASE": "TRUE"}
     )
     assert not sqlbabel.convert(sql=source, options=folded).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 2), SessionTestCase("strict", True, 2)),
+    ids=lambda case: case.description,
+)
+def test_given_retention_when_undropping_then_the_last_refresh_survives(
+    test_case: SessionTestCase,
+) -> None:
+    source: str = (
+        "CREATE TRANSIENT TABLE INPUTS (ID INT, N INT); INSERT INTO INPUTS VALUES (4, 3); "
+        "CREATE OR ALTER TRANSIENT DYNAMIC TABLE TOTALS (ID INT, N INT) TARGET_LAG = DOWNSTREAM "
+        "WAREHOUSE = ANALYTICS REFRESH_MODE = FULL INITIALIZE = ON_CREATE DATA_RETENTION_TIME_IN_DAYS = 1 "
+        "AS SELECT ID, N + 5 AS N FROM INPUTS; INSERT INTO INPUTS VALUES (1, 9); "
+        "ALTER DYNAMIC TABLE TOTALS UNSET INITIALIZATION_WAREHOUSE; ALTER DYNAMIC TABLE TOTALS REFRESH; "
+        "INSERT INTO INPUTS VALUES (6, 18); DROP DYNAMIC TABLE TOTALS; UNDROP DYNAMIC TABLE TOTALS; "
+        "SELECT ID, N FROM TOTALS ORDER BY ID"
+    )
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
+    assert result.converted and "retention policy" in result.notes[0]
+    with duckdb.connect() as db:
+        rows: list[tuple] = db.execute(result.sql).fetchall()
+        assert len(rows) == test_case.expected_rows
+        assert rows == [(1, 14), (4, 8)]
+        assert db.execute("SELECT count(*) FROM inputs").fetchone() == (3,)
+    for changed in (
+        source.replace("TOTALS (ID INT, N INT)", "TOTALS (N INT, ID INT)"),
+        source.replace("DATA_RETENTION_TIME_IN_DAYS = 1", ""),
+        source.replace("DAYS = 1", "DAYS = 0"),
+        source.replace("TABLE TOTALS REFRESH", "TABLE OTHER REFRESH"),
+        source.replace("UNDROP DYNAMIC TABLE TOTALS", "UNDROP DYNAMIC TABLE OTHER"),
+        source + "; SHOW DYNAMIC TABLES",
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
 
 
 @pytest.mark.parametrize(

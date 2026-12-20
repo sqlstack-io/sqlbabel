@@ -48,6 +48,15 @@ SHOW VIEWS ->> SELECT "name", "is_secure", "is_materialized" FROM $1 WHERE "name
 
 Keep the field names, filters and ordering shown here. Use uppercase object names in
 string literals. Standalone listings and other columns require Snowflake.
+
+If the new table and view have no metrics, you can instead clear `DATA_METRIC_SCHEDULE`
+on the table, then on the view, and read the view ordered by its key. DuckDB omits both
+resets and returns the rows. It doesn't schedule metrics.
+
+For a materialized view, start with a new ordinary table with two `INT` columns.
+Select both columns directly and order reads by both. DuckDB uses a regular view,
+so each read includes later inserts without maintaining a second copy.
+
 ## Checking a Snowflake masking policy
 
 To check a constant numeric mask, include the policy, a new transient table, a single
@@ -65,6 +74,12 @@ columns, then a transient dynamic table that selects the first column and adds a
 nonnegative integer to the second under its original name. Use unqualified names,
 `TARGET_LAG = DOWNSTREAM`, `REFRESH_MODE = FULL` and `INITIALIZE = ON_CREATE`.
 Only an explicit `REFRESH` picks up later inserts.
+
+`CREATE OR ALTER` requires a new name and the two explicit `INT` columns. Follow
+`UNSET INITIALIZATION_WAREHOUSE` immediately with `REFRESH` on the same table.
+With `DATA_RETENTION_TIME_IN_DAYS = 1`, you can end with `DROP`, immediate `UNDROP`
+and a read ordered by the first column. DuckDB keeps the last snapshot in place.
+It doesn't provide retention or restore existing objects.
 
 Use these exact projections with the current table name and case-sensitive quoted identifiers:
 
