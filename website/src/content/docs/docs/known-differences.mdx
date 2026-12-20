@@ -27,7 +27,7 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 | [Your replacement for a Snowflake function is trusted to match it](#user_override) | `user_override` | allowed |
 | [TIMESTAMP_TZ source columns are trusted to hold their declared offset](#declared_offset) | `declared_offset` | allowed |
 | [Results that depend on the session time zone need UTC](#session_timezone_utc) | `session_timezone_utc` | allowed |
-| [CONVERT_TIMEZONE reads a region name by DuckDB's tz database release](#zone_rules) | `zone_rules` | allowed |
+| [CONVERT_TIMEZONE and TIMESTAMP_TZ_FROM_PARTS use DuckDB's time zone rules](#zone_rules) | `zone_rules` | allowed |
 | [Undefined array elements become JSON nulls](#array_undefined_as_null) | `array_undefined_as_null` | refused |
 | [Timestamps in a VARIANT can lose digits beyond milliseconds](#variant_timestamp_millis) | `variant_timestamp_millis` | refused |
 | [NOT IN can drop rows when a set branch has no FROM](#not_in_constant_set) | `not_in_constant_set` | refused |
@@ -90,7 +90,7 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 
 ### `zone_rules`
 
-**CONVERT_TIMEZONE reads a region name by DuckDB's tz database release.** Allowed by default.
+**CONVERT_TIMEZONE and TIMESTAMP_TZ_FROM_PARTS use DuckDB's time zone rules.** Allowed by default.
 
 - **What differs:** Snowflake reads a region name such as Asia/Tokyo by the rules of its own tz database release, and DuckDB by the release its ICU carries. Releases change a region's rules when its government changes them.
 - **Fine when:** Every zone is UTC or another name always at offset zero, or the region's rules for the instants the query reads are the same in both releases, as they are for most regions.

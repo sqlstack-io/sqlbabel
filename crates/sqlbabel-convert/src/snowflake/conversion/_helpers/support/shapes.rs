@@ -40,6 +40,7 @@ pub(crate) fn type_family(data_type: SnowflakeType) -> &'static str {
         SnowflakeType::Number { scale: 0, .. } => "integer",
         SnowflakeType::Number { .. } => "decimal",
         SnowflakeType::Float => "float",
+        SnowflakeType::Vector { .. } => "vector",
         SnowflakeType::Varchar => "text",
         SnowflakeType::Binary => "binary",
         SnowflakeType::Boolean => "boolean",

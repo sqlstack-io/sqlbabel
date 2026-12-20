@@ -1,5 +1,6 @@
 pub(crate) mod bitmap_projection;
 pub(crate) mod clauses;
+mod decimal_math;
 pub(crate) mod decimal_readers;
 pub(crate) mod flatten;
 mod flow;
