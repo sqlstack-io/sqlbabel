@@ -489,6 +489,23 @@ fn given_character_distance_when_converting_then_check_the_whole_recurrence() {
 }
 
 #[test]
+fn given_known_text_when_normalizing_then_follow_duckdbs_unicode_tables() {
+    let test_cases = [ConvertTestCase {
+        description: "known text normalizes by DuckDB's Unicode 15.1 tables: characters Unicode added since neither compose nor decompose nor strip as marks",
+        query: "SELECT nfc_normalize('e\u{301}\u{105D2}\u{307}') AS a, strip_accents('\u{105C9}') AS b, strip_accents('a\u{1ACF}e\u{301}') AS c",
+        expected_sql: "SELECT CASE 'e\u{301}\u{105D2}\u{307}' WHEN 'e\u{301}\u{105D2}\u{307}' THEN '\u{e9}\u{105D2}\u{307}' END AS `a`, CASE '\u{105C9}' WHEN '\u{105C9}' THEN '\u{105C9}' END AS `b`, CASE 'a\u{1ACF}e\u{301}' WHEN 'a\u{1ACF}e\u{301}' THEN 'a\u{1ACF}e' END AS `c`",
+    }];
+    for test_case in test_cases {
+        let converted = analyze_databricks(test_case.query).expect("query converts");
+        assert_eq!(
+            converted.sql, test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_phonetic_keys_when_converting_then_preserve_the_initial_run() {
     let test_cases = [
         ReturningTestCase {
