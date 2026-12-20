@@ -553,6 +553,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT CASE 'e\u{301}x' WHEN 'e\u{301}x' THEN 'xe\u{301}' END AS `r`, CASE '🐦' WHEN '🐦' THEN CASE 'a' WHEN 'a' THEN 4L ELSE CAST(NULL AS BIGINT) END END AS `d`, CASE 'ß' WHEN 'ß' THEN 'ẞ' END AS `s`",
         },
         ConvertTestCase {
+            description: "a closed decimal cast checks its input before using the source cosine",
+            query: "WITH t AS (SELECT 0.5::DECIMAL(4,1) AS x) SELECT cos(x::DOUBLE) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('0.5' AS DECIMAL(2,1)) AS DECIMAL(4,1)) AS `x`) SELECT CASE WHEN `x` IS NULL THEN CAST(NULL AS DOUBLE) WHEN CAST(`x` AS DOUBLE) = CAST('0.5' AS DOUBLE) THEN CAST('0.8775825618903728' AS DOUBLE) ELSE RAISE_ERROR('Unexpected DOUBLE input') END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the negative square root guard remains inside the singleton transform",
+            query: r#"WITH t AS (SELECT 4::DOUBLE AS x) SELECT list_transform([x::DOUBLE], lambda v: CASE WHEN v < 0 THEN CAST(CAST(CAST('negative input' AS INTEGER) AS "NULL") AS DOUBLE) ELSE sqrt(v) END) AS r FROM t"#,
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('4' AS INT) AS DOUBLE) AS `x`) SELECT TRANSFORM(ARRAY(CAST(`x` AS DOUBLE)), v -> CASE WHEN (`v` < CAST('0' AS INT)) THEN CAST(RAISE_ERROR('negative input') AS DOUBLE) ELSE SQRT(CAST(`v` AS DOUBLE)) END) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a last-bit difference in an exponential cannot flip a comparison",
             query: "WITH t AS (SELECT 1 AS x, '2.718281828459045'::DOUBLE AS y) SELECT exp(x) = y AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `x`, CAST('2.718281828459045' AS DOUBLE) AS `y`) SELECT (IF(`x` IS NULL OR (EXP(CAST(`x` AS DOUBLE))) = CASE WHEN CAST(`x` AS DOUBLE) = CAST('1.0' AS DOUBLE) THEN CAST('2.718281828459045' AS DOUBLE) END, EXP(CAST(`x` AS DOUBLE)), RAISE_ERROR('Math result differs from DuckDB')) = `y`) AS `r` FROM `t`",
@@ -1810,6 +1820,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "a century divisible by 100 but not 400 has no leap day",
             query: "WITH t AS (SELECT 1900 AS y, 2 AS m, 29 AS d) SELECT make_date(y,m,d) AS r FROM t",
             expected_reason: "in-range calendar fields",
+        },
+        RefuseTestCase {
+            description: "a computed DOUBLE cannot borrow a column's known input set",
+            query: "WITH t AS (SELECT 0.5::DECIMAL(4,1) AS x) SELECT cos((x+x)::DOUBLE) AS r FROM t",
+            expected_reason: "expected literal numeric columns",
         },
         RefuseTestCase {
             description: "case-insensitive matching would miss the Kelvin sign",

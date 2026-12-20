@@ -557,11 +557,23 @@ pub(super) fn case(
     };
     let mut ty = DuckdbType::Null;
     let mut branch = |node: &Value| {
-        if guarded_lambda && let Some(failure) = guard_failure(node)? {
+        let (value, other) = if guarded_lambda
+            && let Some(cast) = node.get("cast")
+            && matches!(target_type(&cast["to"]), Ok(DuckdbType::Double))
+            && let Some(failure) = guard_failure(&cast["this"])?
+        {
+            understood(cast, "cast", &["this", "to"])?;
+            let (message, _) = emit(failure)?;
+            (
+                format!("CAST(RAISE_ERROR({message}) AS DOUBLE)"),
+                DuckdbType::Double,
+            )
+        } else if guarded_lambda && let Some(failure) = guard_failure(node)? {
             let (message, _) = emit(failure)?;
             return Ok(format!("RAISE_ERROR({message})"));
-        }
-        let (value, other) = emit(node)?;
+        } else {
+            emit(node)?
+        };
         if ty == DuckdbType::Null {
             ty = other;
         }

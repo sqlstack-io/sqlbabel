@@ -1135,23 +1135,26 @@ pub(super) fn fixture_rows(
             columns.numeric_values.push((name.clone(), values));
         }
         if let DuckdbType::Decimal { precision, scale } = *ty
-            && precision > DOUBLE_DECIMAL_DIGITS
-            && scale <= DOUBLE_DECIMAL_DIGITS
             && let Some(values) = numeric_values(input, index)
-            && values
-                .iter()
-                .flatten()
-                .all(|x| x.abs() < 10_f64.powi(i32::from(DOUBLE_DECIMAL_DIGITS - scale)))
         {
-            columns.small_decimals.push(name.clone());
-            if scale == 0
+            if precision > DOUBLE_DECIMAL_DIGITS
+                && scale <= DOUBLE_DECIMAL_DIGITS
                 && values
                     .iter()
                     .flatten()
-                    .all(|x| (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(x))
+                    .all(|x| x.abs() < 10_f64.powi(i32::from(DOUBLE_DECIMAL_DIGITS - scale)))
             {
-                columns.int_decimals.push(name.clone());
+                columns.small_decimals.push(name.clone());
+                if scale == 0
+                    && values
+                        .iter()
+                        .flatten()
+                        .all(|x| (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(x))
+                {
+                    columns.int_decimals.push(name.clone());
+                }
             }
+            columns.cast_values.push((name.clone(), values));
         }
         if matches!(ty, DuckdbType::List(_)) && stable_column(input, index) {
             columns.stable_grades.push(name.clone());

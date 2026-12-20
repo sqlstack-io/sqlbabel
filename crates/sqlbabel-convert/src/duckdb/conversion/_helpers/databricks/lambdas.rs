@@ -10,6 +10,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::texts;
 use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
+use crate::duckdb::conversion::_helpers::databricks::math::double_input;
 use crate::duckdb::conversion::_helpers::databricks::records::row_projection;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -92,6 +93,7 @@ pub(super) fn lambda_call(
         && let Some(array) = items.get("array")
         && let [item] = list(understood(array, "array", &["expressions"])?, "expressions")
         && (matches!(item["cast"]["to"]["data_type"].as_str(), Some("big_int"))
+            || double_input(item, input).is_some()
             || (item.get("column").is_some() && payload["else_"]["cast"].is_object())
             || item["function"]["name"]
                 .as_str()
@@ -104,6 +106,9 @@ pub(super) fn lambda_call(
             row.sql
         } else {
             let (value, ty) = expression(item, input, log)?;
+            if let Some((_, values)) = double_input(item, input) {
+                local.cast_values.push((parameter.clone(), values.clone()));
+            }
             if item.get("column").is_some() {
                 let values = texts(item, input).ok_or_else(invalid)?;
                 local.text_values.push((
@@ -115,7 +120,10 @@ pub(super) fn lambda_call(
             value
         };
         let (mapped, ty) = case(payload, &local, log, true)?;
-        if !matches!(ty, DuckdbType::Varchar | DuckdbType::Boolean) {
+        if !matches!(
+            ty,
+            DuckdbType::Varchar | DuckdbType::Boolean | DuckdbType::Double
+        ) {
             return Err(invalid());
         }
         return Ok((

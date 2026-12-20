@@ -30,6 +30,8 @@ pub(crate) struct DatabricksInput {
     pub(crate) text_values: Vec<(String, Vec<String>)>,
     /// Numeric literal columns in row order, including nulls so binary calls stay aligned.
     pub(crate) numeric_values: Vec<(String, Vec<Option<f64>>)>,
+    /// Decimal inputs and lambda bindings for checked DOUBLE casts only.
+    pub(crate) cast_values: Vec<(String, Vec<Option<f64>>)>,
     /// Wide decimal columns whose scaled values stay within the exact integer range of DOUBLE.
     pub(crate) small_decimals: Vec<String>,
     /// Whole decimal columns whose non-null values all fit a signed INT.
