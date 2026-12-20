@@ -14,7 +14,9 @@ use crate::duckdb::conversion::_helpers::expressions::temporal::{
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, list, node_kind, outside, understood,
 };
-use crate::duckdb::conversion::constants::{MICROS_PER_DAY, NANOSECOND_DIGITS};
+use crate::duckdb::conversion::constants::{
+    MAX_FRACTION_DIGITS, MICROS_PER_DAY, NANOSECOND_DIGITS,
+};
 use crate::duckdb::conversion::models::DuckdbType;
 
 fn calendar_part(op: &str) -> bool {
@@ -41,7 +43,7 @@ fn clock_consumer(item: &Value) -> bool {
     }
     if value.get("column").is_some()
         || value["cast"]["this"].get("window_function").is_some()
-        || matches!(scalar(&value["function"]), Ok((op, _)) if op == "strftime" || calendar_part(&op))
+        || matches!(scalar(&value["function"]), Ok((op, _)) if matches!(op.as_str(), "strftime" | "sha256") || calendar_part(&op))
         || matches!(scalar(&value["cast"]["this"]["function"]), Ok((op, _)) if calendar_part(&op))
         || matches!(target_type(&value["cast"]["to"]), Ok(DuckdbType::Date))
         || value["case"]["whens"].as_array().is_some_and(|pairs| {
@@ -67,8 +69,200 @@ fn clock_consumer(item: &Value) -> bool {
     )
 }
 
+fn clock_predicate(item: &Value, ordinal: &str) -> bool {
+    let mut value = &item["alias"]["this"];
+    while let Some(paren) = value.get("paren") {
+        value = &paren["this"];
+    }
+    let Some((op, payload)) = node_kind(value) else {
+        return false;
+    };
+    let operands: &[&str] = match op {
+        "between" => &["this", "low", "high"],
+        "is_null" => &["this"],
+        "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "null_safe_eq" | "null_safe_neq" => {
+            &["left", "right"]
+        }
+        _ => return false,
+    };
+    operands.iter().all(|key| {
+        name(&payload[*key]["column"]["name"]).is_ok_and(|id| !id.eq_ignore_ascii_case(ordinal))
+    })
+}
+
+/// Whole-second formats cannot observe the remainder discarded by a microsecond floor.
+fn whole_second_format(value: &Value) -> bool {
+    let Ok((op, [arg, pattern])) = scalar(&value["function"]) else {
+        return false;
+    };
+    matches!(op.as_str(), "strftime")
+        && arg.get("column").is_some()
+        && literal(pattern).is_ok_and(|text| !["%f", "%g", "%n"].iter().any(|s| text.contains(s)))
+}
+
+fn whole_time(cast: &Value) -> Option<Value> {
+    if unit_type(&cast["to"]) != Some((DuckdbType::Time, NANOSECOND_DIGITS)) {
+        return None;
+    }
+    let mut result = cast.clone();
+    if cast["this"].get("null").is_none() {
+        let Ok(text) = literal(&cast["this"]) else {
+            return None;
+        };
+        let whole = match text.split_once('.') {
+            None => text,
+            Some((clock, fraction))
+                if !fraction.is_empty()
+                    && fraction.len() <= NANOSECOND_DIGITS
+                    && fraction.bytes().all(|b| b.is_ascii_digit()) =>
+            {
+                clock
+            }
+            _ => return None,
+        };
+        if time_micros(whole)? >= MICROS_PER_DAY {
+            return None;
+        }
+        result["this"]["literal"]["value"] = Value::from(whole);
+    }
+    result["to"] = json!({"data_type":"time"});
+    Some(result)
+}
+
+/// Keep signed epoch nanoseconds for predicates and floor only when the result is unchanged.
+fn submicro_inputs(node: &Value) -> Option<Payload> {
+    let Ok(select) = understood(node, "select", &["expressions", "with", "from", "order_by"])
+    else {
+        return None;
+    };
+    let [relation] = field(select, "from")["expressions"].as_array()?.as_slice() else {
+        return None;
+    };
+    relation.get("table")?;
+    let Ok(_) = understood(field(select, "with"), "with", &["ctes"]) else {
+        return None;
+    };
+    let [cte] = field(select, "with")["ctes"].as_array()?.as_slice() else {
+        return None;
+    };
+    let [term] = field(select, "order_by")["expressions"]
+        .as_array()?
+        .as_slice()
+    else {
+        return None;
+    };
+    let Ok(key) = name(&term["this"]["column"]["name"]) else {
+        return None;
+    };
+    let items = list(select, "expressions");
+    let compare = items.iter().all(|item| clock_predicate(item, &key));
+    let time_parts = items.iter().all(|item| {
+        matches!(scalar(&item["alias"]["this"]["cast"]["this"]["function"]), Ok((op, [arg]))
+            if matches!(op.as_str(), "hour" | "minute" | "second") && arg.get("column").is_some())
+    });
+    if !compare && !time_parts {
+        for item in items {
+            if whole_second_format(&item["alias"]["this"]) {
+                continue;
+            }
+            let cast = &item["alias"]["this"]["cast"];
+            let Ok((op, [arg])) = scalar(&cast["this"]["function"]) else {
+                return None;
+            };
+            let stamp = if calendar_part(&op) {
+                arg
+            } else {
+                &cast["this"]
+            };
+            if !matches!(scalar(&stamp["function"]), Ok((op, [arg])) if op == "make_timestamp" && arg["paren"]["this"].get("sub").is_some())
+            {
+                return None;
+            }
+        }
+    }
+    let Ok(Some(mut rows)) = positional_rows(&cte["this"]) else {
+        return None;
+    };
+    let mut stack = vec![&mut rows];
+    while let Some(row) = stack.pop() {
+        if row.get("union").is_some() {
+            for (field, child) in row["union"].as_object_mut()? {
+                if matches!(field.as_str(), "left" | "right") {
+                    stack.push(child);
+                }
+            }
+            continue;
+        }
+        for cell in row["select"]["expressions"].as_array_mut()? {
+            let Ok(id) = name(&cell["alias"]["alias"]) else {
+                return None;
+            };
+            let cast = cell["alias"]["this"].get_mut("cast")?;
+            if id.eq_ignore_ascii_case(&key) {
+                integer(&cast["this"])?;
+                if !matches!(
+                    target_type(&cast["to"]),
+                    Ok(DuckdbType::Decimal { scale: 0, .. })
+                ) {
+                    return None;
+                }
+                continue;
+            }
+            let Ok(_) = understood(&cast["to"], "type", &["data_type", "name", "spelling"]) else {
+                return None;
+            };
+            if time_parts {
+                *cast = whole_time(cast)?;
+                continue;
+            }
+            if unit_type(&cast["to"]) != Some((DuckdbType::Timestamp, NANOSECOND_DIGITS)) {
+                return None;
+            }
+            if cast["this"].get("null").is_none() {
+                let Ok(text) = literal(&cast["this"]) else {
+                    return None;
+                };
+                let (kept, nanos) = stamp_parts(text)?;
+                if compare {
+                    let number = json!({"literal":{"literal_type":"number","value":nanos.unsigned_abs().to_string()}});
+                    cast["this"] = if nanos < 0 {
+                        json!({"neg":{"this":number}})
+                    } else {
+                        number
+                    };
+                } else {
+                    cast["this"]["literal"]["value"] = Value::from(kept);
+                }
+            }
+            cast["to"] = json!({"data_type": if compare {"big_int"} else {"timestamp"}});
+        }
+    }
+    let mut result = select.clone();
+    result.get_mut("with")?["ctes"][0]["this"] = rows;
+    Some(result)
+}
+
+fn stamp_parts(text: &str) -> Option<(&str, i64)> {
+    if let Some(micros) = naive_instant(text) {
+        return Some((text, micros.checked_mul(1_000)?));
+    }
+    let (whole, fraction) = text.split_once('.')?;
+    if !fraction.bytes().all(|b| b.is_ascii_digit()) || fraction.len() > NANOSECOND_DIGITS {
+        return None;
+    }
+    let kept = text.get(..whole.len() + 1 + MAX_FRACTION_DIGITS)?;
+    let Ok(nanos) = format!("{:0<3}", &fraction[MAX_FRACTION_DIGITS..]).parse::<i64>() else {
+        return None;
+    };
+    let instant = naive_instant(kept)?
+        .checked_mul(1_000)?
+        .checked_add(nanos)?;
+    (instant < i64::MAX).then_some((kept, instant))
+}
+
 /// Mixed comparisons can overflow when DuckDB promotes a regular timestamp to nanoseconds.
-pub(super) fn exact_clock_inputs(select: &Payload) -> Option<Payload> {
+pub(super) fn exact_clock_inputs(node: &Value) -> Option<Payload> {
+    let select = node.as_object()?;
     if !list(select, "expressions").iter().all(clock_consumer) {
         return None;
     }
@@ -84,7 +278,7 @@ pub(super) fn exact_clock_inputs(select: &Payload) -> Option<Payload> {
                         return true;
                     };
                     match op.as_str() {
-                        "strftime" | "make_timestamp_ns" | "epoch_ns" | "count" => false,
+                        "strftime" | "make_timestamp_ns" | "epoch_ns" | "count" | "sha256" => false,
                         "make_timestamp" => !matches!(args, [arg] if arg.get("paren").is_some()),
                         _ => !calendar_part(&op),
                     }
@@ -113,9 +307,19 @@ pub(super) fn exact_clock_inputs(select: &Payload) -> Option<Payload> {
                         };
                         match ty {
                             DuckdbType::Timestamp => {
-                                naive_instant(text)?.checked_mul(1_000)?;
+                                let Some(micros) = naive_instant(text) else {
+                                    return submicro_inputs(node);
+                                };
+                                micros.checked_mul(1_000)?;
                             }
-                            DuckdbType::Time if time_micros(text)? < MICROS_PER_DAY => {}
+                            DuckdbType::Time => {
+                                let Some(micros) = time_micros(text) else {
+                                    return submicro_inputs(node);
+                                };
+                                if micros >= MICROS_PER_DAY {
+                                    return None;
+                                }
+                            }
                             _ => return None,
                         }
                     }

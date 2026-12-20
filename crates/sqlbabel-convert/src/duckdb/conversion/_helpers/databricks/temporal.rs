@@ -18,12 +18,12 @@ use crate::duckdb::conversion::_helpers::expressions::date_functions::{
 };
 use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
-    days_in_month, naive_instant, time_micros, zoned_instant,
+    days_in_month, naive_instant, time_micros, unit_type, zoned_instant,
 };
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, understood};
 use crate::duckdb::conversion::constants::{
     DOUBLE_ZERO, MAX_YEAR, MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MILLISECOND,
-    MICROS_PER_MINUTE, MICROS_PER_SECOND, TEMPORAL_RULE,
+    MICROS_PER_MINUTE, MICROS_PER_SECOND, NANOSECOND_DIGITS, TEMPORAL_RULE,
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{DuckdbType, Span};
@@ -535,6 +535,39 @@ fn parse_time(name: &str, arg: &Value, pattern: &Value, input: &Input) -> Result
     Ok((format!("{sql} ELSE {null} END"), ty))
 }
 
+/// Removing the offset before parsing preserves local fields rather than converting to UTC.
+fn local_clock(source: &Value, input: &Input) -> Option<String> {
+    let Ok((op, [arg, pattern, replacement])) = scalar(&source["function"]) else {
+        return None;
+    };
+    if !matches!(
+        (op.as_str(), literal(pattern), literal(replacement)),
+        ("regexp_replace", Ok(" [+-][0-9:]+$"), Ok(""))
+    ) {
+        return None;
+    }
+    let Ok((key, DuckdbType::Varchar)) = bound_column(&arg["column"], input) else {
+        return None;
+    };
+    let (_, values) = input.text_values.iter().find(|(name, _)| *name == key)?;
+    for value in values {
+        let (stamp, offset) = value.rsplit_once(' ')?;
+        let digits = offset.strip_prefix(['+', '-'])?;
+        if digits.is_empty()
+            || !digits.bytes().all(|b| b.is_ascii_digit() || b == b':')
+            || stamp
+                .split_once([' ', 'T'])
+                .is_some_and(|(_, clock)| clock.starts_with("24:"))
+        {
+            return None;
+        }
+        naive_instant(stamp)?.checked_mul(1_000)?;
+    }
+    Some(format!(
+        "CAST(REGEXP_REPLACE(`{key}`, ' [+-][0-9:]+$', '') AS TIMESTAMP_NTZ)"
+    ))
+}
+
 /// A microsecond timestamp has zero nanosecond remainder, including before 1970.
 fn floored_epoch(arg: &Value, input: &Input) -> Option<Scalar> {
     const NANOS_PER_MICRO: i64 = 1_000;
@@ -560,18 +593,44 @@ fn floored_epoch(arg: &Value, input: &Input) -> Option<Scalar> {
         let Ok((op, [value])) = scalar(&node["function"]) else {
             return None;
         };
+        if !matches!(op.as_str(), "epoch_ns") {
+            return None;
+        }
+        if let Some(cast) = value.get("cast") {
+            let Ok(fields) = understood(cast, "cast", &["this", "to"]) else {
+                return None;
+            };
+            if unit_type(field(fields, "to")) == Some((DuckdbType::Timestamp, NANOSECOND_DIGITS)) {
+                let Ok(_) = understood(
+                    field(fields, "to"),
+                    "type",
+                    &["data_type", "name", "spelling"],
+                ) else {
+                    return None;
+                };
+                return local_clock(field(fields, "this"), input);
+            }
+            let Ok(DuckdbType::Timestamp) = target_type(field(fields, "to")) else {
+                return None;
+            };
+            let Ok(text) = literal(field(fields, "this")) else {
+                return None;
+            };
+            naive_instant(text)?.checked_mul(NANOS_PER_MICRO)?;
+            return typed_text(text, DuckdbType::Timestamp);
+        }
         let Ok((key, DuckdbType::Timestamp)) = bound_column(&value["column"], input) else {
             return None;
         };
-        matches!(op.as_str(), "epoch_ns").then_some(key)
+        (!input.infinite.contains(&key)).then(|| format!("`{key}`"))
     };
-    let key = epoch(&div["this"])?;
-    if key != epoch(&rem["left"])? || input.infinite.contains(&key) {
+    let stamp = epoch(&div["this"])?;
+    if stamp != epoch(&rem["left"])? {
         return None;
     }
     Some((
         format!(
-            "CAST(TIMESTAMP_MICROS((UNIX_MICROS(CAST(`{key}` AS TIMESTAMP)) * 1000L) DIV 1000L) AS TIMESTAMP_NTZ)"
+            "CAST(TIMESTAMP_MICROS((UNIX_MICROS(CAST({stamp} AS TIMESTAMP)) * 1000L) DIV 1000L) AS TIMESTAMP_NTZ)"
         ),
         DuckdbType::Timestamp,
     ))

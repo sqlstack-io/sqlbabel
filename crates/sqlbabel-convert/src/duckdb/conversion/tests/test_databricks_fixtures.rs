@@ -7,6 +7,21 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types() {
     let test_cases = [
         ConvertTestCase {
+            description: "a bounded whole column can share the fractional comparison scale",
+            query: "WITH t AS (SELECT 1.50::DECIMAL(10,2) AS a, 2::DECIMAL(38,0) AS b) SELECT t.a <> t.b AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1.50' AS DECIMAL(3,2)) AS DECIMAL(10,2)) AS `a`, CAST(CAST('2' AS INT) AS DECIMAL(38,0)) AS `b`) SELECT (CAST(`t`.`a` AS DECIMAL(38,2)) <> CAST(`t`.`b` AS DECIMAL(38,2))) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a comparison flag preserves true, false and unknown as nullable integers",
+            query: "WITH t AS (SELECT TRUE AS b UNION ALL SELECT FALSE UNION ALL SELECT NULL::BOOLEAN) SELECT CAST(t.b AS BIGINT) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT true AS `b` UNION ALL SELECT false AS `b` UNION ALL SELECT CAST(NULL AS BOOLEAN) AS `b`) SELECT CAST(`t`.`b` AS BIGINT) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the local date keeps the day before the epoch and preserves NULL",
+            query: "WITH t AS (SELECT '1969-12-31 23:59:59.999999'::TIMESTAMP AS d UNION ALL SELECT NULL::TIMESTAMP) SELECT CAST(t.d AS DATE) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(TIMESTAMP_MICROS(-1) AS TIMESTAMP_NTZ) AS `d` UNION ALL SELECT CAST(NULL AS TIMESTAMP_NTZ) AS `d`) SELECT CAST(`t`.`d` AS DATE) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a unique one-digit key bounds both the row count and the distinct count",
             query: "WITH t AS (SELECT 1::DECIMAL(1,0) AS i UNION ALL SELECT 2::DECIMAL(1,0)) SELECT CAST(count(*) AS DECIMAL(2,0)) AS n, CAST(count(distinct t.i) AS DECIMAL(2,0)) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i` UNION ALL SELECT CAST(CAST('2' AS INT) AS DECIMAL(1,0)) AS `i`) SELECT CAST(COUNT(*) AS DECIMAL(2,0)) AS `n`, CAST(COUNT(DISTINCT `i`) AS DECIMAL(2,0)) AS `r` FROM `t`",
@@ -15,6 +30,41 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
             description: "the inner transform reads the outer element before binding its own parameter",
             query: "SELECT list_transform(['41'], lambda src: list_transform([src], lambda v: CASE WHEN regexp_full_match(v, '(?:[0-9A-Fa-f]{2})*') THEN upper(v) END)[1]) AS r",
             expected_sql: "SELECT TRANSFORM(CAST(ARRAY('41') AS ARRAY<STRING>), src -> TRY_ELEMENT_AT(TRANSFORM(CAST(ARRAY(`src`) AS ARRAY<STRING>), x -> CASE WHEN LENGTH(x) % 2 = 0 AND NOT (x RLIKE '[^0-9A-Fa-f]') THEN UPPER(x) END), CASE WHEN CAST('1' AS INT) BETWEEN -2147483647 AND 2147483647 THEN NULLIF(CAST(CAST('1' AS INT) AS INT), 0) END)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "stripping the offset keeps the local hour even across midnight UTC",
+            query: "WITH t AS (SELECT '2024-01-01 23:24:56.750 -0800' AS s) SELECT CAST(hour(make_timestamp((epoch_ns(CAST(regexp_replace(t.s, ' [+-][0-9:]+$', '') AS TIMESTAMP_NS)) // 1000 - (CASE WHEN epoch_ns(CAST(regexp_replace(t.s, ' [+-][0-9:]+$', '') AS TIMESTAMP_NS)) % 1000 < 0 THEN 1 ELSE 0 END)))) AS DECIMAL(2,0)) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '2024-01-01 23:24:56.750 -0800' AS `s`) SELECT CAST(CAST(HOUR(CAST(TIMESTAMP_MICROS((UNIX_MICROS(CAST(CAST(REGEXP_REPLACE(`s`, ' [+-][0-9:]+$', '') AS TIMESTAMP_NTZ) AS TIMESTAMP)) * 1000L) DIV 1000L) AS TIMESTAMP_NTZ)) AS BIGINT) AS DECIMAL(2,0)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a nanosecond before midnight still has hour 23",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '23:59:59.999999999'::TIME_NS AS a)) SELECT CAST(hour(t.a) AS DECIMAL(2,0)) AS r FROM t ORDER BY t.i",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i`, 86399000000L AS `a`) SELECT CAST(CAST(`t`.`a` DIV 3600000000L AS BIGINT) AS DECIMAL(2,0)) AS `r` FROM `t` ORDER BY `t`.`i` ASC NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "a digest can accompany a weekday from an exact timestamp",
+            query: "WITH t AS (SELECT 'abc' AS s, '2024-01-01'::TIMESTAMP_NS AS d) SELECT sha256(t.s) AS h, strftime(t.d, '%a') AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT 'abc' AS `s`, CAST(TIMESTAMP_MICROS(1704067200000000) AS TIMESTAMP_NTZ) AS `d`) SELECT SHA2(`t`.`s`, 256) AS `h`, DATE_FORMAT(`t`.`d`, 'EEE') AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the last nanosecond before midnight formats as the preceding second",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '1969-12-31 23:59:59.999999999'::TIMESTAMP_NS AS a)) SELECT strftime(t.a, '%Y-%m-%d %H:%M:%S') AS r FROM t ORDER BY t.i",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i`, CAST(TIMESTAMP_MICROS(-1) AS TIMESTAMP_NTZ) AS `a`) SELECT DATE_FORMAT(`t`.`a`, 'yyyy-MM-dd HH:mm:ss') AS `r` FROM `t` ORDER BY `t`.`i` ASC NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "distinct nanoseconds in the same negative microsecond keep their order",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '1969-12-31 23:59:59.999999998'::TIMESTAMP_NS AS a, '1969-12-31 23:59:59.999999999'::TIMESTAMP_NS AS b)) SELECT t.a < t.b AS r FROM t ORDER BY t.i",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i`, CAST(CAST('-2' AS INT) AS BIGINT) AS `a`, CAST(CAST('-1' AS INT) AS BIGINT) AS `b`) SELECT (`t`.`a` < `t`.`b`) AS `r` FROM `t` ORDER BY `t`.`i` ASC NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "the explicit floor keeps the nanosecond before midnight in the preceding day",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '1969-12-31 23:59:59.999999999'::TIMESTAMP_NS AS a)) SELECT CAST(make_timestamp((epoch_ns(t.a) // 1000 - (CASE WHEN epoch_ns(t.a) % 1000 < 0 THEN 1 ELSE 0 END))) AS DATE) AS r FROM t ORDER BY t.i",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i`, CAST(TIMESTAMP_MICROS(-1) AS TIMESTAMP_NTZ) AS `a`) SELECT CAST(CAST(TIMESTAMP_MICROS((UNIX_MICROS(CAST(`a` AS TIMESTAMP)) * 1000L) DIV 1000L) AS TIMESTAMP_NTZ) AS DATE) AS `r` FROM `t` ORDER BY `t`.`i` ASC NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "the quotient and remainder can use the same finite timestamp literal",
+            query: "SELECT CAST(make_timestamp((epoch_ns('1970-01-01'::TIMESTAMP_NS) // 1000 - (CASE WHEN epoch_ns('1970-01-01'::TIMESTAMP_NS) % 1000 < 0 THEN 1 ELSE 0 END))) AS DATE) AS r",
+            expected_sql: "SELECT CAST(CAST(TIMESTAMP_MICROS((UNIX_MICROS(CAST(CAST(TIMESTAMP_MICROS(0) AS TIMESTAMP_NTZ) AS TIMESTAMP)) * 1000L) DIV 1000L) AS TIMESTAMP_NTZ) AS DATE) AS `r`",
         },
         ConvertTestCase {
             description: "the last microsecond before 1970 stays in the preceding year",
@@ -126,6 +176,21 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
 fn given_incompatible_rows_when_converting_then_refuse_the_union() {
     let test_cases = [
         RefuseTestCase {
+            description: "an hour projection cannot justify losing precision in a sibling result",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '23:59:59.999999999'::TIME_NS AS a)) SELECT CAST(hour(t.a) AS DECIMAL(2,0)) AS r, t.a AS s FROM t ORDER BY t.i",
+            expected_reason: "no Databricks conversion for this DuckDB custom cast",
+        },
+        RefuseTestCase {
+            description: "a nanosecond format must not lose the final digits",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '1969-12-31 23:59:59.999999999'::TIMESTAMP_NS AS a)) SELECT strftime(t.a, '%S.%n') AS r FROM t ORDER BY t.i",
+            expected_reason: "no Databricks conversion for this DuckDB custom cast",
+        },
+        RefuseTestCase {
+            description: "a zoned instant needs a time zone before choosing a date",
+            query: "WITH t AS (SELECT '1970-01-01 00:00:00+00'::TIMESTAMPTZ AS d) SELECT CAST(t.d AS DATE) AS r FROM t",
+            expected_reason: "no Databricks cast from TimestampTz to Date",
+        },
+        RefuseTestCase {
             description: "a different correction cannot be folded away",
             query: "WITH t AS (SELECT '1969-12-31 23:59:59.999999'::TIMESTAMP_NS AS d) SELECT CAST(year(make_timestamp((epoch_ns(t.d) // 1000 - (CASE WHEN epoch_ns(t.d) % 1000 < 0 THEN 1 ELSE 1 END)))) AS DECIMAL(4,0)) AS r FROM t",
             expected_reason: "column node",
@@ -186,6 +251,11 @@ fn given_incompatible_rows_when_converting_then_refuse_the_union() {
             expected_reason: "numeric literal",
         },
         RefuseTestCase {
+            description: "one large whole value leaves too few digits for the comparison scale",
+            query: "WITH t AS (SELECT 1::DECIMAL(38,0) AS b UNION ALL SELECT 1000000000000000000000000000000000000::DECIMAL(38,0)) SELECT t.b >= 1.25::DECIMAL(10,2) AS r FROM t",
+            expected_reason: "no shared comparison type",
+        },
+        RefuseTestCase {
             description: "even one large decimal invalidates an exact double cast",
             query: "WITH t AS (SELECT CAST(12 AS DECIMAL(38,0)) AS i UNION ALL SELECT CAST(9007199254740993 AS DECIMAL(38,0))) SELECT CAST(t.i AS DOUBLE) AS r FROM t",
             expected_reason: "to Double",
@@ -204,6 +274,16 @@ fn given_incompatible_rows_when_converting_then_refuse_the_union() {
             description: "a table alias hides the original name",
             query: "WITH t AS (SELECT 1 AS i) SELECT max(t.i) AS r FROM t AS p",
             expected_reason: "no input named t",
+        },
+        RefuseTestCase {
+            description: "a filter can still distinguish instants in the same microsecond",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '1969-12-31 23:59:59.999999998'::TIMESTAMP_NS AS a, '1969-12-31 23:59:59.999999999'::TIMESTAMP_NS AS b)) SELECT CAST(make_timestamp((epoch_ns(t.a) // 1000 - (CASE WHEN epoch_ns(t.a) % 1000 < 0 THEN 1 ELSE 0 END))) AS DATE) AS r FROM t WHERE t.a = t.b ORDER BY t.i",
+            expected_reason: "custom cast",
+        },
+        RefuseTestCase {
+            description: "the positive infinity sentinel is not a finite timestamp literal",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '2262-04-11 23:47:16.854775807'::TIMESTAMP_NS AS a)) SELECT t.a IS NULL AS r FROM t ORDER BY t.i",
+            expected_reason: "custom cast",
         },
         RefuseTestCase {
             description: "one nanosecond must not round to zero in a comparison",
