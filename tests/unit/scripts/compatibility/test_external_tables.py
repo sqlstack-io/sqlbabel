@@ -88,7 +88,18 @@ def test_given_one_bound_file_when_membership_changes_then_only_registered_rows_
     reads: list[list[list[str | None]]] = by_type[duckdb.StatementType.SELECT]
     assert len(reads) == test_case.expected_rows
     assert reads == [steps[n]["observation"] for n in (14, 16, 18, 20)]
+    added: str = sql.replace(", UNITS INT AS (VALUE:UNITS::INT)", "").replace(
+        "; SELECT",
+        "; ALTER TABLE TEST_DATA.PUBLIC.ORDERS ADD UNITS INT AS (VALUE:UNITS::INT); SELECT",
+        1,
+    )
+    expanded: sqlbabel.Conversion = sqlbabel.convert(sql=added, options=options)
+    assert expanded.converted and expanded.sql == result.sql
     for changed in (
+        added.replace("ORDERS ADD UNITS", "OTHER ADD UNITS"),
+        added.replace("ADD UNITS", "ADD ID"),
+        added.replace("VALUE:UNITS::INT", "VALUE:UNITS::INT + 1"),
+        added.replace("REFRESH_ON_CREATE = FALSE", "REFRESH_ON_CREATE = TRUE"),
         sql.replace("one/orders", "two/orders"),
         sql.replace("REMOVE FILES", "ADD FILES"),
         sql.replace("ORDERS REFRESH", "OTHER REFRESH"),

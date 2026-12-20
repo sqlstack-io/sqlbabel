@@ -381,6 +381,16 @@ pub struct PythonSignature {
     pub null_input: String,
 }
 
+/// Required fields of an inline INFER_SCHEMA result, in source column order.
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "SCREAMING_SNAKE_CASE")]
+pub(crate) struct TemplateColumn {
+    pub(crate) column_name: String,
+    #[serde(rename = "TYPE")]
+    pub(crate) data_type: String,
+    pub(crate) nullable: bool,
+}
+
 /// A local external table projection or the reason to keep its refusal.
 pub(crate) enum ExternalView {
     BoundFile(String, String),

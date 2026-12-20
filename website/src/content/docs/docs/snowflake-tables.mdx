@@ -6,6 +6,23 @@ description: "Check keys, snapshots and selected Snowflake metadata in a fresh D
 Give [sqlbabel convert](/docs/cli/convert/) the whole script, including setup and reads.
 Run the result in a fresh DuckDB database with one writer. Stop at the first error.
 
+## Creating a table from a saved template
+
+If you already have two numeric column definitions from `INFER_SCHEMA`, supply them
+as a JSON string. Use uppercase names, the three fields below and `NUMBER(38, 0)`.
+DuckDB creates an empty table with the specified nullability. It reads no stage files.
+
+```sql
+CREATE TABLE stock USING TEMPLATE '[
+  {"COLUMN_NAME":"SKU","TYPE":"NUMBER(38, 0)","NULLABLE":false},
+  {"COLUMN_NAME":"AMOUNT","TYPE":"NUMBER(38, 0)","NULLABLE":true}]';
+INSERT INTO stock VALUES (2, 8), (1, 7), (2, -3);
+SELECT sku, amount FROM stock ORDER BY sku, amount;
+```
+
+Include one insert of integer pairs and read both columns in template order.
+Order by both columns to break ties.
+
 ## Reading table and view metadata
 
 Use a transient table with an informational key, two distinct keys in one insert and

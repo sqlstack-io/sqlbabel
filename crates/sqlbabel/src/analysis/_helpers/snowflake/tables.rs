@@ -1,8 +1,68 @@
 //! Local table state, metadata and downstream snapshots in closed scripts.
 use crate::analysis::_helpers::snowflake::conversion::{
-    script_comment, script_identifier, script_integer,
+    literal_rows, script_comment, script_identifier, script_integer,
 };
-use crate::analysis::constants::TERMINATOR;
+use crate::analysis::constants::{NUMBER_SIGNATURE, TERMINATOR};
+use crate::analysis::models::TemplateColumn;
+
+/// A supplied template defines columns, never initial rows or a file binding.
+pub(crate) fn template_script(words: &[&str]) -> Option<Vec<String>> {
+    let mut steps = words
+        .strip_suffix(&[TERMINATOR])
+        .unwrap_or(words)
+        .split(|w| *w == TERMINATOR);
+    let ["CREATE", "TABLE", table, "USING", "TEMPLATE", literal] = steps.next()? else {
+        return None;
+    };
+    let table = script_identifier(table)?;
+    let json = literal.strip_prefix('\'')?.strip_suffix('\'')?;
+    if json.contains(['\\', '\'']) || json.matches('[').count() != 1 {
+        return None;
+    }
+    let Ok(columns) = serde_json::from_str::<[TemplateColumn; 2]>(json) else {
+        return None;
+    };
+    let [first, second] = &columns;
+    let key = first.column_name.as_str();
+    let value = second.column_name.as_str();
+    if key == value
+        || columns.iter().any(|c| {
+            !matches!(c.data_type.as_str(), "NUMBER(38, 0)" | "NUMBER(38,0)")
+                || c.column_name != c.column_name.to_ascii_uppercase()
+                || script_identifier(&c.column_name).is_none()
+        })
+    {
+        return None;
+    }
+    let rows = steps
+        .next()?
+        .strip_prefix(&["INSERT", "INTO", table, "VALUES"])?;
+    let values = literal_rows(rows, &[NUMBER_SIGNATURE, NUMBER_SIGNATURE])?;
+    if steps.next()?
+        != [
+            "SELECT", key, ",", value, "FROM", table, "ORDER", "BY", key, ",", value,
+        ]
+        || steps.next().is_some()
+    {
+        return None;
+    }
+    let fields = columns
+        .iter()
+        .map(|c| {
+            format!(
+                "\"{}\" DECIMAL(38,0){}",
+                c.column_name,
+                if c.nullable { "" } else { " NOT NULL" }
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    Some(vec![
+        format!("CREATE TABLE \"{table}\" ({fields})"),
+        format!("INSERT INTO \"{table}\" VALUES {values}"),
+        format!("SELECT \"{key}\", \"{value}\" FROM \"{table}\" ORDER BY 1, 2"),
+    ])
+}
 
 /// The pipe exposes just the recorded fields of the named, downstream-only leaf.
 fn downstream_status(step: &[&str], leaf: &str, suspended: bool) -> Option<String> {

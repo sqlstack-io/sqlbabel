@@ -214,6 +214,9 @@ To change which rows are visible within one script, bind a single fixed file suc
 schema in a fresh database. Use fully qualified table names and run the entire transaction.
 
 - For two integer columns, set `REFRESH_ON_CREATE = FALSE AUTO_REFRESH = FALSE`.
+  You can define the second column immediately after creation with
+  `ALTER TABLE test_data.public.orders ADD units INT AS (VALUE:UNITS::INT)`.
+  Do this before reading or registering files.
   `ADD FILES ('one/orders.parquet')` loads the rows, `REMOVE FILES` removes them and
   `REFRESH` reloads them from the same file.
 - For a text partition key and an integer column, use `PARTITION_TYPE = USER_SPECIFIED`.

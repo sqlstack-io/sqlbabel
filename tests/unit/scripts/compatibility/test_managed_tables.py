@@ -25,6 +25,43 @@ from tests.unit.scripts.compatibility._test_types import (
 
 @pytest.mark.parametrize(
     "test_case",
+    (SessionTestCase("default", False, 3), SessionTestCase("strict", True, 3)),
+    ids=lambda case: case.description,
+)
+def test_given_inline_template_when_loading_then_column_order_and_nullability_survive(
+    test_case: SessionTestCase,
+) -> None:
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    source: str = """CREATE TABLE stock USING TEMPLATE '[
+        {"COLUMN_NAME":"SKU","TYPE":"NUMBER(38, 0)","NULLABLE":false},
+        {"COLUMN_NAME":"AMOUNT","TYPE":"NUMBER(38, 0)","NULLABLE":true}]';
+        INSERT INTO stock VALUES (2, 8), (1, 7), (2, -3);
+        SELECT sku, amount FROM stock ORDER BY sku, amount"""
+    result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
+    assert result.converted and "supplied template" in result.notes[0]
+    with duckdb.connect() as db:
+        rows: list[tuple] = db.execute(result.sql).fetchall()
+        assert len(rows) == test_case.expected_rows
+        assert rows == [(1, 7), (2, -3), (2, 8)]
+        db.execute("INSERT INTO stock VALUES (4, NULL)")
+        with pytest.raises(duckdb.ConstraintException):
+            db.execute("INSERT INTO stock VALUES (NULL, 9)")
+    for changed in (
+        source.replace("AMOUNT", "SKU"),
+        source.replace("AMOUNT", "amount"),
+        source.replace("38, 0", "38, 2"),
+        source.replace('"NULLABLE":false', '"NULLABLE":true,"NULLABLE":false'),
+        source.replace('"NULLABLE":true', '"DEFAULT":4'),
+        source.replace("INTO stock", "INTO other"),
+        source.replace("ORDER BY sku, amount", "ORDER BY sku"),
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
     (SessionTestCase("default", False, 2), SessionTestCase("strict", True, 2)),
     ids=lambda case: case.description,
 )

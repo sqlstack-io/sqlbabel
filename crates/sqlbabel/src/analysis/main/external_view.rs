@@ -4,7 +4,7 @@ use crate::analysis::_helpers::snowflake::conversion::{
     external_projection, infer_fields, namespace_name, script_words, stage_key, staged_integer,
 };
 use crate::analysis::_helpers::snowflake::objects::{
-    parquet_query, partition_add, registered_file,
+    add_external_column, parquet_query, partition_add, registered_file,
 };
 use crate::analysis::models::ExternalView;
 use std::collections::BTreeMap;
@@ -111,6 +111,13 @@ fn projection(rest: &[&str], bindings: &BTreeMap<String, String>) -> Option<(Str
             .unwrap_or(options);
     }
     let tail = options.strip_prefix(&["FILE_FORMAT", "=", "(", "TYPE", "=", "PARQUET", ")"])?;
+    let expanded;
+    let (definition, tail) = if manual && tail.starts_with(&[";", "ALTER", "TABLE"]) {
+        expanded = add_external_column(definition, table, tail)?;
+        (expanded.0.as_slice(), expanded.1)
+    } else {
+        (definition, tail)
+    };
     let partition = definition.contains(&"PARTITION") && tail.contains(&"DROP");
     let lifecycle = (manual || partition) && tail.starts_with(&[";"]);
     let add;

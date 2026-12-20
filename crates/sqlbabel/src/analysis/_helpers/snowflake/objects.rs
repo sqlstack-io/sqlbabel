@@ -494,6 +494,27 @@ pub(crate) fn stage_tags(sql: &str) -> Option<Vec<String>> {
     read.then_some(output)
 }
 
+/// Before registration, a new virtual column only changes the initial projection.
+pub(crate) fn add_external_column<'a>(
+    definition: &[&'a str],
+    table: &[&'a str],
+    tail: &'a [&'a str],
+) -> Option<(Vec<&'a str>, &'a [&'a str])> {
+    let initial = definition.strip_suffix(&[")"])?;
+    let rest = tail
+        .strip_prefix(&[TERMINATOR, "ALTER", "TABLE"])?
+        .strip_prefix(table)?
+        .strip_prefix(&["ADD"])?;
+    let end = rest.iter().position(|word| *word == TERMINATOR)?;
+    if initial.contains(&",") || rest[..end].contains(&",") || !initial.starts_with(&["("]) {
+        return None;
+    }
+    Some((
+        [initial, &[","], &rest[..end], &[")"]].concat(),
+        &rest[end..],
+    ))
+}
+
 /// A fixed projection can supply just one partition value for the entire script.
 pub(crate) fn partition_add<'a>(tail: &[&'a str]) -> Option<Vec<&'a str>> {
     let mut additions = tail
