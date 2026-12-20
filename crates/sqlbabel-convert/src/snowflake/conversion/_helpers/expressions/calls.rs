@@ -312,7 +312,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             | "BASE64_DECODE_STRING"
             | "TRY_BASE64_DECODE_STRING",
             parts,
-        ) | ("UUID_STRING", parts @ [_, _]) => {
+        ) | ("UUID_STRING", parts @ ([] | [_, _])) => {
             let _rule = site.context.log.rule(ENCODING_RULE);
             encoding(&name, parts, &construct, site)
         }
