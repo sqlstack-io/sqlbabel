@@ -1,9 +1,11 @@
 //! Local Parquet projections. Never read a stage URL or infer membership from its name.
 
-use crate::analysis::_helpers::snowflake_conversion::{
+use crate::analysis::_helpers::snowflake::conversion::{
     external_projection, infer_fields, namespace_name, script_words, stage_key, staged_integer,
 };
-use crate::analysis::_helpers::snowflake_models::{parquet_query, partition_add, registered_file};
+use crate::analysis::_helpers::snowflake::objects::{
+    parquet_query, partition_add, registered_file,
+};
 use crate::analysis::models::ExternalView;
 use std::collections::BTreeMap;
 

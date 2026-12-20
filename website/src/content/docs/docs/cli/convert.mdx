@@ -246,9 +246,9 @@ binding. You can repeat this on a new downstream dynamic table that selects the 
 Run the script in a fresh DuckDB session. It tracks references only. Keep expiration and
 archiving in Snowflake.
 
-To check a constant numeric mask, include the policy, a new transient table, one insert
-and a read of the integer key and masked column. Fully qualify each object in one schema.
-DuckDB returns only the visible values. It creates no table and enforces no policy.
+Use [Snowflake table scripts](/docs/snowflake-tables/) to check a constant numeric mask,
+read selected table and view metadata or compare rows before and after a manual refresh.
+DuckDB returns only the visible values for a masked read. It enforces no policy.
 
 To compare snapshots in a fresh DuckDB database, create transient tables from two `NUMBER`
 columns in `VALUES`. Keep the inputs unchanged and select both columns in order. You can

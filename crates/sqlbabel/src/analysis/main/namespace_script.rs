@@ -1,11 +1,11 @@
 //! Session-local databases containing only plain, single-column integer tables.
 
 use crate::analysis::{
-    _helpers::snowflake_conversion::{
+    _helpers::snowflake::conversion::{
         create_or_drop_namespace, exchange, namespace_name as name, namespace_source,
         namespace_words, session_names, session_projection,
     },
-    _helpers::snowflake_models::{namespace_tags, populated_restore},
+    _helpers::snowflake::objects::{namespace_tags, populated_restore},
     constants::TERMINATOR,
     types::LocalDatabases,
 };

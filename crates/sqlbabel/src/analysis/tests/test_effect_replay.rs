@@ -3,7 +3,7 @@ use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect
 use sqlbabel_evidence::replay::main::replay_effect::replay_effect;
 use sqlbabel_evidence::replay::models::{ReplaySettings, ReplayedStatement};
 
-use crate::analysis::_helpers::snowflake_conversion::local_sql;
+use crate::analysis::_helpers::snowflake::conversion::local_sql;
 use crate::analysis::constants::STAGE_SCHEMA;
 use crate::analysis::main::local_script::local_script;
 use crate::analysis::main::stage_script::stage_script;

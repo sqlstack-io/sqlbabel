@@ -32,28 +32,28 @@ use sqlbabel_semantics::lineage::types::LineageSchema;
 use sqlbabel_semantics::snowflake::typing::types::Schema;
 use sqlbabel_syntax::{DataType, Dialect};
 
-use crate::analysis::_helpers::bigquery_conversion::{
+use crate::analysis::_helpers::dialects::bigquery::{
     bigquery_conversion, bigquery_effect_conversion, bigquery_source_types,
 };
-use crate::analysis::_helpers::case_functions::{
-    assigned_projection, case_functions, physical_input,
-};
-use crate::analysis::_helpers::clickhouse_conversion::{
+use crate::analysis::_helpers::dialects::clickhouse::{
     clickhouse_conversion, clickhouse_source_types,
 };
-use crate::analysis::_helpers::databricks_conversion::{
+use crate::analysis::_helpers::dialects::databricks::{
     databricks_conversion, databricks_effect_conversion, databricks_source_types,
 };
-use crate::analysis::_helpers::duckdb_conversion::{duckdb_conversion, duckdb_effect_conversion};
-use crate::analysis::_helpers::override_definition::load_override;
-use crate::analysis::_helpers::postgres_conversion::{
+use crate::analysis::_helpers::dialects::duckdb::{duckdb_conversion, duckdb_effect_conversion};
+use crate::analysis::_helpers::dialects::postgres::{
     postgres_conversion, postgres_effect_conversion, postgres_source_types,
 };
-use crate::analysis::_helpers::snowflake_conversion::{
-    snowflake_effect_conversion, snowflake_source_types,
-};
-use crate::analysis::_helpers::sqlite_conversion::{
+use crate::analysis::_helpers::dialects::sqlite::{
     sqlite_conversion, sqlite_effect_conversion, sqlite_source_types,
+};
+use crate::analysis::_helpers::functions::case_functions::{
+    assigned_projection, case_functions, physical_input,
+};
+use crate::analysis::_helpers::functions::override_definition::load_override;
+use crate::analysis::_helpers::snowflake::conversion::{
+    snowflake_effect_conversion, snowflake_source_types,
 };
 use crate::analysis::constants::{
     CASE_SETUP_UNREPLAYED, PYTHON_RUNTIME_MISSING, STATEMENT_REFUSAL,

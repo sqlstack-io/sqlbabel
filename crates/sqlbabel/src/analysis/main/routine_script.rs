@@ -1,10 +1,10 @@
 //! Closed SQL routines and data metrics. Never execute handler text or resolve pre-existing overloads.
 
-use crate::analysis::_helpers::snowflake_conversion::{
+use crate::analysis::_helpers::snowflake::conversion::{
     custom_metric, metric_projection, metric_table, routine_calls, routine_definition,
     routine_name, script_comment, script_identifier, script_integer, script_words,
 };
-use crate::analysis::_helpers::snowflake_models::{
+use crate::analysis::_helpers::snowflake::objects::{
     inline_addition, semantic_script, snapshot_script,
 };
 use crate::analysis::constants::{

@@ -1,9 +1,9 @@
 //! Internal named stages in closed scripts. Each stage owns its files, keyed by relative path.
 
-use crate::analysis::_helpers::snowflake_conversion::{
+use crate::analysis::_helpers::snowflake::conversion::{
     create_stage, stage_head, stage_name, stage_preflight, stage_statements, stage_table,
 };
-use crate::analysis::_helpers::snowflake_models::{directory_copy, file_step, stage_tags};
+use crate::analysis::_helpers::snowflake::objects::{directory_copy, file_step, stage_tags};
 use crate::analysis::constants::STAGE_SCHEMA;
 use crate::analysis::models::{StageCatalog, StageFile, StageTable};
 

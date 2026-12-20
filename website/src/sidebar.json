@@ -2,7 +2,7 @@
 	{ "label": "Getting started", "items": ["docs", "docs/quickstart"] },
 	{
 		"label": "Guides",
-		"items": ["docs/project", "docs/policy", "docs/sessions", "docs/helper-macros", "docs/diagnostics/overview"]
+		"items": ["docs/project", "docs/policy", "docs/sessions", "docs/snowflake-tables", "docs/helper-macros", "docs/diagnostics/overview"]
 	},
 	{
 		"label": "Reference",

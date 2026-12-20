@@ -1,0 +1,83 @@
+---
+title: "Snowflake table scripts"
+description: "Check keys, snapshots and selected Snowflake metadata in a fresh DuckDB database."
+---
+
+Give [sqlbabel convert](/docs/cli/convert/) the whole script, including setup and reads.
+Run the result in a fresh DuckDB database with one writer. Stop at the first error.
+
+## Reading table and view metadata
+
+Use a transient table with an informational key, two distinct keys in one insert and
+a view that reads both columns in order. Keep the source database isolated as well.
+The projections describe the source definitions. DuckDB enforces `NOT NULL` and omits
+the informational key.
+
+```sql
+CREATE TRANSIENT TABLE orders (id INT NOT NULL PRIMARY KEY, units INT COMMENT 'quantity');
+INSERT INTO orders VALUES (2, 9), (1, 3);
+CREATE VIEW items AS SELECT id, units FROM orders;
+DESC TABLE orders ->> SELECT "name", "type", "comment" FROM $1 ORDER BY "name";
+DESC VIEW items ->> SELECT "name", "type", "comment" FROM $1 ORDER BY "name";
+SHOW COLUMNS IN TABLE orders ->> SELECT "table_name", "column_name", "comment"
+  FROM $1 ORDER BY "column_name";
+SHOW PRIMARY KEYS IN TABLE orders ->> SELECT "table_name", "column_name" FROM $1;
+SHOW OBJECTS ->> SELECT "name", "kind" FROM $1 WHERE "name" IN ('ORDERS', 'ITEMS') ORDER BY "name";
+SHOW TABLES ->> SELECT "name", "kind", "rows" FROM $1 WHERE "name" = 'ORDERS';
+SHOW VIEWS ->> SELECT "name", "is_secure", "is_materialized" FROM $1 WHERE "name" = 'ITEMS';
+```
+
+Keep the field names, filters and ordering shown here. Use uppercase object names in
+string literals. Standalone listings and other columns require Snowflake.
+
+If the new table and view have no metrics, you can instead clear `DATA_METRIC_SCHEDULE`
+on the table, then on the view, and read the view ordered by its key. DuckDB omits both
+resets and returns the rows. It doesn't schedule metrics.
+
+## Checking a Snowflake masking policy
+
+To check a constant numeric mask, include the policy, a new transient table, a single
+insert and a final read in one script. Use fully qualified names in the same schema.
+Select the integer key followed by the masked `NUMBER` column. Use nonnegative integer
+literals of up to nine digits for the mask and both input values.
+
+SQLBabel returns only the final read. The generated SQL omits the protected input and
+creates no table or policy. Keep access control in Snowflake.
+
+## Reading a Snowflake dynamic table snapshot
+
+Run the entire script in a fresh database. Create a transient base table with two `INT`
+columns, then a transient dynamic table that selects the first column and adds a
+nonnegative integer to the second under its original name. Use unqualified names,
+`TARGET_LAG = DOWNSTREAM`, `REFRESH_MODE = FULL` and `INITIALIZE = ON_CREATE`.
+Only an explicit `REFRESH` picks up later inserts.
+
+`CREATE OR ALTER` requires a new name and the two explicit `INT` columns. Follow
+`UNSET INITIALIZATION_WAREHOUSE` immediately with `REFRESH` on the same table.
+With `DATA_RETENTION_TIME_IN_DAYS = 1`, you can end with `DROP`, immediate `UNDROP`
+and a read ordered by the first column. DuckDB keeps the last snapshot in place.
+It doesn't provide retention or restore existing objects.
+
+Use these exact projections with the current table name and case-sensitive quoted identifiers:
+
+```sql
+SHOW DYNAMIC TABLES ->> SELECT "name", "target_lag", "refresh_mode", "scheduling_state"
+  FROM $1 WHERE "name" = 'TOTALS';
+DESC DYNAMIC TABLE TOTALS ->> SELECT "name", "type", "comment" FROM $1 ORDER BY "name";
+```
+
+To check `SUSPEND` and `RESUME`, put the first query immediately after each command
+and keep the pair together. Use the same query after `SET TARGET_LAG = DOWNSTREAM`.
+The status describes this script only. DuckDB runs no background scheduler.
+
+You can `SWAP WITH` a clone you made in the same script. Refresh the original by
+its new name. The clone stays at its initial snapshot. To check a direct tag, end
+the script with these three commands, using the original's current name:
+
+```sql
+CREATE TAG label;
+ALTER DYNAMIC TABLE totals SET TAG label = 'refreshed';
+SELECT SYSTEM$GET_TAG('LABEL', 'TOTALS', 'TABLE');
+```
+
+The query returns `refreshed`. DuckDB stores no tag or policy.
