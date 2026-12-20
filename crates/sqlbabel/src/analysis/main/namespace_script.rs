@@ -3,7 +3,7 @@
 use crate::analysis::{
     _helpers::snowflake_conversion::{
         create_or_drop_namespace, exchange, namespace_name as name, namespace_source,
-        namespace_words, session_names,
+        namespace_words, session_names, session_projection,
     },
     constants::TERMINATOR,
     types::LocalDatabases,
@@ -11,10 +11,19 @@ use crate::analysis::{
 use std::collections::BTreeMap;
 
 /// Never attach a path or infer the contents of an existing namespace.
-pub(crate) fn namespace_script(sql: &str) -> Option<Vec<String>> {
+pub(crate) fn namespace_script(
+    sql: &str,
+    options: &sqlbabel_convert::snowflake::conversion::models::ConversionOptions,
+) -> Option<Vec<String>> {
+    if sql.trim_start().get(..6)?.eq_ignore_ascii_case("select") {
+        return session_projection(sql, options);
+    }
     let upper = namespace_source(sql)?;
     let words = namespace_words(&upper)?;
     if words.contains(&"USE") {
+        if options.quoted_identifiers_ignore_case && sql.contains('"') {
+            return None;
+        }
         return session_names(sql.trim().trim_end_matches(';'));
     }
     let mut databases: LocalDatabases = BTreeMap::new();

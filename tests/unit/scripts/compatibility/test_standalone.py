@@ -9,10 +9,72 @@ import pytest
 
 import sqlbabel
 from scripts.compatibility._helpers.inputs import standalone_refusals
-from scripts.compatibility.constants import LITERAL_EXECUTION, METRIC_ASSOCIATIONS
+from scripts.compatibility.constants import (
+    LITERAL_EXECUTION,
+    METRIC_ASSOCIATIONS,
+    MODEL_RECEIPT,
+    SESSION_RECEIPT,
+)
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import ScriptTestCase, SessionTestCase
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 5), SessionTestCase("strict", True, 5)),
+    ids=lambda case: case.description,
+)
+def test_given_a_local_model_when_reading_then_facts_and_metrics_keep_their_grain(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / MODEL_RECEIPT).read_text())["sessions"][0]["steps"]
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        strict=test_case.strict, no_config=True
+    )
+    setup: str = "; ".join(step["sql"] for step in steps[:3])
+    reads: list[Row] = steps[3:8]
+    assert len(reads) == test_case.expected_rows
+    for step in reads:
+        conversion: sqlbabel.Conversion = sqlbabel.convert(
+            sql=f"{setup}; {step['sql']}", options=options
+        )
+        assert conversion.converted
+        with duckdb.connect() as connection:
+            rows: list[tuple] = connection.execute(conversion.sql).fetchall()
+            for actual, expected in zip(rows, step["rows"], strict=True):
+                assert [str(cell) for cell in actual] == expected
+    assert not sqlbabel.convert(sql=f"{setup}; {steps[8]['sql']}", options=options).converted
+    mismatched: str = steps[3]["sql"].replace("orders.total", "other.total")
+    assert not sqlbabel.convert(sql=f"{setup}; {mismatched}", options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 1), SessionTestCase("strict", True, 1)),
+    ids=lambda case: case.description,
+)
+def test_given_scoped_week_start_when_unset_then_the_pinned_default_returns(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / SESSION_RECEIPT).read_text())["steps"][5:10]
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        strict=test_case.strict, no_config=True
+    )
+    script: str = "; ".join(step["sql"] for step in steps)
+    read: sqlbabel.Conversion = sqlbabel.convert(sql=script, options=options)
+    assert read.converted
+    with duckdb.connect() as connection:
+        for statement, step in zip(read.sql.split(";"), steps[::2], strict=True):
+            rows: list[tuple] = connection.execute(statement).fetchall()
+            assert len(rows) == test_case.expected_rows
+            assert [[str(value)] for (value,) in rows] == step["observation"]
+    assert not sqlbabel.convert(sql=script.replace("= 3", "= 8"), options=options).converted
+    assert not sqlbabel.convert(
+        sql=script.split("; ALTER SESSION UNSET")[0], options=options
+    ).converted
 
 
 @pytest.mark.parametrize(
@@ -44,6 +106,28 @@ def test_given_standalone_statements_when_converting_then_driver_results_do_not_
     bindings: list[Row] = items["sf.expressions.bind-variables"]["bindings"]
     assert [b["sql"] for b in bindings] == ["SELECT ?", "SELECT :1"]
     assert all(b["parameters"] == [17] and b["snowflake"] == [["17"]] for b in bindings)
+    for binding in bindings:
+        marker: str = binding["sql"].split()[1]
+        bound: sqlbabel.Conversion = sqlbabel.convert(
+            sql=binding["sql"],
+            options=sqlbabel.ConvertOptions(
+                no_config=True,
+                strict=test_case.strict,
+                bindings={marker: str(binding["parameters"][0])},
+            ),
+        )
+        assert bound.converted
+        with duckdb.connect() as connection:
+            assert [
+                [str(value)] for (value,) in connection.execute(bound.sql).fetchall()
+            ] == binding["snowflake"]
+        with pytest.raises(sqlbabel.SqlBabelError, match="signed 32-bit integer"):
+            sqlbabel.convert(
+                sql=binding["sql"],
+                options=sqlbabel.ConvertOptions(
+                    no_config=True, strict=test_case.strict, bindings={marker: "7; SELECT 9"}
+                ),
+            )
     semantic: list[Row] = items["sf.query.semantic-view"]["commands"]
     assert semantic[0]["rows"] == [["18"]]
     assert semantic[2]["rows"] == [["2"], ["5"], ["11"]]
@@ -92,6 +176,20 @@ def test_given_local_context_when_reading_the_search_path_then_public_is_last(
         strict=test_case.strict, no_config=True
     )
     creation: str = steps[0]["sql"].removesuffix(" COMMENT = 'inventory'")
+    declared: sqlbabel.Conversion = sqlbabel.convert(
+        sql=steps[10]["sql"],
+        options=sqlbabel.ConvertOptions(
+            strict=test_case.strict,
+            no_config=True,
+            session={"DATABASE": "products", "SCHEMA": '"ItemList"'},
+        ),
+    )
+    assert declared.converted
+    with duckdb.connect() as connection:
+        assert [list(row) for row in connection.execute(declared.sql).fetchall()] == steps[10][
+            "rows"
+        ]
+    assert not sqlbabel.convert(sql=steps[10]["sql"], options=options).converted
     script: str = "; ".join([creation, *(step["sql"] for step in steps[1:12])])
     read: sqlbabel.Conversion = sqlbabel.convert(sql=script, options=options)
     assert read.converted
@@ -104,9 +202,9 @@ def test_given_local_context_when_reading_the_search_path_then_public_is_last(
             assert [
                 list(row) for row in connection.execute(commands[offset + 1]).fetchall()
             ] == steps[offset]["rows"]
-            assert connection.execute(commands[offset + 2]).fetchone()[0] == json.loads(
-                steps[offset + 1]["rows"][0][0]
-            )
+            assert connection.execute(commands[offset + 2]).fetchall() == [
+                (json.loads(steps[offset + 1]["rows"][0][0]),)
+            ]
     assert not sqlbabel.convert(
         sql=f"{creation}; USE SCHEMA PRODUCTS.UNKNOWN", options=options
     ).converted

@@ -877,7 +877,7 @@ pub(crate) fn analysis_report(
                 .or_else(|| managed_script(sql, analysis.statements))
         })
         .flatten()
-        .or_else(|| namespace_script(sql));
+        .or_else(|| namespace_script(sql, options));
     if let Some(statements) = script {
         return Ok(ConvertReport {
             converted: true,
@@ -1494,7 +1494,7 @@ pub(crate) fn apply_external_view(
     if !parsed || report.converted {
         return Ok(report);
     }
-    if let Some(ExternalView::Parquet(view, warning)) = projected {
+    if let Some(ExternalView::BoundFile(view, warning)) = projected {
         report.sql = view;
         report.converted = true;
         report.refusals.clear();
@@ -1514,4 +1514,28 @@ pub(crate) fn apply_external_view(
         }
     }
     Ok(report)
+}
+
+/// A single driver argument is a value, never an SQL fragment or a stage path.
+pub(crate) fn integer_binding<'a>(
+    sql: &'a str,
+    bindings: &'a [String],
+) -> Result<(std::borrow::Cow<'a, str>, &'a [String]), String> {
+    let [binding] = bindings else {
+        return Ok((sql.into(), bindings));
+    };
+    let Some((marker @ ("?" | ":1"), value)) = binding.split_once('=') else {
+        return Ok((sql.into(), bindings));
+    };
+    let sql = sql.trim();
+    let statement = sql.strip_suffix(';').unwrap_or(sql).trim_end();
+    if !statement.eq_ignore_ascii_case(&format!("SELECT {marker}")) {
+        return Err(format!(
+            "--bind {marker} requires SELECT {marker} with no other statements"
+        ));
+    }
+    let Ok(number) = value.parse::<i32>() else {
+        return Err(format!("--bind {marker} needs a signed 32-bit integer"));
+    };
+    Ok((format!("SELECT {number} AS \"{marker}\"").into(), &[]))
 }

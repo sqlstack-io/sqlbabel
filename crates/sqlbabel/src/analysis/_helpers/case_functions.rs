@@ -1,6 +1,8 @@
 //! The functions a case defines: their schema, DuckDB macros and provenance.
 
-use crate::analysis::constants::MAX_VARIABLE_LENGTH;
+use crate::analysis::constants::{MAX_VARIABLE_LENGTH, SCALAR_ABI, VARIANT_ABI, VARIANT_TEXT_TYPE};
+use crate::analysis::models::PythonSignature;
+use sqlbabel_blocks::blocks::main::column_type::column_type;
 use sqlbabel_convert::snowflake::analysis::main::analyze::analyze;
 use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_catalogue;
 use sqlbabel_convert::snowflake::conversion::models::ConversionOptions;
@@ -11,12 +13,12 @@ use sqlbabel_evidence::constants::INPUT_RELATION;
 use sqlbabel_evidence::replay::models::PythonFunction;
 use sqlbabel_semantics::schemas::models::{FunctionLanguage, FunctionTraits};
 use sqlbabel_semantics::snowflake::typing::main::cast_target::cast_target;
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use sqlbabel_semantics::snowflake::typing::types::{
     ColumnSpec, FunctionReturns, FunctionSpec, Schema,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::analysis::_helpers::python_signature::python_signature;
 use crate::analysis::errors::CasePreparationError;
 use crate::analysis::models::CaseFunctions;
 use sqlbabel_convert::snowflake::analysis::main::analyze_function::analyze_function;
@@ -303,4 +305,28 @@ pub(crate) fn variable_script(sql: &str, count: usize) -> Option<Vec<String>> {
     };
     writes.push(converted.sql.clone());
     Some(writes)
+}
+
+/// `name`'s DuckDB signature and ABI, or why it has none.
+pub(crate) fn python_signature(name: &str, spec: &FunctionSpec) -> Result<PythonSignature, String> {
+    let log = ProvenanceLog::default();
+    let FunctionReturns::Scalar(returns) = spec.returns else {
+        return Err(format!("function {name}: a Python table function"));
+    };
+    let (abi, returns) = match returns {
+        SnowflakeType::SemiStructured => (VARIANT_ABI, VARIANT_TEXT_TYPE.to_owned()),
+        other => (SCALAR_ABI, column_type(other, &log)?),
+    };
+    Ok(PythonSignature {
+        name: name.to_owned(),
+        abi: abi.to_owned(),
+        arguments: spec
+            .arguments
+            .iter()
+            .map(|argument| column_type(argument.data_type, &log))
+            .collect::<Result<Vec<String>, String>>()?,
+        returns,
+        volatility: spec.traits.volatility.name().to_owned(),
+        null_input: spec.traits.null_input.name().to_owned(),
+    })
 }

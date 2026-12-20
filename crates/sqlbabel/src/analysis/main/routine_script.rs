@@ -4,6 +4,7 @@ use crate::analysis::_helpers::snowflake_conversion::{
     custom_metric, metric_projection, metric_table, routine_calls, routine_definition,
     routine_name, script_comment, script_identifier, script_integer, script_words,
 };
+use crate::analysis::_helpers::snowflake_models::semantic_script;
 use crate::analysis::constants::{MACRO_KIND, TERMINATOR, TEXT_SIGNATURE, TYPE_KIND};
 use crate::analysis::types::MetricTables;
 use std::collections::BTreeSet;
@@ -13,7 +14,7 @@ pub(crate) fn routine_script(sql: &str, count: usize) -> Option<Vec<String>> {
     let words = script_words(sql)?;
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
     if words.starts_with(&["CREATE", "TRANSIENT", "TABLE"]) {
-        return metric_script(&words, count);
+        return metric_script(&words, count).or_else(|| semantic_script(&words, count));
     }
     single_definition(&words, count)
 }

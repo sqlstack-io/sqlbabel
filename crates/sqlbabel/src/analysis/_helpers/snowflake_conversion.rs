@@ -1,5 +1,6 @@
 //! Snowflake result types and isolated replay of Snowflake's local integer table and view fixtures.
 
+use crate::analysis::constants::TERMINATOR;
 use crate::analysis::constants::{
     ARGUMENT_SEPARATOR, MAX_SCRIPT_COMMENT, MAX_SCRIPT_DIGITS, MAX_STAGE_PARTS, NUMBER_SIGNATURE,
     SNOWFLAKE_FUNCTIONS, SQL_NULL, TEXT_SIGNATURE,
@@ -1000,6 +1001,10 @@ pub(crate) fn script_words(sql: &str) -> Option<Vec<String>> {
     if !sql.trim_start().get(..6)?.eq_ignore_ascii_case("CREATE") {
         return None;
     }
+    projection_words(sql)
+}
+
+pub(crate) fn projection_words(sql: &str) -> Option<Vec<String>> {
     let Ok(tokens) = tokenize(sql, Dialect::Snowflake) else {
         return None;
     };
@@ -1225,7 +1230,7 @@ pub(crate) fn custom_metric(
     })
 }
 
-fn literal_rows(mut rest: &[&str], types: &[&str]) -> Option<String> {
+pub(crate) fn literal_rows(mut rest: &[&str], types: &[&str]) -> Option<String> {
     let mut rows: Vec<String> = Vec::new();
     loop {
         rest = rest.strip_prefix(&["("])?;
@@ -1336,6 +1341,93 @@ pub(crate) fn stage_key(name: &str) -> Option<String> {
         count += 1;
     }
     (count <= MAX_STAGE_PARTS).then(|| format!("@{key}"))
+}
+
+/// Read a bound file as data. Do not submit its contents to the target SQL parser.
+pub(crate) fn staged_integer(
+    sql: &str,
+    bindings: &BTreeMap<String, String>,
+) -> Option<(String, String)> {
+    let text = sql.trim().trim_end_matches(';').trim_end();
+    let (head, location) = text.split_once('@')?;
+    if !head.eq_ignore_ascii_case("EXECUTE IMMEDIATE FROM ") {
+        return None;
+    }
+    let (stage, file) = location.split_once('/')?;
+    let key = stage_key(&format!("@{stage}"))?;
+    let path = bindings.get(&key)?;
+    if path.contains(['*', '?', '['])
+        || !file.ends_with(".sql")
+        || std::path::Path::new(path).file_name()?.to_str()? != file
+    {
+        return None;
+    }
+    let literal = path.replace('\'', "''");
+    Some((
+        format!(
+            "SELECT IF(regexp_full_match(trim(content), '(?i)SELECT -?(0|[1-9][0-9]{{0,37}});?'), \
+         CAST(regexp_extract(content, '-?[0-9]+') AS DECIMAL(38,0)), error('Expected a single integer SELECT')) \
+         AS result FROM read_text('{literal}')"
+        ),
+        format!(
+            "{key}/{file} uses the bound local file. Only a single integer SELECT is read, with output named result."
+        ),
+    ))
+}
+
+/// A single bound file replaces stage membership. Check the actual physical fields at read time.
+pub(crate) fn infer_fields(
+    sql: &str,
+    bindings: &BTreeMap<String, String>,
+) -> Option<(String, String)> {
+    let words = projection_words(sql.trim().trim_end_matches(';'))?;
+    let words = words.iter().map(String::as_str).collect::<Vec<_>>();
+    let [
+        "SELECT",
+        "COLUMN_NAME",
+        ",",
+        "TYPE",
+        "FROM",
+        "TABLE",
+        "(",
+        "INFER_SCHEMA",
+        "(",
+        "LOCATION",
+        "=>",
+        source,
+        ",",
+        "FILE_FORMAT",
+        "=>",
+        format,
+        ")",
+        ")",
+        "ORDER",
+        "BY",
+        "ORDER_ID",
+    ] = words.as_slice()
+    else {
+        return None;
+    };
+    let stage = stage_key(source.strip_prefix('\'')?.strip_suffix('\'')?)?;
+    let format = format.strip_prefix('\'')?.strip_suffix('\'')?;
+    stage_key(&format!("@{format}"))?;
+    let path = bindings.get(&stage)?;
+    if path.contains(['*', '?', '[']) || !path.ends_with(".parquet") {
+        return None;
+    }
+    let file = path.replace('\'', "''");
+    Some((
+        format!(
+            "SELECT name AS COLUMN_NAME, IF(count(num_children) OVER () = 0 \
+             AND count(*) OVER () = count(DISTINCT lower(name)) OVER () \
+             AND bool_and(coalesce(duckdb_type IN ('INTEGER', 'BIGINT'), false)) OVER (), \
+             'NUMBER(38, 0)', error('Expected flat, unique integer fields')) AS TYPE \
+             FROM parquet_schema('{file}') WHERE column_id > 0 ORDER BY column_id"
+        ),
+        format!(
+            "{stage} uses the single local Parquet file {path}. The binding must match the source format {format}."
+        ),
+    ))
 }
 
 fn external_column(words: &[&str]) -> Option<String> {
@@ -1546,7 +1638,7 @@ fn stage_probe(names: &[String]) -> String {
 }
 
 /// The only accepted file contains two non-null signed decimal integers per line.
-fn stage_rows(name: &str, swap: bool) -> String {
+pub(crate) fn stage_rows(name: &str, swap: bool) -> String {
     let (first, second) = if swap { (2, 1) } else { (1, 2) };
     format!(
         "SELECT split_part(line, ',', {first})::DECIMAL(38,0) AS id, split_part(line, ',', {second})::DECIMAL(38,0) AS units FROM (SELECT unnest(string_split(rtrim(decode(content), chr(10)), chr(10))) AS line FROM {STAGE_SCHEMA}.{name})"
@@ -1742,7 +1834,7 @@ fn session_words(sql: &str) -> Option<Vec<String>> {
 pub(crate) fn session_names(sql: &str) -> Option<Vec<String>> {
     let words = session_words(sql)?;
     let words = words.iter().map(String::as_str).collect::<Vec<_>>();
-    let mut statements = words.split(|word| *word == crate::analysis::constants::TERMINATOR);
+    let mut statements = words.split(|word| *word == TERMINATOR);
     let create = statements.next()?;
     let ["CREATE", "TRANSIENT", "DATABASE", db, ..] = create else {
         return None;
@@ -1785,7 +1877,7 @@ pub(crate) fn session_names(sql: &str) -> Option<Vec<String>> {
                 *schema
             }
             ["SELECT", fields @ ..] => {
-                output.push(context_projection(db, selected?, fields)?);
+                output.push(context_projection(Some((db, selected?)), None, fields)?);
                 continue;
             }
             _ => return None,
@@ -1796,20 +1888,98 @@ pub(crate) fn session_names(sql: &str) -> Option<Vec<String>> {
     selected.map(|_| output)
 }
 
+/// A caller can declare either name independently. Neither implies a search path.
+pub(crate) fn session_projection(
+    sql: &str,
+    options: &sqlbabel_convert::snowflake::conversion::models::ConversionOptions,
+) -> Option<Vec<String>> {
+    if options.current_database.is_none() && options.current_schema.is_none() {
+        return None;
+    }
+    let words = session_words(sql.trim().trim_end_matches(';'))?;
+    let words = words.iter().map(String::as_str).collect::<Vec<_>>();
+    let fields = words.strip_prefix(&["SELECT"])?;
+    let query = context_projection(None, Some(options), fields)?;
+    Some(vec![query])
+}
+
 /// Snowflake lists the active schema before PUBLIC, suppressing duplicates.
-fn context_projection(db: &str, schema: &str, fields: &[&str]) -> Option<String> {
+fn context_projection(
+    local: Option<(&str, &str)>,
+    declared: Option<&sqlbabel_convert::snowflake::conversion::models::ConversionOptions>,
+    fields: &[&str],
+) -> Option<String> {
     let mut columns: Vec<String> = Vec::new();
     for field in fields.split(|word| *word == ARGUMENT_SEPARATOR) {
         let [function, "(", ")"] = field else {
             return None;
         };
-        let expression = match *function {
-            "CURRENT_DATABASE" | "CURRENT_SCHEMA" => format!("{function}()"),
-            "CURRENT_SCHEMAS" if matches!(schema, "PUBLIC") => format!("['{db}.PUBLIC']"),
-            "CURRENT_SCHEMAS" => format!("['{db}.{schema}', '{db}.PUBLIC']"),
+        let expression = match (*function, local) {
+            ("CURRENT_DATABASE" | "CURRENT_SCHEMA", Some(_)) => format!("{function}()"),
+            ("CURRENT_DATABASE", None) => format!(
+                "'{}'",
+                declared?.current_database.as_ref()?.replace('\'', "''")
+            ),
+            ("CURRENT_SCHEMA", None) => format!(
+                "'{}'",
+                declared?.current_schema.as_ref()?.replace('\'', "''")
+            ),
+            ("CURRENT_SCHEMAS", Some((db, "PUBLIC"))) => format!("['{db}.PUBLIC']"),
+            ("CURRENT_SCHEMAS", Some((db, schema))) => format!("['{db}.{schema}', '{db}.PUBLIC']"),
             _ => return None,
         };
         columns.push(format!("{expression} AS \"{function}()\""));
     }
     Some(format!("SELECT {}", columns.join(", ")))
+}
+
+/// Only fold a scoped WEEK_START change when UNSET restores the pinned profile.
+pub(crate) fn week_reads(sql: &str) -> Option<Vec<String>> {
+    let words = session_words(sql.trim().trim_end_matches(';'))?;
+    let words = words.iter().map(String::as_str).collect::<Vec<_>>();
+    let mut start = None;
+    let mut observed = false;
+    let mut restored = false;
+    let mut output: Vec<String> = Vec::new();
+    for statement in words.split(|word| *word == crate::analysis::constants::TERMINATOR) {
+        match statement {
+            ["ALTER", "SESSION", "SET", "WEEK_START", "=", value]
+                if start.is_none()
+                    && !restored
+                    && matches!(*value, "1" | "2" | "3" | "4" | "5" | "6" | "7") =>
+            {
+                start = Some(*value)
+            }
+            ["ALTER", "SESSION", "UNSET", "WEEK_START"] if observed && start.is_some() => {
+                start = None;
+                restored = true;
+            }
+            ["SELECT", "DAYOFWEEK", "(", "DATE", literal, ")"] => {
+                let date = literal.strip_prefix('\'')?.strip_suffix('\'')?;
+                if !matches!(
+                    date.as_bytes(),
+                    [b'1' | b'2', _, _, _, b'-', _, _, b'-', _, _]
+                ) || !date
+                    .bytes()
+                    .enumerate()
+                    .all(|(index, byte)| matches!(index, 4 | 7) || byte.is_ascii_digit())
+                {
+                    return None;
+                }
+                let day = format!("dayofweek(DATE '{date}')");
+                let expression = match start {
+                    Some(value) => {
+                        observed = true;
+                        format!("(({day} + 7 - {value}) % 7) + 1")
+                    }
+                    None => day,
+                };
+                output.push(format!(
+                    "SELECT CAST({expression} AS DECIMAL(2,0)) AS \"DAYOFWEEK(DATE '{date}')\""
+                ));
+            }
+            _ => return None,
+        }
+    }
+    restored.then_some(output)
 }

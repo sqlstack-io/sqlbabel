@@ -11,15 +11,119 @@ import pytest
 
 import sqlbabel
 from scripts.compatibility._helpers.inputs import external_assessments
-from scripts.compatibility.constants import EXTERNAL_RECEIPT
+from scripts.compatibility.constants import EXTERNAL_RECEIPT, STAGE_RECEIPT
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
     CommandTestCase,
     FieldTestCase,
     ReadTestCase,
+    SessionTestCase,
     StaleTestCase,
 )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 1), SessionTestCase("strict", True, 1)),
+    ids=lambda case: case.description,
+)
+def test_given_a_directory_when_copying_a_named_file_then_bytes_and_case_survive(
+    test_case: SessionTestCase, tmp_path: Path
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / STAGE_RECEIPT).read_text())["steps"]
+    setup: str = (
+        "CREATE STAGE inbox DIRECTORY = (ENABLE = TRUE); CREATE TABLE orders (id INT, units INT); "
+        "INSERT INTO orders VALUES (7, -3); COPY INTO @inbox/rows FROM orders "
+        "FILE_FORMAT = (TYPE = CSV COMPRESSION = NONE) SINGLE = TRUE; "
+    )
+    sql: str = setup + "; ".join(
+        step["sql"].replace("PRODUCTS.INVENTORY.", "") for step in steps[11:14]
+    )
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        strict=test_case.strict, no_config=True
+    )
+    read: sqlbabel.Conversion = sqlbabel.convert(sql=sql, options=options)
+    assert read.converted
+    with duckdb.connect(str(tmp_path / "stage.db")) as connection:
+        rows: list[tuple] = connection.execute(read.sql).fetchall()
+        assert len(rows) == test_case.expected_rows
+        assert [[str(a), str(b)] for a, b in rows] == steps[13]["observation"]
+        assert connection.execute(
+            "SELECT path, content FROM _sqlbabel.stage_local_out"
+        ).fetchall() == [("copy.csv", b"7,-3\n")]
+    for changed in (
+        sql.replace(" DIRECTORY = (ENABLE = TRUE)", ""),
+        sql.replace("/copy.csv", "/Copy.csv"),
+        sql.replace("/copy.csv", "/other/copy.csv"),
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 2), SessionTestCase("strict", True, 2)),
+    ids=lambda case: case.description,
+)
+def test_given_a_bound_stage_when_reading_metadata_then_only_flat_integer_fields_match(
+    test_case: SessionTestCase, tmp_path: Path
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    inference: Row = json.loads(
+        (root / "convert/snowflake/sessions/receipts/controls.json").read_text()
+    )["inference"]
+    file: Path = tmp_path / "orders.parquet"
+    pq.write_table(pa.table(inference["fixture"]["columns"]), file)
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict, bindings={"@products.inventory.lake": str(file)}
+    )
+    read: sqlbabel.Conversion = sqlbabel.convert(sql=inference["sql"], options=options)
+    assert read.converted
+    with duckdb.connect() as connection:
+        rows: list[tuple] = connection.execute(read.sql).fetchall()
+        assert len(rows) == test_case.expected_rows
+        assert [list(row) for row in rows] == inference["rows"]
+        pq.write_table(pa.table({"UNITS": [3], "ID": [8]}), file)
+        assert [list(row) for row in connection.execute(read.sql).fetchall()] == inference["rows"][
+            ::-1
+        ]
+        pq.write_table(pa.table({"ID": [7], "NOTES": ["text"]}), file)
+        with pytest.raises(duckdb.Error, match="flat, unique integer fields"):
+            connection.execute(read.sql).fetchall()
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 1), SessionTestCase("strict", True, 1)),
+    ids=lambda case: case.description,
+)
+def test_given_a_bound_query_when_the_file_changes_then_statements_are_never_executed(
+    test_case: SessionTestCase, tmp_path: Path
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    execution: Row = json.loads(
+        (root / "convert/snowflake/sessions/receipts/controls.json").read_text()
+    )["execution"]
+    file: Path = tmp_path / execution["file"]
+    file.write_text(execution["text"])
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True,
+        strict=test_case.strict,
+        bindings={"@products.inventory.local_in": str(file)},
+    )
+    query: Row = execution["reads"][0]
+    read: sqlbabel.Conversion = sqlbabel.convert(sql=query["sql"], options=options)
+    assert read.converted
+    with duckdb.connect() as connection:
+        rows: list[tuple] = connection.execute(read.sql).fetchall()
+        assert len(rows) == test_case.expected_rows
+        assert [[str(value)] for (value,) in rows] == query["rows"]
+        file.write_text("SELECT -47")
+        assert connection.execute(read.sql).fetchall() == [(-47,)]
+        file.write_text("SELECT 47; SELECT 3")
+        with pytest.raises(duckdb.Error, match="single integer SELECT"):
+            connection.execute(read.sql).fetchall()
 
 
 @pytest.mark.parametrize(
