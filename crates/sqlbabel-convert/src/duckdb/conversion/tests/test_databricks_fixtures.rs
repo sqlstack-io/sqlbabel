@@ -15,6 +15,63 @@ use crate::duckdb::conversion::tests::test_types::{
 };
 
 #[test]
+fn given_decimal_ranks_when_converting_then_select_an_existing_value() {
+    let rows = "WITH t AS (SELECT 'a' AS g, CAST(1.25 AS DECIMAL(10,2)) AS x UNION ALL SELECT 'b', CAST(NULL AS DECIMAL(10,2)))";
+    let grouped = format!(
+        "{rows} SELECT CAST(quantile_disc(x, 0.25) AS DECIMAL(10,2)) AS q FROM t GROUP BY g"
+    );
+    let window = format!(
+        "{rows} SELECT CAST(quantile_disc(x, 0.5) OVER (PARTITION BY g) AS DECIMAL(10,2)) AS q FROM t"
+    );
+    let test_cases = [
+        MetricTestCase {
+            description: "select the ceiling rank without converting the values to doubles",
+            setup: None,
+            query: grouped.clone(),
+            expected_sql: Some(
+                "GET(v, GREATEST(0, CEIL(ARRAY_SIZE(v) * CAST('0.25' AS DOUBLE)) - 1))",
+            ),
+        },
+        MetricTestCase {
+            description: "collect only the current partition before sorting",
+            setup: None,
+            query: window.clone(),
+            expected_sql: Some("SORT_ARRAY(COLLECT_LIST(`x`) OVER (PARTITION BY `g`), true)"),
+        },
+        MetricTestCase {
+            description: "a fractional rounding error can change the rank",
+            setup: None,
+            query: grouped.replace("0.25", "0.28"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "an ordered window can end before the partition does",
+            setup: None,
+            query: window.replace("PARTITION BY g", "PARTITION BY g ORDER BY x"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "the outer cast must not change the scale",
+            setup: None,
+            query: window.replace("DECIMAL(10,2)) AS q", "DECIMAL(10,1)) AS q"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_guarded_sketches_when_converting_then_preserve_bounds_and_set_membership() {
     let rows = r#"WITH t AS (SELECT 'a' AS g, 2::DECIMAL(38,0) AS x UNION ALL SELECT 'b', NULL::DECIMAL(38,0))"#;
     let quantile = guarded_percentile("\"x\"", " OVER (PARTITION BY \"g\")", 250);
