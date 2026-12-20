@@ -303,7 +303,7 @@ fn phonetic_code(value: &str, skip_initial: bool) -> Option<String> {
     Some(format!("{code:0<PHONETIC_WIDTH$}"))
 }
 
-fn mapped(name: &str, value: &str) -> Option<String> {
+pub(super) fn mapped(name: &str, value: &str) -> Option<String> {
     match name {
         "SOUNDEX" => phonetic_code(value, false),
         "SOUNDEX_P123" => phonetic_code(value, true),

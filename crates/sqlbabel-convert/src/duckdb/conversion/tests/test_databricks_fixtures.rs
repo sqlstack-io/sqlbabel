@@ -8,9 +8,103 @@ use sqlbabel_blocks::text::main::soundex::soundex;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
+use crate::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, PairMomentTestCase, RefuseTestCase, ReturningTestCase,
+    ConvertTestCase, MetricTestCase, PairMomentTestCase, RefuseTestCase, ReturningTestCase,
 };
+
+#[test]
+fn given_a_temporary_metric_when_converting_then_bind_the_exact_rows() {
+    let rows = r#"SELECT 'aa' AS "code" UNION ALL SELECT 'a' UNION ALL SELECT 'a' UNION ALL SELECT CAST(NULL AS VARCHAR)"#;
+    let setup = format!(r#"CREATE TEMPORARY TABLE "codes" AS {rows}"#);
+    let query = format!(
+        r#"WITH "src" AS ({rows}) SELECT (SELECT CAST(COUNT(CASE WHEN NOT regexp_full_match(v, '[a-z]{{2}}') THEN 1 END) / NULLIF(COUNT(*), 0) * 100 AS DOUBLE) FROM (SELECT "codes"."code" AS "code" FROM "codes") AS metric_input(v)) AS "rate""#
+    );
+    let rate = Some(
+        "SELECT CAST(COUNT(CASE WHEN `code` IN ('a') THEN 1 END) AS DOUBLE) / NULLIF(COUNT(*), 0) * 100 AS `rate` FROM `src`",
+    );
+    let test_cases = [
+        MetricTestCase {
+            description: "duplicates count twice and NULL still contributes to the denominator",
+            setup: Some(setup.clone()),
+            query: query.clone(),
+            expected_sql: rate,
+        },
+        MetricTestCase {
+            description: "a directly referenced CTE needs no setup",
+            setup: None,
+            query: query.replace("\"codes\"", "\"src\""),
+            expected_sql: rate,
+        },
+        MetricTestCase {
+            description: "missing setup cannot bind the physical source",
+            setup: None,
+            query: query.clone(),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "refuse permanent writes",
+            setup: Some(setup.replace("TEMPORARY ", "")),
+            query: query.clone(),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "different source values",
+            setup: Some(setup.replace("'aa'", "'ab'")),
+            query: query.clone(),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "an extra statement cannot disappear",
+            setup: Some(format!("{setup}; SELECT 1")),
+            query: query.clone(),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a changed denominator must not match",
+            setup: Some(setup.clone()),
+            query: query.replace("COUNT(*)", "COUNT(v)"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "filtering the projection changes the population",
+            setup: Some(setup.clone()),
+            query: query.replace("metric_input(v)", "metric_input(v) WHERE v IS NOT NULL"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "reject repetition beyond the source engine limit",
+            setup: Some(setup.clone()),
+            query: query.replace("{2}", "{1001}"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "do not fold recursive relations",
+            setup: Some(setup.clone()),
+            query: query.replace("WITH ", "WITH RECURSIVE "),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "do not assume shared regexp flags",
+            setup: Some(setup),
+            query: query.replace("[a-z]", "(?i)[a-z]"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let converted = test_case.setup.as_deref().map_or_else(
+            || analyze_databricks(&test_case.query),
+            |setup| analyze_databricks_setup(setup, &test_case.query),
+        );
+        assert_eq!(
+            converted.as_ref().ok().map(|c| c.setup.is_empty()
+                && c.sql.ends_with(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {converted:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_folded_similarity_when_converting_then_respect_the_recorded_alphabet() {

@@ -8,6 +8,7 @@ use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_comments::analy
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_copy_schema::analyze_databricks_copy_schema;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_returning::analyze_databricks_returning;
+use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_snowflake::analyze_snowflake;
 use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
@@ -29,6 +30,7 @@ pub(crate) fn duckdb_conversion(case: &LoadedCase, target: DuckdbTarget) -> Conv
         case.setup.is_empty(),
         case.functions.is_empty() && case.overrides.is_empty(),
     ) {
+        (false, true) if target == DuckdbTarget::Databricks && case.setup.len() == 1 => None,
         (false, _) => Some(CASE_SETUP_UNREPLAYED),
         (true, false) => Some(DUCKDB_CASE_EXTRAS),
         (true, true) => None,
@@ -41,6 +43,9 @@ pub(crate) fn duckdb_conversion(case: &LoadedCase, target: DuckdbTarget) -> Conv
     }
     let converted = match target {
         DuckdbTarget::Bigquery => analyze(&case.source_sql, DuckdbOptions::default()),
+        DuckdbTarget::Databricks if !case.setup.is_empty() => {
+            analyze_databricks_setup(&case.setup[0], &case.source_sql)
+        }
         DuckdbTarget::Databricks => analyze_databricks(&case.source_sql),
         DuckdbTarget::Snowflake => analyze_snowflake(&case.source_sql),
     };
@@ -51,6 +56,10 @@ pub(crate) fn duckdb_conversion(case: &LoadedCase, target: DuckdbTarget) -> Conv
             provenance: Box::new(converted.provenance),
             raises: BTreeMap::new(),
             python: None,
+        },
+        Err(_) if !case.setup.is_empty() => Conversion::Refused {
+            reasons: vec![CASE_SETUP_UNREPLAYED.to_owned()],
+            constructs: vec![STATEMENT_REFUSAL.to_owned()],
         },
         Err(refusal) => Conversion::Refused {
             reasons: vec![format!("{}: {}", refusal.category, refusal.reason)],

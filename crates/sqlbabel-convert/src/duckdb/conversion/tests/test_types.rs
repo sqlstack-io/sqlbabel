@@ -1,3 +1,10 @@
+pub(crate) struct MetricTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) setup: Option<String>,
+    pub(crate) query: String,
+    pub(crate) expected_sql: Option<&'static str>,
+}
+
 pub(crate) struct PairMomentTestCase {
     pub(crate) description: &'static str,
     pub(crate) replace: (&'static str, &'static str),

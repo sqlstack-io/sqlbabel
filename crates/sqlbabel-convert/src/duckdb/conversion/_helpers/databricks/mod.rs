@@ -30,6 +30,7 @@ pub(crate) mod lambdas;
 pub(crate) mod lists;
 pub(crate) mod maps;
 pub(crate) mod math;
+pub(crate) mod metrics;
 pub(crate) mod moments;
 pub(crate) mod patterns;
 pub(crate) mod pivots;
