@@ -4,6 +4,8 @@
 pub(crate) const MAX_VARIABLE_LENGTH: usize = 255;
 /// A closed stage script claims a fresh schema before it touches any user table.
 pub(crate) const STAGE_SCHEMA: &str = "_sqlbabel";
+pub(crate) const BACKUP_UUID_LENGTH: usize = 36;
+pub(crate) const PUBLIC_SCHEMA: &str = "PUBLIC";
 
 /// The supported CSV shape has two Snowflake INT fields.
 pub(crate) const STAGE_FIELDS: usize = 2;
@@ -24,6 +26,7 @@ pub(crate) const TEXT_SIGNATURE: &str = "VARCHAR";
 pub(crate) const SNOWFLAKE_FUNCTIONS: &str = include_str!("snowflake_functions.txt");
 pub(crate) const MAX_SCRIPT_DIGITS: usize = 9;
 pub(crate) const MAX_SCRIPT_COMMENT: usize = 256;
+pub(crate) const MASKED_READ_STEPS: usize = 4;
 
 /// The key recorded for a refusal that names no construct.
 pub const STATEMENT_REFUSAL: &str = "statement";

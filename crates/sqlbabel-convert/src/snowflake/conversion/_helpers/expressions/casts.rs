@@ -1211,6 +1211,25 @@ fn number_literal_cast(
         }
         SnowflakeType::Float if is_float_spelling(text) => cast(&with_leading_zero(text), to, log),
         SnowflakeType::Varchar if is_written_integer(text) => Ok(string_literal(text, log)),
+        SnowflakeType::Varchar
+            if is_plain_decimal(text)
+                && text.contains('.')
+                && text.bytes().filter(u8::is_ascii_digit).count()
+                    <= usize::from(MAX_PRECISION) =>
+        {
+            let digits = text.trim_start_matches(['+', '-']);
+            let whole = digits.trim_start_matches('0');
+            let canonical = with_leading_zero(whole);
+            let value = canonical.trim_end_matches('0').trim_end_matches('.');
+            let sign = if text.starts_with('-')
+                && value.bytes().any(|digit| matches!(digit, b'1'..=b'9'))
+            {
+                "-"
+            } else {
+                ""
+            };
+            Ok(string_literal(&format!("{sign}{value}"), log))
+        }
         _ => Err(format!(
             "casting the literal {text} to {to} has no proven conversion"
         )),

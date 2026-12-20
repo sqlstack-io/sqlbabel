@@ -6,7 +6,7 @@ use sqlbabel_convert::snowflake::conversion::constants::XML_SIGNATURES;
 use sqlbabel_policy::policy::constants::PROJECT_UDF;
 use sqlbabel_semantics::snowflake::typing::types::Schema;
 
-use crate::analysis::_helpers::case_functions::python_signature;
+use crate::analysis::_helpers::functions::case_functions::python_signature;
 use crate::analysis::models::PythonSignature;
 
 /// The Python functions whose `project_udf:<NAME>` labels `divergences` holds, by name.

@@ -97,7 +97,7 @@ def namespace_assessments(*, snapshot: Path, forms: dict[str, str]) -> dict[str,
             "outcome": "partial" if script else "refused",
             "sql": packet["steps"][first - 1]["sql"],
             "reason": (
-                f"{script} Only in isolated transient integer scripts without comments or "
+                f"{script} Only in isolated transient namespace scripts without comments or "
                 "service metadata. The standalone command refuses."
                 if script
                 else NAMESPACE_REFUSALS[first]

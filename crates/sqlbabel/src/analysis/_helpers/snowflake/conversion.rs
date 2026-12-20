@@ -123,7 +123,9 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
             .state
             .iter()
             .map(|probe| match (probe.catalogue, probe.table.as_deref()) {
-                (Some(CatalogueKind::Stages), None) => Some(stage_probe(&probe.names)),
+                (Some(CatalogueKind::Stages), None) => {
+                    Some(super::objects::stage_probe(&probe.names))
+                }
                 (Some(CatalogueKind::StageRows), Some(name)) => Some(format!(
                     "{} ORDER BY 1, 2",
                     stage_rows(&stage_name(name)?, false)
@@ -146,6 +148,17 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
         };
     }
     let converted = if effect
+        .state
+        .iter()
+        .any(|probe| probe.catalogue == Some(CatalogueKind::Constraints))
+    {
+        crate::analysis::main::managed_script::managed_script(
+            &source.join(";\n"),
+            source.len(),
+            false,
+        )
+        .map(|(sql, _)| sql)
+    } else if effect
         .state
         .iter()
         .any(|probe| probe.table.is_some() || probe.catalogue == Some(CatalogueKind::Sequences))
@@ -179,6 +192,9 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
                      CASE WHEN last_value IS NULL THEN start_value ELSE last_value + increment_by END::VARCHAR AS next_value, 'YES' AS ordered, comment \
                      FROM duckdb_sequences() WHERE database_name = current_database() AND schema_name = current_schema() AND LOWER(sequence_name) IN ({names}) ORDER BY 1"
                 ))
+            }
+            (Some(CatalogueKind::Constraints), Some(table)) => {
+                Ok(super::constraints::constraint_probe(table, &probe.names))
             }
             (Some(CatalogueKind::Comments), Some(table)) => {
                 let name = table.replace('\'', "''").to_ascii_lowercase();
@@ -1016,11 +1032,13 @@ pub(crate) fn projection_words(sql: &str) -> Option<Vec<String>> {
         let text = token.text(sql);
         let key =
             matches!(words.as_slice(), [.., value, colon] if value == "VALUE" && colon == ":");
-        words.push(if text.starts_with(['\'', '"']) || key {
-            text.to_owned()
-        } else {
-            text.to_ascii_uppercase()
-        });
+        words.push(
+            if text.starts_with(['\'', '"']) || text.starts_with("$$") || key {
+                text.to_owned()
+            } else {
+                text.to_ascii_uppercase()
+            },
+        );
     }
     Some(words)
 }
@@ -1623,18 +1641,6 @@ pub(crate) fn stage_head(sql: &str) -> Option<(String, Option<&str>)> {
             .bytes()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b' ')))
     .then(|| (head.to_ascii_uppercase(), Some(value)))
-}
-
-/// Read the actual file stores and their comments, including absence after a rename or drop.
-fn stage_probe(names: &[String]) -> String {
-    let stores = names
-        .iter()
-        .map(|name| format!("'stage_{}'", name.to_ascii_lowercase().replace('\'', "''")))
-        .collect::<Vec<_>>()
-        .join(", ");
-    format!(
-        "SELECT substr(table_name, 7) AS name, 'Internal Named' AS stage_type, comment FROM duckdb_tables() WHERE database_name = current_database() AND schema_name = '{STAGE_SCHEMA}' AND table_name IN ({stores}) ORDER BY 1"
-    )
 }
 
 /// The only accepted file contains two non-null signed decimal integers per line.

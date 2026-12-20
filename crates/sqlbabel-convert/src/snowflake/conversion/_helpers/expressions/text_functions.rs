@@ -437,8 +437,12 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         .and_then(node_kind)
         .is_some_and(|(kind, _)| kind == NULL_KIND);
     let null_pattern = quantifier.is_none()
-        && escape_node.is_none()
+        && (escape_node.is_none() || kind != ILIKE_KIND)
         && node_kind(right).is_some_and(|(kind, _)| kind == NULL_KIND);
+    let escape_character = match escape_node.filter(|_| !null_escape) {
+        Some(escape) => Some(like_escape(escape, &construct, site)?),
+        None => None,
+    };
     if (null_escape || null_pattern) && kind == ILIKE_KIND {
         return Ok(Emitted::new(
             "CAST(NULL AS VARCHAR)".to_owned(),
@@ -451,10 +455,6 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             SnowflakeType::Boolean,
         ));
     }
-    let escape_character = match escape_node.filter(|_| !null_escape) {
-        Some(escape) => Some(like_escape(escape, &construct, site)?),
-        None => None,
-    };
     let escape = match escape_character {
         Some(character) => format!(" ESCAPE {}", string_literal(&character.to_string(), log)),
         None if null_escape => " ESCAPE NULL".to_owned(),

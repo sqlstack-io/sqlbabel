@@ -7,14 +7,13 @@ from itertools import product
 
 from scripts.case_generators._helpers.numbers import (
     common_digits,
-    division_exact,
-    division_guarded,
     exact,
     fit,
     fits,
     literal,
     result_type,
     samples,
+    wide_divisor,
     within_128_bits,
 )
 from scripts.case_generators.constants import (
@@ -71,7 +70,7 @@ def sample_pairs(*, left: NumberType, right: NumberType) -> list[Pair]:
 def arithmetic_rows(
     *, operator: Operator, left: NumberType, right: NumberType
 ) -> tuple[list[Pair], list[Pair], list[Pair]]:
-    """Pairs inside the result type, beyond it, and dividing by `numeric_range` divisors."""
+    """Pairs inside the result type, beyond it, and dividing by wide divisors."""
     target: NumberType = result_type(operator=operator, left=left, right=right)
     inside: list[Pair] = []
     beyond: list[Pair] = []
@@ -83,7 +82,7 @@ def arithmetic_rows(
             operator == Operator.DIVIDE
             and a is not None
             and b is not None
-            and division_guarded(left=left, right=right, divisor=b)
+            and wide_divisor(left=left, right=right, divisor=b)
         ):
             guarded.append((a, b))
         elif (
@@ -241,22 +240,17 @@ def pair_cases(*, entry: OperatorFile, left: NumberType, right: NumberType) -> l
             )
         )
     if guarded:
-        exact_divisors: bool = division_exact(left=left, right=right)
         cases.append(
             Case(
                 id=f"{left.slug}_{entry.slug}_{right.slug}_numeric_range",
                 description=(
                     f"{left.name} {operator} {right.name} by the largest divisors, "
                     "which DuckDB divides exactly in 128 bits."
-                    if exact_divisors
-                    else f"{left.name} {operator} {right.name} by divisors whose exact quotient "
-                    "needs more than 128 bits in DuckDB (divergence numeric_range)."
                 ),
                 columns=columns,
                 rows=cells(rows=guarded, left=left, right=right),
                 expression=f"a {operator} b",
                 tags=("boundary",),
-                expected_divergence=None if exact_divisors else NUMERIC_RANGE,
             )
         )
     if operator != Operator.DIVIDE:
