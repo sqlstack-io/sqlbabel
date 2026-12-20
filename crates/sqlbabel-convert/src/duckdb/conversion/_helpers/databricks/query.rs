@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::ExpressionWalk;
 
 use crate::duckdb::conversion::_helpers::databricks::aggregates::{
-    direct_aggregate, distinct_keys, grouping, projection, qualify,
+    direct_aggregate, distinct_keys, grouping, grouping_mask, projection, qualify,
 };
 use crate::duckdb::conversion::_helpers::databricks::casts::{signed_result, text_values};
 use crate::duckdb::conversion::_helpers::databricks::clock_precision::{
@@ -173,6 +173,18 @@ fn statement_refusal(kind: &str, payload: &Value) -> Refusal {
     refused(kind, format!("{command} {reason}"))
 }
 
+/// DuckDB seeds the grand total on empty input; Spark expands only existing rows.
+fn nonempty_input(select: &Payload) -> bool {
+    let Some([source]) = field(select, "from")["expressions"]
+        .as_array()
+        .map(Vec::as_slice)
+    else {
+        return false;
+    };
+    field(select, "where_clause").is_null()
+        && (source.get("table").is_some() || source["subquery"]["this"]["values"].is_object())
+}
+
 fn bind_input(select: &Payload, log: &ProvenanceLog) -> Result<(String, String, Input), Refusal> {
     let mut sql = String::new();
     let mut fixture = None;
@@ -183,6 +195,28 @@ fn bind_input(select: &Payload, log: &ProvenanceLog) -> Result<(String, String, 
     }
     let (from, mut input) = relation(select, fixture, log)?;
     input.grouped = !field(select, "group_by").is_null();
+    if let Some(keys) = field(select, "group_by")["expressions"].as_array() {
+        for key in keys {
+            if let Some((kind @ ("cube" | "rollup" | "grouping_sets"), group)) = node_kind(key)
+                && let Some(terms) = group["expressions"].as_array()
+            {
+                let grand_total = matches!(kind, "cube" | "rollup")
+                    || terms.iter().any(|t| t.get("tuple").is_some());
+                if grand_total && !nonempty_input(select) {
+                    return Err(outside(
+                        "group_by",
+                        "grand totals require a nonempty input".to_owned(),
+                    ));
+                }
+                for term in terms {
+                    let item = term.get("paren").map_or(term, |p| &p["this"]);
+                    if let Ok((key, _)) = bound_column(&item["column"], &input) {
+                        input.subtotal_keys.push(key);
+                    }
+                }
+            }
+        }
+    }
     input.filtered = !field(select, "where_clause").is_null() || !field(select, "having").is_null();
     if let Some([key]) = field(select, "group_by")["expressions"]
         .as_array()
@@ -363,7 +397,7 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
         sql.push_str(&format!(" GROUP BY {keys}"));
     }
     if !field(select, "having").is_null() {
-        sql.push_str(&having_sum(field(select, "having"), &input, log)?);
+        sql.push_str(&having_clause(field(select, "having"), &input, log)?);
     }
     if !field(select, "qualify").is_null() {
         if list(select, "expressions")
@@ -387,9 +421,20 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
     Ok((sql, columns))
 }
 
-fn having_sum(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
+fn having_clause(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
     let invalid = || outside("having", "expected an integer sum comparison".to_owned());
     let having = understood(node, "having", &["this"])?;
+    if !input.subtotal_keys.is_empty()
+        && let Some(paren) = field(having, "this").get("paren")
+    {
+        let inner = understood(paren, "paren", &["this"])?;
+        let test = understood(&field(inner, "this")["is_null"], "is_null", &["this"])?;
+        let (key, _) = bound_column(&field(test, "this")["column"], input)?;
+        if !input.subtotal_keys.contains(&key) {
+            return Err(invalid());
+        }
+        return Ok(format!(" HAVING `{key}` IS NULL"));
+    }
     let gt = understood(&field(having, "this")["gt"], "gt", &["left", "right"])?;
     let left = field(gt, "left");
     let right = field(gt, "right");
@@ -824,7 +869,19 @@ fn order_and_limit(
         for item in list(order, "expressions") {
             let term = understood(item, "order_by", &["this", "desc", "nulls_first"])?;
             let key = &field(term, "this")["column"];
-            let (sql, ty) = if key["table"].is_null() {
+            let (sql, ty) = if let Some(mask) = grouping_mask(field(term, "this"), input)? {
+                let mut alias = None;
+                for projected in list(select, "expressions") {
+                    if grouping_mask(&projected["alias"]["this"], input)?.as_ref() == Some(&mask) {
+                        alias = Some(name(&projected["alias"]["alias"])?);
+                        break;
+                    }
+                }
+                let alias = alias.ok_or_else(|| {
+                    outside("order_by", "expected a projected grouping mask".to_owned())
+                })?;
+                (format!("`{alias}`"), mask.1)
+            } else if key["table"].is_null() {
                 let (alias, ty) = column(key, columns).or_else(|_| column(key, &input.columns))?;
                 ordered.push(alias.clone());
                 if list(select, "expressions")

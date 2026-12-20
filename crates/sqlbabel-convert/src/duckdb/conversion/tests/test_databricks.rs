@@ -348,6 +348,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT '3 KiB' AS `s`) SELECT CAST(CASE `s` WHEN '3 KiB' THEN 3072L END AS BIGINT) AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "hexadecimal digests have only ASCII letters to uppercase",
+            query: "WITH t AS (SELECT 'é' AS s) SELECT upper(md5(s)) AS m, upper(sha1(s)) AS h, upper(sha256(s)) AS d FROM t",
+            expected_sql: "WITH `t` AS (SELECT 'é' AS `s`) SELECT UPPER(MD5(`s`)) AS `m`, UPPER(SHA1(`s`)) AS `h`, UPPER(SHA2(`s`, 256)) AS `d` FROM `t`",
+        },
+        ConvertTestCase {
             description: "the lower hash half reads the last eight bytes in little-endian order",
             query: "WITH t AS (SELECT 'apple' AS s) SELECT md5_number_lower(s) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT 'apple' AS `s`) SELECT CAST(CONV(ARRAY_JOIN(REVERSE(REGEXP_EXTRACT_ALL(SUBSTRING(MD5(`s`), 17, 16), '..', 0)), ''), 16, 10) AS DECIMAL(38,0)) AS `r` FROM `t`",
@@ -556,6 +561,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             description: "reverse keeps the combining accent attached and edit distance counts bytes",
             query: "SELECT reverse('e\u{301}x') AS r, levenshtein('🐦', 'a') AS d, upper('ß') AS s",
             expected_sql: "SELECT CASE 'e\u{301}x' WHEN 'e\u{301}x' THEN 'xe\u{301}' END AS `r`, CASE '🐦' WHEN '🐦' THEN CASE 'a' WHEN 'a' THEN 4L ELSE CAST(NULL AS BIGINT) END END AS `d`, CASE 'ß' WHEN 'ß' THEN 'ẞ' END AS `s`",
+        },
+        ConvertTestCase {
+            description: "repeated rollup keys retain their bit positions when sorted by mask",
+            query: "WITH t AS (SELECT 1 AS a, 2 AS b) SELECT a, b, CAST(grouping_id(b,a,a) AS DECIMAL(2,0)) AS m FROM t GROUP BY ROLLUP(a,b) ORDER BY CAST(grouping_id(b,a,a) AS DECIMAL(2,0)), a, b",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `a`, CAST('2' AS INT) AS `b`) SELECT `a` AS `a`, `b` AS `b`, CAST(GROUPING(`b`) * 4L + GROUPING(`a`) * 2L + GROUPING(`a`) * 1L AS DECIMAL(2,0)) AS `m` FROM `t` GROUP BY ROLLUP(`a`, `b`) ORDER BY `m` ASC NULLS LAST, `a` ASC NULLS LAST, `b` ASC NULLS LAST",
         },
         ConvertTestCase {
             description: "a closed decimal cast checks its input before using the source cosine",
@@ -1825,6 +1835,31 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "a century divisible by 100 but not 400 has no leap day",
             query: "WITH t AS (SELECT 1900 AS y, 2 AS m, 29 AS d) SELECT make_date(y,m,d) AS r FROM t",
             expected_reason: "in-range calendar fields",
+        },
+        RefuseTestCase {
+            description: "a filter can remove every row before cube expansion",
+            query: "WITH t AS (SELECT 1 AS a, 2 AS b) SELECT a,b,CAST(grouping_id(a,b) AS DECIMAL(1,0)) AS m FROM t WHERE a > 5 GROUP BY CUBE(a,b)",
+            expected_reason: "grand totals require a nonempty input",
+        },
+        RefuseTestCase {
+            description: "an empty generator cannot seed a rollup total",
+            query: "SELECT a FROM range(0) AS t(a) GROUP BY ROLLUP(a)",
+            expected_reason: "grand totals require a nonempty input",
+        },
+        RefuseTestCase {
+            description: "the empty grouping set requires a total after filtering",
+            query: "WITH t AS (SELECT 1 AS a) SELECT a FROM t WHERE a > 5 GROUP BY GROUPING SETS ((t.a), ())",
+            expected_reason: "grand totals require a nonempty input",
+        },
+        RefuseTestCase {
+            description: "a four-bit grouping mask can exceed one decimal digit",
+            query: "WITH t AS (SELECT 1 AS a) SELECT CAST(grouping_id(a,a,a,a) AS DECIMAL(1,0)) AS m FROM t GROUP BY CUBE(a)",
+            expected_reason: "decimal wide enough for the mask",
+        },
+        RefuseTestCase {
+            description: "a column outside the cube has no grouping bit",
+            query: "WITH t AS (SELECT 1 AS a, 2 AS b) SELECT CAST(grouping_id(b) AS DECIMAL(1,0)) AS m FROM t GROUP BY CUBE(a)",
+            expected_reason: "expected grouping columns",
         },
         RefuseTestCase {
             description: "a computed DOUBLE cannot borrow a column's known input set",
