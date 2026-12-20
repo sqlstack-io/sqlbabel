@@ -26,8 +26,13 @@ MUTATION: re.Pattern[str] = re.compile(
 UNSUPPORTED: tuple[str, ...] = ("setup_sql", "bindings", "clock", "session_parameters")
 COLUMN_FIELDS: tuple[str, ...] = ("name", "type_name", "type_text", "type_precision", "type_scale")
 QUERY: re.Pattern[str] = re.compile(r"\s*(?:SELECT|VALUES)\b", re.I)
+LITERAL: str = r"(?:NULL|TRUE|FALSE|[-+]?\d+(?:\.\d+)?(?:E[-+]?\d+)?|'(?:[^'\\]|'')*')"
+CELL: str = rf"(?:{LITERAL}|CAST\(\s*{LITERAL}\s+AS\s+\w+(?:\(\d+,\s*\d+\))?\s*\))"
+VALUES_ROW: str = rf"\(\s*{CELL}(?:\s*,\s*{CELL})*\s*\)"
 INLINE: re.Pattern[str] = re.compile(
-    r"\s*WITH\s+(\w+)\s+AS\s*\(\s*SELECT\s+\*\s+FROM\s+VALUES\s+(.+)\)"
+    r"\s*WITH\s+(\w+)\s+AS\s*\(\s*SELECT\s+\*\s+FROM\s+VALUES\s+"
+    rf"({VALUES_ROW}(?:\s*,\s*{VALUES_ROW})*\s+AS\s+\w+"
+    r"(?:\s*\(\s*\w+(?:\s*,\s*\w+)*\s*\))?)\s*\)"
     r"\s*SELECT\s+(.+)\s+FROM\s+\1(?:\s+ORDER\s+BY\s+\w+)?\s*",
     re.I | re.S,
 )

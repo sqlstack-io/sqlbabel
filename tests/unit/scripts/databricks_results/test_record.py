@@ -48,6 +48,12 @@ def test_given_a_lossy_result_when_recording_then_no_answer_is_written(
 def test_given_an_inline_result_when_recording_then_the_answer_is_written_once(
     test_case: RecordTestCase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setitem(
+        CASE,
+        "source_sql",
+        "WITH t AS (SELECT * FROM VALUES (1, CAST(NULL AS INT)), (2, NULL) AS v(id, x)) "
+        "SELECT MAX(x) AS x FROM t",
+    )
     client: Mock = inline(test_case, tmp_path, monkeypatch)
     journal: Path = tmp_path / "journal.jsonl"
     args: list[str] = ["--journal", str(journal), str(tmp_path / "example.json")]
@@ -179,6 +185,12 @@ def test_given_an_out_of_scope_write_when_recording_then_no_session_starts(
     [
         ScopeTestCase("qualified read", "SELECT id FROM other_schema.orders", "inline"),
         ScopeTestCase("nested read", "SELECT (SELECT id FROM orders)", "inline"),
+        ScopeTestCase(
+            "a second relation after the inline alias",
+            "WITH t AS (SELECT * FROM VALUES (1) AS v(id), other_schema.orders AS o) "
+            "SELECT count(*) FROM t",
+            "inline",
+        ),
     ],
     ids=lambda case: case.description,
 )
