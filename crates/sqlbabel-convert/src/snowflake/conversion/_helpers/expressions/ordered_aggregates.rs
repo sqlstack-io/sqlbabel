@@ -85,7 +85,7 @@ struct Ordered<'a> {
     over: String,
 }
 
-/// How ARRAY_AGG orders its elements.
+/// How the aggregate orders its elements.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Ordering {
     /// By the WITHIN GROUP keys as written.
@@ -96,16 +96,29 @@ enum Ordering {
     Unordered,
 }
 
-/// ARRAY_AGG without WITHIN GROUP, whose order neither engine defines.
-pub(crate) fn unordered_array_agg(call: &Payload, site: Site<'_>) -> Result<Emitted, Refusal> {
-    Ordered {
+/// Without WITHIN GROUP every row ties on the ordering keys.
+pub(crate) fn unordered_aggregate(
+    name: &str,
+    call: &Payload,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let aggregate = Ordered {
         call,
         order: &[],
         by: Ordering::Unordered,
         site: site.placed(Placement::ROW),
         over: String::new(),
+    };
+    if matches!(name, "LISTAGG") {
+        require_understood(
+            call,
+            &["args", SET_QUANTIFIER, "name"],
+            &function_construct(name),
+        )?;
+        aggregate.listagg()
+    } else {
+        aggregate.array_agg()
     }
-    .array_agg()
 }
 
 /// The window determines membership even when the reader ignores element order.
@@ -184,6 +197,20 @@ impl Ordered<'_> {
         }
         if distinct && !by_value {
             return Err(refuse("LISTAGG DISTINCT ordered by anything but its value"));
+        }
+        if self.by == Ordering::Unordered {
+            diverge(self.site.context, LISTAGG_ORDER, &construct)?;
+            let tied = raised(&format!(
+                "{LISTAGG_ORDER}: unordered LISTAGG of different values"
+            ));
+            let delimiter = string_literal(&delimiter, log);
+            return Ok(Emitted::new(
+                format!(
+                    "list_transform([list({value})], lambda vals: CASE WHEN list_unique(vals)>1 \
+                         THEN {tied} ELSE coalesce(array_to_string(vals,{delimiter}), '') END)[1]"
+                ),
+                SnowflakeType::Varchar,
+            ));
         }
         let listed = format!(
             "coalesce(string_agg({}{value}, {} ORDER BY {}){}, '')",

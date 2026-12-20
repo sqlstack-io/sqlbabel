@@ -1292,9 +1292,9 @@ fn given_exact_numeric_readers_when_converting_then_precision_and_rounding_are_p
             expected_outcome: Err("Expected bounded half-unit observations"),
         },
         FirstValueTestCase {
-            description: "dimension output cannot claim an unrecorded positive precision",
+            description: "point dimension returns a signed byte without inventing a decimal precision",
             sql: "SELECT ST_DIMENSION(TO_GEOGRAPHY('POINT(1 1)')) AS v",
-            expected_outcome: Err("ST_DIMENSION as NUMBER(0,0)"),
+            expected_outcome: Ok("0"),
         },
         FirstValueTestCase {
             description: "large float endpoints are weighted before adding",

@@ -25,7 +25,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::schemas::models::LeafKind;
-use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
+use sqlbabel_semantics::snowflake::typing::constants::{MAX_PRECISION, TEXT_AS_NUMBER};
 use sqlbabel_semantics::snowflake::typing::main::comparison::comparison;
 use sqlbabel_semantics::snowflake::typing::main::numeric_add_subtract::numeric_add_subtract;
 use sqlbabel_semantics::snowflake::typing::main::numeric_divide::numeric_divide;
@@ -368,6 +368,16 @@ fn modulo_of(
     let log = site.context.log;
     let _rule = log.rule(DECIMAL_MODULO);
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
+    let left = if left.data_type == SnowflakeType::Varchar
+        && left.literal.is_none()
+        && matches!(right.data_type, SnowflakeType::Number { scale: 0, .. })
+    {
+        let sql =
+            cast_to(&left, "NUMBER(18,5)", false, (site.context, construct)).map_err(refuse)?;
+        Emitted::new(sql, TEXT_AS_NUMBER)
+    } else {
+        left
+    };
     let result = numeric_modulo(left.data_type, right.data_type, log).map_err(refuse)?;
     let nonzero_literal = matches!(
         &right.literal,
@@ -573,10 +583,6 @@ pub(crate) fn comparison_predicate(
     {
         return Ok(compared);
     }
-    let (left, right) = match join_key {
-        true => key_comparable(left, right, &construct, site.context)?,
-        false => comparable(left, right, &construct, site.context)?,
-    };
     let symbol = match kind {
         "eq" => "=",
         "neq" => "<>",
@@ -585,10 +591,52 @@ pub(crate) fn comparison_predicate(
         "gt" => ">",
         _ => ">=",
     };
+    if let Some((a, b)) = instant_keys(&left, &right) {
+        let _rule = site.context.log.rule(NAIVE_LOCAL_COMPARISON);
+        diverge(site.context, SESSION_TIMEZONE_UTC, &construct)?;
+        return Ok(Emitted::new(
+            format!("({a} {symbol} {b})"),
+            SnowflakeType::Boolean,
+        ));
+    }
+    let (left, right) = match join_key {
+        true => key_comparable(left, right, &construct, site.context)?,
+        false => comparable(left, right, &construct, site.context)?,
+    };
     Ok(Emitted::new(
         format!("({} {symbol} {})", left.sql, right.sql),
         SnowflakeType::Boolean,
     ))
+}
+
+/// Widen zoned epoch counts before scaling to preserve the naive operand’s nanoseconds outside the common range.
+fn instant_keys(left: &Emitted, right: &Emitted) -> Option<(String, String)> {
+    use SnowflakeType::{TimestampLtz, TimestampNtz, TimestampTz};
+    let (naive, zoned, precision, reverse) = match (left.data_type, right.data_type) {
+        (TimestampNtz { precision }, TimestampLtz { .. } | TimestampTz { .. }) => {
+            (left, right, precision, false)
+        }
+        (TimestampLtz { .. } | TimestampTz { .. }, TimestampNtz { precision }) => {
+            (right, left, precision, true)
+        }
+        _ => return None,
+    };
+    let (naive, zoned) = if precision > MICROSECOND_DIGITS {
+        (
+            format!("epoch_ns({})", naive.sql),
+            format!("epoch_us({})::HUGEINT*1000", zoned.sql),
+        )
+    } else {
+        (
+            format!("epoch_us({})", naive.sql),
+            format!("epoch_us({})", zoned.sql),
+        )
+    };
+    Some(if reverse {
+        (zoned, naive)
+    } else {
+        (naive, zoned)
+    })
 }
 
 /// A comparison with a CAST string literal far outside DuckDB's nanosecond range; None otherwise.

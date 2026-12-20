@@ -80,7 +80,7 @@ fn spatial(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<Emitted>
     let point = matches!(name, "ST_X" | "ST_Y" | "IS_NULL")
         .then(|| builtin(first, POINT, site))
         .flatten();
-    let boundary = matches!(name, "ST_CONTAINS" | "IS_NULL")
+    let boundary = matches!(name, "ST_CONTAINS" | "ST_NPOINTS" | "IS_NULL")
         .then(|| builtin(first, BOUNDARY, site))
         .flatten();
     let Some([input]) = point.or(boundary) else {
@@ -91,6 +91,10 @@ fn spatial(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<Emitted>
     let (sql, ty) = match (name, args) {
         ("ST_X", [_]) => (format!("h3_cell_to_lng({id})"), SnowflakeType::Float),
         ("ST_Y", [_]) => (format!("h3_cell_to_lat({id})"), SnowflakeType::Float),
+        ("ST_NPOINTS", [_]) => (
+            format!("len(string_split(h3_cell_to_boundary_wkt({id}), ','))"),
+            SnowflakeType::SpatialPointCount,
+        ),
         ("ST_CONTAINS", [_, other]) if matches!(builtin(other,POINT,site),Some([centre]) if centre == input) => {
             (
                 format!("IF(({id}) IS NULL,NULL,true)"),

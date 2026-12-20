@@ -5,6 +5,21 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_raise() {
     let test_cases = [
         FirstValueTestCase {
+            description: "an unordered empty group returns the empty string",
+            sql: "SELECT LISTAGG(customer_id, ',') AS v FROM orders WHERE customer_id < 0",
+            expected_outcome: Ok(""),
+        },
+        FirstValueTestCase {
+            description: "equal unordered values retain duplicates",
+            sql: "SELECT LISTAGG(customer_id, ':') AS v FROM orders WHERE customer_id = 2",
+            expected_outcome: Ok("2:2"),
+        },
+        FirstValueTestCase {
+            description: "different unordered values raise rather than taking input order",
+            sql: "SELECT LISTAGG(customer_id, ',') AS v FROM orders",
+            expected_outcome: Err("unordered LISTAGG of different values"),
+        },
+        FirstValueTestCase {
             description: "the southern centroid follows the curved edges even when the ring is reversed",
             sql: "SELECT ST_Y(ST_CENTROID(TO_GEOGRAPHY('POLYGON((-2 -10,8 -10,8 -20,-2 -20,-2 -10))'))) < -15 AS v",
             expected_outcome: Ok("true"),
@@ -43,6 +58,11 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             description: "a whole dividend does not round a fractional divisor",
             sql: "SELECT x % y AS r FROM (SELECT -7::NUMBER(38,0) AS x, 2.5::FLOAT AS y) AS t",
             expected_outcome: Ok("-2.0"),
+        },
+        FirstValueTestCase {
+            description: "a text dividend keeps its fractional remainder and sign",
+            sql: "SELECT x % y = -1.25 AS r FROM (SELECT '-7.25' AS x, 3::NUMBER(38,0) AS y) AS t",
+            expected_outcome: Ok("true"),
         },
         FirstValueTestCase {
             description: "IS_DECIMAL accepts a whole scaled number after JSON drops its zeros",
@@ -312,6 +332,36 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             description: "TRY_HEX_DECODE_STRING decodes pairs of hexadecimal digits",
             sql: "SELECT TRY_HEX_DECODE_STRING('4a4B') AS s",
             expected_outcome: Ok("JK"),
+        },
+        FirstValueTestCase {
+            description: "a valid digest size missing from DuckDB names the requested function",
+            sql: "SELECT SHA2('a', 224) AS s",
+            expected_outcome: Err("SHA2 requests 224 bits; DuckDB supports SHA2-256 and SHA1"),
+        },
+        FirstValueTestCase {
+            description: "the hex alias keeps its name",
+            sql: "SELECT SHA2_HEX('a', 384) AS s",
+            expected_outcome: Err("SHA2_HEX requests 384 bits"),
+        },
+        FirstValueTestCase {
+            description: "the binary form does not report its internal hex alias",
+            sql: "SELECT SHA2_BINARY('a', 512) AS s",
+            expected_outcome: Err("SHA2_BINARY requests 512 bits"),
+        },
+        FirstValueTestCase {
+            description: "a NULL digest size raises the Snowflake parameter error",
+            sql: "SELECT SHA2('a', NULL) AS s",
+            expected_outcome: Err("sqlbabel:100050#"),
+        },
+        FirstValueTestCase {
+            description: "a NULL hex digest size is invalid zero",
+            sql: "SELECT SHA2_HEX('a', NULL) AS s",
+            expected_outcome: Err("Invalid parameter value: 0. Reason: invalid SHA2 digest size"),
+        },
+        FirstValueTestCase {
+            description: "the binary decoder propagates the digest size error",
+            sql: "SELECT SHA2_BINARY('a', NULL) AS s",
+            expected_outcome: Err("sqlbabel:100050#"),
         },
         FirstValueTestCase {
             description: "REGEXP_LIKE with a pattern column in the recorded syntax runs",

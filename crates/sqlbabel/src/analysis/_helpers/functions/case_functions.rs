@@ -190,6 +190,81 @@ fn items(text: &str) -> Option<Vec<&str>> {
     }
 }
 
+/// Inline a local decimal alias only for a plain numeric string cast.
+fn decimal_read(create: &str, query: &str) -> Option<String> {
+    let create = create.trim().to_ascii_uppercase();
+    let (name, base) = create.strip_prefix("CREATE TYPE ")?.split_once(" AS ")?;
+    let (precision, scale) = base
+        .strip_prefix("NUMBER(")?
+        .strip_suffix(')')?
+        .split_once(',')?;
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+    if !digits(precision) || !digits(scale) {
+        return None;
+    }
+    let (number, rest) = query.strip_prefix("SELECT CAST('")?.split_once("' AS ")?;
+    let alias = identifier(
+        rest.strip_prefix(identifier(name)?)?
+            .strip_prefix(") AS ")?,
+    )?;
+    let unsigned = number.strip_prefix('-').unwrap_or(number);
+    let (whole, fraction) = unsigned.split_once('.').unzip();
+    if !digits(whole.unwrap_or(unsigned)) || !fraction.is_none_or(digits) {
+        return None;
+    }
+    Some(format!("SELECT CAST('{number}' AS {base}) AS {alias}"))
+}
+
+/// Resolve a case-local declaration into one Snowflake query. No recorded DDL reaches DuckDB.
+pub(crate) fn isolated_read(case: &LoadedCase) -> Option<String> {
+    let query = case.query_sql.trim().to_ascii_uppercase();
+    match case.setup.as_slice() {
+        [create] => decimal_read(create, &query),
+        [create, insert] => {
+            let create = create.trim().to_ascii_uppercase();
+            let insert = insert.trim().to_ascii_uppercase();
+            let (table, definitions) = create.strip_prefix("CREATE TABLE ")?.split_once(" (")?;
+            if identifier(table)?.eq_ignore_ascii_case(INPUT_RELATION) {
+                return None;
+            }
+            let mut names: Vec<&str> = Vec::new();
+            let mut typed: Vec<String> = Vec::new();
+            for definition in definitions.strip_suffix(')')?.split(',') {
+                let name = identifier(definition.trim().strip_suffix(" INT")?)?;
+                if names.contains(&name) {
+                    return None;
+                }
+                names.push(name);
+                typed.push(format!("COLUMN{}::INT AS {name}", names.len()));
+            }
+            let rows = insert
+                .strip_prefix("INSERT INTO ")?
+                .strip_prefix(table)?
+                .strip_prefix(" VALUES (")?
+                .strip_suffix(')')?;
+            for row in rows.split("), (") {
+                let mut fields = row.split(',').map(str::trim);
+                if fields.clone().count() != names.len()
+                    || fields
+                        .any(|v| v != crate::analysis::constants::SQL_NULL && integer(v).is_none())
+                {
+                    return None;
+                }
+            }
+            let (fields, source) = query.strip_prefix("SELECT ")?.split_once(" FROM ")?;
+            let key = source.strip_prefix(table)?.strip_prefix(" ORDER BY ")?;
+            if !names.contains(&key) || !fields.split(',').all(|f| names.contains(&f.trim())) {
+                return None;
+            }
+            Some(format!(
+                "WITH {table} AS (SELECT {} FROM VALUES ({rows})) {query}",
+                typed.join(", ")
+            ))
+        }
+        _ => None,
+    }
+}
+
 /// Preserve session writes and resolve reads only from literals assigned by this script.
 pub(crate) fn assigned_projection(setup: &[&str], query: &str) -> Option<(Vec<String>, String)> {
     let mut values: BTreeMap<String, Option<String>> = BTreeMap::new();

@@ -18,7 +18,6 @@ from scripts.case_generators.constants import (
     FORMAT_TOKENS,
     INSTANTS,
     INSTANTS_FOR_TEXT,
-    ISO_DATE_FORMAT,
     LOCAL_TIMES,
     MONTH_NAMES,
     NANOSECOND_YEARS,
@@ -164,8 +163,7 @@ def format_cases(*, function: TemporalFunction, temporal_format: TemporalFormat)
             expression=attempt,
             tags=("null", "invalid", "boundary"),
             expected_divergence=DATE_TEXT_SPELLING
-            if (spelled and temporal_format.format != ISO_DATE_FORMAT)
-            or function in TIMESTAMP_FORMAT_FUNCTIONS
+            if function in TIMESTAMP_FORMAT_FUNCTIONS
             else None,
         ),
         *spelled_cases(
@@ -392,15 +390,12 @@ def zone_files() -> list[CaseFile]:
 
 
 def _unspelled_case(*, attempt: Projection, number: int, text: str) -> Case:
-    """The AUTO attempt on one unrecorded text: raising with digits, NULL without."""
-    digits: bool = any(character.isdigit() for character in text)
-    outcome: str = "a spelling no recording shows, raises" if digits else "without a digit, is NULL"
+    """AUTO inputs recorded as NULL outside the standard date formats."""
     return Case(
         id=f"{attempt.slug}_auto_unspelled_{number}",
-        description=f"{attempt.template} of the text {literal(text)}, {outcome}.",
+        description=f"{attempt.template} of the text {literal(text)} returns NULL.",
         columns=(Column("x", "VARCHAR"),),
         rows=((literal(text),),),
         expression=attempt.template,
         tags=("invalid",),
-        expected_divergence=DATE_TEXT_SPELLING if digits else None,
     )

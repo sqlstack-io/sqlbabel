@@ -83,22 +83,11 @@ fn given_session_dependent_statements_when_converting_then_they_rely_on_a_utc_se
             expected_outcome: relying_on_utc_session(&["fn:CONVERT_TIMEZONE"]),
         },
         SessionTimeZoneTestCase {
-            description: "a naive timestamp compared with a nanosecond local one relies on it, \
-                          and on the nanosecond range",
+            description: "a direct comparison with a nanosecond local timestamp needs only UTC",
             sql: NAIVE_BESIDE_LOCAL,
             strict: false,
             utc_session: false,
-            expected_outcome: DivergenceModeOutcome {
-                converted: true,
-                divergences: vec![
-                    (
-                        "session_timezone_utc".to_owned(),
-                        vec!["node:lt".to_owned()],
-                    ),
-                    ("timestamp_range".to_owned(), vec!["node:lt".to_owned()]),
-                ],
-                categories: vec![],
-            },
+            expected_outcome: relying_on_utc_session(&["node:lt"]),
         },
         SessionTimeZoneTestCase {
             description: "a naive timestamp compared with a microsecond local one relies only on it",
@@ -108,15 +97,11 @@ fn given_session_dependent_statements_when_converting_then_they_rely_on_a_utc_se
             expected_outcome: relying_on_utc_session(&["node:lt"]),
         },
         SessionTimeZoneTestCase {
-            description: "strict mode with a confirmed UTC session still refuses the nanosecond range",
+            description: "strict mode with a confirmed UTC session compares the instants",
             sql: NAIVE_BESIDE_LOCAL,
             strict: true,
             utc_session: true,
-            expected_outcome: DivergenceModeOutcome {
-                converted: false,
-                divergences: vec![],
-                categories: vec![RefusalCategory::DivergenceRefused],
-            },
+            expected_outcome: relying_on_utc_session(&["node:lt"]),
         },
         SessionTimeZoneTestCase {
             description: "strict mode refuses that comparison without a confirmed UTC session",
@@ -143,6 +128,12 @@ fn given_session_dependent_statements_when_converting_then_they_rely_on_a_utc_se
 #[test]
 fn given_naive_and_local_timestamps_when_converting_then_they_compare_as_utc_wall_times() {
     let test_cases = [
+        FirstValueTestCase {
+            description: "a negative nanosecond is earlier than the zoned epoch",
+            sql: "SELECT '1970-01-01 02:00:00 +02:00'::TIMESTAMP_TZ > \
+                  '1969-12-31 23:59:59.999999999'::TIMESTAMP_NTZ AS v",
+            expected_outcome: Ok("true"),
+        },
         FirstValueTestCase {
             description: "a local value at +02:00 equals the naive value of its UTC wall time",
             sql: "SELECT '2024-06-01 10:00:00'::TIMESTAMP_NTZ = \

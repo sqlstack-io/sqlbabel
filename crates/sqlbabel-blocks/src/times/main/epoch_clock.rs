@@ -32,9 +32,15 @@ pub fn epoch_clock(
         format!("CASE WHEN ns % 1000 <> 0 THEN {lost} ELSE {clock} END")
     };
     let rejected = AUTO_TIME_REJECTED.join("|");
+    let non_clock = match failure {
+        TextFailure::Null => {
+            r"WHEN x = '-0' THEN 0 WHEN regexp_full_match(x, '[a-zA-Z]+\[\d+\]|\+\d+|\d+[.eE]\d+') THEN NULL "
+        }
+        _ => "",
+    };
     format!(
         "list_transform([{input}], lambda x: list_transform([CASE WHEN x IS NULL THEN NULL \
-         WHEN regexp_full_match(x, '{EPOCH_TEXT_PATTERN}') THEN list_transform([CAST(x AS BIGINT)], lambda n: CASE \
+         {non_clock}WHEN regexp_full_match(x, '{EPOCH_TEXT_PATTERN}') THEN list_transform([CAST(x AS BIGINT)], lambda n: CASE \
          WHEN n < {seconds} THEN n % 86400 * 1000000000 WHEN n < {millis} THEN n % 86400000 * 1000000 \
          WHEN n < {micros} THEN n % 86400000000 * 1000 ELSE n % {NANOS_PER_DAY} END)[1] \
          WHEN NOT regexp_matches(x, '[0-9]') OR regexp_matches(x, '{rejected}') THEN {failed} \
