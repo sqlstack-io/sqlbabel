@@ -285,18 +285,33 @@ fn convert_query_kind(
             }
             Ok((sql, columns))
         }
-        other => {
-            let reason = if matches!(other, "alter_table")
-                && let Some(name) = associated_metric(payload)
-            {
-                format!(
-                    "DuckDB has no metric associations or scheduler for {name}. Run the metric's SQL directly instead."
-                )
+        other => Err(missing(
+            node_construct(other),
+            command_reason(other, payload),
+        )),
+    }
+}
+
+fn command_reason(kind: &str, payload: &Value) -> String {
+    match kind {
+        "show" if matches!(payload["this"].as_str(), Some("INDEXES")) =>
+            "SHOW INDEXES needs Snowflake index metadata, including hybrid table indexes. DuckDB indexes describe a different catalog.".to_owned(),
+        "show" | "describe" => {
+            let command = if matches!(kind, "show") {
+                format!("SHOW {}", payload["this"].as_str().unwrap_or_default())
             } else {
-                format!("no rule converts node:{other} as a query")
+                format!("DESCRIBE {}", payload["kind"].as_str().unwrap_or_default())
             };
-            Err(missing(node_construct(other), reason))
+            format!("{} needs Snowflake catalog metadata. DuckDB cannot reproduce the full result.", command.trim_end())
         }
+        "put" | "stage_command" => {
+            let command = payload["kind"].as_str().unwrap_or("PUT");
+            format!("{command} needs access to the Snowflake stage and its files. A local binding cannot reproduce the command result.")
+        }
+        "alter_table" if let Some(name) = associated_metric(payload) => format!(
+            "DuckDB has no metric associations or scheduler for {name}. Run the metric's SQL directly instead."
+        ),
+        other => format!("no rule converts node:{other} as a query"),
     }
 }
 

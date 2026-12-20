@@ -1016,7 +1016,7 @@ pub(crate) fn projection_words(sql: &str) -> Option<Vec<String>> {
         let text = token.text(sql);
         let key =
             matches!(words.as_slice(), [.., value, colon] if value == "VALUE" && colon == ":");
-        words.push(if text.starts_with('\'') || key {
+        words.push(if text.starts_with(['\'', '"']) || key {
             text.to_owned()
         } else {
             text.to_ascii_uppercase()
@@ -1924,8 +1924,11 @@ fn context_projection(
                 "'{}'",
                 declared?.current_schema.as_ref()?.replace('\'', "''")
             ),
-            ("CURRENT_SCHEMAS", Some((db, "PUBLIC"))) => format!("['{db}.PUBLIC']"),
-            ("CURRENT_SCHEMAS", Some((db, schema))) => format!("['{db}.{schema}', '{db}.PUBLIC']"),
+            ("CURRENT_SCHEMAS", Some((db, "PUBLIC"))) => format!(r#"'["{db}.PUBLIC"]'"#),
+            ("CURRENT_SCHEMAS", Some((db, schema))) => {
+                let first = serde_json::Value::String(format!("{db}.{schema}"));
+                format!(r#"'[{first}, "{db}.PUBLIC"]'"#)
+            }
             _ => return None,
         };
         columns.push(format!("{expression} AS \"{function}()\""));

@@ -5,6 +5,91 @@ use crate::analysis::_helpers::snowflake_conversion::{
 use crate::analysis::constants::{NUMBER_SIGNATURE, STAGE_SCHEMA, TERMINATOR, TEXT_SIGNATURE};
 use crate::analysis::models::{SemanticView, StageCatalog, StageFile};
 
+/// Freeze the rows at the tag, never infer a snapshot ID from the order of writes.
+pub(crate) fn snapshot_script(words: &[&str], count: usize) -> Option<Vec<String>> {
+    let mut statements = words
+        .strip_suffix(&[TERMINATOR])
+        .unwrap_or(words)
+        .split(|w| *w == TERMINATOR);
+    let [
+        db,
+        ".",
+        schema,
+        ".",
+        table,
+        "(",
+        field,
+        "INT",
+        ")",
+        "EXTERNAL_VOLUME",
+        "=",
+        "'SNOWFLAKE_MANAGED'",
+        "CATALOG",
+        "=",
+        "'SNOWFLAKE'",
+        "COMMENT",
+        "=",
+        comment,
+    ] = statements
+        .next()?
+        .strip_prefix(&["CREATE", "TRANSIENT", "ICEBERG", "TABLE"])?
+    else {
+        return None;
+    };
+    let name = [
+        script_identifier(db)?,
+        ".",
+        script_identifier(schema)?,
+        ".",
+        script_identifier(table)?,
+    ];
+    let column = script_identifier(field)?;
+    if !script_comment(comment) {
+        return None;
+    }
+    let insert = |statement: &[&str]| {
+        literal_rows(
+            statement
+                .strip_prefix(&["INSERT", "INTO"])?
+                .strip_prefix(&name)?
+                .strip_prefix(&["VALUES"])?,
+            &[NUMBER_SIGNATURE],
+        )
+    };
+    let frozen = insert(statements.next()?)?;
+    let ["CREATE", "VERSION_TAG", quoted] = statements
+        .next()?
+        .strip_prefix(&["ALTER", "ICEBERG", "TABLE"])?
+        .strip_prefix(&name)?
+    else {
+        return None;
+    };
+    let tag = script_identifier(quoted.strip_prefix('"')?.strip_suffix('"')?)?;
+    let later = insert(statements.next()?)?;
+    let mut output = vec![
+        format!(
+            "CREATE TABLE \"{table}\" (\"{column}\" DECIMAL(38,0)); COMMENT ON TABLE \"{table}\" IS {comment}"
+        ),
+        format!("INSERT INTO \"{table}\" VALUES {frozen}"),
+        format!("INSERT INTO \"{table}\" VALUES {later}"),
+    ];
+    let mut read_tag = false;
+    for statement in statements {
+        let tail = statement
+            .strip_prefix(&["SELECT", column, "FROM"])?
+            .strip_prefix(&name)?;
+        output.push(match tail {
+            ["ORDER", "BY", "1"] => format!("SELECT \"{column}\" FROM \"{table}\" ORDER BY 1"),
+            ["AT", "(", "VERSION_TAG" | "VERSION_REF", "=>", value, ")"] if *value == format!("'{tag}'") => {
+                read_tag = true;
+                format!("SELECT CAST(v AS DECIMAL(38,0)) AS \"{column}\" FROM (VALUES {frozen}) AS snapshot(v)")
+            }
+            _ => return None,
+        });
+    }
+    (read_tag && output.len() + 1 == count).then_some(output)
+}
+
 pub(crate) fn semantic_script(words: &[&str], count: usize) -> Option<Vec<String>> {
     let mut statements = words
         .strip_suffix(&[TERMINATOR])

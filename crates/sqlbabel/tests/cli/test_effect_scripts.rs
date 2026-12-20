@@ -4,6 +4,48 @@ use crate::helpers::{convert_outcome, convert_streams, run_convert, script_rows}
 use crate::test_types::{ConvertTestCase, RunErrorTestCase, ScriptTestCase, ZoneScriptTestCase};
 
 #[test]
+fn given_source_metadata_when_converting_then_the_refusal_names_the_command() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "table inventory needs the source catalog",
+            sql: "SHOW TABLES",
+            flags: &[],
+            mention: "SHOW TABLES needs Snowflake catalog metadata",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "a description needs the source column attributes",
+            sql: "DESC TABLE orders",
+            flags: &[],
+            mention: "DESCRIBE TABLE needs Snowflake catalog metadata",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "local indexes do not identify hybrid indexes",
+            sql: "SHOW INDEXES",
+            flags: &[],
+            mention: "including hybrid table indexes",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "a stage listing needs its remote files",
+            sql: "LIST @inbox",
+            flags: &[],
+            mention: "LIST needs access to the Snowflake stage",
+            expected_outcome: convert_outcome(1, false),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_metric_association_when_converting_then_the_refusal_names_the_missing_effect() {
     let test_cases = [
         ConvertTestCase {

@@ -22,6 +22,36 @@ from tests.unit.scripts.compatibility._test_types import ScriptTestCase, Session
 
 @pytest.mark.parametrize(
     "test_case",
+    (SessionTestCase("default", False, 1), SessionTestCase("strict", True, 1)),
+    ids=lambda case: case.description,
+)
+def test_given_a_local_tag_when_reading_then_later_writes_are_invisible(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / MODEL_RECEIPT).read_text())["sessions"][0]["steps"]
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        strict=test_case.strict, no_config=True
+    )
+    setup: str = "; ".join(step["sql"] for step in steps[9:14])
+    for step in steps[14:16]:
+        sql: str = f"{setup}; {step['sql']}"
+        read: sqlbabel.Conversion = sqlbabel.convert(sql=sql, options=options)
+        assert read.converted
+        with duckdb.connect() as connection:
+            rows: list[tuple] = connection.execute(read.sql).fetchall()
+            assert len(rows) == test_case.expected_rows
+            assert [[str(value)] for (value,) in rows] == step["rows"]
+            assert [
+                [str(value)]
+                for (value,) in connection.execute("SELECT id FROM prices ORDER BY 1").fetchall()
+            ] == steps[13]["rows"]
+        assert not sqlbabel.convert(sql=sql.replace("'m'", "'M'"), options=options).converted
+        assert not sqlbabel.convert(sql=sql.replace("'m'", "123"), options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
     (SessionTestCase("default", False, 5), SessionTestCase("strict", True, 5)),
     ids=lambda case: case.description,
 )
@@ -202,9 +232,9 @@ def test_given_local_context_when_reading_the_search_path_then_public_is_last(
             assert [
                 list(row) for row in connection.execute(commands[offset + 1]).fetchall()
             ] == steps[offset]["rows"]
-            assert connection.execute(commands[offset + 2]).fetchall() == [
-                (json.loads(steps[offset + 1]["rows"][0][0]),)
-            ]
+            assert [
+                list(row) for row in connection.execute(commands[offset + 2]).fetchall()
+            ] == steps[offset + 1]["rows"]
     assert not sqlbabel.convert(
         sql=f"{creation}; USE SCHEMA PRODUCTS.UNKNOWN", options=options
     ).converted
@@ -226,6 +256,7 @@ def test_given_local_variables_when_reading_then_case_and_unset_are_distinct(
         ("SELECT GETVARIABLE('UNITS_A') AS a, GETVARIABLE('units_a') AS b", ("7", None)),
         ("SELECT GETVARIABLE('UNITS_B'), GETVARIABLE(NULL)", ("-11", None)),
         ("SELECT $UNITS_A, $UNITS_B", (7, -11)),
+        ("UNSET units_a; SELECT GETVARIABLE('UNITS_A'), $UNITS_B", (None, -11)),
         (
             "UNSET (units_a, units_b); SELECT GETVARIABLE('UNITS_A'), GETVARIABLE('UNITS_B')",
             (None, None),
