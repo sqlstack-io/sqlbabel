@@ -485,7 +485,7 @@ fn centre_or_box(reader: &str, name: &str, spherical: bool, guard: &str) -> Opti
         _ => "0",
     };
     if spherical {
-        if !matches!(reader, "IS_NULL") {
+        if !matches!((name, reader), (_, "IS_NULL") | ("ST_ENVELOPE", "ST_X")) {
             return None;
         }
         return Some(format!(

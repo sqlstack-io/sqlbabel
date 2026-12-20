@@ -1001,7 +1001,12 @@ pub(crate) fn text_sha2(
     };
     let sql = match bits {
         SHA2_DEFAULT_BITS => format!("sha256({text})"),
-        224 | 384 | 512 => return Err(refuse("SHA2 with a digest size other than 256 bits")),
+        224 | 384 | 512 => {
+            return Err(refuse(&format!(
+                "{} requests {bits} bits; DuckDB supports SHA2-256 and SHA1",
+                construct.name
+            )));
+        }
         _ => format!(
             "CAST({} AS VARCHAR)",
             raised(&tagged_message(

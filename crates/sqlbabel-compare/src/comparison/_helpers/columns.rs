@@ -47,7 +47,17 @@ pub(crate) fn check_columns(
             });
         }
         let duckdb_type = duckdb_type_name(field.data_type());
-        let matches = if column.snowflake_type == crate::comparison::constants::VECTOR_TYPE {
+        let matches = if column.snowflake_type == crate::comparison::constants::SPATIAL_INTEGER_TYPE
+        {
+            matching_type_equality(
+                &comparator.type_equality,
+                &column.snowflake_type,
+                "SPATIAL_INTEGER",
+            )
+            .is_some()
+                && matches!(field.data_type(), DataType::Int8 | DataType::Int64)
+                && recorded.rows.schema.field(index).data_type() == field.data_type()
+        } else if column.snowflake_type == crate::comparison::constants::VECTOR_TYPE {
             matching_type_equality(
                 &comparator.type_equality,
                 crate::comparison::constants::VECTOR_TYPE,

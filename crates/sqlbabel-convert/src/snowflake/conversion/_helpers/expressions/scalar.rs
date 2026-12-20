@@ -32,7 +32,7 @@ use crate::snowflake::conversion::_helpers::expressions::operators::{
 };
 use crate::snowflake::conversion::_helpers::expressions::ordered_aggregates::within_group;
 use crate::snowflake::conversion::_helpers::expressions::ordered_aggregates::{
-    order_checked, unordered_array_agg, unordered_array_agg_call,
+    order_checked, unordered_aggregate,
 };
 use crate::snowflake::conversion::_helpers::expressions::predicates::{
     between, exists, in_predicate, null_test, paired_not_in,
@@ -505,14 +505,16 @@ fn convert_kind(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
                 }
                 named_aggregate(&call_name(payload), payload, site, None)
             }
-            None if site.placement.aggregates && unordered_array_agg_call(node).is_some() => {
-                let call = unordered_array_agg_call(node).ok_or_else(|| {
-                    missing(
-                        function_construct("ARRAY_AGG"),
-                        "ARRAY_AGG has an unexpected shape".to_owned(),
-                    )
-                })?;
-                unordered_array_agg(call, site)
+            None if kind == AGGREGATE_CALL_KIND
+                && site.placement.aggregates
+                && matches!(call_name(payload).as_str(), "ARRAY_AGG" | "LISTAGG") =>
+            {
+                let name = call_name(payload);
+                unordered_aggregate(
+                    &name,
+                    payload_object(payload, &function_construct(&name))?,
+                    site,
+                )
             }
             None => {
                 let name = payload

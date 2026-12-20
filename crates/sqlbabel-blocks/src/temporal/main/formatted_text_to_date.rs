@@ -10,7 +10,6 @@ use crate::blocks::constants::{
 use crate::raises::main::raised::raised;
 use crate::temporal::_helpers::operands::once;
 use crate::temporal::_helpers::text::{bound, digitless};
-use crate::temporal::constants::FORMAT_GROUPS;
 use crate::temporal::models::DateFormat;
 
 /// The date `sql` spells exactly in `format`; impossible dates are NULL when `trying`, else raise.
@@ -20,7 +19,26 @@ pub fn formatted_text_to_date(
     log: &ProvenanceLog,
 ) -> String {
     log.building_block(FORMATTED_TEXT_TO_DATE);
-    once(value, "formatted_date", |sql| {
+    let mut format = *format;
+    let compact;
+    let value = match (trying, format.snowflake) {
+        (true, "YYYYMMDD") => {
+            compact = format!(r"regexp_replace({value}, '^(\d{{4}})(\d)(\d)$', '\10\20\3')");
+            &compact
+        }
+        _ => value,
+    };
+    if trying {
+        format.pattern = match format.snowflake {
+            "DD.MM.YY" => r"^ ?(\d{1,2})\.(\d{1,2})\.(\d{2}) ?$",
+            "DD-MM-YY" => r"^ ?(\d{1,2})-(\d{1,2})-(\d{2}) ?$",
+            "DD/MM/YYYY" | "MM/DD/YYYY" => r"^ ?(\d{1,2})/(\d{1,2})/(\d{4}) ?$",
+            "YY-MM-DD" => r"^ ?(\d{1,2})-(\d{1,2})-(\d{1,2}) ?$",
+            _ => format.pattern,
+        };
+    }
+    let format = &format;
+    once(value, "date_in", |sql| {
         let pattern = format.pattern;
         let plain = converted(sql, (format, trying), &|group| {
             format!("regexp_extract({sql}, '{pattern}', {group})")
@@ -31,10 +49,8 @@ pub fn formatted_text_to_date(
             .collect();
         let grouped = bound(
             &format!("regexp_extract({sql}, '{pattern}', [{}])", names.join(", ")),
-            FORMAT_GROUPS,
-            &converted(sql, (format, trying), &|group| {
-                format!("{FORMAT_GROUPS}['g{group}']")
-            }),
+            "parts",
+            &converted(sql, (format, trying), &|group| format!("parts['g{group}']")),
         );
         match grouped.len() < plain.len() {
             true => grouped,
@@ -49,7 +65,6 @@ fn converted(
     (format, trying): (&DateFormat, bool),
     extract: &dyn Fn(u8) -> String,
 ) -> String {
-    let pattern = format.pattern;
     let field = |group: u8| format!("TRY_CAST({} AS INTEGER)", extract(group));
     let (year_group, month_group, day_group) = format.groups;
     let year = match format.two_digit_year {
@@ -64,10 +79,7 @@ fn converted(
         }
         false => field(year_group),
     };
-    let spelling = raised(&format!(
-        "{DATE_TEXT_SPELLING}: text not spelled exactly in the format, which no recording shows \
-         Snowflake reading or rejecting"
-    ));
+    let spelling = raised(&format!("{DATE_TEXT_SPELLING}: unrecorded date spelling"));
     let month = match format.named_month {
         true => format!(
             "list_position(['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', \
@@ -80,15 +92,13 @@ fn converted(
         "YYYY-MM-DD" => r"| \d{4}-\d\d-\d\d ",
         _ => "",
     };
-    let (empty, impossible) = match trying {
-        true => (
-            format!("{sql} = '' OR {}", digitless(sql)),
-            "NULL".to_owned(),
-        ),
-        false => (
-            "false".to_owned(),
-            raised(&tagged_message(DATE_FORMAT_MISMATCH, UNPARSED_DATE_MESSAGE)),
-        ),
+    let date = format!("try(make_date({year}, {month}, {}))", field(day_group));
+    let (empty, date) = match trying {
+        true => (format!(" OR {}", digitless(sql)), date),
+        false => {
+            let failure = raised(&tagged_message(DATE_FORMAT_MISMATCH, UNPARSED_DATE_MESSAGE));
+            (String::new(), format!("coalesce({date}, {failure})"))
+        }
     };
     let mismatch = match (trying, format.snowflake) {
         (false, "YYYY-MM-DD") => format!(r" OR regexp_full_match({sql}, '\d{{4}}/\d\d/\d\d')"),
@@ -99,8 +109,8 @@ fn converted(
             format!("WHEN regexp_full_match({sql}, '{rejected}') THEN NULL ")
         }
         (true, _, Some(rejected)) => format!(
-            "WHEN NOT regexp_full_match({sql}, '{pattern}') \
-             AND regexp_full_match({sql}, '{rejected}{padded}') THEN NULL "
+            "WHEN {} = '' AND regexp_full_match({sql}, '{rejected}{padded}') THEN NULL ",
+            extract(year_group)
         ),
         _ => String::new(),
     };
@@ -111,10 +121,7 @@ fn converted(
         false => String::new(),
     };
     format!(
-        "(CASE WHEN {sql} IS NULL OR {empty} THEN NULL {foreign}\
-         WHEN {year} > 0{mismatch} THEN \
-         coalesce(try(make_date({year}, {month}, {})), {impossible}) \
-         {rejected}ELSE {spelling} END)",
-        field(day_group)
+        "(CASE WHEN {sql} IS NULL{empty} THEN NULL {foreign}\
+         WHEN {year} > 0{mismatch} THEN {date} {rejected}ELSE {spelling} END)"
     )
 }

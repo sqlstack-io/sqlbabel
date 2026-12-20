@@ -3,7 +3,7 @@
 use crate::temporal::models::{DateFormat, TimestampField};
 
 /// Unmatched text a numeric format reads as NULL, as recorded: a letter but ISO `T`/`Z`, or digits.
-pub const NUMERIC_DATE_NULL_PATTERN: &str = "^[ -~]*[A-SU-Ya-su-y][ -~]*$|^[0-9.:/-]+( [0-9:]+)?$";
+pub const NUMERIC_DATE_NULL_PATTERN: &str = r"^[ -~]*[A-SU-Ya-su-y][ -~]*$|^[0-9.:/-]+( [0-9:]+)?$|^\+\d+$|^ *\d{1,2}\. ?\d{1,2}\. ?\d{4} *$|^\d{4}-\d{1,2}-\d{1,2} $";
 
 /// Supported date formats, matched without regard to ASCII case.
 pub const DATE_FORMATS: &[DateFormat] = &[
@@ -39,7 +39,7 @@ pub const DATE_FORMATS: &[DateFormat] = &[
         groups: (1, 2, 3),
         two_digit_year: false,
         named_month: false,
-        null_pattern: None,
+        null_pattern: Some(r"^ \d{8} $|^\d{8}[a-zA-Z]$"),
     },
     DateFormat {
         snowflake: "YYYY-MM-DD",
@@ -63,7 +63,7 @@ pub const DATE_FORMATS: &[DateFormat] = &[
         groups: (3, 2, 1),
         two_digit_year: true,
         named_month: false,
-        null_pattern: None,
+        null_pattern: Some(r"^\d\d\.\d\d\.\d\d[a-zA-Z]$"),
     },
     DateFormat {
         snowflake: "YY-MM-DD",
@@ -79,7 +79,7 @@ pub const DATE_FORMATS: &[DateFormat] = &[
         groups: (3, 2, 1),
         two_digit_year: true,
         named_month: false,
-        null_pattern: None,
+        null_pattern: Some(r"^\d\d-\d\d-\d\d[a-zA-Z]$"),
     },
     DateFormat {
         snowflake: "DD/MM/YYYY",
@@ -87,7 +87,7 @@ pub const DATE_FORMATS: &[DateFormat] = &[
         groups: (3, 2, 1),
         two_digit_year: false,
         named_month: false,
-        null_pattern: None,
+        null_pattern: Some(r"^\d\d/\d\d/\d{4}[a-zA-Z]$"),
     },
     DateFormat {
         snowflake: "DD-MM-YYYY",
@@ -103,7 +103,7 @@ pub const DATE_FORMATS: &[DateFormat] = &[
         groups: (3, 2, 1),
         two_digit_year: false,
         named_month: false,
-        null_pattern: None,
+        null_pattern: Some(r"^\d\d\. \d\d \d{4}$"),
     },
     DateFormat {
         snowflake: "YYYY.MM.DD",
@@ -111,7 +111,7 @@ pub const DATE_FORMATS: &[DateFormat] = &[
         groups: (1, 2, 3),
         two_digit_year: false,
         named_month: false,
-        null_pattern: None,
+        null_pattern: Some(r"^\d{4}-\d\d-\d\d$"),
     },
     DateFormat {
         snowflake: "MM/DD/YYYY",
@@ -119,7 +119,7 @@ pub const DATE_FORMATS: &[DateFormat] = &[
         groups: (3, 1, 2),
         two_digit_year: false,
         named_month: false,
-        null_pattern: None,
+        null_pattern: Some(r"^\d\d/\d\d/\d{4}[a-zA-Z]$"),
     },
     DateFormat {
         snowflake: "YYYY/MM/DD",
@@ -127,7 +127,9 @@ pub const DATE_FORMATS: &[DateFormat] = &[
         groups: (1, 2, 3),
         two_digit_year: false,
         named_month: false,
-        null_pattern: Some(r"^\d{4}(-\d{1,2}-\d{1,2}|\.\d\d\.\d\d)$"),
+        null_pattern: Some(
+            r"^\d{4}(-\d{1,2}-\d{1,2}|\.\d\d\.\d\d|/\d\d/\d\d[a-zA-Z])$|^ \d{4}/\d\d/\d\d $",
+        ),
     },
     DateFormat {
         snowflake: "DD MON YYYY",
