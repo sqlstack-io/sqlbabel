@@ -33,6 +33,7 @@ pub(crate) mod math;
 pub(crate) mod moments;
 pub(crate) mod patterns;
 pub(crate) mod pivots;
+pub(crate) mod positions;
 pub(crate) mod prepared;
 pub(crate) mod query;
 pub(crate) mod records;

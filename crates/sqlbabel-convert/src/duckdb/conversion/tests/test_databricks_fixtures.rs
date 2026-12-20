@@ -167,6 +167,21 @@ fn given_guarded_decimal_division_when_converting_then_require_the_rounding_digi
 fn given_guarded_scalar_inputs_when_converting_then_keep_the_transformed_values() {
     let test_cases = [
         ConvertTestCase {
+            description: "search offsets outside DuckDB's unsigned range must raise before the past-end check",
+            query: "SELECT CAST(list_transform([struct_pack(n := '', h := 'é', p := CAST(2 AS BIGINT))], lambda s: CASE WHEN s['p'] IS NOT NULL AND s['h'] IS NOT NULL AND s['n'] IS NOT NULL THEN list_transform([greatest(s['p'], 1)], lambda f: list_transform([strpos(substr(s['h'], f), s['n'])], lambda i: CASE WHEN i = 0 OR f > greatest(length(s['h']), 1) THEN 0 ELSE i + f - 1 END)[1])[1] END)[1] AS DECIMAL(9,0)) AS r",
+            expected_sql: "> 4294967295L THEN RAISE_ERROR('Substring offset outside of supported range') WHEN GREATEST(",
+        },
+        ConvertTestCase {
+            description: "a negative start before the first character returns an empty tail",
+            query: "SELECT list_transform([struct_pack(t := 'é', s := CAST(-2 AS BIGINT))], lambda p: list_transform([struct_pack(t := p['t'], s := (CASE WHEN p['s'] < -2147483647 THEN -2147483647 WHEN p['s'] > 2147483647 THEN 2147483647 ELSE p['s'] END))], lambda q: CASE WHEN q['s'] < 0 AND -q['s'] > length(q['t']) THEN '' ELSE substring(q['t'], (CASE WHEN q['s'] = 0 THEN 1 ELSE q['s'] END)) END)[1])[1] AS r",
+            expected_sql: "> LENGTH('é') THEN '' ELSE SUBSTRING('é', CAST(IF(",
+        },
+        ConvertTestCase {
+            description: "a byte cannot match across the middle of two hex pairs",
+            query: r#"WITH t AS (SELECT unhex('0FF0') AS h, unhex('FF') AS n) SELECT CAST(strpos(array_to_string(list_transform(regexp_extract_all(hex("h"), '..'), lambda b: chr(57344 + CAST('0x' || b AS INTEGER))), ''), array_to_string(list_transform(regexp_extract_all(hex("n"), '..'), lambda b: chr(57344 + CAST('0x' || b AS INTEGER))), '')) AS DECIMAL(9,0)) AS r FROM t"#,
+            expected_sql: "REGEXP_REPLACE(HEX(`n`), '(..)', DECODE(UNHEX('3A2431'), 'UTF-8'))) + 2L) DIV 3",
+        },
+        ConvertTestCase {
             description: "zero compares exactly even when the full integer range does not fit",
             query: "WITH t AS (SELECT 0.2::DECIMAL(10,1) AS x) SELECT bool_and((x <> 0)) AS r FROM t",
             expected_sql: "<> CAST(CAST('0' AS INT) AS DECIMAL(10,1))",
@@ -558,6 +573,11 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
 #[test]
 fn given_incompatible_rows_when_converting_then_refuse_the_union() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a narrowed position sum must reserve a carry digit",
+            query: "SELECT CAST((CAST(9 AS DECIMAL(38,0)) + CAST(1 AS DECIMAL(38,0))) AS DECIMAL(1,0)) AS r",
+            expected_reason: "no Databricks cast",
+        },
         RefuseTestCase {
             description: "a leading zero makes the repetition literal in DuckDB",
             query: "SELECT regexp_extract_all('abcde', '.{1,02}') AS r",

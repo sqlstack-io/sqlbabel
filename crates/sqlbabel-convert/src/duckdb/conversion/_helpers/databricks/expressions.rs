@@ -19,6 +19,7 @@ use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::comprehension;
 use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
 use crate::duckdb::conversion::_helpers::databricks::math::math_call;
+use crate::duckdb::conversion::_helpers::databricks::positions;
 use crate::duckdb::conversion::_helpers::databricks::records::position;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::subqueries::subquery;
@@ -368,6 +369,9 @@ pub(super) fn expression(
             if let Some(result) = folded_similarity(node, columns, log)? {
                 return Ok(result);
             }
+            if let Some(sql) = positions::tail(node, columns, log)? {
+                return Ok((sql, DuckdbType::Varchar));
+            }
             subscript(payload, columns, log)
         }
         "interval" => {
@@ -700,6 +704,14 @@ fn cast(
         precision,
         scale: 0,
     } = target
+        && let Some(sql) = positions::search(value, precision, columns, log)?
+    {
+        return Ok((format!("CAST({sql} AS DECIMAL({precision},0))"), target));
+    }
+    if let DuckdbType::Decimal {
+        precision,
+        scale: 0,
+    } = target
         && precision >= DISTANCE_DIGITS
         && value.get("subscript").is_some()
         && let Some(distance) = character_distance(value, columns, log)?
@@ -828,8 +840,7 @@ fn cast(
                     precision: MAX_DECIMAL_PRECISION,
                     scale: 0
                 }
-            ) && precision - scale > INT64_DECIMAL_WIDTH
-                && bounded_integer_sum(value, columns)))
+            ) && bounded_integer_sum(value, precision - scale, columns)))
     {
         return Ok((
             format!("CAST({sql} AS DECIMAL({precision},{scale}))"),
@@ -894,17 +905,32 @@ fn bounded_addend(node: &Value, scale: u8, input: &Input) -> bool {
     }
 }
 
-fn bounded_integer_sum(value: &Value, input: &Input) -> bool {
+fn bounded_integer_sum(value: &Value, digits: u8, input: &Input) -> bool {
     let node = value.get("paren").map_or(value, |p| &p["this"]);
     let Some(pair) = node.get("add").or_else(|| node.get("sub")) else {
         return false;
     };
     ["left", "right"].iter().all(|side| {
         let term = &pair[*side];
-        matches!(
+        if !matches!(
             target_type(&term["cast"]["to"]),
             Ok(DuckdbType::Decimal { scale: 0, .. })
-        ) && bounded_addend(term, 0, input)
+        ) || !bounded_addend(term, 0, input)
+        {
+            return false;
+        }
+        if digits > INT64_DECIMAL_WIDTH {
+            return true;
+        }
+        let arg = &term["cast"]["this"];
+        match target_type(&arg["cast"]["to"]) {
+            Ok(DuckdbType::Decimal {
+                precision,
+                scale: 0,
+            }) => precision < digits,
+            _ => integer(arg)
+                .is_some_and(|n| n.unsigned_abs().to_string().len() < usize::from(digits)),
+        }
     })
 }
 
