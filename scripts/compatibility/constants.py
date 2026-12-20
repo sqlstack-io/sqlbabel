@@ -93,6 +93,7 @@ ROUTINE_REFUSALS: dict[int, str] = {
 }
 
 SESSION_RECEIPT: str = "convert/snowflake/sessions/receipts/observations.json"
+LITERAL_EXECUTION: str = "sf.utility.execute-immediate.immediate"
 SESSION_DIGEST: str = "8c983add53f6f05d79966f1eccbf76ae21c8edf3356562c8ff94324c41360856"
 SESSION_REFUSALS: dict[int, str] = {
     1: "Changing the active Snowflake database also selects its default schema.",
@@ -101,7 +102,6 @@ SESSION_REFUSALS: dict[int, str] = {
     7: "WEEK_START changes the observed Sunday number from 0 to 5.",
     9: "Clearing WEEK_START restores the inherited Sunday number, here 0.",
     13: "Clearing both variables changes the session variable listing.",
-    15: "The source runs a statement stored as text and returns its rows.",
     17: "The statement to execute depends on the current session variable value.",
 }
 RELATION_RECEIPT: str = "convert/snowflake/relations/receipts/observations.json"

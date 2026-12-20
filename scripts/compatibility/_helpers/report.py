@@ -26,6 +26,7 @@ from scripts.compatibility._helpers.inputs import (
 )
 from scripts.compatibility.constants import (
     ABSENT,
+    LITERAL_EXECUTION,
     REFUSED,
     RESULTS_FORMAT,
     SNOWFLAKE,
@@ -168,6 +169,9 @@ def render(data: Row) -> str:
             source += f", grouped PLAN definition {position}, no deployment"
         if item.get("session"):
             source = f"session {item['session']}, {source}"
+        if form == LITERAL_EXECUTION:
+            lines.append(f"{form}: partial ({source}, standalone rows match): {item['reason']}")
+            continue
         lines.append(
             f"{form}: {item['outcome']} ({source}, standalone {item['refusals'][0]}): "
             f"{item['reason']}"

@@ -190,10 +190,17 @@ fn items(text: &str) -> Option<Vec<&str>> {
 
 /// Preserve session writes and resolve reads only from literals assigned by this script.
 pub(crate) fn assigned_projection(setup: &[&str], query: &str) -> Option<(Vec<String>, String)> {
-    let mut values: BTreeMap<String, String> = BTreeMap::new();
+    let mut values: BTreeMap<String, Option<String>> = BTreeMap::new();
     let mut writes: Vec<String> = Vec::new();
     for statement in setup {
         let upper = statement.trim().to_ascii_uppercase();
+        if let Some(unset) = upper.strip_prefix("UNSET ") {
+            for name in items(unset.trim())? {
+                values.get_mut(name)?.take()?;
+                writes.push(format!("RESET VARIABLE \"{name}\""));
+            }
+            continue;
+        }
         let (names, numbers) = upper.strip_prefix("SET ")?.split_once('=')?;
         let names = items(names.trim())?;
         let numbers = items(numbers.trim())?;
@@ -206,25 +213,75 @@ pub(crate) fn assigned_projection(setup: &[&str], query: &str) -> Option<(Vec<St
                 return None;
             }
             let digits = integer(number)?.trim_start_matches('-').len();
-            values.insert(name.to_owned(), number.to_owned());
+            values.insert(name.to_owned(), Some(number.to_owned()));
             writes.push(format!(
                 "SET VARIABLE \"{name}\" = CAST({number} AS DECIMAL({digits},0))"
             ));
         }
     }
-    let upper = query.trim().to_ascii_uppercase();
+    let query = query.trim();
+    if !query.get(..7)?.eq_ignore_ascii_case("SELECT ") {
+        return None;
+    }
     let mut outputs: Vec<String> = Vec::new();
-    for field in upper.strip_prefix("SELECT ")?.split(',') {
+    for raw in query[7..].split(',').map(str::trim) {
+        let field = raw.to_ascii_uppercase();
+        if let Some(call) = field.strip_prefix("GETVARIABLE(") {
+            let (argument, suffix) = call.split_once(')')?;
+            let alias = if suffix.is_empty() {
+                format!("\"GETVARIABLE{}\"", &raw[11..])
+            } else {
+                identifier(suffix.strip_prefix(" AS ")?)?.to_owned()
+            };
+            let value = if argument == crate::analysis::constants::SQL_NULL {
+                "NULL".to_owned()
+            } else {
+                let key = identifier(argument.strip_prefix('\'')?.strip_suffix('\'')?)?;
+                let assigned = values.get(key)?;
+                match assigned {
+                    Some(number) if raw.contains(argument) => format!("'{number}'"),
+                    _ => "NULL".to_owned(),
+                }
+            };
+            outputs.push(format!("CAST({value} AS VARCHAR) AS {alias}"));
+            continue;
+        }
         let words = field.split_ascii_whitespace().collect::<Vec<_>>();
+        if let [variable] = words.as_slice() {
+            let number = values.get(variable.strip_prefix('$')?)?.as_ref()?;
+            outputs.push(format!("{number} AS \"{variable}\""));
+            continue;
+        }
         let (variable, alias, add) = match words.as_slice() {
             [variable, "AS", alias] => (*variable, *alias, String::new()),
             [variable, "+", n, "AS", alias] => (*variable, *alias, format!(" + {}", integer(n)?)),
             _ => return None,
         };
-        let number = values.get(variable.strip_prefix('$')?)?;
+        let number = values.get(variable.strip_prefix('$')?)?.as_ref()?;
         outputs.push(format!("{number}{add} AS {}", identifier(alias)?));
     }
     Some((writes, format!("SELECT {}", outputs.join(", "))))
+}
+
+/// Retain the assigned text but convert the closed query through the literal execution rule.
+fn assigned_query(setup: &[&str], query: &str) -> Option<(Vec<String>, String)> {
+    let [assignment] = setup else { return None };
+    let (target, value) = assignment.split_once('=')?;
+    let target = target.to_ascii_uppercase();
+    let name = identifier(target.trim().strip_prefix("SET ")?.trim())?;
+    let consumer = query.trim().to_ascii_uppercase();
+    if consumer.strip_prefix("EXECUTE IMMEDIATE $")? != name {
+        return None;
+    }
+    let literal = value.trim();
+    let text = literal.strip_prefix('\'')?.strip_suffix('\'')?;
+    if text.len() > MAX_VARIABLE_LENGTH || text.contains(['\'', '\\']) {
+        return None;
+    }
+    Some((
+        vec![format!("SET VARIABLE \"{name}\" = {literal}")],
+        format!("EXECUTE IMMEDIATE {literal}"),
+    ))
 }
 
 /// Convert assignments only when their complete consumer is in the same script.
@@ -234,7 +291,8 @@ pub(crate) fn variable_script(sql: &str, count: usize) -> Option<Vec<String>> {
         return None;
     }
     let (query, setup) = parts.split_last()?;
-    let (mut writes, projection) = assigned_projection(setup, query)?;
+    let (mut writes, projection) =
+        assigned_projection(setup, query).or_else(|| assigned_query(setup, query))?;
     let analysis = analyze(
         &projection,
         &builtin_catalogue(),

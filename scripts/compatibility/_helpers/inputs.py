@@ -16,6 +16,7 @@ from scripts.compatibility.constants import (
     LIFECYCLE_DIGEST,
     LIFECYCLE_LIMITS,
     LIFECYCLE_RECEIPT,
+    LITERAL_EXECUTION,
     MANAGED_DIGEST,
     MANAGED_RECEIPT,
     MANAGED_REFUSALS,
@@ -234,6 +235,17 @@ def standalone_refusals(*, snapshot: Path, forms: dict[str, str]) -> dict[str, R
             assessments[form] = {**item, "receipt": receipt}
         for form, item in packet["observed"].items():
             first: int = item["steps"][0]
+            if form == LITERAL_EXECUTION:
+                step: Row = packet["steps"][first - 1]
+                assessments[form] = {
+                    "receipt": receipt,
+                    "steps": item["steps"],
+                    "outcome": "partial",
+                    "sql": step["sql"],
+                    "rows": step["observation"],
+                    "reason": "Only a literal integer query was compared, without bindings.",
+                }
+                continue
             assessments[form] = {
                 **item,
                 "receipt": receipt,

@@ -1716,3 +1716,100 @@ pub(crate) fn stage_transfer(
     };
     Some((catalog, format!("BEGIN TRANSACTION; {change}; COMMIT")))
 }
+
+/// Preserve quoted spelling when computing the default search path.
+fn session_words(sql: &str) -> Option<Vec<String>> {
+    let Ok(tokens) = tokenize(sql, Dialect::Snowflake) else {
+        return None;
+    };
+    Some(
+        tokens
+            .iter()
+            .filter(|token| token.kind != sqlbabel_tokenize::TokenKind::Whitespace)
+            .map(|token| token.text(sql))
+            .map(|word| {
+                if word.starts_with('"') {
+                    word.to_owned()
+                } else {
+                    word.to_ascii_uppercase()
+                }
+            })
+            .collect(),
+    )
+}
+
+/// A fresh database has PUBLIC. Only allow switches into schemas created here.
+pub(crate) fn session_names(sql: &str) -> Option<Vec<String>> {
+    let words = session_words(sql)?;
+    let words = words.iter().map(String::as_str).collect::<Vec<_>>();
+    let mut statements = words.split(|word| *word == crate::analysis::constants::TERMINATOR);
+    let create = statements.next()?;
+    let ["CREATE", "TRANSIENT", "DATABASE", db, ..] = create else {
+        return None;
+    };
+    let database = namespace_name(db)?;
+    let (mut databases, mut output) =
+        create_or_drop_namespace(BTreeMap::new(), Vec::new(), create)?;
+    let schemas = databases.get_mut(db)?;
+    let mut selected = None;
+    for statement in statements {
+        let schema = match statement {
+            [
+                "CREATE",
+                "TRANSIENT",
+                "SCHEMA",
+                parent,
+                ".",
+                schema,
+                rest @ ..,
+            ] if parent == db && matches!(rest, [] | ["DATA_RETENTION_TIME_IN_DAYS", "=", "0"]) => {
+                let bare = schema
+                    .strip_prefix('"')
+                    .and_then(|s| s.strip_suffix('"'))
+                    .unwrap_or(schema);
+                namespace_name(&bare.to_ascii_uppercase())?;
+                if schemas
+                    .keys()
+                    .any(|key| key.trim_matches('"').eq_ignore_ascii_case(bare))
+                {
+                    return None;
+                }
+                schemas.insert(schema, BTreeMap::new());
+                output.push(format!("CREATE SCHEMA {database}.\"{bare}\""));
+                continue;
+            }
+            ["USE", "DATABASE", parent] if parent == db => "PUBLIC",
+            ["USE", "SCHEMA", parent, ".", schema]
+                if parent == db && schemas.contains_key(schema) =>
+            {
+                *schema
+            }
+            ["SELECT", fields @ ..] => {
+                output.push(context_projection(db, selected?, fields)?);
+                continue;
+            }
+            _ => return None,
+        };
+        selected = Some(schema);
+        output.push(format!("USE {database}.\"{}\"", schema.trim_matches('"')));
+    }
+    selected.map(|_| output)
+}
+
+/// Snowflake lists the active schema before PUBLIC, suppressing duplicates.
+fn context_projection(db: &str, schema: &str, fields: &[&str]) -> Option<String> {
+    let mut columns: Vec<String> = Vec::new();
+    for field in fields.split(|word| *word == ARGUMENT_SEPARATOR) {
+        let [function, "(", ")"] = field else {
+            return None;
+        };
+        let expression = match *function {
+            "CURRENT_DATABASE" | "CURRENT_SCHEMA" => format!("{function}()"),
+            "CURRENT_SCHEMAS" if matches!(schema, "PUBLIC") => format!("['{db}.PUBLIC']"),
+            "CURRENT_SCHEMAS" => format!("['{db}.{schema}', '{db}.PUBLIC']"),
+            _ => return None,
+        };
+        columns.push(format!("{expression} AS \"{function}()\""));
+    }
+    Some(format!("SELECT {}", columns.join(", ")))
+}
