@@ -7,6 +7,11 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types() {
     let test_cases = [
         ConvertTestCase {
+            description: "a bounded whole column can share the fractional comparison scale",
+            query: "WITH t AS (SELECT 1.50::DECIMAL(10,2) AS a, 2::DECIMAL(38,0) AS b) SELECT t.a <> t.b AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1.50' AS DECIMAL(3,2)) AS DECIMAL(10,2)) AS `a`, CAST(CAST('2' AS INT) AS DECIMAL(38,0)) AS `b`) SELECT (CAST(`t`.`a` AS DECIMAL(38,2)) <> CAST(`t`.`b` AS DECIMAL(38,2))) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a comparison flag preserves true, false and unknown as nullable integers",
             query: "WITH t AS (SELECT TRUE AS b UNION ALL SELECT FALSE UNION ALL SELECT NULL::BOOLEAN) SELECT CAST(t.b AS BIGINT) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT true AS `b` UNION ALL SELECT false AS `b` UNION ALL SELECT CAST(NULL AS BOOLEAN) AS `b`) SELECT CAST(`t`.`b` AS BIGINT) AS `r` FROM `t`",
@@ -199,6 +204,11 @@ fn given_incompatible_rows_when_converting_then_refuse_the_union() {
             description: "a wide integer cannot overflow the declared decimal",
             query: "SELECT CAST(99999999999999999999999999999999999999 AS DECIMAL(37,0)) AS r",
             expected_reason: "numeric literal",
+        },
+        RefuseTestCase {
+            description: "one large whole value leaves too few digits for the comparison scale",
+            query: "WITH t AS (SELECT 1::DECIMAL(38,0) AS b UNION ALL SELECT 1000000000000000000000000000000000000::DECIMAL(38,0)) SELECT t.b >= 1.25::DECIMAL(10,2) AS r FROM t",
+            expected_reason: "no shared comparison type",
         },
         RefuseTestCase {
             description: "even one large decimal invalidates an exact double cast",

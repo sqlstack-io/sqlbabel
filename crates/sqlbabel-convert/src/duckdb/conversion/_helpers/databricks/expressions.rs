@@ -458,8 +458,8 @@ fn predicate(
         let (right, _) = emit(field(fields, "right"))?;
         return Ok((format!("(RAND() {operator} {right})"), DuckdbType::Boolean));
     }
-    let (left, a) = clocks::operand(field(fields, "left"), columns, log)?;
-    let (right, b) = clocks::operand(field(fields, "right"), columns, log)?;
+    let (mut left, a) = clocks::operand(field(fields, "left"), columns, log)?;
+    let (mut right, b) = clocks::operand(field(fields, "right"), columns, log)?;
     if logic && (a != DuckdbType::Boolean || b != DuckdbType::Boolean) {
         return Err(outside(
             kind,
@@ -481,6 +481,31 @@ fn predicate(
         (int @ DuckdbType::Signed { .. }, target @ DuckdbType::Decimal { .. })
         | (target @ DuckdbType::Decimal { .. }, int @ DuckdbType::Signed { .. }) => {
             cast_type(int, target)?;
+        }
+        (
+            DuckdbType::Decimal {
+                precision: p,
+                scale: s,
+            },
+            DuckdbType::Decimal {
+                precision: q,
+                scale: t,
+            },
+        ) if a != b => {
+            let scale = s.max(t);
+            let fits = |side, precision, fractional| {
+                precision - fractional <= MAX_DECIMAL_PRECISION - scale
+                    || (fractional == 0
+                        && DOUBLE_DECIMAL_DIGITS < MAX_DECIMAL_PRECISION - scale
+                        && bound_column(&field(fields, side)["column"], columns)
+                            .is_ok_and(|(key, _)| columns.small_decimals.contains(&key)))
+            };
+            if !fits("left", p, s) || !fits("right", q, t) {
+                comparable(a, b)?;
+            }
+            let common = format!("DECIMAL({MAX_DECIMAL_PRECISION},{scale})");
+            left = format!("CAST({left} AS {common})");
+            right = format!("CAST({right} AS {common})");
         }
         _ => comparable(a, b)?,
     }
