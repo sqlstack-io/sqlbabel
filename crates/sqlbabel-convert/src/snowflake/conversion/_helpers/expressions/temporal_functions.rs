@@ -1483,6 +1483,9 @@ pub(crate) fn temporal_text(
     if let Some(result) = least_fallback(value, &written, site)? {
         return Ok(result);
     }
+    if let Some(result) = super::temporal::formatted_epoch(value, &written, site)? {
+        return Ok(result);
+    }
     if written == CLOCK_OFFSET_FORMAT {
         let (source, truncation) = match builtin(value, "DATE_TRUNC", site) {
             Some([unit, source]) => (
@@ -1503,8 +1506,8 @@ pub(crate) fn temporal_text(
             };
             return Ok(super::casts::written_clock(&sql, text, true));
         }
-        if let Some([input]) = builtin(value, "TRY_TO_TIMESTAMP_TZ", site) {
-            return super::temporal::written_try_clock(input, site);
+        if let Some(clock) = super::temporal::written_offset(value, &operand, site)? {
+            return Ok(clock);
         }
         if truncation.is_none()
             && (builtin(source, "AS_TIMESTAMP_LTZ", site).is_some()
@@ -1604,12 +1607,9 @@ pub(crate) fn temporal_text(
         other => return Err(refuse(format!("a format for {other}"))),
     };
     let pattern = strftime_pattern(&written, precision).map_err(refuse)?;
+    let mask = string_literal(&pattern, site.context.log);
     Ok(Emitted::new(
-        format!(
-            "strftime({}, {})",
-            operand.sql,
-            string_literal(&pattern, site.context.log)
-        ),
+        format!("strftime({}, {mask})", operand.sql),
         SnowflakeType::Varchar,
     ))
 }

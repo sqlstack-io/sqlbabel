@@ -20,8 +20,8 @@ use crate::snowflake::conversion::_helpers::expressions::casts::cast_to;
 use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
 use crate::snowflake::conversion::constants::{
-    COVARIANCE_RULE, FLOAT_SUM_ANY_ORDER, HIGHER_MOMENT, REGR_COUNT, REGR_R2, REGRESSION_PAIR,
-    VARIANCE_FLOAT_RULE, VARIANCE_RULE,
+    COVARIANCE_RULE, FLOAT_SUM_ANY_ORDER, HIGHER_MOMENT, KURTOSIS_NAME, REGR_COUNT, REGR_R2,
+    REGRESSION_PAIR, VARIANCE_FLOAT_RULE, VARIANCE_RULE,
 };
 
 /// Variances and standard deviations: the name, whether over the population, and whether a root.
@@ -68,7 +68,7 @@ pub(crate) fn is_regression(name: &str) -> bool {
 /// Whether `name` is a statistical aggregate converted here.
 pub(crate) fn is_statistic(name: &str) -> bool {
     is_regression(name)
-        || matches!(name, "SKEW" | "KURTOSIS")
+        || matches!(name, "SKEW" | KURTOSIS_NAME)
         || VARIANCE_AGGREGATES
             .iter()
             .any(|(known, _, _)| *known == name)
@@ -127,7 +127,18 @@ pub(crate) fn statistic(
         .iter()
         .find(|(known, _)| *known == name);
     match (variance, covariance, arguments) {
-        (_, _, [value]) if matches!(name, "SKEW" | "KURTOSIS") && !distinct && over.is_empty() => {
+        (_, _, [value])
+            if name == KURTOSIS_NAME
+                && !distinct
+                && !over.is_empty()
+                && matches!(value.data_type, SnowflakeType::Number { scale: 0, .. }) =>
+        {
+            let _rule = context.log.rule(HIGHER_MOMENT);
+            Ok(window_kurtosis(&value.sql, over))
+        }
+        (_, _, [value])
+            if matches!(name, "SKEW" | KURTOSIS_NAME) && !distinct && over.is_empty() =>
+        {
             let _rule = context.log.rule(HIGHER_MOMENT);
             let (input, fixed) = match value.data_type {
                 SnowflakeType::Number { scale: 0, .. } => (value.sql.clone(), true),
@@ -247,6 +258,32 @@ pub(crate) fn statistic(
                 .join(", ")
         ))),
     }
+}
+
+/// Fixed-point windows center fourth powers on the mean truncated to thousandths.
+fn window_kurtosis(input: &str, over: &str) -> Emitted {
+    let guard = raised("Expected at most 1024 whole values within ±32 and nonzero variance");
+    let sql = format!(
+        "list_transform([list_filter(list({input}){over}, lambda x: x IS NOT NULL)], lambda xs: \
+         CASE WHEN len(xs) < 4 THEN NULL WHEN len(xs) > 1024 THEN {guard} ELSE \
+         list_transform([list_transform(xs, lambda x: CASE WHEN x BETWEEN -32 AND 32 THEN CAST(x AS HUGEINT) ELSE {guard} END)], lambda u: \
+         list_transform([CAST(len(u) AS HUGEINT)], lambda n: list_transform([list_sum(u)], lambda s: \
+         list_transform([row(n * list_sum(list_transform(u,lambda x: x * x)) - s * s, n * (n - 1), (n - 2) * (n - 3))], lambda a: \
+         CASE WHEN a[1] = 0 THEN {guard} ELSE \
+         list_transform([row((a[1] * 1000000 + a[2] // 2) // a[2], (n - 1) * a[3], s * 1000 // n)], lambda b: \
+         list_transform([list_transform(u, lambda x: x * 1000 - b[3])], lambda d: \
+         list_transform([row(list_sum(list_transform(d, lambda z: z * z * z * z)), \
+         (n * (n + 1) * 1000000000000 + b[2] // 2) // b[2], b[1] * b[1])], lambda q: \
+         CAST((q[1] * q[2] + q[3] // 2) // q[3] - (3000000000000 * (n - 1) * (n - 1) + a[3] // 2) // a[3] AS DECIMAL(38,0)) * 0.000000000001)[1])[1])[1] \
+         END)[1])[1])[1])[1] END)[1]"
+    );
+    Emitted::new(
+        sql,
+        SnowflakeType::Number {
+            precision: MAX_PRECISION,
+            scale: 12,
+        },
+    )
 }
 
 /// Center in half units, so neither the mean nor the powers depend on row order.

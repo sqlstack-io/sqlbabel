@@ -41,6 +41,11 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, Pr
             if item.get("column").is_some() {
                 return true;
             }
+            if let Some(reader) = item.pointer("/alias/this")
+                && reads_boxed_clock(reader)
+            {
+                return true;
+            }
             if let Some(target) = item.pointer("/alias/this/cast/to").and_then(data_type_name) {
                 return matches!(
                     target.as_str(),
@@ -109,6 +114,37 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, Pr
             .map(|(_, name, clock)| (name, clock))
             .collect(),
     ))
+}
+
+fn reads_boxed_clock(reader: &Value) -> bool {
+    let boxed = if let Some(call) = reader.get("function")
+        && matches!(call_name(call).as_str(), "TO_JSON" | "TO_VARCHAR")
+    {
+        call.pointer("/args/0")
+    } else if matches!(
+        reader
+            .pointer("/cast/to")
+            .and_then(data_type_name)
+            .as_deref(),
+        Some("VARCHAR")
+    ) {
+        reader.pointer("/cast/this")
+    } else {
+        None
+    };
+    boxed.is_some_and(|value| {
+        value
+            .get("function")
+            .is_some_and(|call| matches!(call_name(call).as_str(), "TO_VARIANT"))
+            || matches!(
+                value
+                    .pointer("/cast/to")
+                    .and_then(data_type_name)
+                    .as_deref(),
+                Some("VARIANT")
+            )
+            || value.get("j_s_o_n_extract").is_some()
+    })
 }
 
 type IndexedClock = (usize, String, ProjectedClock);

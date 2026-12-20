@@ -11,12 +11,13 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::casts::unnamed_type;
+use crate::snowflake::conversion::_helpers::expressions::held::{built, leaf};
 use crate::snowflake::conversion::_helpers::expressions::objects::{
     as_json, semi_structured, variant,
 };
 use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
-use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Scope};
+use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Scope, VariantRoot};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     column, identifier_name, integer_literal, list, node_kind,
@@ -96,6 +97,30 @@ pub(crate) fn lambda_call(
     );
     let mut scope = Scope::new(Vec::new(), Some(site.scope));
     scope.aliases_first = true;
+    if parsed
+        && !typed
+        && matches!(name, "TRANSFORM")
+        && body.pointer("/mul/left").and_then(column).as_ref() == Some(&parameter)
+        && let Some(factor) = body.pointer("/mul/right").and_then(integer_literal)
+    {
+        let product = format!(
+            "CASE WHEN json_type({bound}) IN ('BIGINT', 'UBIGINT', 'DOUBLE') \
+             THEN CAST({bound} AS DOUBLE) * CAST({factor} AS DOUBLE) \
+             ELSE error('Expected numeric elements in TRANSFORM') END"
+        );
+        let value = leaf(
+            Emitted::new(product, SnowflakeType::Float),
+            true,
+            construct,
+            site.context,
+        )?;
+        return Ok(built(
+            json_transform(&array, (&bound, &value), site.context.log),
+            true,
+            VariantRoot::Container,
+            site.context,
+        ));
+    }
     if parsed
         && !typed
         && matches!(name, "FILTER")

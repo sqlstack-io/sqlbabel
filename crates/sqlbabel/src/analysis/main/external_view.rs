@@ -1,7 +1,7 @@
 //! Local Parquet projections. Never read a stage URL or infer membership from its name.
 
 use crate::analysis::_helpers::snowflake_conversion::{
-    external_projection, namespace_name, script_words, stage_key,
+    external_projection, infer_fields, namespace_name, script_words, stage_key, staged_integer,
 };
 use crate::analysis::models::ExternalView;
 use std::collections::BTreeMap;
@@ -11,6 +11,12 @@ pub(crate) fn external_view(
     options: (&BTreeMap<String, String>, &[String]),
 ) -> Result<Option<ExternalView>, String> {
     let bindings = stage_bindings(options.0, options.1)?;
+    if !bindings.is_empty()
+        && let Some((query, note)) =
+            infer_fields(sql, &bindings).or_else(|| staged_integer(sql, &bindings))
+    {
+        return Ok(Some(ExternalView::BoundFile(query, note)));
+    }
     let Some(words) = script_words(sql) else {
         return Ok(None);
     };
@@ -28,7 +34,7 @@ pub(crate) fn external_view(
         return Ok(Some(ExternalView::DeltaManualPartition));
     }
     Ok(Some(match projection(rest, &bindings) {
-        Some((view, warning)) => ExternalView::Parquet(view, warning),
+        Some((view, warning)) => ExternalView::BoundFile(view, warning),
         None => ExternalView::Unresolved,
     }))
 }

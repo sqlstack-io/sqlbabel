@@ -8,6 +8,11 @@ fn given_typed_leaves_when_compared_then_direct_boxes_keep_their_types_and_ambig
 {
     let test_cases = [
         FirstValueTestCase {
+            description: "a singleton field comparison preserves both timestamp columns down to nanoseconds",
+            sql: "WITH t AS (SELECT '2024-01-01 00:00:00.000000001'::TIMESTAMP_NTZ AS a, '2024-01-01 00:00:00.000000002'::TIMESTAMP_NTZ AS b) SELECT OBJECT_CONSTRUCT('k', a):k = b AS e FROM t",
+            expected_outcome: Ok("false"),
+        },
+        FirstValueTestCase {
             description: "the last nanosecond before epoch displays on the previous day",
             sql: "SELECT TO_VARCHAR(TO_VARIANT('1969-12-31 23:59:59.999999999'::TIMESTAMP_NTZ)) AS t",
             expected_outcome: Ok("1969-12-31 23:59:59.999"),
@@ -130,10 +135,10 @@ fn given_typed_leaves_when_compared_then_direct_boxes_keep_their_types_and_ambig
             expected_outcome: Err("ARRAY_AGG DISTINCT removing duplicate VARIANT values"),
         },
         FirstValueTestCase {
-            description: "ARRAY_SIZE of ARRAY_AGG DISTINCT of a VARIANT is refused",
+            description: "a distinct array size ignores object key order",
             sql: "SELECT ARRAY_SIZE(ARRAY_AGG(DISTINCT v)) AS n FROM (SELECT PARSE_JSON('{\"a\":1,\"b\":2}') AS v \
                   UNION ALL SELECT PARSE_JSON('{\"b\":2,\"a\":1}') AS v) AS t",
-            expected_outcome: Err("ARRAY_AGG DISTINCT removing duplicate VARIANT values"),
+            expected_outcome: Ok("1"),
         },
         FirstValueTestCase {
             description: "ANY_VALUE of a VARIANT mixing a typed leaf and its text is refused",

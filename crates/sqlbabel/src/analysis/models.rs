@@ -67,6 +67,7 @@ use crate::analysis::main::with_helpers::with_helpers;
 #[derive(Debug, Default)]
 pub(crate) struct StageCatalog {
     pub(crate) stages: BTreeMap<String, StageFile>,
+    pub(crate) directories: BTreeSet<String>,
     pub(crate) tables: BTreeMap<String, StageTable>,
 }
 
@@ -75,6 +76,7 @@ pub(crate) struct StageCatalog {
 pub(crate) enum StageFile {
     Empty,
     Written,
+    Named(String),
     Removed,
 }
 
@@ -93,6 +95,16 @@ pub(crate) struct LocalRelation<'a> {
     pub(crate) view_source: Option<&'a str>,
     pub(crate) not_null: bool,
     pub(crate) default_column: Option<&'a str>,
+}
+
+/// Names declared by a single-table semantic view with one additive metric.
+#[derive(Debug)]
+pub(crate) struct SemanticView<'a> {
+    pub(crate) name: &'a str,
+    pub(crate) alias: &'a str,
+    pub(crate) fact: &'a str,
+    pub(crate) dimension: &'a str,
+    pub(crate) metric: &'a str,
 }
 
 /// The production converter: the SQLBabel pipeline with the built-in rule catalogue.
@@ -369,7 +381,7 @@ pub struct PythonSignature {
 
 /// A local external table projection or the reason to keep its refusal.
 pub(crate) enum ExternalView {
-    Parquet(String, String),
+    BoundFile(String, String),
     DeltaManualPartition,
     Unresolved,
 }

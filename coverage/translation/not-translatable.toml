@@ -2273,3 +2273,14 @@ reason = "The page is marked Obsoleted and Snowflake reports the function as unk
 forms = [
   "sf.functions.md5-number",
 ]
+
+[[group]]
+id = "data-metric-associations"
+reason = "These ALTER TABLE commands attach persistent data metrics to a table. DuckDB has no metric associations or scheduler to run them on changes. Running the metric SQL directly cannot install that behavior."
+forms = [
+  "sf.functions.dmf-accepted-values",
+  "sf.functions.dmf-accepted-values-percent",
+  "sf.functions.dmf-referential-integrity-count.table",
+  "sf.functions.dmf-referential-integrity-count.table.syntax",
+  "sf.functions.dmf-row-count-difference",
+]

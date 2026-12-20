@@ -48,6 +48,13 @@ class CommandTestCase:
 
 
 @dataclass(frozen=True)
+class SessionTestCase:
+    description: str
+    strict: bool
+    expected_rows: int
+
+
+@dataclass(frozen=True)
 class NamespaceTestCase:
     description: str
     strict: bool

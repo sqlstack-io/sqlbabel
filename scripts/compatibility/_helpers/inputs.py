@@ -16,6 +16,7 @@ from scripts.compatibility.constants import (
     LIFECYCLE_DIGEST,
     LIFECYCLE_LIMITS,
     LIFECYCLE_RECEIPT,
+    LITERAL_EXECUTION,
     MANAGED_DIGEST,
     MANAGED_RECEIPT,
     MANAGED_REFUSALS,
@@ -210,7 +211,10 @@ def model_refusals(snapshot: Path) -> dict[str, Row]:
                 "session": 2,
                 "steps": [row["step"]],
                 "outcome": "refused",
-                "reason": "Only attachment succeeded. No scheduling or result credit.",
+                "reason": (
+                    "Snowflake attached the metric. DuckDB has no metric associations or "
+                    "scheduler. Running the SQL directly does not install the association."
+                ),
             }
     return items
 
@@ -231,6 +235,17 @@ def standalone_refusals(*, snapshot: Path, forms: dict[str, str]) -> dict[str, R
             assessments[form] = {**item, "receipt": receipt}
         for form, item in packet["observed"].items():
             first: int = item["steps"][0]
+            if form == LITERAL_EXECUTION:
+                step: Row = packet["steps"][first - 1]
+                assessments[form] = {
+                    "receipt": receipt,
+                    "steps": item["steps"],
+                    "outcome": "partial",
+                    "sql": step["sql"],
+                    "rows": step["observation"],
+                    "reason": "Only a literal integer query was compared, without bindings.",
+                }
+                continue
             assessments[form] = {
                 **item,
                 "receipt": receipt,
@@ -255,7 +270,8 @@ def standalone_refusals(*, snapshot: Path, forms: dict[str, str]) -> dict[str, R
         "reason": "The driver supplies the parameter. Standalone SQL has no bound value.",
     }
     for form in assessments:
-        if forms.get(form) != UNMEASURED:
+        expected_state: str = EXCLUDED if form in METRIC_ASSOCIATIONS.values() else UNMEASURED
+        if forms.get(form) != expected_state:
             raise InputMismatch(
                 f"review standalone evidence after the strict outcome changed: {form}"
             )

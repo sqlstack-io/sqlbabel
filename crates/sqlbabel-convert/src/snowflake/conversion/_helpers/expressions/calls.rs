@@ -31,7 +31,7 @@ use crate::snowflake::conversion::_helpers::expressions::arrays::array_function;
 use crate::snowflake::conversion::_helpers::expressions::atoms::lateral_sequence;
 use crate::snowflake::conversion::_helpers::expressions::casts::zoned_text;
 use crate::snowflake::conversion::_helpers::expressions::casts::{
-    to_boolean_call, to_double_call, to_number_call, to_varchar_call,
+    cast_to, to_boolean_call, to_double_call, to_number_call, to_varchar_call,
 };
 use crate::snowflake::conversion::_helpers::expressions::conditionals::{
     decode, div0, null_if_zero, nvl2, zero_if_null,
@@ -231,7 +231,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
     {
         return result;
     }
-    if name != SORTED_ARRAY_FUNCTION
+    if (name != SORTED_ARRAY_FUNCTION || arguments.len() != 1)
         && let Some(converted) = array_function(&name, arguments, &construct, site)
     {
         return converted;
@@ -312,7 +312,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             | "BASE64_DECODE_STRING"
             | "TRY_BASE64_DECODE_STRING",
             parts,
-        ) => {
+        ) | ("UUID_STRING", parts @ [_, _]) => {
             let _rule = site.context.log.rule(ENCODING_RULE);
             encoding(&name, parts, &construct, site)
         }
@@ -789,8 +789,38 @@ impl AggregateCall<'_> {
             .payload
             .get("this")
             .and_then(node_kind)
-            .is_some_and(|(kind, _)| kind == STAR_KIND);
-        if starred || (flag(self.payload, "star") && flag(self.payload, "distinct")) {
+            .filter(|(kind, _)| *kind == STAR_KIND);
+        if let Some((_, star)) = starred
+            && self.over.is_empty()
+            && self.distinct().is_empty()
+            && star["rename"].is_null()
+            && star["replace"].is_null()
+            && (star["table"].is_null() || (star["except"].is_null() && star["ilike"].is_null()))
+        {
+            let selected = crate::snowflake::conversion::_helpers::queries::query::star(
+                star, self.site, true,
+            )?;
+            if !selected.is_empty()
+                && selected.iter().all(|(_, col)| {
+                    !col.is_variant_held() && col.data_type != SnowflakeType::SemiStructured
+                })
+            {
+                let present = selected
+                    .iter()
+                    .map(|(_, col)| format!("{} IS NOT NULL", col.sql))
+                    .collect::<Vec<_>>()
+                    .join(" AND ");
+                let data_type = count(log);
+                let sql = cast(
+                    &format!("count(*) FILTER (WHERE {present})"),
+                    data_type,
+                    log,
+                )
+                .map_err(|reason| outside_conditions(node_construct("count"), reason))?;
+                return Ok(Emitted::new(sql, data_type));
+            }
+        }
+        if starred.is_some() || (flag(self.payload, "star") && flag(self.payload, "distinct")) {
             return Err(outside_conditions(
                 node_construct("count"),
                 "COUNT over a qualified star or a star with EXCLUDE, ILIKE, RENAME, REPLACE or DISTINCT, which counts other rows than COUNT(*)".to_owned(),
@@ -859,10 +889,24 @@ impl AggregateCall<'_> {
         let log = self.site.context.log;
         let refuse = |reason: String| outside_conditions(node_construct("sum"), reason);
         let argument = self.argument("sum")?;
-        if argument.data_type == SnowflakeType::Float {
+        if matches!(
+            argument.data_type,
+            SnowflakeType::Float | SnowflakeType::Varchar
+        ) {
             let _float = log.rule(SUM_FLOAT);
+            let value = if argument.data_type == SnowflakeType::Varchar {
+                cast_to(
+                    &argument,
+                    "FLOAT",
+                    false,
+                    (self.site.context, &node_construct("sum")),
+                )
+                .map_err(refuse)?
+            } else {
+                argument.sql
+            };
             return Ok(Emitted::new(
-                self.float_aggregate(&argument.sql, "SUM")?,
+                self.float_aggregate(&value, "SUM")?,
                 SnowflakeType::Float,
             ));
         }
@@ -883,7 +927,17 @@ impl AggregateCall<'_> {
         let _rule = log.rule(AVERAGE);
         let refuse = |reason: String| outside_conditions(node_construct("avg"), reason);
         let argument = self.argument("avg")?;
+        let distinct_integer = self.over.is_empty()
+            && flag(self.payload, "distinct")
+            && matches!(
+                argument.data_type,
+                SnowflakeType::Number {
+                    precision: 38,
+                    scale: 0
+                }
+            );
         if !self.framed
+            && !distinct_integer
             && flag(self.payload, "distinct")
             && matches!(argument.data_type, SnowflakeType::Number { .. })
         {
@@ -891,7 +945,7 @@ impl AggregateCall<'_> {
                 "AVG(DISTINCT) of a NUMBER, which Snowflake types with 3 more decimal places, not 6, and no recording shows how it rounds".to_owned(),
             ));
         }
-        let data_type = match self.framed {
+        let data_type = match self.framed || distinct_integer {
             true => framed_average(argument.data_type, log),
             false => average(argument.data_type, log),
         }
@@ -941,6 +995,14 @@ impl AggregateCall<'_> {
                 &function_construct(AVG_NAME),
             )?;
         }
+        let divided = if distinct_integer {
+            let inexact = raised("AVG(DISTINCT) requires an exact result at scale three");
+            format!(
+                "CASE WHEN (a['n'] % a['d']) * 1000 % a['d'] <> 0 THEN {inexact} ELSE {divided} END"
+            )
+        } else {
+            divided
+        };
         Ok(Emitted::new(
             format!(
                 "list_transform([struct_pack(n := {total_sql}, d := {counted})], \

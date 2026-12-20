@@ -6,6 +6,7 @@ from scripts.case_generators._helpers.json_texts import text_literal
 from scripts.case_generators.constants import (
     CONSTRUCT_GRIDS,
     CONVERTED_TYPED_SOURCES,
+    DIRECT_TYPED_READS,
     ELEMENT_TYPED_WRAPPERS,
     EXCEPT_PAIRS,
     EXCEPT_UNSURE_PAIRS,
@@ -28,7 +29,6 @@ from scripts.case_generators.constants import (
     PICK_KEY_LISTS,
     RAISING_TYPED_READS,
     RAISING_TYPED_SOURCES,
-    TYPE_PROJECTION,
     TYPED_CHECKS,
     TYPED_READS,
     TYPED_SOURCES,
@@ -271,7 +271,7 @@ def typed_divergence(*, source: str, read: str, wrapper: str | None = None) -> s
         return FLOAT_TEXT
     if wrapper is not None and wrapper not in ELEMENT_TYPED_WRAPPERS:
         return None
-    if wrapper is not None and read == TYPE_PROJECTION and source in CONVERTED_TYPED_SOURCES:
+    if wrapper is not None and read in DIRECT_TYPED_READS:
         return None
     if source in RAISING_TYPED_SOURCES or (
         source in CONVERTED_TYPED_SOURCES and read in RAISING_TYPED_READS

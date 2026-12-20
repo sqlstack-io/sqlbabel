@@ -252,9 +252,8 @@ target = "TIMESTAMP_TZ(9)"
 note = "A negative half-hour offset must survive alongside the timestamp."
 catches = "returning only the UTC instant and discarding the wall time"
 reading = "TIMESTAMP_TZ preserves the offset supplied with the instant."
-cases = []
+cases = ["cases/translation/expressions/data-types-datetime.timestamp-variations.toml#t003_offset"]
 required = true
-held = "DuckDB instants do not retain the supplied offset. The timestamp_tz_offset guard raises for -03:30."
 
 [[obligation]]
 id = "sf.expressions.data-types-datetime.timestamp.t001"
@@ -866,8 +865,8 @@ note = "The page: a wildcard can't be combined with key-value pairs in one objec
 catches = "the pair added to the wildcard object"
 reading = "the semi-structured data types page: ARRAY and OBJECT types; ARRAY constants [<value>, ...] and OBJECT constants { <key>: <value>, ... } with string-literal keys and any expression as value, {} and [] empty, {*} building an OBJECT from the columns; array indexes are 0-based, nest as a[0][0], and an index past the end gives NULL; obj['key'] reads a value by key and equals obj:key"
 cases = []
+held = "Snowflake and SQLBabel both reject t006_mixed, but the parse error identifies no construct for this form."
 required = true
-held = "SQLBabel rejects it at parse time (SBL0001), and a parse refusal does not count as a translation result yet"
 
 [[obligation]]
 id = "sf.expressions.data-types-semistructured.colon-subscript-dot.t007"
@@ -878,8 +877,8 @@ note = "The page: more than one wildcard can't be used in one object constant, s
 catches = "both tables' columns merged into one object"
 reading = "the semi-structured data types page: ARRAY and OBJECT types; ARRAY constants [<value>, ...] and OBJECT constants { <key>: <value>, ... } with string-literal keys and any expression as value, {} and [] empty, {*} building an OBJECT from the columns; array indexes are 0-based, nest as a[0][0], and an index past the end gives NULL; obj['key'] reads a value by key and equals obj:key"
 cases = []
+held = "Snowflake and SQLBabel both reject t007_multiple, but the parse error identifies no construct for this form."
 required = true
-held = "SQLBabel rejects it at parse time (SBL0001), and a parse refusal does not count as a translation result yet"
 
 [[obligation]]
 id = "sf.expressions.data-types-semistructured.colon-subscript-dot.t008"

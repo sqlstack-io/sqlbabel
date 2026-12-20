@@ -583,9 +583,8 @@ target = "AFTER MATCH SKIP TO NEXT ROW"
 note = "The page: TO NEXT ROW continues after the first row of the match, so matches overlap and a row can appear in several matches."
 catches = "matching resumed past the last row, so the overlapping matches are missing"
 reading = "the MATCH_RECOGNIZE page: PARTITION BY, ORDER BY, MEASURES with MATCH_NUMBER(), MATCH_SEQUENCE_NUMBER(), CLASSIFIER(), FIRST, LAST and COUNT; ONE ROW PER MATCH by default or ALL ROWS PER MATCH with SHOW EMPTY MATCHES (default), OMIT EMPTY MATCHES or WITH UNMATCHED ROWS; AFTER MATCH SKIP PAST LAST ROW (default), TO NEXT ROW or TO [FIRST | LAST] <symbol>; PATTERN like a regular expression with greedy quantifiers; DEFINE <symbol> AS <expr>, undefined symbols match every row"
-cases = []
+cases = ["cases/translation/query/match-recognize.match-recognize-pattern-define-as.toml#t005_overlap"]
 required = true
-held = "parse gap: SQLBabel does not parse AFTER MATCH SKIP TO NEXT ROW"
 
 [[obligation]]
 id = "sf.query.match-recognize.match-recognize-pattern-define-as.t006"
@@ -639,9 +638,8 @@ target = "ALL ROWS PER MATCH SHOW EMPTY MATCHES"
 note = "The page: SHOW EMPTY MATCHES returns each empty match as a row whose CLASSIFIER is NULL."
 catches = "empty matches omitted, or given a symbol"
 reading = "the MATCH_RECOGNIZE page: PARTITION BY, ORDER BY, MEASURES with MATCH_NUMBER(), MATCH_SEQUENCE_NUMBER(), CLASSIFIER(), FIRST, LAST and COUNT; ONE ROW PER MATCH by default or ALL ROWS PER MATCH with SHOW EMPTY MATCHES (default), OMIT EMPTY MATCHES or WITH UNMATCHED ROWS; AFTER MATCH SKIP PAST LAST ROW (default), TO NEXT ROW or TO [FIRST | LAST] <symbol>; PATTERN like a regular expression with greedy quantifiers; DEFINE <symbol> AS <expr>, undefined symbols match every row"
-cases = []
+cases = ["cases/translation/query/match-recognize.match-recognize-pattern-define-as.toml#t010_show_empty"]
 required = true
-held = "parse gap: SQLBabel does not parse ALL ROWS PER MATCH SHOW EMPTY MATCHES"
 
 [[obligation]]
 id = "sf.query.match-recognize.match-recognize-pattern-define-as.t011"
@@ -684,9 +682,8 @@ target = "AFTER MATCH SKIP TO up, without FIRST or LAST"
 note = "The page: TO <symbol> without FIRST or LAST means TO LAST <symbol>, so with any_row up+ on ABCD the matches are d 2-4 and 5-8."
 catches = "the bare symbol read as its first row (2-4, 3-4, 5-8, 6-8, 7-8)"
 reading = "the MATCH_RECOGNIZE page: PARTITION BY, ORDER BY, MEASURES with MATCH_NUMBER(), MATCH_SEQUENCE_NUMBER(), CLASSIFIER(), FIRST, LAST and COUNT; ONE ROW PER MATCH by default or ALL ROWS PER MATCH with SHOW EMPTY MATCHES (default), OMIT EMPTY MATCHES or WITH UNMATCHED ROWS; AFTER MATCH SKIP PAST LAST ROW (default), TO NEXT ROW or TO [FIRST | LAST] <symbol>; PATTERN like a regular expression with greedy quantifiers; DEFINE <symbol> AS <expr>, undefined symbols match every row"
-cases = []
+cases = ["cases/translation/query/match-recognize.match-recognize-pattern-define-as.toml#t014_skip_symbol"]
 required = true
-held = "parse gap: SQLBabel does not parse AFTER MATCH SKIP TO <symbol> without FIRST or LAST"
 
 [[obligation]]
 id = "sf.query.match-recognize.match-recognize-pattern-define-as.t015"
@@ -806,9 +803,8 @@ target = "MEASURES alias without AS"
 note = "The page writes MEASURES <expr> [AS] <alias>, so the alias may follow the expression directly."
 catches = "the alias refused or read as part of the expression"
 reading = "the MATCH_RECOGNIZE page: PARTITION BY, ORDER BY, MEASURES with MATCH_NUMBER(), MATCH_SEQUENCE_NUMBER(), CLASSIFIER(), FIRST, LAST and COUNT; ONE ROW PER MATCH by default or ALL ROWS PER MATCH with SHOW EMPTY MATCHES (default), OMIT EMPTY MATCHES or WITH UNMATCHED ROWS; AFTER MATCH SKIP PAST LAST ROW (default), TO NEXT ROW or TO [FIRST | LAST] <symbol>; PATTERN like a regular expression with greedy quantifiers; DEFINE <symbol> AS <expr>, undefined symbols match every row"
-cases = []
+cases = ["cases/translation/query/match-recognize.match-recognize-pattern-define-as.toml#t025_implicit_alias"]
 required = true
-held = "parse gap: SQLBabel does not parse a MEASURES alias without AS"
 
 [[obligation]]
 id = "sf.query.match-recognize.match-recognize-pattern-define-as.t026"

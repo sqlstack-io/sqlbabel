@@ -1,6 +1,8 @@
 //! The functions a case defines: their schema, DuckDB macros and provenance.
 
-use crate::analysis::constants::MAX_VARIABLE_LENGTH;
+use crate::analysis::constants::{MAX_VARIABLE_LENGTH, SCALAR_ABI, VARIANT_ABI, VARIANT_TEXT_TYPE};
+use crate::analysis::models::PythonSignature;
+use sqlbabel_blocks::blocks::main::column_type::column_type;
 use sqlbabel_convert::snowflake::analysis::main::analyze::analyze;
 use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_catalogue;
 use sqlbabel_convert::snowflake::conversion::models::ConversionOptions;
@@ -11,12 +13,12 @@ use sqlbabel_evidence::constants::INPUT_RELATION;
 use sqlbabel_evidence::replay::models::PythonFunction;
 use sqlbabel_semantics::schemas::models::{FunctionLanguage, FunctionTraits};
 use sqlbabel_semantics::snowflake::typing::main::cast_target::cast_target;
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use sqlbabel_semantics::snowflake::typing::types::{
     ColumnSpec, FunctionReturns, FunctionSpec, Schema,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::analysis::_helpers::python_signature::python_signature;
 use crate::analysis::errors::CasePreparationError;
 use crate::analysis::models::CaseFunctions;
 use sqlbabel_convert::snowflake::analysis::main::analyze_function::analyze_function;
@@ -190,10 +192,17 @@ fn items(text: &str) -> Option<Vec<&str>> {
 
 /// Preserve session writes and resolve reads only from literals assigned by this script.
 pub(crate) fn assigned_projection(setup: &[&str], query: &str) -> Option<(Vec<String>, String)> {
-    let mut values: BTreeMap<String, String> = BTreeMap::new();
+    let mut values: BTreeMap<String, Option<String>> = BTreeMap::new();
     let mut writes: Vec<String> = Vec::new();
     for statement in setup {
         let upper = statement.trim().to_ascii_uppercase();
+        if let Some(unset) = upper.strip_prefix("UNSET ") {
+            for name in items(unset.trim())? {
+                values.get_mut(name)?.take()?;
+                writes.push(format!("RESET VARIABLE \"{name}\""));
+            }
+            continue;
+        }
         let (names, numbers) = upper.strip_prefix("SET ")?.split_once('=')?;
         let names = items(names.trim())?;
         let numbers = items(numbers.trim())?;
@@ -206,25 +215,75 @@ pub(crate) fn assigned_projection(setup: &[&str], query: &str) -> Option<(Vec<St
                 return None;
             }
             let digits = integer(number)?.trim_start_matches('-').len();
-            values.insert(name.to_owned(), number.to_owned());
+            values.insert(name.to_owned(), Some(number.to_owned()));
             writes.push(format!(
                 "SET VARIABLE \"{name}\" = CAST({number} AS DECIMAL({digits},0))"
             ));
         }
     }
-    let upper = query.trim().to_ascii_uppercase();
+    let query = query.trim();
+    if !query.get(..7)?.eq_ignore_ascii_case("SELECT ") {
+        return None;
+    }
     let mut outputs: Vec<String> = Vec::new();
-    for field in upper.strip_prefix("SELECT ")?.split(',') {
+    for raw in query[7..].split(',').map(str::trim) {
+        let field = raw.to_ascii_uppercase();
+        if let Some(call) = field.strip_prefix("GETVARIABLE(") {
+            let (argument, suffix) = call.split_once(')')?;
+            let alias = if suffix.is_empty() {
+                format!("\"GETVARIABLE{}\"", &raw[11..])
+            } else {
+                identifier(suffix.strip_prefix(" AS ")?)?.to_owned()
+            };
+            let value = if argument == crate::analysis::constants::SQL_NULL {
+                "NULL".to_owned()
+            } else {
+                let key = identifier(argument.strip_prefix('\'')?.strip_suffix('\'')?)?;
+                let assigned = values.get(key)?;
+                match assigned {
+                    Some(number) if raw.contains(argument) => format!("'{number}'"),
+                    _ => "NULL".to_owned(),
+                }
+            };
+            outputs.push(format!("CAST({value} AS VARCHAR) AS {alias}"));
+            continue;
+        }
         let words = field.split_ascii_whitespace().collect::<Vec<_>>();
+        if let [variable] = words.as_slice() {
+            let number = values.get(variable.strip_prefix('$')?)?.as_ref()?;
+            outputs.push(format!("{number} AS \"{variable}\""));
+            continue;
+        }
         let (variable, alias, add) = match words.as_slice() {
             [variable, "AS", alias] => (*variable, *alias, String::new()),
             [variable, "+", n, "AS", alias] => (*variable, *alias, format!(" + {}", integer(n)?)),
             _ => return None,
         };
-        let number = values.get(variable.strip_prefix('$')?)?;
+        let number = values.get(variable.strip_prefix('$')?)?.as_ref()?;
         outputs.push(format!("{number}{add} AS {}", identifier(alias)?));
     }
     Some((writes, format!("SELECT {}", outputs.join(", "))))
+}
+
+/// Retain the assigned text but convert the closed query through the literal execution rule.
+fn assigned_query(setup: &[&str], query: &str) -> Option<(Vec<String>, String)> {
+    let [assignment] = setup else { return None };
+    let (target, value) = assignment.split_once('=')?;
+    let target = target.to_ascii_uppercase();
+    let name = identifier(target.trim().strip_prefix("SET ")?.trim())?;
+    let consumer = query.trim().to_ascii_uppercase();
+    if consumer.strip_prefix("EXECUTE IMMEDIATE $")? != name {
+        return None;
+    }
+    let literal = value.trim();
+    let text = literal.strip_prefix('\'')?.strip_suffix('\'')?;
+    if text.len() > MAX_VARIABLE_LENGTH || text.contains(['\'', '\\']) {
+        return None;
+    }
+    Some((
+        vec![format!("SET VARIABLE \"{name}\" = {literal}")],
+        format!("EXECUTE IMMEDIATE {literal}"),
+    ))
 }
 
 /// Convert assignments only when their complete consumer is in the same script.
@@ -234,7 +293,8 @@ pub(crate) fn variable_script(sql: &str, count: usize) -> Option<Vec<String>> {
         return None;
     }
     let (query, setup) = parts.split_last()?;
-    let (mut writes, projection) = assigned_projection(setup, query)?;
+    let (mut writes, projection) =
+        assigned_projection(setup, query).or_else(|| assigned_query(setup, query))?;
     let analysis = analyze(
         &projection,
         &builtin_catalogue(),
@@ -245,4 +305,28 @@ pub(crate) fn variable_script(sql: &str, count: usize) -> Option<Vec<String>> {
     };
     writes.push(converted.sql.clone());
     Some(writes)
+}
+
+/// `name`'s DuckDB signature and ABI, or why it has none.
+pub(crate) fn python_signature(name: &str, spec: &FunctionSpec) -> Result<PythonSignature, String> {
+    let log = ProvenanceLog::default();
+    let FunctionReturns::Scalar(returns) = spec.returns else {
+        return Err(format!("function {name}: a Python table function"));
+    };
+    let (abi, returns) = match returns {
+        SnowflakeType::SemiStructured => (VARIANT_ABI, VARIANT_TEXT_TYPE.to_owned()),
+        other => (SCALAR_ABI, column_type(other, &log)?),
+    };
+    Ok(PythonSignature {
+        name: name.to_owned(),
+        abi: abi.to_owned(),
+        arguments: spec
+            .arguments
+            .iter()
+            .map(|argument| column_type(argument.data_type, &log))
+            .collect::<Result<Vec<String>, String>>()?,
+        returns,
+        volatility: spec.traits.volatility.name().to_owned(),
+        null_input: spec.traits.null_input.name().to_owned(),
+    })
 }

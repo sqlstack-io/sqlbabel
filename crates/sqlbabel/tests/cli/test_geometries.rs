@@ -74,6 +74,35 @@ fn given_ambiguous_h3_inputs_when_validating_then_never_truncate_or_wrap() {
 }
 
 #[test]
+fn given_geography_when_testing_nulls_then_collection_keeps_the_other_point() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "a collection keeps a point when the second argument is null",
+            sql: "SELECT (ST_COLLECT(TO_GEOGRAPHY('POINT(3 5)'),TO_GEOGRAPHY(NULL::VARCHAR)) IS NULL)::VARCHAR AS r",
+            expected_value: "false",
+        },
+        ChainValueTestCase {
+            description: "a line needs both points",
+            sql: "SELECT (ST_MAKELINE(TO_GEOGRAPHY('POINT(3 5)'),TO_GEOGRAPHY(NULL::VARCHAR)) IS NULL)::VARCHAR AS r",
+            expected_value: "true",
+        },
+        ChainValueTestCase {
+            description: "a point has dimension zero rather than null",
+            sql: "SELECT (ST_DIMENSION(TO_GEOGRAPHY('POINT(3 5)')) IS NULL)::VARCHAR AS r",
+            expected_value: "false",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_geography_when_reading_a_line_vertex_then_keep_its_reference_and_axis_order() {
     let test_cases = [
         ChainValueTestCase {

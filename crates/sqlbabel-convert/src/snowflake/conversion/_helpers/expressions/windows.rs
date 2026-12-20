@@ -52,11 +52,11 @@ use crate::snowflake::conversion::_helpers::support::typed_leaves::{
     compared_by_text, comparison_key,
 };
 use crate::snowflake::conversion::constants::{
-    ARRAY_AGG_NAME, CALL_KIND, FRAME_FACET, FUNCTION_FACET, NEGATE_KIND, NO_PARTITION, NTILE_NAME,
-    PARTITION_FACET, RATIO_TO_REPORT_NAME, SEVERAL_PARTITION_KEYS, UNORDERED_WINDOW_AGGREGATES,
-    VARIANT_EQUALITY_BY_TEXT, VARIANT_ORDER_KEY, VARIANT_PARTITION, WINDOW_AGGREGATE,
-    WINDOW_FIRST_LAST, WINDOW_KEYS_CONSTRUCT, WINDOW_OFFSET, WINDOW_RANKING, WINDOW_VALUE_FRAME,
-    WINDOWED_NAMED_AGGREGATES,
+    ARRAY_AGG_NAME, CALL_KIND, FRAME_FACET, FUNCTION_FACET, KURTOSIS_NAME, NEGATE_KIND,
+    NO_PARTITION, NTILE_NAME, PARTITION_FACET, RATIO_TO_REPORT_NAME, SEVERAL_PARTITION_KEYS,
+    UNORDERED_WINDOW_AGGREGATES, VARIANT_EQUALITY_BY_TEXT, VARIANT_ORDER_KEY, VARIANT_PARTITION,
+    WINDOW_AGGREGATE, WINDOW_FIRST_LAST, WINDOW_KEYS_CONSTRUCT, WINDOW_OFFSET, WINDOW_RANKING,
+    WINDOW_VALUE_FRAME, WINDOWED_NAMED_AGGREGATES,
 };
 
 /// Snowflake's frame for FIRST_VALUE and LAST_VALUE when none is written.
@@ -266,7 +266,9 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
         "function" | "aggregate_function" => {
             let name = call_name(function_payload);
             let statistic = is_statistic(&name);
-            if is_regression(&name) && (!over.order.is_empty() || over.frame.is_some()) {
+            if (is_regression(&name) || name == KURTOSIS_NAME)
+                && (!over.order.is_empty() || over.frame.is_some())
+            {
                 return Err(outside_conditions(
                     function_construct(&name),
                     format!("{name} requires an unordered partition without a frame"),
@@ -1095,8 +1097,8 @@ pub(crate) fn canonical_variant(
     })
 }
 
-/// A partition key; a VARIANT partitions by Snowflake's text of it, keys in byte order.
-fn partition_key(
+/// A partition or distinct-count key; a VARIANT compares with object keys in byte order.
+pub(crate) fn partition_key(
     key: Emitted,
     construct: &Construct,
     context: &Context<'_>,
@@ -1135,6 +1137,9 @@ fn typed_order_key(
     let construct = node_construct("ordered");
     let object = payload_object(item, &construct)?;
     let node = field(object, "this", &construct)?;
+    if !window && let Some(key) = super::periods::period_text(node, site)? {
+        return Ok((key, SnowflakeType::Varchar));
+    }
     let key = (if window {
         ordering_case(node, site)
     } else {

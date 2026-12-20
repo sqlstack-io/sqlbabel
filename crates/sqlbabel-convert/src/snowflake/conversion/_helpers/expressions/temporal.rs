@@ -670,14 +670,74 @@ pub(super) fn small_integer(digits: &str) -> Option<u8> {
     })
 }
 
-/// Render the local clock before the instant conversion discards its offset.
-pub(super) fn written_try_clock(input: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+/// Format epoch counts through microseconds separately: year 2969 is outside DuckDB's nanosecond range.
+pub(super) fn formatted_epoch(
+    value: &Value,
+    written: &str,
+    site: Site<'_>,
+) -> Result<Option<Emitted>, Refusal> {
+    use crate::snowflake::conversion::constants::TEXT_TO_TIMESTAMP_RULE;
+    use crate::snowflake::text_formats::main::_strftime_pattern::strftime_pattern;
+    use sqlbabel_blocks::blocks::constants::{
+        CONVERSION_WHITESPACE, EPOCH_SCALE_LIMITS, EPOCH_TEXT_PATTERN,
+    };
     use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
+
+    let name = "TRY_TO_TIMESTAMP";
+    let Some([input]) = builtin(value, name, site) else {
+        return Ok(None);
+    };
+    let Ok(pattern) = strftime_pattern(written, Some(NANOSECOND_DIGITS)) else {
+        return Ok(None);
+    };
+    let log = site.context.log;
+    let _rule = log.rule(TEXT_TO_TIMESTAMP_RULE);
     let text = convert_expression(input, site)?;
-    let wall = text_to_timestamp("stamp", (TextFailure::Null, false), site.context.log);
+    if text.data_type != SnowflakeType::Varchar {
+        return Ok(None);
+    }
+    let construct = function_construct(name);
+    diverge(site.context, DATE_TEXT_SPELLING, &construct)?;
+    diverge(site.context, TIMESTAMP_RANGE, &construct)?;
+    let [seconds, millis, micros] = EPOCH_SCALE_LIMITS;
+    let mask = string_literal(&pattern, log);
+    let ordinary = text_to_timestamp("stamp", (TextFailure::Null, false), log);
+    Ok(Some(Emitted::new(
+        format!(
+            "list_transform([trim({}, {CONVERSION_WHITESPACE})], lambda stamp: \
+             CASE WHEN regexp_full_match(stamp, '{EPOCH_TEXT_PATTERN}') AND TRY_CAST(stamp AS BIGINT) < {micros} \
+             THEN strftime(make_timestamp(CAST(stamp AS BIGINT) * CASE \
+             WHEN CAST(stamp AS BIGINT) < {seconds} THEN 1000000 \
+             WHEN CAST(stamp AS BIGINT) < {millis} THEN 1000 ELSE 1 END), {mask}) \
+             ELSE strftime({ordinary}, {mask}) END)[1]",
+            text.sql
+        ),
+        SnowflakeType::Varchar,
+    )))
+}
+
+/// Render the local clock before the instant conversion discards its offset.
+pub(super) fn written_offset(
+    value: &Value,
+    operand: &Emitted,
+    site: Site<'_>,
+) -> Result<Option<Emitted>, Refusal> {
+    use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
+    let (input, failure) = if let Some([input]) = builtin(value, "TRY_TO_TIMESTAMP_TZ", site) {
+        (input, TextFailure::Null)
+    } else if operand.local_literal().is_some()
+        && let Some(input) = value.pointer("/cast/this")
+        && input.get("column").is_some()
+    {
+        (input, TextFailure::Text)
+    } else {
+        return Ok(None);
+    };
+    let text = convert_expression(input, site)?;
+    let wall = text_to_timestamp("stamp", (failure, false), site.context.log);
     let formatted = super::casts::written_clock(&wall, "stamp", true);
     let unsupported = raised("Expected a timestamp with an explicit numeric offset");
-    Ok(Emitted::new(
+    Ok(Some(Emitted::new(
         format!(
             "list_transform([CAST({} AS VARCHAR)], lambda stamp: CASE \
                      WHEN stamp IS NULL THEN NULL \
@@ -686,5 +746,5 @@ pub(super) fn written_try_clock(input: &Value, site: Site<'_>) -> Result<Emitted
             text.sql, formatted.sql
         ),
         SnowflakeType::Varchar,
-    ))
+    )))
 }

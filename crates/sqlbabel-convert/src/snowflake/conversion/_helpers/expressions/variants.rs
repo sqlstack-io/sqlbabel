@@ -122,8 +122,29 @@ pub(super) fn typed_leaf(
         (SnowflakeType::Time { .. }, SnowflakeType::Varchar) => {
             time_text(&operand.sql, site.context.log)
         }
-        (SnowflakeType::Binary | SnowflakeType::Time { .. }, to) if operand.data_type == to => {
-            operand.sql
+        (SnowflakeType::TimestampTz { .. }, SnowflakeType::Varchar) => {
+            let (Some(wall), Some(text)) = (&operand.literal_clock, &operand.clock_text) else {
+                return Ok(None);
+            };
+            let invalid = raised("VARIANT timestamp text requires whole milliseconds");
+            let written = super::casts::written_clock("wall", text, false);
+            format!(
+                "list_transform([{wall}], lambda wall: CASE WHEN epoch_ns(wall) % 1000000 <> 0 THEN CAST({invalid} AS VARCHAR) ELSE {} END)[1]",
+                written.sql
+            )
+        }
+        (
+            SnowflakeType::Binary
+            | SnowflakeType::Time { .. }
+            | SnowflakeType::Date
+            | SnowflakeType::TimestampNtz { .. }
+            | SnowflakeType::TimestampLtz { .. }
+            | SnowflakeType::TimestampTz { .. }
+            | SnowflakeType::Number { .. },
+            to,
+        ) if operand.data_type == to => {
+            record_wrapper(value, site);
+            return Ok(Some(operand));
         }
         _ => return Ok(None),
     };
@@ -242,17 +263,6 @@ pub(crate) fn direct_kind(
         return Ok(None);
     }
     let operand = convert_expression(column, site)?;
-    if value.get("j_s_o_n_extract").is_some()
-        && !matches!(
-            operand.data_type,
-            SnowflakeType::Binary
-                | SnowflakeType::Time { .. }
-                | SnowflakeType::Number { .. }
-                | SnowflakeType::Float
-        )
-    {
-        return Ok(None);
-    }
     let kind = match operand.data_type {
         SnowflakeType::Date => "DATE",
         SnowflakeType::Time { .. } => "TIME",
@@ -497,21 +507,24 @@ fn array_agg_size(
         return Err(refused(construct, "ARRAY_AGG takes one value"));
     };
     let value = convert_expression(value, site.placed(Placement::ROW))?;
-    if is_distinct(call) && value.data_type == SnowflakeType::SemiStructured {
+    if is_distinct(call) && value.is_variant_held() {
         return Err(refused(
             construct,
             &format!("ARRAY_AGG DISTINCT {DUPLICATE_VARIANTS}"),
         ));
     }
-    let distinct = match is_distinct(call) {
-        true => "DISTINCT ",
-        false => "",
+    let argument = if is_distinct(call) {
+        let key =
+            super::windows::partition_key(value, &function_construct("ARRAY_AGG"), site.context)?;
+        format!("DISTINCT {}", key.sql)
+    } else {
+        value.sql
     };
     let data_type = SnowflakeType::Number {
         precision: 9,
         scale: 0,
     };
-    let sql = cast(&format!("count({distinct}{})", value.sql), data_type, log)
+    let sql = cast(&format!("count({argument})"), data_type, log)
         .map_err(|reason| refused(construct, &reason))?;
     Ok(Emitted::new(sql, data_type))
 }

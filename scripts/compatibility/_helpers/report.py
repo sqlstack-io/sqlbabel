@@ -26,12 +26,12 @@ from scripts.compatibility._helpers.inputs import (
 )
 from scripts.compatibility.constants import (
     ABSENT,
+    LITERAL_EXECUTION,
     REFUSED,
     RESULTS_FORMAT,
     SNOWFLAKE,
     SYNTAX_FORMAT,
     TRIAL_LIMITS,
-    UNMEASURED,
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
@@ -86,7 +86,7 @@ def report(dialect: str) -> Row:
             refusals[form].update(link)
     assessed: Counter[str] = states.copy()
     for assessments in (external, namespaces, routines, managed, standalone, recorded):
-        assessed[UNMEASURED] -= len(assessments)
+        assessed.subtract(baseline["forms"][form] for form in assessments)
         assessed.update(item["outcome"] for item in assessments.values())
     limits: dict[str, str] = TRIAL_LIMITS if dialect == SNOWFLAKE else {}
     if limits:
@@ -169,6 +169,9 @@ def render(data: Row) -> str:
             source += f", grouped PLAN definition {position}, no deployment"
         if item.get("session"):
             source = f"session {item['session']}, {source}"
+        if form == LITERAL_EXECUTION:
+            lines.append(f"{form}: partial ({source}, standalone rows match): {item['reason']}")
+            continue
         lines.append(
             f"{form}: {item['outcome']} ({source}, standalone {item['refusals'][0]}): "
             f"{item['reason']}"

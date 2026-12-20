@@ -201,6 +201,11 @@ pub const INVALID_WEEKDAY: SnowflakeCode = SnowflakeCode {
     errno: 100_059,
     sqlstate: "22007",
 };
+/// A truncated compressed block.
+pub const INVALID_COMPRESSED_DATA: SnowflakeCode = SnowflakeCode {
+    errno: 100_195,
+    sqlstate: "22000",
+};
 /// Invalid address text.
 pub const INVALID_IP: SnowflakeCode = SnowflakeCode {
     errno: 260_026,
@@ -319,6 +324,11 @@ pub const UNEQUAL_BINARY_LENGTHS: SnowflakeCode = SnowflakeCode {
 /// A period whose end does not follow its beginning.
 pub const INVALID_PERIOD: SnowflakeCode = SnowflakeCode {
     errno: 100_574,
+    sqlstate: "22000",
+};
+/// Equal or reversed bounds in a text cast, distinct from PERIOD_CONSTRUCT.
+pub const INVALID_PERIOD_TEXT: SnowflakeCode = SnowflakeCode {
+    errno: 100_576,
     sqlstate: "22000",
 };
 /// An invalid Base64 sequence.
@@ -456,6 +466,8 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_BUCKET, ErrorKind::InvalidArgument),
     (INVALID_WEEKDAY, ErrorKind::InvalidArgument),
     (INVALID_PERIOD, ErrorKind::InvalidArgument),
+    (INVALID_PERIOD_TEXT, ErrorKind::InvalidArgument),
+    (INVALID_COMPRESSED_DATA, ErrorKind::InvalidArgument),
     (INVALID_WKT, ErrorKind::InvalidArgument),
     (INVALID_IP, ErrorKind::InvalidArgument),
     (INVALID_EXTRACTION_PATH, ErrorKind::InvalidArgument),

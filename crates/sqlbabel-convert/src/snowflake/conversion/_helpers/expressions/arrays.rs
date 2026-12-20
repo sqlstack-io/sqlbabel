@@ -57,6 +57,33 @@ pub(crate) fn array_function(
                 .and_then(|()| free_variant(array, construct, site))
                 .map(|(array, _)| semi_structured(json_array_sort(&array, log)))
         }
+        ("ARRAY_SORT", [array, ascending, nulls @ ..]) if nulls.len() <= 1 => {
+            let _rule = log.rule(ARRAY_SORT_RULE);
+            let flag = |arg| {
+                let value = convert_expression(arg, site)?;
+                match value.data_type {
+                    SnowflakeType::Boolean | SnowflakeType::Null => Ok(value.sql),
+                    _ => Err(refused(construct, "expected a boolean ARRAY_SORT flag")),
+                }
+            };
+            (|| {
+                if super::temporal_functions::builtin(array, "PARSE_JSON", site).is_none() {
+                    return Err(refused(construct, "sort flags require a parsed JSON array"));
+                }
+                diverge(site.context, ARRAY_SORT_ORDER, construct)?;
+                let sorted = json_array_sort(&variant(array, construct, site)?, log);
+                let ascending = flag(ascending)?;
+                let placement = match nulls {
+                    [arg] => flag(arg)?,
+                    _ => "FALSE".to_owned(),
+                };
+                Ok(semi_structured(format!(
+                    "list_transform([row({sorted}, {ascending}, {placement})], lambda s: \
+                     CASE WHEN s[2] IS NULL OR s[3] IS NULL THEN NULL WHEN s[2] THEN s[1] \
+                     ELSE to_json(list_reverse(s[1]::JSON[])) END)[1]"
+                )))
+            })()
+        }
         ("ARRAY_FLATTEN", [array]) => {
             let _rule = log.rule(ARRAY_FLATTEN_RULE);
             reader_array(array, name, construct, site)

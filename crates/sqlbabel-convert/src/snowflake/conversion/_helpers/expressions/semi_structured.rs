@@ -72,13 +72,23 @@ pub(crate) fn parse_json(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(PARSE_JSON_RULE);
-    let [text] = arguments else {
-        return Err(outside_conditions(
-            construct.clone(),
-            "parsing JSON takes one argument here".to_owned(),
-        ));
+    let (text, last_wins) = match arguments {
+        [text] => (text, false),
+        [text, mode]
+            if construct.name != CHECK_JSON_NAME
+                && matches!(convert_expression(mode, site)?.literal, Some(Literal::Text(s)) if s == "d") =>
+        {
+            (text, true)
+        }
+        _ => {
+            return Err(outside_conditions(
+                construct.clone(),
+                "expected JSON text with an optional literal 'd'".to_owned(),
+            ));
+        }
     };
-    if matches!(construct.name.as_str(), "PARSE_JSON")
+    if !last_wins
+        && matches!(construct.name.as_str(), "PARSE_JSON")
         && let Some(sql) = super::project_functions::message_object(text, false, site)?
     {
         return Ok(semi_structured(sql));
@@ -112,6 +122,17 @@ pub(crate) fn parse_json(
         ));
     }
     let trying = construct.name == TRY_PARSE_JSON_NAME;
+    if last_wins {
+        let member = r#""[a-zA-Z0-9_]+"\s*:\s*(true|false|null|-?[0-9]{1,15}|"[^"\\]*")"#;
+        let guarded = json_guarded("src", trying, JsonCheck::Snowflake(None), site.context.log);
+        return Ok(semi_structured(format!(
+            r#"list_transform([{text}], lambda src: CASE WHEN json_valid(src) AND
+            regexp_full_match(src, '\s*\{{\s*({member}\s*,\s*)*{member}\s*\}}\s*')
+            THEN list_transform([row(list_reverse(json_keys(src)), list_reverse(json_extract(src, '$.*')))], lambda pairs:
+            to_json(map_from_entries(list_transform(list_sort(list_distinct(pairs[1])), lambda k:
+            row(k, pairs[2][list_position(pairs[1], k)])))))[1] ELSE {guarded} END)[1]"#
+        )));
+    }
     Ok(semi_structured(json_guarded(
         &text,
         trying,

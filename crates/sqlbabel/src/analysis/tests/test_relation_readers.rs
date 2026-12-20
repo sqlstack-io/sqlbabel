@@ -5,6 +5,61 @@ use crate::analysis::tests::test_types::{BuiltFirstValueTestCase, FirstValueTest
 fn given_search_and_relation_readers_when_converting_then_boundaries_are_preserved() {
     let test_cases = [
         FirstValueTestCase {
+            description: "an average requiring a fourth decimal place cannot silently round",
+            sql: "SELECT AVG(DISTINCT column1::NUMBER(38,0)) AS v FROM VALUES (1), (2), (2), (4)",
+            expected_outcome: Err("requires an exact result at scale three"),
+        },
+        FirstValueTestCase {
+            description: "the same instant has two distinct wall clocks in offset text",
+            sql: "WITH t AS (SELECT column1 AS x FROM VALUES ('2024-03-01 00:15:01.125 -03:30'), ('2024-03-01 03:45:01.125 +00:00')) SELECT COUNT(DISTINCT TO_VARCHAR(x::TIMESTAMP_TZ(9), 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM')) AS v FROM t",
+            expected_outcome: Ok("2"),
+        },
+        FirstValueTestCase {
+            description: "epoch text changes from seconds to milliseconds at the first threshold",
+            sql: "SELECT TO_VARCHAR(TRY_TO_TIMESTAMP('31535999999'), 'YYYY-MM-DD HH24:MI:SS.FF9') || '/' || TO_VARCHAR(TRY_TO_TIMESTAMP('31536000000'), 'YYYY-MM-DD HH24:MI:SS.FF9') AS v",
+            expected_outcome: Ok("2969-05-02 23:59:59.000000000/1971-01-01 00:00:00.000000000"),
+        },
+        FirstValueTestCase {
+            description: "a repeated bucket start stays repeated and generates each missing start once",
+            sql: "WITH t AS (SELECT column1::INT AS k FROM VALUES (-3), (0), (0), (10)) SELECT LISTAGG(k, ',') WITHIN GROUP (ORDER BY k) AS v FROM t RESAMPLE(USING k INCREMENT BY 5)",
+            expected_outcome: Ok("-5,-3,0,0,5,10"),
+        },
+        FirstValueTestCase {
+            description: "descending JSON order moves JSON null with the other values",
+            sql: "SELECT TO_JSON(ARRAY_SORT(PARSE_JSON('[2,null,1]'), FALSE, FALSE)) AS v",
+            expected_outcome: Ok("[null,2,1]"),
+        },
+        FirstValueTestCase {
+            description: "a lateral cross join reads both sides of the preceding join",
+            sql: "WITH t AS (SELECT column1 AS k FROM VALUES (1),(2)) SELECT SUM(x.n) AS v FROM t a JOIN t b ON b.k > a.k CROSS JOIN LATERAL (SELECT a.k + b.k AS n) x",
+            expected_outcome: Ok("3"),
+        },
+        FirstValueTestCase {
+            description: "a lateral outer join cannot drop unmatched rows",
+            sql: "SELECT x.n AS v FROM orders o LEFT JOIN LATERAL (SELECT o.customer_id AS n) x ON TRUE",
+            expected_outcome: Err("requires a comma or CROSS JOIN"),
+        },
+        FirstValueTestCase {
+            description: "a duplicate key takes its last value without moving another key's value",
+            sql: r#"SELECT TO_JSON(PARSE_JSON('{"b":1,"a":2,"b":3,"a":null}', 'd')) AS v"#,
+            expected_outcome: Ok(r#"{"a":null,"b":3}"#),
+        },
+        FirstValueTestCase {
+            description: "a filtered integer union ignores the right NULL but drops a NULL probe",
+            sql: "WITH t AS (SELECT column1 AS x FROM VALUES (1),(2),(NULL)) SELECT COUNT(*) AS v FROM t WHERE x NOT IN (SELECT 1 UNION ALL SELECT NULL)",
+            expected_outcome: Ok("1"),
+        },
+        FirstValueTestCase {
+            description: "a literal table alias preserves numeric ordering and displayed scale",
+            sql: "WITH t AS (SELECT column1::NUMBER(6,2) AS x FROM VALUES (10),(2),(NULL)) SELECT LISTAGG(a.x, '|') WITHIN GROUP (ORDER BY a.x) AS v FROM TABLE('t') a",
+            expected_outcome: Ok("2.00|10.00"),
+        },
+        FirstValueTestCase {
+            description: "a constant partition cannot produce a finite excess kurtosis",
+            sql: "WITH t AS (SELECT column1::INT AS x FROM VALUES (2),(2),(2),(2)) SELECT KURTOSIS(x) OVER () AS v FROM t",
+            expected_outcome: Err("Expected at most 1024 whole values"),
+        },
+        FirstValueTestCase {
             description: "search ignores case but not token boundaries",
             sql: "SELECT SEARCH('blueberry GREEN', 'blue green', SEARCH_MODE => 'AND') AS v",
             expected_outcome: Ok("false"),

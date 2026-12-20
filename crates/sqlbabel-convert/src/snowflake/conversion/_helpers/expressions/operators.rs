@@ -147,7 +147,10 @@ fn operands(kind: &str, payload: &Value, site: Site<'_>) -> Result<(Emitted, Emi
             if scalar.get("column").is_some()
                 && super::variants::wrapped_column(wrapped, site).is_some()
                 && let operand = convert_expression(scalar, site)?
-                && matches!(operand.data_type, SnowflakeType::Time { .. })
+                && !matches!(
+                    operand.data_type,
+                    SnowflakeType::Varchar | SnowflakeType::Binary
+                )
                 && let Some(leaf) = super::variants::typed_leaf(wrapped, operand.data_type, site)?
             {
                 let _rule = site.context.log.rule(VARIANT_EQUALITY);

@@ -140,7 +140,12 @@ pub(crate) fn convert_cast(
         && target.max_length.is_none()
         && matches!(
             target.data_type,
-            SnowflakeType::Binary | SnowflakeType::Varchar | SnowflakeType::Time { .. }
+            SnowflakeType::Binary
+                | SnowflakeType::Varchar
+                | SnowflakeType::Time { .. }
+                | SnowflakeType::TimestampNtz { .. }
+                | SnowflakeType::TimestampLtz { .. }
+                | SnowflakeType::TimestampTz { .. }
         )
         && let Some(leaf) = super::variants::typed_leaf(operand_node, target.data_type, site)?
     {
@@ -437,7 +442,12 @@ fn direct_text(node: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal>
     if let Some(result) = super::structured::read(node, super::structured::Read::ArrayText, site) {
         return result.map(Some);
     }
-    for read in [uuid_text, ip_text, decfloat_text] {
+    for read in [
+        uuid_text,
+        ip_text,
+        decfloat_text,
+        super::periods::period_text,
+    ] {
         if let Some(sql) = read(node, site)? {
             return Ok(Some(Emitted::new(sql, SnowflakeType::Varchar)));
         }

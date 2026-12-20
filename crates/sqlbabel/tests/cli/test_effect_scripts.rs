@@ -4,6 +4,76 @@ use crate::helpers::{convert_outcome, convert_streams, run_convert, script_rows}
 use crate::test_types::{ConvertTestCase, RunErrorTestCase, ScriptTestCase, ZoneScriptTestCase};
 
 #[test]
+fn given_source_metadata_when_converting_then_the_refusal_names_the_command() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "table inventory needs the source catalog",
+            sql: "SHOW TABLES",
+            flags: &[],
+            mention: "SHOW TABLES needs Snowflake catalog metadata",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "a description needs the source column attributes",
+            sql: "DESC TABLE orders",
+            flags: &[],
+            mention: "DESCRIBE TABLE needs Snowflake catalog metadata",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "local indexes do not identify hybrid indexes",
+            sql: "SHOW INDEXES",
+            flags: &[],
+            mention: "including hybrid table indexes",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "a stage listing needs its remote files",
+            sql: "LIST @inbox",
+            flags: &[],
+            mention: "LIST needs access to the Snowflake stage",
+            expected_outcome: convert_outcome(1, false),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_metric_association_when_converting_then_the_refusal_names_the_missing_effect() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "a predicate metric needs persistent attachment",
+            sql: "ALTER TABLE items ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.ACCEPTED_VALUES_PERCENT ON (id, id -> id > 0)",
+            flags: &[],
+            mention: "DuckDB has no metric associations or scheduler for ACCEPTED_VALUES_PERCENT. Run the metric's SQL directly instead.",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "the composite key metric needs the same scheduling effect",
+            sql: "ALTER TABLE items ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.REFERENTIAL_INTEGRITY_COUNT ON (id, part, TABLE(parents(id, part)))",
+            flags: &[],
+            mention: "DuckDB has no metric associations or scheduler for REFERENTIAL_INTEGRITY_COUNT.",
+            expected_outcome: convert_outcome(1, false),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_manual_partitions_when_binding_parquet_then_only_delta_names_the_trial_limit() {
     let test_cases = [
         ConvertTestCase {
