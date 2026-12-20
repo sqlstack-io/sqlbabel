@@ -32,6 +32,16 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
             expected_sql: "SELECT TRANSFORM(CAST(ARRAY('41') AS ARRAY<STRING>), src -> TRY_ELEMENT_AT(TRANSFORM(CAST(ARRAY(`src`) AS ARRAY<STRING>), x -> CASE WHEN LENGTH(x) % 2 = 0 AND NOT (x RLIKE '[^0-9A-Fa-f]') THEN UPPER(x) END), CASE WHEN CAST('1' AS INT) BETWEEN -2147483647 AND 2147483647 THEN NULLIF(CAST(CAST('1' AS INT) AS INT), 0) END)) AS `r`",
         },
         ConvertTestCase {
+            description: "a digest can accompany a weekday from an exact timestamp",
+            query: "WITH t AS (SELECT 'abc' AS s, '2024-01-01'::TIMESTAMP_NS AS d) SELECT sha256(t.s) AS h, strftime(t.d, '%a') AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT 'abc' AS `s`, CAST(TIMESTAMP_MICROS(1704067200000000) AS TIMESTAMP_NTZ) AS `d`) SELECT SHA2(`t`.`s`, 256) AS `h`, DATE_FORMAT(`t`.`d`, 'EEE') AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the last nanosecond before midnight formats as the preceding second",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '1969-12-31 23:59:59.999999999'::TIMESTAMP_NS AS a)) SELECT strftime(t.a, '%Y-%m-%d %H:%M:%S') AS r FROM t ORDER BY t.i",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i`, CAST(TIMESTAMP_MICROS(-1) AS TIMESTAMP_NTZ) AS `a`) SELECT DATE_FORMAT(`t`.`a`, 'yyyy-MM-dd HH:mm:ss') AS `r` FROM `t` ORDER BY `t`.`i` ASC NULLS LAST",
+        },
+        ConvertTestCase {
             description: "distinct nanoseconds in the same negative microsecond keep their order",
             query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '1969-12-31 23:59:59.999999998'::TIMESTAMP_NS AS a, '1969-12-31 23:59:59.999999999'::TIMESTAMP_NS AS b)) SELECT t.a < t.b AS r FROM t ORDER BY t.i",
             expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i`, CAST(CAST('-2' AS INT) AS BIGINT) AS `a`, CAST(CAST('-1' AS INT) AS BIGINT) AS `b`) SELECT (`t`.`a` < `t`.`b`) AS `r` FROM `t` ORDER BY `t`.`i` ASC NULLS LAST",
@@ -155,6 +165,11 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
 #[test]
 fn given_incompatible_rows_when_converting_then_refuse_the_union() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a nanosecond format must not lose the final digits",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '1969-12-31 23:59:59.999999999'::TIMESTAMP_NS AS a)) SELECT strftime(t.a, '%S.%n') AS r FROM t ORDER BY t.i",
+            expected_reason: "no Databricks conversion for this DuckDB custom cast",
+        },
         RefuseTestCase {
             description: "a zoned instant needs a time zone before choosing a date",
             query: "WITH t AS (SELECT '1970-01-01 00:00:00+00'::TIMESTAMPTZ AS d) SELECT CAST(t.d AS DATE) AS r FROM t",

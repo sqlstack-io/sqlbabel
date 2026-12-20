@@ -43,7 +43,7 @@ fn clock_consumer(item: &Value) -> bool {
     }
     if value.get("column").is_some()
         || value["cast"]["this"].get("window_function").is_some()
-        || matches!(scalar(&value["function"]), Ok((op, _)) if op == "strftime" || calendar_part(&op))
+        || matches!(scalar(&value["function"]), Ok((op, _)) if matches!(op.as_str(), "strftime" | "sha256") || calendar_part(&op))
         || matches!(scalar(&value["cast"]["this"]["function"]), Ok((op, _)) if calendar_part(&op))
         || matches!(target_type(&value["cast"]["to"]), Ok(DuckdbType::Date))
         || value["case"]["whens"].as_array().is_some_and(|pairs| {
@@ -90,7 +90,17 @@ fn clock_predicate(item: &Value, ordinal: &str) -> bool {
     })
 }
 
-/// Keep signed epoch nanoseconds for predicates and floor only explicit calendar conversions.
+/// Whole-second formats cannot observe the remainder discarded by a microsecond floor.
+fn whole_second_format(value: &Value) -> bool {
+    let Ok((op, [arg, pattern])) = scalar(&value["function"]) else {
+        return false;
+    };
+    matches!(op.as_str(), "strftime")
+        && arg.get("column").is_some()
+        && literal(pattern).is_ok_and(|text| !["%f", "%g", "%n"].iter().any(|s| text.contains(s)))
+}
+
+/// Keep signed epoch nanoseconds for predicates and floor only when the result is unchanged.
 fn submicro_inputs(node: &Value) -> Option<Payload> {
     let Ok(select) = understood(node, "select", &["expressions", "with", "from", "order_by"])
     else {
@@ -119,6 +129,9 @@ fn submicro_inputs(node: &Value) -> Option<Payload> {
     let compare = items.iter().all(|item| clock_predicate(item, &key));
     if !compare {
         for item in items {
+            if whole_second_format(&item["alias"]["this"]) {
+                continue;
+            }
             let cast = &item["alias"]["this"]["cast"];
             let Ok((op, [arg])) = scalar(&cast["this"]["function"]) else {
                 return None;
@@ -228,7 +241,7 @@ pub(super) fn exact_clock_inputs(node: &Value) -> Option<Payload> {
                         return true;
                     };
                     match op.as_str() {
-                        "strftime" | "make_timestamp_ns" | "epoch_ns" | "count" => false,
+                        "strftime" | "make_timestamp_ns" | "epoch_ns" | "count" | "sha256" => false,
                         "make_timestamp" => !matches!(args, [arg] if arg.get("paren").is_some()),
                         _ => !calendar_part(&op),
                     }
