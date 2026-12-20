@@ -3,7 +3,7 @@ use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::conversion::models::DuckdbOptions;
 use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, DirectTestCase, GammaTestCase, HelperRefusalTestCase, JavascriptTestCase,
-    RefuseTestCase, SessionZoneTestCase,
+    PrecisionTestCase, RefuseTestCase, SessionZoneTestCase,
 };
 
 /// An INTEGER, a DOUBLE and a BIGINT column that may be NULL, as recorded cases write their input.
@@ -39,6 +39,11 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             description: "the largest whole NUMERIC remains exact in a wider decimal",
             query: "SELECT CAST('99999999999999999999999999999' AS DECIMAL(38,0)) > i AS r FROM input",
             expected_sql: "SELECT NUMERIC '99999999999999999999999999999' > i AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a wide predicate preserves the full NUMERIC range and a typed NULL",
+            query: "SELECT CAST('99999999999999999999999999999.999999999' AS DECIMAL(38,9)) AS r, CAST(NULL AS DECIMAL(38,9)) AS s FROM input WHERE i > CAST(1 AS DECIMAL(38,0))",
+            expected_sql: "SELECT NUMERIC '99999999999999999999999999999.999999999' AS r, CAST(NULL AS NUMERIC) AS s FROM input WHERE i > NUMERIC '1'",
         },
         ConvertTestCase {
             description: "a filter without an input starts with one row in DuckDB",
@@ -642,6 +647,11 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             description: "the value fits but the result scale would change",
             query: "SELECT CAST(1 AS DECIMAL(38,0)) AS r FROM input",
             expected_reason: "NUMERIC results",
+        },
+        RefuseTestCase {
+            description: "a matching first decimal cannot hide a narrower second result",
+            query: "SELECT CAST(1 AS DECIMAL(38,9)) AS r, CAST(1 AS DECIMAL(37,9)) AS s FROM input WHERE i > CAST(1 AS DECIMAL(38,0))",
+            expected_reason: "precision of result \"s\"",
         },
         RefuseTestCase {
             description: "a list cannot hide a change to the element scale",
@@ -1382,6 +1392,71 @@ fn given_a_try_form_bigquery_can_match_when_converted_then_it_never_raises() {
         assert_eq!(
             converted.sql,
             format!("{BIGQUERY_TRY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_precision_changes_when_allowed_then_each_result_names_its_difference() {
+    let test_cases = [
+        PrecisionTestCase {
+            description: "accepting decimal parameters does not accept a time change",
+            query: "SELECT i, CAST(1 AS DECIMAL(38,0)) AS n, TIME '12:00:00' AS t FROM input",
+            numeric: true,
+            time: false,
+            expected_columns: Err("microsecond_result"),
+        },
+        PrecisionTestCase {
+            description: "only the affected columns carry each notice",
+            query: "SELECT i, CAST(1 AS DECIMAL(38,0)) AS n, TIME '12:00:00' AS t FROM input",
+            numeric: true,
+            time: true,
+            expected_columns: Ok(&[("numeric_result_precision", 1), ("microsecond_result", 2)]),
+        },
+        PrecisionTestCase {
+            description: "changing precision cannot explain a different row",
+            query: "SELECT any_value(CAST(1 AS DECIMAL(38,0))) AS n FROM input",
+            numeric: true,
+            time: true,
+            expected_columns: Err("ANY_VALUE"),
+        },
+        PrecisionTestCase {
+            description: "neither option accepts nested fields",
+            query: "SELECT [CAST(1 AS DECIMAL(38,0))] AS n FROM input",
+            numeric: true,
+            time: true,
+            expected_columns: Err("nested fields"),
+        },
+    ];
+    for test_case in test_cases {
+        let options = DuckdbOptions {
+            numeric_result_precision: test_case.numeric,
+            microsecond_result: test_case.time,
+            ..DuckdbOptions::default()
+        };
+        let result = analyze(&format!("{FIXTURE}{}", test_case.query), options);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|value| &value.provenance.column_divergences),
+            test_case
+                .expected_columns
+                .ok()
+                .map(|columns| columns
+                    .iter()
+                    .map(|&(name, index)| (name.to_owned(), [index].into_iter().collect()))
+                    .collect())
+                .as_ref(),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            result.err().is_none_or(|refusal| refusal
+                .reason
+                .contains(test_case.expected_columns.expect_err("expected refusal"))),
             "{}",
             test_case.description
         );

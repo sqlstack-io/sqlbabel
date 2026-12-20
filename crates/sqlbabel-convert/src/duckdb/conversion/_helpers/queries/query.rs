@@ -33,7 +33,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     CAST_RULE, ENTROPY_KEY_LIMIT, FIXTURE_RULE, FUNCTION_KIND, GROUPING_RULE, LIST_SIZE_DIVERGENCE,
-    QUERY_RULE, VOLATILE_FUNCTIONS, WINDOW_RULE,
+    MAX_DECIMAL_PRECISION, MICROSECOND_RESULT, NUMERIC_RESULT_PRECISION, NUMERIC_SCALE, QUERY_RULE,
+    ROW_CHOICE_DIVERGENCE, VOLATILE_FUNCTIONS, WINDOW_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted, Field};
 
@@ -68,24 +69,53 @@ pub(crate) fn statement(
         ));
     }
     if needs_precision_check(node) {
-        for (name, data_type) in &columns {
-            let reason = match data_type {
-                DuckdbType::Decimal { .. } => "NUMERIC results have precision 38 and scale 9",
-                DuckdbType::Time | DuckdbType::Timestamp | DuckdbType::TimestampTz => {
-                    "time results have only microsecond precision"
-                }
+        for (column, (name, data_type)) in columns.iter().enumerate() {
+            let (difference, allowed, reason) = match data_type {
+                DuckdbType::Decimal {
+                    precision: MAX_DECIMAL_PRECISION,
+                    scale: NUMERIC_SCALE,
+                } => continue,
+                DuckdbType::Decimal { .. } => (
+                    NUMERIC_RESULT_PRECISION,
+                    options.numeric_result_precision,
+                    "NUMERIC results have precision 38 and scale 9",
+                ),
+                DuckdbType::Time | DuckdbType::Timestamp | DuckdbType::TimestampTz => (
+                    MICROSECOND_RESULT,
+                    options.microsecond_result,
+                    "time results have only microsecond precision",
+                ),
                 DuckdbType::List(_)
                 | DuckdbType::Array { .. }
                 | DuckdbType::Pairs(..)
-                | DuckdbType::Struct => "no rule proves the precision of nested fields or elements",
+                | DuckdbType::Struct => {
+                    return Err(outside(
+                        "cast",
+                        format!(
+                            "BigQuery cannot guarantee the declared precision of result {name:?}: no rule proves the precision of nested fields or elements"
+                        ),
+                    ));
+                }
                 _ => continue,
             };
-            return Err(outside(
-                "cast",
-                format!(
-                    "BigQuery cannot guarantee the declared precision of result {name:?}: {reason}"
-                ),
-            ));
+            if !allowed {
+                return Err(outside(
+                    "cast",
+                    format!(
+                        "BigQuery cannot guarantee the declared precision of result {name:?}: {reason}; allow {difference} to accept this result type"
+                    ),
+                ));
+            }
+            if log
+                .divergence_uses()
+                .iter()
+                .any(|usage| usage.id == ROW_CHOICE_DIVERGENCE)
+            {
+                return Err(outside("any_value", "ANY_VALUE skips NULLs when the group also has a value; a precision change cannot account for a different row".to_owned()));
+            }
+            let mark = log.divergence_mark();
+            log.divergence(difference, "select");
+            log.column_divergences(mark..mark + 1, column);
         }
     }
     Ok((sql, columns))

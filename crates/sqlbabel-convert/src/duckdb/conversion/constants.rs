@@ -222,6 +222,10 @@ pub const BIT_AS_TEXT: &str = "bit_as_text";
 pub const FULL_SAMPLE_PERCENT: u32 = 100;
 /// Accept a fresh random sample drawn by BigQuery.
 pub const SAMPLE_DIFFERENT_ROWS: &str = "sample_different_rows";
+/// BigQuery drops decimal parameters from query results.
+pub const NUMERIC_RESULT_PRECISION: &str = "numeric_result_precision";
+/// BigQuery result times have at most six fractional digits.
+pub const MICROSECOND_RESULT: &str = "microsecond_result";
 /// Return oversized BIGNUM literals as decimal text.
 pub const WIDE_INTEGER_AS_TEXT: &str = "wide_integer_as_text";
 /// Greatest integral magnitude in BigQuery’s signed 256-bit fixed-point type.
