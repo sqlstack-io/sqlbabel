@@ -12,6 +12,7 @@ use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::strings::known_text;
 use crate::duckdb::conversion::_helpers::expressions::text::arity;
 use crate::duckdb::conversion::_helpers::queries::query::aggregate_ordering;
+use crate::duckdb::conversion::_helpers::queries::relations::sourced;
 use crate::duckdb::conversion::_helpers::support::guards::doubled;
 use crate::duckdb::conversion::_helpers::support::scope::{Grouping, Site};
 use crate::duckdb::conversion::_helpers::support::text::{quoted, string_literal};
@@ -228,7 +229,16 @@ fn aggregated(
         ));
     }
     let _rule = site.log.rule(AGGREGATE_RULE);
+    let qualified = site.scope.qualify_aggregates.then(|| {
+        let mut scope = site.scope.clone();
+        let qualifier = scope.alias.as_ref().or(scope.relation.as_ref()).cloned();
+        scope
+            .sources
+            .push(sourced(qualifier, &scope.columns, scope.structs.clone()));
+        scope
+    });
     let inner = Site {
+        scope: qualified.as_ref().unwrap_or(site.scope),
         aggregates: false,
         outputs: false,
         ..site
