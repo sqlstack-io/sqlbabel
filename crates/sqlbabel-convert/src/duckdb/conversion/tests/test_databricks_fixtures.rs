@@ -206,6 +206,78 @@ fn given_a_temporary_metric_when_converting_then_bind_the_exact_rows() {
 }
 
 #[test]
+fn given_ordered_statistics_when_converting_then_preserve_the_sample_and_rounding() {
+    let rows = r#"SELECT CAST(1 AS DECIMAL(1,0)) AS "seq", CAST(4 AS DECIMAL(12,2)) AS "a", CAST(2 AS DECIMAL(12,2)) AS "b" UNION ALL SELECT CAST(2 AS DECIMAL(1,0)), CAST(NULL AS DECIMAL(12,2)), CAST(0 AS DECIMAL(12,2))"#;
+    let pair = r#"(SELECT "t"."a" AS "a", "t"."b" AS "b" FROM "t") AS pairs(prediction, actual) WHERE prediction IS NOT NULL AND actual IS NOT NULL"#;
+    let source = r#"(SELECT "t"."b" AS "b" FROM "t") AS metric_input(v)"#;
+    let measured = |sql: &str| {
+        format!(
+            r#"WITH "t" AS ({rows}) SELECT (SELECT round(x, CASE WHEN x = 0 THEN 9 ELSE greatest(9, 9 - CAST(floor(log10(abs(x))) AS INTEGER)) END) FROM ({sql}) AS measured(x)) AS "result""#
+        )
+    };
+    let error = measured(&format!(
+        "SELECT 100 * avg(abs((actual - prediction) / nullif(actual, 0))) FROM {pair}"
+    ));
+    let outliers = measured(&format!(
+        "SELECT 100 * count(CASE WHEN n >= 100 AND (spread > 0 AND abs(v - center) > 4.5 * spread) THEN 1 END) / nullif(count(*), 0) FROM (SELECT v, count(v) OVER () AS n, avg(v) OVER () AS center, stddev_samp(v) OVER () AS spread FROM (SELECT CAST((v - min(v) OVER ()) * 100 AS DOUBLE) AS v FROM {source}) AS observations) AS measured_rows"
+    ));
+    let test_cases = [
+        MetricTestCase {
+            description: "exclude zero actuals only from the relative error average",
+            setup: None,
+            query: error.clone(),
+            expected_sql: Some(
+                "ABS(CAST(actual - prediction AS DOUBLE) / NULLIF(CAST(actual AS DOUBLE), 0))",
+            ),
+        },
+        MetricTestCase {
+            description: "changing pair eligibility must not match",
+            setup: None,
+            query: error.replace("AND actual IS NOT NULL", "OR actual IS NOT NULL"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a tied order key cannot restore input order",
+            setup: None,
+            query: error.replace("CAST(2 AS DECIMAL(1,0))", "CAST(1 AS DECIMAL(1,0))"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "the minimum sample ignores NULLs but the denominator includes them",
+            setup: None,
+            query: outliers.clone(),
+            expected_sql: Some(
+                "ARRAY_SIZE(observations) >= 100 AND spread > 0 THEN ARRAY_SIZE(FILTER(observations, v -> ABS(v - center) > 4.5 * spread)) ELSE 0 END) / total",
+            ),
+        },
+        MetricTestCase {
+            description: "different threshold",
+            setup: None,
+            query: outliers.replace(">= 100", "> 100"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "different rounding below one",
+            setup: None,
+            query: outliers.replace("9 - CAST", "8 - CAST"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze_databricks(&test_case.query);
+        assert_eq!(
+            converted
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {converted:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_folded_similarity_when_converting_then_respect_the_recorded_alphabet() {
     let formula = character_similarity("\"a\"", "\"b\"", &ProvenanceLog::default());
     let (formula, ids) = identify_raises(&formula);
