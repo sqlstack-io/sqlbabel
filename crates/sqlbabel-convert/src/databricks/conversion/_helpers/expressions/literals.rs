@@ -472,8 +472,12 @@ fn number(value: &str) -> Result<Emitted, Refusal> {
             _ => None,
         };
         if let Some(data_type) = data_type {
+            // DuckDB types the literal -2147483648 as BIGINT, so the cast keeps INT arithmetic raising on overflow.
+            let int_minimum = value.starts_with('-')
+                && whole.parse::<u64>() == Ok(u64::from(i32::MIN.unsigned_abs()));
             let sql = match data_type {
                 DatabricksType::BigInt => format!("CAST({value} AS BIGINT)"),
+                DatabricksType::Int if int_minimum => format!("CAST({value} AS INTEGER)"),
                 _ => value.to_owned(),
             };
             return Ok(Emitted {

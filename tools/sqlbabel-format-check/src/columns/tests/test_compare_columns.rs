@@ -57,8 +57,8 @@ fn given_duckdb_queries_when_laid_out_then_duckdb_binds_the_same_output_columns(
                 "select @ - a from (select 2 as a)",
                 "select a - @b, @a, @(-1) from (select 1 as a, -2 as b)",
             ],
-            expected_bound: 44,
-            expected_unbound: 4,
+            expected_bound: 46,
+            expected_unbound: 2,
             expected_refused: 12,
         },
     ];

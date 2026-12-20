@@ -30,7 +30,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_sql: &[
                 "CAST(2.50 AS DECIMAL(3, 2)) AS \"d\"",
                 "CAST(0.01 AS DECIMAL(2, 2)) AS \"e\"",
-                "-2147483648 AS \"n\"",
+                "CAST(-2147483648 AS INTEGER) AS \"n\"",
             ],
             expected_types: &[
                 DatabricksType::Decimal {

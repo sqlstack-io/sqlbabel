@@ -559,6 +559,10 @@ pub(crate) fn typed_number(decimal: Decimal, integral: bool) -> Result<Emitted, 
     let literal = Some(Literal::Number(text.clone()));
     if integral && let Some(value) = decimal.integer() {
         let (sql, data_type) = match value {
+            // DuckDB types the literal -2147483648 as BIGINT, so the cast keeps INT4 arithmetic raising on overflow.
+            value if value == i128::from(i32::MIN) => {
+                (format!("CAST({text} AS INTEGER)"), PostgresType::Integer)
+            }
             value if (i128::from(i32::MIN)..=i128::from(i32::MAX)).contains(&value) => {
                 (text.clone(), PostgresType::Integer)
             }

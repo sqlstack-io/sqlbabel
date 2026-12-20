@@ -89,6 +89,15 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Integer],
         },
         ConvertTestCase {
+            description: "-2147483648 is cast to INTEGER, which DuckDB would read as BIGINT, so INT4 arithmetic on it still overflows; -2147483647 stays as written",
+            query: "SELECT -2147483648 AS a, -2147483647 AS b FROM input",
+            expected_sql: &[
+                "CAST(-2147483648 AS INTEGER) AS \"a\"",
+                "-2147483647 AS \"b\"",
+            ],
+            expected_types: &[PostgresType::Integer, PostgresType::Integer],
+        },
+        ConvertTestCase {
             description: "ANY and ALL over an array guard a computed array against NULL, which DuckDB reads as empty, and fold a written or NULL one",
             query: "SELECT x1 <> ALL(array_append(ARRAY[x1], 2)) AS a, x1 = ANY(ARRAY[x1, 2]) AS b, x1 = ANY(NULL) AS c FROM input",
             expected_sql: &[
