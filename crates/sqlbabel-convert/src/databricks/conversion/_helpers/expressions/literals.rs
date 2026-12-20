@@ -430,7 +430,7 @@ pub(crate) fn negation(operand: &Emitted) -> Emitted {
     }
 }
 
-/// A number typed as Databricks types it, the sign part of the literal as in Spark's grammar (`MINUS? INTEGER_VALUE`), so `-2147483648` is an INT, `-9223372036854775808` a BIGINT and a whole number past BIGINT a DECIMAL of scale 0: INT, BIGINT, DECIMAL or DOUBLE.
+/// A number typed as Databricks types it, the sign part of the literal as in Spark's grammar (`MINUS? INTEGER_VALUE`), so `-2147483648` is an INT, `-9223372036854775808` a BIGINT and a whole number past BIGINT a DECIMAL of scale 0: INT, BIGINT, DECIMAL or DOUBLE. `-2147483648` is cast to INTEGER, as DuckDB types the bare literal as BIGINT.
 fn number(value: &str) -> Result<Emitted, Refusal> {
     let digits = value.strip_prefix('-').unwrap_or(value);
     let (mantissa, exponent) = match digits.split_once(['e', 'E']) {
@@ -472,7 +472,6 @@ fn number(value: &str) -> Result<Emitted, Refusal> {
             _ => None,
         };
         if let Some(data_type) = data_type {
-            // DuckDB types the literal -2147483648 as BIGINT, so the cast keeps INT arithmetic raising on overflow.
             let int_minimum = value.starts_with('-')
                 && whole.parse::<u64>() == Ok(u64::from(i32::MIN.unsigned_abs()));
             let sql = match data_type {
