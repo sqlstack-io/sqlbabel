@@ -50,6 +50,8 @@ NAMESPACE_REFUSALS: dict[int, str] = {
 
 MANAGED_RECEIPT: str = "convert/snowflake/managed_tables/receipts/observations.json"
 MANAGED_DIGEST: str = "218f0fb27e639b9aa2b3e8c0b4365b87fa9eaff8b75f834348203efdc044c1cd"
+TEMPLATE_RECEIPT: str = "convert/snowflake/managed_tables/receipts/numeric_template.json"
+TEMPLATE_DIGEST: str = "7d54e5a0f11c6ffa1bd748c13b926d089de73110a663fe3125affae945e5ad52"
 MANAGED_SCRIPTS: dict[int, str] = {
     3: "Materialize a downstream-only integer projection at creation without a scheduler.",
     9: "Refresh the entire snapshot explicitly. Base writes alone leave it unchanged.",

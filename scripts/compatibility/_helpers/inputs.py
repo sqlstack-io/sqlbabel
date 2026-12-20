@@ -44,6 +44,8 @@ from scripts.compatibility.constants import (
     STAGE_OBSERVATIONS,
     STAGE_RECEIPT,
     STAGE_REFUSALS,
+    TEMPLATE_DIGEST,
+    TEMPLATE_RECEIPT,
     UNMEASURED,
 )
 from scripts.compatibility.exceptions import InputMismatch
@@ -137,6 +139,26 @@ def script_assessments(*, snapshot: Path, forms: dict[str, str], managed: bool) 
                 "The standalone command refuses."
                 if script
                 else refusals[first]
+            ),
+        }
+    if managed:
+        path = snapshot / TEMPLATE_RECEIPT
+        if digest(path) != TEMPLATE_DIGEST:
+            raise InputMismatch(
+                f"observations differ from the reviewed receipt: {TEMPLATE_RECEIPT}"
+            )
+        template: Row = json.loads(path.read_text())
+        ((form, steps),) = template["forms"].items()
+        assessments[form] = {
+            "receipt": TEMPLATE_RECEIPT,
+            "steps": steps,
+            "sql": template["steps"][0]["sql"],
+            "outcome": "partial",
+            "refusals": ["SBL0002"],
+            "reason": (
+                "Only the three-step create, insert and ordered read convert with unqualified "
+                "names. The later insert, read and description check local state. "
+                "The standalone command refuses."
             ),
         }
     for form in assessments:

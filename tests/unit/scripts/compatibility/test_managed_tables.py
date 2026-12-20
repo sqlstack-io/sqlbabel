@@ -14,6 +14,7 @@ from scripts.compatibility.constants import (
     MANAGED_RECEIPT,
     RELATION_RECEIPT,
     RESTORE_RECEIPT,
+    TEMPLATE_RECEIPT,
 )
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
@@ -75,15 +76,28 @@ def test_given_inline_template_when_loading_then_column_order_and_nullability_su
         {"COLUMN_NAME":"AMOUNT","TYPE":"NUMBER(38, 0)","NULLABLE":true}]';
         INSERT INTO stock VALUES (2, 8), (1, 7), (2, -3);
         SELECT sku, amount FROM stock ORDER BY sku, amount"""
-    result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
-    assert result.converted and "supplied template" in result.notes[0]
-    with duckdb.connect() as db:
-        rows: list[tuple] = db.execute(result.sql).fetchall()
-        assert len(rows) == test_case.expected_rows
-        assert rows == [(1, 7), (2, -3), (2, 8)]
-        db.execute("INSERT INTO stock VALUES (4, NULL)")
-        with pytest.raises(duckdb.ConstraintException):
-            db.execute("INSERT INTO stock VALUES (NULL, 9)")
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / TEMPLATE_RECEIPT).read_text())["steps"]
+    commands: list[str] = [step["sql"].replace("PRODUCTS.INVENTORY.", "") for step in steps]
+    for script in (source, "; ".join(commands[:3])):
+        result: sqlbabel.Conversion = sqlbabel.convert(sql=script, options=options)
+        assert result.converted and "supplied template" in result.notes[0]
+        with duckdb.connect() as db:
+            rows: list[tuple] = db.execute(result.sql).fetchall()
+            assert len(rows) == test_case.expected_rows
+            assert [field[0] for field in db.description] == steps[2]["columns"]
+            assert [[str(key), str(value)] for key, value in rows] == steps[2]["rows"]
+            db.execute(commands[3])
+            updated: list[tuple] = db.execute(commands[4]).fetchall()
+            assert [field[0] for field in db.description] == steps[4]["columns"]
+            assert updated == [*rows, (4, None)]
+            assert steps[4]["rows"] == [*steps[2]["rows"], ["4", None]]
+            assert [
+                [name, kind.replace("DECIMAL", "NUMBER"), nullable[0]]
+                for name, kind, nullable, *_ in db.execute(commands[5]).fetchall()
+            ] == steps[5]["rows"]
+            with pytest.raises(duckdb.ConstraintException):
+                db.execute("INSERT INTO stock VALUES (NULL, 9)")
     for changed in (
         source.replace("AMOUNT", "SKU"),
         source.replace("AMOUNT", "amount"),
@@ -553,7 +567,7 @@ def test_given_empty_tables_when_binding_a_false_policy_then_only_its_references
 
 @pytest.mark.parametrize(
     "test_case",
-    (ScriptTestCase("default", False, 8), ScriptTestCase("strict", True, 8)),
+    (ScriptTestCase("default", False, 9), ScriptTestCase("strict", True, 9)),
     ids=lambda case: case.description,
 )
 def test_given_downstream_leaf_when_refreshing_then_only_the_leaf_changes(
@@ -566,7 +580,8 @@ def test_given_downstream_leaf_when_refreshing_then_only_the_leaf_changes(
     options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
         strict=test_case.strict, no_config=True
     )
-    assert len(items) == 32
+    assert len(items) == 33
+    assert items["sf.ddl.create-table.create-table-using-template"]["outcome"] == "partial"
     receipt: Path = root / "convert/snowflake/models/receipts/numeric_snapshot.json"
     history: list[Row] = json.loads(receipt.read_text())["sessions"][0]["steps"]
     current, historical = history[-2:]
