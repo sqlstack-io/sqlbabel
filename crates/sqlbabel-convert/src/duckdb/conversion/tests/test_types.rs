@@ -1,3 +1,9 @@
+pub(crate) struct PairMomentTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) replace: (&'static str, &'static str),
+    pub(crate) expected_guarded_product: Option<bool>,
+}
+
 pub(crate) struct SignedResultTestCase {
     pub(crate) description: &'static str,
     pub(crate) expected_min: i128,

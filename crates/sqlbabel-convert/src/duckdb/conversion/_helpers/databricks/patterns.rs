@@ -65,6 +65,13 @@ pub(super) fn common(pattern: &str) -> Option<String> {
 
 /// Full matches can accept empty strings without advancing to another match.
 fn full_guard(pattern: &str) -> Option<String> {
+    if matches!(
+        pattern,
+        "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
+            | "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{11,12}"
+    ) {
+        return Some(pattern.to_owned());
+    }
     let class = if let Some(class) = pattern.strip_suffix('*') {
         class
     } else {
