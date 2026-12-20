@@ -56,6 +56,15 @@ pub(crate) struct RefuseTestCase {
     pub(crate) expected_reason: &'static str,
 }
 
+/// Precision opt-ins and the affected columns or refusal they produce.
+pub(crate) struct PrecisionTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) numeric: bool,
+    pub(crate) time: bool,
+    pub(crate) expected_columns: Result<&'static [(&'static str, usize)], &'static str>,
+}
+
 /// A query over the shared fixture and whether its conversion relies on DuckDB's session time zone being UTC.
 pub(crate) struct SessionZoneTestCase {
     pub(crate) description: &'static str,

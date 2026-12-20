@@ -330,6 +330,10 @@ pub struct DuckdbOptions {
     pub bit_as_text: bool,
     /// Accept a fresh random sample drawn by BigQuery.
     pub sample_different_rows: bool,
+    /// Accept NUMERIC result columns in place of a different decimal precision or scale.
+    pub numeric_result_precision: bool,
+    /// Accept microsecond result columns in place of finer time precision.
+    pub microsecond_result: bool,
     /// Return oversized direct BIGNUM literals as decimal text.
     pub wide_integer_as_text: bool,
     /// Return direct TIMETZ results as text.

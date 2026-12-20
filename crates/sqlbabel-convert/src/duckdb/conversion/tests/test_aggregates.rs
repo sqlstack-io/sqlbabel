@@ -87,6 +87,26 @@ fn given_statistic_rounding_allowed_when_grouping_then_only_complete_pairs_contr
 fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_keep_duckdbs_rows() {
     let test_cases = [
         ConvertTestCase {
+            description: "ordering by the count alias cannot turn the tuple reference into a nested aggregate",
+            query: "SELECT g, count(DISTINCT CASE WHEN x > 0 THEN (x,d) END) AS pair FROM input GROUP BY g ORDER BY pair",
+            expected_sql: "SELECT g, COUNT(pair1) AS pair FROM (SELECT DISTINCT g, CASE WHEN x > 0 THEN (x, d) END AS pair1 FROM input) GROUP BY g ORDER BY COUNT(pair1) NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "the tuple name skips both grouping and count aliases regardless of case",
+            query: "SELECT g AS PaIr, count(DISTINCT (x,d)) AS pair1 FROM input GROUP BY g ORDER BY pair1",
+            expected_sql: "SELECT g AS PaIr, COUNT(pair2) AS pair1 FROM (SELECT DISTINCT g, (x, d) AS pair2 FROM input) GROUP BY g ORDER BY COUNT(pair2) NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "a NULL tuple keeps its group without contributing to the count",
+            query: "SELECT input.g AS g, count(DISTINCT CASE WHEN x IS NOT NULL THEN (x, d) END) AS n FROM input GROUP BY input.g ORDER BY input.g",
+            expected_sql: "SELECT g, COUNT(pair) AS n FROM (SELECT DISTINCT g, CASE WHEN x IS NOT NULL THEN (x, d) END AS pair FROM input) GROUP BY g ORDER BY g NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "an unguarded tuple containing a NULL is still a value",
+            query: "SELECT count(DISTINCT (x, g)) AS n FROM input",
+            expected_sql: "SELECT COUNT(pair) AS n FROM (SELECT DISTINCT (x, g) AS pair FROM input)",
+        },
+        ConvertTestCase {
             description: "HAVING reads the input column hidden by the sum",
             query: "SELECT g, sum(x) AS x FROM input GROUP BY g HAVING max(x) > 2",
             expected_sql: "SELECT g, SUM(input.x) AS x FROM input GROUP BY g HAVING MAX(input.x) > 2",
@@ -294,6 +314,31 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             description: "mad stays refused without the rounding opt-in",
             query: "SELECT mad(d) AS b FROM input",
             expected_reason: "refuses an aggregate inside UNNEST",
+        },
+        RefuseTestCase {
+            description: "deduplication cannot preserve a decimal count's result scale",
+            query: "SELECT CAST(count(DISTINCT (x,g)) AS DECIMAL(18,0)) AS n FROM input",
+            expected_reason: "NUMERIC(38,9), not DECIMAL(18,0)",
+        },
+        RefuseTestCase {
+            description: "a projected subquery key cannot preserve a decimal count's result scale",
+            query: "SELECT CAST(count(*) AS DECIMAL(18,0)) AS n, list_transform([input.g], lambda v: v)[1] AS g FROM input GROUP BY 2",
+            expected_reason: "NUMERIC(38,9), not DECIMAL(18,0)",
+        },
+        RefuseTestCase {
+            description: "swapped aliases must not capture a qualified sort key",
+            query: "SELECT g AS x, x AS g, count(DISTINCT (x,g)) AS n FROM input GROUP BY g,x ORDER BY input.g",
+            expected_reason: "separate distinct projection",
+        },
+        RefuseTestCase {
+            description: "a count alias must not capture a qualified group key",
+            query: "SELECT t.g AS k, count(DISTINCT (x,g)) AS G FROM input t GROUP BY t.g ORDER BY t.g",
+            expected_reason: "separate distinct projection",
+        },
+        RefuseTestCase {
+            description: "deduplicating before a sibling count would lose rows",
+            query: "SELECT count(*) AS n, count(DISTINCT (x, g)) AS r FROM input",
+            expected_reason: "separate distinct projection",
         },
         RefuseTestCase {
             description: "a second aggregate still needs the original rows",
