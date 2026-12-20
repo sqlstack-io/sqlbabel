@@ -38,14 +38,14 @@ error[SBL0004]: SQLBabel doesn't know this name
   |
   = help: declare the relation and its columns in a source file of the project (`sources/*.yml`)
 
-error[SBL0002]: SQLBabel can't convert UUID_STRING yet
+error[SBL0002]: SQLBabel can't convert LAST_QUERY_ID yet
  --> models/staging/stg_orders.sql:1:31
   |
-1 | SELECT order_id, customer_id, UUID_STRING() AS order_token FROM orders
-  |                               ^^^^^^^^^^^^^ no rule converts UUID_STRING
+1 | SELECT order_id, customer_id, LAST_QUERY_ID() AS previous_query FROM orders
+  |                               ^^^^^^^^^^^^^^^ no rule converts LAST_QUERY_ID
 
 Converted 1 of 3 files (33%)
-Blocked: 2 files, 2 causes (SBL0002 UUID_STRING, SBL0004 STG_CUSTOMERS)
+Blocked: 2 files, 2 causes (SBL0002 LAST_QUERY_ID, SBL0004 STG_CUSTOMERS)
 sqlbabel census: done, 3 files in … s
 ```
 
@@ -74,7 +74,7 @@ error[SBL0004]: SQLBabel doesn't know this name
   = help: declare the relation and its columns in a source file of the project (`sources/*.yml`)
 …
 Converted 1 of 4 files (25%)
-Blocked: 3 files, 2 causes (SBL0002 UUID_STRING, SBL0004 STG_CUSTOMERS)
+Blocked: 3 files, 2 causes (SBL0002 LAST_QUERY_ID, SBL0004 STG_CUSTOMERS)
 ```
 
 `--chain-models` converts in model order instead: each converted file types the relation its file
@@ -89,7 +89,7 @@ warning: models/marts/customer_report.sql converts, but reads customer_sorting, 
  --> models/marts/customer_report.sql
 
 Converted 2 of 4 files (50%)
-Blocked: 2 files, 2 causes (SBL0002 UUID_STRING, SBL0003 COLLATION)
+Blocked: 2 files, 2 causes (SBL0002 LAST_QUERY_ID, SBL0003 COLLATION)
 Converts with a blocked upstream model: 1
 ```
 
@@ -125,7 +125,7 @@ Census of 3 snowflake SQL files
   with no named assumption: strict 1, unit-testable 1 (relying on one: none)
 
 Refusals by category and construct (top 50)
-       1  missing rule: fn:UUID_STRING
+       1  missing rule: fn:LAST_QUERY_ID
        1  unresolved name: statement
 …
 sqlbabel census: done, 3 files in … s

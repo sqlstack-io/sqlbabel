@@ -163,7 +163,7 @@ pub const CODES: &[CodeEntry] = &[
             is refused rather than turned into SQL that might mean something else in DuckDB. \
             Rewrite the statement without it; `sqlbabel census` shows which constructs a body of \
             SQL needs.",
-        example: r#"echo "SELECT UUID_STRING() AS id" | sqlbabel convert --no-config"#,
+        example: r#"echo "SELECT LAST_QUERY_ID() AS id" | sqlbabel convert --no-config"#,
     },
     CodeEntry {
         code: TYPE_CONDITION,
