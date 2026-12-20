@@ -31,6 +31,11 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT '5.426657103235053e-166' AS r FROM input",
         },
         ConvertTestCase {
+            description: "a distinct tuple with a nullable member counts through the inner projection",
+            query: "SELECT COUNT(DISTINCT (i,b)) AS r FROM input",
+            expected_sql: "SELECT COUNT(pair) AS r FROM (SELECT DISTINCT (i, b) AS pair FROM input)",
+        },
+        ConvertTestCase {
             description: "a known whole value and a typed NULL fit even when the declared decimal is wider",
             query: "SELECT CAST(-2 AS DECIMAL(38,0)) < i AS r, CAST(NULL AS DECIMAL(38,0)) IS NULL AS s FROM input",
             expected_sql: "SELECT NUMERIC '-2' < i AS r, TRUE AS s FROM input",
@@ -672,11 +677,6 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             description: "the nullable subquery cannot prove NOT IN preserves rejection",
             query: "SELECT i NOT IN (SELECT CAST(NULL AS DECIMAL(38,0))) AS r FROM input",
             expected_reason: "NOT IN with a wide decimal",
-        },
-        RefuseTestCase {
-            description: "BigQuery disallows distinct struct arguments",
-            query: "SELECT COUNT(DISTINCT (i,b)) AS r FROM input",
-            expected_reason: "COUNT(DISTINCT STRUCT)",
         },
         RefuseTestCase {
             description: "an ordinary comparison cannot use a bare NULL",
@@ -1414,6 +1414,41 @@ fn given_precision_changes_when_allowed_then_each_result_names_its_difference() 
             numeric: true,
             time: true,
             expected_columns: Ok(&[("numeric_result_precision", 1), ("microsecond_result", 2)]),
+        },
+        PrecisionTestCase {
+            description: "a deduplicated tuple count changes only the decimal column",
+            query: "SELECT CAST(count(DISTINCT (i,b)) AS DECIMAL(18,0)) AS n FROM input",
+            numeric: true,
+            time: false,
+            expected_columns: Ok(&[("numeric_result_precision", 0)]),
+        },
+        PrecisionTestCase {
+            description: "reusing a computed key for grouping and sorting keeps the count notice",
+            query: "SELECT list_transform([input.i], lambda v: v)[1] AS k, CAST(count(*) AS DECIMAL(18,0)) AS n FROM input GROUP BY 1 ORDER BY 1",
+            numeric: true,
+            time: false,
+            expected_columns: Ok(&[("numeric_result_precision", 1)]),
+        },
+        PrecisionTestCase {
+            description: "a grouped decimal inside a struct cannot use a scalar notice",
+            query: "SELECT list_transform([input.i], lambda v: v)[1] AS k, struct_pack(v:=CAST(count(*) AS DECIMAL(18,0))) AS n FROM input GROUP BY 1 ORDER BY 1",
+            numeric: true,
+            time: true,
+            expected_columns: Err("nested fields"),
+        },
+        PrecisionTestCase {
+            description: "a list element notice does not prove grouped decimal precision",
+            query: "SELECT list_transform([input.i], lambda v: v)[1] AS k, [CAST(count(*) AS DECIMAL(18,0))] AS n FROM input GROUP BY 1",
+            numeric: false,
+            time: false,
+            expected_columns: Err("nested fields"),
+        },
+        PrecisionTestCase {
+            description: "a grouped notice cannot explain a different row",
+            query: "SELECT list_transform([input.i], lambda v: v)[1] AS k, any_value(b) AS x, CAST(count(*) AS DECIMAL(18,0)) AS n FROM input GROUP BY 1",
+            numeric: true,
+            time: false,
+            expected_columns: Err("ANY_VALUE"),
         },
         PrecisionTestCase {
             description: "changing precision cannot explain a different row",

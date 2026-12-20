@@ -19,6 +19,7 @@ use crate::duckdb::conversion::_helpers::expressions::lists::returned;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
 use crate::duckdb::conversion::_helpers::queries::direct::direct_result;
+use crate::duckdb::conversion::_helpers::queries::distinct_count::distinct_count;
 use crate::duckdb::conversion::_helpers::queries::nested_lists::normalized_lists;
 use crate::duckdb::conversion::_helpers::queries::ordered_mode::ordered_mode;
 use crate::duckdb::conversion::_helpers::queries::relations::{
@@ -70,6 +71,7 @@ pub(crate) fn statement(
     }
     if needs_precision_check(node) {
         for (column, (name, data_type)) in columns.iter().enumerate() {
+            require_scalar_precision(name, *data_type)?;
             let (difference, allowed, reason) = match data_type {
                 DuckdbType::Decimal {
                     precision: MAX_DECIMAL_PRECISION,
@@ -85,17 +87,6 @@ pub(crate) fn statement(
                     options.microsecond_result,
                     "time results have only microsecond precision",
                 ),
-                DuckdbType::List(_)
-                | DuckdbType::Array { .. }
-                | DuckdbType::Pairs(..)
-                | DuckdbType::Struct => {
-                    return Err(outside(
-                        "cast",
-                        format!(
-                            "BigQuery cannot guarantee the declared precision of result {name:?}: no rule proves the precision of nested fields or elements"
-                        ),
-                    ));
-                }
                 _ => continue,
             };
             if !allowed {
@@ -106,19 +97,42 @@ pub(crate) fn statement(
                     ),
                 ));
             }
-            if log
-                .divergence_uses()
-                .iter()
-                .any(|usage| usage.id == ROW_CHOICE_DIVERGENCE)
-            {
-                return Err(outside("any_value", "ANY_VALUE skips NULLs when the group also has a value; a precision change cannot account for a different row".to_owned()));
-            }
-            let mark = log.divergence_mark();
-            log.divergence(difference, "select");
-            log.column_divergences(mark..mark + 1, column);
+            precision_notice(log, difference, column)?;
         }
     }
     Ok((sql, columns))
+}
+
+fn require_scalar_precision(name: &str, data_type: DuckdbType) -> Result<(), Refusal> {
+    match data_type {
+        DuckdbType::List(_)
+        | DuckdbType::Array { .. }
+        | DuckdbType::Pairs(..)
+        | DuckdbType::Struct => Err(outside(
+            "cast",
+            format!(
+                "BigQuery cannot guarantee the declared precision of result {name:?}: no rule proves the precision of nested fields or elements"
+            ),
+        )),
+        _ => Ok(()),
+    }
+}
+
+fn precision_notice(log: &ProvenanceLog, difference: &str, column: usize) -> Result<(), Refusal> {
+    if log
+        .divergence_uses()
+        .iter()
+        .any(|usage| usage.id == ROW_CHOICE_DIVERGENCE)
+    {
+        return Err(outside(
+            "any_value",
+            "ANY_VALUE skips NULLs when the group also has a value; a precision change cannot account for a different row".to_owned(),
+        ));
+    }
+    let mark = log.divergence_mark();
+    log.divergence(difference, "select");
+    log.column_divergences(mark..mark + 1, column);
+    Ok(())
 }
 
 /// A folded wide decimal or a synthetic one-row input preserves values but cannot establish the original result precision.
@@ -209,7 +223,14 @@ fn select(
         with => with_clause(with, (log, options), inherited)?,
     };
     let reading = relations(select, payload, &context, (log, options))?;
+    let rewritten = distinct_count(payload, &reading, log, options)?;
+    let deduplicated = rewritten.is_some();
+    let (select, reading) = match rewritten {
+        Some((ref outer, source)) => (outer, source),
+        None => (select, reading),
+    };
     let mut scope = grouped_scope(select, reading.scope);
+    scope.projected_group.set(false);
     scope.windows = named_windows(select)?;
     scope.grouping = grouping(select, &scope);
     let site = Site {
@@ -350,6 +371,15 @@ fn select(
     sql.push_str(&distinct_on(select, sorting, !filters.is_empty())?);
     sql.push_str(&percent_limit(select, sorting, !filters.is_empty())?);
     sql.push_str(&order_and_limit(select, sorting)?);
+    if (deduplicated || scope.projected_group.get())
+        && !(final_output && needs_precision_check(payload))
+    {
+        check_group_precision(
+            &columns,
+            log,
+            final_output && options.numeric_result_precision,
+        )?;
+    }
     Ok((sql, columns))
 }
 
@@ -1062,7 +1092,20 @@ fn projected(item: &Value, site: Site<'_>, listed: bool) -> Result<(String, Emit
         }
         Some(("column", column)) => {
             let name = identifier(field(understood(column, "column", &["name", "table"])?, "name"))?;
-            Ok((name, expression(item, site)?))
+            let value = expression(item, site)?;
+            for source in &site.scope.sources {
+                for (column, _, sql) in source.columns.iter().chain(&source.hidden) {
+                    if column.eq_ignore_ascii_case(&name) && *sql == value.sql {
+                        return Ok((column.clone(), value));
+                    }
+                }
+            }
+            for (column, _) in &site.scope.columns {
+                if column.eq_ignore_ascii_case(&name) && quoted(column) == value.sql {
+                    return Ok((column.clone(), value));
+                }
+            }
+            Ok((name, value))
         }
         _ if site.scope.anonymous || listed => Ok((String::new(), expression(item, site)?)),
         _ => Err(refused(
@@ -1128,7 +1171,15 @@ fn keyed(
             true => " DESC",
             false => "",
         };
-        let mut text = format!("{}{direction}", key.sql);
+        let mut text = if site.outputs
+            && aggregate.is_none()
+            && matches!(site.scope.grouping, Grouping::Keys(_))
+            && let Some(position) = projected_subquery(&key, &site.scope.outputs, site.scope)
+        {
+            format!("{position}{direction}")
+        } else {
+            format!("{}{direction}", key.sql)
+        };
         match (never_null, aggregate.is_some(), nulls_first, desc) {
             (true, _, _, _) | (false, _, false, true) | (false, true, true, false) => {}
             (false, false, false, false) => text.push_str(" NULLS LAST"),
@@ -1743,6 +1794,46 @@ fn key_sql(emitted: &Emitted) -> Result<String, Refusal> {
     grouping_key(emitted.clone()).map(|key| key.sql)
 }
 
+/// A rewritten group can preserve counts but lose the declared scale of a decimal result.
+fn check_group_precision(
+    columns: &Columns,
+    log: &ProvenanceLog,
+    allowed: bool,
+) -> Result<(), Refusal> {
+    for (column, (name, data_type)) in columns.iter().enumerate() {
+        require_scalar_precision(name, *data_type)?;
+        if let DuckdbType::Decimal { precision, scale } = *data_type
+            && (precision, scale) != (MAX_DECIMAL_PRECISION, NUMERIC_SCALE)
+        {
+            if allowed {
+                precision_notice(log, NUMERIC_RESULT_PRECISION, column)?;
+                continue;
+            }
+            return Err(outside(
+                "cast",
+                format!(
+                    "BigQuery returns grouped result {name:?} as NUMERIC(38,9), not DECIMAL({precision},{scale}); allow {NUMERIC_RESULT_PRECISION} to accept this result type"
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Reuse the projected position because BigQuery cannot match repeated subqueries to a grouping key.
+fn projected_subquery(
+    key: &Emitted,
+    outputs: &[(String, Emitted)],
+    scope: &Scope,
+) -> Option<usize> {
+    if !key.sql.contains("(SELECT ") {
+        return None;
+    }
+    let position = outputs.iter().position(|(_, item)| item.sql == key.sql)?;
+    scope.projected_group.set(true);
+    Some(position + 1)
+}
+
 /// One grouping key: a select-list position, a column, an output's name where no column has it, or an expression.
 fn group_key(
     key: &Value,
@@ -1759,7 +1850,7 @@ fn group_key(
                     format!("GROUP BY {position} names no select-list item"),
                 )
             })?;
-        return key_sql(emitted);
+        return projected_key(emitted.clone(), outputs, site);
     }
     if let Some(("column", column)) = node_kind(key)
         && column.get("table").is_none_or(Value::is_null)
@@ -1773,10 +1864,24 @@ fn group_key(
                 .iter()
                 .find(|(output, _)| output.eq_ignore_ascii_case(&name))
         {
-            return grouping_key(emitted.clone()).map(|key| key.sql);
+            return projected_key(emitted.clone(), outputs, site);
         }
     }
-    grouping_key(expression(key, site)?).map(|key| key.sql)
+    projected_key(expression(key, site)?, outputs, site)
+}
+
+fn projected_key(
+    key: Emitted,
+    outputs: &[(String, Emitted)],
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    let key = grouping_key(key)?;
+    if matches!(site.scope.grouping, Grouping::Keys(_))
+        && let Some(position) = projected_subquery(&key, outputs, site.scope)
+    {
+        return Ok(position.to_string());
+    }
+    Ok(key.sql)
 }
 
 /// The windows a `WINDOW` clause names, by name.
