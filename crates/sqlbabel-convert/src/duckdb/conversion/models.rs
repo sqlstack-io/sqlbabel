@@ -22,6 +22,8 @@ pub(crate) struct DatabricksInput {
     pub(crate) distinct: Vec<String>,
     /// Grouped decimal averages divide the scaled sum before rounding to DOUBLE.
     pub(crate) grouped: bool,
+    /// Columns that a grouping set, cube or rollup can omit from a subtotal.
+    pub(crate) subtotal_keys: Vec<String>,
     /// A predicate may remove the neighbours used for interpolation.
     pub(crate) filtered: bool,
     /// A unique grouping key makes even an unordered collection deterministic.
@@ -30,8 +32,12 @@ pub(crate) struct DatabricksInput {
     pub(crate) text_values: Vec<(String, Vec<String>)>,
     /// Numeric literal columns in row order, including nulls so binary calls stay aligned.
     pub(crate) numeric_values: Vec<(String, Vec<Option<f64>>)>,
+    /// Decimal inputs and lambda bindings for checked DOUBLE casts only.
+    pub(crate) cast_values: Vec<(String, Vec<Option<f64>>)>,
     /// Wide decimal columns whose scaled values stay within the exact integer range of DOUBLE.
     pub(crate) small_decimals: Vec<String>,
+    /// Whole decimal columns whose non-null values all fit a signed INT.
+    pub(crate) int_decimals: Vec<String>,
     /// List columns small enough for stable grading across the entire input.
     pub(crate) stable_grades: Vec<String>,
     /// Ordered field names and types must agree across all branches, even for null records.

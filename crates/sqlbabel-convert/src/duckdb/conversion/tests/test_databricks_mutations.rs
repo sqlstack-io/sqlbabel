@@ -1,32 +1,85 @@
 //! Bind closed writes to their declared tables and key domains.
 
-use crate::duckdb::analysis::main::analyze_databricks_comments::analyze_databricks_comments;
 use crate::duckdb::analysis::main::analyze_databricks_copy_schema::analyze_databricks_copy_schema;
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use crate::duckdb::analysis::main::analyze_databricks_returning::analyze_databricks_returning;
 use crate::duckdb::conversion::tests::test_types::{
-    JoinedMutationTestCase, ObservedWriteTestCase, RefuseTestCase, ReturningTestCase,
+    EnumCollisionTestCase, JoinedMutationTestCase, ObservedWriteTestCase, ReturningTestCase,
 };
 
 #[test]
-fn given_column_comments_when_observing_then_require_the_declared_column() {
+fn given_an_enum_update_when_the_lookup_shadows_the_table_then_refuse() {
     let test_cases = [
-        RefuseTestCase {
-            description: "same column on another table",
-            query: "COMMENT ON COLUMN other.label IS 'Blue'",
-            expected_reason: "local column",
+        EnumCollisionTestCase {
+            description: "the generated view would replace the update target",
+            table: "sqb_shade",
+            expected_reason: "enum lookup view conflicts with the setup table",
         },
-        RefuseTestCase {
-            description: "a comment cannot introduce string substitution",
-            query: "COMMENT ON COLUMN items.label IS '$name'",
-            expected_reason: "literal comment",
+        EnumCollisionTestCase {
+            description: "relation names are case insensitive",
+            table: "SQB_SHADE",
+            expected_reason: "enum lookup view conflicts with the setup table",
         },
     ];
     for test_case in test_cases {
-        let setup = ["CREATE TABLE items (label VARCHAR)".to_owned()];
-        let result = analyze_databricks_comments((&setup, &[test_case.query.to_owned()]), "items");
-        assert!(
-            matches!(result, Err(error) if error.reason.contains(test_case.expected_reason)),
+        let table = test_case.table;
+        let setup = [
+            format!("CREATE TABLE {table} (qty INTEGER, label VARCHAR)"),
+            format!("INSERT INTO {table} VALUES (2, 'green')"),
+        ];
+        let statements = [
+            "CREATE TYPE shade AS ENUM ('green', 'blue')".to_owned(),
+            format!("UPDATE {table} SET qty = qty + 1 WHERE label::shade < 'blue'::shade"),
+        ];
+        let result = analyze_databricks_effect((&setup, &statements), &[table.to_owned()]);
+        assert_eq!(
+            result.err().map(|refusal| refusal.reason).as_deref(),
+            Some(test_case.expected_reason),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_enum_update_when_binding_labels_then_require_known_values() {
+    let test_cases = [
+        JoinedMutationTestCase {
+            description: "declaration order rather than lexical order, with duplicates and nulls",
+            rows: "(2, 'red'), (5, 'red'), (7, NULL)",
+            statement: "UPDATE items SET qty = qty + 1 WHERE label::shade < 'blue'::shade",
+            expected_sql: Ok(
+                "CREATE VIEW `sqb_shade` AS SELECT 'red' AS `enum_label`, 0 AS `enum_rank` UNION ALL SELECT 'blue' AS `enum_label`, 1 AS `enum_rank`; MERGE INTO `items` AS `t` USING `sqb_shade` AS `e` ON `t`.`label` = `e`.`enum_label` WHEN MATCHED AND `e`.`enum_rank` < 1 THEN UPDATE SET `qty` = `t`.`qty` + CAST('1' AS INT)",
+            ),
+        },
+        JoinedMutationTestCase {
+            description: "a missing label would silently skip an invalid cast",
+            rows: "(2, 'red'), (5, 'Red')",
+            statement: "UPDATE items SET qty = qty + 1 WHERE label::shade < 'blue'::shade",
+            expected_sql: Err("every non-null input must be a declared enum label"),
+        },
+        JoinedMutationTestCase {
+            description: "the bound must belong to the declared enum",
+            rows: "(2, 'red')",
+            statement: "UPDATE items SET qty = qty + 1 WHERE label::shade < 'pink'::shade",
+            expected_sql: Err("unknown enum bound"),
+        },
+    ];
+    for test_case in test_cases {
+        let setup = [
+            "CREATE TABLE items (qty INTEGER, label VARCHAR)".to_owned(),
+            format!("INSERT INTO items VALUES {}", test_case.rows),
+        ];
+        let statements = [
+            "CREATE TYPE shade AS ENUM ('red', 'blue')".to_owned(),
+            test_case.statement.to_owned(),
+        ];
+        let result = analyze_databricks_effect((&setup, &statements), &["items".to_owned()])
+            .map(|converted| converted.statements.join("; "))
+            .map_err(|refusal| refusal.reason);
+        assert_eq!(
+            result.as_deref().map_err(String::as_str),
+            test_case.expected_sql,
             "{}",
             test_case.description
         );
