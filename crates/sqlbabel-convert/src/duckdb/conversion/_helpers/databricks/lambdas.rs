@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    case, cast_type, expression, name,
+    case, cast_type, expression, guard_failure, name, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::texts;
@@ -13,6 +13,7 @@ use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::databricks::math::double_input;
 use crate::duckdb::conversion::_helpers::databricks::records::row_projection;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, node_kind, outside, understood,
 };
@@ -218,6 +219,34 @@ fn encoded_text(body: &Value, parameter: &str) -> Result<String, Refusal> {
     let [pair] = list(case, "whens") else {
         return Err(invalid());
     };
+    if let Some(test) = pair[0].get("is_null") {
+        understood(test, "is_null", &["this", "not"])?;
+        let (op, [inner, fallback]) = scalar(&pair[1]["function"])? else {
+            return Err(invalid());
+        };
+        let cast = understood(&fallback["cast"], "cast", &["this", "to"])?;
+        if test["not"].as_bool() != Some(true)
+            || !variable(&test["this"])?.eq_ignore_ascii_case(parameter)
+            || !matches!(op.as_str(), "coalesce")
+            || target_type(field(cast, "to"))? != DuckdbType::Varchar
+        {
+            return Err(invalid());
+        }
+        let message = guard_failure(field(cast, "this"))?.ok_or_else(invalid)?;
+        let error = string_literal(literal(message)?);
+        let nested = understood(&inner["case"], "case", &["whens"])?;
+        let [checked] = list(nested, "whens") else {
+            return Err(invalid());
+        };
+        let decoded = encoded_value(checked, parameter)?;
+        return Ok(format!(
+            "CASE WHEN x IS NOT NULL THEN COALESCE({decoded}, CAST(RAISE_ERROR({error}) AS STRING)) END"
+        ));
+    }
+    encoded_value(pair, parameter)
+}
+
+fn encoded_value(pair: &Value, parameter: &str) -> Result<String, Refusal> {
     let (op, args) = scalar(&pair[0]["function"])?;
     let [value, pattern] = args else {
         return Err(invalid());

@@ -1,11 +1,73 @@
 //! Databricks conversion of positional DuckDB rows.
 
+use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
+
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
-use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+use crate::duckdb::conversion::tests::test_types::{
+    ConvertTestCase, PairMomentTestCase, RefuseTestCase,
+};
+
+#[test]
+fn given_guarded_moments_when_converting_then_require_the_same_complete_pairs() {
+    let test_cases = [
+        PairMomentTestCase {
+            description: "the original partition preserves the cross product",
+            replace: ("", ""),
+            expected_guarded_product: Some(true),
+        },
+        PairMomentTestCase {
+            description: "the count drops a different set of rows",
+            replace: ("IS NOT NULL", "IS NULL"),
+            expected_guarded_product: None,
+        },
+        PairMomentTestCase {
+            description: "one count has a different partition",
+            replace: ("OVER ()", "OVER (PARTITION BY \"x\")"),
+            expected_guarded_product: None,
+        },
+        PairMomentTestCase {
+            description: "one coordinate allows an inexact product",
+            replace: ("67108864", "67108865"),
+            expected_guarded_product: None,
+        },
+    ];
+    let moment = pair_moments(
+        ("CAST(\"x\" AS DOUBLE)", None),
+        ("\"y\"", None),
+        ("REGR_SXY", " OVER ()"),
+        "CAST(CAST('inexact pair moments' AS INTEGER) AS \"NULL\")",
+    );
+    let query = format!(
+        "WITH t AS (SELECT 2::DECIMAL(38,0) AS x, 1.25::DOUBLE AS y) SELECT {moment} AS m FROM t"
+    );
+    for test_case in test_cases {
+        let (from, to) = test_case.replace;
+        let converted = analyze_databricks(&query.replacen(from, to, 1));
+        let guarded = converted.ok().map(|result| {
+            result.sql.contains("(CAST(`x` AS DOUBLE)) * (`y`)")
+                && result.sql.contains("RAISE_ERROR('inexact pair moments')")
+        });
+        assert_eq!(
+            guarded, test_case.expected_guarded_product,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types() {
     let test_cases = [
+        ConvertTestCase {
+            description: "a null is a distinct choice alongside a non-null value",
+            query: "WITH t AS (SELECT 'a' AS x UNION ALL SELECT CAST(NULL AS VARCHAR)) SELECT CASE WHEN count(DISTINCT struct_pack(v := \"x\")) OVER () > 1 THEN CAST(CAST('ambiguous choice' AS INTEGER) AS \"NULL\") ELSE min(\"x\") OVER () END AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT 'a' AS `x` UNION ALL SELECT CAST(NULL AS STRING) AS `x`) SELECT CASE WHEN SIZE(COLLECT_SET(NAMED_STRUCT('v', `x`)) OVER ()) > 1 THEN RAISE_ERROR('ambiguous choice') ELSE MIN(`x`) OVER () END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "an odd hex digit raises before the decoder can pad it",
+            query: "SELECT list_transform(['0a','b'], lambda v: CASE WHEN v IS NOT NULL THEN coalesce(CASE WHEN regexp_full_match(v, '(?:[0-9A-Fa-f]{2})*') THEN upper(v) END, CAST(CAST(CAST('invalid hex' AS INTEGER) AS \"NULL\") AS VARCHAR)) END) AS r",
+            expected_sql: "SELECT TRANSFORM(CAST(ARRAY('0a', 'b') AS ARRAY<STRING>), x -> CASE WHEN x IS NOT NULL THEN COALESCE(CASE WHEN LENGTH(x) % 2 = 0 AND NOT (x RLIKE '[^0-9A-Fa-f]') THEN UPPER(x) END, CAST(RAISE_ERROR('invalid hex') AS STRING)) END) AS `r`",
+        },
         ConvertTestCase {
             description: "full partitions preserve signed bits, nullable boolean sums and conditional counts",
             query: "WITH t AS (SELECT 1::DECIMAL(1,0) AS g, 3::DECIMAL(38,0) AS x, TRUE AS b) SELECT CAST(bit_xor(x::HUGEINT) OVER (PARTITION BY g) AS DECIMAL(38,0)) AS m, (sum(b::BOOLEAN) OVER () = 1) AS s, CAST(count(CASE WHEN x IS NOT NULL THEN 1 END) OVER () AS DECIMAL(2,0)) AS n FROM t",
