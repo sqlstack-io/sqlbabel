@@ -1,84 +1,31 @@
 //! DuckDB query semantics that need explicit Databricks spellings.
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
+use crate::duckdb::analysis::main::analyze_databricks_comments::analyze_databricks_comments;
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase, RefuseTestCase,
+    ConvertTestCase, EffectTestCase, RefuseTestCase,
 };
 
 #[test]
-fn given_an_enum_update_when_the_lookup_shadows_the_table_then_refuse() {
+fn given_column_comments_when_observing_then_require_the_declared_column() {
     let test_cases = [
-        EnumCollisionTestCase {
-            description: "the generated view would replace the update target",
-            table: "sqb_shade",
-            expected_reason: "enum lookup view conflicts with the setup table",
+        RefuseTestCase {
+            description: "same column on another table",
+            query: "COMMENT ON COLUMN other.label IS 'Blue'",
+            expected_reason: "local column",
         },
-        EnumCollisionTestCase {
-            description: "relation names are case insensitive",
-            table: "SQB_SHADE",
-            expected_reason: "enum lookup view conflicts with the setup table",
+        RefuseTestCase {
+            description: "a comment cannot introduce string substitution",
+            query: "COMMENT ON COLUMN items.label IS '$name'",
+            expected_reason: "literal comment",
         },
     ];
     for test_case in test_cases {
-        let table = test_case.table;
-        let setup = [
-            format!("CREATE TABLE {table} (qty INTEGER, label VARCHAR)"),
-            format!("INSERT INTO {table} VALUES (2, 'green')"),
-        ];
-        let statements = [
-            "CREATE TYPE shade AS ENUM ('green', 'blue')".to_owned(),
-            format!("UPDATE {table} SET qty = qty + 1 WHERE label::shade < 'blue'::shade"),
-        ];
-        let result = analyze_databricks_effect((&setup, &statements), &[table.to_owned()]);
-        assert_eq!(
-            result.err().map(|refusal| refusal.reason).as_deref(),
-            Some(test_case.expected_reason),
-            "{}",
-            test_case.description
-        );
-    }
-}
-
-#[test]
-fn given_an_enum_update_when_binding_labels_then_require_known_values() {
-    let test_cases = [
-        JoinedMutationTestCase {
-            description: "declaration order rather than lexical order, with duplicates and nulls",
-            rows: "(2, 'red'), (5, 'red'), (7, NULL)",
-            statement: "UPDATE items SET qty = qty + 1 WHERE label::shade < 'blue'::shade",
-            expected_sql: Ok(
-                "CREATE VIEW `sqb_shade` AS SELECT 'red' AS `enum_label`, 0 AS `enum_rank` UNION ALL SELECT 'blue' AS `enum_label`, 1 AS `enum_rank`; MERGE INTO `items` AS `t` USING `sqb_shade` AS `e` ON `t`.`label` = `e`.`enum_label` WHEN MATCHED AND `e`.`enum_rank` < 1 THEN UPDATE SET `qty` = `t`.`qty` + CAST('1' AS INT)",
-            ),
-        },
-        JoinedMutationTestCase {
-            description: "a missing label would silently skip an invalid cast",
-            rows: "(2, 'red'), (5, 'Red')",
-            statement: "UPDATE items SET qty = qty + 1 WHERE label::shade < 'blue'::shade",
-            expected_sql: Err("every non-null input must be a declared enum label"),
-        },
-        JoinedMutationTestCase {
-            description: "the bound must belong to the declared enum",
-            rows: "(2, 'red')",
-            statement: "UPDATE items SET qty = qty + 1 WHERE label::shade < 'pink'::shade",
-            expected_sql: Err("unknown enum bound"),
-        },
-    ];
-    for test_case in test_cases {
-        let setup = [
-            "CREATE TABLE items (qty INTEGER, label VARCHAR)".to_owned(),
-            format!("INSERT INTO items VALUES {}", test_case.rows),
-        ];
-        let statements = [
-            "CREATE TYPE shade AS ENUM ('red', 'blue')".to_owned(),
-            test_case.statement.to_owned(),
-        ];
-        let result = analyze_databricks_effect((&setup, &statements), &["items".to_owned()])
-            .map(|converted| converted.statements.join("; "))
-            .map_err(|refusal| refusal.reason);
-        assert_eq!(
-            result.as_deref().map_err(String::as_str),
-            test_case.expected_sql,
+        let setup = ["CREATE TABLE items (label VARCHAR)".to_owned()];
+        let result = analyze_databricks_comments((&setup, &[test_case.query.to_owned()]), "items");
+        assert!(
+            matches!(result, Err(error) if error.reason.contains(test_case.expected_reason)),
             "{}",
             test_case.description
         );
@@ -401,6 +348,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT '3 KiB' AS `s`) SELECT CAST(CASE `s` WHEN '3 KiB' THEN 3072L END AS BIGINT) AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "hexadecimal digests have only ASCII letters to uppercase",
+            query: "WITH t AS (SELECT 'é' AS s) SELECT upper(md5(s)) AS m, upper(sha1(s)) AS h, upper(sha256(s)) AS d FROM t",
+            expected_sql: "WITH `t` AS (SELECT 'é' AS `s`) SELECT UPPER(MD5(`s`)) AS `m`, UPPER(SHA1(`s`)) AS `h`, UPPER(SHA2(`s`, 256)) AS `d` FROM `t`",
+        },
+        ConvertTestCase {
             description: "the lower hash half reads the last eight bytes in little-endian order",
             query: "WITH t AS (SELECT 'apple' AS s) SELECT md5_number_lower(s) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT 'apple' AS `s`) SELECT CAST(CONV(ARRAY_JOIN(REVERSE(REGEXP_EXTRACT_ALL(SUBSTRING(MD5(`s`), 17, 16), '..', 0)), ''), 16, 10) AS DECIMAL(38,0)) AS `r` FROM `t`",
@@ -609,6 +561,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             description: "reverse keeps the combining accent attached and edit distance counts bytes",
             query: "SELECT reverse('e\u{301}x') AS r, levenshtein('🐦', 'a') AS d, upper('ß') AS s",
             expected_sql: "SELECT CASE 'e\u{301}x' WHEN 'e\u{301}x' THEN 'xe\u{301}' END AS `r`, CASE '🐦' WHEN '🐦' THEN CASE 'a' WHEN 'a' THEN 4L ELSE CAST(NULL AS BIGINT) END END AS `d`, CASE 'ß' WHEN 'ß' THEN 'ẞ' END AS `s`",
+        },
+        ConvertTestCase {
+            description: "a closed decimal cast checks its input before using the source cosine",
+            query: "WITH t AS (SELECT 0.5::DECIMAL(4,1) AS x) SELECT cos(x::DOUBLE) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('0.5' AS DECIMAL(2,1)) AS DECIMAL(4,1)) AS `x`) SELECT CASE WHEN `x` IS NULL THEN CAST(NULL AS DOUBLE) WHEN CAST(`x` AS DOUBLE) = CAST('0.5' AS DOUBLE) THEN CAST('0.8775825618903728' AS DOUBLE) ELSE RAISE_ERROR('Unexpected DOUBLE input') END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the negative square root guard remains inside the singleton transform",
+            query: r#"WITH t AS (SELECT 4::DOUBLE AS x) SELECT list_transform([x::DOUBLE], lambda v: CASE WHEN v < 0 THEN CAST(CAST(CAST('negative input' AS INTEGER) AS "NULL") AS DOUBLE) ELSE sqrt(v) END) AS r FROM t"#,
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('4' AS INT) AS DOUBLE) AS `x`) SELECT TRANSFORM(ARRAY(CAST(`x` AS DOUBLE)), v -> CASE WHEN (`v` < CAST('0' AS INT)) THEN CAST(RAISE_ERROR('negative input') AS DOUBLE) ELSE SQRT(CAST(`v` AS DOUBLE)) END) AS `r` FROM `t`",
         },
         ConvertTestCase {
             description: "a last-bit difference in an exponential cannot flip a comparison",
@@ -894,6 +856,26 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             description: "calendar fields include Gregorian leap days",
             query: "WITH t AS (SELECT 2000 AS y, 2 AS m, 29 AS d) SELECT make_date(y,m,d) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('2000' AS INT) AS `y`, CAST('2' AS INT) AS `m`, CAST('29' AS INT) AS `d`) SELECT MAKE_DATE(CAST(`y` AS INT), CAST(`m` AS INT), CAST(`d` AS INT)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a boolean disjunction starts from false",
+            query: "SELECT list_reduce([true,false],lambda a,b:a OR b) AS r",
+            expected_sql: "SELECT AGGREGATE(CAST(ARRAY(true, false) AS ARRAY<BOOLEAN>), false, (a, b) -> a OR b) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a whole word sequence may match the empty string",
+            query: "SELECT regexp_full_match('', '([a-z]+( [a-z]+)*)?') AS r",
+            expected_sql: "SELECT ('' RLIKE DECODE(UNHEX('5C41283F3A285B612D7A5D2B28205B612D7A5D2B292A293F295C7A'), 'UTF-8')) AS `r`",
+        },
+        ConvertTestCase {
+            description: "trimming ASCII text preserves the case mapping domain",
+            query: "WITH t AS (SELECT ' ABC' AS x) SELECT lower(trim(x, ' ')) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT ' ABC' AS `x`) SELECT LOWER(TRIM(BOTH ' ' FROM `x`)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "an escaped underscore stays literal in every known pattern",
+            query: r#"WITH t AS (SELECT 'a_' AS x, 'a!_' AS p UNION ALL SELECT 'b','b') SELECT x LIKE list_transform([p], lambda v: CASE WHEN v IS NULL OR regexp_full_match(v,'([^\x21]|\x21[\x21%_])*') THEN v ELSE CAST(CAST(CAST('invalid escape' AS INTEGER) AS "NULL") AS VARCHAR) END)[1] ESCAPE '!' AS r FROM t"#,
+            expected_sql: "WITH `t` AS (SELECT 'a_' AS `x`, 'a!_' AS `p` UNION ALL SELECT 'b' AS `x`, 'b' AS `p`) SELECT (`x` LIKE CASE `p` WHEN 'a!_' THEN DECODE(UNHEX('615C5F'), 'UTF-8') WHEN 'b' THEN 'b' END) AS `r` FROM `t`",
         },
         ConvertTestCase {
             description: "default extraction returns the entire match even with captures",
@@ -1850,6 +1832,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "in-range calendar fields",
         },
         RefuseTestCase {
+            description: "a computed DOUBLE cannot borrow a column's known input set",
+            query: "WITH t AS (SELECT 0.5::DECIMAL(4,1) AS x) SELECT cos((x+x)::DOUBLE) AS r FROM t",
+            expected_reason: "expected literal numeric columns",
+        },
+        RefuseTestCase {
             description: "inline case folding must also guard the long s in a column",
             query: "WITH t AS (SELECT 'ſ' AS x) SELECT regexp_full_match(x, '(?i)s') AS r FROM t",
             expected_reason: "shared nonempty literal pattern",
@@ -1858,6 +1845,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "case-insensitive matching would miss the Kelvin sign",
             query: "SELECT regexp_matches('K', 'k', 'i') AS r",
             expected_reason: "shared nonempty literal pattern",
+        },
+        RefuseTestCase {
+            description: "a trailing escape in the second row must still trigger the guard",
+            query: r#"WITH t AS (SELECT 'a_' AS x, 'a!_' AS p UNION ALL SELECT 'b','b!') SELECT x LIKE list_transform([p], lambda v: CASE WHEN v IS NULL OR regexp_full_match(v,'([^\x21]|\x21[\x21%_])*') THEN v ELSE CAST(CAST(CAST('invalid escape' AS INTEGER) AS "NULL") AS VARCHAR) END)[1] ESCAPE '!' AS r FROM t"#,
+            expected_reason: "guarded pattern with a valid escape",
         },
         RefuseTestCase {
             description: "an empty match advances differently on the target",

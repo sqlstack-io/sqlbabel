@@ -63,6 +63,28 @@ pub(super) fn common(pattern: &str) -> Option<String> {
     })
 }
 
+/// Full matches can accept empty strings without advancing to another match.
+fn full_guard(pattern: &str) -> Option<String> {
+    let class = if let Some(class) = pattern.strip_suffix('*') {
+        class
+    } else {
+        let (class, tail) = pattern.strip_prefix('(')?.split_once("+( ")?;
+        if tail != format!("{class}+)*)?") || class.contains(' ') {
+            return None;
+        }
+        class
+    };
+    let ranges = class.strip_prefix('[')?.strip_suffix(']')?;
+    if !ranges
+        .bytes()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b' '))
+    {
+        return None;
+    }
+    common(class)?;
+    Some(pattern.to_owned())
+}
+
 /// A first-only replacement captures the prefix, shifting each source group by one.
 fn replacement(text: &str, groups: usize, global: bool) -> Option<String> {
     let mut out = if global {
@@ -106,7 +128,11 @@ fn literal_pattern(pattern: &str, allow_inline: bool) -> Option<(String, usize, 
             }
         }
     }
-    let mut body = common(pattern)?;
+    let mut body = if allow_inline && inline.is_empty() {
+        full_guard(pattern).or_else(|| common(pattern))?
+    } else {
+        common(pattern)?
+    };
     let groups = regex_groups(&body)?;
     if inline.contains('s') {
         body = format!("(?s){body}");

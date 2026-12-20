@@ -8,18 +8,22 @@ use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
 use crate::duckdb::conversion::_helpers::databricks::buckets::timezone;
 use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
+use crate::duckdb::conversion::_helpers::databricks::date_pairs::date_pair;
 use crate::duckdb::conversion::_helpers::databricks::functions::{call, scalar};
 use crate::duckdb::conversion::_helpers::databricks::interval_fields::checked_interval;
 use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::comprehension;
 use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
 use crate::duckdb::conversion::_helpers::databricks::math::math_call;
+use crate::duckdb::conversion::_helpers::databricks::records::position;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::subqueries::subquery;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{
     calendar_operator, extract, interval, interval_sql,
 };
-use crate::duckdb::conversion::_helpers::databricks::text::{text_index, text_operator};
+use crate::duckdb::conversion::_helpers::databricks::text::{
+    literal as text_literal, text_index, text_operator,
+};
 use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type, uuid_text};
 use crate::duckdb::conversion::_helpers::expressions::literals::number;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
@@ -254,7 +258,7 @@ pub(super) fn expression(
             ))
         }
         "extract" => extract(payload, columns, log),
-        CASE_KIND => case(payload, columns, log),
+        CASE_KIND => case(payload, columns, log, false),
         "j_s_o_n_extract" | "operator"
             if matches!(kind, "j_s_o_n_extract")
                 || matches!(payload["operator"]["var"]["this"].as_str(), Some("->>")) =>
@@ -458,8 +462,8 @@ fn predicate(
         let (right, _) = emit(field(fields, "right"))?;
         return Ok((format!("(RAND() {operator} {right})"), DuckdbType::Boolean));
     }
-    let (left, a) = clocks::operand(field(fields, "left"), columns, log)?;
-    let (right, b) = clocks::operand(field(fields, "right"), columns, log)?;
+    let (mut left, a) = clocks::operand(field(fields, "left"), columns, log)?;
+    let (mut right, b) = clocks::operand(field(fields, "right"), columns, log)?;
     if logic && (a != DuckdbType::Boolean || b != DuckdbType::Boolean) {
         return Err(outside(
             kind,
@@ -482,6 +486,31 @@ fn predicate(
         | (target @ DuckdbType::Decimal { .. }, int @ DuckdbType::Signed { .. }) => {
             cast_type(int, target)?;
         }
+        (
+            DuckdbType::Decimal {
+                precision: p,
+                scale: s,
+            },
+            DuckdbType::Decimal {
+                precision: q,
+                scale: t,
+            },
+        ) if a != b => {
+            let scale = s.max(t);
+            let fits = |side, precision, fractional| {
+                precision - fractional <= MAX_DECIMAL_PRECISION - scale
+                    || (fractional == 0
+                        && DOUBLE_DECIMAL_DIGITS < MAX_DECIMAL_PRECISION - scale
+                        && bound_column(&field(fields, side)["column"], columns)
+                            .is_ok_and(|(key, _)| columns.small_decimals.contains(&key)))
+            };
+            if !fits("left", p, s) || !fits("right", q, t) {
+                comparable(a, b)?;
+            }
+            let common = format!("DECIMAL({MAX_DECIMAL_PRECISION},{scale})");
+            left = format!("CAST({left} AS {common})");
+            right = format!("CAST({right} AS {common})");
+        }
         _ => comparable(a, b)?,
     }
     let sql = format!("({left} {operator} {right})");
@@ -493,10 +522,29 @@ fn predicate(
     Ok((sql, DuckdbType::Boolean))
 }
 
-fn case(
+/// The deliberately invalid integer cast raises only when the guard selects it.
+pub(super) fn guard_failure(node: &Value) -> Result<Option<&Value>, Refusal> {
+    if let Some(cast) = node.get("cast")
+        && matches!(cast["to"]["data_type"].as_str(), Some("custom"))
+        && matches!(cast["to"]["name"].as_str(), Some("NULL"))
+        && let Some(inner) = cast["this"].get("cast")
+        && target_type(&inner["to"])? == DuckdbType::INTEGER
+        && let Ok(message) = text_literal(&inner["this"])
+        && message.starts_with(|c: char| c.is_ascii_alphabetic())
+        && message.contains(' ')
+    {
+        understood(cast, "cast", &["this", "to"])?;
+        understood(inner, "cast", &["this", "to"])?;
+        return Ok(Some(&inner["this"]));
+    }
+    Ok(None)
+}
+
+pub(super) fn case(
     payload: &Value,
     columns: &Input,
     log: &ProvenanceLog,
+    guarded_lambda: bool,
 ) -> Result<(String, DuckdbType), Refusal> {
     let _rule = log.rule(CONDITIONAL_RULE);
     let fields = understood(payload, CASE_KIND, &["operand", "whens", "else_"])?;
@@ -510,11 +558,32 @@ fn case(
     };
     let mut ty = DuckdbType::Null;
     let mut branch = |node: &Value| {
-        let (value, other) = emit(node)?;
+        let (value, other) = if guarded_lambda
+            && let Some(cast) = node.get("cast")
+            && matches!(target_type(&cast["to"]), Ok(DuckdbType::Double))
+            && let Some(failure) = guard_failure(&cast["this"])?
+        {
+            understood(cast, "cast", &["this", "to"])?;
+            let (message, _) = emit(failure)?;
+            (
+                format!("CAST(RAISE_ERROR({message}) AS DOUBLE)"),
+                DuckdbType::Double,
+            )
+        } else if guarded_lambda && let Some(failure) = guard_failure(node)? {
+            let (message, _) = emit(failure)?;
+            return Ok(format!("RAISE_ERROR({message})"));
+        } else {
+            emit(node)?
+        };
         if ty == DuckdbType::Null {
             ty = other;
         }
-        if other != DuckdbType::Null && other != ty {
+        if matches!(
+            (ty, other),
+            (DuckdbType::INTEGER, DuckdbType::BIGINT) | (DuckdbType::BIGINT, DuckdbType::INTEGER)
+        ) {
+            ty = DuckdbType::BIGINT;
+        } else if other != DuckdbType::Null && other != ty {
             return Err(outside(
                 CASE_KIND,
                 "CASE branches need a shared type".to_owned(),
@@ -651,13 +720,26 @@ fn cast(
             target,
         ));
     }
-    if let DuckdbType::Decimal { precision, .. } = source
-        && precision <= MEDIAN_BIGINT_DIGITS
+    if let DuckdbType::Decimal { precision, scale } = source
         && target == DuckdbType::BIGINT
+        && (precision <= MEDIAN_BIGINT_DIGITS
+            || (scale == 0
+                && bound_column(&value["column"], columns)
+                    .is_ok_and(|(key, _)| columns.small_decimals.contains(&key))))
     {
         return Ok((format!("CAST(ROUND({sql}, 0) AS BIGINT)"), target));
     }
-    let spelling = cast_type(source, target)?;
+    let spelling = match (source, target) {
+        (DuckdbType::BIGINT, DuckdbType::INTEGER)
+            if bound_column(&value["cast"]["this"]["column"], columns)
+                .is_ok_and(|(key, _)| columns.int_decimals.contains(&key)) =>
+        {
+            "INT".to_owned()
+        }
+        (DuckdbType::Timestamp, DuckdbType::Date) => "DATE".to_owned(),
+        (DuckdbType::Boolean, DuckdbType::BIGINT) => "BIGINT".to_owned(),
+        _ => cast_type(source, target)?,
+    };
     Ok((format!("CAST({sql} AS {spelling})"), target))
 }
 
@@ -671,6 +753,14 @@ fn decimal_integer_fits(value: &Value, digits: u8, columns: &Input) -> bool {
         return false;
     };
     let required = match name.as_str() {
+        "hour"
+            if matches!(
+                bound_column(&arg["column"], columns),
+                Ok((_, DuckdbType::Time))
+            ) || matches!(scalar(&arg["function"]), Ok((op, [_, _])) if op == "timezone") =>
+        {
+            2
+        }
         "year" | "day" | "hour"
             if matches!(
                 bound_column(&arg["column"], columns),
@@ -978,6 +1068,18 @@ fn subscript(
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     let fields = understood(payload, "subscript", &["this", "index"])?;
+    if let Some(value) = date_pair(payload, columns, log)? {
+        return Ok(value);
+    }
+    if columns.columns.is_empty()
+        && let [(parameter, members)] = columns.records.as_slice()
+        && let Some(column) = field(fields, "this").get("column")
+        && name(field(understood(column, "column", &["name"])?, "name"))?
+            .eq_ignore_ascii_case(parameter)
+        && let Some((key, ty)) = members.get(position(field(fields, "index"))?)
+    {
+        return Ok((format!("`{parameter}`.`{key}`"), *ty));
+    }
     let (sql, ty) = expression(field(fields, "this"), columns, log)?;
     if matches!(ty, DuckdbType::List(_))
         && let Some(slice) = field(fields, "index").get("slice")

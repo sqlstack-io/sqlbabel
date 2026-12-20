@@ -30,14 +30,14 @@ exclude = ["fuzz"]
 resolver = "2"
 
 [workspace.package]
-version = "0.120.0"
+version = "0.121.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/sqlstack-io/sqlbabel"
 homepage = "https://github.com/sqlstack-io/sqlbabel"
 readme = "README.md"
 publish = false
-rust-version = "1.88"
+rust-version = "1.95"
 
 [workspace.dependencies]
 anstream = "1.0"

@@ -93,9 +93,9 @@ use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect as 
 use sqlbabel_convert::duckdb::analysis::main::analyze_project::analyze_project;
 use sqlbabel_convert::duckdb::conversion::constants::{
     BIT_AS_TEXT, CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
-    JSON_NUMBER_TEXT_DIVERGENCE, LIST_ANY_ORDER, LOWER_DIFFERENT_CHARACTERS, SAMPLE_DIFFERENT_ROWS,
-    STATISTIC_ROUNDING, TIME_WITH_OFFSET_AS_TEXT, UNCOMPENSATED_SUM, UPPER_DIFFERENT_CHARACTERS,
-    WIDE_INTEGER_AS_TEXT,
+    JSON_NUMBER_TEXT_DIVERGENCE, LIST_ANY_ORDER, LOWER_DIFFERENT_CHARACTERS, MICROSECOND_RESULT,
+    NUMERIC_RESULT_PRECISION, SAMPLE_DIFFERENT_ROWS, STATISTIC_ROUNDING, TIME_WITH_OFFSET_AS_TEXT,
+    UNCOMPENSATED_SUM, UPPER_DIFFERENT_CHARACTERS, WIDE_INTEGER_AS_TEXT,
 };
 use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
 use sqlbabel_convert::postgres::analysis::main::analyze::analyze as analyze_postgres;
@@ -1128,6 +1128,8 @@ pub(crate) fn duckdb_report(
         statistic_rounding: !choices.refused.contains(STATISTIC_ROUNDING),
         bit_as_text: !choices.refused.contains(BIT_AS_TEXT),
         sample_different_rows: !choices.refused.contains(SAMPLE_DIFFERENT_ROWS),
+        numeric_result_precision: !choices.refused.contains(NUMERIC_RESULT_PRECISION),
+        microsecond_result: !choices.refused.contains(MICROSECOND_RESULT),
         wide_integer_as_text: !choices.refused.contains(WIDE_INTEGER_AS_TEXT),
         time_with_offset_as_text: !choices.refused.contains(TIME_WITH_OFFSET_AS_TEXT),
         case_mapping: !choices.refused.contains(CASE_MAPPING_DIVERGENCE),
