@@ -380,6 +380,10 @@ pub const UNICODE_NORMALIZATION_DIVERGENCE: &str = "unicode_normalization";
 /// The guard's message where text holds such a character.
 pub const UNICODE_NORMALIZATION_ERROR: &str =
     "DuckDB's Unicode tables predate a character of this text, which BigQuery normalizes";
+/// The newest Unicode tables NORMALIZATION_ADDED covers; on newer unicode-normalization tables, non-ASCII text isn't normalized inline.
+pub const NORMALIZATION_ADDED_THROUGH: (u8, u8, u8) = (18, 0, 0);
+/// The Unicode tables of unicode-case-mapping whose mappings DuckDB 2.0's 15.1 tables share; on other tables, non-ASCII text isn't case-mapped inline.
+pub const CASE_MAPPING_TABLES: (u64, u64, u64) = (15, 0, 0);
 /// The characters Unicode 16, 17 and 18 added that NFC may compose, reorder or decompose, that start or end a composition, or that are marks: DuckDB 2.0 leaves each alone, where BigQuery's NFC or a strip of marks may not.
 pub const NORMALIZATION_ADDED: &[(u32, u32)] = &[
     (0x05C8, 0x05C9),

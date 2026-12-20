@@ -20,7 +20,9 @@ use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::support::tree::{outside, understood};
-use crate::duckdb::conversion::constants::{CAST_RULE, NORMALIZATION_ADDED, TEXT_RULE};
+use crate::duckdb::conversion::constants::{
+    CASE_MAPPING_TABLES, CAST_RULE, NORMALIZATION_ADDED, NORMALIZATION_ADDED_THROUGH, TEXT_RULE,
+};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 const MAX_PAIRS: usize = 256;
@@ -308,6 +310,12 @@ pub(super) fn mapped(name: &str, value: &str) -> Option<String> {
         "SOUNDEX" => phonetic_code(value, false),
         "SOUNDEX_P123" => phonetic_code(value, true),
         "ilike" if !value.contains('İ') => mapped("lower", value),
+        "lower" | "lcase" | "upper" | "ucase"
+            if !value.is_ascii()
+                && unicode_case_mapping::UNICODE_VERSION != CASE_MAPPING_TABLES =>
+        {
+            None
+        }
         "lower" | "lcase" => value
             .chars()
             .map(|c| match unicode_case_mapping::to_lowercase(c) {
@@ -324,13 +332,13 @@ pub(super) fn mapped(name: &str, value: &str) -> Option<String> {
                 _ => None,
             })
             .collect(),
-        "strip_accents" => Some(as_duckdb(value, |text| {
+        "strip_accents" => as_duckdb(value, |text| {
             text.nfd()
                 .filter(|c| !is_combining_mark(*c))
                 .nfc()
                 .collect()
-        })),
-        "nfc_normalize" => Some(as_duckdb(value, |text| text.nfc().collect())),
+        }),
+        "nfc_normalize" => as_duckdb(value, |text| text.nfc().collect()),
         "url_decode" => match percent_encoding::percent_decode_str(value).decode_utf8() {
             Ok(text) if !text.contains('\0') => Some(text.into_owned()),
             _ => None,
@@ -343,8 +351,11 @@ pub(super) fn mapped(name: &str, value: &str) -> Option<String> {
     }
 }
 
-/// `normalize` of `value` as DuckDB 2.0's Unicode 15.1 tables give it, over the newer tables unicode-normalization may carry: a character Unicode added since is unassigned to DuckDB, a starter that composes with nothing, so it stays as it is and the text on each side of it normalizes alone. Unicode's normalization stability keeps every older character's mapping the same.
-fn as_duckdb(value: &str, normalize: impl Fn(&str) -> String) -> String {
+/// `normalize` of `value` as DuckDB 2.0's Unicode 15.1 tables give it, over the newer tables unicode-normalization may carry: a character Unicode added since is unassigned to DuckDB, a starter that composes with nothing, so it stays as it is and the text on each side of it normalizes alone. Unicode's normalization stability keeps every older character's mapping the same. Tables newer than NORMALIZATION_ADDED covers may hold characters it doesn't list, so non-ASCII text isn't inlined on them.
+fn as_duckdb(value: &str, normalize: impl Fn(&str) -> String) -> Option<String> {
+    if !value.is_ascii() && unicode_normalization::UNICODE_VERSION > NORMALIZATION_ADDED_THROUGH {
+        return None;
+    }
     let added = |character: char| {
         NORMALIZATION_ADDED
             .iter()
@@ -360,7 +371,7 @@ fn as_duckdb(value: &str, normalize: impl Fn(&str) -> String) -> String {
         output.push(character);
         start = at + character.len_utf8();
     }
-    output + &normalize(&value[start..])
+    Some(output + &normalize(&value[start..]))
 }
 
 pub(super) fn map_text(

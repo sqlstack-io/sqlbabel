@@ -20,9 +20,6 @@ rule_modules = [
 ]
 select = ["FPRS", "XSQ001", "XSQ002", "XSQ003", "XSQ004", "XSQ007", "XSQ008", "XSQ009"]
 
-# The playground engine, website/wasm, imports these two Snowflake conversion entries. fensu reads
-# only the root cargo workspace, and website/wasm keeps its own, so FPRSL105 cannot see that importer.
-# Drop both entries once the playground engine moves onto the Snowflake pipeline's `analyze`.
 [[targets.rust.rule_exceptions]]
 rule = "FPRSL307"
 path = "crates/sqlbabel-convert/Cargo.toml"
@@ -63,6 +60,9 @@ rule = "FPRSL306"
 path = "crates/sqlbabel-diagnostics/Cargo.toml"
 reason = "crates.io needs a dev-dependency published first, and sqlbabel-syntax-snowflake and sqlbabel-parse depend on this crate, so packaging needs them path-only: cargo publish then drops them"
 
+# The playground engine, website/wasm, imports these two Snowflake conversion entries. fensu reads
+# only the root cargo workspace, and website/wasm keeps its own, so FPRSL105 cannot see that importer.
+# Drop both entries once the playground engine moves onto the Snowflake pipeline's `analyze`.
 [[targets.rust.rule_exceptions]]
 rule = "FPRSL105"
 path = "crates/sqlbabel-convert/src/snowflake/conversion/main/convert_statement.rs"
