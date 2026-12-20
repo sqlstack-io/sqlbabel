@@ -37,7 +37,7 @@ repository = "https://github.com/sqlstack-io/sqlbabel"
 homepage = "https://github.com/sqlstack-io/sqlbabel"
 readme = "README.md"
 publish = false
-rust-version = "1.88"
+rust-version = "1.95"
 
 [workspace.dependencies]
 anstream = "1.0"
