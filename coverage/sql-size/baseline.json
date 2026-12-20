@@ -12225,6 +12225,7 @@
     "translation/functions/upper.toml#t002_collation": 2133,
     "translation/functions/upper.toml#t003_null_expr": 2137,
     "translation/functions/upper.toml#t004_empty": 2072,
+    "translation/functions/uuid-string.toml#t001_random": 1494,
     "translation/functions/uuid-string.toml#t002_named": 761,
     "translation/functions/uuid-string.toml#t003_null_name": 713,
     "translation/functions/var-pop.var-pop-over.toml#t001_partition": 1439,
