@@ -1,11 +1,53 @@
 //! Databricks conversion of positional DuckDB rows.
 
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
+use sqlbabel_blocks::text::main::soundex::soundex;
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, PairMomentTestCase, RefuseTestCase, ReturningTestCase,
 };
+
+#[test]
+fn given_phonetic_keys_when_converting_then_preserve_the_initial_run() {
+    let test_cases = [
+        ReturningTestCase {
+            description: "ordinary Soundex merges the initial pair",
+            statement: "SOUNDEX",
+            expected_sql: Some(
+                "WITH `t` AS (SELECT 'Pfister' AS `s`) SELECT CASE `s` WHEN 'Pfister' THEN 'P236' END AS `r` FROM `t`",
+            ),
+        },
+        ReturningTestCase {
+            description: "P123 starts a fresh run after the initial",
+            statement: "SOUNDEX_P123",
+            expected_sql: Some(
+                "WITH `t` AS (SELECT 'Pfister' AS `s`) SELECT CASE `s` WHEN 'Pfister' THEN 'P123' END AS `r` FROM `t`",
+            ),
+        },
+    ];
+    for test_case in test_cases {
+        let key = soundex(test_case.statement, "\"s\"");
+        let query = format!("WITH t AS (SELECT 'Pfister' AS s) SELECT {key} AS r FROM t");
+        let converted = analyze_databricks(&query);
+        assert_eq!(
+            converted.ok().map(|r| r.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+        assert!(
+            analyze_databricks(&query.replace("Pfister", "Émile")).is_err(),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            analyze_databricks(&query.replace("i > 1", "i > 2")).is_err(),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_guarded_decimal_division_when_converting_then_require_the_rounding_digit() {

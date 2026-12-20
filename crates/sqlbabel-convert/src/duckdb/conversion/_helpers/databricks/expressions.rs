@@ -11,6 +11,7 @@ use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::date_pairs::date_pair;
 use crate::duckdb::conversion::_helpers::databricks::functions::{call, scalar};
+use crate::duckdb::conversion::_helpers::databricks::inline_text::phonetic_key;
 use crate::duckdb::conversion::_helpers::databricks::interval_fields::checked_interval;
 use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::comprehension;
@@ -351,7 +352,10 @@ pub(super) fn expression(
         }
         "comprehension" => comprehension(payload, columns, log),
         "array" => array(payload, None, columns, log),
-        "subscript" => subscript(payload, columns, log),
+        "subscript" => match phonetic_key(node, columns, log)? {
+            Some(sql) => Ok((sql, DuckdbType::Varchar)),
+            None => subscript(payload, columns, log),
+        },
         "interval" => {
             let _rule = log.rule(TEMPORAL_RULE);
             interval(payload)
