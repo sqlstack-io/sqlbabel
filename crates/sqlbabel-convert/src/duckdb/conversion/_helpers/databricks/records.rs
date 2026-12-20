@@ -176,7 +176,7 @@ fn typed_cast(
     })
 }
 
-fn position(arg: &Value) -> Result<usize, Refusal> {
+pub(super) fn position(arg: &Value) -> Result<usize, Refusal> {
     if !matches!(arg["literal"]["literal_type"].as_str(), Some("number")) {
         return Err(unsupported());
     }
@@ -250,7 +250,7 @@ fn constructed(
     }))
 }
 
-fn row_projection(
+pub(super) fn row_projection(
     node: &Value,
     input: &DatabricksInput,
     log: &ProvenanceLog,

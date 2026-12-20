@@ -4,9 +4,12 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::{cast_type, expression, name};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    case, cast_type, expression, name,
+};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
+use crate::duckdb::conversion::_helpers::databricks::records::row_projection;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, node_kind, outside, understood,
@@ -79,6 +82,38 @@ pub(super) fn lambda_call(
         .map(name)
         .collect::<Result<Vec<_>, _>>()?;
     let body = field(fields, "body");
+    if matches!(op, "list_transform")
+        && rest.is_empty()
+        && let [parameter] = params.as_slice()
+        && parameter.starts_with(|c: char| c.is_ascii_alphabetic())
+        && !parameter.contains(' ')
+        && let Some(payload) = body.get("case")
+        && let Some(array) = items.get("array")
+        && let [item] = list(understood(array, "array", &["expressions"])?, "expressions")
+        && (matches!(item["cast"]["to"]["data_type"].as_str(), Some("big_int"))
+            || item["function"]["name"]
+                .as_str()
+                .is_some_and(|name| name.eq_ignore_ascii_case("row")))
+    {
+        let _rule = log.rule(LAMBDA_RULE);
+        let mut local = Input::default();
+        let value = if let Some(row) = row_projection(item, input, log)? {
+            local.records.push((parameter.clone(), row.fields));
+            row.sql
+        } else {
+            let (value, ty) = expression(item, input, log)?;
+            local.columns.push((parameter.clone(), ty));
+            value
+        };
+        let (mapped, ty) = case(payload, &local, log, true)?;
+        if ty != DuckdbType::Varchar {
+            return Err(invalid());
+        }
+        return Ok((
+            format!("TRANSFORM(ARRAY({value}), {parameter} -> {mapped})"),
+            DuckdbType::list_of(ty),
+        ));
+    }
     let items = expression(items, input, log)?;
     match (op, rest) {
         ("list_transform" | "list_apply" | "array_transform" | "array_apply" | "apply", []) => {

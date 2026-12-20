@@ -327,11 +327,19 @@ pub(super) fn text_call(
             };
             (sql, Varchar)
         }
-        ("lpad" | "rpad", [(width, DuckdbType::INTEGER), (fill, Varchar)])
-            if !literal(&raw[1])?.is_empty() =>
-        {
+        ("lpad" | "rpad", [(width, DuckdbType::INTEGER), (fill, Varchar)]) => {
             let function = name.to_ascii_uppercase();
-            (format!("{function}({text}, {width}, {fill})"), Varchar)
+            let pad = format!("{function}({text}, {width}, {fill})");
+            if raw[1].get("column").is_none() && !literal(&raw[1])?.is_empty() {
+                (pad, Varchar)
+            } else {
+                (
+                    format!(
+                        "IF({fill} = '' AND {width} > LENGTH({text}), RAISE_ERROR('Insufficient padding'), {pad})"
+                    ),
+                    Varchar,
+                )
+            }
         }
         (
             "hamming"

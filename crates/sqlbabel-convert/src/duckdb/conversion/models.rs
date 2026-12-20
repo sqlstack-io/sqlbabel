@@ -32,6 +32,8 @@ pub(crate) struct DatabricksInput {
     pub(crate) numeric_values: Vec<(String, Vec<Option<f64>>)>,
     /// Wide decimal columns whose scaled values stay within the exact integer range of DOUBLE.
     pub(crate) small_decimals: Vec<String>,
+    /// Whole decimal columns whose non-null values all fit a signed INT.
+    pub(crate) int_decimals: Vec<String>,
     /// List columns small enough for stable grading across the entire input.
     pub(crate) stable_grades: Vec<String>,
     /// Ordered field names and types must agree across all branches, even for null records.

@@ -14,12 +14,15 @@ use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::comprehension;
 use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
 use crate::duckdb::conversion::_helpers::databricks::math::math_call;
+use crate::duckdb::conversion::_helpers::databricks::records::position;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::subqueries::subquery;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{
     calendar_operator, extract, interval, interval_sql,
 };
-use crate::duckdb::conversion::_helpers::databricks::text::{text_index, text_operator};
+use crate::duckdb::conversion::_helpers::databricks::text::{
+    literal as text_literal, text_index, text_operator,
+};
 use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type, uuid_text};
 use crate::duckdb::conversion::_helpers::expressions::literals::number;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
@@ -254,7 +257,7 @@ pub(super) fn expression(
             ))
         }
         "extract" => extract(payload, columns, log),
-        CASE_KIND => case(payload, columns, log),
+        CASE_KIND => case(payload, columns, log, false),
         "j_s_o_n_extract" | "operator"
             if matches!(kind, "j_s_o_n_extract")
                 || matches!(payload["operator"]["var"]["this"].as_str(), Some("->>")) =>
@@ -518,10 +521,11 @@ fn predicate(
     Ok((sql, DuckdbType::Boolean))
 }
 
-fn case(
+pub(super) fn case(
     payload: &Value,
     columns: &Input,
     log: &ProvenanceLog,
+    guarded_lambda: bool,
 ) -> Result<(String, DuckdbType), Refusal> {
     let _rule = log.rule(CONDITIONAL_RULE);
     let fields = understood(payload, CASE_KIND, &["operand", "whens", "else_"])?;
@@ -535,11 +539,31 @@ fn case(
     };
     let mut ty = DuckdbType::Null;
     let mut branch = |node: &Value| {
+        if guarded_lambda
+            && let Some(cast) = node.get("cast")
+            && matches!(cast["to"]["data_type"].as_str(), Some("custom"))
+            && matches!(cast["to"]["name"].as_str(), Some("NULL"))
+            && let Some(inner) = cast["this"].get("cast")
+            && target_type(&inner["to"])? == DuckdbType::INTEGER
+            && let Ok(message) = text_literal(&inner["this"])
+            && message.starts_with(|c: char| c.is_ascii_alphabetic())
+            && message.contains(' ')
+        {
+            understood(cast, "cast", &["this", "to"])?;
+            understood(inner, "cast", &["this", "to"])?;
+            let (message, _) = emit(&inner["this"])?;
+            return Ok(format!("RAISE_ERROR({message})"));
+        }
         let (value, other) = emit(node)?;
         if ty == DuckdbType::Null {
             ty = other;
         }
-        if other != DuckdbType::Null && other != ty {
+        if matches!(
+            (ty, other),
+            (DuckdbType::INTEGER, DuckdbType::BIGINT) | (DuckdbType::BIGINT, DuckdbType::INTEGER)
+        ) {
+            ty = DuckdbType::BIGINT;
+        } else if other != DuckdbType::Null && other != ty {
             return Err(outside(
                 CASE_KIND,
                 "CASE branches need a shared type".to_owned(),
@@ -686,6 +710,12 @@ fn cast(
         return Ok((format!("CAST(ROUND({sql}, 0) AS BIGINT)"), target));
     }
     let spelling = match (source, target) {
+        (DuckdbType::BIGINT, DuckdbType::INTEGER)
+            if bound_column(&value["cast"]["this"]["column"], columns)
+                .is_ok_and(|(key, _)| columns.int_decimals.contains(&key)) =>
+        {
+            "INT".to_owned()
+        }
         (DuckdbType::Timestamp, DuckdbType::Date) => "DATE".to_owned(),
         (DuckdbType::Boolean, DuckdbType::BIGINT) => "BIGINT".to_owned(),
         _ => cast_type(source, target)?,
@@ -1018,6 +1048,15 @@ fn subscript(
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     let fields = understood(payload, "subscript", &["this", "index"])?;
+    if columns.columns.is_empty()
+        && let [(parameter, members)] = columns.records.as_slice()
+        && let Some(column) = field(fields, "this").get("column")
+        && name(field(understood(column, "column", &["name"])?, "name"))?
+            .eq_ignore_ascii_case(parameter)
+        && let Some((key, ty)) = members.get(position(field(fields, "index"))?)
+    {
+        return Ok((format!("`{parameter}`.`{key}`"), *ty));
+    }
     let (sql, ty) = expression(field(fields, "this"), columns, log)?;
     if matches!(ty, DuckdbType::List(_))
         && let Some(slice) = field(fields, "index").get("slice")

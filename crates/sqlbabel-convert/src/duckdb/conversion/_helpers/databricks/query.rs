@@ -1144,6 +1144,14 @@ pub(super) fn fixture_rows(
                 .all(|x| x.abs() < 10_f64.powi(i32::from(DOUBLE_DECIMAL_DIGITS - scale)))
         {
             columns.small_decimals.push(name.clone());
+            if scale == 0
+                && values
+                    .iter()
+                    .flatten()
+                    .all(|x| (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(x))
+            {
+                columns.int_decimals.push(name.clone());
+            }
         }
         if matches!(ty, DuckdbType::List(_)) && stable_column(input, index) {
             columns.stable_grades.push(name.clone());
