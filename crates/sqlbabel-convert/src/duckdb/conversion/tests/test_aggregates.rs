@@ -87,6 +87,16 @@ fn given_statistic_rounding_allowed_when_grouping_then_only_complete_pairs_contr
 fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_keep_duckdbs_rows() {
     let test_cases = [
         ConvertTestCase {
+            description: "ordering by the count alias cannot turn the tuple reference into a nested aggregate",
+            query: "SELECT g, count(DISTINCT CASE WHEN x > 0 THEN (x,d) END) AS pair FROM input GROUP BY g ORDER BY pair",
+            expected_sql: "SELECT g, COUNT(pair1) AS pair FROM (SELECT DISTINCT g, CASE WHEN x > 0 THEN (x, d) END AS pair1 FROM input) GROUP BY g ORDER BY COUNT(pair1) NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "the tuple name skips both grouping and count aliases regardless of case",
+            query: "SELECT g AS PaIr, count(DISTINCT (x,d)) AS pair1 FROM input GROUP BY g ORDER BY pair1",
+            expected_sql: "SELECT g AS PaIr, COUNT(pair2) AS pair1 FROM (SELECT DISTINCT g, (x, d) AS pair2 FROM input) GROUP BY g ORDER BY COUNT(pair2) NULLS LAST",
+        },
+        ConvertTestCase {
             description: "a NULL tuple keeps its group without contributing to the count",
             query: "SELECT input.g AS g, count(DISTINCT CASE WHEN x IS NOT NULL THEN (x, d) END) AS n FROM input GROUP BY input.g ORDER BY input.g",
             expected_sql: "SELECT g, COUNT(pair) AS n FROM (SELECT DISTINCT g, CASE WHEN x IS NOT NULL THEN (x, d) END AS pair FROM input) GROUP BY g ORDER BY g NULLS LAST",

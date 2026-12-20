@@ -60,7 +60,13 @@ pub(crate) fn distinct_count(
     if value.data_type != DuckdbType::Struct {
         return Ok(None);
     }
-    let name = scope.fresh("pair");
+    let mut reserved = scope.clone();
+    reserved.aliases.extend(
+        list(select, "expressions")
+            .iter()
+            .filter_map(|item| item["alias"]["alias"]["name"].as_str().map(str::to_owned)),
+    );
+    let name = reserved.fresh("pair");
     items.push(format!("{} AS {name}", value.sql));
     columns.push((name.clone(), value.data_type));
     let mut outer = select.clone();
