@@ -573,10 +573,6 @@ pub(crate) fn comparison_predicate(
     {
         return Ok(compared);
     }
-    let (left, right) = match join_key {
-        true => key_comparable(left, right, &construct, site.context)?,
-        false => comparable(left, right, &construct, site.context)?,
-    };
     let symbol = match kind {
         "eq" => "=",
         "neq" => "<>",
@@ -585,10 +581,52 @@ pub(crate) fn comparison_predicate(
         "gt" => ">",
         _ => ">=",
     };
+    if let Some((a, b)) = instant_keys(&left, &right) {
+        let _rule = site.context.log.rule(NAIVE_LOCAL_COMPARISON);
+        diverge(site.context, SESSION_TIMEZONE_UTC, &construct)?;
+        return Ok(Emitted::new(
+            format!("({a} {symbol} {b})"),
+            SnowflakeType::Boolean,
+        ));
+    }
+    let (left, right) = match join_key {
+        true => key_comparable(left, right, &construct, site.context)?,
+        false => comparable(left, right, &construct, site.context)?,
+    };
     Ok(Emitted::new(
         format!("({} {symbol} {})", left.sql, right.sql),
         SnowflakeType::Boolean,
     ))
+}
+
+/// Widen zoned epoch counts before scaling to preserve the naive operand’s nanoseconds outside the common range.
+fn instant_keys(left: &Emitted, right: &Emitted) -> Option<(String, String)> {
+    use SnowflakeType::{TimestampLtz, TimestampNtz, TimestampTz};
+    let (naive, zoned, precision, reverse) = match (left.data_type, right.data_type) {
+        (TimestampNtz { precision }, TimestampLtz { .. } | TimestampTz { .. }) => {
+            (left, right, precision, false)
+        }
+        (TimestampLtz { .. } | TimestampTz { .. }, TimestampNtz { precision }) => {
+            (right, left, precision, true)
+        }
+        _ => return None,
+    };
+    let (naive, zoned) = if precision > MICROSECOND_DIGITS {
+        (
+            format!("epoch_ns({})", naive.sql),
+            format!("epoch_us({})::HUGEINT*1000", zoned.sql),
+        )
+    } else {
+        (
+            format!("epoch_us({})", naive.sql),
+            format!("epoch_us({})", zoned.sql),
+        )
+    };
+    Some(if reverse {
+        (zoned, naive)
+    } else {
+        (naive, zoned)
+    })
 }
 
 /// A comparison with a CAST string literal far outside DuckDB's nanosecond range; None otherwise.
