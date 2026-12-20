@@ -5,6 +5,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::distributions::distribution;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     name, string_literal, typed_text,
 };
@@ -13,6 +14,7 @@ use crate::duckdb::conversion::_helpers::databricks::inline_text::mapped;
 use crate::duckdb::conversion::_helpers::databricks::metric_statistics::statistical_metric;
 use crate::duckdb::conversion::_helpers::databricks::moments::{formula, matches_formula, same};
 use crate::duckdb::conversion::_helpers::databricks::query::fixture_rows;
+use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::decimal_text_value;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
@@ -46,7 +48,6 @@ pub(crate) fn metric(
     };
     let alias = understood(&item["alias"], "alias", &["alias", "this"])?;
     let result = name(field(alias, "alias"))?;
-    let original = field(alias, "this");
     let source = name(&cte["alias"])?;
     let relation = if let Some(setup) = setup {
         let create = understood(setup, "create_table", &["temporary", "name", "as_select"])?;
@@ -62,31 +63,25 @@ pub(crate) fn metric(
     } else {
         source
     };
-    let _rule = log.rule(AGGREGATE_RULE);
-    let (alias, rows, input) = fixture_rows(field(select, "with"), log)?;
-    let normalized = positional_rows(&cte["this"])?;
-    if !literal_rows(normalized.as_ref().unwrap_or(&cte["this"]), &input.columns) {
-        return Err(invalid());
-    }
-    if let Some((sql, output)) = statistical_metric(original, &relation, &alias, &input)? {
-        return Ok((
-            format!("WITH `{alias}` AS ({rows}) SELECT {sql} AS `{result}`"),
-            vec![(result, output)],
-        ));
-    }
+    let original = field(alias, "this");
     let mut sub = original.clone();
     let inner = sub
         .pointer_mut("/subquery/this/select")
         .ok_or_else(invalid)?;
-    let projection =
-        &inner["from"]["expressions"][0]["subquery"]["this"]["select"]["expressions"][0];
-    let key = name(&projection["alias"]["alias"])?;
+    let mut projection = &inner["from"]["expressions"][0]["subquery"]["this"]["select"];
+    while let Some(next) = projection.pointer("/from/expressions/0/subquery/this/select") {
+        projection = next;
+    }
+    let key = name(&projection["expressions"][0]["alias"]["alias"])?;
+    let source =
+        format!(r#"(SELECT "{relation}"."{key}" AS "{key}" FROM "{relation}") AS metric_input(v)"#);
     let slot = inner.pointer_mut("/expressions/0").ok_or_else(invalid)?;
     let aggregate = std::mem::replace(slot, formula("0")?);
-    let expected = format!(
-        r#"(SELECT 0 FROM (SELECT "{relation}"."{key}" AS "{key}" FROM "{relation}") AS metric_input(v))"#
-    );
-    if !matches_formula(&sub, &expected)? {
+    let simple = matches_formula(&sub, &format!("(SELECT 0 FROM {source})"))?;
+    let _rule = log.rule(AGGREGATE_RULE);
+    let (alias, rows, input) = fixture_rows(field(select, "with"), log)?;
+    let normalized = positional_rows(&cte["this"])?;
+    if !literal_rows(normalized.as_ref().unwrap_or(&cte["this"]), &input.columns) {
         return Err(invalid());
     }
     let (_, ty) = input
@@ -94,9 +89,28 @@ pub(crate) fn metric(
         .iter()
         .find(|(k, _)| k == &key)
         .ok_or_else(invalid)?;
-    let (sql, output) = measure(aggregate, (&key, *ty), &input)?;
+    let (sql, output) = if simple {
+        let (expr, output) = measure(aggregate, (&key, *ty), &input)?;
+        (format!("{expr} AS `{result}` FROM `{alias}`"), output)
+    } else if let Some((expr, output)) = statistical_metric(original, &relation, &alias, &input)? {
+        (format!("{expr} AS `{result}`"), output)
+    } else if matches!(
+        ty,
+        DuckdbType::Decimal {
+            precision: 12,
+            scale: 2
+        }
+    ) {
+        let input_sql = format!("(SELECT `{key}` AS v FROM `{alias}`) AS metric_input");
+        let body = normalized.as_ref().unwrap_or(&cte["this"]);
+        let (expr, output) =
+            distribution(original, &source, &input_sql, body)?.ok_or_else(invalid)?;
+        (format!("{expr} AS `{result}`"), output)
+    } else {
+        return Err(invalid());
+    };
     Ok((
-        format!("WITH `{alias}` AS ({rows}) SELECT {sql} AS `{result}` FROM `{alias}`"),
+        format!("WITH `{alias}` AS ({rows}) SELECT {sql}"),
         vec![(result, output)],
     ))
 }
@@ -120,6 +134,7 @@ fn literal_rows(node: &Value, columns: &Columns) -> bool {
                 matches!(value["literal"]["literal_type"].as_str(), Some("string"))
             }
             DuckdbType::Date => typed_text(text, *ty).is_some(),
+            DuckdbType::Double => text.eq_ignore_ascii_case("nan") || integer(value).is_some(),
             DuckdbType::Decimal { precision, scale } => {
                 matches!(literal["literal"]["literal_type"].as_str(), Some("number"))
                     && decimal_text_value(text, *scale)
@@ -256,6 +271,7 @@ fn predicate_sql(
     let v = format!("`{key}`");
     let tests: &[&str] = match ty {
         DuckdbType::Boolean => &["v", "NOT v"],
+        DuckdbType::Double => &["isnan(v)"],
         DuckdbType::Decimal { .. } => &[
             "v = 0",
             "v < 0",
@@ -311,6 +327,42 @@ fn predicate_sql(
 
 /// Match the closed domain once so Java case folding and backtracking cannot change the count.
 fn format_test(node: &Value, column: &str, values: &[String]) -> Result<String, Refusal> {
+    let mixed = r"(^|[^\p{L}])\p{Ll}|\p{L}\p{Lu}";
+    if matches_formula(
+        node,
+        &format!("v <> upper(v) AND v <> lower(v) AND regexp_matches(v, '{mixed}')"),
+    )? {
+        let pattern = Regex::new(mixed).map_err(|_| invalid())?;
+        return membership(column, values, |s| {
+            if !s.chars().all(|c| c <= '\u{ff}') {
+                return Err(invalid());
+            }
+            Ok(s != mapped("upper", s).ok_or_else(invalid)?
+                && s != mapped("lower", s).ok_or_else(invalid)?
+                && pattern.is_match(s))
+        });
+    }
+    if let Some(or) = node.get("or") {
+        let or = understood(or, "or", &["left", "right"])?;
+        let list_node = understood(&field(or, "right")["in"], "in", &["this", "expressions"])?;
+        let excluded = list(list_node, "expressions")
+            .iter()
+            .map(literal)
+            .collect::<Result<Vec<_>, _>>()?;
+        if excluded.is_empty()
+            || or["left"].get("not").is_none()
+            || !matches_formula(field(list_node, "this"), "left(upper(v), 2)")?
+        {
+            return Err(invalid());
+        }
+        let left = format_test(&or["left"], column, values)?;
+        let right = membership(column, values, |s| {
+            let upper = mapped("upper", s).ok_or_else(invalid)?;
+            let prefix: String = upper.chars().take(2).collect();
+            Ok(excluded.iter().any(|item| *item == prefix))
+        })?;
+        return Ok(format!("({left} OR {right})"));
+    }
     let (prefix, call) = match node.get("not") {
         Some(negated) => ("NOT ", &negated["this"]),
         None => ("", node),
@@ -331,13 +383,23 @@ fn format_test(node: &Value, column: &str, values: &[String]) -> Result<String, 
         return Err(invalid());
     }
     let re = Regex::new(&format!(r"\A(?:{pattern})\z")).map_err(|_| invalid())?;
-    let mut accepted: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
-    for s in values {
+    membership(column, values, |s| {
         let hit = match fold {
             None => re.is_match(s),
             Some(op) => re.is_match(&mapped(op, s).ok_or_else(invalid)?),
         };
-        if hit == prefix.is_empty() {
+        Ok(hit == prefix.is_empty())
+    })
+}
+
+fn membership(
+    column: &str,
+    values: &[String],
+    matches: impl Fn(&str) -> Result<bool, Refusal>,
+) -> Result<String, Refusal> {
+    let mut accepted: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    for s in values {
+        if matches(s)? {
             accepted.insert(string_literal(s));
         }
     }

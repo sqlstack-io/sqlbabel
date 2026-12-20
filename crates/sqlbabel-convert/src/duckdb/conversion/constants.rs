@@ -5,6 +5,8 @@ pub const MAX_TREE_DEPTH: usize = 128;
 /// Bounds on closed metric patterns. Two counted levels must stay under RE2's limit of 1000.
 pub(crate) const METRIC_PATTERN_BYTES: usize = 512;
 pub(crate) const METRIC_REPEAT_LIMIT: u8 = 31;
+/// With fewer than 1,000 rows the smallest nonzero percentage exceeds 0.1.
+pub(crate) const PERCENT_POPULATION_LIMIT: usize = 1000;
 /// Maximum number of characters in a Snowflake identifier.
 pub const SNOWFLAKE_IDENTIFIER_LIMIT: usize = 255;
 /// DuckDB trims Unicode space separators by default. Snowflake trims only U+0020.
