@@ -234,6 +234,7 @@ pub(crate) fn convert_set_operation(
             alias: SET_RESULT.to_owned(),
             columns: columns.clone(),
             merged: Vec::new(),
+            flatten: false,
         }],
         outer,
     );
@@ -721,6 +722,7 @@ pub(super) fn key_source(
             alias,
             columns,
             merged: Vec::new(),
+            flatten: false,
         }],
     )))
 }

@@ -39,7 +39,6 @@ use crate::snowflake::conversion::_helpers::expressions::statistics::{
     is_regression, is_statistic,
 };
 use crate::snowflake::conversion::_helpers::expressions::temporal::unified_cast;
-use crate::snowflake::conversion::_helpers::queries::flatten::is_flatten;
 use crate::snowflake::conversion::_helpers::support::declared::merged;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, VariantRoot};
@@ -323,14 +322,16 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
             "row_number" | "lag" | "lead" | "first_value" | "last_value" => true,
             "function" if call_name(function_payload) == NTILE_NAME => true,
             "function" | "aggregate_function" if offset_name(function_payload).is_some() => true,
-            _ => over
-                .frame
-                .is_some_and(|frame| frame.get("kind").and_then(Value::as_str) == Some(ROWS)),
+            _ => over.frame.is_some_and(|frame| {
+                frame.get("kind").and_then(Value::as_str) == Some(ROWS)
+                    && !is_whole_partition(frame)
+            }),
         };
-    let converted = match tie_sensitive && site.scope.relations.iter().any(is_flatten) {
-        true => converted.and_then(|emitted| flatten_tied(emitted, &over, site)),
-        false => converted,
-    };
+    let converted =
+        match tie_sensitive && site.scope.relations.iter().any(|relation| relation.flatten) {
+            true => converted.and_then(|emitted| flatten_tied(emitted, &over, site)),
+            false => converted,
+        };
     match typed {
         Some((_, spelling)) => converted.map_err(|refusal| as_written(refusal, spelling)),
         None => converted,

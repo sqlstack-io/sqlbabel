@@ -168,21 +168,9 @@ pub(crate) fn lateral_flatten(
             alias,
             columns,
             merged: Vec::new(),
+            flatten: true,
         },
     })
-}
-
-/// Whether `relation` is a FLATTEN's rows: it holds FLATTEN's INDEX, KEY, PATH and VALUE.
-pub(crate) fn is_flatten(relation: &ScopeRelation) -> bool {
-    let names: Vec<String> = relation
-        .columns
-        .iter()
-        .map(|spec| spec.name.to_ascii_uppercase())
-        .collect();
-    FLATTEN_COLUMNS
-        .iter()
-        .filter(|(column, _)| *column != super::sparse::ORIGINAL)
-        .all(|(column, _)| names.contains(&column.to_ascii_uppercase()))
 }
 
 /// The keys that order a result's FLATTEN rows as recordings show Snowflake returning them, after any written ORDER BY: each other source's row, then each FLATTEN's PATH order, an OUTER placeholder after the entry it shares a PATH with. DuckDB keeps no input order through the join, so rows of different inputs follow those inputs' values. None for a nested query, a grouped, DISTINCT or aggregating one, or one reading no FLATTEN.
@@ -200,9 +188,10 @@ pub(crate) fn result_order(
         || scope.grouped
         || set("distinct")
         || set("connect")
-        || !scope.relations.iter().any(is_flatten)
+        || !scope.relations.iter().any(|relation| relation.flatten)
         || list(select, "expressions").iter().any(holds_aggregate)
         || select.get("having").is_some_and(holds_aggregate)
+        || select.get("order_by").is_some_and(holds_aggregate)
     {
         return Vec::new();
     }
@@ -210,7 +199,7 @@ pub(crate) fn result_order(
     let mut keys: Vec<String> = Vec::new();
     for relation in &scope.relations {
         let alias = quoted_identifier(&relation.alias, log);
-        match is_flatten(relation) {
+        match relation.flatten {
             true => {
                 keys.push(path_order(&format!("{alias}.\"PATH\""), log));
                 keys.push(format!("{alias}.\"VALUE\" IS NULL"));

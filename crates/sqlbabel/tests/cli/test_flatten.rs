@@ -56,10 +56,22 @@ fn given_flatten_rows_no_order_by_decides_when_running_then_they_come_as_snowfla
         type: NUMBER(4,0)
       - name: j
         type: VARCHAR
+  - name: items
+    columns:
+      - name: index
+        type: NUMBER(4,0)
+      - name: key
+        type: VARCHAR
+      - name: path
+        type: NUMBER(4,0)
+      - name: value
+        type: VARCHAR
 "#;
     let setup = "SET TimeZone = 'UTC'; CREATE TABLE \"DOCS\" (\"K\" INTEGER, \"J\" VARCHAR); \
                  INSERT INTO \"DOCS\" VALUES (1, '{\"b\": {\"sku\": \"C-30\"}, \"a\": {\"sku\": \"D-40\"}}'), \
-                 (2, '[[1, [2]], {\"b\": {\"a\": 1}}]')";
+                 (2, '[[1, [2]], {\"b\": {\"a\": 1}}]'), (3, '{\"b\": 1, \"a\": 2}'); \
+                 CREATE TABLE \"ITEMS\" (\"INDEX\" INTEGER, \"KEY\" VARCHAR, \"PATH\" INTEGER, \"VALUE\" VARCHAR); \
+                 INSERT INTO \"ITEMS\" VALUES (1, 'k', 2, 'v')";
     let test_cases = [
         FlattenOrderTestCase {
             description: "with no ORDER BY, an object's keys come sorted, as Snowflake returns them",
@@ -93,6 +105,27 @@ fn given_flatten_rows_no_order_by_decides_when_running_then_they_come_as_snowfla
             sql: "SELECT f.path FROM docs d, LATERAL FLATTEN(input => PARSE_JSON(d.j)) f \
                   WHERE d.k = 2 QUALIFY ROW_NUMBER() OVER (PARTITION BY d.k ORDER BY f.index DESC) = 1",
             expected_value: Some("[1]"),
+            expected_tie_raised: false,
+        },
+        FlattenOrderTestCase {
+            description: "a window over the whole partition keeps its value over object keys tied on INDEX",
+            sql: "SELECT (SUM(f.value::NUMBER) OVER (PARTITION BY d.k ORDER BY f.index \
+                  ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING))::VARCHAR AS s \
+                  FROM docs d, LATERAL FLATTEN(input => PARSE_JSON(d.j)) f WHERE d.k = 3 LIMIT 1",
+            expected_value: Some("3"),
+            expected_tie_raised: false,
+        },
+        FlattenOrderTestCase {
+            description: "a query whose only aggregate is in its ORDER BY returns its one row",
+            sql: "SELECT 'one' AS one FROM docs d, LATERAL FLATTEN(input => PARSE_JSON(d.j)) f \
+                  ORDER BY COUNT(*)",
+            expected_value: Some("one"),
+            expected_tie_raised: false,
+        },
+        FlattenOrderTestCase {
+            description: "a table with FLATTEN's column names is not FLATTEN's rows",
+            sql: "SELECT i.key FROM items i",
+            expected_value: Some("k"),
             expected_tie_raised: false,
         },
     ];
