@@ -5,12 +5,13 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    case, cast_type, expression, guard_failure, name, string_literal,
+    bound_column, case, cast_type, expression, guard_failure, name, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::texts;
 use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::databricks::math::double_input;
+use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
 use crate::duckdb::conversion::_helpers::databricks::records::row_projection;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
@@ -60,6 +61,51 @@ pub(super) fn comprehension(
     }
 }
 
+/// Keep the finite inputs for a logarithm after an inner transform nulls zero magnitudes.
+fn nonzero_magnitude(item: &Value, input: &Input) -> Result<(String, Vec<Option<f64>>), Refusal> {
+    let (_, [array, lambda]) = scalar(&item["cast"]["this"]["subscript"]["this"]["function"])?
+    else {
+        return Err(invalid());
+    };
+    let [binding] = lambda["lambda"]["parameters"]
+        .as_array()
+        .ok_or_else(invalid)?
+        .as_slice()
+    else {
+        return Err(invalid());
+    };
+    let var = name(binding)?;
+    let (_, [arg]) = scalar(&array["array"]["expressions"][0]["cast"]["this"]["function"])? else {
+        return Err(invalid());
+    };
+    let (key, DuckdbType::Double) = bound_column(&arg["column"], input)? else {
+        return Err(invalid());
+    };
+    let source = qualified(&arg["column"])?;
+    let expected = format!(
+        "CAST(list_transform([CAST(abs({source}) AS DOUBLE)], lambda {var}: nullif({var}, 0))[1] AS DOUBLE)"
+    );
+    if !var.starts_with(|c: char| c.is_ascii_alphabetic())
+        || var.contains(' ')
+        || !matches_formula(item, &expected)?
+    {
+        return Err(invalid());
+    }
+    let (_, values) = input
+        .numeric_values
+        .iter()
+        .find(|(k, _)| *k == key)
+        .ok_or_else(invalid)?;
+    let magnitudes: Vec<Option<f64>> = values
+        .iter()
+        .map(|x| match x {
+            None | Some(0.0) => None,
+            Some(v) => Some(v.abs()),
+        })
+        .collect();
+    Ok((format!("NULLIF(ABS(`{key}`), 0D)"), magnitudes))
+}
+
 pub(super) fn lambda_call(
     op: &str,
     args: &[Value],
@@ -95,9 +141,15 @@ pub(super) fn lambda_call(
         && let [item] = list(understood(array, "array", &["expressions"])?, "expressions")
         && (matches!(item["cast"]["to"]["data_type"].as_str(), Some("big_int"))
             || double_input(item, input).is_some()
+            || item["cast"]["this"].get("subscript").is_some()
+                && matches!(scalar(&payload["else_"]["function"]), Ok((op, [_])) if op == "ln")
             || (item.get("column").is_some() && payload["else_"]["cast"].is_object())
             || item["function"]["name"].as_str().is_some_and(|name| {
-                name.eq_ignore_ascii_case("row") || name.eq_ignore_ascii_case("unicode")
+                name.eq_ignore_ascii_case("row")
+                    || name.eq_ignore_ascii_case("unicode")
+                    || name.eq_ignore_ascii_case("unhex")
+                    || name.eq_ignore_ascii_case("replace")
+                        && payload["else_"].get("column").is_some()
             }))
     {
         let _rule = log.rule(LAMBDA_RULE);
@@ -105,6 +157,13 @@ pub(super) fn lambda_call(
         let value = if let Some(row) = row_projection(item, input, log)? {
             local.records.push((parameter.clone(), row.fields));
             row.sql
+        } else if item["cast"]["this"].get("subscript").is_some()
+            && matches!(target_type(&item["cast"]["to"]), Ok(DuckdbType::Double))
+        {
+            let (sql, magnitudes) = nonzero_magnitude(item, input)?;
+            local.cast_values.push((parameter.clone(), magnitudes));
+            local.columns.push((parameter.clone(), DuckdbType::Double));
+            sql
         } else {
             let (value, ty) = expression(item, input, log)?;
             if let Some((_, values)) = double_input(item, input) {
@@ -116,6 +175,22 @@ pub(super) fn lambda_call(
                     parameter.clone(),
                     values.into_iter().map(str::to_owned).collect(),
                 ));
+            } else if let Ok((op, [source, pattern, replacement])) = scalar(&item["function"])
+                && matches!(op.as_str(), "replace")
+            {
+                let values = texts(source, input).ok_or_else(invalid)?;
+                let pattern = literal(pattern)?;
+                let replacement = literal(replacement)?;
+                if pattern.is_empty() || replacement.len() > pattern.len() {
+                    return Err(invalid());
+                }
+                local.text_values.push((
+                    parameter.clone(),
+                    values
+                        .into_iter()
+                        .map(|s| s.replace(pattern, replacement))
+                        .collect(),
+                ));
             }
             local.columns.push((parameter.clone(), ty));
             value
@@ -123,7 +198,11 @@ pub(super) fn lambda_call(
         let (mapped, ty) = case(payload, &local, log, true)?;
         if !matches!(
             ty,
-            DuckdbType::Varchar | DuckdbType::Boolean | DuckdbType::Double | DuckdbType::INTEGER
+            DuckdbType::Varchar
+                | DuckdbType::Boolean
+                | DuckdbType::Double
+                | DuckdbType::INTEGER
+                | DuckdbType::Blob
         ) {
             return Err(invalid());
         }

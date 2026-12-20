@@ -24,6 +24,7 @@ fn calendar_part(op: &str) -> bool {
         op,
         "year"
             | "isoyear"
+            | "last_day"
             | "month"
             | "day"
             | "hour"
@@ -166,7 +167,16 @@ fn submicro_inputs(node: &Value) -> Option<Payload> {
             if whole_second_format(&item["alias"]["this"]) {
                 continue;
             }
-            let cast = &item["alias"]["this"]["cast"];
+            let value = &item["alias"]["this"];
+            let cast = match scalar(&value["function"]) {
+                Ok((op, [date]))
+                    if matches!(op.as_str(), "last_day")
+                        && matches!(target_type(&date["cast"]["to"]), Ok(DuckdbType::Date)) =>
+                {
+                    &date["cast"]
+                }
+                _ => &value["cast"],
+            };
             let Ok((op, [arg])) = scalar(&cast["this"]["function"]) else {
                 return None;
             };
@@ -401,9 +411,10 @@ pub(super) fn positional_rows(node: &Value) -> Result<Option<Value>, Refusal> {
         for (item, id) in items.iter_mut().zip(&names) {
             if item.get("alias").is_none() {
                 if id.is_null()
-                    || !["literal", "neg", "cast", "boolean", "null"]
-                        .iter()
-                        .any(|key| item.get(*key).is_some())
+                    || (!matches!(scalar(&item["function"]), Ok((op, [_])) if op == "unhex")
+                        && !["literal", "neg", "cast", "boolean", "null"]
+                            .iter()
+                            .any(|key| item.get(*key).is_some()))
                 {
                     return Ok(None);
                 }

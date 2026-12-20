@@ -327,6 +327,7 @@ pub(super) fn call(
             separator["literal"]["literal_type"].as_str(),
             Some("string")
         )
+        && !matches!(scalar(&separator["function"]), Ok((op, [n])) if op == "chr" && integer(n).is_some())
     {
         return Err(refused_function(
             &name,
