@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.123.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.122.0...v0.123.0) (2026-12-20)
+
+
+### Features
+
+* **databricks:** preserve guarded quotients, text transforms and calendar boundaries ([#909](https://github.com/sqlstack-io/sqlbabel/issues/909)) ([fbed085](https://github.com/sqlstack-io/sqlbabel/commit/fbed0852c56f9d0b3c3ba2d90d53bb7bed2becfd))
+* **snowflake:** preserve typed values, spatial counts and guarded aggregates ([#910](https://github.com/sqlstack-io/sqlbabel/issues/910)) ([11cd791](https://github.com/sqlstack-io/sqlbabel/commit/11cd791ea52e5300a9d61127ef74801ad5cf1b73))
+
 ## [0.122.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.121.0...v0.122.0) (2026-12-20)
 
 
