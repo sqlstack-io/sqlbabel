@@ -343,6 +343,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT '3 KiB' AS `s`) SELECT CAST(CASE `s` WHEN '3 KiB' THEN 3072L END AS BIGINT) AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "hexadecimal digests have only ASCII letters to uppercase",
+            query: "WITH t AS (SELECT 'é' AS s) SELECT upper(md5(s)) AS m, upper(sha1(s)) AS h, upper(sha256(s)) AS d FROM t",
+            expected_sql: "WITH `t` AS (SELECT 'é' AS `s`) SELECT UPPER(MD5(`s`)) AS `m`, UPPER(SHA1(`s`)) AS `h`, UPPER(SHA2(`s`, 256)) AS `d` FROM `t`",
+        },
+        ConvertTestCase {
             description: "the lower hash half reads the last eight bytes in little-endian order",
             query: "WITH t AS (SELECT 'apple' AS s) SELECT md5_number_lower(s) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT 'apple' AS `s`) SELECT CAST(CONV(ARRAY_JOIN(REVERSE(REGEXP_EXTRACT_ALL(SUBSTRING(MD5(`s`), 17, 16), '..', 0)), ''), 16, 10) AS DECIMAL(38,0)) AS `r` FROM `t`",
