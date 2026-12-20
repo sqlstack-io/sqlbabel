@@ -79,6 +79,30 @@ fn given_a_temporary_metric_when_converting_then_bind_the_exact_rows() {
             expected_sql: None,
         },
         MetricTestCase {
+            description: "a lazy optional atom cannot take another quantifier",
+            setup: Some(setup.clone()),
+            query: query.replace("[a-z]{2}", "a???"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a lazy star cannot take another quantifier",
+            setup: Some(setup.clone()),
+            query: query.replace("[a-z]{2}", "a*??"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a lazy plus cannot take another quantifier",
+            setup: Some(setup.clone()),
+            query: query.replace("[a-z]{2}", "a+??"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a lazy counted atom cannot take another quantifier",
+            setup: Some(setup.clone()),
+            query: query.replace("[a-z]{2}", "a{1}??"),
+            expected_sql: None,
+        },
+        MetricTestCase {
             description: "do not fold recursive relations",
             setup: Some(setup.clone()),
             query: query.replace("WITH ", "WITH RECURSIVE "),
