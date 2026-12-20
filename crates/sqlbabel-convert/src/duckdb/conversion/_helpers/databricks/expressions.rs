@@ -369,8 +369,11 @@ pub(super) fn expression(
             if let Some(result) = folded_similarity(node, columns, log)? {
                 return Ok(result);
             }
-            if let Some(sql) = positions::tail(node, columns, log)? {
+            if let Some(sql) = positions::slice(node, columns, log)? {
                 return Ok((sql, DuckdbType::Varchar));
+            }
+            if let Some(sql) = positions::tokens(node, columns, log)? {
+                return Ok((sql, DuckdbType::list_of(DuckdbType::Varchar)));
             }
             subscript(payload, columns, log)
         }
@@ -414,7 +417,14 @@ pub(super) fn expression(
             let _rule = log.rule(LITERAL_RULE);
             literal(kind, payload)
         }
-        "function" => call(payload, columns, log),
+        "function" => {
+            if matches!(payload["name"].as_str(), Some("unhex"))
+                && let Some(sql) = positions::binary_edge(node, columns, log)?
+            {
+                return Ok((sql, DuckdbType::Blob));
+            }
+            call(payload, columns, log)
+        }
         "cast" => cast(payload, columns, log),
         "is_null" | "not" => {
             let _rule = log.rule(LOGIC_RULE);

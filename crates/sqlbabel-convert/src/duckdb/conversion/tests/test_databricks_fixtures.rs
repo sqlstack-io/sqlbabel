@@ -167,6 +167,21 @@ fn given_guarded_decimal_division_when_converting_then_require_the_rounding_digi
 fn given_guarded_scalar_inputs_when_converting_then_keep_the_transformed_values() {
     let test_cases = [
         ConvertTestCase {
+            description: "token delimiters remain literal even when they form a regex range",
+            query: "SELECT list_extract(list_transform([row('axb-y', 'a-z')], lambda p: list_filter(CASE WHEN p[1] IS NULL OR p[2] IS NULL THEN NULL WHEN p[2] = '' THEN [p[1]] ELSE string_split_regex(p[1], '[' || regexp_escape(p[2]) || ']') END, lambda t: t <> ''))[1], greatest(0, CAST(1 AS BIGINT))) AS r",
+            expected_sql: r"SPLIT('axb-y', r'[\x{61}\x{2D}\x{7A}]', -1)",
+        },
+        ConvertTestCase {
+            description: "negative right lengths clamp to zero before narrowing",
+            query: "SELECT list_transform([struct_pack(t := 'üx', n := CAST(-2 AS BIGINT))], lambda p: right(p['t'], (CASE WHEN p['n'] < 0 THEN 0 WHEN p['n'] > 2147483647 THEN 2147483647 ELSE p['n'] END)))[1] AS r",
+            expected_sql: "RIGHT('üx', CAST(CASE WHEN",
+        },
+        ConvertTestCase {
+            description: "binary suffixes use byte offsets rather than decoded characters",
+            query: r#"WITH t AS (SELECT unhex('00FF10') AS a) SELECT unhex(array_to_string(list_transform(regexp_extract_all(list_transform([struct_pack(t := array_to_string(list_transform(regexp_extract_all(hex("a"), '..'), lambda b: chr(57344 + CAST('0x' || b AS INTEGER))), ''), n := CAST(2 AS BIGINT))], lambda p: right(p['t'], (CASE WHEN p['n'] < 0 THEN 0 WHEN p['n'] > 2147483647 THEN 2147483647 ELSE p['n'] END)))[1], '.'), lambda c: lpad(hex(unicode(c) - 57344), 2, '0')), '')) AS r FROM t"#,
+            expected_sql: "SUBSTRING(`a`, LENGTH(`a`) - CAST(CASE WHEN",
+        },
+        ConvertTestCase {
             description: "search offsets outside DuckDB's unsigned range must raise before the past-end check",
             query: "SELECT CAST(list_transform([struct_pack(n := '', h := 'é', p := CAST(2 AS BIGINT))], lambda s: CASE WHEN s['p'] IS NOT NULL AND s['h'] IS NOT NULL AND s['n'] IS NOT NULL THEN list_transform([greatest(s['p'], 1)], lambda f: list_transform([strpos(substr(s['h'], f), s['n'])], lambda i: CASE WHEN i = 0 OR f > greatest(length(s['h']), 1) THEN 0 ELSE i + f - 1 END)[1])[1] END)[1] AS DECIMAL(9,0)) AS r",
             expected_sql: "> 4294967295L THEN RAISE_ERROR('Substring offset outside of supported range') WHEN GREATEST(",
