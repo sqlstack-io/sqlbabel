@@ -23,7 +23,7 @@ use crate::duckdb::conversion::_helpers::databricks::grouped::{
 use crate::duckdb::conversion::_helpers::databricks::inline_text::enum_projection;
 use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
-use crate::duckdb::conversion::_helpers::databricks::moments::paired;
+use crate::duckdb::conversion::_helpers::databricks::moments::{paired, unique_choice};
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
 use crate::duckdb::conversion::_helpers::databricks::unions::union_projection;
 use crate::duckdb::conversion::_helpers::databricks::variants::variant_projection;
@@ -435,6 +435,9 @@ pub(super) fn projection(
     }
     if let Some(sql) = paired(node, input, log)? {
         return Ok((sql, DuckdbType::Double));
+    }
+    if let Some(result) = unique_choice(node, input, log)? {
+        return Ok(result);
     }
     if let Some(cast) = node.get("cast").or_else(|| node.get("try_cast"))
         && let Some(result) = text_projection(cast, node.get("try_cast").is_some(), input, log)?
