@@ -42,6 +42,11 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
             expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i`, CAST(TIMESTAMP_MICROS(-1) AS TIMESTAMP_NTZ) AS `a`) SELECT CAST(CAST(TIMESTAMP_MICROS((UNIX_MICROS(CAST(`a` AS TIMESTAMP)) * 1000L) DIV 1000L) AS TIMESTAMP_NTZ) AS DATE) AS `r` FROM `t` ORDER BY `t`.`i` ASC NULLS LAST",
         },
         ConvertTestCase {
+            description: "the quotient and remainder can use the same finite timestamp literal",
+            query: "SELECT CAST(make_timestamp((epoch_ns('1970-01-01'::TIMESTAMP_NS) // 1000 - (CASE WHEN epoch_ns('1970-01-01'::TIMESTAMP_NS) % 1000 < 0 THEN 1 ELSE 0 END))) AS DATE) AS r",
+            expected_sql: "SELECT CAST(CAST(TIMESTAMP_MICROS((UNIX_MICROS(CAST(CAST(TIMESTAMP_MICROS(0) AS TIMESTAMP_NTZ) AS TIMESTAMP)) * 1000L) DIV 1000L) AS TIMESTAMP_NTZ) AS DATE) AS `r`",
+        },
+        ConvertTestCase {
             description: "the last microsecond before 1970 stays in the preceding year",
             query: "WITH t AS (SELECT '1969-12-31 23:59:59.999999'::TIMESTAMP_NS AS d) SELECT CAST(year(make_timestamp((epoch_ns(t.d) // 1000 - (CASE WHEN epoch_ns(t.d) % 1000 < 0 THEN 1 ELSE 0 END)))) AS DECIMAL(4,0)) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(TIMESTAMP_MICROS(-1) AS TIMESTAMP_NTZ) AS `d`) SELECT CAST(CAST(YEAR(CAST(TIMESTAMP_MICROS((UNIX_MICROS(CAST(`d` AS TIMESTAMP)) * 1000L) DIV 1000L) AS TIMESTAMP_NTZ)) AS BIGINT) AS DECIMAL(4,0)) AS `r` FROM `t`",

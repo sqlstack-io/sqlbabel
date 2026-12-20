@@ -560,18 +560,34 @@ fn floored_epoch(arg: &Value, input: &Input) -> Option<Scalar> {
         let Ok((op, [value])) = scalar(&node["function"]) else {
             return None;
         };
+        if !matches!(op.as_str(), "epoch_ns") {
+            return None;
+        }
+        if let Some(cast) = value.get("cast") {
+            let Ok(fields) = understood(cast, "cast", &["this", "to"]) else {
+                return None;
+            };
+            let Ok(DuckdbType::Timestamp) = target_type(field(fields, "to")) else {
+                return None;
+            };
+            let Ok(text) = literal(field(fields, "this")) else {
+                return None;
+            };
+            naive_instant(text)?.checked_mul(NANOS_PER_MICRO)?;
+            return typed_text(text, DuckdbType::Timestamp);
+        }
         let Ok((key, DuckdbType::Timestamp)) = bound_column(&value["column"], input) else {
             return None;
         };
-        matches!(op.as_str(), "epoch_ns").then_some(key)
+        (!input.infinite.contains(&key)).then(|| format!("`{key}`"))
     };
-    let key = epoch(&div["this"])?;
-    if key != epoch(&rem["left"])? || input.infinite.contains(&key) {
+    let stamp = epoch(&div["this"])?;
+    if stamp != epoch(&rem["left"])? {
         return None;
     }
     Some((
         format!(
-            "CAST(TIMESTAMP_MICROS((UNIX_MICROS(CAST(`{key}` AS TIMESTAMP)) * 1000L) DIV 1000L) AS TIMESTAMP_NTZ)"
+            "CAST(TIMESTAMP_MICROS((UNIX_MICROS(CAST({stamp} AS TIMESTAMP)) * 1000L) DIV 1000L) AS TIMESTAMP_NTZ)"
         ),
         DuckdbType::Timestamp,
     ))
