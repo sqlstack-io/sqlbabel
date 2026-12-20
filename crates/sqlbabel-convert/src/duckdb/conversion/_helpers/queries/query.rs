@@ -34,7 +34,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     CAST_RULE, ENTROPY_KEY_LIMIT, FIXTURE_RULE, FUNCTION_KIND, GROUPING_RULE, LIST_SIZE_DIVERGENCE,
-    QUERY_RULE, VOLATILE_FUNCTIONS, WINDOW_RULE,
+    MAX_DECIMAL_PRECISION, NUMERIC_SCALE, QUERY_RULE, VOLATILE_FUNCTIONS, WINDOW_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted, Field};
 
@@ -181,6 +181,7 @@ fn select(
     };
     let reading = relations(select, payload, &context, (log, options))?;
     let rewritten = distinct_count(payload, &reading, log, options)?;
+    let deduplicated = rewritten.is_some();
     let (select, reading) = match rewritten {
         Some((ref outer, source)) => (outer, source),
         None => (select, reading),
@@ -196,6 +197,9 @@ fn select(
         aggregates: true,
     };
     let (outputs, keyed, unnested) = projection(select, payload, site, final_output)?;
+    if deduplicated {
+        check_group_precision(&outputs)?;
+    }
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
@@ -1120,7 +1124,7 @@ fn keyed(
         let mut text = if site.outputs
             && aggregate.is_none()
             && matches!(site.scope.grouping, Grouping::Keys(_))
-            && let Some(position) = projected_subquery(&key, &site.scope.outputs)
+            && let Some(position) = projected_subquery(&key, &site.scope.outputs)?
         {
             format!("{position}{direction}")
         } else {
@@ -1740,15 +1744,39 @@ fn key_sql(emitted: &Emitted) -> Result<String, Refusal> {
     grouping_key(emitted.clone()).map(|key| key.sql)
 }
 
-/// Reuse the projected position because BigQuery cannot match repeated subqueries to a grouping key.
-fn projected_subquery(key: &Emitted, outputs: &[(String, Emitted)]) -> Option<usize> {
-    if !key.sql.contains("(SELECT ") {
-        return None;
+/// A rewritten group can preserve counts but lose the declared scale of a decimal result.
+fn check_group_precision(outputs: &[(String, Emitted)]) -> Result<(), Refusal> {
+    for (name, value) in outputs {
+        if let DuckdbType::Decimal { precision, scale } = value.data_type
+            && (precision, scale) != (MAX_DECIMAL_PRECISION, NUMERIC_SCALE)
+        {
+            return Err(outside(
+                "cast",
+                format!(
+                    "BigQuery returns grouped result {name:?} as NUMERIC(38,9), not DECIMAL({precision},{scale})"
+                ),
+            ));
+        }
     }
-    outputs
+    Ok(())
+}
+
+/// Reuse the projected position because BigQuery cannot match repeated subqueries to a grouping key.
+fn projected_subquery(
+    key: &Emitted,
+    outputs: &[(String, Emitted)],
+) -> Result<Option<usize>, Refusal> {
+    if !key.sql.contains("(SELECT ") {
+        return Ok(None);
+    }
+    let position = outputs
         .iter()
         .position(|(_, item)| item.sql == key.sql)
-        .map(|index| index + 1)
+        .map(|index| index + 1);
+    if position.is_some() {
+        check_group_precision(outputs)?;
+    }
+    Ok(position)
 }
 
 /// One grouping key: a select-list position, a column, an output's name where no column has it, or an expression.
@@ -1794,7 +1822,7 @@ fn projected_key(
 ) -> Result<String, Refusal> {
     let key = grouping_key(key)?;
     if matches!(site.scope.grouping, Grouping::Keys(_))
-        && let Some(position) = projected_subquery(&key, outputs)
+        && let Some(position) = projected_subquery(&key, outputs)?
     {
         return Ok(position.to_string());
     }

@@ -286,6 +286,16 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             expected_reason: "refuses an aggregate inside UNNEST",
         },
         RefuseTestCase {
+            description: "deduplication cannot preserve a decimal count's result scale",
+            query: "SELECT CAST(count(DISTINCT (x,g)) AS DECIMAL(18,0)) AS n FROM input",
+            expected_reason: "NUMERIC(38,9), not DECIMAL(18,0)",
+        },
+        RefuseTestCase {
+            description: "a projected subquery key cannot preserve a decimal count's result scale",
+            query: "SELECT CAST(count(*) AS DECIMAL(18,0)) AS n, list_transform([input.g], lambda v: v)[1] AS g FROM input GROUP BY 2",
+            expected_reason: "NUMERIC(38,9), not DECIMAL(18,0)",
+        },
+        RefuseTestCase {
             description: "swapped aliases must not capture a qualified sort key",
             query: "SELECT g AS x, x AS g, count(DISTINCT (x,g)) AS n FROM input GROUP BY g,x ORDER BY input.g",
             expected_reason: "separate distinct projection",
