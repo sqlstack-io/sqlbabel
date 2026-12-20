@@ -454,6 +454,31 @@ pub(super) fn projection(
     if node["cast"]["this"].get("window_function").is_some() {
         return decimal_window(&node["cast"], input, log);
     }
+    if !input.grouped
+        && let Some(paren) = node.get("paren")
+        && let Some(eq) = paren["this"].get("eq")
+        && let Some(window) = eq["left"].get("window_function")
+        && let Ok((op, [arg])) = scalar(&window["this"]["function"])
+        && matches!(op.as_str(), "sum")
+        && let Some(cast) = arg.get("cast")
+        && target_type(&cast["to"])? == DuckdbType::Boolean
+        && let (key, DuckdbType::Boolean) = bound_column(&cast["this"]["column"], input)?
+        && matches!(
+            eq["right"]["literal"]["literal_type"].as_str(),
+            Some("number")
+        )
+        && matches!(eq["right"]["literal"]["value"].as_str(), Some("1"))
+    {
+        let _rule = log.rule(WINDOW_RULE);
+        understood(paren, "paren", &["this"])?;
+        understood(eq, "eq", &["left", "right"])?;
+        understood(cast, "cast", &["this", "to"])?;
+        let over = full_partition(window, input)?;
+        return Ok((
+            format!("(SUM(CAST(`{key}` AS BIGINT)) {over} = 1L)"),
+            DuckdbType::Boolean,
+        ));
+    }
     if let Some(mask) = grouping_mask(node, input)? {
         let _cast = log.rule(CAST_RULE);
         let _aggregate = log.rule(AGGREGATE_RULE);
@@ -671,6 +696,25 @@ fn fill(
     ))
 }
 
+fn full_partition(window: &Value, input: &Input) -> Result<String, Refusal> {
+    let fields = understood(window, "window_function", &["this", "over"])?;
+    let over = understood(field(fields, "over"), "over", &["partition_by"])?;
+    let mut keys: Vec<String> = Vec::new();
+    for item in list(over, "partition_by") {
+        if item.get("column").is_none() {
+            return Err(outside(
+                "window",
+                "expected plain partition columns".to_owned(),
+            ));
+        }
+        keys.push(key(item, input)?);
+    }
+    if keys.is_empty() {
+        return Ok("OVER ()".to_owned());
+    }
+    Ok(format!("OVER (PARTITION BY {})", keys.join(", ")))
+}
+
 fn decimal_window(
     cast: &Value,
     input: &Input,
@@ -681,6 +725,46 @@ fn decimal_window(
     understood(cast, "cast", &["this", "to"])?;
     let target = target_type(&cast["to"])?;
     let window = &cast["this"]["window_function"];
+    if let Ok((op, [arg])) = scalar(&window["this"]["function"])
+        && matches!(op.as_str(), "bit_and" | "bit_or" | "bit_xor")
+        && let Some(inner) = arg.get("cast")
+        && target_type(&inner["to"])? == DuckdbType::Hugeint
+        && let (key, ty) = bound_column(&inner["this"]["column"], input)?
+        && matches!(
+            target,
+            DuckdbType::Decimal {
+                precision: MAX_DECIMAL_PRECISION,
+                scale: 0
+            }
+        )
+        && ty == target
+        && input.int_decimals.contains(&key)
+        && !input.grouped
+    {
+        understood(inner, "cast", &["this", "to"])?;
+        let over = full_partition(window, input)?;
+        let function = op.to_ascii_uppercase();
+        return Ok((
+            format!("CAST({function}(CAST(`{key}` AS BIGINT)) {over} AS DECIMAL(38,0))"),
+            target,
+        ));
+    }
+    if let Ok((op, [arg])) = scalar(&window["this"]["function"])
+        && matches!(op.as_str(), "count")
+        && arg.get("case").is_some()
+        && let DuckdbType::Decimal {
+            precision,
+            scale: 0,
+        } = target
+        && bounded_position(window, input, precision)
+    {
+        let over = full_partition(window, input)?;
+        let (value, _) = expression(arg, input, log)?;
+        return Ok((
+            format!("CAST(COUNT({value}) {over} AS DECIMAL({precision},0))"),
+            target,
+        ));
+    }
     let (sql, ty) = analytic(window, input, log)?;
     if let DuckdbType::Decimal {
         precision,

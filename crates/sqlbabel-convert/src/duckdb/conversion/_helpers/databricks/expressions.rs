@@ -8,6 +8,7 @@ use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
 use crate::duckdb::conversion::_helpers::databricks::buckets::timezone;
 use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
+use crate::duckdb::conversion::_helpers::databricks::date_pairs::date_pair;
 use crate::duckdb::conversion::_helpers::databricks::functions::{call, scalar};
 use crate::duckdb::conversion::_helpers::databricks::interval_fields::checked_interval;
 use crate::duckdb::conversion::_helpers::databricks::json::json_call;
@@ -1067,6 +1068,9 @@ fn subscript(
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     let fields = understood(payload, "subscript", &["this", "index"])?;
+    if let Some(value) = date_pair(payload, columns, log)? {
+        return Ok(value);
+    }
     if columns.columns.is_empty()
         && let [(parameter, members)] = columns.records.as_slice()
         && let Some(column) = field(fields, "this").get("column")
