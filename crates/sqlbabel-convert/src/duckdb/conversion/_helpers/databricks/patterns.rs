@@ -63,6 +63,28 @@ pub(super) fn common(pattern: &str) -> Option<String> {
     })
 }
 
+/// Full matches can accept empty strings without advancing to another match.
+fn full_guard(pattern: &str) -> Option<String> {
+    let class = if let Some(class) = pattern.strip_suffix('*') {
+        class
+    } else {
+        let (class, tail) = pattern.strip_prefix('(')?.split_once("+( ")?;
+        if tail != format!("{class}+)*)?") || class.contains(' ') {
+            return None;
+        }
+        class
+    };
+    let ranges = class.strip_prefix('[')?.strip_suffix(']')?;
+    if !ranges
+        .bytes()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b' '))
+    {
+        return None;
+    }
+    common(class)?;
+    Some(pattern.to_owned())
+}
+
 /// A first-only replacement captures the prefix, shifting each source group by one.
 fn replacement(text: &str, groups: usize, global: bool) -> Option<String> {
     let mut out = if global {
@@ -156,7 +178,13 @@ pub(super) fn regex_call(
             Boolean,
         ));
     }
-    let mut body = common(literal(pattern)?).ok_or_else(invalid)?;
+    let pattern = literal(pattern)?;
+    let mut body = if matches!(name, "regexp_full_match") && rest.is_empty() {
+        full_guard(pattern).or_else(|| common(pattern))
+    } else {
+        common(pattern)
+    }
+    .ok_or_else(invalid)?;
     let groups = regex_groups(&body).ok_or_else(invalid)?;
     if let ("regexp_extract_all", [names]) = (name, rest)
         && let Some(fields) = names["array"]["expressions"].as_array()

@@ -6,14 +6,17 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::collections::list_slice;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    binary_literal, bound_column, expression, string_literal,
+    binary_literal, bound_column, expression, guard_failure, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
-use crate::duckdb::conversion::_helpers::databricks::inline_text::{map_text, similarity};
+use crate::duckdb::conversion::_helpers::databricks::inline_text::{map_text, similarity, texts};
 use crate::duckdb::conversion::_helpers::databricks::patterns::regex_call;
+use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::patterns::like_pattern;
-use crate::duckdb::conversion::_helpers::support::tree::{field, flag, outside, understood};
+use crate::duckdb::conversion::_helpers::support::tree::{
+    bare_column, field, flag, identifier, list, outside, understood,
+};
 use crate::duckdb::conversion::constants::{SUBSTRING_HIGH, SUBSTRING_LOW, TEXT_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
@@ -37,6 +40,99 @@ fn escaped(pattern: &Value, escape: &Value) -> Result<String, Refusal> {
         "DECODE({}, 'UTF-8')",
         binary_literal(pattern.as_bytes())
     ))
+}
+
+/// Convert known patterns only when the guard returns every input unchanged.
+fn guarded_pattern(
+    node: &Value,
+    escape: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let invalid = || {
+        outside(
+            "like",
+            "expected a guarded pattern with a valid escape".to_owned(),
+        )
+    };
+    let marker = literal(escape)?;
+    let [byte] = marker.as_bytes() else {
+        return Err(invalid());
+    };
+    let sub = understood(&node["subscript"], "subscript", &["this", "index"])?;
+    if integer(field(sub, "index")) != Some(1) {
+        return Err(invalid());
+    }
+    let (op, [items, lambda]) = scalar(&field(sub, "this")["function"])? else {
+        return Err(invalid());
+    };
+    let [item] = list(
+        understood(&items["array"], "array", &["expressions"])?,
+        "expressions",
+    ) else {
+        return Err(invalid());
+    };
+    let fields = understood(
+        &lambda["lambda"],
+        "lambda",
+        &["parameters", "parameter_types", "body", "colon"],
+    )?;
+    let [param] = list(fields, "parameters") else {
+        return Err(invalid());
+    };
+    let key = identifier(param)?;
+    let local =
+        |expr: &Value| bare_column(expr).is_some_and(|name| name.eq_ignore_ascii_case(&key));
+    let case = understood(&field(fields, "body")["case"], "case", &["whens", "else_"])?;
+    let [pair] = list(case, "whens") else {
+        return Err(invalid());
+    };
+    let either = understood(&pair[0]["or"], "or", &["left", "right"])?;
+    let null = understood(&field(either, "left")["is_null"], "is_null", &["this"])?;
+    let (test, [arg, pattern]) = scalar(&field(either, "right")["function"])? else {
+        return Err(invalid());
+    };
+    let code = format!(r"\x{byte:02x}");
+    let fallback = understood(&field(case, "else_")["cast"], "cast", &["this", "to"])?;
+    if !matches!(op.as_str(), "list_transform")
+        || list(fields, "parameter_types")
+            .iter()
+            .any(|ty| !ty.is_null())
+        || !local(field(null, "this"))
+        || !local(arg)
+        || !local(&pair[1])
+        || !matches!(test.as_str(), "regexp_full_match")
+        || literal(pattern)? != format!("([^{code}]|{code}[{code}%_])*")
+        || target_type(field(fallback, "to"))? != DuckdbType::Varchar
+        || guard_failure(field(fallback, "this"))?.is_none()
+    {
+        return Err(invalid());
+    }
+    let values = texts(item, input).ok_or_else(invalid)?;
+    let (sql, _) = expression(item, input, log)?;
+    if values.is_empty() {
+        return Ok("CAST(NULL AS STRING)".to_owned());
+    }
+    let mut result = format!("CASE {sql}");
+    for value in values {
+        let mut chars = value.chars();
+        while let Some(c) = chars.next() {
+            if c == char::from(*byte)
+                && !chars
+                    .next()
+                    .is_some_and(|n| n == c || matches!(n, '%' | '_'))
+            {
+                return Err(invalid());
+            }
+        }
+        let converted = like_pattern(value, marker.chars().next()).ok_or_else(invalid)?;
+        result.push_str(&format!(
+            " WHEN {} THEN {}",
+            string_literal(value),
+            string_literal(&converted)
+        ));
+    }
+    Ok(format!("{result} END"))
 }
 
 fn position((sql, ty): &Scalar) -> Result<&str, Refusal> {
@@ -222,6 +318,17 @@ pub(super) fn text_operator(
             };
             let pattern = match field(fields, "escape") {
                 Value::Null => format!("REPLACE({}, CHR(92), REPEAT(CHR(92), 2))", text(right)?),
+                escape
+                    if escape.get("null").is_some()
+                        && left.get("column").is_some()
+                        && right.get("column").is_some() =>
+                {
+                    text(right)?;
+                    return Ok(("CAST(NULL AS BOOLEAN)".to_owned(), DuckdbType::Boolean));
+                }
+                escape if right.get("subscript").is_some() => {
+                    guarded_pattern(right, escape, input, log)?
+                }
                 escape => escaped(right, escape)?,
             };
             let not = if flag(fields, "negated") { "NOT " } else { "" };

@@ -8,6 +8,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     case, cast_type, expression, name,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::inline_text::texts;
 use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::databricks::records::row_projection;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
@@ -91,6 +92,7 @@ pub(super) fn lambda_call(
         && let Some(array) = items.get("array")
         && let [item] = list(understood(array, "array", &["expressions"])?, "expressions")
         && (matches!(item["cast"]["to"]["data_type"].as_str(), Some("big_int"))
+            || (item.get("column").is_some() && payload["else_"]["cast"].is_object())
             || item["function"]["name"]
                 .as_str()
                 .is_some_and(|name| name.eq_ignore_ascii_case("row")))
@@ -102,11 +104,18 @@ pub(super) fn lambda_call(
             row.sql
         } else {
             let (value, ty) = expression(item, input, log)?;
+            if item.get("column").is_some() {
+                let values = texts(item, input).ok_or_else(invalid)?;
+                local.text_values.push((
+                    parameter.clone(),
+                    values.into_iter().map(str::to_owned).collect(),
+                ));
+            }
             local.columns.push((parameter.clone(), ty));
             value
         };
         let (mapped, ty) = case(payload, &local, log, true)?;
-        if ty != DuckdbType::Varchar {
+        if !matches!(ty, DuckdbType::Varchar | DuckdbType::Boolean) {
             return Err(invalid());
         }
         return Ok((
@@ -123,6 +132,30 @@ pub(super) fn lambda_call(
             mapped(items, &params, (body, true), log)
         }
         ("list_reduce" | "array_reduce" | "reduce", [] | [_]) => {
+            if rest.is_empty()
+                && args[0].get("array").is_some()
+                && items.1 == DuckdbType::list_of(DuckdbType::Boolean)
+                && let [a, b] = params.as_slice()
+                && !a.eq_ignore_ascii_case(b)
+                && let Some((kind @ ("and" | "or"), op)) = node_kind(body)
+            {
+                let _rule = log.rule(LAMBDA_RULE);
+                let fields = understood(op, kind, &["left", "right"])?;
+                if !variable(field(fields, "left"))?.eq_ignore_ascii_case(a)
+                    || !variable(field(fields, "right"))?.eq_ignore_ascii_case(b)
+                {
+                    return Err(invalid());
+                }
+                let seed = matches!(kind, "and");
+                return Ok((
+                    format!(
+                        "AGGREGATE({}, {seed}, (a, b) -> a {} b)",
+                        items.0,
+                        kind.to_ascii_uppercase()
+                    ),
+                    DuckdbType::Boolean,
+                ));
+            }
             if rest.is_empty() && args[0].get("column").is_none() {
                 return Err(invalid());
             }

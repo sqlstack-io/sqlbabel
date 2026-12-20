@@ -521,6 +521,24 @@ fn predicate(
     Ok((sql, DuckdbType::Boolean))
 }
 
+/// The deliberately invalid integer cast raises only when the guard selects it.
+pub(super) fn guard_failure(node: &Value) -> Result<Option<&Value>, Refusal> {
+    if let Some(cast) = node.get("cast")
+        && matches!(cast["to"]["data_type"].as_str(), Some("custom"))
+        && matches!(cast["to"]["name"].as_str(), Some("NULL"))
+        && let Some(inner) = cast["this"].get("cast")
+        && target_type(&inner["to"])? == DuckdbType::INTEGER
+        && let Ok(message) = text_literal(&inner["this"])
+        && message.starts_with(|c: char| c.is_ascii_alphabetic())
+        && message.contains(' ')
+    {
+        understood(cast, "cast", &["this", "to"])?;
+        understood(inner, "cast", &["this", "to"])?;
+        return Ok(Some(&inner["this"]));
+    }
+    Ok(None)
+}
+
 pub(super) fn case(
     payload: &Value,
     columns: &Input,
@@ -539,19 +557,8 @@ pub(super) fn case(
     };
     let mut ty = DuckdbType::Null;
     let mut branch = |node: &Value| {
-        if guarded_lambda
-            && let Some(cast) = node.get("cast")
-            && matches!(cast["to"]["data_type"].as_str(), Some("custom"))
-            && matches!(cast["to"]["name"].as_str(), Some("NULL"))
-            && let Some(inner) = cast["this"].get("cast")
-            && target_type(&inner["to"])? == DuckdbType::INTEGER
-            && let Ok(message) = text_literal(&inner["this"])
-            && message.starts_with(|c: char| c.is_ascii_alphabetic())
-            && message.contains(' ')
-        {
-            understood(cast, "cast", &["this", "to"])?;
-            understood(inner, "cast", &["this", "to"])?;
-            let (message, _) = emit(&inner["this"])?;
+        if guarded_lambda && let Some(failure) = guard_failure(node)? {
+            let (message, _) = emit(failure)?;
             return Ok(format!("RAISE_ERROR({message})"));
         }
         let (value, other) = emit(node)?;
