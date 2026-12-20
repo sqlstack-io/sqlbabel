@@ -1374,9 +1374,7 @@ impl Parser {
             && name != TABLE_TYPE
             && crate::parser::constants::SNOWFLAKE_RESERVED_KEYWORDS.contains(&name.as_str())
         {
-            return Err(self.parse_error(format!(
-                "Reserved word {name} cannot be an unquoted type name"
-            )));
+            return Err(self.reserved_word_error(&name, "type name", self.previous().span));
         }
         let is_known = convert_name_is_known_custom(&name);
         let user_defined = self.is_snowflake() && !is_known && !raw_name.contains('.');

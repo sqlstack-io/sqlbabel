@@ -396,6 +396,16 @@ pub(crate) fn comparison(kind: &str, payload: &Value, site: Site<'_>) -> Result<
     let (left_nocase, right_nocase) = (nocase(left)?, nocase(right)?);
     if left_nocase.is_none() && right_nocase.is_none() {
         let (left, right) = operands(payload, kind, site)?;
+        if !matches!(kind, "null_safe_eq" | "null_safe_neq")
+            && (left.data_type == DuckdbType::Null || right.data_type == DuckdbType::Null)
+            && (left.constant.is_none() || right.constant.is_none())
+        {
+            return Err(outside(
+                kind,
+                "BigQuery does not allow a literal NULL operand in an ordinary comparison"
+                    .to_owned(),
+            ));
+        }
         return compare(kind, &left, &right, site);
     }
     let lowered = |side: &Value| -> Result<Emitted, Refusal> {
