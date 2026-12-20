@@ -27,6 +27,7 @@ regexp_pattern_syntax = true
 float_sum_order = true
 extreme_key_ties = true
 mode_ties = true
+flatten_tie_order = true
 array_agg_order = true
 listagg_order = true
 text_number_scale = true

@@ -1,5 +1,5 @@
-use crate::helpers::converted_value_over;
-use crate::test_types::ValueTestCase;
+use crate::helpers::{converted_result_over, converted_value_over};
+use crate::test_types::{FlattenOrderTestCase, ValueTestCase};
 
 #[test]
 fn given_flatten_outer_over_empty_and_missing_inputs_when_running_then_columns_are_as_recorded() {
@@ -41,6 +41,72 @@ fn given_flatten_outer_over_empty_and_missing_inputs_when_running_then_columns_a
             converted_value_over(test_case.sql, (sources, setup)),
             test_case.expected_value,
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_flatten_rows_no_order_by_decides_when_running_then_they_come_as_snowflake_returns_them_or_ties_raise()
+ {
+    let sources = r#"sources:
+  - name: docs
+    columns:
+      - name: k
+        type: NUMBER(4,0)
+      - name: j
+        type: VARCHAR
+"#;
+    let setup = "SET TimeZone = 'UTC'; CREATE TABLE \"DOCS\" (\"K\" INTEGER, \"J\" VARCHAR); \
+                 INSERT INTO \"DOCS\" VALUES (1, '{\"b\": {\"sku\": \"C-30\"}, \"a\": {\"sku\": \"D-40\"}}'), \
+                 (2, '[[1, [2]], {\"b\": {\"a\": 1}}]')";
+    let test_cases = [
+        FlattenOrderTestCase {
+            description: "with no ORDER BY, an object's keys come sorted, as Snowflake returns them",
+            sql: "SELECT f.key FROM docs d, LATERAL FLATTEN(input => PARSE_JSON(d.j)) f WHERE d.k = 1",
+            expected_value: Some("a"),
+            expected_tie_raised: false,
+        },
+        FlattenOrderTestCase {
+            description: "with no ORDER BY, RECURSIVE rows come depth first from the first element",
+            sql: "SELECT f.path FROM docs d, LATERAL FLATTEN(input => PARSE_JSON(d.j), recursive => TRUE) f \
+                  WHERE d.k = 2",
+            expected_value: Some("[0]"),
+            expected_tie_raised: false,
+        },
+        FlattenOrderTestCase {
+            description: "an ORDER BY tied on every key keeps Snowflake's order within the tie",
+            sql: "SELECT f.path FROM docs d, LATERAL FLATTEN(input => PARSE_JSON(d.j), recursive => TRUE) f \
+                  WHERE d.k = 2 ORDER BY d.k",
+            expected_value: Some("[0]"),
+            expected_tie_raised: false,
+        },
+        FlattenOrderTestCase {
+            description: "ROW_NUMBER over object keys, tied on their NULL INDEX, raises flatten_tie_order",
+            sql: "SELECT f.value:sku::VARCHAR AS sku FROM docs d, LATERAL FLATTEN(input => PARSE_JSON(d.j)) f \
+                  WHERE d.k = 1 QUALIFY ROW_NUMBER() OVER (PARTITION BY d.k ORDER BY f.index DESC) = 1",
+            expected_value: None,
+            expected_tie_raised: true,
+        },
+        FlattenOrderTestCase {
+            description: "ROW_NUMBER over array elements, whose INDEX ties nowhere, keeps its value",
+            sql: "SELECT f.path FROM docs d, LATERAL FLATTEN(input => PARSE_JSON(d.j)) f \
+                  WHERE d.k = 2 QUALIFY ROW_NUMBER() OVER (PARTITION BY d.k ORDER BY f.index DESC) = 1",
+            expected_value: Some("[1]"),
+            expected_tie_raised: false,
+        },
+    ];
+    for test_case in test_cases {
+        let result = converted_result_over(test_case.sql, (sources, setup));
+        assert_eq!(
+            (
+                result.as_deref().ok(),
+                result
+                    .as_ref()
+                    .is_err_and(|error| error.contains("flatten_tie_order#"))
+            ),
+            (test_case.expected_value, test_case.expected_tie_raised),
+            "{}: {result:?}",
             test_case.description
         );
     }

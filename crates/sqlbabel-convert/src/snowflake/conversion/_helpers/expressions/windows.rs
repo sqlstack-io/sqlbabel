@@ -8,7 +8,7 @@ use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::blocks::main::explicit_null_order::explicit_null_order;
 use sqlbabel_blocks::blocks::main::window_frame::window_frame;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
+use sqlbabel_blocks::semi_structured::constants::{FLATTEN_TIE_ORDER, JSON_FIDELITY};
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::failures::constants::{
@@ -39,6 +39,7 @@ use crate::snowflake::conversion::_helpers::expressions::statistics::{
     is_regression, is_statistic,
 };
 use crate::snowflake::conversion::_helpers::expressions::temporal::unified_cast;
+use crate::snowflake::conversion::_helpers::queries::flatten::is_flatten;
 use crate::snowflake::conversion::_helpers::support::declared::merged;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, VariantRoot};
@@ -316,10 +317,50 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
             format!("no rule converts window function node:{other}"),
         )),
     };
+    let tie_sensitive = !over.order.is_empty()
+        && match function {
+            _ if event || positional => true,
+            "row_number" | "lag" | "lead" | "first_value" | "last_value" => true,
+            "function" if call_name(function_payload) == NTILE_NAME => true,
+            "function" | "aggregate_function" if offset_name(function_payload).is_some() => true,
+            _ => over
+                .frame
+                .is_some_and(|frame| frame.get("kind").and_then(Value::as_str) == Some(ROWS)),
+        };
+    let converted = match tie_sensitive && site.scope.relations.iter().any(is_flatten) {
+        true => converted.and_then(|emitted| flatten_tied(emitted, &over, site)),
+        false => converted,
+    };
     match typed {
         Some((_, spelling)) => converted.map_err(|refusal| as_written(refusal, spelling)),
         None => converted,
     }
+}
+
+/// A window over FLATTEN rows whose value depends on the order of rows tied on its ORDER BY, which Snowflake leaves undefined: raising where a row has a peer.
+fn flatten_tied(emitted: Emitted, over: &Over<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
+    diverge(
+        site.context,
+        FLATTEN_TIE_ORDER,
+        &node_construct("window_function"),
+    )?;
+    let mut peers: Vec<String> = Vec::new();
+    if !over.partition.is_empty() {
+        peers.push(format!("PARTITION BY {}", over.partition.join(", ")));
+    }
+    peers.push(format!("ORDER BY {}", over.order.join(", ")));
+    let tied = raised(&format!(
+        "{FLATTEN_TIE_ORDER}: a window over FLATTEN rows tied on its ORDER BY"
+    ));
+    Ok(Emitted {
+        sql: format!(
+            "(CASE WHEN count(*) OVER ({} RANGE BETWEEN CURRENT ROW AND CURRENT ROW) > 1 \
+             THEN {tied} ELSE {} END)",
+            peers.join(" "),
+            emitted.sql
+        ),
+        ..emitted
+    })
 }
 
 fn convert_over<'a>(over: &'a Payload, site: Site<'_>) -> Result<Over<'a>, Refusal> {

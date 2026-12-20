@@ -184,6 +184,14 @@ pub(crate) struct ReadCheckTestCase {
     pub(crate) expected_repeat_raised: bool,
 }
 
+/// A query over FLATTEN rows: the value it returns on DuckDB, or whether it raises flatten_tie_order.
+pub(crate) struct FlattenOrderTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_value: Option<&'static str>,
+    pub(crate) expected_tie_raised: bool,
+}
+
 pub(crate) struct RunErrorTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,

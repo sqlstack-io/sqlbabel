@@ -543,6 +543,13 @@ default = "allow"
 failure = "loud"
 reason = "MAX_BY and MIN_BY pick one row among rows tied on the extreme key, and no recording shows which: one recorded the first in input order, which neither engine guarantees. The converted SQL returns the value where every tied row holds it, and raises where tied rows hold different values. The failure is loud, never a wrong value."
 
+[divergences.flatten_tie_order]
+constructs = ["node:window_function"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "A window function whose value depends on row order, such as ROW_NUMBER, NTILE, LAG, LEAD, FIRST_VALUE or a ROWS frame, picks among FLATTEN rows tied on its ORDER BY in an order Snowflake leaves undefined: object keys share a NULL INDEX, and every element of one input shares that input's columns. The converted SQL returns the value where no row has a peer on the window's PARTITION BY and ORDER BY keys, and raises otherwise. The failure is loud, never a wrong value."
+
 [divergences.mode_ties]
 constructs = ["fn:MODE"]
 replay = "warn"

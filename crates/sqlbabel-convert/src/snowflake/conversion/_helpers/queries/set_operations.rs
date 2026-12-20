@@ -254,7 +254,7 @@ pub(crate) fn convert_set_operation(
         context: &context,
         placement: Placement::PROJECTION,
     };
-    let tail = order_and_limit(operation, site, &outputs)?;
+    let tail = order_and_limit(operation, site, (&outputs, &[]))?;
     Ok((
         format!(
             "SELECT * FROM ({sql}) AS {}{tail}",
