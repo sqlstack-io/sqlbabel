@@ -79,6 +79,12 @@ pub fn text_to_time(
         ),
         _ => String::new(),
     };
+    let non_clock = match (format, failure) {
+        (TimeFormat::HourMinute, TextFailure::Null) => {
+            r" OR regexp_full_match(x, '[a-zA-Z]+\[\d+\]|[+-]\d+|\d+[.eE]\d+')"
+        }
+        _ => "",
+    };
     let recorded_rejections: Vec<String> = rejected
         .iter()
         .map(|rejected| {
@@ -94,7 +100,7 @@ pub fn text_to_time(
          CASE WHEN {hour} > 23 OR {minute} > 59 THEN {failed} \
          WHEN {second} > 59 THEN {unproven} {submicro}ELSE list_transform([{nanos}], \
          lambda {TIME_NANOS}: {})[1] END \
-         WHEN trim({text}, ' ') = '' OR NOT regexp_matches({text}, '[0-9]'){} THEN {failed} \
+         WHEN trim({text}, ' ') = '' OR NOT regexp_matches({text}, '[0-9]'){}{non_clock} THEN {failed} \
          ELSE {unproven} END)",
         time_of_nanos(&truncated_nanos(TIME_NANOS, precision)),
         recorded_rejections.concat()
