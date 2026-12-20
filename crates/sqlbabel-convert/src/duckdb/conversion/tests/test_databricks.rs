@@ -553,6 +553,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT CASE 'e\u{301}x' WHEN 'e\u{301}x' THEN 'xe\u{301}' END AS `r`, CASE '🐦' WHEN '🐦' THEN CASE 'a' WHEN 'a' THEN 4L ELSE CAST(NULL AS BIGINT) END END AS `d`, CASE 'ß' WHEN 'ß' THEN 'ẞ' END AS `s`",
         },
         ConvertTestCase {
+            description: "repeated rollup keys retain their bit positions when sorted by mask",
+            query: "WITH t AS (SELECT 1 AS a, 2 AS b) SELECT a, b, CAST(grouping_id(b,a,a) AS DECIMAL(2,0)) AS m FROM t GROUP BY ROLLUP(a,b) ORDER BY CAST(grouping_id(b,a,a) AS DECIMAL(2,0)), a, b",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `a`, CAST('2' AS INT) AS `b`) SELECT `a` AS `a`, `b` AS `b`, CAST(GROUPING(`b`) * 4L + GROUPING(`a`) * 2L + GROUPING(`a`) * 1L AS DECIMAL(2,0)) AS `m` FROM `t` GROUP BY ROLLUP(`a`, `b`) ORDER BY `m` ASC NULLS LAST, `a` ASC NULLS LAST, `b` ASC NULLS LAST",
+        },
+        ConvertTestCase {
             description: "a closed decimal cast checks its input before using the source cosine",
             query: "WITH t AS (SELECT 0.5::DECIMAL(4,1) AS x) SELECT cos(x::DOUBLE) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(CAST('0.5' AS DECIMAL(2,1)) AS DECIMAL(4,1)) AS `x`) SELECT CASE WHEN `x` IS NULL THEN CAST(NULL AS DOUBLE) WHEN CAST(`x` AS DOUBLE) = CAST('0.5' AS DOUBLE) THEN CAST('0.8775825618903728' AS DOUBLE) ELSE RAISE_ERROR('Unexpected DOUBLE input') END AS `r` FROM `t`",
@@ -1820,6 +1825,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "a century divisible by 100 but not 400 has no leap day",
             query: "WITH t AS (SELECT 1900 AS y, 2 AS m, 29 AS d) SELECT make_date(y,m,d) AS r FROM t",
             expected_reason: "in-range calendar fields",
+        },
+        RefuseTestCase {
+            description: "a four-bit grouping mask can exceed one decimal digit",
+            query: "WITH t AS (SELECT 1 AS a) SELECT CAST(grouping_id(a,a,a,a) AS DECIMAL(1,0)) AS m FROM t GROUP BY CUBE(a)",
+            expected_reason: "decimal wide enough for the mask",
+        },
+        RefuseTestCase {
+            description: "a column outside the cube has no grouping bit",
+            query: "WITH t AS (SELECT 1 AS a, 2 AS b) SELECT CAST(grouping_id(b) AS DECIMAL(1,0)) AS m FROM t GROUP BY CUBE(a)",
+            expected_reason: "expected grouping columns",
         },
         RefuseTestCase {
             description: "a computed DOUBLE cannot borrow a column's known input set",
