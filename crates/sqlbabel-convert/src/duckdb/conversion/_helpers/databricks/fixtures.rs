@@ -100,6 +100,35 @@ fn whole_second_format(value: &Value) -> bool {
         && literal(pattern).is_ok_and(|text| !["%f", "%g", "%n"].iter().any(|s| text.contains(s)))
 }
 
+fn whole_time(cast: &Value) -> Option<Value> {
+    if unit_type(&cast["to"]) != Some((DuckdbType::Time, NANOSECOND_DIGITS)) {
+        return None;
+    }
+    let mut result = cast.clone();
+    if cast["this"].get("null").is_none() {
+        let Ok(text) = literal(&cast["this"]) else {
+            return None;
+        };
+        let whole = match text.split_once('.') {
+            None => text,
+            Some((clock, fraction))
+                if !fraction.is_empty()
+                    && fraction.len() <= NANOSECOND_DIGITS
+                    && fraction.bytes().all(|b| b.is_ascii_digit()) =>
+            {
+                clock
+            }
+            _ => return None,
+        };
+        if time_micros(whole)? >= MICROS_PER_DAY {
+            return None;
+        }
+        result["this"]["literal"]["value"] = Value::from(whole);
+    }
+    result["to"] = json!({"data_type":"time"});
+    Some(result)
+}
+
 /// Keep signed epoch nanoseconds for predicates and floor only when the result is unchanged.
 fn submicro_inputs(node: &Value) -> Option<Payload> {
     let Ok(select) = understood(node, "select", &["expressions", "with", "from", "order_by"])
@@ -127,7 +156,11 @@ fn submicro_inputs(node: &Value) -> Option<Payload> {
     };
     let items = list(select, "expressions");
     let compare = items.iter().all(|item| clock_predicate(item, &key));
-    if !compare {
+    let time_parts = items.iter().all(|item| {
+        matches!(scalar(&item["alias"]["this"]["cast"]["this"]["function"]), Ok((op, [arg]))
+            if matches!(op.as_str(), "hour" | "minute" | "second") && arg.get("column").is_some())
+    });
+    if !compare && !time_parts {
         for item in items {
             if whole_second_format(&item["alias"]["this"]) {
                 continue;
@@ -178,6 +211,10 @@ fn submicro_inputs(node: &Value) -> Option<Payload> {
             let Ok(_) = understood(&cast["to"], "type", &["data_type", "name", "spelling"]) else {
                 return None;
             };
+            if time_parts {
+                *cast = whole_time(cast)?;
+                continue;
+            }
             if unit_type(&cast["to"]) != Some((DuckdbType::Timestamp, NANOSECOND_DIGITS)) {
                 return None;
             }
@@ -275,7 +312,14 @@ pub(super) fn exact_clock_inputs(node: &Value) -> Option<Payload> {
                                 };
                                 micros.checked_mul(1_000)?;
                             }
-                            DuckdbType::Time if time_micros(text)? < MICROS_PER_DAY => {}
+                            DuckdbType::Time => {
+                                let Some(micros) = time_micros(text) else {
+                                    return submicro_inputs(node);
+                                };
+                                if micros >= MICROS_PER_DAY {
+                                    return None;
+                                }
+                            }
                             _ => return None,
                         }
                     }

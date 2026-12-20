@@ -700,6 +700,14 @@ fn decimal_integer_fits(value: &Value, digits: u8, columns: &Input) -> bool {
         return false;
     };
     let required = match name.as_str() {
+        "hour"
+            if matches!(
+                bound_column(&arg["column"], columns),
+                Ok((_, DuckdbType::Time))
+            ) || matches!(scalar(&arg["function"]), Ok((op, [_, _])) if op == "timezone") =>
+        {
+            2
+        }
         "year" | "day" | "hour"
             if matches!(
                 bound_column(&arg["column"], columns),

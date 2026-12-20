@@ -32,6 +32,16 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
             expected_sql: "SELECT TRANSFORM(CAST(ARRAY('41') AS ARRAY<STRING>), src -> TRY_ELEMENT_AT(TRANSFORM(CAST(ARRAY(`src`) AS ARRAY<STRING>), x -> CASE WHEN LENGTH(x) % 2 = 0 AND NOT (x RLIKE '[^0-9A-Fa-f]') THEN UPPER(x) END), CASE WHEN CAST('1' AS INT) BETWEEN -2147483647 AND 2147483647 THEN NULLIF(CAST(CAST('1' AS INT) AS INT), 0) END)) AS `r`",
         },
         ConvertTestCase {
+            description: "stripping the offset keeps the local hour even across midnight UTC",
+            query: "WITH t AS (SELECT '2024-01-01 23:24:56.750 -0800' AS s) SELECT CAST(hour(make_timestamp((epoch_ns(CAST(regexp_replace(t.s, ' [+-][0-9:]+$', '') AS TIMESTAMP_NS)) // 1000 - (CASE WHEN epoch_ns(CAST(regexp_replace(t.s, ' [+-][0-9:]+$', '') AS TIMESTAMP_NS)) % 1000 < 0 THEN 1 ELSE 0 END)))) AS DECIMAL(2,0)) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '2024-01-01 23:24:56.750 -0800' AS `s`) SELECT CAST(CAST(HOUR(CAST(TIMESTAMP_MICROS((UNIX_MICROS(CAST(CAST(REGEXP_REPLACE(`s`, ' [+-][0-9:]+$', '') AS TIMESTAMP_NTZ) AS TIMESTAMP)) * 1000L) DIV 1000L) AS TIMESTAMP_NTZ)) AS BIGINT) AS DECIMAL(2,0)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a nanosecond before midnight still has hour 23",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '23:59:59.999999999'::TIME_NS AS a)) SELECT CAST(hour(t.a) AS DECIMAL(2,0)) AS r FROM t ORDER BY t.i",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i`, 86399000000L AS `a`) SELECT CAST(CAST(`t`.`a` DIV 3600000000L AS BIGINT) AS DECIMAL(2,0)) AS `r` FROM `t` ORDER BY `t`.`i` ASC NULLS LAST",
+        },
+        ConvertTestCase {
             description: "a digest can accompany a weekday from an exact timestamp",
             query: "WITH t AS (SELECT 'abc' AS s, '2024-01-01'::TIMESTAMP_NS AS d) SELECT sha256(t.s) AS h, strftime(t.d, '%a') AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT 'abc' AS `s`, CAST(TIMESTAMP_MICROS(1704067200000000) AS TIMESTAMP_NTZ) AS `d`) SELECT SHA2(`t`.`s`, 256) AS `h`, DATE_FORMAT(`t`.`d`, 'EEE') AS `r` FROM `t`",
@@ -165,6 +175,11 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
 #[test]
 fn given_incompatible_rows_when_converting_then_refuse_the_union() {
     let test_cases = [
+        RefuseTestCase {
+            description: "an hour projection cannot justify losing precision in a sibling result",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '23:59:59.999999999'::TIME_NS AS a)) SELECT CAST(hour(t.a) AS DECIMAL(2,0)) AS r, t.a AS s FROM t ORDER BY t.i",
+            expected_reason: "no Databricks conversion for this DuckDB custom cast",
+        },
         RefuseTestCase {
             description: "a nanosecond format must not lose the final digits",
             query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '1969-12-31 23:59:59.999999999'::TIMESTAMP_NS AS a)) SELECT strftime(t.a, '%S.%n') AS r FROM t ORDER BY t.i",
