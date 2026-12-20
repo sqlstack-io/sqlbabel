@@ -10,6 +10,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::mapped;
+use crate::duckdb::conversion::_helpers::databricks::metric_statistics::statistical_metric;
 use crate::duckdb::conversion::_helpers::databricks::moments::{formula, matches_formula, same};
 use crate::duckdb::conversion::_helpers::databricks::query::fixture_rows;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
@@ -45,6 +46,7 @@ pub(crate) fn metric(
     };
     let alias = understood(&item["alias"], "alias", &["alias", "this"])?;
     let result = name(field(alias, "alias"))?;
+    let original = field(alias, "this");
     let source = name(&cte["alias"])?;
     let relation = if let Some(setup) = setup {
         let create = understood(setup, "create_table", &["temporary", "name", "as_select"])?;
@@ -60,7 +62,19 @@ pub(crate) fn metric(
     } else {
         source
     };
-    let mut sub = field(alias, "this").clone();
+    let _rule = log.rule(AGGREGATE_RULE);
+    let (alias, rows, input) = fixture_rows(field(select, "with"), log)?;
+    let normalized = positional_rows(&cte["this"])?;
+    if !literal_rows(normalized.as_ref().unwrap_or(&cte["this"]), &input.columns) {
+        return Err(invalid());
+    }
+    if let Some((sql, output)) = statistical_metric(original, &relation, &alias, &input)? {
+        return Ok((
+            format!("WITH `{alias}` AS ({rows}) SELECT {sql} AS `{result}`"),
+            vec![(result, output)],
+        ));
+    }
+    let mut sub = original.clone();
     let inner = sub
         .pointer_mut("/subquery/this/select")
         .ok_or_else(invalid)?;
@@ -73,12 +87,6 @@ pub(crate) fn metric(
         r#"(SELECT 0 FROM (SELECT "{relation}"."{key}" AS "{key}" FROM "{relation}") AS metric_input(v))"#
     );
     if !matches_formula(&sub, &expected)? {
-        return Err(invalid());
-    }
-    let _rule = log.rule(AGGREGATE_RULE);
-    let (alias, rows, input) = fixture_rows(field(select, "with"), log)?;
-    let normalized = positional_rows(&cte["this"])?;
-    if !literal_rows(normalized.as_ref().unwrap_or(&cte["this"]), &input.columns) {
         return Err(invalid());
     }
     let (_, ty) = input
