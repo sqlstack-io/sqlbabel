@@ -30,6 +30,7 @@ use crate::duckdb::conversion::_helpers::databricks::metrics::metric;
 use crate::duckdb::conversion::_helpers::databricks::pivots::rotated;
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::series::{integer, source};
+use crate::duckdb::conversion::_helpers::databricks::sketches::sketch_query;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{infinite_literal, time_result};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
@@ -115,14 +116,10 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         }
         return select_body(select, log);
     }
-    if let Some(result) = file_query(&node["select"], log)? {
-        return Ok(result);
-    }
-    if let Some(result) = json_rows(&node["select"], log)? {
-        return Ok(result);
-    }
-    if let Some(result) = histogram(&node["select"], log)? {
-        return Ok(result);
+    for render in [file_query, json_rows, sketch_query, histogram] {
+        if let Some(result) = render(&node["select"], log)? {
+            return Ok(result);
+        }
     }
     if node["select"]["expressions"][0]["alias"]["this"]
         .get("subquery")
