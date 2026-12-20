@@ -23,6 +23,7 @@ use crate::duckdb::conversion::_helpers::databricks::grouped::{
 use crate::duckdb::conversion::_helpers::databricks::inline_text::enum_projection;
 use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
+use crate::duckdb::conversion::_helpers::databricks::moments::paired;
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
 use crate::duckdb::conversion::_helpers::databricks::unions::union_projection;
 use crate::duckdb::conversion::_helpers::databricks::variants::variant_projection;
@@ -432,6 +433,9 @@ pub(super) fn projection(
     if let Some(result) = point_projection(node, input, log)? {
         return Ok(result);
     }
+    if let Some(sql) = paired(node, input, log)? {
+        return Ok((sql, DuckdbType::Double));
+    }
     if let Some(cast) = node.get("cast").or_else(|| node.get("try_cast"))
         && let Some(result) = text_projection(cast, node.get("try_cast").is_some(), input, log)?
     {
@@ -696,7 +700,7 @@ fn fill(
     ))
 }
 
-fn full_partition(window: &Value, input: &Input) -> Result<String, Refusal> {
+pub(super) fn full_partition(window: &Value, input: &Input) -> Result<String, Refusal> {
     let fields = understood(window, "window_function", &["this", "over"])?;
     let over = understood(field(fields, "over"), "over", &["partition_by"])?;
     let mut keys: Vec<String> = Vec::new();

@@ -1,7 +1,59 @@
 //! Databricks conversion of positional DuckDB rows.
 
+use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
+
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
-use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+use crate::duckdb::conversion::tests::test_types::{
+    ConvertTestCase, PairMomentTestCase, RefuseTestCase,
+};
+
+#[test]
+fn given_guarded_moments_when_converting_then_require_the_same_complete_pairs() {
+    let test_cases = [
+        PairMomentTestCase {
+            description: "the original partition preserves the cross product",
+            replace: ("", ""),
+            expected_guarded_product: Some(true),
+        },
+        PairMomentTestCase {
+            description: "the count drops a different set of rows",
+            replace: ("IS NOT NULL", "IS NULL"),
+            expected_guarded_product: None,
+        },
+        PairMomentTestCase {
+            description: "one count has a different partition",
+            replace: ("OVER ()", "OVER (PARTITION BY \"x\")"),
+            expected_guarded_product: None,
+        },
+        PairMomentTestCase {
+            description: "one coordinate allows an inexact product",
+            replace: ("67108864", "67108865"),
+            expected_guarded_product: None,
+        },
+    ];
+    let moment = pair_moments(
+        ("CAST(\"x\" AS DOUBLE)", None),
+        ("\"y\"", None),
+        ("REGR_SXY", " OVER ()"),
+        "CAST(CAST('inexact pair moments' AS INTEGER) AS \"NULL\")",
+    );
+    let query = format!(
+        "WITH t AS (SELECT 2::DECIMAL(38,0) AS x, 1.25::DOUBLE AS y) SELECT {moment} AS m FROM t"
+    );
+    for test_case in test_cases {
+        let (from, to) = test_case.replace;
+        let converted = analyze_databricks(&query.replacen(from, to, 1));
+        let guarded = converted.ok().map(|result| {
+            result.sql.contains("(CAST(`x` AS DOUBLE)) * (`y`)")
+                && result.sql.contains("RAISE_ERROR('inexact pair moments')")
+        });
+        assert_eq!(
+            guarded, test_case.expected_guarded_product,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types() {
