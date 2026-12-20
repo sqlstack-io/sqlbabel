@@ -25,14 +25,32 @@ MUTATION: re.Pattern[str] = re.compile(
 )
 UNSUPPORTED: tuple[str, ...] = ("setup_sql", "bindings", "clock", "session_parameters")
 COLUMN_FIELDS: tuple[str, ...] = ("name", "type_name", "type_text", "type_precision", "type_scale")
-QUERY: re.Pattern[str] = re.compile(r"\s*(?:SELECT|WITH|VALUES)\b", re.I)
+QUERY: re.Pattern[str] = re.compile(r"\s*(?:SELECT|VALUES)\b", re.I)
+INLINE: re.Pattern[str] = re.compile(
+    r"\s*WITH\s+(\w+)\s+AS\s*\(\s*SELECT\s+\*\s+FROM\s+VALUES\s+(.+)\)"
+    r"\s*SELECT\s+(.+)\s+FROM\s+\1(?:\s+ORDER\s+BY\s+\w+)?\s*",
+    re.I | re.S,
+)
+PROBE: re.Pattern[str] = re.compile(
+    r"\s*SELECT\s+\*\s+FROM\s+(`?)(\w+)\1(?:\s+ORDER\s+BY\s+ALL)?\s*", re.I
+)
+RELATION: re.Pattern[str] = re.compile(
+    r"\b(?:FROM|JOIN|TABLE|WITH|LATERAL|USING|PIVOT|UNPIVOT|DESCRIBE|SHOW|LIKE|CLONE|REFERENCES|IDENTIFIER)\b",
+    re.I,
+)
+MERGE_SOURCE: re.Pattern[str] = re.compile(
+    r"\s+(?:AS\s+\w+\s+)?USING\s+(`?)(\w+)\1\s+(?:AS\s+\w+\s+)?ON\s+", re.I
+)
+MERGE: str = "MERGE"
 WRITE: re.Pattern[str] = re.compile(
     r"\s*(CREATE\s+TABLE|INSERT\s+INTO|UPDATE|DELETE\s+FROM|MERGE\s+INTO)\s+"
     r"(`?)([a-z_]\w*)\2(?=\s|\()(?!\s*\.)",
     re.I | re.ASCII,
 )
 EXTERNAL: re.Pattern[str] = re.compile(
-    r";|--|/\*|\b(?:LOCATION|EXTERNAL|TEMPORARY|USE|SETTINGS)\b", re.I
+    r";|--|/\*|\b(?:LOCATION|EXTERNAL|TEMPORARY|USE|SETTINGS|READ_FILES|"
+    r"REMOTE_QUERY|QUERY|REFLECT|SECRET|HTTP_REQUEST|AI_QUERY|JAVA_METHOD)\b",
+    re.I,
 )
 SOURCE: str = "databricks"
 EFFECT: str = "effect"

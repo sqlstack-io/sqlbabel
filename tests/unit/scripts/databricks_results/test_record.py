@@ -1,14 +1,17 @@
 """Check the public journal command without a warehouse."""
 
 import json
+import urllib.error
+from email.message import Message
 from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
 
 from scripts.databricks_receipts._helpers.receipts import digest
-from scripts.databricks_receipts.exceptions import RefereeError
+from scripts.databricks_receipts.exceptions import RefereeError, ReplyLost
 from scripts.databricks_receipts.types import Row
+from scripts.databricks_results.classes.client import JournalClient
 from scripts.record_databricks_results import main
 from tests.unit.scripts.databricks_results._test_types import (
     EffectTestCase,
@@ -84,7 +87,9 @@ def test_given_an_effect_when_recording_then_both_probes_share_one_disposable_sc
     test_case: EffectTestCase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     client: Mock = Mock()
-    monkeypatch.setattr("scripts.databricks_results.main.run.Client", Mock(return_value=client))
+    monkeypatch.setattr(
+        "scripts.databricks_results.main.run.JournalClient", Mock(return_value=client)
+    )
     probe: Row = {
         "manifest": {
             "schema": {"columns": [{"name": "x", "type_name": "INT", "type_text": "INT"}]},
@@ -107,7 +112,7 @@ def test_given_an_effect_when_recording_then_both_probes_share_one_disposable_sc
                 **CASE,
                 "setup": ["CREATE TABLE items (x INT)"],
                 "source_sql": sql,
-                "effect": {"statements": [sql], "probes": ["SELECT x FROM items"]},
+                "effect": {"statements": [sql], "probes": ["SELECT * FROM items"]},
             }
         )
     )
@@ -126,6 +131,20 @@ def test_given_an_effect_when_recording_then_both_probes_share_one_disposable_sc
     [
         ScopeTestCase("another schema", "DELETE FROM items . elsewhere", "local table"),
         ScopeTestCase(
+            "other MERGE source",
+            "MERGE INTO items USING other ON true WHEN MATCHED THEN DELETE",
+            "case-local MERGE",
+        ),
+        ScopeTestCase(
+            "other INSERT source", "INSERT INTO items SELECT * FROM other", "Unexpected relation"
+        ),
+        ScopeTestCase(
+            "external probe",
+            "DELETE FROM items WHERE x=1",
+            "case-local probe",
+            "SELECT * FROM other",
+        ),
+        ScopeTestCase(
             "a second statement", "UPDATE items SET x = 2; DROP TABLE items", "local table"
         ),
         ScopeTestCase(
@@ -138,7 +157,7 @@ def test_given_an_out_of_scope_write_when_recording_then_no_session_starts(
     test_case: ScopeTestCase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     client: Mock = Mock()
-    monkeypatch.setattr("scripts.databricks_results.main.run.Client", client)
+    monkeypatch.setattr("scripts.databricks_results.main.run.JournalClient", client)
     pending: Path = tmp_path / "example.json"
     pending.write_text(
         json.dumps(
@@ -146,10 +165,54 @@ def test_given_an_out_of_scope_write_when_recording_then_no_session_starts(
                 **CASE,
                 "setup": ["CREATE TABLE items (x INT)"],
                 "source_sql": test_case.sql,
-                "effect": {"statements": [test_case.sql], "probes": ["SELECT x FROM items"]},
+                "effect": {"statements": [test_case.sql], "probes": [test_case.probe]},
             }
         )
     )
     with pytest.raises(RefereeError, match=test_case.expected_error):
         main(["--journal", str(tmp_path / "journal.jsonl"), str(pending)])
     client.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    [
+        ScopeTestCase("qualified read", "SELECT id FROM other_schema.orders", "inline"),
+        ScopeTestCase("nested read", "SELECT (SELECT id FROM orders)", "inline"),
+    ],
+    ids=lambda case: case.description,
+)
+def test_given_an_external_query_when_recording_then_no_session_starts(
+    test_case: ScopeTestCase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client: Mock = Mock()
+    monkeypatch.setattr("scripts.databricks_results.main.run.JournalClient", client)
+    pending: Path = tmp_path / "example.json"
+    pending.write_text(json.dumps({**CASE, "source_sql": test_case.sql}))
+    with pytest.raises(RefereeError, match=test_case.expected_error):
+        main(["--journal", str(tmp_path / "journal.jsonl"), str(pending)])
+    client.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    [ScopeTestCase("ambiguous insert", "INSERT INTO items VALUES (1)", "outcome unknown")],
+    ids=lambda case: case.description,
+)
+def test_given_an_ambiguous_submission_when_recording_then_no_statement_is_replayed(
+    test_case: ScopeTestCase, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    url: str = "https://example.com"
+    monkeypatch.setenv("DATABRICKS_HOST", url)
+    monkeypatch.setenv("DATABRICKS_WAREHOUSE_ID", "example")
+    monkeypatch.setattr(JournalClient, "token", Mock(return_value="unused"))
+    transport: Mock = Mock(
+        side_effect=[
+            urllib.error.HTTPError(url, 503, "unavailable", Message(), None),
+            b'{"status":{"state":"SUCCEEDED"}}',
+        ]
+    )
+    monkeypatch.setattr("scripts.databricks_receipts.classes.client.exchange", transport)
+    with pytest.raises(ReplyLost, match=test_case.expected_error):
+        JournalClient().execute(sql=test_case.sql, schema="example")
+    transport.assert_called_once()

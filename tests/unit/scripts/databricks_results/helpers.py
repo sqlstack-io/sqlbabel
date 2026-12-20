@@ -29,7 +29,9 @@ CASE: Row = {
 
 def inline(test_case: RecordTestCase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Mock:
     client: Mock = Mock()
-    monkeypatch.setattr("scripts.databricks_results.main.run.Client", Mock(return_value=client))
+    monkeypatch.setattr(
+        "scripts.databricks_results.main.run.JournalClient", Mock(return_value=client)
+    )
     client.require.side_effect = [VERSION, SETTINGS]
     column: Row = {
         "name": "x",

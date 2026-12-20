@@ -24,3 +24,4 @@ class ScopeTestCase:
     description: str
     sql: str
     expected_error: str
+    probe: str = "SELECT * FROM items"
