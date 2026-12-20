@@ -10721,6 +10721,7 @@
     "translation/functions/listagg.listagg.toml#t005_distinct": 442,
     "translation/functions/listagg.listagg.toml#t006_null_expr1": 440,
     "translation/functions/listagg.listagg.toml#t007_null_delimiter": 224,
+    "translation/functions/listagg.listagg.toml#t008_empty_input": 390,
     "translation/functions/ln.toml#t001_float": 506,
     "translation/functions/ln.toml#t002_fixed": 451,
     "translation/functions/ln.toml#t003_decfloat": 347,

@@ -1323,7 +1323,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: LISTAGG_RULE,
         constructs: &["node:within_group", "fn:LISTAGG"],
-        conditions: "LISTAGG of VARCHAR or non-DISTINCT NUMBER WITHIN GROUP (ORDER BY ...), with a literal delimiter, NULL or none; NULL values are skipped and no non-NULL value gives the empty string; DISTINCT only ordered by the value itself; rows tied on every key holding different values raise, relying on listagg_order. Alone or OVER (PARTITION BY ...).",
+        conditions: "LISTAGG of VARCHAR or non-DISTINCT NUMBER WITHIN GROUP (ORDER BY ...), with a literal delimiter, NULL or none; NULL values are skipped and no non-NULL value gives the empty string; DISTINCT only ordered by the value itself; rows tied on every key holding different values raise, relying on listagg_order. Alone or OVER (PARTITION BY ...). Without WITHIN GROUP, a non-DISTINCT aggregate treats all rows as tied.",
         failures: &[],
     },
     RuleSpec {

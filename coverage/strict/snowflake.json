@@ -11355,7 +11355,7 @@
   "translation/functions/listagg.listagg.toml#t005_distinct": "translated",
   "translation/functions/listagg.listagg.toml#t006_null_expr1": "translated",
   "translation/functions/listagg.listagg.toml#t007_null_delimiter": "translated",
-  "translation/functions/listagg.listagg.toml#t008_empty_input": "SBL0002",
+  "translation/functions/listagg.listagg.toml#t008_empty_input": "SBL0008",
   "translation/functions/ln.toml#t001_float": "translated",
   "translation/functions/ln.toml#t002_fixed": "translated",
   "translation/functions/ln.toml#t003_decfloat": "translated",

@@ -5,6 +5,21 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_raise() {
     let test_cases = [
         FirstValueTestCase {
+            description: "an unordered empty group returns the empty string",
+            sql: "SELECT LISTAGG(customer_id, ',') AS v FROM orders WHERE customer_id < 0",
+            expected_outcome: Ok(""),
+        },
+        FirstValueTestCase {
+            description: "equal unordered values retain duplicates",
+            sql: "SELECT LISTAGG(customer_id, ':') AS v FROM orders WHERE customer_id = 2",
+            expected_outcome: Ok("2:2"),
+        },
+        FirstValueTestCase {
+            description: "different unordered values raise rather than taking input order",
+            sql: "SELECT LISTAGG(customer_id, ',') AS v FROM orders",
+            expected_outcome: Err("unordered LISTAGG of different values"),
+        },
+        FirstValueTestCase {
             description: "the southern centroid follows the curved edges even when the ring is reversed",
             sql: "SELECT ST_Y(ST_CENTROID(TO_GEOGRAPHY('POLYGON((-2 -10,8 -10,8 -20,-2 -20,-2 -10))'))) < -15 AS v",
             expected_outcome: Ok("true"),
