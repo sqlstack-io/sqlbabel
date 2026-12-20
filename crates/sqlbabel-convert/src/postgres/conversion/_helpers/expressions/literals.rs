@@ -665,7 +665,8 @@ pub(crate) fn integer(value: i128, to: PostgresType) -> Option<Emitted> {
     };
     fits.then(|| {
         let sql = match to {
-            PostgresType::Integer => value.to_string(),
+            // DuckDB types the literal -2147483648 as BIGINT, so it is cast as typed_number casts it.
+            PostgresType::Integer if value != i128::from(i32::MIN) => value.to_string(),
             other => format!("CAST({value} AS {})", other.duckdb_name()),
         };
         typed(sql, to)

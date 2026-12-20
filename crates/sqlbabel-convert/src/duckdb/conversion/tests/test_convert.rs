@@ -101,6 +101,11 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT LEFT(CAST(i AS STRING), 0) AS r FROM input",
         },
         ConvertTestCase {
+            description: "-2147483648 is a BIGINT, as DuckDB types it, so subtracting 1 fits; -2147483647 - 2 still overflows INTEGER",
+            query: "SELECT -2147483648 - 1 AS a, -2147483647 - 2 AS b FROM input",
+            expected_sql: "SELECT -2147483649 AS a, ERROR('Integer Overflow in INT32 subtraction') AS b FROM input",
+        },
+        ConvertTestCase {
             description: "INTEGER addition raises where DuckDB's INT32 overflows, though BigQuery computes in INT64",
             query: "SELECT i + 1 AS r FROM input",
             expected_sql: "SELECT WITH(v AS i + 1, IF(v NOT BETWEEN -2147483648 AND 2147483647, ERROR('Integer Overflow in INT32 addition'), v)) AS r FROM input",

@@ -1171,6 +1171,10 @@ fn next(sub: Subtype, value: i128) -> Result<i128, String> {
 /// A bound's DuckDB SQL.
 fn bound_sql(bound: Bound, sub: Subtype) -> String {
     let value = match (bound.inf, sub) {
+        // DuckDB types the literal -2147483648 as BIGINT, so that bound is cast to INTEGER.
+        (0, Subtype::Int4 | Subtype::Integer { .. }) if bound.value == i128::from(i32::MIN) => {
+            format!("CAST({} AS INTEGER)", bound.value)
+        }
         (0, Subtype::Int4 | Subtype::Integer { .. }) => bound.value.to_string(),
         (0, Subtype::Float { .. }) => {
             let value = float_of(bound.value);
