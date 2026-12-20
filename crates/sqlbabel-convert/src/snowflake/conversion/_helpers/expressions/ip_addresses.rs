@@ -8,7 +8,9 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 use crate::snowflake::conversion::constants::IP_TEXT;
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_diagnostics::failures::constants::{INVALID_IP, INVALID_PREFIX, IP_PARSE_ERROR};
+use sqlbabel_diagnostics::failures::constants::{
+    INVALID_ARGUMENT_VALUE, INVALID_IP, IP_PARSE_ERROR,
+};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -49,7 +51,7 @@ fn address_sql(input: &str, prefix: Option<&str>, trying: bool, ordered: bool) -
         raised(&tagged_message(INVALID_IP, "Invalid IPADDRESS"))
     };
     let range = raised(&tagged_message(
-        INVALID_PREFIX,
+        INVALID_ARGUMENT_VALUE,
         "Invalid IPADDRESS_TRUNC prefix",
     ));
     let mixed = raised("Mixed IPv6 and dotted text is outside the supported domain");

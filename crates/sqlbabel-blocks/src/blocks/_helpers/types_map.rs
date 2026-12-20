@@ -10,6 +10,10 @@ pub(crate) fn duckdb_type(data_type: SnowflakeType, log: &ProvenanceLog) -> Resu
     match data_type {
         SnowflakeType::Number { precision, scale } => Ok(format!("DECIMAL({precision},{scale})")),
         SnowflakeType::Float => Ok("DOUBLE".to_owned()),
+        SnowflakeType::Vector { integer, dimension } => {
+            let element = if integer { "INTEGER" } else { "FLOAT" };
+            Ok(format!("{element}[{dimension}]"))
+        }
         SnowflakeType::Varchar => Ok("VARCHAR".to_owned()),
         SnowflakeType::Binary => Ok("BLOB".to_owned()),
         SnowflakeType::Boolean => Ok("BOOLEAN".to_owned()),

@@ -467,7 +467,7 @@ fn measure_expression(
 struct SpanPattern {
     regex: &'static str,
     classes: Vec<(String, String)>,
-    prefix: bool,
+    prefix: Option<String>,
     skip_first: bool,
     exclude_second: bool,
 }
@@ -510,6 +510,17 @@ fn alternatives(items: &[Value], definitions: &[Value]) -> Option<(&'static str,
     Some((regex, symbol(a)?, symbol(b)?))
 }
 
+/// For a single prefix row, NEXT ROW and FIRST of the following run resume at the same position.
+fn restart_at_first(after: &Value, name: &str) -> Option<bool> {
+    if after.as_str() == Some("ToNextRow")
+        || identifier_name(&after["ToFirst"]).as_deref() == Some(name)
+    {
+        return Some(true);
+    }
+    let last = identifier_name(&after["To"]).or_else(|| identifier_name(&after["ToLast"]))?;
+    (last == name).then_some(false)
+}
+
 fn span_pattern(
     clause: &Payload,
     input: &ScopeRelation,
@@ -524,7 +535,7 @@ fn span_pattern(
     let mut plan = SpanPattern {
         regex: "A",
         classes: Vec::new(),
-        prefix: false,
+        prefix: None,
         skip_first: false,
         exclude_second: false,
     };
@@ -555,16 +566,17 @@ fn span_pattern(
         match seq.as_slice() {
             [base, run] if definitions.len() == 1 => {
                 let name = symbol(repeated(run)?)?;
-                if symbol(base)? == name || identifier_name(&after["ToFirst"])? != name {
+                let prefix = symbol(base)?;
+                if prefix == name {
                     return None;
                 }
+                plan.skip_first = restart_at_first(after, &name)?;
                 let (value, op) = comparison(definition(&name)?, input, "lag")?;
                 let v = quote(value);
                 plan.classes
                     .push((name, format!("{v} {op} lag({v}) OVER ({window})")));
                 plan.regex = "A+";
-                plan.prefix = true;
-                plan.skip_first = true;
+                plan.prefix = Some(prefix);
                 return Some(plan);
             }
             [base, first, second] if first.get("Quantified").is_some() => {
@@ -575,7 +587,7 @@ fn span_pattern(
                 {
                     return None;
                 }
-                plan.prefix = true;
+                plan.prefix = Some(symbol(base)?);
                 plan.regex = if past { ".A+B+" } else { "A+B+" };
                 (a, b)
             }
@@ -671,7 +683,9 @@ fn spans(
     };
     let window = format!("{partition}ORDER BY {order}");
     let plan = span_pattern(clause, &input, context, &window)?;
-    if all && (plan.prefix || plan.regex.contains('.')) || !all && plan.exclude_second {
+    if all && (plan.prefix.is_some() && plan.classes.len() > 1 || plan.regex.contains('.'))
+        || !all && plan.exclude_second
+    {
         return None;
     }
     let group = if all {
@@ -707,7 +721,7 @@ fn spans(
     }
     let starts = if plan.skip_first {
         "unnest(range((__mr_end - __mr_length)::BIGINT, __mr_end::BIGINT))"
-    } else if matches!(plan.regex, "A+B+") {
+    } else if matches!(plan.regex, "A+" | "A+B+") {
         "__mr_end - __mr_length"
     } else {
         "__mr_end - __mr_length + 1"
@@ -749,7 +763,7 @@ fn span_measure(
             .zip(&plan.classes)
             .find(|(_, (n, _))| n == &name)?
             .0;
-        (plan.prefix && !plan.skip_first)
+        (plan.prefix.is_some() && !plan.skip_first)
             .then(|| format!(" FILTER (WHERE __mr_pos > __mr_start AND __mr_class = '{code}')"))
     };
     let endpoint = |arg: &Value, func: &str| {
@@ -785,6 +799,14 @@ fn span_measure(
             Some(("CAST(__mr_number AS DECIMAL(18,0))".to_owned(), number))
         }
         ("function", "CLASSIFIER", []) if all => {
+            if let Some(prefix) = &plan.prefix {
+                let base = string_literal(prefix, context.log);
+                let run = string_literal(&plan.classes.first()?.0, context.log);
+                return Some((
+                    format!("CASE WHEN __mr_pos = __mr_start THEN {base} ELSE {run} END"),
+                    SnowflakeType::Varchar,
+                ));
+            }
             let mut label = "CASE __mr_class".to_owned();
             for (code, (name, _)) in ['A', 'B'].into_iter().zip(&plan.classes) {
                 label.push_str(&format!(

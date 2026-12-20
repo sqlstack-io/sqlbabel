@@ -66,15 +66,17 @@ use crate::snowflake::conversion::_helpers::support::tree::{
     unexpected_fields,
 };
 use crate::snowflake::conversion::constants::{
-    ADD_MONTHS_RULE, CLOCK_NANOS_FORMAT, CLOCK_OFFSET_FORMAT, COALESCE, DATE_ARITHMETIC,
-    DATE_FORMAT_RULE, DATE_NAME, DATE_PART_RULE, DATE_PARTS, DAY_NAME_RULE, DAY_UNIT,
-    DECIMAL_EPOCH_RULE, FRACTIONAL_DATE_AMOUNT, FROM_PARTS, LAST_DAY_RULE, LEAST_GREATEST,
-    MAX_FRACTION_DIGITS_U8, MICROSECOND_DIGITS, MONTH_UNIT, MONTHS_BETWEEN_MONTH_NANOSECONDS,
-    MONTHS_BETWEEN_RULE, MONTHS_BETWEEN_TYPE, NULL_BRANCHES, OFFSET_FREE_UNITS, OFFSET_ZERO_ZONES,
-    SCALE_DIGITS, TEMPORAL_TEXT_FORMAT, TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TIME_ARITHMETIC,
-    TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_NTZ_NAME, TIMESTAMP_TIME_RULE,
-    TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL, UTC_OFFSET_ARITHMETIC, UTC_ZONE, WEEKDAY_RULE,
-    ZONE_COLUMNS, ZONED_PARTS,
+    ADD_MONTHS_RULE, COALESCE, DATE_ARITHMETIC, DATE_FORMAT_RULE, DATE_NAME, DATE_PART_RULE,
+    DATE_PARTS, DAY_NAME_RULE, DAY_UNIT, DECIMAL_EPOCH_RULE, FRACTIONAL_DATE_AMOUNT, FROM_PARTS,
+    LAST_DAY_RULE, LEAST_GREATEST, MAX_FRACTION_DIGITS_U8, MICROSECOND_DIGITS, MONTH_UNIT,
+    MONTHS_BETWEEN_MONTH_NANOSECONDS, MONTHS_BETWEEN_RULE, MONTHS_BETWEEN_TYPE, NULL_BRANCHES,
+    OFFSET_FREE_UNITS, OFFSET_ZERO_ZONES, TEMPORAL_TEXT_FORMAT, TEXT_TO_TIME_RULE,
+    TEXT_TO_TIMESTAMP_RULE, TIME_ARITHMETIC, TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE,
+    TIMESTAMP_NTZ_NAME, TIMESTAMP_TIME_RULE, TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL,
+    UTC_OFFSET_ARITHMETIC, UTC_ZONE, WEEKDAY_RULE, ZONE_COLUMNS, ZONED_PARTS,
+};
+use crate::snowflake::text_formats::constants::{
+    CLOCK_NANOS_FORMAT, CLOCK_OFFSET_FORMAT, CLOCK_SECONDS_OFFSET_FORMAT,
 };
 use crate::snowflake::text_formats::main::_clock_format::clock_format;
 use crate::snowflake::text_formats::main::_strftime_pattern::strftime_pattern;
@@ -1062,7 +1064,6 @@ pub(crate) fn convert_timezone(
     let log = site.context.log;
     match arguments {
         [source, target, value] => {
-            let source = zone_operand(source, construct, site)?;
             let target = zone_operand(target, construct, site)?;
             let operand = convert_expression(value, site)?;
             if matches!(operand.data_type, SnowflakeType::TimestampTz { .. }) {
@@ -1075,6 +1076,13 @@ pub(crate) fn convert_timezone(
                     "a three-argument conversion of a value other than TIMESTAMP_NTZ",
                 ));
             };
+            if let Some(zone) = zone_literal(source, site)
+                && target.literal.is_some()
+                && super::temporal::invalid_region(&zone)
+            {
+                return Ok(super::temporal::unknown_zone(&operand));
+            }
+            let source = zone_operand(source, construct, site)?;
             if precision > MICROSECOND_DIGITS {
                 diverge(site.context, TIMESTAMP_RANGE, construct)?;
             }
@@ -1167,10 +1175,26 @@ pub(crate) fn to_timestamp(
     let operand = convert_expression(value, site)?;
     let scale = match rest {
         [] => None,
+        [scale]
+            if !trying
+                && !date_only
+                && scale.get("null").is_some()
+                && matches!(operand.data_type, SnowflakeType::Number { scale: 0, .. }) =>
+        {
+            let error = raised(&tagged_message(
+                sqlbabel_diagnostics::failures::constants::INVALID_EPOCH_SCALE,
+                "Timestamp scale must be an integer",
+            ));
+            return Ok(Emitted::new(
+                format!("CAST({error} AS TIMESTAMP_NS)"),
+                SnowflakeType::TimestampNtz {
+                    precision: NANOSECOND_DIGITS,
+                },
+            ));
+        }
         [scale] => match convert_expression(scale, site)?.literal {
-            Some(Literal::Number(digits)) => {
-                small_integer(&digits).filter(|scale| *scale <= MAX_FRACTION_DIGITS_U8)
-            }
+            Some(Literal::Number(digits)) => super::temporal::small_integer(&digits)
+                .filter(|scale| *scale <= MAX_FRACTION_DIGITS_U8),
             _ => None,
         }
         .map(Some)
@@ -1368,10 +1392,10 @@ fn formatted_date(
             ));
         }
     };
-    let Some(known) = DATE_FORMATS.iter().find(|known| match known.named_month {
-        true => known.snowflake == written,
-        false => known.snowflake.eq_ignore_ascii_case(&written),
-    }) else {
+    let Some(known) = DATE_FORMATS
+        .iter()
+        .find(|known| known.snowflake.eq_ignore_ascii_case(&written))
+    else {
         return Err(refuse(format!(
             "TO_DATE with format '{written}', which no recording shows"
         )));
@@ -1384,11 +1408,6 @@ fn formatted_date(
         return Err(refuse(format!(
             "TO_DATE of {} with a format",
             operand.data_type
-        )));
-    }
-    if known.named_month && !trying {
-        return Err(refuse(format!(
-            "TO_DATE with format '{written}', recorded only under TRY_TO_DATE"
         )));
     }
     diverge(site.context, DATE_TEXT_SPELLING, construct)?;
@@ -1464,6 +1483,9 @@ pub(crate) fn temporal_text(
     if let Some(result) = least_fallback(value, &written, site)? {
         return Ok(result);
     }
+    if let Some(result) = super::temporal::formatted_epoch(value, &written, site)? {
+        return Ok(result);
+    }
     if written == CLOCK_OFFSET_FORMAT {
         let (source, truncation) = match builtin(value, "DATE_TRUNC", site) {
             Some([unit, source]) => (
@@ -1483,6 +1505,9 @@ pub(crate) fn temporal_text(
                 None => local.sql,
             };
             return Ok(super::casts::written_clock(&sql, text, true));
+        }
+        if let Some(clock) = super::temporal::written_offset(value, &operand, site)? {
+            return Ok(clock);
         }
         if truncation.is_none()
             && (builtin(source, "AS_TIMESTAMP_LTZ", site).is_some()
@@ -1513,6 +1538,9 @@ pub(crate) fn temporal_text(
         Some(clock) => clock,
         None => convert_expression(value, site)?,
     };
+    if let Some(result) = super::temporal::clock_fraction(value, &written, &operand, site) {
+        return Ok(result);
+    }
     if let SnowflakeType::Time { precision } = operand.data_type {
         let from_parts = builtin(value, "TIME_FROM_PARTS", site).is_some();
         let clock = match builtin(value, "TO_TIME", site) {
@@ -1561,6 +1589,15 @@ pub(crate) fn temporal_text(
         SnowflakeType::Number { .. } | SnowflakeType::Float => {
             return super::numeric_functions::number_text(&operand, &written, construct, site);
         }
+        SnowflakeType::TimestampTz { .. }
+            if written == CLOCK_SECONDS_OFFSET_FORMAT
+                && let Some(zone) = &operand.zone =>
+        {
+            return Ok(Emitted::new(
+                super::casts::zoned_clock_text(&operand.sql, zone, true, site.context.log),
+                SnowflakeType::Varchar,
+            ));
+        }
         zoned @ SnowflakeType::TimestampTz { .. } => {
             return Err(refuse(zoned_local(
                 &format!("the format '{written}'"),
@@ -1570,12 +1607,9 @@ pub(crate) fn temporal_text(
         other => return Err(refuse(format!("a format for {other}"))),
     };
     let pattern = strftime_pattern(&written, precision).map_err(refuse)?;
+    let mask = string_literal(&pattern, site.context.log);
     Ok(Emitted::new(
-        format!(
-            "strftime({}, {})",
-            operand.sql,
-            string_literal(&pattern, site.context.log)
-        ),
+        format!("strftime({}, {mask})", operand.sql),
         SnowflakeType::Varchar,
     ))
 }
@@ -1610,17 +1644,6 @@ fn projected_clock(clock: &Value, site: Site<'_>) -> bool {
                 .any(|(column, _)| *column == name)
         })
 }
-/// The value of up to two decimal digits.
-fn small_integer(digits: &str) -> Option<u8> {
-    if digits.is_empty() || digits.len() > SCALE_DIGITS {
-        return None;
-    }
-    digits.bytes().try_fold(0_u8, |value, byte| match byte {
-        b'0'..=b'9' => value.checked_mul(10)?.checked_add(byte - b'0'),
-        _ => None,
-    })
-}
-
 /// A time zone argument: its SQL, and its name when a literal.
 struct Zone {
     sql: String,
@@ -1861,6 +1884,12 @@ pub(crate) fn timestamp_from_parts_call(
         _ => SnowflakeType::TimestampNtz { precision },
     };
     let zoned = !matches!(data_type, SnowflakeType::TimestampNtz { .. });
+    let (arguments, zone) = match (data_type, arguments) {
+        (SnowflakeType::TimestampTz { .. }, [parts @ .., zone]) if matches!(parts.len(), 7) => {
+            (parts, Some(zone_operand(zone, construct, site)?))
+        }
+        _ => (arguments, None),
+    };
     if zoned && !matches!(arguments.len(), 6 | 7) {
         return Err(refuse(format!(
             "{name} requires six or seven numeric parts for UTC conversion"
@@ -1915,6 +1944,21 @@ pub(crate) fn timestamp_from_parts_call(
             return Err(refuse(format!("{name} with these arguments")));
         }
     };
+    if let Some(zone) = zone {
+        let utc = zone_to_zone(
+            &sql,
+            [&zone.sql, "'UTC'"],
+            SnowflakeType::TimestampNtz {
+                precision: MICROSECOND_DIGITS,
+            },
+            log,
+        );
+        return Ok(Emitted {
+            utc_offset: zone.literal.as_deref() == Some(UTC_ZONE),
+            zone: Some(zone.sql),
+            ..Emitted::new(utc_zoned(&utc, log), data_type)
+        });
+    }
     if zoned {
         diverge(site.context, SESSION_TIMEZONE_UTC, construct)?;
         return Ok(Emitted {

@@ -1,5 +1,6 @@
 pub(crate) mod bitmap_projection;
 pub(crate) mod clauses;
+mod decimal_math;
 pub(crate) mod decimal_readers;
 pub(crate) mod flatten;
 mod flow;
@@ -14,6 +15,7 @@ pub(crate) mod output_names;
 pub(crate) mod pivot;
 pub(crate) mod python_table;
 pub(crate) mod query;
+mod resample;
 pub(crate) mod set_operations;
 pub(crate) mod sketch_projection;
 pub(crate) mod sources;

@@ -2,16 +2,17 @@
 
 use crate::snowflake::catalogue::models::NotExpressibleDeclaration;
 use sqlbabel_diagnostics::failures::constants::{
-    ARGUMENT_OUT_OF_RANGE, BASE64_DECODE_FAILED, BOOLEAN_NOT_RECOGNIZED, CHARACTER_CODE_FAILURES,
-    CLOCK_ARGUMENT_FAILURES, DATE_FORMAT_MISMATCH, DATE_NOT_RECOGNIZED, DIVISION_BY_ZERO,
-    DIVISION_FAILURES, FLATTEN_FAILURES, GEOMETRY_FAILURES, H3_FAILURES, HEX_DECODE_FAILED,
-    HEX_DECODE_FAILURES, INTERPOLATION_FRAME, INVALID_BUCKET, INVALID_IP, INVALID_PARAMETER_VALUE,
-    INVALID_PERIOD, INVALID_POWER, INVALID_PREFIX, INVALID_UTF8_FAILURES, INVALID_WEEKDAY,
-    JSON_NOT_PARSED, KEY_EXISTS_FAILURES, LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT,
-    NOT_AN_ARRAY_FAILURES, NTH_POSITION_LIMIT, NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE,
-    NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, ORDERED_DISTINCT_SUM, RANGE_STEP_FAILURES,
-    REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES, STRING_TOO_LONG, STRUCTURED_FAILURES,
-    TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
+    ARGUMENT_OUT_OF_RANGE, BASE64_DECODE_FAILED, CHARACTER_CODE_FAILURES, CLOCK_ARGUMENT_FAILURES,
+    DATE_FORMAT_MISMATCH, DATE_NOT_RECOGNIZED, DIVISION_BY_ZERO, DIVISION_FAILURES,
+    FLATTEN_FAILURES, GEOMETRY_FAILURES, H3_FAILURES, HEX_DECODE_FAILED, HEX_DECODE_FAILURES,
+    INTERPOLATION_FRAME, INVALID_ARGUMENT_VALUE, INVALID_BUCKET, INVALID_COMPRESSED_DATA,
+    INVALID_FUNCTION_PARAMETER, INVALID_IP, INVALID_PARAMETER_VALUE, INVALID_PERIOD,
+    INVALID_PERIOD_TEXT, INVALID_POWER, INVALID_UTF8_FAILURES, INVALID_WEEKDAY, JSON_NOT_PARSED,
+    KEY_EXISTS_FAILURES, LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES,
+    NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS,
+    ORDERED_DISTINCT_SUM, RANGE_STEP_FAILURES,
+    REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES, STRING_LENGTH_FAILURES,
+    STRUCTURED_FAILURES, TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
     UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST, ZONE_FAILURES,
 };
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
@@ -27,10 +28,6 @@ const VARIANCE_CONSTRUCTS: &[&str] = &[
     "fn:STDDEV_SAMP",
     "fn:STDDEV_POP",
 ];
-const STRING_LENGTH_FAILURES: &[FailureMode] = &[FailureMode {
-    kind: ErrorKind::StringTooLong,
-    snowflake: &[STRING_TOO_LONG],
-}];
 /// Constructs DuckDB cannot express. Each entry needs a reason and evidence before it is added.
 pub const NOT_EXPRESSIBLE: &[NotExpressibleDeclaration] = &[];
 
@@ -111,8 +108,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: FROM_RELATION,
-        constructs: &["node:table", "fn:IDENTIFIER"],
-        conditions: "Bernoulli and row samples at 0 or 100 percent select no rows or all rows. The relation, including a single unquoted name in a literal IDENTIFIER call, is a CTE or has typed columns in the schema. A schema relation may be declared as TABLE, SCHEMA.TABLE or DATABASE.SCHEMA.TABLE, and a name reads the declared relation whose parts agree with the parts it writes, the longest agreement winning; it is written as the declared name. A name matching several declared relations equally, a qualified name a CTE of its declared name would capture, and two differently written names reading one declared relation are refused. A base table's VARIANT, OBJECT or ARRAY column the statement may read, by name, through a star other than COUNT(*)'s, a positional column, PIVOT, UNPIVOT or a NATURAL join, is guarded as PARSE_JSON's result is and relies on json_fidelity; a column it never reads is neither guarded nor relied on.",
+        constructs: &["node:table", "fn:IDENTIFIER", "fn:TABLE"],
+        conditions: "Bernoulli and row samples at 0 or 100 percent select no rows or all rows. The relation, including a single unquoted name in a literal IDENTIFIER or TABLE call, is a CTE or has typed columns in the schema. A schema relation may be declared as TABLE, SCHEMA.TABLE or DATABASE.SCHEMA.TABLE, and a name reads the declared relation whose parts agree with the parts it writes, the longest agreement winning; it is written as the declared name. A name matching several declared relations equally, a qualified name a CTE of its declared name would capture, and two differently written names reading one declared relation are refused. A base table's VARIANT, OBJECT or ARRAY column the statement may read, by name, through a star other than COUNT(*)'s, a positional column, PIVOT, UNPIVOT or a NATURAL join, is guarded as PARSE_JSON's result is and relies on json_fidelity; a column it never reads is neither guarded nor relied on.",
         failures: &[],
     },
     RuleSpec {
@@ -273,7 +270,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: NOT_IN_SUBQUERY,
         constructs: &["node:in"],
-        conditions: "NOT IN with a one-column subquery, a set operation only when every branch has a FROM (recordings show NOT IN (SELECT 1 UNION ALL SELECT NULL) keeping rows, as if the NULL were absent, while branches reading relations and derived tables follow SQL's rules). Outside a WHERE condition or inside a call, the subquery's column must be proven to hold no NULL: VALUES rows of non-NULL text or number literals, read through casts, plain projections and filters without joins or grouping. Two NOT IN probes of the same subquery joined by OR need that proof even in WHERE (Snowflake error 2031), and cannot be projected directly because Snowflake can return FALSE instead of NULL. A single probe returns NULL when the operand is NULL or the subquery holds a NULL and no match, false on a match, true otherwise; true for an empty subquery.",
+        conditions: "NOT IN with a one-column subquery, a set operation when every branch has a FROM or two branches select integer literals. In a WHERE filter over two literal branches, one integer and one NULL, omit the NULL (recordings show NOT IN (SELECT 1 UNION ALL SELECT NULL) keeping rows, as if the NULL were absent, while branches reading relations and derived tables follow SQL's rules). Outside a WHERE condition or inside a call, the subquery's column must be proven to hold no NULL: VALUES rows of non-NULL text or number literals, read through casts, plain projections and filters without joins or grouping. Two NOT IN probes of the same subquery joined by OR need that proof even in WHERE (Snowflake error 2031), and cannot be projected directly because Snowflake can return FALSE instead of NULL. A single probe returns NULL when the operand is NULL or the subquery holds a NULL and no match, false on a match, true otherwise; true for an empty subquery.",
         failures: &[],
     },
     RuleSpec {
@@ -486,7 +483,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: crate::snowflake::conversion::constants::HIGHER_MOMENT,
         constructs: &["fn:SKEW", "fn:KURTOSIS"],
-        conditions: "Grouped sample skewness and excess kurtosis of whole NUMBER, FLOAT or numeric text. NULL below three or four non-NULL inputs respectively. Otherwise requires up to 1024 values within ±256, both values and mean in half units and nonzero variance. Bias multipliers round to twelve places and fixed-point sample variance to six. No DISTINCT or window.",
+        conditions: "Grouped sample skewness and excess kurtosis of whole NUMBER, FLOAT or numeric text. NULL below three or four non-NULL inputs respectively. Otherwise requires up to 1024 values within ±256, both values and mean in half units and nonzero variance. Bias multipliers round to twelve places and fixed-point sample variance to six. An unordered KURTOSIS partition without a frame accepts up to 1024 whole NUMBER values within ±32, truncating the mean to thousandths and requiring nonzero variance from four values onward. No DISTINCT.",
         failures: &[],
     },
     RuleSpec {
@@ -540,7 +537,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CAST_TO_TEXT,
         constructs: &["node:cast"],
-        conditions: "From TO_UUID or TRY_TO_UUID of standard dashed hex text, lower-cased (a final group one digit short survives TO_UUID and becomes NULL with TRY_TO_UUID); from NUMBER, BOOLEAN, DATE or VARCHAR; from FLOAT as recorded: max(10, min(15, whole digits + 9)) significant digits as %.{n}g writes them, so ten below 10, one more per whole digit, fifteen from 1e5, plain from 1e-4 to below 1e15 and an exponent outside, NaN, inf, -inf, 0 and -0; from TIMESTAMP_LTZ(9) at whole milliseconds unless a projected CTE column may have lost nanoseconds in the UTC session with a trailing Z, raising on finer fractions; from TIMESTAMP_NTZ(9) in the output format YYYY-MM-DD HH24:MI:SS.FF3 where the dropped digits are below half a millisecond, so truncating and rounding agree, raising timestamp_text_rounding otherwise; a length is enforced by raising an error; not TRY_CAST unless from VARCHAR.",
+        conditions: "From TO_UUID or TRY_TO_UUID of standard dashed hex text, lower-cased (a final group one digit short survives TO_UUID and becomes NULL with TRY_TO_UUID); from NUMBER, BOOLEAN, DATE or VARCHAR; from FLOAT as recorded: max(10, min(15, whole digits + 9)) significant digits as %.{n}g writes them, so ten below 10, one more per whole digit, fifteen from 1e5, plain from 1e-4 to below 1e15 and an exponent outside, NaN, inf, -inf, 0 and -0; from a TIMESTAMP_TZ(9) with a retained zone with the local clock and Z or a signed HHMM offset, raising for fractional milliseconds or offsets with seconds; from TIMESTAMP_LTZ(9) at whole milliseconds unless a projected CTE column may have lost nanoseconds in the UTC session with a trailing Z, raising on finer fractions; from TIMESTAMP_NTZ(9) in the output format YYYY-MM-DD HH24:MI:SS.FF3 where the dropped digits are below half a millisecond, so truncating and rounding agree, raising timestamp_text_rounding otherwise; a length is enforced by raising an error; not TRY_CAST unless from VARCHAR.",
         failures: STRING_LENGTH_FAILURES,
     },
     RuleSpec {
@@ -551,30 +548,14 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: CAST_PARSED_TEXT,
-        constructs: &["node:cast", "node:try_cast"],
-        conditions: "VARCHAR to NUMBER, FLOAT or BOOLEAN; only recorded spellings convert, around which spaces, tabs and line feeds are ignored: decimal text with optional sign, point and exponent (an exponent marker without digits counts as exponent 0, an exponent without mantissa as zero); nan, -nan, inf, +inf, -inf, infinity, -infinity in any case of ASCII letters (spellings with other letters, such as a dotted capital I, are not read, as recorded); true/false, t/f, yes/no, y/n, on/off, 1/0 in any case. Other text fails, or is NULL under TRY_CAST; FLOAT overflow is infinite under CAST and NULL under TRY_CAST. VARCHAR to DATE reads the spellings TO_DATE reads, and fails for others; TRY_CAST to DATE is NULL for empty text, text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded), impossible values and the spellings recorded returning NULL, and raises for other spellings, relying on date_text_spelling.",
-        failures: &[
-            FailureMode {
-                kind: ErrorKind::NumberText,
-                snowflake: &[NUMBER_NOT_RECOGNIZED],
-            },
-            FailureMode {
-                kind: ErrorKind::BooleanText,
-                snowflake: &[BOOLEAN_NOT_RECOGNIZED],
-            },
-            FailureMode {
-                kind: ErrorKind::DateText,
-                snowflake: &[DATE_NOT_RECOGNIZED],
-            },
-            FailureMode {
-                kind: ErrorKind::TimestampText,
-                snowflake: &[TIMESTAMP_NOT_RECOGNIZED],
-            },
-            FailureMode {
-                kind: ErrorKind::NumericOverflow,
-                snowflake: &[NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE],
-            },
+        constructs: &[
+            "node:cast",
+            "node:try_cast",
+            "fn:TO_DECFLOAT",
+            "fn:TRY_TO_DECFLOAT",
         ],
+        conditions: "An immediate unbounded VARCHAR cast or NULL test of TO_DECFLOAT or TRY_TO_DECFLOAT reads canonical decimal text up to 38 digits, a positive exponent producing an integer, or one grouped digit followed by three and a tenth with the 9,999.9 mask. VARCHAR to NUMBER, FLOAT or BOOLEAN; only recorded spellings convert, around which spaces, tabs and line feeds are ignored: decimal text with optional sign, point and exponent (an exponent marker without digits counts as exponent 0, an exponent without mantissa as zero); nan, -nan, inf, +inf, -inf, infinity, -infinity in any case of ASCII letters (spellings with other letters, such as a dotted capital I, are not read, as recorded); true/false, t/f, yes/no, y/n, on/off, 1/0 in any case. Other text fails, or is NULL under TRY_CAST; FLOAT overflow is infinite under CAST and NULL under TRY_CAST. VARCHAR to DATE reads the spellings TO_DATE reads, and fails for others; TRY_CAST to DATE is NULL for empty text, text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded), impossible values and the spellings recorded returning NULL, and raises for other spellings, relying on date_text_spelling.",
+        failures: sqlbabel_diagnostics::failures::constants::PARSED_TEXT_FAILURES,
     },
     RuleSpec {
         id: CAST_TEXT_LITERAL,
@@ -624,15 +605,15 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TIME_ZONE_CONVERSION,
         constructs: &["fn:CONVERT_TIMEZONE"],
-        conditions: "Literal zone names recorded as accepted, spelled exactly, case included (UTC, Etc/UTC, GMT and recorded IANA names); others refuse, as Snowflake rejects 'utc' and 'europe/london'. Three arguments on TIMESTAMP_NTZ, giving the wall time in the target zone at the same precision, a repeated source wall time read as its earlier instant and a skipped one with the offset before the transition; two arguments on any timestamp, giving the same instant as TIMESTAMP_TZ, with the target zone checked. Precision 7-9 relies on timestamp_range or timestamp_tz_submicro.",
-        failures: &[],
+        conditions: "Literal zone names recorded as accepted, spelled exactly, case included (UTC, Etc/UTC, GMT and recorded IANA names); a source area outside the recorded IANA areas or a source region with the wrong case raises 100094 for a non-NULL naive clock and a recorded literal target. Other unknown zones refuse, as Snowflake rejects 'utc' and 'europe/london'. Three arguments on TIMESTAMP_NTZ, giving the wall time in the target zone at the same precision, a repeated source wall time read as its earlier instant and a skipped one with the offset before the transition; two arguments on any timestamp, giving the same instant as TIMESTAMP_TZ, with the target zone checked. Precision 7-9 relies on timestamp_range or timestamp_tz_submicro.",
+        failures: ZONE_FAILURES,
     },
     crate::snowflake::conversion::constants::XML_SPEC,
     crate::snowflake::conversion::constants::NOTIFICATION_SPEC,
     RuleSpec {
         id: PARSE_JSON_RULE,
         constructs: &["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "fn:CHECK_JSON"],
-        conditions: "CHECK_JSON under IS NULL or IS NOT NULL tests for a diagnostic, accepting trailing commas in integer arrays and rejecting missing object values. One VARCHAR argument. Empty or blank text is NULL; text DuckDB does not read as JSON, numbers with an exponent, -0 with an all-zero fraction, six leading fraction zeros, more than 15 decimal digits or 39 integer digits, NaN, Infinity, undefined, trailing commas, surrogate escapes and repeated keys raise, relying on json_fidelity; for TRY_PARSE_JSON too, except that TRY_PARSE_JSON reads a single unquoted identifier key with an integer of up to 18 digits, reads simple single-quoted strings as text and TRY_PARSE_JSON of malformed tokens such as bad text, truex, 123abc, 2025-01-01, {a:}, undefined and broken, of markup, and of a document cut off before its first value closes with only double-quoted strings, is NULL, as recorded. A number whose fraction is all zeros, such as 2.0, is read as the integer Snowflake reads it as, as recorded. A VARIANT column of a base table is guarded the same way.",
+        conditions: "CHECK_JSON under IS NULL or IS NOT NULL tests for a diagnostic, accepting trailing commas in integer arrays and rejecting missing object values. One VARCHAR argument. With the literal second argument 'd', PARSE_JSON and TRY_PARSE_JSON keep the last value of a repeated key in flat objects with simple keys and unescaped strings, booleans, NULLs or integers of up to 15 digits. Empty or blank text is NULL; text DuckDB does not read as JSON, numbers with an exponent, -0 with an all-zero fraction, six leading fraction zeros, more than 15 decimal digits or 39 integer digits, NaN, Infinity, undefined, trailing commas, surrogate escapes and repeated keys raise, relying on json_fidelity; for TRY_PARSE_JSON too, except that TRY_PARSE_JSON reads a single unquoted identifier key with an integer of up to 18 digits, reads simple single-quoted strings as text and TRY_PARSE_JSON of malformed tokens such as bad text, truex, 123abc, 2025-01-01, {a:}, undefined and broken, of markup, and of a document cut off before its first value closes with only double-quoted strings, is NULL, as recorded. A number whose fraction is all zeros, such as 2.0, is read as the integer Snowflake reads it as, as recorded. A VARIANT column of a base table is guarded the same way.",
         failures: &[FailureMode {
             kind: ErrorKind::JsonParse,
             snowflake: &[JSON_NOT_PARSED],
@@ -701,7 +682,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:ARRAY_SIZE",
             "fn:ARRAY_SORT",
         ],
-        conditions: "ARRAY_AGG WITHIN GROUP (ORDER BY ...), also over whole partitions, or ARRAY_AGG ordered by its window keys within the current frame: the non-NULL values in order as an ARRAY, values written as TO_VARIANT writes them and a JSON null kept; an empty ARRAY when no value is non-NULL; DISTINCT only of text or whole numbers ordered by value in WITHIN GROUP; rows tied on every key holding different values raise, relying on array_agg_order. ARRAY_AGG, also DISTINCT, without WITHIN GROUP, whose order neither engine defines: the same where at most one distinct value is non-NULL, otherwise raising, relying on array_agg_order, wherever its order can be observed. Of a value other than a VARIANT it is kept unordered, its values sorted, where only order-free readers take it: ARRAY_SIZE, ARRAY_CONTAINS's array, ARRAYS_OVERLAP, ARRAY_INTERSECTION, ARRAY_EXCEPT, ARRAY_CAT, ARRAY_DISTINCT, ARRAY_REMOVE and ARRAY_APPEND (the last five keeping it unordered), ARRAY_SORT, ARRAY_MAX and ARRAY_MIN, whose results depend only on the elements, FLATTEN's VALUE (its INDEX, PATH and THIS refusing or raising), IFF and searched CASE branches, and columns of CTEs, FROM subqueries and UNION ALL, as recorded; SELECT DISTINCT keeping such a column raises where a row repeats and its array holds several distinct values, as Snowflake keeps arrays differing only in order apart; ARRAY_SIZE of it counts the non-NULL (distinct) values; ARRAY_SORT of it, of text or whole numbers, orders them ascending. DISTINCT of a VARIANT refuses, as DuckDB compares JSON as written, not as VARIANT equality does; without WITHIN GROUP, a VARIANT not proven free of DATEs and timestamps refuses where one entered the statement, as its one-value check compares text; one read from a source table or schema relation relies on source_variant_json.",
+        conditions: "ARRAY_AGG WITHIN GROUP (ORDER BY ...), also over whole partitions, or ARRAY_AGG ordered by its window keys within the current frame: the non-NULL values in order as an ARRAY, values written as TO_VARIANT writes them and a JSON null kept; an empty ARRAY when no value is non-NULL; DISTINCT only of text or whole numbers ordered by value in WITHIN GROUP; rows tied on every key holding different values raise, relying on array_agg_order. ARRAY_AGG, also DISTINCT, without WITHIN GROUP, whose order neither engine defines: the same where at most one distinct value is non-NULL, otherwise raising, relying on array_agg_order, wherever its order can be observed. Of a value other than a VARIANT it is kept unordered, its values sorted, where only order-free readers take it: ARRAY_SIZE, ARRAY_CONTAINS's array, ARRAYS_OVERLAP, ARRAY_INTERSECTION, ARRAY_EXCEPT, ARRAY_CAT, ARRAY_DISTINCT, ARRAY_REMOVE and ARRAY_APPEND (the last five keeping it unordered), ARRAY_SORT, ARRAY_MAX and ARRAY_MIN, whose results depend only on the elements, FLATTEN's VALUE (its INDEX, PATH and THIS refusing or raising), IFF and searched CASE branches, and columns of CTEs, FROM subqueries and UNION ALL, as recorded; SELECT DISTINCT keeping such a column raises where a row repeats and its array holds several distinct values, as Snowflake keeps arrays differing only in order apart; ARRAY_SIZE of it counts the non-NULL (distinct) values; ARRAY_SORT of it, of text or whole numbers, orders them ascending. An immediate ARRAY_SIZE counts distinct JSON-held values with canonical object keys and can distinguish tagged dates from text across a two-branch UNION ALL of singleton objects. Projecting DISTINCT VARIANT arrays still refuses; without WITHIN GROUP, a VARIANT not proven free of DATEs and timestamps refuses where one entered the statement, as its one-value check compares text; one read from a source table or schema relation relies on source_variant_json.",
         failures: &[],
     },
     RuleSpec {
@@ -765,7 +746,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TO_VARIANT_RULE,
         constructs: &["fn:TO_VARIANT", "fn:AS_TIMESTAMP_TZ", "node:cast"],
-        conditions: "TO_VARIANT or a cast to VARIANT of text, a boolean or NUMBER(p,s) with scale below 38, stored as the JSON string, boolean or number, NUMBER relying on json_fidelity; of a DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ, stored as the JSON string Snowflake writes for it (YYYY-MM-DD, YYYY-MM-DD HH:MI:SS.FFF, and ' Z' for LTZ), relying on variant_typed_values; values with sub-millisecond digits, or an LTZ outside UTC, raise. Allowing variant_timestamp_millis drops sub-millisecond digits for NTZ. An explicit offset projected once from literal text or VALUES can pass directly through TO_VARIANT to AS_TIMESTAMP_TZ, TYPEOF or a TIMESTAMP_TZ(9) cast without storing JSON. A single reader can inspect a CTE of literal BINARY or TIME(9) values wrapped with TO_VARIANT, including UNION ALL branches with the same type. Binary point readers can pass directly to TYPEOF through VARIANT. A BINARY column wrapped in VARIANT reads back as bytes, uppercase hex text or a JSON string of that text. Other types are refused.",
+        conditions: "TO_VARIANT or a cast to VARIANT of text, a boolean or NUMBER(p,s) with scale below 38, stored as the JSON string, boolean or number, NUMBER relying on json_fidelity; of a DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ, stored as the JSON string Snowflake writes for it (YYYY-MM-DD, YYYY-MM-DD HH:MI:SS.FFF, and ' Z' for LTZ), relying on variant_typed_values; values with sub-millisecond digits, or an LTZ outside UTC, raise. Allowing variant_timestamp_millis drops sub-millisecond digits for NTZ. An explicit offset projected once from literal text or VALUES can pass directly through TO_VARIANT to AS_TIMESTAMP_TZ, TYPEOF or a TIMESTAMP_TZ(9) cast without storing JSON. At whole milliseconds a text or JSON reader also retains the explicit offset through a direct VARIANT cast, TO_VARIANT or a matching singleton key. A single reader can inspect a CTE of literal BINARY or TIME(9) values wrapped with TO_VARIANT, including UNION ALL branches with the same type. Binary point readers can pass directly to TYPEOF through VARIANT. A BINARY column wrapped in VARIANT reads back as bytes, uppercase hex text or a JSON string of that text. Other types are refused.",
         failures: &[],
     },
     RuleSpec {
@@ -855,7 +836,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VARIANT_CAST,
         constructs: &["node:cast", "fn:TO_DOUBLE"],
-        conditions: "TO_DOUBLE of parsed JSON reads booleans as 1 or 0, otherwise as a FLOAT cast. A directly boxed TIMESTAMP_NTZ reads back at precision 9 or 0 from the original value and renders to milliseconds in VARCHAR. A VARIANT to VARIANT, VARCHAR, VARCHAR(n), NUMBER, FLOAT, BOOLEAN, DATE, TIMESTAMP_NTZ(9) or TIMESTAMP_TZ(9): strings and numbers read as their text, a string cast to TIMESTAMP_TZ(9) as TRY_TO_TIMESTAMP_TZ reads it but raising where that is NULL, whole numbers as epoch seconds, text longer than VARCHAR(n) raises, JSON null is NULL; objects, arrays and other kinds raise; written as text, object keys are in byte order at every depth and an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity. A FLOAT read by a path out of a VARIANT built from typed values is written as the FLOAT's own text, as recorded from one row and many; a FLOAT at the root raises float_text, since Snowflake writes it as Java does when it folds a constant. A VARIANT built from typed values, a FLOAT among them, casts to VARCHAR, FLOAT and DATE only: to DATE through its JSON as a VARIANT of strings does, a number or boolean raising.",
+        conditions: "Direct timestamp columns cast to VARIANT or read back through the same singleton object key retain their type when cast back at the same precision. TO_DOUBLE of parsed JSON reads booleans as 1 or 0, otherwise as a FLOAT cast. A directly boxed TIMESTAMP_NTZ reads back at precision 9 or 0 from the original value and renders to milliseconds in VARCHAR. A VARIANT to VARIANT, VARCHAR, VARCHAR(n), NUMBER, FLOAT, BOOLEAN, DATE, TIMESTAMP_NTZ(9) or TIMESTAMP_TZ(9): strings and numbers read as their text, a string cast to TIMESTAMP_TZ(9) as TRY_TO_TIMESTAMP_TZ reads it but raising where that is NULL, whole numbers as epoch seconds, text longer than VARCHAR(n) raises, JSON null is NULL; objects, arrays and other kinds raise; written as text, object keys are in byte order at every depth and an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity. A FLOAT read by a path out of a VARIANT built from typed values is written as the FLOAT's own text, as recorded from one row and many; a FLOAT at the root raises float_text, since Snowflake writes it as Java does when it folds a constant. A VARIANT built from typed values, a FLOAT among them, casts to VARCHAR, FLOAT and DATE only: to DATE through its JSON as a VARIANT of strings does, a number or boolean raising.",
         failures: VARIANT_CAST_FAILURES,
     },
     RuleSpec {
@@ -906,11 +887,8 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ROUNDING,
         constructs: &["fn:ROUND", "fn:CEIL", "fn:FLOOR", "fn:TRUNC", "fn:TRUNCATE"],
-        conditions: "A private literal DECFLOAT column read only as unbounded VARCHAR after rounding to nonnegative places uses a common decimal scale with room for a carry. A NUMBER or FLOAT; ROUND to literal places (0 by default, possibly negative), half away from zero, or for a NUMBER with the rounding mode 'HALF_TO_EVEN', half to even, as recorded, 'HALF_AWAY_FROM_ZERO' as without a mode; CEIL and FLOOR to literal places where a whole rounding step fits the recorded result precision; ROUND (including named EXPR and SCALE), CEIL, FLOOR, TRUNC and TRUNCATE with a whole scale column on NUMBER(p,s) give NUMBER(38,s); fractional or cast numeric scale constants round to whole places and preserve the input scale on numeric literals narrower than 18 digits (precision 18) or NUMBER(38,0); TRUNC and TRUNCATE to literal places (0 by default, possibly negative), toward zero, a FLOAT multiplied by 10^p (or divided by 10^-p), truncated and divided back, as recorded (TRUNC(0.29, 2) is 0.28 in both), and TRUNC or TRUNCATE of a temporal value and a literal unit as DATE_TRUNC of the unit and the value. A NUMBER(p,s) whose scale drops to d is NUMBER(min(38, p + 1), max(d, 0)), else its own type, as recorded; a FLOAT stays FLOAT, a zero result positive, and ROUND of a FLOAT to places p multiplies by 10^p, rounds and divides by 10^p, as recorded, so it overflows to infinity where that product does. A result beyond NUMBER(38,0) raises, as Snowflake does.",
-        failures: &[FailureMode {
-            kind: ErrorKind::NumericOverflow,
-            snowflake: &[NUMBER_OUT_OF_RANGE],
-        }],
+        conditions: "ROUND rejects HALF_UP on NUMBER, a mode on FLOAT and named EXPR without SCALE. A private literal DECFLOAT column read only as unbounded VARCHAR after rounding to nonnegative places uses a common decimal scale with room for a carry. A NUMBER or FLOAT; ROUND to literal places (0 by default, possibly negative), half away from zero, or for a NUMBER with the rounding mode 'HALF_TO_EVEN', half to even, as recorded, 'HALF_AWAY_FROM_ZERO' as without a mode; CEIL and FLOOR to literal places where a whole rounding step fits the recorded result precision; ROUND (including named EXPR and SCALE), CEIL, FLOOR, TRUNC and TRUNCATE with a whole scale column on NUMBER(p,s) give NUMBER(38,s); fractional or cast numeric scale constants round to whole places and preserve the input scale on numeric literals narrower than 18 digits (precision 18) or NUMBER(38,0); TRUNC and TRUNCATE to literal places (0 by default, possibly negative), toward zero, a FLOAT multiplied by 10^p (or divided by 10^-p), truncated and divided back, as recorded (TRUNC(0.29, 2) is 0.28 in both), and TRUNC or TRUNCATE of a temporal value and a literal unit as DATE_TRUNC of the unit and the value. A NUMBER(p,s) whose scale drops to d is NUMBER(min(38, p + 1), max(d, 0)), else its own type, as recorded; a FLOAT stays FLOAT, a zero result positive, and ROUND of a FLOAT to places p multiplies by 10^p, rounds and divides by 10^p, as recorded, so it overflows to infinity where that product does. A result beyond NUMBER(38,0) raises, as Snowflake does.",
+        failures: sqlbabel_diagnostics::failures::constants::ROUND_FAILURES,
     },
     RuleSpec {
         id: TEXT_SCALAR,
@@ -929,13 +907,15 @@ pub const RULES: &[RuleSpec] = &[
             "fn:SOUNDEX_P123",
             "fn:SEARCH",
             "fn:SEARCH_IP",
+            "fn:FORMAT_STRING_TEMPLATE",
         ],
-        conditions: "Character codes, UTF-8 lengths, character editing, tokenization by delimiter characters and phonetic keys on supported text inputs. SPACE takes a numeric count. SEARCH_IP compares whole space-separated addresses with a literal address or CIDR, accepts padded decimal octets and raises for mixed IPv6 and dotted tokens. SEARCH accepts ASCII words separated by single spaces or a literal no-op analyzer.",
-        failures: &[],
+        conditions: "FORMAT_STRING_TEMPLATE with automatic {} fields for VARCHAR and fixed-point numbers, propagating NULL. Missing fields, a locale flag and a fixed precision specifier on NUMBER raise. Character codes, UTF-8 lengths, character editing, tokenization by delimiter characters and phonetic keys on supported text inputs. SPACE takes a numeric count. SEARCH_IP compares whole space-separated addresses with a literal address or CIDR, accepts padded decimal octets and raises for mixed IPv6 and dotted tokens. SEARCH accepts ASCII words separated by single spaces or a literal no-op analyzer.",
+        failures: sqlbabel_diagnostics::failures::constants::TEMPLATE_FAILURES,
     },
     RuleSpec {
         id: ENCODING_RULE,
         constructs: &[
+            "fn:UUID_STRING",
             "fn:MD5_HEX",
             "fn:MD5_NUMBER_LOWER64",
             "fn:MD5_NUMBER_UPPER64",
@@ -957,11 +937,12 @@ pub const RULES: &[RuleSpec] = &[
             "fn:DECOMPRESS_BINARY",
             "fn:DECOMPRESS_STRING",
         ],
-        conditions: "TRY_TO_BINARY with the invalid OCTAL format returns NULL. Text digests and unsigned MD5 halves. SHA2 only at 256 bits. Base64 with a literal line width of 0 through 1000 and optional literal alphabet. Binary digests and decoded bytes only inside byte consumers. TO_BINARY accepts HEX, BASE64 or UTF-8. DECOMPRESS_STRING and DECOMPRESS_BINARY read a direct COMPRESS of text with matching literal ZLIB, ZSTD or BZ2 methods, including ZLIB(1) read with ZLIB. Compressed bytes alone are not converted.",
+        conditions: "TRY_TO_BINARY with the invalid OCTAL format returns NULL. Text digests and unsigned MD5 halves. SHA2 only at 256 bits. UUID_STRING with a canonical namespace and a UTF-8 name uses version 5, treating a NULL name as empty. Base64 with a literal line width of 0 through 1000 and optional literal alphabet. Binary digests and decoded bytes only inside byte consumers. TO_BINARY accepts HEX, BASE64 or UTF-8. DECOMPRESS_STRING and DECOMPRESS_BINARY read an empty raw Snappy block or one literal up to 60 bytes, or a direct COMPRESS of text with matching literal ZLIB, ZSTD or BZ2 methods, including ZLIB(1) read with ZLIB. Compressed bytes alone are not converted.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
             snowflake: &[
                 BASE64_DECODE_FAILED,
+                INVALID_COMPRESSED_DATA,
                 HEX_DECODE_FAILED,
                 INVALID_PARAMETER_VALUE,
             ],
@@ -1014,7 +995,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: BITWISE,
         constructs: crate::snowflake::conversion::constants::BITWISE_CONSTRUCTS,
-        conditions: "BITAND, BITOR and BITXOR round NUMBERs and numeric VARCHAR columns (through NUMBER(18,5)) to signed integers or combine two binary strings, padding the shorter one with zero bytes on the specified side. Unequal lengths without padding raise. Binary shifts take a constant distance. Integer right shifts preserve the sign. Bitmap buckets hold 32,768 positions each, counting from 1 upwards and 0 downwards.",
+        conditions: "BITSHIFTLEFT shifts a whole NUMBER as a 128-bit string for counts from 0 to 127 and retains the signed HUGEINT result, including the sign bit. BITAND, BITOR and BITXOR round NUMBERs and numeric VARCHAR columns (through NUMBER(18,5)) to signed integers or combine two binary strings, padding the shorter one with zero bytes on the specified side. Unequal lengths without padding raise. Binary shifts take a constant distance. Integer right shifts preserve the sign. Bitmap buckets hold 32,768 positions each, counting from 1 upwards and 0 downwards.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
             snowflake: &[UNEQUAL_BINARY_LENGTHS],
@@ -1029,7 +1010,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: DATE_FORMAT_RULE,
         constructs: &["fn:TO_DATE", "fn:TRY_TO_DATE"],
-        conditions: "TO_DATE accepts a format column containing YYYY-MM-DD or NULL; other values raise. TRY_TO_DATE with DD MON YYYY or MMMM DD YYYY, written so: an English month name or three-letter abbreviation in ASCII letters of any case under either (text holding any other character raises), a one- or two-digit day, a four-digit year or a two-digit one read as written (24 is 0024), and under DD MON YYYY one or three digits too; DD MON YYYY with up to three spaces, none included, between its fields and around the text, MMMM DD YYYY with one to three spaces between its fields and up to three after the text but none before it, as recorded; longer runs raise. The other recorded spellings, in the recorded shapes only (another word, a comma, hyphens or slashes, mixed or alike, doubled or leading spaces, a day or year of other lengths, or a trailing time), are NULL, impossible dates NULL, and any other text raises, relying on date_text_spelling. TO_DATE or TRY_TO_DATE of text with a literal format YYYYMMDD, YYYY-MM-DD, YYYY/MM/DD, DD.MM.YYYY, DD.MM.YY, DD/MM/YYYY, MM/DD/YYYY, YY-MM-DD or DD-MM-YY, in any case: text spelled exactly in the format's digits and separators is its date; an impossible date is NULL under TRY_TO_DATE and raises 100097 under TO_DATE, as recorded; two-digit years read from 1970 (00-69 as 20xx); NULL is NULL, and empty text and text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded) NULL under TRY_TO_DATE. Under DD.MM.YYYY, YYYY-MM-DD, YY-MM-DD and DD-MM-YYYY, as recorded, day and month take one or two digits, a four-digit year one to four (read as written) and a two-digit one one or two; DD.MM.YYYY allows spaces around the text, YYYY-MM-DD after it (TRY_TO_DATE returns NULL for one space on each side of a full-width date) and DD-MM-YYYY before it; under TRY_TO_DATE text that does not match but holds an ASCII letter other than T or Z (unrecorded ISO separators), or is only digits and . : / - separators with at most a trailing time, is NULL. With YYYY/MM/DD, month and day may each have one or two digits and TRY_TO_DATE returns NULL for a four-digit year with hyphens instead of slashes or a full-width date with dots. With YYYY-MM-DD, TO_DATE raises 100097 for a four-digit year and two-digit month and day separated by slashes. Any other text raises, relying on date_text_spelling.",
+        conditions: "TO_DATE accepts a format column containing YYYY-MM-DD or NULL; other values raise. TO_DATE and TRY_TO_DATE accept DD-MON-YYYY or MON DD, YYYY with three-letter English months, and YYYY-MM-DD HH24:MI:SS with a valid clock. Day and clock fields take one or two digits. TO_DATE and TRY_TO_DATE with DD MON YYYY or MMMM DD YYYY, in any case: an English month name or three-letter abbreviation in ASCII letters of any case under either (text holding any other character raises), a one- or two-digit day, a four-digit year or a two-digit one read as written (24 is 0024), and under DD MON YYYY one or three digits too; DD MON YYYY with up to three spaces, none included, between its fields and around the text, MMMM DD YYYY with one to three spaces between its fields and up to three after the text but none before it, as recorded; longer runs raise. The other recorded spellings, in the recorded shapes only (another word, a comma, hyphens or slashes, mixed or alike, doubled or leading spaces, a day or year of other lengths, or a trailing time), are NULL, impossible dates NULL, and any other text raises, relying on date_text_spelling. TO_DATE or TRY_TO_DATE of text with a literal format YYYYMMDD, YYYY-MM-DD, YYYY/MM/DD, DD.MM.YYYY, DD.MM.YY, DD/MM/YYYY, MM/DD/YYYY, YY-MM-DD or DD-MM-YY, in any case: text spelled exactly in the format's digits and separators is its date; an impossible date is NULL under TRY_TO_DATE and raises 100097 under TO_DATE, as recorded; two-digit years read from 1970 (00-69 as 20xx); NULL is NULL, and empty text and text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded) NULL under TRY_TO_DATE. Under DD.MM.YYYY, YYYY-MM-DD, YY-MM-DD and DD-MM-YYYY, as recorded, day and month take one or two digits, a four-digit year one to four (read as written) and a two-digit one one or two; DD.MM.YYYY allows spaces around the text, YYYY-MM-DD after it (TRY_TO_DATE returns NULL for one space on each side of a full-width date) and DD-MM-YYYY before it; under TRY_TO_DATE text that does not match but holds an ASCII letter other than T or Z (unrecorded ISO separators), or is only digits and . : / - separators with at most a trailing time, is NULL. With YYYY/MM/DD, month and day may each have one or two digits and TRY_TO_DATE returns NULL for a four-digit year with hyphens instead of slashes or a full-width date with dots. With YYYY-MM-DD, TO_DATE raises 100097 for a four-digit year and two-digit month and day separated by slashes. Any other text raises, relying on date_text_spelling.",
         failures: &[FailureMode {
             kind: ErrorKind::DateText,
             snowflake: &[DATE_FORMAT_MISMATCH],
@@ -1062,7 +1043,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:TO_DATE",
             "fn:TRY_TO_DATE",
         ],
-        conditions: "TO_TIMESTAMP_TZ reads integer epoch seconds in the UTC session. Text, without a format, in the recorded spellings, around which spaces, tabs and line feeds are ignored: YYYY-MM-DD with an optional ' ' or 'T' and HH:MI:SS[.f(1-9)], and an optional Z, ±HH:MM or, after a space, ±HHMM, ignored except by TRY_TO_TIMESTAMP_TZ; or, for timestamps, non-negative integer text read as seconds, milliseconds, microseconds or nanoseconds by magnitude. Dates also read MM/DD/YYYY, DD-Mon-YY(YY) in title or upper case (two-digit years as written), unpadded fields, RFC 2822 at +0000 and epoch integer text. Other text raises. The TRY_ forms are NULL for empty text, text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded), impossible values and the spellings recorded returning NULL (for timestamps, ISO text with T and a ±HHMM offset right after the time, with a lower-case t or z, or with a five-digit year), and raise for other spellings, relying on date_text_spelling. Timestamps are TIMESTAMP_NTZ(9) and rely on timestamp_range. TRY_TO_TIMESTAMP_TZ of text is the instant its wall time names less its offset, of at most 25 hours and 59 minutes, or at UTC without one, as TIMESTAMP_TZ(9) relying on timestamp_tz_submicro. TO_TIMESTAMP of a NUMBER(p,0) counts seconds, or units of a literal scale, typed TIMESTAMP_NTZ(scale); counts outside the years 1 to 9999 or DuckDB's range at that precision raise timestamp_range.",
+        conditions: "An explicit NULL scale on numeric TO_TIMESTAMP raises. TO_TIMESTAMP_TZ reads integer epoch seconds in the UTC session. Text, without a format, in the recorded spellings, around which spaces, tabs and line feeds are ignored: YYYY-MM-DD with an optional ' ' or 'T' and HH:MI:SS[.f(1-9)], and an optional Z, ±HH:MM or, after a space, ±HHMM, ignored except by TRY_TO_TIMESTAMP_TZ; or, for timestamps, non-negative integer text read as seconds, milliseconds, microseconds or nanoseconds by magnitude. Dates also read MM/DD/YYYY, DD-Mon-YY(YY) in title or upper case (two-digit years as written), unpadded fields, RFC 2822 at +0000 and epoch integer text. Other text raises. The TRY_ forms are NULL for empty text, text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded), impossible values and the spellings recorded returning NULL (for timestamps, ISO text with T and a ±HHMM offset right after the time, with a lower-case t or z, or with a five-digit year), and raise for other spellings, relying on date_text_spelling. Timestamps are TIMESTAMP_NTZ(9) and rely on timestamp_range. TRY_TO_TIMESTAMP_TZ of text is the instant its wall time names less its offset, of at most 25 hours and 59 minutes, or at UTC without one, as TIMESTAMP_TZ(9) relying on timestamp_tz_submicro. TO_TIMESTAMP of a NUMBER(p,0) counts seconds, or units of a literal scale, typed TIMESTAMP_NTZ(scale); counts outside the years 1 to 9999 or DuckDB's range at that precision raise timestamp_range.",
         failures: &[
             FailureMode {
                 kind: ErrorKind::DateText,
@@ -1071,6 +1052,10 @@ pub const RULES: &[RuleSpec] = &[
             FailureMode {
                 kind: ErrorKind::TimestampText,
                 snowflake: &[TIMESTAMP_NOT_RECOGNIZED],
+            },
+            FailureMode {
+                kind: ErrorKind::Compilation,
+                snowflake: &[sqlbabel_diagnostics::failures::constants::INVALID_EPOCH_SCALE],
             },
         ],
     },
@@ -1099,7 +1084,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: LOGARITHM,
         constructs: &["fn:LN", "fn:EXP", "fn:SQRT"],
-        conditions: "LN, EXP and SQRT of a NUMBER or FLOAT, as a FLOAT computed in double precision. LN of zero or a negative number fails with error 100043 and SQRT of a negative number with error 100044, as recorded; EXP overflows to positive infinity and underflows to zero.",
+        conditions: "A private DECFLOAT literal read through VARCHAR keeps 38 significant digits for LN from 0.01 through 32, EXP from -32 through 32 and nonnegative SQRT. LN, EXP and SQRT of a NUMBER or FLOAT, as a FLOAT computed in double precision. LN of zero or a negative number fails with error 100043 and SQRT of a negative number with error 100044, as recorded; EXP overflows to positive infinity and underflows to zero.",
         failures: LOGARITHM_FAILURES,
     },
     RuleSpec {
@@ -1112,7 +1097,7 @@ pub const RULES: &[RuleSpec] = &[
         conditions: "Text and NULL checks of dotted IPv4 and hexadecimal IPv6 addresses, optionally truncated to an integer prefix. Compare two IPADDRESS casts or typed literals by family, IPv4 first, then by numeric address. Mixed dotted IPv6 notation is outside the supported domain. TRY returns NULL for malformed address text.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
-            snowflake: &[INVALID_IP, INVALID_PREFIX],
+            snowflake: &[INVALID_IP, INVALID_ARGUMENT_VALUE],
         }],
     },
     RuleSpec {
@@ -1124,7 +1109,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: GEOMETRY_READER,
         constructs: GEOMETRY_CONSTRUCTS,
-        conditions: "Encode WKT points with up to nine decimal places in geographic coordinates or SRID 4326 at geohash precision 1 to 20. Read planar points and lines with integer coordinates of up to 12 digits. Accept text, little-endian binary or hex points and simple GeoJSON points. TO_GEOMETRY and TRY_TO_GEOMETRY also read flat collections and single-ring triangles and quadrilaterals without collinear triples. With allow_invalid TRUE, test quadrilaterals for crossings. Predicates and distance require points or axis-aligned rectangles with equal SRIDs. Azimuth requires distinct points. Geography readers accept SRID 4326 and integer coordinates from -80 through 80 for points, lines with distinct vertices and four-corner rectangles. Two-vertex line longitude may range from -179 to 179. Geography uses a sphere of radius 6371010 metres for point distances, lengths, areas and perimeters. Bounds accept points and single arcs with equal endpoint latitudes. Predicates accept a rectangle and a point. ST_DWITHIN needs a nonnegative integer literal in metres. Guard ambiguous coordinates, negative zero and uncertain boundaries. WKB and EWKB output require points. Converting between planar and spherical points requires SRID 4326. Line vertex indices must be nonzero integer literals. Read GeoJSON fields, lowercase geohash cell bounds and centres, geography cell WKT equality and literal point containment through ten characters away from poles and edge uncertainty, and planar envelopes. Planar centroids require points, segments or rectangles. Spherical centroid coordinates accept equatorial segments and rectangles, including a rectangle followed by a segment and point in a collection. Hausdorff distance in degrees accepts point pairs or nested axial diamonds differing at one tip. Buffer areas accept positive integer radii on points or segments and noncollapsing rectangle insets. Transform points from 4326 to 3857 within 85 degrees of the equator. Read rectangular polygon loops, with clockwise oriented geography selecting the complement. Aggregate areas accept up to eight equatorial rectangles with northern latitudes 1 to 9 and nonnegative longitudes below 80 at tenths precision. Spherical overlay areas require overlapping, equal-width rectangles with a common equatorial base and equal northern latitude. Unsupported shapes raise.",
+        conditions: "Encode WKT points with up to nine decimal places in geographic coordinates or SRID 4326 at geohash precision 1 to 20. Read planar points and lines with integer coordinates of up to 12 digits. Accept text, little-endian binary or hex points and simple GeoJSON points. TO_GEOMETRY and TRY_TO_GEOMETRY also read flat collections and single-ring triangles and quadrilaterals without collinear triples. With allow_invalid TRUE, test quadrilaterals for crossings. Predicates and distance require points or axis-aligned rectangles with equal SRIDs. Azimuth requires distinct points. Geography readers accept SRID 4326 and integer coordinates from -80 through 80 for points, lines with distinct vertices and four-corner rectangles. Two-vertex line longitude may range from -179 to 179. Geography uses a sphere of radius 6371010 metres for point distances, lengths, areas and perimeters. NULL tests accept point counts and dimensions of supported shapes, interpolated geography lines, simplified geography points with a positive integer tolerance and lines or collections of two geography points. Collections need at least one point and lines require distinct points. Bounds accept points and single arcs with equal endpoint latitudes. Predicates accept a rectangle and a point. ST_DWITHIN needs a nonnegative integer literal in metres. Guard ambiguous coordinates, negative zero and uncertain boundaries. WKB and EWKB output require points. Converting between planar and spherical points requires SRID 4326. Line vertex indices must be nonzero integer literals. Read GeoJSON fields, lowercase geohash cell bounds and centres, geography cell WKT equality and literal point containment through ten characters away from poles and edge uncertainty, and planar envelopes. Planar centroids require points, segments or rectangles. Spherical centroid coordinates accept equatorial segments and rectangles, including a rectangle followed by a segment and point in a collection. Hausdorff distance in degrees accepts point pairs or nested axial diamonds differing at one tip. Buffer areas accept positive integer radii on points or segments and noncollapsing rectangle insets. Transform points from 4326 to 3857 within 85 degrees of the equator. Read rectangular polygon loops, with clockwise oriented geography selecting the complement. Aggregate areas accept up to eight equatorial rectangles with northern latitudes 1 to 9 and nonnegative longitudes below 80 at tenths precision. Spherical overlay areas require overlapping, equal-width rectangles with a common equatorial base and equal northern latitude. Unsupported shapes raise.",
         failures: GEOMETRY_FAILURES,
     },
     RuleSpec {
@@ -1136,9 +1121,13 @@ pub const RULES: &[RuleSpec] = &[
             "fn:VECTOR_L2_DISTANCE",
             "fn:VECTOR_TRUNCATE",
             "fn:VECTOR_NORMALIZE",
+            "fn:VECTOR_AVG",
+            "fn:VECTOR_MAX",
+            "fn:VECTOR_MIN",
+            "fn:VECTOR_SUM",
             "node:cast",
         ],
-        conditions: "Two explicit VECTOR casts from JSON-backed arrays with matching element types and dimensions. Requires finite FLOAT or integral INT elements in the 32-bit range, a nonzero norm for cosine, and the declared length. Raises outside those bounds. NULL vectors give NULL. An ARRAY cast or null test can read an explicit VECTOR cast, VECTOR_NORMALIZE of a nonzero vector or VECTOR_TRUNCATE of a FLOAT vector with a positive literal length, raising when it exceeds the original dimension.",
+        conditions: "VECTOR_MIN and VECTOR_MAX compare each coordinate, VECTOR_SUM adds each coordinate and VECTOR_AVG returns FLOAT coordinates. NULL vectors are skipped and empty groups give NULL. FLOAT sums and averages require half-unit inputs, absolute totals at most 8388608 and exact FLOAT results. Metrics need two explicit VECTOR casts from JSON-backed arrays with matching element types and dimensions. Requires finite FLOAT or integral INT elements in the 32-bit range, a nonzero norm for cosine, and the declared length. Raises outside those bounds. NULL vectors give NULL. An ARRAY cast or null test can read an explicit VECTOR cast, VECTOR_NORMALIZE of a nonzero vector or VECTOR_TRUNCATE of a FLOAT vector with a positive literal length, raising when it exceeds the original dimension.",
         failures: sqlbabel_diagnostics::failures::constants::VECTOR_FAILURES,
     },
     RuleSpec {
@@ -1189,7 +1178,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ARRAY_SORT_RULE,
         constructs: &["fn:ARRAY_SORT"],
-        conditions: "ARRAY_SORT of one VARIANT array other than ARRAY_AGG's: ascending, booleans first, then numbers by value, strings by their UTF-8 bytes, objects, arrays, and JSON nulls last, as recorded; arrays holding two different objects, two different arrays, or numbers DuckDB reads as one double raise array_sort_order. NULL for NULL; a value other than an array fails as other array functions do.",
+        conditions: "ARRAY_SORT of one VARIANT array other than ARRAY_AGG's: parsed JSON also takes a boolean direction and optional SQL NULL placement. A NULL flag gives NULL. Placement does not move JSON nulls. Descending reverses this ascending order: booleans first, then numbers by value, strings by their UTF-8 bytes, objects, arrays, and JSON nulls last, as recorded; arrays holding two different objects, two different arrays, or numbers DuckDB reads as one double raise array_sort_order. NULL for NULL; a value other than an array fails as other array functions do.",
         failures: NOT_AN_ARRAY_FAILURES,
     },
     RuleSpec {
@@ -1297,9 +1286,15 @@ pub const RULES: &[RuleSpec] = &[
         failures: &[],
     },
     RuleSpec {
+        id: crate::snowflake::conversion::constants::RESAMPLE_RULE,
+        constructs: &["node:resample"],
+        conditions: "RESAMPLE fills missing whole-number bucket starts aligned to zero or missing dates at daily intervals. One optional text or whole-number partition column, IS_GENERATED() and BUCKET_START() metadata. Input rows, including NULL keys and duplicates, are kept. Gaps above 100000 generated rows raise an error.",
+        failures: &[],
+    },
+    RuleSpec {
         id: crate::snowflake::conversion::constants::MATCH_RUNS,
         constructs: &["node:match_recognize"],
-        conditions: "MATCH_RECOGNIZE skips past greedy runs by default. Classified spans also support two-symbol permutations, ordered alternatives, anchored boundaries, exclusions, peaks using NEXT, and opposing runs with a leading row and final symbol measures. SKIP TO FIRST can restart at each row of a prefixed run, and SKIP TO LAST can reuse the last row of a reversal. DEFINE compares a NUMBER with LAG of the same column using > or <. Simple partition and order columns, with ties raising an error. A + run may start with one unconditional symbol. A summary may start with the opposite comparison followed by a bounded, optional or minimally repeated run. One row per match also supports positive bounds without a prefix, with MATCH_NUMBER(), FIRST, LAST and COUNT(*). All rows per match supports MATCH_NUMBER(), CLASSIFIER(), MATCH_SEQUENCE_NUMBER(), PREV of a column, PREV or NEXT with a fixed offset and integer default on whole numbers, and running or final NUMBER sums. Unmatched rows have NULL measures. A single * run supports match numbers and classifiers, counting even omitted empty matches.",
+        conditions: "MATCH_RECOGNIZE skips past greedy runs by default. Classified spans also support two-symbol permutations, ordered alternatives, anchored boundaries, exclusions, peaks using NEXT, and opposing runs with a leading row and final symbol measures. SKIP TO FIRST and SKIP TO NEXT ROW can restart at each row of a prefixed run. SKIP TO the repeated symbol resumes at its last row. CLASSIFIER labels the prefix separately in each match. SKIP TO LAST can reuse the last row of a reversal. DEFINE compares a NUMBER with LAG of the same column using > or <. Simple partition and order columns, with ties raising an error. A + run may start with one unconditional symbol. A summary may start with the opposite comparison followed by a bounded, optional or minimally repeated run. One row per match also supports positive bounds without a prefix, with MATCH_NUMBER(), FIRST, LAST and COUNT(*). All rows per match supports MATCH_NUMBER(), CLASSIFIER(), MATCH_SEQUENCE_NUMBER(), PREV of a column, PREV or NEXT with a fixed offset and integer default on whole numbers, and running or final NUMBER sums. Unmatched rows have NULL measures. A single * run supports match numbers and classifiers, counting even omitted empty matches.",
         failures: &[],
     },
     RuleSpec {
@@ -1327,7 +1322,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: LISTAGG_RULE,
         constructs: &["node:within_group", "fn:LISTAGG"],
-        conditions: "LISTAGG of VARCHAR WITHIN GROUP (ORDER BY ...), with a literal delimiter, NULL or none; NULL values are skipped and no non-NULL value gives the empty string; DISTINCT only ordered by the value itself; rows tied on every key holding different values raise, relying on listagg_order. Alone or OVER (PARTITION BY ...).",
+        conditions: "LISTAGG of VARCHAR or non-DISTINCT NUMBER WITHIN GROUP (ORDER BY ...), with a literal delimiter, NULL or none; NULL values are skipped and no non-NULL value gives the empty string; DISTINCT only ordered by the value itself; rows tied on every key holding different values raise, relying on listagg_order. Alone or OVER (PARTITION BY ...).",
         failures: &[],
     },
     RuleSpec {
@@ -1337,7 +1332,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:PERCENTILE_CONT",
             "fn:PERCENTILE_DISC",
         ],
-        conditions: "One NUMBER key (also FLOAT for PERCENTILE_DISC) and a literal fraction from 0 to 1 in thousandths. PERCENTILE_CONT of NUMBER(p,s) with p at most 35 is NUMBER(p+3,s+3) and exact where the fraction lands on a value; between two different values it raises, relying on percentile_interpolation, since Snowflake interpolates with rounding error in the last digits; NUMBER(38,s) at scale 0 or 10 returns NUMBER(38,s+3) at exact ranks or ties, raising on overflow. At quartiles NUMBER(38,0) also interpolates quarter steps between integers of magnitude below 10^12; PERCENTILE_DISC keeps the key's type in either order. Alone or OVER (PARTITION BY ...).",
+        conditions: "One NUMBER key (also FLOAT for PERCENTILE_DISC or PERCENTILE_CONT at 0.5) and a literal fraction from 0 to 1 in thousandths. PERCENTILE_CONT of NUMBER(p,s) with p at most 35 is NUMBER(p+3,s+3) and exact where the fraction lands on a value; between two different values it raises, relying on percentile_interpolation, since Snowflake interpolates with rounding error in the last digits; NUMBER(38,s) at scale 0 or 10 returns NUMBER(38,s+3) at exact ranks or ties, raising on overflow. At quartiles NUMBER(38,0) also interpolates quarter steps between integers of magnitude below 10^12; PERCENTILE_DISC keeps the key's type in either order. Alone or OVER (PARTITION BY ...).",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -1492,7 +1487,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TEMPORAL_TEXT_FORMAT,
         constructs: &["fn:TO_VARCHAR", "fn:TO_CHAR"],
-        conditions: "BINARY with HEX or BASE64 produces uppercase hex or standard base64. Standalone T and F in TIMESTAMP_NTZ masks write the letter itself. Double-quoted literal text in DATE and TIMESTAMP_NTZ masks keeps its spelling, including percent signs. Empty, adjacent and unclosed quoted segments refuse. FF9 and precision-nine FF must end a strftime mask because DuckDB overwrites nanoseconds with any suffix. AS_TIMESTAMP_LTZ read in UTC formats with a Z suffix for YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM. An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for a direct text read by TO_TIME, TIME or TRY_TO_TIME, a TIME cast of a projected explicit clock or a TIME(9) read back from a direct VARIANT wrapper or matching object key), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . comma and space: each field zero-padded, as strftime writes it. When LEAST compares two TIMESTAMP_NTZ(9) values whose COALESCE calls share a future literal outside the nanosecond range with no sub-microsecond part, formatting uses the fallback only when both inputs are NULL. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (except the standalone MONMM mask, which writes the full name), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
+        conditions: "BINARY with HEX or BASE64 produces uppercase hex or standard base64. With a retained zone, YYYY-MM-DD HH24:MI:SS TZH:TZM writes the local clock and a colon-separated offset or Z. Standalone T and F in TIMESTAMP_NTZ masks write the letter itself. Double-quoted literal text in DATE and TIMESTAMP_NTZ masks keeps its spelling, including percent signs. Empty, adjacent and unclosed quoted segments refuse. FF9 and precision-nine FF must end a strftime mask because DuckDB overwrites nanoseconds with any suffix. AS_TIMESTAMP_LTZ read in UTC formats with a Z suffix for YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM. TRY_TO_TIMESTAMP_TZ or a TIMESTAMP_TZ(9) cast of ISO column text with a space-separated clock and numeric offset retains the wall time and offset for immediate YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM display. An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for a direct text read by TO_TIME, TIME or TRY_TO_TIME, a TIME cast of a projected explicit clock or a TIME(9) read back from a direct VARIANT wrapper or matching object key), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . comma and space: each field zero-padded, as strftime writes it. Immediate TRY_TO_TIMESTAMP formatting preserves integer epoch text through the seconds, milliseconds, microseconds and nanoseconds boundaries. When LEAST compares two TIMESTAMP_NTZ(9) values whose COALESCE calls share a future literal outside the nanosecond range with no sub-microsecond part, formatting uses the fallback only when both inputs are NULL. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (except the standalone MONMM mask, which writes the full name), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
         failures: &[],
     },
     RuleSpec {
@@ -1561,7 +1556,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: COUNT,
         constructs: &["fn:COUNT"],
-        conditions: "COUNT(*), COUNT(x) or COUNT(DISTINCT x); typed NUMBER(18,0). COUNT of a VARIANT skips JSON null as well as NULL; COUNT(DISTINCT) of a VARIANT is refused. COUNT over a qualified star (t.*) or a star with EXCLUDE, ILIKE, RENAME or REPLACE is refused, as it counts other rows than COUNT(*).",
+        conditions: "COUNT(*), COUNT(x) or COUNT(DISTINCT x); typed NUMBER(18,0). COUNT of a VARIANT skips JSON null as well as NULL; COUNT(DISTINCT) of a VARIANT is refused. A qualified star or an unqualified EXCLUDE or ILIKE star counts rows where every selected scalar column is non-NULL. Windowed, DISTINCT and renamed or replaced stars are refused, as are VARIANT columns in these stars.",
         failures: &[],
     },
     RuleSpec {
@@ -1576,7 +1571,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: AVERAGE,
         constructs: &["fn:AVG"],
-        conditions: "For FLOAT without DISTINCT, divide the order-independent sum by the non-NULL count, returning NULL without values and raising float_sum_order when order can matter. A NUMBER of scale at most 6 and precision at most 26. AVG(DISTINCT) of a NUMBER is refused, since Snowflake types it with 3 more decimal places and no recording shows how it rounds.",
+        conditions: "For FLOAT without DISTINCT, divide the order-independent sum by the non-NULL count, returning NULL without values and raising float_sum_order when order can matter. A NUMBER of scale at most 6 and precision at most 26. Grouped AVG(DISTINCT) of NUMBER(38,0) returns NUMBER(38,3) when exact and raises if rounding would be required. Other grouped distinct numeric types refuse.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -1591,7 +1586,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: SUM_FLOAT,
         constructs: &["fn:SUM"],
-        conditions: "SUM of a FLOAT, also DISTINCT and over a window, relying on float_sum_order: for at most two values, whose one addition is commutative, three values with the same sum for all three first pairs, up to four multiples of 512 of magnitude at most 2^60, or where every value is a whole multiple of 1, 2^-16 or 2^-32 and their magnitudes sum to at most 2^52 units of it, so every order of addition is exact, or where one value's magnitude exceeds the others' so far that every partial sum of them added to it rounds back to it, the sum as a FLOAT with zero positive; NaN when any value is NaN, as recorded; NULL without values; otherwise it raises, since Snowflake was recorded adding in an order DuckDB does not share.",
+        conditions: "SUM of a FLOAT or text cast to FLOAT, also DISTINCT and over a window, relying on float_sum_order: for at most two values, whose one addition is commutative, three values with the same sum for all three first pairs, up to four multiples of 512 of magnitude at most 2^60, or where every value is a whole multiple of 1, 2^-16 or 2^-32 and their magnitudes sum to at most 2^52 units of it, so every order of addition is exact, or where one value's magnitude exceeds the others' so far that every partial sum of them added to it rounds back to it, the sum as a FLOAT with zero positive; NaN when any value is NaN, as recorded; NULL without values; otherwise it raises, since Snowflake was recorded adding in an order DuckDB does not share.",
         failures: &[],
     },
     RuleSpec {
@@ -1644,7 +1639,7 @@ pub const RULES: &[RuleSpec] = &[
         conditions: "An ORDER BY; no frame or the whole partition, which is Snowflake's default for these functions. NTH_VALUE counts from either end with optional IGNORE NULLS, up to position 1000. INTERPOLATE_BFILL and INTERPOLATE_FFILL use the next or preceding non-NULL value, including the current row, and reject explicit frames. INTERPOLATE_LINEAR fills internal gaps in a NUMBER, FLOAT or numeric text column with one unique non-NULL whole-number or DATE ordering column and no explicit frame. NUMBER requires an exact result at the input scale and signed 128-bit intermediate products. Text converts to FLOAT before interpolation.",
         failures: &[FailureMode {
             kind: ErrorKind::Compilation,
-            snowflake: &[NTH_POSITION_LIMIT, INTERPOLATION_FRAME],
+            snowflake: &[INVALID_FUNCTION_PARAMETER, INTERPOLATION_FRAME],
         }],
     },
     RuleSpec {
@@ -1741,10 +1736,10 @@ pub const RULES: &[RuleSpec] = &[
             "fn:PERIOD_IMMEDIATELY_PRECEDES",
             "fn:PERIOD_IMMEDIATELY_SUCCEEDS",
         ],
-        conditions: "Half-open periods constructed from like DATE or TIMESTAMP_NTZ endpoints or written as PERIOD(DATE) '[YYYY-MM-DD, YYYY-MM-DD)' with increasing dates, consumed by endpoint selectors or predicates. A NULL endpoint yields a NULL period. Intersection and directional differences require overlap and return NULL for empty results.",
+        conditions: "Half-open periods constructed from like DATE or TIMESTAMP_NTZ endpoints or written as PERIOD(DATE) '[YYYY-MM-DD, YYYY-MM-DD)' with increasing dates, consumed by endpoint selectors or predicates. Canonical DATE text and whole-second TIMESTAMP_NTZ text support explicit VARCHAR reads. DATE text also supports ordering by the two bounds. A NULL endpoint yields a NULL period. Intersection and directional differences require overlap and return NULL for empty results.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
-            snowflake: &[INVALID_PERIOD],
+            snowflake: &[INVALID_PERIOD, INVALID_PERIOD_TEXT],
         }],
     },
     RuleSpec {
@@ -1786,7 +1781,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CURRENT_TIME_RULE,
         constructs: STATEMENT_CLOCKS,
-        conditions: "Without arguments, CURRENT_DATE is a DATE, CURRENT_TIME and LOCALTIME are TIME(9), and CURRENT_TIMESTAMP, LOCALTIMESTAMP, GETDATE and SYSTIMESTAMP are TIMESTAMP_LTZ(9), fixed for the statement in the session time zone. SYSDATE is a UTC TIMESTAMP_NTZ(9). GETDATE, SYSDATE and SYSTIMESTAMP reject a literal precision. Clock values differ between engines and runs, so they convert under the current_time divergence.",
+        conditions: "CURRENT_TIME, CURRENT_TIMESTAMP and LOCALTIMESTAMP accept a literal precision from zero through nine, retaining milliseconds. FF9 writes nine digits even at precision zero and bare FF writes the requested number of digits. Without arguments, CURRENT_DATE is a DATE, CURRENT_TIME and LOCALTIME are TIME(9), and CURRENT_TIMESTAMP, LOCALTIMESTAMP, GETDATE and SYSTIMESTAMP are TIMESTAMP_LTZ(9), fixed for the statement in the session time zone. SYSDATE is a UTC TIMESTAMP_NTZ(9). GETDATE, SYSDATE and SYSTIMESTAMP reject a literal precision. Clock values differ between engines and runs, so they convert under the current_time divergence.",
         failures: CLOCK_ARGUMENT_FAILURES,
     },
     RuleSpec {
@@ -1852,7 +1847,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: FROM_PARTS,
         constructs: FROM_PARTS_CONSTRUCTS,
-        conditions: "NUMBER or FLOAT parts rounded half away from zero to integers; DATE_FROM_PARTS is January 1 of the year moved by the months and days past the first, so overflow carries. TIME_FROM_PARTS wraps hours, minutes, seconds and optional nanoseconds at midnight. TIMESTAMP_FROM_PARTS and TIMESTAMP_NTZ_FROM_PARTS of a DATE and a TIME, or of six or seven parts with hours, minutes, seconds and optional nanoseconds carried, produce TIMESTAMP_NTZ(9) under timestamp_range. TIMESTAMP_LTZ_FROM_PARTS and TIMESTAMP_TZ_FROM_PARTS take six numeric parts and optional nanoseconds under session_timezone_utc. Fractions smaller than a whole microsecond raise timestamp_tz_submicro.",
+        conditions: "NUMBER or FLOAT parts rounded half away from zero to integers; DATE_FROM_PARTS is January 1 of the year moved by the months and days past the first, so overflow carries. TIME_FROM_PARTS wraps hours, minutes, seconds and optional nanoseconds at midnight. TIMESTAMP_FROM_PARTS and TIMESTAMP_NTZ_FROM_PARTS of a DATE and a TIME, or of six or seven parts with hours, minutes, seconds and optional nanoseconds carried, produce TIMESTAMP_NTZ(9) under timestamp_range. TIMESTAMP_LTZ_FROM_PARTS and TIMESTAMP_TZ_FROM_PARTS take six numeric parts and optional nanoseconds under session_timezone_utc. TIMESTAMP_TZ_FROM_PARTS with an eighth zone argument interprets the wall clock there, choosing the earlier instant for a repeated hour. Fractions smaller than a whole microsecond raise timestamp_tz_submicro.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -1915,7 +1910,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: LAMBDA_RULE,
         constructs: &["fn:FILTER", "fn:TRANSFORM"],
-        conditions: "A VARIANT array and a lambda of one parameter, untyped or, over strings or parsed strings and integers in TRANSFORM, typed VARCHAR, bound to each element as a VARIANT, JSON nulls included, or over SPLIT, or FILTER of SPLIT, as the VARCHAR it holds; an object counts as an array of itself. FILTER keeps the elements whose BOOLEAN predicate is TRUE, including JSON null in a parsed integer array compared with a smaller integer using >; TRANSFORM maps each to its value as a VARIANT, raising json_fidelity where a value is NULL, which Snowflake keeps as undefined. NULL arrays are NULL.",
+        conditions: "A VARIANT array and a lambda of one parameter, untyped or, over strings or parsed strings and integers in TRANSFORM, typed VARCHAR, bound to each element as a VARIANT, JSON nulls included, or over SPLIT, or FILTER of SPLIT, as the VARCHAR it holds; an object counts as an array of itself. FILTER keeps the elements whose BOOLEAN predicate is TRUE, including JSON null in a parsed integer array compared with a smaller integer using >; TRANSFORM on a parsed numeric array multiplies elements by an unsigned integer literal as FLOAT. TRANSFORM maps each to its value as a VARIANT, raising json_fidelity where a value is NULL, which Snowflake keeps as undefined. NULL arrays are NULL.",
         failures: &[],
     },
     RuleSpec {
@@ -1950,7 +1945,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VARIANT_EQUALITY,
         constructs: &["node:eq", "node:neq", "node:in"],
-        conditions: "= and <> of a VARIANT and a VARCHAR compare the VARIANT's text, as TO_VARCHAR writes it, with the text, so 1 equals '1' and true equals 'true', and JSON null is NULL; IN of a VARIANT and VARCHAR items likewise. = and <> of a VARIANT and an integer NUMBER are TRUE only for an equal integer, FALSE for other values, JSON null included, and raise json_fidelity for a fraction. = and <> of two JSON-held VARIANTs compare Snowflake's text of each, keys in byte order at every depth, so objects differing only in key order are equal, 1 and \"1\" or true and \"true\" differ, arrays compare in order, two JSON nulls are equal, and SQL NULL gives NULL. Single-field objects with constant keys and direct arrays preserve DATE and TIMESTAMP_NTZ tags when compared with text constructors. A directly boxed scaled NUMBER compares with a scaled NUMBER by their guarded decimal text without trailing fraction zeros. Direct FLOAT boxes and elements of all-FLOAT constructors compare with one another, FLOAT scalars or whole NUMBERs of at most 15 digits as doubles. JSON null elements and negative zero raise. Direct DATE, TIMESTAMP_NTZ and TIMESTAMP_LTZ boxes compare their scalars before formatting, including against the same unboxed type. Different temporal types or a temporal value and a JSON value differ. A direct boxed DATE compares as text with an unboxed VARCHAR. Two VARIANTs whose string leaves are proven all DATEs, all TIMESTAMP_NTZs or all TIMESTAMP_LTZs of the same kind compare by that text, as recorded. Otherwise refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. A VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
+        conditions: "Directly wrapped whole numbers, decimals, dates and clocks can compare with a column of the same type before JSON encoding. = and <> of a VARIANT and a VARCHAR compare the VARIANT's text, as TO_VARCHAR writes it, with the text, so 1 equals '1' and true equals 'true', and JSON null is NULL; IN of a VARIANT and VARCHAR items likewise. = and <> of a VARIANT and an integer NUMBER are TRUE only for an equal integer, FALSE for other values, JSON null included, and raise json_fidelity for a fraction. = and <> of two JSON-held VARIANTs compare Snowflake's text of each, keys in byte order at every depth, so objects differing only in key order are equal, 1 and \"1\" or true and \"true\" differ, arrays compare in order, two JSON nulls are equal, and SQL NULL gives NULL. Single-field objects with constant keys and direct arrays preserve DATE and TIMESTAMP_NTZ tags when compared with text constructors. A directly boxed scaled NUMBER compares with a scaled NUMBER by their guarded decimal text without trailing fraction zeros. Direct FLOAT boxes and elements of all-FLOAT constructors compare with one another, FLOAT scalars or whole NUMBERs of at most 15 digits as doubles. JSON null elements and negative zero raise. Direct DATE, TIMESTAMP_NTZ and TIMESTAMP_LTZ boxes compare their scalars before formatting, including against the same unboxed type. Different temporal types or a temporal value and a JSON value differ. A direct boxed DATE compares as text with an unboxed VARCHAR. Two VARIANTs whose string leaves are proven all DATEs, all TIMESTAMP_NTZs or all TIMESTAMP_LTZs of the same kind compare by that text, as recorded. Otherwise refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. A VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
         failures: &[],
     },
     RuleSpec {
@@ -1986,7 +1981,7 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: ZONE_COLUMNS,
-        constructs: &["fn:CONVERT_TIMEZONE"],
+        constructs: &["fn:CONVERT_TIMEZONE", "fn:TIMESTAMP_TZ_FROM_PARTS"],
         conditions: "A source or target zone given as a VARCHAR expression per row rather than a literal, converted as a literal zone is; a NULL zone is NULL, and a name outside the recorded accepted spellings raises time_zone_spelling.",
         failures: ZONE_FAILURES,
     },

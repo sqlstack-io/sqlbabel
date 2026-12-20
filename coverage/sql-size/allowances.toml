@@ -20,6 +20,27 @@
 # ruling = "the review that accepted the growth"
 
 [[case]]
+case = "translation/functions/try-to-timestamp.toml#t001_strings"
+from = 1499
+to = 1887
+reason = "Format epoch text outside the nanosecond range without evaluating the input twice."
+ruling = "Independent review accepted 388 bytes for the immediate FF9 formatter to preserve the released timestamp helper."
+
+[[case]]
+case = "translation/functions/try-to-timestamp.toml#t004_invalid"
+from = 303
+to = 691
+reason = "Format epoch text outside the nanosecond range without evaluating the input twice."
+ruling = "Independent review accepted 388 bytes for the immediate FF9 formatter to preserve the released timestamp helper."
+
+[[case]]
+case = "translation/functions/try-to-timestamp.toml#t005_null_string_expr"
+from = 255
+to = 643
+reason = "Format epoch text outside the nanosecond range without evaluating the input twice."
+ruling = "Independent review accepted 388 bytes for the immediate FF9 formatter to preserve the released timestamp helper."
+
+[[case]]
 case = "fidelity/variant_from_float.toml#variant_from_float_read_back"
 from = 3659
 to = 3661

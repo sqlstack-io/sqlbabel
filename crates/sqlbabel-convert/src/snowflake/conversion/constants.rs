@@ -1,16 +1,10 @@
 //! The conversion rules, each with the constructs it converts and its type conditions.
 
-use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
-
 use crate::snowflake::conversion::models::{CallShape, SpellingPair, SpellingRule};
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 /// A typed read of a zoned timestamp in a VARIANT.
 pub(crate) const AS_TIMESTAMP_TZ: &str = "AS_TIMESTAMP_TZ";
-/// Recorded local time with all nine fractional digits.
-pub(crate) const CLOCK_NANOS_FORMAT: &str = "HH24:MI:SS.FF9";
-/// Recorded local timestamp with an explicit offset.
-pub(crate) const CLOCK_OFFSET_FORMAT: &str = "YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM";
-/// HASH.
 pub const HASH_RULE: &str = "rule.hash";
 /// The digits of HASH's result, NUMBER(19,0), a signed 64-bit integer.
 pub const HASH_RESULT_PRECISION: u8 = 19;
@@ -165,7 +159,6 @@ pub const MINUTE_TEXT_LENGTH: usize = 16;
 pub const TEXT_POSITION: &str = "rule.text_position";
 /// REPLACE and SPLIT_PART.
 pub const TEXT_REPLACE: &str = "rule.text_replace";
-/// TRANSLATE.
 pub const TEXT_TRANSLATE: &str = "rule.text_translate";
 /// LATERAL FLATTEN.
 pub const FLATTEN_RULE: &str = "rule.flatten";
@@ -203,6 +196,8 @@ pub(crate) const HIERARCHY_NESTED_QUERIES: &[&str] = &[
 pub const PIVOT_RULE: &str = "rule.pivot";
 /// Greedy runs and ordered spans of classified rows.
 pub const MATCH_RUNS: &str = "rule.match_runs";
+/// Filling gaps in a series within each partition.
+pub const RESAMPLE_RULE: &str = "rule.resample";
 /// Similarity endpoints without exporting Snowflake's sketch representation.
 pub const MINHASH_RULE: &str = "rule.minhash_endpoints";
 /// The aggregates a PIVOT converts, each as itself over the rows of one key.
@@ -266,13 +261,9 @@ pub const PERCENTILE_EXTRA_DIGITS: u8 = 3;
 pub const PERCENTILE_MAX_PRECISION: u8 = 38;
 /// ILIKE with a non-ASCII literal pattern, by lower-casing both sides.
 pub const ILIKE_FOLDING: &str = "rule.ilike_folding";
-/// INITCAP.
 pub const TEXT_INITCAP: &str = "rule.text_initcap";
-/// CHR.
 pub const TEXT_CHR: &str = "rule.text_chr";
-/// HEX_ENCODE.
 pub const TEXT_HEX: &str = "rule.text_hex";
-/// TRY_HEX_DECODE_STRING.
 pub const TEXT_HEX_DECODE: &str = "rule.text_hex_decode";
 /// TRY_BASE64_DECODE_BINARY, its bytes read by HEX_ENCODE, TO_VARCHAR with UTF-8 and SUBSTR.
 pub const BASE64_BINARY: &str = "rule.base64_binary";
@@ -556,6 +547,8 @@ pub const VARIANT_PATH_SPEC: crate::snowflake::conversion::models::RuleSpec =
 pub const VARIANT_TYPE_NAME: &str = "rule.variant_typeof";
 /// ROUND's rounding mode to the nearest even digit.
 pub const HALF_TO_EVEN: &str = "HALF_TO_EVEN";
+pub(crate) const HALF_UP: &str = "HALF_UP";
+pub(crate) const CURRENT_TIME_NAME: &str = "CURRENT_TIME";
 /// ROUND's rounding mode away from zero, its default.
 pub const HALF_AWAY_FROM_ZERO: &str = "HALF_AWAY_FROM_ZERO";
 /// The argument count of ROUND with a rounding mode.
@@ -939,6 +932,8 @@ pub(crate) const COMPARISON_CONSTRUCTS: &[&str] = &[
 ];
 /// Corrected third and fourth central moments on bounded half units.
 pub const HIGHER_MOMENT: &str = "rule.higher_moment";
+/// Sample excess kurtosis.
+pub const KURTOSIS_NAME: &str = "KURTOSIS";
 /// VARIANCE, VAR_POP and STDDEV of a FLOAT or text, with exact sums.
 pub const VARIANCE_FLOAT_RULE: &str = "rule.variance_float";
 /// COVAR_SAMP and COVAR_POP of NUMBER or FLOAT pairs, with exact sums.
@@ -1698,6 +1693,12 @@ pub(crate) const H3_CONSTRUCTS: &[&str] = &[
 /// Scalar readers of constructed geometries and geographies.
 pub const GEOMETRY_READER: &str = "rule.geometry_reader";
 pub(crate) const GEOMETRY_CONSTRUCTS: &[&str] = &[
+    "fn:ST_NPOINTS",
+    "fn:ST_DIMENSION",
+    "fn:ST_INTERPOLATE",
+    "fn:ST_SIMPLIFY",
+    "fn:ST_MAKELINE",
+    "fn:ST_COLLECT",
     "fn:ST_MAKEPOINT",
     "fn:TO_GEOGRAPHY",
     "fn:TRY_TO_GEOGRAPHY",

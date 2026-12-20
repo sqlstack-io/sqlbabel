@@ -4,12 +4,18 @@ use std::collections::BTreeMap;
 
 use crate::analysis::_helpers::case_functions::variable_script;
 use crate::analysis::_helpers::snowflake_conversion::{
-    alter_relation, local_relation, local_statements, local_write, routed_write, sequence_statement,
+    alter_relation, local_relation, local_statements, local_write, routed_write,
+    sequence_statement, week_reads,
 };
 use crate::analysis::models::LocalRelation;
 
 /// Convert a complete integer script. Never infer an existing table or session variable's type.
 pub(crate) fn local_script(sql: &str, count: usize) -> Option<Vec<String>> {
+    if sql.to_ascii_uppercase().contains("WEEK_START")
+        && let Some(reads) = week_reads(sql)
+    {
+        return Some(reads);
+    }
     let Some(statements) = local_statements(sql, count) else {
         return variable_script(sql, count);
     };

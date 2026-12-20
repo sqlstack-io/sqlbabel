@@ -587,9 +587,88 @@ fn hidden_key(select: &Payload) -> Option<&Value> {
     Some(node)
 }
 
+/// When only a distinct count observes a UNION ALL, tag each object before its typed leaves become text.
+fn counted_objects<'a>(select: &'a Payload, context: &Context<'_>) -> Option<&'a Value> {
+    use crate::snowflake::conversion::_helpers::expressions::ordered_aggregates::unordered_array_agg_call;
+    use crate::snowflake::conversion::_helpers::support::tree::is_distinct;
+    let [item] = list(select, "expressions") else {
+        return None;
+    };
+    let reader = item
+        .pointer("/alias/this")
+        .unwrap_or(item)
+        .get("function")?
+        .as_object()?;
+    let [array] = list(reader, "args") else {
+        return None;
+    };
+    let aggregate = unordered_array_agg_call(array)?;
+    let [arg] = list(aggregate, "args") else {
+        return None;
+    };
+    if !reader
+        .get("name")?
+        .as_str()?
+        .eq_ignore_ascii_case("ARRAY_SIZE")
+        || !unexpected_fields(reader, &["name", "args"]).is_empty()
+        || !is_distinct(aggregate)
+        || !unexpected_fields(aggregate, &["name", "args", "set_quantifier"]).is_empty()
+        || !unexpected_fields(select, &["expressions", "from"]).is_empty()
+        || ["ARRAY_SIZE", "ARRAY_AGG"].iter().any(|name| {
+            context.schema.functions.contains_key(*name)
+                || context.options.overrides.contains_key(*name)
+        })
+    {
+        return None;
+    }
+    let from = select.get("from")?.as_object()?;
+    let [source] = list(from, "expressions") else {
+        return None;
+    };
+    let subquery = source.get("subquery")?.as_object()?;
+    let node = subquery.get("this")?;
+    let union = node.get("union")?.as_object()?;
+    if !unexpected_fields(from, &["expressions"]).is_empty()
+        || !unexpected_fields(subquery, &["this"]).is_empty()
+        || !unexpected_fields(union, &["left", "right", "all"]).is_empty()
+        || !flag(union, "all")
+    {
+        return None;
+    }
+    let left = "left";
+    for side in [left, "right"] {
+        let branch = union.get(side)?.get("select")?.as_object()?;
+        let [output] = list(branch, "expressions") else {
+            return None;
+        };
+        if !unexpected_fields(branch, &["expressions", "from", "where_clause"]).is_empty()
+            || (side == left && identifier_name(output.pointer("/alias/alias")?)? != column(arg)?)
+            || !output
+                .pointer("/alias/this")
+                .unwrap_or(output)
+                .pointer("/function/name")?
+                .as_str()?
+                .eq_ignore_ascii_case("OBJECT_CONSTRUCT")
+        {
+            return None;
+        }
+    }
+    Some(node)
+}
+
 /// Only the hidden column can use the key in place of the original value.
-pub(super) fn tag_key(key_only: bool, outputs: &mut [(String, Emitted)]) -> Result<(), Refusal> {
+pub(super) fn tag_key(
+    key_only: bool,
+    outputs: &mut [(String, Emitted)],
+    context: &Context<'_>,
+) -> Result<(), Refusal> {
     if !key_only {
+        return Ok(());
+    }
+    if let [(_, value)] = outputs {
+        let key = super::super::support::typed_leaves::comparison_key(value, context)
+            .ok_or_else(|| outside_conditions(node_construct("select"), UNPROVEN_KEY.to_owned()))?;
+        *value = Emitted::new(key, SnowflakeType::Varchar);
         return Ok(());
     }
     let [_, (_, value)] = outputs else {
@@ -612,7 +691,7 @@ pub(super) fn key_source(
     select: &Payload,
     context: &Context<'_>,
 ) -> Result<Option<(String, Vec<ScopeRelation>)>, Refusal> {
-    let Some(node) = hidden_key(select) else {
+    let Some(node) = hidden_key(select).or_else(|| counted_objects(select, context)) else {
         return Ok(None);
     };
     let _source = context.log.rule(FROM_SUBQUERY);

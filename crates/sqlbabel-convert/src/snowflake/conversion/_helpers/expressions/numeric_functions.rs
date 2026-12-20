@@ -10,8 +10,9 @@ use sqlbabel_blocks::floats::main::square_root::square_root;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::failures::constants::{
-    ARGUMENT_OUT_OF_RANGE, INVALID_BUCKET, INVALID_FLOAT_OPERATION, INVALID_POWER,
-    SQUARE_ROOT_OF_NEGATIVE, UNEQUAL_BINARY_LENGTHS,
+    ARGUMENT_OUT_OF_RANGE, INVALID_ARGUMENT_VALUE, INVALID_BUCKET, INVALID_FLOAT_OPERATION,
+    INVALID_POWER, MISSING_SCALE, SQUARE_ROOT_OF_NEGATIVE, TOO_MANY_ARGUMENTS,
+    UNEQUAL_BINARY_LENGTHS,
 };
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -26,7 +27,7 @@ use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
 };
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
-use crate::snowflake::conversion::_helpers::support::site::Site;
+use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     field, function_construct, identifier_name, integer_literal, node_kind, payload_object,
     require_understood,
@@ -175,6 +176,46 @@ pub(crate) fn vector_array(node: &Value, site: Site<'_>) -> Result<Option<Emitte
         ),
         SnowflakeType::SemiStructured,
     )))
+}
+
+/// Transpose the non-NULL vectors once per group. A NULL list denotes an empty group.
+pub(crate) fn vector_aggregate(
+    name: &str,
+    input: &Value,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let log = site.context.log;
+    let _rule = log.rule(VECTOR_METRIC);
+    let (vector, width, dimension) = vector_input(input, construct, site.placed(Placement::ROW))?;
+    let integer = width == VECTOR_INTEGER && !matches!(name, "VECTOR_AVG");
+    let data_type = SnowflakeType::Vector { integer, dimension };
+    let result = match name {
+        "VECTOR_MAX" => "list_max(xs)".to_owned(),
+        "VECTOR_MIN" => "list_min(xs)".to_owned(),
+        "VECTOR_SUM" if integer => "list_sum(list_transform(xs, lambda x: x::INTEGER))".to_owned(),
+        _ => {
+            let aggregate = match name {
+                "VECTOR_AVG" => "list_avg(xs)",
+                _ => "list_sum(xs)",
+            };
+            let error =
+                raised("VECTOR accumulation requires exact half units and an exact FLOAT result");
+            format!(
+                "CASE WHEN list_bool_and(list_transform(xs, lambda x: x * 2 = trunc(x * 2))) \
+                 AND list_sum(list_transform(xs, lambda x: abs(x))) <= 8388608 \
+                 AND {aggregate}::FLOAT = {aggregate} THEN {aggregate} ELSE {error} END"
+            )
+        }
+    };
+    let sql = format!(
+        "list_transform([list_filter(list({vector}), lambda v: v IS NOT NULL)], lambda vs: \
+         CASE WHEN len(vs) > 0 THEN list_transform(range(1, {dimension} + 1), lambda i: \
+         list_transform([list_transform(vs, lambda v: v[i])], lambda xs: {result})[1]) END)[1]"
+    );
+    let sql = cast(&sql, data_type, log)
+        .map_err(|reason| outside_conditions(construct.clone(), reason))?;
+    Ok(Emitted::new(sql, data_type))
 }
 
 /// Narrow to the source element width before accumulating the metric in DOUBLE.
@@ -597,6 +638,22 @@ pub(crate) fn bit_position(
             ));
         }
         ("BITNOT", [x]) => (format!("(-1 - {})", integer(x)?), MAX_PRECISION),
+        (BITSHIFTLEFT_NAME, [x, y]) => {
+            let invalid = raised("BITSHIFTLEFT requires a shift from 0 through 127");
+            let sql = format!(
+                "list_transform([row({}, {})], lambda p: CASE WHEN p[1] IS NULL OR p[2] IS NULL THEN NULL \
+                 WHEN p[2] BETWEEN 0 AND 127 THEN (p[1]::BIT << p[2]::INTEGER)::HUGEINT ELSE {invalid} END)[1]",
+                integer(x)?,
+                integer(y)?
+            );
+            return Ok(Emitted::new(
+                sql,
+                SnowflakeType::Number {
+                    precision: MAX_PRECISION,
+                    scale: 0,
+                },
+            ));
+        }
         ("BITSHIFTRIGHT" | "GETBIT", [x, y]) => {
             let shift = format!("({} >> {})", integer(x)?, integer(y)?);
             let sql = match name {
@@ -819,6 +876,21 @@ pub(crate) fn rounding(
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(ROUNDING);
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
+    let rejected = |code, message: &str| {
+        let error = raised(&tagged_message(code, message));
+        Ok(Emitted::new(
+            format!("CAST({error} AS DOUBLE)"),
+            SnowflakeType::Float,
+        ))
+    };
+    if name == ROUND_FUNCTION
+        && let [arg] = arguments
+        && let Some(named) = arg.get("named_argument")
+        && identifier_name(&named["name"]).as_deref() == Some("EXPR")
+    {
+        convert_expression(&named["value"], site)?;
+        return rejected(MISSING_SCALE, "Named ROUND requires SCALE");
+    }
     let arguments = if name == ROUND_FUNCTION
         && arguments
             .iter()
@@ -887,16 +959,26 @@ pub(crate) fn rounding(
         }
         (_, [value, places]) => (value, places_of(places)?, false),
         ("ROUND", [value, places, mode]) => {
+            let places = places_of(places)?;
             let half_to_even = match convert_expression(mode, site)?.literal {
                 Some(Literal::Text(mode)) if mode == HALF_TO_EVEN => true,
                 Some(Literal::Text(mode)) if mode == HALF_AWAY_FROM_ZERO => false,
+                Some(Literal::Text(mode))
+                    if mode == crate::snowflake::conversion::constants::HALF_UP
+                        && matches!(
+                            convert_expression(value, site)?.data_type,
+                            SnowflakeType::Number { .. }
+                        ) =>
+                {
+                    return rejected(INVALID_ARGUMENT_VALUE, "Invalid ROUND mode");
+                }
                 _ => {
                     return Err(refuse(
                         "ROUND with a rounding mode no recording shows".to_owned(),
                     ));
                 }
             };
-            (value, places_of(places)?, half_to_even)
+            (value, places, half_to_even)
         }
         _ => return Err(refuse(format!("{name} with these arguments"))),
     };
@@ -907,9 +989,10 @@ pub(crate) fn rounding(
         (_, false) => name.to_ascii_lowercase(),
     };
     match operand.data_type {
-        SnowflakeType::Float if arguments.len() == ROUND_WITH_MODE_ARGUMENTS => Err(refuse(
-            "ROUND of a FLOAT with a rounding mode, which no recording shows".to_owned(),
-        )),
+        SnowflakeType::Float if arguments.len() == ROUND_WITH_MODE_ARGUMENTS => rejected(
+            TOO_MANY_ARGUMENTS,
+            "ROUND on FLOAT does not accept a rounding mode",
+        ),
         SnowflakeType::Float if name == ROUND_FUNCTION && places != 0 => Ok(Emitted::new(
             format!(
                 "(round(CAST({} AS DOUBLE) * CAST(1e{places} AS DOUBLE)) / CAST(1e{places} AS DOUBLE) \

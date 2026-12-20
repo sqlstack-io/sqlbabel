@@ -115,6 +115,31 @@ fn replacement(text: &str, groups: usize, global: bool) -> Option<String> {
     Some(string_literal(&out))
 }
 
+/// Count groups before adding Java flags and pass case folding through the same checks as an explicit option.
+fn literal_pattern(pattern: &str, allow_inline: bool) -> Option<(String, usize, bool)> {
+    let mut pattern = pattern;
+    let mut inline = "";
+    if allow_inline {
+        for flag in ["(?i)", "(?s)", "(?is)"] {
+            if let Some(body) = pattern.strip_prefix(flag) {
+                pattern = body;
+                inline = flag;
+                break;
+            }
+        }
+    }
+    let mut body = if allow_inline && inline.is_empty() {
+        full_guard(pattern).or_else(|| common(pattern))?
+    } else {
+        common(pattern)?
+    };
+    let groups = regex_groups(&body)?;
+    if inline.contains('s') {
+        body = format!("(?s){body}");
+    }
+    Some((body, groups, inline.contains('i')))
+}
+
 pub(super) fn regex_call(
     name: &str,
     raw: &[Value],
@@ -178,14 +203,11 @@ pub(super) fn regex_call(
             Boolean,
         ));
     }
-    let pattern = literal(pattern)?;
-    let mut body = if matches!(name, "regexp_full_match") && rest.is_empty() {
-        full_guard(pattern).or_else(|| common(pattern))
-    } else {
-        common(pattern)
-    }
+    let (mut body, groups, ignore_case) = literal_pattern(
+        literal(pattern)?,
+        matches!(name, "regexp_full_match") && rest.is_empty(),
+    )
     .ok_or_else(invalid)?;
-    let groups = regex_groups(&body).ok_or_else(invalid)?;
     if let ("regexp_extract_all", [names]) = (name, rest)
         && let Some(fields) = names["array"]["expressions"].as_array()
     {
@@ -226,6 +248,7 @@ pub(super) fn regex_call(
         return Err(invalid());
     }
     let flags = match options {
+        [] if ignore_case => "i",
         [] => "",
         [option] => literal(option)?,
         _ => return Err(invalid()),

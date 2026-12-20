@@ -92,8 +92,13 @@ fn given_sql_and_a_schema_when_analyzing_then_it_converts_or_refuses_with_a_cate
             expected_summary: converted(),
         },
         AnalyzeTestCase {
-            description: "NOT IN a set operation with a branch without FROM is refused",
+            description: "NOT IN filters the NULL out of a literal integer union",
             sql: "SELECT amount FROM orders WHERE amount NOT IN (SELECT 1 UNION ALL SELECT NULL)",
+            expected_summary: converted(),
+        },
+        AnalyzeTestCase {
+            description: "NOT IN with a filtered constant branch still refuses",
+            sql: "SELECT amount FROM orders WHERE amount NOT IN (SELECT 1 WHERE FALSE UNION ALL SELECT NULL)",
             expected_summary: refused(RefusalCategory::TypeCondition),
         },
         AnalyzeTestCase {

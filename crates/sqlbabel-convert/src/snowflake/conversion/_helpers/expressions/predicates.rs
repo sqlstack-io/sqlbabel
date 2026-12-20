@@ -24,8 +24,8 @@ use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverg
 use crate::snowflake::conversion::_helpers::support::scope::Emitted;
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    Payload, field, flag, identifier_name, list, node_construct, node_kind, payload_object,
-    require_understood,
+    Payload, field, flag, identifier_name, integer_literal, list, node_construct, node_kind,
+    payload_object, require_understood, unexpected_fields,
 };
 use crate::snowflake::conversion::constants::{
     BETWEEN, EXISTS, IN_LIST, IN_SUBQUERY, IS_NULL, NOT_IN_CONSTANT_SET, NOT_IN_NULLABLE,
@@ -63,6 +63,8 @@ pub(crate) fn null_test(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
     } else if let Some(sql) = ip_text(value, site)? {
         sql
     } else if let Some(sql) = super::casts::uuid_text(value, site)? {
+        sql
+    } else if let Some(sql) = super::casts::decfloat_text(value, site)? {
         sql
     } else if let Some(sql) = super::project_functions::message_object(value, true, site)? {
         sql
@@ -399,18 +401,7 @@ fn in_subquery(
         Some(("subquery", inner)) => inner.get("this").unwrap_or(query),
         _ => query,
     };
-    if negated
-        && has_constant_branch(query)
-        && !allows(site.context, NOT_IN_CONSTANT_SET, &construct)
-    {
-        return Err(outside_conditions(
-            construct,
-            "NOT IN a set operation with a branch without FROM, which recordings show \
-             Snowflake answering as if its NULLs were absent"
-                .to_owned(),
-        ));
-    }
-    let (sql, columns) = convert_query(
+    let (mut sql, columns) = convert_query(
         query,
         Some(site.scope),
         &site.context.projecting(false),
@@ -422,9 +413,28 @@ fn in_subquery(
             "IN needs a one-column subquery".to_owned(),
         ));
     };
+    let mut non_null = column.not_null;
+    if negated && has_constant_branch(query) {
+        let constants = match column.data_type {
+            SnowflakeType::Number { scale: 0, .. } => integer_union(query),
+            _ => None,
+        };
+        if constants == Some(false) {
+            non_null = true;
+        } else if constants == Some(true) && site.placement.filter {
+            sql = format!("SELECT v FROM ({sql}) AS members(v) WHERE v IS NOT NULL");
+        } else if !allows(site.context, NOT_IN_CONSTANT_SET, &construct) {
+            return Err(outside_conditions(
+                construct,
+                "NOT IN a set operation with a branch without FROM, which recordings show \
+                 Snowflake answering as if its NULLs were absent"
+                    .to_owned(),
+            ));
+        }
+    }
     if negated
         && !site.placement.filter
-        && !column.not_null
+        && !non_null
         && !allows(site.context, NOT_IN_NULLABLE, &construct)
     {
         return Err(outside_conditions(
@@ -447,6 +457,34 @@ fn in_subquery(
         if negated { "NOT IN" } else { "IN" }
     );
     Ok(Emitted::new(sql, SnowflakeType::Boolean))
+}
+
+/// Whether a two-branch integer UNION contains one NULL. Two NULLs have no nonempty witness.
+fn integer_union(query: &Value) -> Option<bool> {
+    let union = query.get("union")?.as_object()?;
+    if !unexpected_fields(union, &["left", "right", "all"]).is_empty() {
+        return None;
+    }
+    let is_null = |branch: &str| {
+        let select = union.get(branch)?.get("select")?.as_object()?;
+        if !unexpected_fields(select, &["expressions"]).is_empty() {
+            return None;
+        }
+        let [item] = list(select, "expressions") else {
+            return None;
+        };
+        let item = item.pointer("/alias/this").unwrap_or(item);
+        let item = item.pointer("/cast/this").unwrap_or(item);
+        match node_kind(item)? {
+            ("null", _) => Some(true),
+            _ if integer_literal(item).is_some() => Some(false),
+            _ => None,
+        }
+    };
+    match (is_null("left")?, is_null("right")?) {
+        (true, true) => None,
+        (left, right) => Some(left || right),
+    }
 }
 
 /// Whether `query` is a set operation with a branch selecting without FROM.

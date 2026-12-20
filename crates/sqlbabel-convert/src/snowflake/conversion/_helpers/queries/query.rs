@@ -207,6 +207,15 @@ fn convert_query_kind(
         ));
     };
     match kind {
+        "execute_immediate" if outer.is_none() => {
+            let query = immediate_read(payload, context).ok_or_else(|| {
+                missing(
+                    node_construct(kind),
+                    "EXECUTE IMMEDIATE needs a literal SELECT of an integer. A staged file, variable or USING argument needs its source context.".to_owned(),
+                )
+            })?;
+            convert_output(&query, outer, context, output)
+        }
         "operator" if outer.is_none() => {
             let query = super::flow::query(node).ok_or_else(|| {
                 outside_conditions(
@@ -278,9 +287,136 @@ fn convert_query_kind(
         }
         other => Err(missing(
             node_construct(other),
-            format!("no rule converts node:{other} as a query"),
+            command_reason(other, payload),
         )),
     }
+}
+
+fn command_reason(kind: &str, payload: &Value) -> String {
+    match kind {
+        "show" if matches!(payload["this"].as_str(), Some("INDEXES")) =>
+            "SHOW INDEXES needs Snowflake index metadata, including hybrid table indexes. DuckDB indexes describe a different catalog.".to_owned(),
+        "show" | "describe" => {
+            let command = if matches!(kind, "show") {
+                format!("SHOW {}", payload["this"].as_str().unwrap_or_default())
+            } else {
+                format!("DESCRIBE {}", payload["kind"].as_str().unwrap_or_default())
+            };
+            format!("{} needs Snowflake catalog metadata. DuckDB cannot reproduce the full result.", command.trim_end())
+        }
+        "put" | "stage_command" => {
+            let command = payload["kind"].as_str().unwrap_or("PUT");
+            format!("{command} needs access to the Snowflake stage and its files. A local binding cannot reproduce the command result.")
+        }
+        "alter_table" if let Some(name) = associated_metric(payload) => format!(
+            "DuckDB has no metric associations or scheduler for {name}. Run the metric's SQL directly instead."
+        ),
+        other => format!("no rule converts node:{other} as a query"),
+    }
+}
+
+/// Parse the literal as Snowflake SQL. Never forward a string to the target for execution.
+fn immediate_read(payload: &Value, context: &Context<'_>) -> Option<Value> {
+    use sqlbabel_parse::parsing::main::parse_source_within::parse_source_within;
+    use sqlbabel_syntax::Dialect;
+    let source = payload.pointer("/source/literal")?;
+    if !unexpected_fields(payload.as_object()?, &["source"]).is_empty()
+        || !matches!(
+            source["literal_type"].as_str()?,
+            LITERAL_STRING | crate::snowflake::conversion::constants::DOLLAR_STRING_KIND
+        )
+    {
+        return None;
+    }
+    let body = source["value"].as_str()?.trim();
+    let text = if body
+        .get(..7)
+        .is_some_and(|s| s.eq_ignore_ascii_case("declare"))
+    {
+        resultset_read(body)?
+    } else {
+        body
+    };
+    let Ok(statements) =
+        parse_source_within(text, Dialect::Snowflake, context.options.max_call_depth)
+    else {
+        return None;
+    };
+    let [statement] = statements.as_slice() else {
+        return None;
+    };
+    let Ok(tree) = serde_json::to_value(statement) else {
+        return None;
+    };
+    let select = tree.get("select")?.as_object()?;
+    let [item] = list(select, "expressions") else {
+        return None;
+    };
+    if !unexpected_fields(select, &["expressions"]).is_empty() || item.get("alias").is_some() {
+        return None;
+    }
+    if let Some(operand) = item.pointer("/neg/this") {
+        let name = format!("-{}", integer_item(operand)?);
+        if !text.eq_ignore_ascii_case(&format!("SELECT {name}")) {
+            return None;
+        }
+        let mut query = tree.clone();
+        query["select"]["expressions"][0] = serde_json::json!({
+            "alias": {"this": item, "alias": {"name": name, "quoted": true}}
+        });
+        return Some(query);
+    }
+    integer_item(item)?;
+    Some(tree)
+}
+
+/// Only a local string read once into the result set returned by the block.
+fn resultset_read(body: &str) -> Option<&str> {
+    let (declaration, rest) = body.split_once('\'')?;
+    let (query, tail) = rest.split_once('\'')?;
+    let declaration = declaration.to_ascii_uppercase();
+    let statement = declaration
+        .strip_prefix("DECLARE ")?
+        .strip_suffix(" VARCHAR DEFAULT ")?;
+    let tail = tail.to_ascii_uppercase();
+    let (result, execution) = tail.strip_prefix("; ")?.split_once(" RESULTSET; BEGIN ")?;
+    for name in [statement, result] {
+        if !name.starts_with(|c: char| c.is_ascii_alphabetic())
+            || name.len() > OUTPUT_NAME_MAX_CHARS
+            || !name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+        {
+            return None;
+        }
+    }
+    if statement == result || query.contains('\\') {
+        return None;
+    }
+    (execution
+        == format!("{result} := (EXECUTE IMMEDIATE :{statement}); RETURN TABLE({result}); END;"))
+    .then_some(query)
+}
+
+/// An association schedules a metric, unlike a direct call on a table projection.
+fn associated_metric(payload: &Value) -> Option<String> {
+    let action = payload.pointer("/actions/0/DataMetricFunction")?;
+    if !action.get("kind")?.as_str()?.eq_ignore_ascii_case("ADD") {
+        return None;
+    }
+    let metric = action.pointer("/items/0/name")?;
+    if identifier_name(&metric["catalog"]).as_deref() != Some("SNOWFLAKE")
+        || identifier_name(&metric["schema"]).as_deref() != Some("CORE")
+    {
+        return None;
+    }
+    let name = identifier_name(&metric["name"])?;
+    matches!(
+        name.as_str(),
+        "ACCEPTED_VALUES"
+            | "ACCEPTED_VALUES_PERCENT"
+            | "REFERENTIAL_INTEGRITY_COUNT"
+            | "ROW_COUNT_DIFFERENCE"
+    )
+    .then_some(name)
 }
 
 /// For each VALUES column, whether every row holds a non-NULL text or number literal there.
@@ -459,7 +595,7 @@ fn select_body(
         }
         scope.aliases = outputs.clone();
     }
-    super::set_operations::tag_key(output.key_only, &mut outputs)?;
+    super::set_operations::tag_key(output.key_only, &mut outputs, &context)?;
     let mut positioned: Vec<usize> = Vec::new();
     for (index, (_, emitted)) in outputs.iter_mut().enumerate() {
         let position = u64::try_from(index + 1).unwrap_or(u64::MAX);

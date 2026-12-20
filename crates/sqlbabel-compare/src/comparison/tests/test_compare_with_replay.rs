@@ -8,7 +8,38 @@ use crate::comparison::tests::test_types::{ColumnToleranceTestCase, ReplayTestCa
 
 #[test]
 fn given_recorded_and_replayed_results_when_comparing_then_only_exact_agreement_matches() {
+    use arrow::datatypes::{DataType, Field};
+    let vector = |element, n| {
+        arrow::array::new_null_array(
+            &DataType::FixedSizeList(Field::new("item", element, true).into(), n),
+            1,
+        )
+    };
     let test_cases = [
+        ReplayTestCase {
+            description: "a NULL vector still has a fixed dimension",
+            recorded: vec![column("V", "VECTOR", vector(DataType::Float32, 3))],
+            replayed: vec![column("v", "", vector(DataType::Float32, 2))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::ColumnType),
+        },
+        ReplayTestCase {
+            description: "a NULL vector still has an element type",
+            recorded: vec![column("V", "VECTOR", vector(DataType::Int32, 3))],
+            replayed: vec![column("v", "", vector(DataType::Float32, 3))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::ColumnType),
+        },
+        ReplayTestCase {
+            description: "identical NULL vectors",
+            recorded: vec![column("V", "VECTOR", vector(DataType::Float32, 3))],
+            replayed: vec![column("v", "", vector(DataType::Float32, 3))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: None,
+        },
         ReplayTestCase {
             description: "an integer recorded as int64 equals the same DECIMAL(38,0) value",
             recorded: vec![column("TOTAL", "NUMBER(38,0)", int64(&[Some(3), None]))],

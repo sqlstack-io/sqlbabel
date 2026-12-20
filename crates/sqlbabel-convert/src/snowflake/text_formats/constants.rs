@@ -33,3 +33,9 @@ pub(crate) const TEMPORAL_TEXT_SEPARATORS: &str = "-_/:., ";
 pub(crate) const CLOCK_FORMAT_FIELDS: &[&str] = &[
     "HH24", "MI", "SS", "FF1", "FF2", "FF3", "FF4", "FF5", "FF6", ":", ".",
 ];
+/// Recorded local time with all nine fractional digits.
+pub(crate) const CLOCK_NANOS_FORMAT: &str = "HH24:MI:SS.FF9";
+/// Recorded local timestamp with an explicit offset.
+pub(crate) const CLOCK_OFFSET_FORMAT: &str = "YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM";
+pub(crate) const CLOCK_SECONDS_OFFSET_FORMAT: &str = "YYYY-MM-DD HH24:MI:SS TZH:TZM";
+pub(crate) const CLOCK_FRACTION: &str = "FF9";

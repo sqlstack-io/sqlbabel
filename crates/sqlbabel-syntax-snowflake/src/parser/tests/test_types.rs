@@ -29,6 +29,15 @@ pub(crate) struct ParseValueTestCase {
     pub(crate) expected_value: Result<Value, String>,
 }
 
+pub(crate) struct ReservedWordErrorTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_message: &'static str,
+    pub(crate) expected_line: usize,
+    pub(crate) expected_column: usize,
+    pub(crate) expected_start: usize,
+}
+
 pub(crate) struct ParseErrorTestCase {
     pub(crate) description: &'static str,
     pub(crate) dialect: Option<DialectType>,

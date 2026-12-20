@@ -507,7 +507,7 @@ pub(super) fn clock_format_column(
         },
     ))
 }
-/// Statement clocks without a precision, in the session's time zone except for UTC SYSDATE.
+/// Statement clocks in the session's time zone except for UTC SYSDATE.
 pub(crate) fn current_time(
     name: &str,
     arguments: &[Value],
@@ -535,12 +535,47 @@ pub(crate) fn current_time(
             )
         });
     }
-    if !arguments.is_empty() {
-        return Err(outside_conditions(
-            construct.clone(),
-            format!("{name} with a precision"),
-        ));
-    }
+    let precision = match arguments {
+        [] => NANOSECOND_DIGITS,
+        [arg]
+            if matches!(
+                name,
+                "CURRENT_TIME" | "CURRENT_TIMESTAMP" | "LOCALTIMESTAMP"
+            ) && let Some(digits) =
+                crate::snowflake::conversion::_helpers::support::tree::integer_literal(arg) =>
+        {
+            if digits > u64::from(NANOSECOND_DIGITS) {
+                let error = raised(&tagged_message(
+                    sqlbabel_diagnostics::failures::constants::CLOCK_PRECISION,
+                    "Clock precision exceeds nine digits",
+                ));
+                return Ok(
+                    if name == crate::snowflake::conversion::constants::CURRENT_TIME_NAME {
+                        Emitted::new(
+                            format!("CAST({error} AS TIME_NS)"),
+                            SnowflakeType::Time {
+                                precision: NANOSECOND_DIGITS,
+                            },
+                        )
+                    } else {
+                        Emitted::new(
+                            format!("CAST({error} AS TIMESTAMPTZ)"),
+                            SnowflakeType::TimestampLtz {
+                                precision: NANOSECOND_DIGITS,
+                            },
+                        )
+                    },
+                );
+            }
+            digits as u8
+        }
+        _ => {
+            return Err(outside_conditions(
+                construct.clone(),
+                format!("{name} with this precision"),
+            ));
+        }
+    };
     diverge(site.context, CURRENT_TIME, construct)?;
     if name == SYSDATE_NAME {
         return Ok(Emitted::new(
@@ -555,11 +590,161 @@ pub(crate) fn current_time(
             format!(
                 "CAST(CAST({DUCKDB_CURRENT_TIMESTAMP} AT TIME ZONE 'UTC' AS TIMESTAMP_NS) AS TIME_NS)"
             ),
-            SnowflakeType::Time { precision: 9 },
+            SnowflakeType::Time { precision },
         ),
         _ => Emitted::new(
             DUCKDB_CURRENT_TIMESTAMP.to_owned(),
-            SnowflakeType::TimestampLtz { precision: 9 },
+            SnowflakeType::TimestampLtz { precision },
         ),
     })
+}
+
+/// Explicit FF9 reads the statement's milliseconds even at precision zero. Bare FF uses the width.
+pub(super) fn clock_fraction(
+    value: &Value,
+    written: &str,
+    operand: &Emitted,
+    site: Site<'_>,
+) -> Option<Emitted> {
+    use crate::snowflake::text_formats::constants::{BARE_FRACTION, CLOCK_FRACTION};
+    if !["CURRENT_TIME", "CURRENT_TIMESTAMP", "LOCALTIMESTAMP"]
+        .iter()
+        .any(|name| builtin(value, name, site).is_some())
+    {
+        return None;
+    }
+    let precision = match operand.data_type {
+        SnowflakeType::Time { precision } | SnowflakeType::TimestampLtz { precision } => precision,
+        _ => return None,
+    };
+    let fraction = format!(
+        "strftime(make_timestamp_ns(epoch_ns({})), '%n')",
+        operand.sql
+    );
+    let sql = match written {
+        CLOCK_FRACTION => fraction,
+        BARE_FRACTION => format!("left({fraction}, {precision})"),
+        _ => return None,
+    };
+    Some(Emitted::new(sql, SnowflakeType::Varchar))
+}
+/// A missing IANA area or a case mismatch is distinct from an unrecorded city.
+pub(super) fn invalid_region(zone: &str) -> bool {
+    use sqlbabel_blocks::zones::constants::RECORDED_TIME_ZONES;
+    let Some((area, _)) = zone.split_once('/') else {
+        return false;
+    };
+    !RECORDED_TIME_ZONES.contains(&zone)
+        && (RECORDED_TIME_ZONES
+            .iter()
+            .any(|name| name.eq_ignore_ascii_case(zone))
+            || !RECORDED_TIME_ZONES.iter().any(|name| {
+                name.split_once('/')
+                    .is_some_and(|(region, _)| region == area)
+            }))
+}
+
+/// Retain NULL propagation when an invalid source zone would otherwise raise.
+pub(super) fn unknown_zone(value: &Emitted) -> Emitted {
+    let error = raised(&tagged_message(
+        sqlbabel_diagnostics::failures::constants::UNKNOWN_TIME_ZONE,
+        "Unknown timezone",
+    ));
+    Emitted::new(
+        format!(
+            "CASE WHEN {} IS NULL THEN {} ELSE {error} END",
+            value.sql, value.sql
+        ),
+        value.data_type,
+    )
+}
+
+/// The value of up to two decimal digits.
+pub(super) fn small_integer(digits: &str) -> Option<u8> {
+    if digits.is_empty() || digits.len() > crate::snowflake::conversion::constants::SCALE_DIGITS {
+        return None;
+    }
+    digits.bytes().try_fold(0_u8, |value, byte| match byte {
+        b'0'..=b'9' => value.checked_mul(10)?.checked_add(byte - b'0'),
+        _ => None,
+    })
+}
+
+/// Format epoch counts through microseconds separately: year 2969 is outside DuckDB's nanosecond range.
+pub(super) fn formatted_epoch(
+    value: &Value,
+    written: &str,
+    site: Site<'_>,
+) -> Result<Option<Emitted>, Refusal> {
+    use crate::snowflake::conversion::constants::TEXT_TO_TIMESTAMP_RULE;
+    use crate::snowflake::text_formats::main::_strftime_pattern::strftime_pattern;
+    use sqlbabel_blocks::blocks::constants::{
+        CONVERSION_WHITESPACE, EPOCH_SCALE_LIMITS, EPOCH_TEXT_PATTERN,
+    };
+    use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
+
+    let name = "TRY_TO_TIMESTAMP";
+    let Some([input]) = builtin(value, name, site) else {
+        return Ok(None);
+    };
+    let Ok(pattern) = strftime_pattern(written, Some(NANOSECOND_DIGITS)) else {
+        return Ok(None);
+    };
+    let log = site.context.log;
+    let _rule = log.rule(TEXT_TO_TIMESTAMP_RULE);
+    let text = convert_expression(input, site)?;
+    if text.data_type != SnowflakeType::Varchar {
+        return Ok(None);
+    }
+    let construct = function_construct(name);
+    diverge(site.context, DATE_TEXT_SPELLING, &construct)?;
+    diverge(site.context, TIMESTAMP_RANGE, &construct)?;
+    let [seconds, millis, micros] = EPOCH_SCALE_LIMITS;
+    let mask = string_literal(&pattern, log);
+    let ordinary = text_to_timestamp("stamp", (TextFailure::Null, false), log);
+    Ok(Some(Emitted::new(
+        format!(
+            "list_transform([trim({}, {CONVERSION_WHITESPACE})], lambda stamp: \
+             CASE WHEN regexp_full_match(stamp, '{EPOCH_TEXT_PATTERN}') AND TRY_CAST(stamp AS BIGINT) < {micros} \
+             THEN strftime(make_timestamp(CAST(stamp AS BIGINT) * CASE \
+             WHEN CAST(stamp AS BIGINT) < {seconds} THEN 1000000 \
+             WHEN CAST(stamp AS BIGINT) < {millis} THEN 1000 ELSE 1 END), {mask}) \
+             ELSE strftime({ordinary}, {mask}) END)[1]",
+            text.sql
+        ),
+        SnowflakeType::Varchar,
+    )))
+}
+
+/// Render the local clock before the instant conversion discards its offset.
+pub(super) fn written_offset(
+    value: &Value,
+    operand: &Emitted,
+    site: Site<'_>,
+) -> Result<Option<Emitted>, Refusal> {
+    use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
+    let (input, failure) = if let Some([input]) = builtin(value, "TRY_TO_TIMESTAMP_TZ", site) {
+        (input, TextFailure::Null)
+    } else if operand.local_literal().is_some()
+        && let Some(input) = value.pointer("/cast/this")
+        && input.get("column").is_some()
+    {
+        (input, TextFailure::Text)
+    } else {
+        return Ok(None);
+    };
+    let text = convert_expression(input, site)?;
+    let wall = text_to_timestamp("stamp", (failure, false), site.context.log);
+    let formatted = super::casts::written_clock(&wall, "stamp", true);
+    let unsupported = raised("Expected a timestamp with an explicit numeric offset");
+    Ok(Some(Emitted::new(
+        format!(
+            "list_transform([CAST({} AS VARCHAR)], lambda stamp: CASE \
+                     WHEN stamp IS NULL THEN NULL \
+                     WHEN regexp_full_match(stamp, '[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}} [0-9]{{2}}:[0-9]{{2}}:[0-9]{{2}}([.][0-9]{{1,9}})? [+-]([01][0-9]|2[0-5]):?[0-5][0-9]') \
+                     THEN {} ELSE {unsupported} END)[1]",
+            text.sql, formatted.sql
+        ),
+        SnowflakeType::Varchar,
+    )))
 }

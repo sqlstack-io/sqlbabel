@@ -288,12 +288,20 @@ fn convert_join(
             .map(|flattened| (flattened.sql, flattened.relation));
         return recovered(flattened, source, (before, earlier.len()));
     }
-    let converted = match lateral_subquery(source) {
-        true => Err(missing(
+    let converted = match (
+        lateral_subquery(source),
+        kind,
+        on,
+        using.is_empty(),
+        matching,
+    ) {
+        (false, ..) | (true, "Implicit" | "Cross", None, true, None) => {
+            convert_source(source, (earlier, outer), context)
+        }
+        _ => Err(missing(
             node_construct("subquery"),
-            "a LATERAL subquery after JOIN ... ON clauses".to_owned(),
+            "a LATERAL subquery requires a comma or CROSS JOIN".to_owned(),
         )),
-        false => convert_source(source, (earlier, outer), context),
     };
     let (source_sql, relation) = recovered(converted, source, (before, earlier.len()))?;
     if let [left] = earlier
@@ -796,6 +804,21 @@ fn convert_source_kind(
         Some(("function", _)) => table_function_source(source, None, context),
         Some(("alias", payload)) => aliased_source(payload, context),
         Some(("pivot", payload)) => pivot_source(payload, earlier, context),
+        Some(("resample", payload)) => {
+            let construct = node_construct("resample");
+            let clause = payload_object(payload, &construct)?;
+            let source = field(clause, "this", &construct)?;
+            if let Some(table) = source.get("table")
+                && let Some(output) =
+                    super::resample::fill(clause, table_source(table, context)?, context)
+            {
+                return Ok(output);
+            }
+            Err(outside_conditions(
+                construct,
+                "expected a table with a whole-number step or a daily DATE series".to_owned(),
+            ))
+        }
         Some(("match_recognize", payload)) => {
             let construct = node_construct("match_recognize");
             let clause = payload_object(payload, &construct)?;
@@ -963,7 +986,7 @@ fn table_source(
     ))
 }
 
-/// `TABLE(f(...))` of a project table function, arguments of exactly the declared types.
+/// TABLE names a relation by literal or wraps a table function call.
 fn table_function_source(
     table: &Value,
     alias: Option<String>,
@@ -971,6 +994,22 @@ fn table_function_source(
 ) -> Result<(String, ScopeRelation), Refusal> {
     let construct = node_construct("table_function");
     let log = context.log;
+    if let Some(wrapper) = table.get("function").and_then(Value::as_object)
+        && wrapper
+            .get("name")
+            .and_then(Value::as_str)
+            .is_some_and(|n| n.eq_ignore_ascii_case(TABLE_WRAPPER))
+        && !context.schema.functions.contains_key(TABLE_WRAPPER)
+        && !context.options.overrides.contains_key(TABLE_WRAPPER)
+        && let Some(mut relation) =
+            super::super::support::tree::literal_identifier(list(wrapper, "args"))
+    {
+        require_understood(wrapper, &["name", "args"], &construct)?;
+        if let Some(name) = alias {
+            relation["alias"] = json!({"name": name, "quoted": true});
+        }
+        return table_source(&relation, context);
+    }
     let call = table_call(table)
         .ok_or_else(|| missing(construct.clone(), "TABLE() of other than a call".to_owned()))?;
     let name = call

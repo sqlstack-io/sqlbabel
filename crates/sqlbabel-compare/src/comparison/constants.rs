@@ -1,5 +1,6 @@
 //! Snowflake types the comparison treats specially.
 
+pub(crate) const VECTOR_TYPE: &str = "VECTOR";
 /// Snowflake types returned as JSON text, compared without whitespace outside strings.
 pub const SEMI_STRUCTURED_TYPES: &[&str] = &["VARIANT", "OBJECT", "ARRAY"];
 

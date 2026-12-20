@@ -1,9 +1,9 @@
-//! Keep period pairs internal: only endpoints and predicates have a scalar result.
+//! Keep period pairs internal until an explicit scalar reader consumes them.
 
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::classification::models::Construct;
-use sqlbabel_diagnostics::failures::constants::INVALID_PERIOD;
+use sqlbabel_diagnostics::failures::constants::{INVALID_PERIOD, INVALID_PERIOD_TEXT};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -19,6 +19,47 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 use crate::snowflake::conversion::constants::{
     PERIOD_BEGIN, PERIOD_CONSTRUCT, PERIOD_CONTAINS, PERIOD_RULE,
 };
+
+/// Fixed-width ISO date bounds sort in the same order as their typed pair.
+pub(super) fn period_text(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
+    let Some((input, target)) = super::structured::plain_cast(node) else {
+        return Ok(None);
+    };
+    let Some(name) = super::casts::data_type_name(target) else {
+        return Ok(None);
+    };
+    let (bound, width, ty, rendered) = match name.to_ascii_uppercase().as_str() {
+        "PERIOD ( DATE )" | "PERIOD(DATE)" => ("[0-9]{4}-[0-9]{2}-[0-9]{2}", 10, "DATE", "s"),
+        "PERIOD ( TIMESTAMP_NTZ )" | "PERIOD(TIMESTAMP_NTZ)" => (
+            "[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}",
+            19,
+            "TIMESTAMP",
+            "'[' || substr(s,2,19) || '.000, ' || substr(s,23,19) || '.000)'",
+        ),
+        _ => return Ok(None),
+    };
+    let _rule = site.context.log.rule(PERIOD_RULE);
+    let value = convert_expression(input, site)?;
+    if !matches!(
+        value.data_type,
+        SnowflakeType::Varchar | SnowflakeType::Null
+    ) {
+        return Ok(None);
+    }
+    let invalid = raised(&tagged_message(
+        INVALID_PERIOD_TEXT,
+        "PERIOD begin must be strictly less than end",
+    ));
+    let unsupported = raised("Expected canonical half-open PERIOD text");
+    let second = width + 4;
+    Ok(Some(format!(
+        "list_transform([({})::VARCHAR], lambda s: CASE WHEN s IS NULL THEN NULL \
+         WHEN NOT regexp_full_match(s, '[[]{bound}, {bound}[)]') THEN {unsupported} \
+         WHEN substr(s,2,{width})::{ty} >= substr(s,{second},{width})::{ty} THEN {invalid} \
+         ELSE {rendered} END)[1]",
+        value.sql
+    )))
+}
 
 /// Bind both inputs once, including the checks on both ends of each period.
 fn pair(left: &str, right: &str, expression: &str) -> String {

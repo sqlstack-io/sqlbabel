@@ -3605,9 +3605,8 @@ target = "DISTINCT"
 note = "DISTINCT on groups with duplicates."
 catches = "DISTINCT ignored (2 counted twice)"
 reading = "the page: the average of the non-NULL values; VARCHAR input is cast to FLOAT; an empty or all-NULL input gives NULL"
-cases = []
+cases = ["cases/translation/functions/avg.avg.toml#t005_distinct"]
 required = true
-held = "differs from Snowflake: AVG(DISTINCT) of a NUMBER gives DECIMAL(38,6) where Snowflake gives NUMBER(38,3); it refuses once #122 lands"
 
 [[obligation]]
 id = "sf.functions.avg.avg.t006"
@@ -7279,9 +7278,8 @@ target = "alias.*"
 note = "input.* counts only rows with no NULL column, unlike *."
 catches = "alias.* read as * (every row counted)"
 reading = "the page: COUNT(expr, ...) counts rows where every expression is non-NULL; DISTINCT applies to the combination of all expressions; * counts every row; alias.* and a wildcard with ILIKE or EXCLUDE count rows with no NULL column; JSON null in a VARIANT counts as NULL"
-cases = []
+cases = ["cases/translation/functions/count.count.toml#t004_qualified"]
 required = true
-held = "refuses: COUNT over a qualified star; conversion waits on #100 after launch"
 
 [[obligation]]
 id = "sf.functions.count.count.t005"
@@ -7291,9 +7289,8 @@ target = "* EXCLUDE"
 note = "A wildcard with EXCLUDE counts rows whose remaining columns are all non-NULL."
 catches = "EXCLUDE ignored, or the filtered wildcard read as unfiltered * (every row counted)"
 reading = "the page: COUNT(expr, ...) counts rows where every expression is non-NULL; DISTINCT applies to the combination of all expressions; * counts every row; alias.* and a wildcard with ILIKE or EXCLUDE count rows with no NULL column; JSON null in a VARIANT counts as NULL"
-cases = []
+cases = ["cases/translation/functions/count.count.toml#t005_exclude"]
 required = true
-held = "refuses: COUNT over a star with EXCLUDE; conversion waits on #100 after launch"
 
 [[obligation]]
 id = "sf.functions.count.count.t006"
@@ -7303,9 +7300,8 @@ target = "* ILIKE"
 note = "A wildcard with a lower-case ILIKE pattern keeps the matching columns only."
 catches = "ILIKE ignored (b, with its NULL, also checked) or matched case-sensitively"
 reading = "the page: COUNT(expr, ...) counts rows where every expression is non-NULL; DISTINCT applies to the combination of all expressions; * counts every row; alias.* and a wildcard with ILIKE or EXCLUDE count rows with no NULL column; JSON null in a VARIANT counts as NULL"
-cases = []
+cases = ["cases/translation/functions/count.count.toml#t006_ilike"]
 required = true
-held = "refuses: COUNT over a star with ILIKE; conversion waits on #100 after launch"
 
 [[obligation]]
 id = "sf.functions.count.count.t007"
@@ -7786,8 +7782,8 @@ form = "sf.functions.current-time.current-time"
 kind = "boundary"
 subkind = "rounding_scale"
 target = "rounding_scale"
-note = "Precision 0 and 3, whose unused fractional digits the page makes zero."
-catches = "the precision ignored (non-zero digits past the requested ones)"
+note = "FF9 keeps the same milliseconds at precision zero and nine. Bare FF uses the requested width, including zero."
+catches = "truncating the clock before formatting, or padding bare FF to nine digits"
 reading = "the page: the current TIME in the session time zone (UTC here), with an optional precision of 0 to 9 digits (default 9); callable without parentheses"
 cases = ["cases/translation/functions/current-time.current-time.toml#t002_precision"]
 required = true
@@ -7853,8 +7849,8 @@ form = "sf.functions.current-timestamp.current-timestamp"
 kind = "boundary"
 subkind = "rounding_scale"
 target = "rounding_scale"
-note = "Precision 0 and 3, whose unused fractional digits the page makes zero."
-catches = "the precision ignored"
+note = "FF9 keeps the same milliseconds at precision zero and nine. Bare FF uses the requested width, including zero."
+catches = "truncating the clock before formatting, or padding bare FF to nine digits"
 reading = "the page: the current time as TIMESTAMP_LTZ in the session time zone, whatever TIMESTAMP_TYPE_MAPPING says; an optional precision of 0 to 9 digits; callable without parentheses"
 cases = ["cases/translation/functions/current-timestamp.current-timestamp.toml#t002_precision"]
 required = true
@@ -8356,8 +8352,8 @@ note = "The part given as a string literal in the FROM form: Snowflake rejects i
 catches = "the quoted part accepted (a value returned where Snowflake refuses the statement)"
 reading = "the page: a part from Supported date and time parts, quoted or unquoted; a date, an interval, a time or a timestamp; returns NUMBER"
 cases = []
+held = "Snowflake and SQLBabel both reject t005_quoted_part, but the parse error identifies no construct for this form."
 required = true
-held = "parse gap: SQLBabel does not parse a quoted date part in DATE_PART ... FROM"
 
 [[obligation]]
 id = "sf.functions.date-part.date-part-from.t006"
@@ -9819,8 +9815,8 @@ note = "The part given as a string literal in the FROM form: Snowflake rejects i
 catches = "the quoted part accepted (a value returned where Snowflake refuses the statement)"
 reading = "the page: a part from Supported date and time parts, quoted or unquoted; a date, an interval, a time or a timestamp; returns NUMBER"
 cases = []
+held = "Snowflake and SQLBabel both reject t005_quoted_part, but the parse error identifies no construct for this form."
 required = true
-held = "parse gap: SQLBabel does not parse a quoted date part in EXTRACT ... FROM"
 
 [[obligation]]
 id = "sf.functions.extract.extract-from.t006"
@@ -15761,8 +15757,8 @@ form = "sf.functions.localtimestamp.localtimestamp"
 kind = "boundary"
 subkind = "rounding_scale"
 target = "rounding_scale"
-note = "Precision 0 and 3, whose unused fractional digits the page makes zero."
-catches = "the precision ignored"
+note = "FF9 keeps the same milliseconds at precision zero and nine. Bare FF uses the requested width, including zero."
+catches = "truncating the clock before formatting, or padding bare FF to nine digits"
 reading = "the page: the current time as TIMESTAMP_LTZ in the session time zone, whatever TIMESTAMP_TYPE_MAPPING says; an optional precision of 0 to 9 digits; callable without parentheses"
 cases = ["cases/translation/functions/localtimestamp.localtimestamp.toml#t002_precision"]
 required = true
@@ -32514,9 +32510,8 @@ target = "magnitude"
 note = "Integer strings on each side of the milliseconds, microseconds and nanoseconds boundaries."
 catches = "every integer read as seconds"
 reading = "the page: TRY_TO_TIMESTAMP and its _NTZ, _LTZ and _TZ variants give a timestamp from a string, with an optional format; the plain function follows TIMESTAMP_TYPE_MAPPING (TIMESTAMP_NTZ here); integer strings follow the magnitude rule; NULL where the conversion fails"
-cases = []
+cases = ["cases/translation/functions/try-to-timestamp.toml#t002_magnitude"]
 required = true
-held = "differs from Snowflake: DuckDB overflows on the epoch-unit input where Snowflake returns rows; a fix is planned after launch"
 
 [[obligation]]
 id = "sf.functions.try-to-timestamp.t003"

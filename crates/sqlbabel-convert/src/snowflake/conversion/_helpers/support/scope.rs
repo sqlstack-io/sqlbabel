@@ -36,7 +36,7 @@ pub(crate) struct Emitted {
     pub(crate) clock_text: Option<String>,
     /// The schema columns whose declared offset the UTC mark relies on, as `RELATION.COLUMN`.
     pub(crate) declared: Vec<String>,
-    /// For a TIMESTAMP_TZ from CONVERT_TIMEZONE of two arguments: its target zone's DuckDB SQL.
+    /// For a TIMESTAMP_TZ converted or constructed in a named zone: that zone's DuckDB SQL.
     pub(crate) zone: Option<String>,
     /// For VARIANT values: how DuckDB holds them.
     pub(crate) held: Holding,

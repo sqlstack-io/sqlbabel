@@ -1136,23 +1136,19 @@ fn given_recorded_shapes_when_converting_then_they_convert_or_refuse_as_recorded
 }
 
 #[test]
-fn given_count_over_a_qualified_or_modified_star_when_converting_then_it_refuses() {
+fn given_count_over_a_star_when_converting_then_only_supported_column_selections_convert() {
+    for selection in ["t.*", "* EXCLUDE b", "* ILIKE 'a%'"] {
+        let sql = format!(
+            "SELECT COUNT({selection}) AS n FROM (SELECT 1 AS a, 'x' AS b UNION ALL SELECT NULL, NULL) AS t"
+        );
+        let report = python_report(&sql, &[]);
+        assert_eq!(
+            report["refusals"],
+            serde_json::json!([]),
+            "{selection}: {report}"
+        );
+    }
     let test_cases = [
-        PythonRefusalTestCase {
-            description: "a qualified star counts rows where some column is not NULL, not every row",
-            sql: "SELECT COUNT(t.*) AS n FROM (SELECT 1 AS a, 'x' AS b UNION ALL SELECT NULL, NULL) AS t",
-            expected_mention: COUNT_STAR_REFUSAL,
-        },
-        PythonRefusalTestCase {
-            description: "EXCLUDE narrows the columns a star counts over",
-            sql: "SELECT COUNT(* EXCLUDE b) AS n FROM (SELECT 1 AS a, 'x' AS b UNION ALL SELECT NULL, NULL) AS t",
-            expected_mention: COUNT_STAR_REFUSAL,
-        },
-        PythonRefusalTestCase {
-            description: "ILIKE narrows the columns a star counts over",
-            sql: "SELECT COUNT(* ILIKE 'a%') AS n FROM (SELECT 1 AS a, 'x' AS b UNION ALL SELECT NULL, NULL) AS t",
-            expected_mention: COUNT_STAR_REFUSAL,
-        },
         PythonRefusalTestCase {
             description: "RENAME on a counted star",
             sql: "SELECT COUNT(* RENAME a AS z) AS n FROM (SELECT 1 AS a, 'x' AS b UNION ALL SELECT NULL, NULL) AS t",

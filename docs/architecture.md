@@ -327,7 +327,7 @@ NUMBERs with a scale, FLOAT and timestamps are refused until recordings show whi
 Snowflake hashes alike. Its evidence records only these properties (determinism, equality,
 argument order, NULL handling and the result type), never the values. The warning names what
 breaks: literal hash values in expected output, hashes compared with Snowflake-computed ones,
-`HASH(x) % n` bucketing and ordering by a hash. RANDOM, UUID_STRING, and SEQ1 to SEQ8 outside a
+`HASH(x) % n` bucketing and ordering by a hash. RANDOM, zero-argument UUID_STRING(), and SEQ1 to SEQ8 outside a
 generator have no rule yet; a rule for one declares its divergence and records its properties the
 same way.
 
