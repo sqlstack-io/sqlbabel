@@ -107,6 +107,7 @@ def test_given_namespace_commands_when_converting_alone_then_refusals_match(
     assert len(items) == 41
     assert sum(item["outcome"] == "partial" for item in items.values()) == 15
     assert len(packet["offline"]) == 15
+    reasons: dict[str, str] = {}
     for form in packet["offline"]:
         assert items[form]["case_id"] and items[form]["reason"]
         assert items[form]["refusals"] == [test_case.expected_code]
@@ -117,6 +118,12 @@ def test_given_namespace_commands_when_converting_alone_then_refusals_match(
         )
         assert not conversion.converted and not conversion.sql, form
         assert [d.code for d in conversion.diagnostics] == item["refusals"], form
+        reasons[form] = conversion.report["refusals"][0]["reason"]
+    for form in packet["offline"]:
+        assert " needs " in reasons[form], form
+    assert "access rights" in reasons["sf.ddl.create-database.create-database-from-listing"]
+    assert "remote primary" in reasons["sf.ddl.create-database.create-database-as-replica"]
+    assert "deployment plan" in reasons["sf.ddl.create-schema.define-schema"]
 
 
 @pytest.mark.parametrize(
