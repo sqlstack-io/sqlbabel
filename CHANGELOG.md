@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.119.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.118.0...v0.119.0) (2026-12-20)
+
+
+### Features
+
+* **databricks:** bound decimal counts by distinct fixture keys ([#873](https://github.com/sqlstack-io/sqlbabel/issues/873)) ([0dec372](https://github.com/sqlstack-io/sqlbabel/commit/0dec37290da6db911928ca6278f8b582db8aaa35))
+* **duckdb:** convert joins and grouped metrics over declared tables ([#881](https://github.com/sqlstack-io/sqlbabel/issues/881)) ([159782e](https://github.com/sqlstack-io/sqlbabel/commit/159782e83dbf5ff090b22107769db62d87816d67))
+* preserve wide decimal literals in direct Databricks double casts ([#885](https://github.com/sqlstack-io/sqlbabel/issues/885)) ([62e82af](https://github.com/sqlstack-io/sqlbabel/commit/62e82afe3ee2ba7d8277dfbd756835293639c9d2))
+* **snowflake:** compare array slots, order variants and read lenient JSON ([#879](https://github.com/sqlstack-io/sqlbabel/issues/879)) ([f6d206b](https://github.com/sqlstack-io/sqlbabel/commit/f6d206b5c77d5b08b793ba52ccc051b5660e7cef))
+
+
+### Bug Fixes
+
+* **bigquery:** distinguish aggregate operands from result aliases ([#888](https://github.com/sqlstack-io/sqlbabel/issues/888)) ([3d9bcc5](https://github.com/sqlstack-io/sqlbabel/commit/3d9bcc574af2d8e7ab5e7e0dd8c9b08b0e76808f))
+* **snowflake:** reject decimal modifiers before they wrap ([#878](https://github.com/sqlstack-io/sqlbabel/issues/878)) ([87d9548](https://github.com/sqlstack-io/sqlbabel/commit/87d95486ff7c4b72edf6cdb9890a7734301df4e2))
+
 ## [0.118.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.117.0...v0.118.0) (2026-12-19)
 
 
