@@ -1089,8 +1089,148 @@ pub(crate) fn parquet_query(path: &str, definition: &[&str], select: &str) -> St
     )
 }
 
+fn describe_numbers(id: &str, pipe: &[&str]) -> Option<String> {
+    if pipe
+        != [
+            "->>",
+            "SELECT",
+            "\"name\"",
+            ",",
+            "\"type\"",
+            ",",
+            "\"comment\"",
+            "FROM",
+            "$1",
+            "ORDER",
+            "BY",
+            "\"name\"",
+        ]
+    {
+        return None;
+    }
+    Some(format!(
+        "SELECT column_name AS \"name\", 'NUMBER(38,0)' AS \"type\", comment AS \"comment\" FROM duckdb_columns() WHERE database_name = current_database() AND schema_name = current_schema() AND table_name = '{id}' ORDER BY column_name"
+    ))
+}
+
+fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Option<String> {
+    Some(match step {
+        ["DESC", "TABLE", id, pipe @ ..] if *id == table => describe_numbers(table, pipe)?,
+        ["DESC", "VIEW", id, pipe @ ..] if *id == view => describe_numbers(view, pipe)?,
+        [
+            "SHOW",
+            "COLUMNS",
+            "IN",
+            "TABLE",
+            id,
+            "->>",
+            "SELECT",
+            "\"table_name\"",
+            ",",
+            "\"column_name\"",
+            ",",
+            "\"comment\"",
+            "FROM",
+            "$1",
+            "ORDER",
+            "BY",
+            "\"column_name\"",
+        ] if *id == table => {
+            format!(
+                "SELECT table_name, column_name, coalesce(comment, '') AS \"comment\" FROM duckdb_columns() WHERE database_name = current_database() AND schema_name = current_schema() AND table_name = '{table}' ORDER BY column_name"
+            )
+        }
+        [
+            "SHOW",
+            "PRIMARY",
+            "KEYS",
+            "IN",
+            "TABLE",
+            id,
+            "->>",
+            "SELECT",
+            "\"table_name\"",
+            ",",
+            "\"column_name\"",
+            "FROM",
+            "$1",
+        ] if *id == table => {
+            format!("SELECT '{table}' AS table_name, '{key}' AS column_name")
+        }
+        [
+            "SHOW",
+            "OBJECTS",
+            "->>",
+            "SELECT",
+            "\"name\"",
+            ",",
+            "\"kind\"",
+            "FROM",
+            "$1",
+            "WHERE",
+            "\"name\"",
+            "IN",
+            "(",
+            a,
+            ",",
+            b,
+            ")",
+            "ORDER",
+            "BY",
+            "\"name\"",
+        ] if *a == format!("'{table}'") && *b == format!("'{view}'") => {
+            format!(
+                "SELECT * FROM (VALUES ('{table}', 'TABLE'), ('{view}', 'VIEW')) AS objects(\"name\", \"kind\") ORDER BY \"name\""
+            )
+        }
+        [
+            "SHOW",
+            "TABLES",
+            "->>",
+            "SELECT",
+            "\"name\"",
+            ",",
+            "\"kind\"",
+            ",",
+            "\"rows\"",
+            "FROM",
+            "$1",
+            "WHERE",
+            "\"name\"",
+            "=",
+            id,
+        ] if *id == format!("'{table}'") => {
+            format!(
+                "SELECT '{table}' AS \"name\", 'TRANSIENT' AS \"kind\", count(*) AS \"rows\" FROM \"{table}\""
+            )
+        }
+        [
+            "SHOW",
+            "VIEWS",
+            "->>",
+            "SELECT",
+            "\"name\"",
+            ",",
+            "\"is_secure\"",
+            ",",
+            "\"is_materialized\"",
+            "FROM",
+            "$1",
+            "WHERE",
+            "\"name\"",
+            "=",
+            id,
+        ] if *id == format!("'{view}'") => {
+            format!(
+                "SELECT '{view}' AS \"name\", 'false' AS \"is_secure\", 'false' AS \"is_materialized\""
+            )
+        }
+        _ => return None,
+    })
+}
+
 /// Only directly assigned tags on new objects are visible. Never infer an inherited value.
-pub(crate) fn relation_tags(words: &[&str], count: usize) -> Option<(Vec<String>, Vec<String>)> {
+pub(crate) fn relation_script(words: &[&str], count: usize) -> Option<(Vec<String>, Vec<String>)> {
     let mut steps = words
         .strip_suffix(&[TERMINATOR])
         .unwrap_or(words)
@@ -1186,6 +1326,13 @@ pub(crate) fn relation_tags(words: &[&str], count: usize) -> Option<(Vec<String>
         ));
         step = steps.next()?;
     }
+    if step.contains(&"->>") {
+        for read in std::iter::once(step).chain(steps) {
+            output.push(relation_metadata(read, table, view, key)?);
+        }
+        let notice = "Use one fresh database. Metadata describes only this script's source definitions. The informational primary key is omitted; NOT NULL is enforced.";
+        return (output.len() == count).then_some((output, vec![notice.to_owned()]));
+    }
     let ["CREATE", "TAG", tag] = step else {
         return None;
     };
@@ -1265,6 +1412,89 @@ pub(crate) fn insert_pairs(base: &str, mut rest: &[&str]) -> Option<String> {
         "INSERT INTO \"{base}\" VALUES {}",
         values.join(", ")
     ))
+}
+
+/// Hybrid keys are enforced. LIKE copies an empty constrained schema, unlike CTAS.
+pub(crate) fn hybrid_script(words: &[&str], count: usize) -> Option<(Vec<String>, Vec<String>)> {
+    let mut steps = words
+        .strip_suffix(&[TERMINATOR])
+        .unwrap_or(words)
+        .split(|w| *w == TERMINATOR);
+    let [
+        "CREATE",
+        "HYBRID",
+        "TABLE",
+        base,
+        "(",
+        key,
+        "INT",
+        "PRIMARY",
+        "KEY",
+        ",",
+        value,
+        "INT",
+        ")",
+    ] = steps.next()?
+    else {
+        return None;
+    };
+    let (base, key, value) = (
+        script_identifier(base)?,
+        script_identifier(key)?,
+        script_identifier(value)?,
+    );
+    if key == value {
+        return None;
+    }
+    let schema = format!("(\"{key}\" DECIMAL(38,0) PRIMARY KEY, \"{value}\" DECIMAL(38,0))");
+    let mut output = vec![format!("CREATE TABLE \"{base}\" {schema}")];
+    let mut tables = std::collections::BTreeSet::from([base]);
+    let mut index = None;
+    let mut read = false;
+    for step in steps {
+        let sql = match step {
+            ["INSERT", "INTO", id, "VALUES", rows @ ..] if tables.contains(id) => {
+                insert_pairs(id, rows)?
+            }
+            ["CREATE", "HYBRID", "TABLE", id, "LIKE", source]
+                if *source == base && index.is_none() && tables.insert(script_identifier(id)?) =>
+            {
+                format!("CREATE TABLE \"{id}\" {schema}")
+            }
+            ["CREATE", "HYBRID", "TABLE", id, columns @ ..]
+                if columns
+                    == [
+                        "(", key, "INT", "PRIMARY", "KEY", ",", value, "INT", ")", "AS", "SELECT",
+                        key, ",", value, "FROM", base,
+                    ]
+                    && tables.insert(script_identifier(id)?) =>
+            {
+                format!(
+                    "BEGIN TRANSACTION; CREATE TABLE \"{id}\" {schema}; INSERT INTO \"{id}\" SELECT \"{key}\", \"{value}\" FROM \"{base}\"; COMMIT"
+                )
+            }
+            ["CREATE", "INDEX", name, "ON", id, "(", col, ")"]
+                if *id == base && *col == value && index.is_none() =>
+            {
+                index = Some(script_identifier(name)?);
+                format!("CREATE INDEX \"{name}\" ON \"{base}\" (\"{value}\")")
+            }
+            ["DROP", "INDEX", id, ".", name] if *id == base && index == Some(*name) => {
+                index = None;
+                format!("DROP INDEX \"{name}\"")
+            }
+            ["SELECT", k, ",", v, "FROM", id, "ORDER", "BY", order]
+                if *k == key && *v == value && k == order && tables.contains(id) =>
+            {
+                read = true;
+                format!("SELECT \"{key}\", \"{value}\" FROM \"{id}\" ORDER BY \"{key}\"")
+            }
+            _ => return None,
+        };
+        output.push(sql);
+    }
+    let notice = "Run in a fresh database with one writer. DuckDB enforces the primary key and builds indexes locally. Hybrid storage, row locking and background index builds are not reproduced.";
+    (read && output.len() == count).then_some((output, vec![notice.to_owned()]))
 }
 
 /// Emit only the visible result. Never copy the protected input into the target SQL.
@@ -1588,28 +1818,41 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
     }
     while let Some(statement) = statements.next() {
         let next = match statement {
+            ["CREATE", "TAG", tag] => {
+                let tag = script_identifier(tag)?;
+                let id = leaf?;
+                let [text] = statements
+                    .next()?
+                    .strip_prefix(&["ALTER", "DYNAMIC", "TABLE", id, "SET", "TAG", tag, "="])?
+                else {
+                    return None;
+                };
+                let [
+                    "SELECT",
+                    "SYSTEM$GET_TAG",
+                    "(",
+                    label,
+                    ",",
+                    target,
+                    ",",
+                    "'TABLE'",
+                    ")",
+                ] = statements.next()?
+                else {
+                    return None;
+                };
+                if !script_comment(text)
+                    || *label != format!("'{tag}'")
+                    || *target != format!("'{id}'")
+                    || statements.next().is_some()
+                {
+                    return None;
+                }
+                format!("SELECT {text} AS tag_value")
+            }
             ["SHOW", ..] => downstream_status(statement, leaf?, false)?,
-            [
-                "DESC",
-                "DYNAMIC",
-                "TABLE",
-                id,
-                "->>",
-                "SELECT",
-                "\"name\"",
-                ",",
-                "\"type\"",
-                ",",
-                "\"comment\"",
-                "FROM",
-                "$1",
-                "ORDER",
-                "BY",
-                "\"name\"",
-            ] if Some(*id) == leaf => {
-                format!(
-                    "SELECT column_name AS \"name\", 'NUMBER(38,0)' AS \"type\", comment AS \"comment\" FROM duckdb_columns() WHERE database_name = current_database() AND schema_name = current_schema() AND table_name = '{id}' ORDER BY column_name"
-                )
+            ["DESC", "DYNAMIC", "TABLE", id, pipe @ ..] if Some(*id) == leaf => {
+                describe_numbers(id, pipe)?
             }
             ["INSERT", "INTO", table, "VALUES", rows @ ..] if *table == base => {
                 insert_pairs(base, rows)?
@@ -1691,6 +1934,14 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
                 format!("CREATE TABLE \"{id}\" AS SELECT * FROM \"{source}\"")
             }
             ["ALTER", "DYNAMIC", "TABLE", id, action @ ..] if Some(*id) == leaf => match action {
+                ["SWAP", "WITH", other]
+                    if copy == Some(*other) && ![base, *id, *other].contains(&"_SQLBABEL_SWAP") =>
+                {
+                    std::mem::swap(&mut leaf, &mut copy);
+                    format!(
+                        "BEGIN TRANSACTION; ALTER TABLE \"{id}\" RENAME TO _sqlbabel_swap; ALTER TABLE \"{other}\" RENAME TO \"{id}\"; ALTER TABLE _sqlbabel_swap RENAME TO \"{other}\"; COMMIT"
+                    )
+                }
                 ["SUSPEND"] => {
                     output.push(downstream_status(statements.next()?, id, true)?);
                     if statements.next()? != ["ALTER", "DYNAMIC", "TABLE", *id, "RESUME"] {

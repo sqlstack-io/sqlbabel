@@ -25,6 +25,114 @@ from tests.unit.scripts.compatibility._test_types import (
 
 @pytest.mark.parametrize(
     "test_case",
+    (SessionTestCase("default", False, 3), SessionTestCase("strict", True, 3)),
+    ids=lambda case: case.description,
+)
+def test_given_hybrid_keys_when_copying_then_like_is_empty_and_ctas_is_independent(
+    test_case: SessionTestCase,
+) -> None:
+    source: str = (
+        "CREATE HYBRID TABLE ORDERS (ID INT PRIMARY KEY, UNITS INT); "
+        "INSERT INTO ORDERS VALUES (3, 18), (1, 9); "
+        "CREATE HYBRID TABLE SAVED (ID INT PRIMARY KEY, UNITS INT) AS SELECT ID, UNITS FROM ORDERS; "
+        "CREATE HYBRID TABLE BLANK LIKE ORDERS; "
+        "CREATE INDEX BY_UNITS ON ORDERS (UNITS); INSERT INTO ORDERS VALUES (2, 9); "
+        "SELECT ID, UNITS FROM ORDERS ORDER BY ID; DROP INDEX ORDERS.BY_UNITS; "
+        "SELECT ID, UNITS FROM SAVED ORDER BY ID; SELECT ID, UNITS FROM BLANK ORDER BY ID"
+    )
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
+    assert result.converted and "one writer" in result.notes[0]
+    with duckdb.connect() as db:
+        statements: list[duckdb.Statement] = duckdb.extract_statements(result.sql)
+        for statement in statements[:-4]:
+            db.execute(statement)
+        listing: str = "SELECT table_name, index_name FROM duckdb_indexes()"
+        assert db.execute(listing).fetchall() == [("ORDERS", "BY_UNITS")]
+        rows: list[tuple] = db.execute(statements[-4]).fetchall()
+        assert len(rows) == test_case.expected_rows
+        assert rows == [(1, 9), (2, 9), (3, 18)]
+        db.execute(statements[-3])
+        assert db.execute(listing).fetchall() == []
+        assert db.execute(statements[-2]).fetchall() == [(1, 9), (3, 18)]
+        assert db.execute(statements[-1]).fetchall() == []
+        db.execute("INSERT INTO BLANK VALUES (1, 42)")
+        for table in ("ORDERS", "SAVED", "BLANK"):
+            with pytest.raises(duckdb.ConstraintException):
+                db.execute(f"INSERT INTO {table} VALUES (1, 17)")
+    for changed in (
+        source.replace("PRIMARY KEY", "NOT NULL"),
+        source.replace("LIKE ORDERS", "LIKE OTHER"),
+        source.replace("AS SELECT ID, UNITS", "AS SELECT UNITS, ID"),
+        source.replace("ON ORDERS", "ON BLANK"),
+        source.replace("ORDERS.BY_UNITS", "OTHER.BY_UNITS"),
+        source.replace("ORDERS.BY_UNITS", "ORDERS.OTHER"),
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 7), SessionTestCase("strict", True, 7)),
+    ids=lambda case: case.description,
+)
+def test_given_new_relations_when_projecting_metadata_then_only_bound_objects_are_visible(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / RELATION_RECEIPT).read_text())["steps"]
+    setup: str = "; ".join(step["sql"] for step in steps[:3]).replace("PRODUCTS.INVENTORY.", "")
+    description: str = ' ->> SELECT "name", "type", "comment" FROM $1 ORDER BY "name"'
+    reads: tuple[str, ...] = (
+        "DESC TABLE ORDERS" + description,
+        "DESC VIEW ITEMS" + description,
+        'SHOW COLUMNS IN TABLE ORDERS ->> SELECT "table_name", "column_name", "comment" FROM $1 ORDER BY "column_name"',
+        'SHOW PRIMARY KEYS IN TABLE ORDERS ->> SELECT "table_name", "column_name" FROM $1',
+        'SHOW OBJECTS ->> SELECT "name", "kind" FROM $1 WHERE "name" IN (\'ORDERS\', \'ITEMS\') ORDER BY "name"',
+        'SHOW TABLES ->> SELECT "name", "kind", "rows" FROM $1 WHERE "name" = \'ORDERS\'',
+        'SHOW VIEWS ->> SELECT "name", "is_secure", "is_materialized" FROM $1 WHERE "name" = \'ITEMS\'',
+    )
+    source: str = "; ".join((setup, *reads))
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
+    assert result.converted and "informational primary key" in result.notes[0]
+    with duckdb.connect() as db:
+        statements: list[duckdb.Statement] = duckdb.extract_statements(result.sql)
+        assert len(statements) == 4 + test_case.expected_rows
+        for statement in statements[:4]:
+            db.execute(statement)
+        table_row: list[object] = steps[9]["observation"]["rows"][0]
+        table_row[2] = int(str(table_row[2]))
+        for statement, step, fields in zip(
+            statements[4:],
+            steps[4:11],
+            ((0, 1, 4), (0, 1, 4), (0, 1, 4), (0, 1), (0, 1), (0, 1, 2), (0, 1, 2)),
+            strict=True,
+        ):
+            observation: Row = step["observation"]
+            db.execute(statement)
+            assert [column[0] for column in db.description] == [
+                observation["columns"][i] for i in fields
+            ]
+            for actual, row in zip(db.fetchall(), observation["rows"], strict=True):
+                assert list(actual) == [row[i] for i in fields]
+    for changed in (
+        source.replace("DESC VIEW ITEMS", "DESC VIEW ORDERS"),
+        source.replace("KEYS IN TABLE ORDERS", "KEYS IN TABLE ITEMS"),
+        source.replace("'ITEMS'", "'OTHER'"),
+        source.replace('"kind"', '"owner"'),
+        source.replace("$1", "$2"),
+        source + "; SHOW OBJECTS",
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
     (SessionTestCase("default", False, 4), SessionTestCase("strict", True, 4)),
     ids=lambda case: case.description,
 )
@@ -244,6 +352,60 @@ def test_given_downstream_metadata_when_projected_then_status_follows_the_leaf(
         no_config=True, session={"QUOTED_IDENTIFIERS_IGNORE_CASE": "TRUE"}
     )
     assert not sqlbabel.convert(sql=source, options=folded).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 3), SessionTestCase("strict", True, 3)),
+    ids=lambda case: case.description,
+)
+def test_given_swapped_snapshots_when_refreshing_then_the_original_follows_its_new_name(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / MANAGED_RECEIPT).read_text())["steps"]
+    setup: str = "; ".join(step["sql"] for step in steps[:3]).replace("PRODUCTS.ORDERS.", "")
+    source: str = (
+        setup
+        + "; CREATE TRANSIENT DYNAMIC TABLE SAVED CLONE TOTALS TARGET_LAG = DOWNSTREAM WAREHOUSE = ANALYTICS; "
+        "INSERT INTO BASE_UNITS VALUES (4, 30); ALTER DYNAMIC TABLE TOTALS REFRESH; "
+        "ALTER DYNAMIC TABLE TOTALS SWAP WITH SAVED; "
+        "SELECT ID, UNITS FROM SAVED ORDER BY ID; "
+        "INSERT INTO BASE_UNITS VALUES (6, 50); ALTER DYNAMIC TABLE SAVED REFRESH; "
+        "SELECT ID, UNITS FROM TOTALS ORDER BY ID; CREATE TAG LABEL; "
+        "ALTER DYNAMIC TABLE SAVED SET TAG LABEL = 'refreshed'; "
+        "SELECT SYSTEM$GET_TAG('LABEL', 'SAVED', 'TABLE')"
+    )
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
+    assert result.converted, result.diagnostics
+    assert "direct tag" in result.notes[0] and "atomically" in result.notes[1]
+    with duckdb.connect() as db:
+        observations: dict[duckdb.StatementType, list[object]] = {}
+        for statement in duckdb.extract_statements(result.sql):
+            db.execute(statement)
+            observations.setdefault(statement.type, []).append(db.fetchall())
+        reads: list[object] = observations[duckdb.StatementType.SELECT]
+        assert len(reads) == test_case.expected_rows
+        assert reads == [[(1, 5), (2, 11), (4, 32)], [(1, 5), (2, 11)], [("refreshed",)]]
+        assert db.execute("SELECT * FROM SAVED ORDER BY ID").fetchall() == [
+            (1, 5),
+            (2, 11),
+            (4, 32),
+            (6, 52),
+        ]
+    for changed in (
+        source.replace("SWAP WITH SAVED", "SWAP WITH BASE_UNITS"),
+        source.replace("SAVED REFRESH", "TOTALS REFRESH"),
+        source.replace("SAVED", "_SQLBABEL_SWAP"),
+        source.replace("'SAVED'", "'TOTALS'"),
+        source.replace("'LABEL'", "'OTHER'"),
+        source.replace("'TABLE'", "'COLUMN'"),
+        source + "; DROP DYNAMIC TABLE SAVED",
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
 
 
 @pytest.mark.parametrize(
