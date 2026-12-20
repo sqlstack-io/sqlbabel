@@ -68,6 +68,42 @@ def test_given_local_relations_when_reading_tags_then_each_value_belongs_to_its_
 
 @pytest.mark.parametrize(
     "test_case",
+    (SessionTestCase("default", False, 1), SessionTestCase("strict", True, 1)),
+    ids=lambda case: case.description,
+)
+def test_given_constant_mask_when_reading_then_the_protected_value_never_reaches_duckdb(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / RELATION_RECEIPT).read_text())["steps"]
+    source: str = "; ".join(step["sql"] for step in steps[18:22])
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
+    assert result.converted and "final masked read" in result.notes[0]
+    with duckdb.connect() as db:
+        rows: list[tuple] = db.execute(result.sql).fetchall()
+        assert len(rows) == test_case.expected_rows
+        assert [list(map(str, row)) for row in rows] == steps[21]["observation"]
+        alternate: str = source.replace("-> 0", "-> 43").replace("(1, 7)", "(31, 678901)")
+        masked: sqlbabel.Conversion = sqlbabel.convert(sql=alternate, options=options)
+        assert masked.converted and "678901" not in masked.sql
+        assert db.execute(masked.sql).fetchall() == [(31, 43)]
+        assert not db.execute("SHOW TABLES").fetchall()
+    for changed in (
+        source.replace("-> 0", "-> N"),
+        source.replace("MASK_UNITS)", "OTHER)"),
+        source.replace("INVENTORY.MASK_UNITS)", "OTHER.MASK_UNITS)"),
+        source.replace("SELECT ID, UNITS", "SELECT UNITS, ID"),
+        source.replace("(1, 7)", "(1, 7 / 0)"),
+        source + "; SELECT * FROM PRODUCTS.INVENTORY.MASKED",
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
     (CommandTestCase("default", False, "SBL0002"), CommandTestCase("strict", True, "SBL0002")),
     ids=lambda case: case.description,
 )
@@ -148,7 +184,71 @@ def test_given_empty_tables_when_binding_a_false_policy_then_only_its_references
 
 @pytest.mark.parametrize(
     "test_case",
-    (ScriptTestCase("default", False, 8), ScriptTestCase("strict", True, 8)),
+    (SessionTestCase("default", False, 6), SessionTestCase("strict", True, 6)),
+    ids=lambda case: case.description,
+)
+def test_given_downstream_metadata_when_projected_then_status_follows_the_leaf(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / MANAGED_RECEIPT).read_text())["steps"]
+    status: str = (
+        'SHOW DYNAMIC TABLES ->> SELECT "name", "target_lag", "refresh_mode", '
+        '"scheduling_state" FROM $1 WHERE "name" = \'TOTALS\''
+    )
+    columns: str = ' ->> SELECT "name", "type", "comment" FROM $1 ORDER BY "name"'
+    source: str = "; ".join(
+        (
+            steps[0]["sql"],
+            steps[1]["sql"],
+            steps[2]["sql"],
+            status,
+            steps[4]["sql"] + columns,
+            steps[14]["sql"],
+            status,
+            steps[16]["sql"],
+            status,
+            steps[18]["sql"],
+            steps[25]["sql"],
+            steps[26]["sql"] + columns,
+            steps[27]["sql"],
+            status.replace("TOTALS", "QUANTITIES"),
+        )
+    ).replace("PRODUCTS.ORDERS.", "")
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
+    assert result.converted and "No background scheduler" in result.notes[0]
+    with duckdb.connect() as db:
+        observations: dict[duckdb.StatementType, list[object]] = {}
+        for statement in duckdb.extract_statements(result.sql):
+            db.execute(statement)
+            observations.setdefault(statement.type, []).append([list(row) for row in db.fetchall()])
+        reads: list[object] = observations[duckdb.StatementType.SELECT]
+        assert len(reads) == test_case.expected_rows
+        for index, step in ((0, 3), (2, 15), (3, 17), (5, 28)):
+            assert reads[index] == [steps[step]["observation"]["rows"][0][:4]]
+        assert reads[1] == steps[4]["observation"]["rows"]
+        assert reads[4] == steps[26]["observation"]["rows"]
+    for changed in (
+        source.replace("TOTALS RESUME", "OTHER RESUME"),
+        source.replace("TOTALS RESUME", "TOTALS REFRESH"),
+        source.replace("'QUANTITIES'", "'TOTALS'"),
+        source.replace("SET TARGET_LAG = DOWNSTREAM", "SET TARGET_LAG = '5 minutes'"),
+        source.replace('"scheduling_state"', '"warehouse"'),
+        source.replace(status, "SHOW DYNAMIC TABLES"),
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
+    folded: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, session={"QUOTED_IDENTIFIERS_IGNORE_CASE": "TRUE"}
+    )
+    assert not sqlbabel.convert(sql=source, options=folded).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (ScriptTestCase("default", False, 12), ScriptTestCase("strict", True, 12)),
     ids=lambda case: case.description,
 )
 def test_given_downstream_leaf_when_refreshing_then_only_the_leaf_changes(

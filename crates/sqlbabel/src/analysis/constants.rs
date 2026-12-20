@@ -26,6 +26,8 @@ pub(crate) const TEXT_SIGNATURE: &str = "VARCHAR";
 pub(crate) const SNOWFLAKE_FUNCTIONS: &str = include_str!("snowflake_functions.txt");
 pub(crate) const MAX_SCRIPT_DIGITS: usize = 9;
 pub(crate) const MAX_SCRIPT_COMMENT: usize = 256;
+/// Create the policy and its table, insert one row and read it.
+pub(crate) const MASKED_READ_STEPS: usize = 4;
 
 /// The key recorded for a refusal that names no construct.
 pub const STATEMENT_REFUSAL: &str = "statement";

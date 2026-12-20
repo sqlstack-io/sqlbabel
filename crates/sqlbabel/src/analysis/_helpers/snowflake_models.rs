@@ -4,7 +4,8 @@ use crate::analysis::_helpers::snowflake_conversion::{
     script_integer, script_words, stage_name, stage_preflight, stage_rows, stage_transfer,
 };
 use crate::analysis::constants::{
-    BACKUP_UUID_LENGTH, NUMBER_SIGNATURE, PUBLIC_SCHEMA, STAGE_SCHEMA, TERMINATOR, TEXT_SIGNATURE,
+    BACKUP_UUID_LENGTH, MASKED_READ_STEPS, NUMBER_SIGNATURE, PUBLIC_SCHEMA, STAGE_SCHEMA,
+    TERMINATOR, TEXT_SIGNATURE,
 };
 use crate::analysis::models::{SemanticView, StageCatalog, StageFile};
 
@@ -1266,6 +1267,117 @@ pub(crate) fn insert_pairs(base: &str, mut rest: &[&str]) -> Option<String> {
     ))
 }
 
+/// Emit only the visible result. Never copy the protected input into the target SQL.
+pub(crate) fn masked_read(words: &[&str], count: usize) -> Option<(Vec<String>, Vec<String>)> {
+    let mut steps = words
+        .strip_suffix(&[TERMINATOR])
+        .unwrap_or(words)
+        .split(|w| *w == TERMINATOR);
+    let [
+        db,
+        ".",
+        schema,
+        ".",
+        policy,
+        "AS",
+        "(",
+        arg,
+        "NUMBER",
+        ")",
+        "RETURNS",
+        "NUMBER",
+        "->",
+        mask,
+    ] = steps
+        .next()?
+        .strip_prefix(&["CREATE", "MASKING", "POLICY"])?
+    else {
+        return None;
+    };
+    let path = [script_identifier(db)?, ".", script_identifier(schema)?, "."];
+    script_identifier(arg)?;
+    let mask = script_integer(mask)?;
+    let [
+        table,
+        "(",
+        key,
+        "INT",
+        ",",
+        value,
+        "NUMBER",
+        "MASKING",
+        "POLICY",
+        binding @ ..,
+    ] = steps
+        .next()?
+        .strip_prefix(&["CREATE", "TRANSIENT", "TABLE"])?
+        .strip_prefix(&path)?
+    else {
+        return None;
+    };
+    if binding.strip_prefix(&path)? != [script_identifier(policy)?, ")"] || key == value {
+        return None;
+    }
+    let table = script_identifier(table)?;
+    let (key, value) = (script_identifier(key)?, script_identifier(value)?);
+    let ["(", id, ",", protected, ")"] = steps
+        .next()?
+        .strip_prefix(&["INSERT", "INTO"])?
+        .strip_prefix(&path)?
+        .strip_prefix(&[table, "VALUES"])?
+    else {
+        return None;
+    };
+    let id = script_integer(id)?;
+    script_integer(protected)?;
+    let read = steps
+        .next()?
+        .strip_prefix(&["SELECT", key, ",", value, "FROM"])?
+        .strip_prefix(&path)?;
+    if read != [table] || steps.next().is_some() || count != MASKED_READ_STEPS {
+        return None;
+    }
+    let sql =
+        format!("SELECT {id}::DECIMAL(38,0) AS \"{key}\", {mask}::DECIMAL(38,0) AS \"{value}\"");
+    let notice =
+        "Only the final masked read is returned. No table or masking policy is created in DuckDB.";
+    Some((vec![sql], vec![notice.to_owned()]))
+}
+
+/// The pipe exposes just the recorded fields of the named, downstream-only leaf.
+fn downstream_status(step: &[&str], leaf: &str, suspended: bool) -> Option<String> {
+    let [
+        "SHOW",
+        "DYNAMIC",
+        "TABLES",
+        "->>",
+        "SELECT",
+        "\"name\"",
+        ",",
+        "\"target_lag\"",
+        ",",
+        "\"refresh_mode\"",
+        ",",
+        "\"scheduling_state\"",
+        "FROM",
+        "$1",
+        "WHERE",
+        "\"name\"",
+        "=",
+        target,
+    ] = step
+    else {
+        return None;
+    };
+    if *target != format!("'{leaf}'") {
+        return None;
+    }
+    let state = if suspended { "SUSPENDED" } else { "ACTIVE" };
+    Some(format!(
+        "SELECT {target} AS \"name\", 'DOWNSTREAM' AS \"target_lag\", 'FULL' AS \"refresh_mode\", '{state}' AS \"scheduling_state\""
+    ))
+}
+
 /// A constant false policy on an empty table can only change its references.
 pub(crate) fn lifecycle_script(words: &[&str], count: usize) -> Option<(Vec<String>, Vec<String>)> {
     let mut steps = words
@@ -1434,4 +1546,198 @@ pub(crate) fn lifecycle_script(words: &[&str], count: usize) -> Option<(Vec<Stri
          The temporary table {policy} tracks references only; no rows expire or refresh automatically."
     );
     Some((output, vec![notice]))
+}
+
+fn base_columns<'a>(statement: &[&'a str]) -> Option<(&'a str, &'a str, &'a str)> {
+    let [
+        "CREATE",
+        "TRANSIENT",
+        "TABLE",
+        base,
+        "(",
+        key,
+        "INT",
+        ",",
+        value,
+        "INT",
+        ")",
+    ] = statement
+    else {
+        return None;
+    };
+    (key != value).then_some((
+        script_identifier(base)?,
+        script_identifier(key)?,
+        script_identifier(value)?,
+    ))
+}
+
+pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>> {
+    let mut statements = words
+        .strip_suffix(&[";"])
+        .unwrap_or(words)
+        .split(|w| *w == TERMINATOR);
+    let (base, key, value) = base_columns(statements.next()?)?;
+    let mut output = vec![format!(
+        "CREATE TABLE \"{base}\" (\"{key}\" DECIMAL(38,0), \"{value}\" DECIMAL(38,0))"
+    )];
+    let (mut query, mut leaf, mut copy) = (None, None, None);
+    let (mut commented, mut column_comment) = (false, false);
+    if statements.clone().count() + 1 != count {
+        return None;
+    }
+    while let Some(statement) = statements.next() {
+        let next = match statement {
+            ["SHOW", ..] => downstream_status(statement, leaf?, false)?,
+            [
+                "DESC",
+                "DYNAMIC",
+                "TABLE",
+                id,
+                "->>",
+                "SELECT",
+                "\"name\"",
+                ",",
+                "\"type\"",
+                ",",
+                "\"comment\"",
+                "FROM",
+                "$1",
+                "ORDER",
+                "BY",
+                "\"name\"",
+            ] if Some(*id) == leaf => {
+                format!(
+                    "SELECT column_name AS \"name\", 'NUMBER(38,0)' AS \"type\", comment AS \"comment\" FROM duckdb_columns() WHERE database_name = current_database() AND schema_name = current_schema() AND table_name = '{id}' ORDER BY column_name"
+                )
+            }
+            ["INSERT", "INTO", table, "VALUES", rows @ ..] if *table == base => {
+                insert_pairs(base, rows)?
+            }
+            [
+                "CREATE",
+                "TRANSIENT",
+                "DYNAMIC",
+                "TABLE",
+                id,
+                "TARGET_LAG",
+                "=",
+                "DOWNSTREAM",
+                "WAREHOUSE",
+                "=",
+                warehouse,
+                "REFRESH_MODE",
+                "=",
+                "FULL",
+                "INITIALIZE",
+                "=",
+                "ON_CREATE",
+                "AS",
+                "SELECT",
+                k,
+                ",",
+                v,
+                "+",
+                offset,
+                "AS",
+                alias,
+                "FROM",
+                table,
+            ] if query.is_none()
+                && *id != base
+                && *k == key
+                && *v == value
+                && v == alias
+                && *table == base =>
+            {
+                script_identifier(warehouse)?;
+                leaf = Some(script_identifier(id)?);
+                let select = format!(
+                    "SELECT \"{key}\", \"{value}\" + {} AS \"{value}\" FROM \"{base}\"",
+                    script_integer(offset)?
+                );
+                let create = format!("CREATE TABLE \"{id}\" AS {select}");
+                query = Some(select);
+                create
+            }
+            ["SELECT", k, ",", v, "FROM", id, "ORDER", "BY", order]
+                if *k == key && *v == value && k == order && [leaf, copy].contains(&Some(*id)) =>
+            {
+                format!("SELECT \"{key}\", \"{value}\" FROM \"{id}\" ORDER BY \"{key}\"")
+            }
+            [
+                "CREATE",
+                "TRANSIENT",
+                "DYNAMIC",
+                "TABLE",
+                id,
+                "CLONE",
+                source,
+                "TARGET_LAG",
+                "=",
+                "DOWNSTREAM",
+                "WAREHOUSE",
+                "=",
+                warehouse,
+            ] if !commented
+                && !column_comment
+                && copy.is_none()
+                && Some(*source) == leaf
+                && source != id
+                && *id != base =>
+            {
+                script_identifier(warehouse)?;
+                copy = Some(script_identifier(id)?);
+                format!("CREATE TABLE \"{id}\" AS SELECT * FROM \"{source}\"")
+            }
+            ["ALTER", "DYNAMIC", "TABLE", id, action @ ..] if Some(*id) == leaf => match action {
+                ["SUSPEND"] => {
+                    output.push(downstream_status(statements.next()?, id, true)?);
+                    if statements.next()? != ["ALTER", "DYNAMIC", "TABLE", *id, "RESUME"] {
+                        return None;
+                    }
+                    downstream_status(statements.next()?, id, false)?
+                }
+                ["SET", "TARGET_LAG", "=", "DOWNSTREAM"] => {
+                    downstream_status(statements.next()?, id, false)?
+                }
+                ["REFRESH"] => format!(
+                    "BEGIN TRANSACTION; DELETE FROM \"{id}\"; INSERT INTO \"{id}\" {}; COMMIT",
+                    query.as_ref()?
+                ),
+                ["RENAME", "TO", new] if new != id && *new != base && copy != Some(*new) => {
+                    leaf = Some(script_identifier(new)?);
+                    format!("ALTER TABLE \"{id}\" RENAME TO \"{new}\"")
+                }
+                ["SET", "COMMENT", "=", text] if script_comment(text) => {
+                    commented = true;
+                    format!("COMMENT ON TABLE \"{id}\" IS {text}")
+                }
+                ["UNSET", "COMMENT"] => {
+                    commented = false;
+                    format!("COMMENT ON TABLE \"{id}\" IS NULL")
+                }
+                ["ALTER", "COLUMN", col, "COMMENT", text]
+                    if [key, value].contains(col) && script_comment(text) =>
+                {
+                    column_comment = true;
+                    format!("COMMENT ON COLUMN \"{id}\".\"{col}\" IS {text}")
+                }
+                _ => return None,
+            },
+            ["DROP", "DYNAMIC", "TABLE", id] => {
+                if Some(*id) == copy {
+                    copy = None;
+                } else if Some(*id) == leaf {
+                    leaf = None;
+                } else {
+                    return None;
+                }
+                format!("DROP TABLE \"{id}\"")
+            }
+            _ => return None,
+        };
+        output.push(next);
+    }
+    query.map(|_| output)
 }

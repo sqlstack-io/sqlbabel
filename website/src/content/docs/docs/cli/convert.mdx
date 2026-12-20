@@ -233,6 +233,36 @@ Run the entire conversion in a fresh file-backed DuckDB database and stop on the
 The files persist in the database after you disconnect. For example, `@inbox` uses the table
 `_sqlbabel.stage_inbox`. The script doesn't read or change files in Snowflake.
 
+## Checking a Snowflake masking policy
+
+To check a constant numeric mask, include the policy, a new transient table, a single
+insert and a final read in one script. Use fully qualified names in the same schema.
+Select the integer key followed by the masked `NUMBER` column. Use nonnegative integer
+literals of up to nine digits for the mask and both input values.
+
+SQLBabel returns only the final read. The generated SQL omits the protected input and
+creates no table or policy. Keep access control in Snowflake.
+
+## Reading a Snowflake dynamic table snapshot
+
+Run the entire script in a fresh database. Create a transient base table with two `INT`
+columns, then a transient dynamic table that selects the first column and adds a
+nonnegative integer to the second under its original name. Use unqualified names,
+`TARGET_LAG = DOWNSTREAM`, `REFRESH_MODE = FULL` and `INITIALIZE = ON_CREATE`.
+Only an explicit `REFRESH` picks up later inserts.
+
+Use these exact projections with the current table name and case-sensitive quoted identifiers:
+
+```sql
+SHOW DYNAMIC TABLES ->> SELECT "name", "target_lag", "refresh_mode", "scheduling_state"
+  FROM $1 WHERE "name" = 'TOTALS';
+DESC DYNAMIC TABLE TOTALS ->> SELECT "name", "type", "comment" FROM $1 ORDER BY "name";
+```
+
+To check `SUSPEND` and `RESUME`, put the first query immediately after each command
+and keep the pair together. Use the same query after `SET TARGET_LAG = DOWNSTREAM`.
+The status describes this script only. DuckDB runs no background scheduler.
+
 ## Keeping Snowflake lifecycle operations in Snowflake
 
 Run `DEFINE` statements together in a Snowflake project plan. SQLBabel refuses to turn them
