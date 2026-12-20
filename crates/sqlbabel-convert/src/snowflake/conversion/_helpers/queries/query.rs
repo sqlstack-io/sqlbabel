@@ -294,6 +294,13 @@ fn convert_query_kind(
 
 fn command_reason(kind: &str, payload: &Value) -> String {
     match kind {
+        "create_database" | "create_schema" if payload["define"].as_bool().unwrap_or_default() => {
+            let object = kind.trim_start_matches("create_").to_ascii_uppercase();
+            format!("DEFINE {object} needs a deployment plan. An immediate CREATE would change the catalog before the plan runs.")
+        }
+        "create_database" if matches!(payload.pointer("/properties/0/property/this/identifier/name").and_then(Value::as_str), Some("FROM LISTING")) =>
+            "CREATE DATABASE FROM LISTING needs the published data and its access rights. DuckDB cannot resolve the listing.".to_owned(),
+        "alter_object" | "create_object" if let Some(reason) = namespace_reason(kind, payload) => reason,
         "show" if matches!(payload["this"].as_str(), Some("INDEXES")) =>
             "SHOW INDEXES needs Snowflake index metadata, including hybrid table indexes. DuckDB indexes describe a different catalog.".to_owned(),
         "show" | "describe" => {
@@ -313,6 +320,40 @@ fn command_reason(kind: &str, payload: &Value) -> String {
         ),
         other => format!("no rule converts node:{other} as a query"),
     }
+}
+
+fn namespace_reason(kind: &str, payload: &Value) -> Option<String> {
+    let object @ ("DATABASE" | "SCHEMA") = payload["kind"].as_str()? else {
+        return None;
+    };
+    if matches!(kind, "create_object") {
+        let (clause, need) = match payload["source"].as_str()? {
+            "REPLICA" => ("AS REPLICA", "a live relationship to the remote primary"),
+            "SHARE" => ("FROM SHARE", "provider access and revocation"),
+            "BACKUP SET" => (
+                "FROM BACKUP SET",
+                "the selected Snowflake backup and its contents",
+            ),
+            _ => return None,
+        };
+        return Some(format!(
+            "CREATE {object} {clause} needs {need}. A local copy cannot reproduce that state."
+        ));
+    }
+    let action = payload["action"].as_str()?;
+    let need = match action {
+        "ENABLE FAILOVER" | "DISABLE FAILOVER" => "account failover rights",
+        "ENABLE REPLICATION" | "DISABLE REPLICATION" => {
+            "a replication relationship with another account"
+        }
+        "PRIMARY" | "REFRESH" => "a synchronized primary and replica",
+        "SET FEATURE POLICY" | "UNSET FEATURE POLICY" => "Snowflake policy enforcement",
+        "ENABLE MANAGED ACCESS" | "DISABLE MANAGED ACCESS" => "Snowflake grant ownership rules",
+        "SET" | "UNSET" => "the source properties, defaults and any inherited metadata",
+        "RENAME" | "SWAP" => "all affected objects in the same local script",
+        _ => return None,
+    };
+    Some(format!("ALTER {object} {action} needs {need}."))
 }
 
 /// Parse the literal as Snowflake SQL. Never forward a string to the target for execution.

@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.121.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.120.0...v0.121.0) (2026-12-20)
+
+
+### Features
+
+* **bigquery:** name result precision changes and preserve grouped counts ([#901](https://github.com/sqlstack-io/sqlbabel/issues/901)) ([bd8bd90](https://github.com/sqlstack-io/sqlbabel/commit/bd8bd90c98667e68c3d82f21333d6d7747a99c9e))
+* **databricks:** preserve nanosecond and mixed decimal comparisons ([#899](https://github.com/sqlstack-io/sqlbabel/issues/899)) ([e58b465](https://github.com/sqlstack-io/sqlbabel/commit/e58b465a93ddcda2b09d4d0bfac0cc5c1b7c93fd))
+* **snowflake:** convert closed sessions, staged inputs and model reads ([#894](https://github.com/sqlstack-io/sqlbabel/issues/894)) ([8929561](https://github.com/sqlstack-io/sqlbabel/commit/892956173819a141e6edaa8ab5f729670c1488c0))
+
+
+### Bug Fixes
+
+* declare Rust 1.95 and verify the minimum toolchain in CI ([#902](https://github.com/sqlstack-io/sqlbabel/issues/902)) ([b586368](https://github.com/sqlstack-io/sqlbabel/commit/b58636851ff980e0f373127eb8cd906975516405))
+
 ## [0.120.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.119.0...v0.120.0) (2026-12-20)
 
 

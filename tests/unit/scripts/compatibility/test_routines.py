@@ -12,12 +12,109 @@ from scripts.compatibility._helpers.inputs import script_assessments
 from scripts.compatibility.constants import ROUTINE_RECEIPT
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
-from tests.unit.scripts.compatibility._test_types import MetricTestCase, ScriptTestCase
+from tests.unit.scripts.compatibility._test_types import (
+    MetricTestCase,
+    ScriptTestCase,
+    SessionTestCase,
+)
 
 
 @pytest.mark.parametrize(
     "test_case",
-    (ScriptTestCase("default", False, 10), ScriptTestCase("strict", True, 10)),
+    (SessionTestCase("default", False, 4), SessionTestCase("strict", True, 4)),
+    ids=lambda case: case.description,
+)
+def test_given_inline_additions_when_converting_then_only_numeric_macros_run(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    receipt: Row = json.loads((root / ROUTINE_RECEIPT).with_name("inline.json").read_text())
+    steps: dict[int, Row] = {step["step"]: step for step in receipt["steps"]}
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    assert len(receipt["forms"]) == test_case.expected_rows
+    for define, call in receipt["forms"].values():
+        source: str = (steps[define]["sql"] + "; " + steps[call]["sql"]).replace(
+            "PRODUCTS.INVENTORY.", ""
+        )
+        result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
+        assert result.converted and result.sql.startswith("CREATE MACRO")
+        assert "HANDLER" not in result.sql and "LANGUAGE" not in result.sql
+        with duckdb.connect() as db:
+            assert [list(map(str, row)) for row in db.execute(result.sql).fetchall()] == steps[
+                call
+            ]["rows"]
+        alternate: str = (
+            source.replace("(4", "(13")
+            .replace(" + 3", " + 7")
+            .replace(" + 4", " + 7")
+            .replace("n+5", "n+7")
+            .replace(" + 6", " + 7")
+        )
+        result = sqlbabel.convert(sql=alternate, options=options)
+        assert result.converted
+        with duckdb.connect() as db:
+            assert db.execute(result.sql).fetchall() == [(20,)]
+        for changed in (
+            source.replace("+", "-"),
+            source.replace("+", "+ 0 +"),
+            source.replace("(4", "(NULL"),
+            source.replace("(4", "(1000000000"),
+        ):
+            assert not sqlbabel.convert(sql=changed, options=options).converted
+    define, call = receipt["forms"][
+        "sf.ddl.create-function.create-function-returns-table.javascript-handler"
+    ]
+    uncast: str = (
+        (steps[define]["sql"] + "; " + steps[call]["sql"])
+        .replace("PRODUCTS.INVENTORY.", "")
+        .replace("::DOUBLE", "")
+    )
+    assert not sqlbabel.convert(sql=uncast, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 2), SessionTestCase("strict", True, 2)),
+    ids=lambda case: case.description,
+)
+def test_given_function_tag_when_removed_then_the_next_read_is_null(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / ROUTINE_RECEIPT).read_text())["steps"]
+    tagged: str = "; ".join(step["sql"] for step in [steps[0], *steps[12:17]]).replace(
+        "PRODUCTS.ORDERS.", ""
+    )
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        strict=test_case.strict, no_config=True
+    )
+    conversion: sqlbabel.Conversion = sqlbabel.convert(sql=tagged, options=options)
+    assert conversion.converted
+    with duckdb.connect() as db:
+        create, label, assign, read, clear, reread = duckdb.extract_statements(conversion.sql)
+        for statement in (create, label, assign):
+            db.execute(statement)
+        rows: list[tuple[object, ...]] = db.execute(read).fetchall()
+        db.execute(clear)
+        rows.extend(db.execute(reread).fetchall())
+        assert len(rows) == test_case.expected_rows
+        assert rows == [tuple(steps[n]["observation"][0]) for n in (14, 16)]
+        assert db.execute("SELECT ADD_ONE(7)").fetchone() == (8,)
+    for changed in (
+        tagged.replace("'LABEL'", "'OTHER'"),
+        tagged.replace("'ADD_ONE(NUMBER)'", "'ADD_ONE(DOUBLE)'"),
+        tagged.replace("ALTER FUNCTION ADD_ONE", "ALTER FUNCTION OTHER"),
+        tagged.replace("'FUNCTION'", "'TABLE'"),
+        tagged.replace("'local'", "'local' || 'extra'"),
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (ScriptTestCase("default", False, 12), ScriptTestCase("strict", True, 12)),
     ids=lambda case: case.description,
 )
 def test_given_routine_receipts_when_converting_then_only_local_scripts_match(
