@@ -1,12 +1,93 @@
 //! Databricks conversion of positional DuckDB rows.
 
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
+use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+use sqlbabel_blocks::text::main::character_edit_distance::character_edit_distance;
+use sqlbabel_blocks::text::main::character_similarity::character_similarity;
 use sqlbabel_blocks::text::main::soundex::soundex;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, PairMomentTestCase, RefuseTestCase, ReturningTestCase,
 };
+
+#[test]
+fn given_folded_similarity_when_converting_then_respect_the_recorded_alphabet() {
+    let formula = character_similarity("\"a\"", "\"b\"", &ProvenanceLog::default());
+    let (formula, ids) = identify_raises(&formula);
+    let test_cases = [
+        ReturningTestCase {
+            description: "fold accented letters before scoring",
+            statement: "'É' AS a, 'é' AS b",
+            expected_sql: Some(
+                "WITH `t` AS (SELECT 'É' AS `a`, 'é' AS `b`) SELECT CASE WHEN `a` IS NOT NULL AND `b` IS NOT NULL THEN COALESCE(CASE `a` WHEN 'É' THEN CASE `b` WHEN 'é' THEN CAST(100 AS DECIMAL(4,0)) ELSE CAST(NULL AS DECIMAL(4,0)) END END, RAISE_ERROR('text_similarity#{id}: pair outside the recorded alphabet')) END AS `r` FROM `t`",
+            ),
+        },
+        ReturningTestCase {
+            description: "an unrecorded cased letter reaches the original guard",
+            statement: "'Ω' AS a, 'ω' AS b",
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let query = format!(
+            "WITH t AS (SELECT {}) SELECT {formula} AS r FROM t",
+            test_case.statement
+        );
+        assert_eq!(
+            analyze_databricks(&query).ok().map(|r| r.sql),
+            test_case
+                .expected_sql
+                .map(|sql| sql.replace("{id}", &ids[0])),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            analyze_databricks(&query.replace("floor(", "ceil(")).is_err(),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_character_distance_when_converting_then_check_the_whole_recurrence() {
+    let distance = character_edit_distance("\"s\"", "'a'", &ProvenanceLog::default());
+    let test_cases = [
+        ReturningTestCase {
+            description: "one substitution even though the input uses two bytes",
+            statement: "{distance}",
+            expected_sql: Some(
+                "WITH `t` AS (SELECT 'é' AS `s`, CAST('2' AS INT) AS `m`) SELECT CAST(LEVENSHTEIN(`s`, 'a') AS DECIMAL(9,0)) AS `r` FROM `t`",
+            ),
+        },
+        ReturningTestCase {
+            description: "null operands must not be skipped by least and greatest",
+            statement: "list_transform([row({distance}, \"m\")], lambda p: CASE WHEN p[1] IS NOT NULL AND p[2] IS NOT NULL THEN least(p[1], greatest(0, p[2])) END)[1]",
+            expected_sql: Some(
+                "WITH `t` AS (SELECT 'é' AS `s`, CAST('2' AS INT) AS `m`) SELECT CAST(CASE WHEN `s` IS NOT NULL AND 'a' IS NOT NULL AND `m` IS NOT NULL THEN LEAST(LEVENSHTEIN(`s`, 'a'), GREATEST(0, `m`)) END AS DECIMAL(9,0)) AS `r` FROM `t`",
+            ),
+        },
+    ];
+    for test_case in test_cases {
+        let query = format!(
+            "WITH t AS (SELECT 'é' AS s, 2 AS m) SELECT CAST({} AS DECIMAL(9,0)) AS r FROM t",
+            test_case.statement.replace("{distance}", &distance)
+        );
+        assert_eq!(
+            analyze_databricks(&query).ok().map(|r| r.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+        assert!(
+            analyze_databricks(&query.replace("row[j] + 1", "row[j] + 2")).is_err(),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_phonetic_keys_when_converting_then_preserve_the_initial_run() {

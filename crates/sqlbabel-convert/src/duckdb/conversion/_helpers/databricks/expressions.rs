@@ -11,7 +11,9 @@ use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::date_pairs::date_pair;
 use crate::duckdb::conversion::_helpers::databricks::functions::{call, scalar};
-use crate::duckdb::conversion::_helpers::databricks::inline_text::phonetic_key;
+use crate::duckdb::conversion::_helpers::databricks::inline_text::{
+    DISTANCE_DIGITS, character_distance, folded_similarity, phonetic_key, texts,
+};
 use crate::duckdb::conversion::_helpers::databricks::interval_fields::checked_interval;
 use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::comprehension;
@@ -271,15 +273,22 @@ pub(super) fn expression(
             let mut items: Vec<String> = Vec::new();
             for item in list(fields, "expressions") {
                 let (sql, other) = emit(item)?;
-                if other != DuckdbType::Null {
+                if other != DuckdbType::Null
+                    && !matches!((ty, other), (DuckdbType::Decimal { scale: a, .. }, DuckdbType::Decimal { scale: b, .. }) if a == b)
+                {
                     comparable(ty, other)?;
                 }
                 items.push(sql);
             }
             if items.is_empty()
+                || (ty == DuckdbType::Date && !columns.infinite.is_empty())
                 || !matches!(
                     ty,
-                    DuckdbType::Signed { .. } | DuckdbType::Varchar | DuckdbType::Boolean
+                    DuckdbType::Signed { .. }
+                        | DuckdbType::Varchar
+                        | DuckdbType::Boolean
+                        | DuckdbType::Decimal { .. }
+                        | DuckdbType::Date
                 )
             {
                 return Err(outside(kind, "expected a scalar IN list".to_owned()));
@@ -352,10 +361,15 @@ pub(super) fn expression(
         }
         "comprehension" => comprehension(payload, columns, log),
         "array" => array(payload, None, columns, log),
-        "subscript" => match phonetic_key(node, columns, log)? {
-            Some(sql) => Ok((sql, DuckdbType::Varchar)),
-            None => subscript(payload, columns, log),
-        },
+        "subscript" => {
+            if let Some(sql) = phonetic_key(node, columns, log)? {
+                return Ok((sql, DuckdbType::Varchar));
+            }
+            if let Some(result) = folded_similarity(node, columns, log)? {
+                return Ok(result);
+            }
+            subscript(payload, columns, log)
+        }
         "interval" => {
             let _rule = log.rule(TEMPORAL_RULE);
             interval(payload)
@@ -682,6 +696,19 @@ fn cast(
         failure
     })?;
     let value = field(cast, "this");
+    if let DuckdbType::Decimal {
+        precision,
+        scale: 0,
+    } = target
+        && precision >= DISTANCE_DIGITS
+        && value.get("subscript").is_some()
+        && let Some(distance) = character_distance(value, columns, log)?
+    {
+        return Ok((
+            format!("CAST({distance} AS DECIMAL({precision},0))"),
+            target,
+        ));
+    }
     if matches!(target, DuckdbType::Decimal { .. })
         && let Ok((op, [arg, zero])) = scalar(&value["function"])
         && matches!(op.as_str(), "coalesce")
@@ -902,6 +929,13 @@ fn decimal_integer_fits(value: &Value, digits: u8, columns: &Input) -> bool {
     let magnitude = value.get("neg").map_or(value, |neg| &neg["this"]);
     if let Some(text) = magnitude["literal"]["value"].as_str() {
         return text.len() <= usize::from(digits) && text.bytes().all(|b| b.is_ascii_digit());
+    }
+    if let Ok((op, [haystack, _])) = scalar(&value["function"])
+        && matches!(op.as_str(), "instr" | "strpos")
+        && let Some(values) = texts(haystack, columns)
+    {
+        let bound = values.iter().map(|s| s.len()).max().unwrap_or(0).max(1);
+        return bound.to_string().len() <= usize::from(digits);
     }
     let Ok((name, [arg])) = scalar(&value["function"]) else {
         return false;
