@@ -14,6 +14,67 @@ use crate::duckdb::conversion::tests::test_types::{
 };
 
 #[test]
+fn given_distribution_metrics_when_converting_then_keep_the_population_and_fences() {
+    let rows = r#"SELECT CAST(1 AS DECIMAL(12,2)) AS "x" UNION ALL SELECT CAST(NULL AS DECIMAL(12,2)) UNION ALL SELECT CAST(NULL AS DECIMAL(12,2))"#;
+    let setup = format!(r#"CREATE TEMPORARY TABLE "samples" AS {rows}"#);
+    let input = r#"(SELECT "samples"."x" AS "x" FROM "samples") AS metric_input(v)"#;
+    let prefix = format!(r#"WITH "src" AS ({rows}) SELECT "#);
+    let duplicate = format!(
+        r#"{prefix}(SELECT CAST(COUNT(*) AS DECIMAL(18,0)) FROM (SELECT v FROM {input} GROUP BY v HAVING COUNT(*) > 1)) AS "r""#
+    );
+    let outlier = format!(
+        r#"{prefix}(SELECT CAST(count(CASE WHEN n >= 100 AND (v NOT BETWEEN q1 - 3 * (q2 - q1) AND q3 + 3 * (q3 - q2)) THEN 1 END) AS DECIMAL(13,0)) FROM (SELECT v, count(v) OVER () AS n, quantile_cont(v, 0.25) OVER () AS q1, median(v) OVER () AS q2, quantile_cont(v, 0.75) OVER () AS q3 FROM (SELECT CAST((v - min(v) OVER ()) * 100 AS DOUBLE) AS v FROM {input}) AS observations) AS measured_rows) AS "r""#
+    );
+    let test_cases = [
+        MetricTestCase {
+            description: "duplicate groups include repeated NULL",
+            setup: Some(setup.clone()),
+            query: duplicate.clone(),
+            expected_sql: Some("GROUP BY v HAVING COUNT(*) > 1) AS repeated"),
+        },
+        MetricTestCase {
+            description: "a different count discards NULL",
+            setup: Some(setup.clone()),
+            query: duplicate.replace("HAVING COUNT(*)", "HAVING COUNT(v)"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "preserve continuous quartiles and median",
+            setup: Some(setup.clone()),
+            query: outlier.clone(),
+            expected_sql: Some(
+                "PERCENTILE(v, 0.25) OVER () AS q1, PERCENTILE(v, 0.5) OVER () AS q2, PERCENTILE(v, 0.75) OVER () AS q3",
+            ),
+        },
+        MetricTestCase {
+            description: "the hundredth observation enables the test",
+            setup: Some(setup.clone()),
+            query: outlier.replace("n >= 100", "n > 100"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "the upper fence uses the upper half spread",
+            setup: Some(setup),
+            query: outlier.replace("q3 - q2", "q2 - q1"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze_databricks_setup(
+            test_case.setup.as_deref().unwrap_or_default(),
+            &test_case.query,
+        );
+        assert_eq!(
+            converted.as_ref().ok().map(|c| c.setup.is_empty()
+                && c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {converted:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_temporary_metric_when_converting_then_bind_the_exact_rows() {
     let rows = r#"SELECT 'aa' AS "code" UNION ALL SELECT 'a' UNION ALL SELECT 'a' UNION ALL SELECT CAST(NULL AS VARCHAR)"#;
     let setup = format!(r#"CREATE TEMPORARY TABLE "codes" AS {rows}"#);
@@ -24,6 +85,20 @@ fn given_a_temporary_metric_when_converting_then_bind_the_exact_rows() {
         "SELECT CAST(COUNT(CASE WHEN `code` IN ('a') THEN 1 END) AS DOUBLE) / NULLIF(COUNT(*), 0) * 100 AS `rate` FROM `src`",
     );
     let test_cases = [
+        MetricTestCase {
+            description: "a valid format may still have an excluded prefix",
+            setup: Some(setup.clone()),
+            query: query.replace(" THEN 1", " OR left(upper(v), 2) IN ('AA','BB') THEN 1"),
+            expected_sql: Some(
+                "SELECT CAST(COUNT(CASE WHEN (`code` IN ('a') OR `code` IN ('aa')) THEN 1 END) AS DOUBLE) / NULLIF(COUNT(*), 0) * 100 AS `rate` FROM `src`",
+            ),
+        },
+        MetricTestCase {
+            description: "a NULL prefix candidate changes the predicate",
+            setup: Some(setup.clone()),
+            query: query.replace(" THEN 1", " OR left(upper(v), 2) IN ('AA',NULL) THEN 1"),
+            expected_sql: None,
+        },
         MetricTestCase {
             description: "duplicates count twice and NULL still contributes to the denominator",
             setup: Some(setup.clone()),
