@@ -333,7 +333,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: DECIMAL_DIVISION,
         constructs: &["node:div"],
-        conditions: "NUMBER operands whose divisor precision plus the scale shift stays within 38 digits.",
+        conditions: "NUMBER operands with a scale shift below 38. Wide divisors use digit-by-digit division; a quotient beyond the target range raises.",
         failures: &[
             FailureMode {
                 kind: ErrorKind::NumericOverflow,
@@ -808,8 +808,9 @@ pub const RULES: &[RuleSpec] = &[
             "fn:OBJECT_CONSTRUCT",
             "fn:OBJECT_CONSTRUCT_KEEP_NULL",
             "node:map_func",
+            "node:braced_wildcard",
         ],
-        conditions: "An object constant {'key': value, ...} converts as OBJECT_CONSTRUCT of its pairs, as recorded. Text keys and VARIANT, text, boolean or NUMBER values, or a single `*` or `alias.*` with an optional EXCLUDE list of unquoted names, each naming a column the star reads, whose columns become keys named as resolved (an EXCLUDE list in a source that quotes an EXCLUDE name is refused, since the parsed tree does not keep the quoting): NULL keys are skipped, SQL NULL values are skipped (kept as JSON null by _KEEP_NULL), repeated keys raise, keys are in byte order. A NUMBER with a scale is written as Snowflake writes it, trailing fraction zeros dropped and a whole value without a point, as recorded; since DuckDB's JSON then holds a whole value as an integer, Snowflake's DECIMAL, a statement where one enters is refused where it reads TYPEOF of a VARIANT not proven free of one, and so is a statement reading a model column that may hold one; comparisons hold, as Snowflake was recorded comparing a whole decimal equal to the integer. Other value types are refused: Snowflake keeps them typed inside the VARIANT. NUMBER values rely on json_fidelity.",
+        conditions: "An object constant {'key': value, ...} converts as OBJECT_CONSTRUCT of its pairs, as recorded. Text keys and VARIANT, text, boolean or NUMBER values, or a single `*` or `alias.*` (also in braces) with an ASCII ILIKE filter or an optional EXCLUDE list of unquoted names, each naming a column the star reads, whose columns become keys named as resolved (an EXCLUDE list in a source that quotes an EXCLUDE name is refused, since the parsed tree does not keep the quoting): NULL keys are skipped, SQL NULL values are skipped (kept as JSON null by _KEEP_NULL), repeated keys raise, keys are in byte order. A NUMBER with a scale is written as Snowflake writes it, trailing fraction zeros dropped and a whole value without a point, as recorded; since DuckDB's JSON then holds a whole value as an integer, Snowflake's DECIMAL, a statement where one enters is refused where it reads TYPEOF of a VARIANT not proven free of one, and so is a statement reading a model column that may hold one; comparisons hold, as Snowflake was recorded comparing a whole decimal equal to the integer. Other value types are refused: Snowflake keeps them typed inside the VARIANT. NUMBER values rely on json_fidelity.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
             snowflake: &[OBJECT_KEY_EXISTS],
@@ -1332,7 +1333,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:PERCENTILE_CONT",
             "fn:PERCENTILE_DISC",
         ],
-        conditions: "One NUMBER key (also FLOAT for PERCENTILE_DISC or PERCENTILE_CONT at 0.5) and a literal fraction from 0 to 1 in thousandths. PERCENTILE_CONT of NUMBER(p,s) with p at most 35 is NUMBER(p+3,s+3) and exact where the fraction lands on a value; between two different values it raises, relying on percentile_interpolation, since Snowflake interpolates with rounding error in the last digits; NUMBER(38,s) at scale 0 or 10 returns NUMBER(38,s+3) at exact ranks or ties, raising on overflow. At quartiles NUMBER(38,0) also interpolates quarter steps between integers of magnitude below 10^12; PERCENTILE_DISC keeps the key's type in either order. Alone or OVER (PARTITION BY ...).",
+        conditions: "One NUMBER key (also FLOAT for PERCENTILE_DISC or PERCENTILE_CONT at 0.5) and a literal fraction from 0 to 1 in thousandths. PERCENTILE_CONT of NUMBER(p,s) with p at most 35 is NUMBER(p+3,s+3) and exact where the fraction lands on a value or at quartiles when p is at most 12; otherwise between two different values it raises, relying on percentile_interpolation, since Snowflake interpolates with rounding error in the last digits; NUMBER(38,s) at scale 0 or 10 returns NUMBER(38,s+3) at exact ranks or ties, raising on overflow. At quartiles NUMBER(38,0) also interpolates quarter steps between integers of magnitude below 10^12; PERCENTILE_DISC keeps the key's type in either order. Alone or OVER (PARTITION BY ...).",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],

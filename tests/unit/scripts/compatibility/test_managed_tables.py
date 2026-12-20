@@ -25,6 +25,42 @@ from tests.unit.scripts.compatibility._test_types import (
 
 @pytest.mark.parametrize(
     "test_case",
+    (SessionTestCase("default", False, 2), SessionTestCase("strict", True, 2)),
+    ids=lambda case: case.description,
+)
+def test_given_named_keys_when_rows_repeat_then_only_metadata_records_the_key(
+    test_case: SessionTestCase,
+) -> None:
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    source: str = """CREATE TABLE stock (sku INT, amount INT, CONSTRAINT stock_key PRIMARY KEY (sku));
+        INSERT INTO stock VALUES (2, 8);
+        INSERT INTO stock VALUES (2, -3);
+        ALTER TABLE stock DROP CONSTRAINT stock_key;
+        ALTER TABLE stock ADD COLUMN bin_id INT CONSTRAINT bin_key UNIQUE;
+        UPDATE stock SET bin_id = 7 WHERE sku = 2"""
+    result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
+    assert result.converted and "informational" in result.notes[0]
+    with duckdb.connect() as db:
+        db.execute(result.sql)
+        rows: list[tuple] = db.execute("SELECT * FROM stock ORDER BY amount").fetchall()
+        assert len(rows) == test_case.expected_rows
+        assert rows == [(2, -3, 7), (2, 8, 7)]
+        assert db.execute("SELECT * FROM _sqlbabel.declared_keys").fetchall() == [
+            ("STOCK", "BIN_KEY", "BIN_ID", "UNIQUE", "NO")
+        ]
+    for changed in (
+        source.replace("KEY (sku)", "KEY (missing)"),
+        source.replace("DROP CONSTRAINT stock_key", "DROP CONSTRAINT other"),
+        source.replace("ADD COLUMN bin_id", "ADD COLUMN sku"),
+        source.replace("CREATE TABLE", "CREATE HYBRID TABLE"),
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
     (SessionTestCase("default", False, 3), SessionTestCase("strict", True, 3)),
     ids=lambda case: case.description,
 )

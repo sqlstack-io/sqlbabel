@@ -223,6 +223,31 @@ fn constructed(
     })
 }
 
+/// Snowflake parses `{* ILIKE 'pattern'}` as an ILIKE expression around a star.
+pub(super) fn braced_wildcard(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let construct = node_construct("braced_wildcard");
+    let filtered;
+    let argument = match node_kind(payload) {
+        Some(("star", _)) => payload,
+        Some(("i_like", predicate)) if predicate["left"].get("star").is_some() => {
+            let Some(Literal::Text(pattern)) =
+                convert_expression(&predicate["right"], site)?.literal
+            else {
+                return Err(refused(&construct, "a nonliteral wildcard pattern"));
+            };
+            filtered = serde_json::json!({"star": {"ilike": pattern}});
+            &filtered
+        }
+        _ => return Err(refused(&construct, "an unsupported object wildcard")),
+    };
+    object_construct(
+        OBJECT_CONSTRUCTOR,
+        std::slice::from_ref(argument),
+        &construct,
+        site,
+    )
+}
+
 /// An object constant `{'key': value, ...}`, as OBJECT_CONSTRUCT of its pairs.
 pub(crate) fn object_constant(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let construct = node_construct(OBJECT_CONSTANT_KIND);

@@ -29,8 +29,9 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 use crate::snowflake::conversion::_helpers::support::typed_leaves::{built_kind, compared_value};
 use crate::snowflake::conversion::constants::DUPLICATE_VARIANTS;
 use crate::snowflake::conversion::constants::{
-    ARRAY_AGG_ANY_ORDER, ARRAY_AGG_RULE, LISTAGG_ANY_ORDER, LISTAGG_RULE, PERCENTILE_DECIMALS,
-    PERCENTILE_EXTRA_DIGITS, PERCENTILE_FRACTION_DIGITS, PERCENTILE_MAX_PRECISION, PERCENTILE_RULE,
+    ARRAY_AGG_ANY_ORDER, ARRAY_AGG_RULE, LISTAGG_ANY_ORDER, LISTAGG_RULE, MEDIAN_EXACT_DIGITS,
+    PERCENTILE_DECIMALS, PERCENTILE_EXTRA_DIGITS, PERCENTILE_FRACTION_DIGITS,
+    PERCENTILE_MAX_PRECISION, PERCENTILE_RULE,
 };
 use sqlbabel_policy::policy::constants::{
     ARRAY_AGG_ORDER, LISTAGG_ORDER, PERCENTILE_INTERPOLATION,
@@ -371,6 +372,8 @@ impl Ordered<'_> {
             return Err(refuse(format!("{name} of a {} key", key.data_type)));
         };
         let wide = precision == PERCENTILE_MAX_PRECISION && matches!(scale, 0 | 10);
+        let exact = fraction.is_multiple_of(PERCENTILE_DECIMALS / 4)
+            && precision + PERCENTILE_EXTRA_DIGITS <= MEDIAN_EXACT_DIGITS;
         let (operand, data_type) = match continuous {
             true if wide => {
                 diverge(self.site.context, PERCENTILE_INTERPOLATION, &construct)?;
@@ -388,7 +391,9 @@ impl Ordered<'_> {
                 )));
             }
             true => {
-                diverge(self.site.context, PERCENTILE_INTERPOLATION, &construct)?;
+                if !exact {
+                    diverge(self.site.context, PERCENTILE_INTERPOLATION, &construct)?;
+                }
                 let widened = SnowflakeType::Number {
                     precision: precision + PERCENTILE_EXTRA_DIGITS,
                     scale: scale + PERCENTILE_EXTRA_DIGITS,
@@ -403,9 +408,15 @@ impl Ordered<'_> {
             false => fraction,
         };
         let sql = if continuous {
-            let between = raised(&format!(
-                "{PERCENTILE_INTERPOLATION}: inexact PERCENTILE_CONT"
-            ));
+            let between = if exact {
+                format!(
+                    "xs[i] + (xs[i+1] - xs[i]) * CAST(p % {PERCENTILE_DECIMALS} AS DECIMAL(4,0)) * 0.001"
+                )
+            } else {
+                raised(&format!(
+                    "{PERCENTILE_INTERPOLATION}: inexact PERCENTILE_CONT"
+                ))
+            };
             if wide && scale == 0 && fraction.is_multiple_of(PERCENTILE_DECIMALS / 4) {
                 let value = cast("lo", data_type, log).map_err(refuse)?;
                 let sql = format!(

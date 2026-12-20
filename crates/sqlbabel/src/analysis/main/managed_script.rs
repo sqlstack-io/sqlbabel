@@ -1,5 +1,6 @@
 //! A downstream-only leaf has no automatic refreshes in an isolated script.
 
+use crate::analysis::_helpers::snowflake::constraints::constraint_script;
 use crate::analysis::_helpers::snowflake::conversion::script_words;
 use crate::analysis::_helpers::snowflake::objects::{masked_read, projection_snapshots};
 use crate::analysis::_helpers::snowflake::tables::{
@@ -13,6 +14,9 @@ pub(crate) fn managed_script(
 ) -> Option<(Vec<String>, Vec<String>)> {
     let tokens = script_words(sql)?;
     let words = tokens.iter().map(String::as_str).collect::<Vec<_>>();
+    if words.contains(&"CONSTRAINT") {
+        return Some((constraint_script(&words, count)?, vec!["Run in a fresh database. Named primary and unique keys are informational. Read their columns in _sqlbabel.declared_keys. DuckDB does not enforce them.".to_owned()]));
+    }
     if words.starts_with(&["CREATE", "TABLE"]) && words.contains(&"TEMPLATE") {
         return Some((template_script(&words).filter(|sql| sql.len() == count)?, vec!["Use a fresh database. The supplied template defines both numeric columns. No stage is read.".to_owned()]));
     }

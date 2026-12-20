@@ -455,6 +455,7 @@ fn convert_kind(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         "j_s_o_n_extract" => variant_path(payload, site),
         "subscript" => variant_subscript(payload, site),
         "concat" => concat_operator(payload, site),
+        "braced_wildcard" => super::objects::braced_wildcard(payload, site),
         OBJECT_CONSTANT_KIND => object_constant(payload, site),
         ARRAY_LITERAL_KIND => array_literal(payload, site),
         "regexp_like" => match rlike_as_call(payload) {
