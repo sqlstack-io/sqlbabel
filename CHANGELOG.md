@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.120.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.119.0...v0.120.0) (2026-12-20)
+
+
+### Features
+
+* **bigquery:** fold bounded whole constants in wide decimal casts ([#891](https://github.com/sqlstack-io/sqlbabel/issues/891)) ([a113d6d](https://github.com/sqlstack-io/sqlbabel/commit/a113d6dfb4163716d843aaffc6404410de22661b))
+* **databricks:** preserve leading case and dot flags in full regex matches ([#890](https://github.com/sqlstack-io/sqlbabel/issues/890)) ([33fe42e](https://github.com/sqlstack-io/sqlbabel/commit/33fe42e9843e1197979cdb22bc75d57a28b3f696))
+* **duckdb:** convert full partition windows, ratios and decimal medians ([#884](https://github.com/sqlstack-io/sqlbabel/issues/884)) ([555df81](https://github.com/sqlstack-io/sqlbabel/commit/555df81962572ccbd93143ae95768c606e3eb0e6))
+* **snowflake:** preserve scalar and clock precision and aggregate vectors ([#882](https://github.com/sqlstack-io/sqlbabel/issues/882)) ([bb6e4a1](https://github.com/sqlstack-io/sqlbabel/commit/bb6e4a1344eb280423fd62208a3e06b030d2879c))
+
+
+### Bug Fixes
+
+* **bigquery:** use SQLBabel job IDs and mask both prefixes ([#892](https://github.com/sqlstack-io/sqlbabel/issues/892)) ([8b654af](https://github.com/sqlstack-io/sqlbabel/commit/8b654afa33364de91b629a9843a2b4d94f346dd8))
+* **snowflake:** point reserved-word errors at the word and suggest quoting it ([#893](https://github.com/sqlstack-io/sqlbabel/issues/893)) ([d47d215](https://github.com/sqlstack-io/sqlbabel/commit/d47d21537b4909f23599e69d112ced1868307734))
+
 ## [0.119.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.118.0...v0.119.0) (2026-12-20)
 
 
