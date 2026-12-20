@@ -32,6 +32,16 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
             expected_sql: "SELECT TRANSFORM(CAST(ARRAY('41') AS ARRAY<STRING>), src -> TRY_ELEMENT_AT(TRANSFORM(CAST(ARRAY(`src`) AS ARRAY<STRING>), x -> CASE WHEN LENGTH(x) % 2 = 0 AND NOT (x RLIKE '[^0-9A-Fa-f]') THEN UPPER(x) END), CASE WHEN CAST('1' AS INT) BETWEEN -2147483647 AND 2147483647 THEN NULLIF(CAST(CAST('1' AS INT) AS INT), 0) END)) AS `r`",
         },
         ConvertTestCase {
+            description: "distinct nanoseconds in the same negative microsecond keep their order",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '1969-12-31 23:59:59.999999998'::TIMESTAMP_NS AS a, '1969-12-31 23:59:59.999999999'::TIMESTAMP_NS AS b)) SELECT t.a < t.b AS r FROM t ORDER BY t.i",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i`, CAST(CAST('-2' AS INT) AS BIGINT) AS `a`, CAST(CAST('-1' AS INT) AS BIGINT) AS `b`) SELECT (`t`.`a` < `t`.`b`) AS `r` FROM `t` ORDER BY `t`.`i` ASC NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "the explicit floor keeps the nanosecond before midnight in the preceding day",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '1969-12-31 23:59:59.999999999'::TIMESTAMP_NS AS a)) SELECT CAST(make_timestamp((epoch_ns(t.a) // 1000 - (CASE WHEN epoch_ns(t.a) % 1000 < 0 THEN 1 ELSE 0 END))) AS DATE) AS r FROM t ORDER BY t.i",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i`, CAST(TIMESTAMP_MICROS(-1) AS TIMESTAMP_NTZ) AS `a`) SELECT CAST(CAST(TIMESTAMP_MICROS((UNIX_MICROS(CAST(`a` AS TIMESTAMP)) * 1000L) DIV 1000L) AS TIMESTAMP_NTZ) AS DATE) AS `r` FROM `t` ORDER BY `t`.`i` ASC NULLS LAST",
+        },
+        ConvertTestCase {
             description: "the last microsecond before 1970 stays in the preceding year",
             query: "WITH t AS (SELECT '1969-12-31 23:59:59.999999'::TIMESTAMP_NS AS d) SELECT CAST(year(make_timestamp((epoch_ns(t.d) // 1000 - (CASE WHEN epoch_ns(t.d) % 1000 < 0 THEN 1 ELSE 0 END)))) AS DECIMAL(4,0)) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(TIMESTAMP_MICROS(-1) AS TIMESTAMP_NTZ) AS `d`) SELECT CAST(CAST(YEAR(CAST(TIMESTAMP_MICROS((UNIX_MICROS(CAST(`d` AS TIMESTAMP)) * 1000L) DIV 1000L) AS TIMESTAMP_NTZ)) AS BIGINT) AS DECIMAL(4,0)) AS `r` FROM `t`",
@@ -229,6 +239,16 @@ fn given_incompatible_rows_when_converting_then_refuse_the_union() {
             description: "a table alias hides the original name",
             query: "WITH t AS (SELECT 1 AS i) SELECT max(t.i) AS r FROM t AS p",
             expected_reason: "no input named t",
+        },
+        RefuseTestCase {
+            description: "a filter can still distinguish instants in the same microsecond",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '1969-12-31 23:59:59.999999998'::TIMESTAMP_NS AS a, '1969-12-31 23:59:59.999999999'::TIMESTAMP_NS AS b)) SELECT CAST(make_timestamp((epoch_ns(t.a) // 1000 - (CASE WHEN epoch_ns(t.a) % 1000 < 0 THEN 1 ELSE 0 END))) AS DATE) AS r FROM t WHERE t.a = t.b ORDER BY t.i",
+            expected_reason: "custom cast",
+        },
+        RefuseTestCase {
+            description: "the positive infinity sentinel is not a finite timestamp literal",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, '2262-04-11 23:47:16.854775807'::TIMESTAMP_NS AS a)) SELECT t.a IS NULL AS r FROM t ORDER BY t.i",
+            expected_reason: "custom cast",
         },
         RefuseTestCase {
             description: "one nanosecond must not round to zero in a comparison",

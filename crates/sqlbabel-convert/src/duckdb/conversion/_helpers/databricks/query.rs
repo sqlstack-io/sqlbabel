@@ -133,7 +133,7 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             log,
         );
     }
-    let Some(normalized) = exact_clock_inputs(select) else {
+    let Some(normalized) = exact_clock_inputs(&node["select"]) else {
         return select_body(select, log);
     };
     let result = select_body(&normalized, log)?;

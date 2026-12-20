@@ -14,7 +14,9 @@ use crate::duckdb::conversion::_helpers::expressions::temporal::{
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, list, node_kind, outside, understood,
 };
-use crate::duckdb::conversion::constants::{MICROS_PER_DAY, NANOSECOND_DIGITS};
+use crate::duckdb::conversion::constants::{
+    MAX_FRACTION_DIGITS, MICROS_PER_DAY, NANOSECOND_DIGITS,
+};
 use crate::duckdb::conversion::models::DuckdbType;
 
 fn calendar_part(op: &str) -> bool {
@@ -67,8 +69,150 @@ fn clock_consumer(item: &Value) -> bool {
     )
 }
 
+fn clock_predicate(item: &Value, ordinal: &str) -> bool {
+    let mut value = &item["alias"]["this"];
+    while let Some(paren) = value.get("paren") {
+        value = &paren["this"];
+    }
+    let Some((op, payload)) = node_kind(value) else {
+        return false;
+    };
+    let operands: &[&str] = match op {
+        "between" => &["this", "low", "high"],
+        "is_null" => &["this"],
+        "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "null_safe_eq" | "null_safe_neq" => {
+            &["left", "right"]
+        }
+        _ => return false,
+    };
+    operands.iter().all(|key| {
+        name(&payload[*key]["column"]["name"]).is_ok_and(|id| !id.eq_ignore_ascii_case(ordinal))
+    })
+}
+
+/// Keep signed epoch nanoseconds for predicates and floor only explicit calendar conversions.
+fn submicro_inputs(node: &Value) -> Option<Payload> {
+    let Ok(select) = understood(node, "select", &["expressions", "with", "from", "order_by"])
+    else {
+        return None;
+    };
+    let [relation] = field(select, "from")["expressions"].as_array()?.as_slice() else {
+        return None;
+    };
+    relation.get("table")?;
+    let Ok(_) = understood(field(select, "with"), "with", &["ctes"]) else {
+        return None;
+    };
+    let [cte] = field(select, "with")["ctes"].as_array()?.as_slice() else {
+        return None;
+    };
+    let [term] = field(select, "order_by")["expressions"]
+        .as_array()?
+        .as_slice()
+    else {
+        return None;
+    };
+    let Ok(key) = name(&term["this"]["column"]["name"]) else {
+        return None;
+    };
+    let items = list(select, "expressions");
+    let compare = items.iter().all(|item| clock_predicate(item, &key));
+    if !compare {
+        for item in items {
+            let cast = &item["alias"]["this"]["cast"];
+            let Ok((op, [arg])) = scalar(&cast["this"]["function"]) else {
+                return None;
+            };
+            let stamp = if calendar_part(&op) {
+                arg
+            } else {
+                &cast["this"]
+            };
+            if !matches!(scalar(&stamp["function"]), Ok((op, [arg])) if op == "make_timestamp" && arg["paren"]["this"].get("sub").is_some())
+            {
+                return None;
+            }
+        }
+    }
+    let Ok(Some(mut rows)) = positional_rows(&cte["this"]) else {
+        return None;
+    };
+    let mut stack = vec![&mut rows];
+    while let Some(row) = stack.pop() {
+        if row.get("union").is_some() {
+            for (field, child) in row["union"].as_object_mut()? {
+                if matches!(field.as_str(), "left" | "right") {
+                    stack.push(child);
+                }
+            }
+            continue;
+        }
+        for cell in row["select"]["expressions"].as_array_mut()? {
+            let Ok(id) = name(&cell["alias"]["alias"]) else {
+                return None;
+            };
+            let cast = cell["alias"]["this"].get_mut("cast")?;
+            if id.eq_ignore_ascii_case(&key) {
+                integer(&cast["this"])?;
+                if !matches!(
+                    target_type(&cast["to"]),
+                    Ok(DuckdbType::Decimal { scale: 0, .. })
+                ) {
+                    return None;
+                }
+                continue;
+            }
+            let Ok(_) = understood(&cast["to"], "type", &["data_type", "name", "spelling"]) else {
+                return None;
+            };
+            if unit_type(&cast["to"]) != Some((DuckdbType::Timestamp, NANOSECOND_DIGITS)) {
+                return None;
+            }
+            if cast["this"].get("null").is_none() {
+                let Ok(text) = literal(&cast["this"]) else {
+                    return None;
+                };
+                let (kept, nanos) = stamp_parts(text)?;
+                if compare {
+                    let number = json!({"literal":{"literal_type":"number","value":nanos.unsigned_abs().to_string()}});
+                    cast["this"] = if nanos < 0 {
+                        json!({"neg":{"this":number}})
+                    } else {
+                        number
+                    };
+                } else {
+                    cast["this"]["literal"]["value"] = Value::from(kept);
+                }
+            }
+            cast["to"] = json!({"data_type": if compare {"big_int"} else {"timestamp"}});
+        }
+    }
+    let mut result = select.clone();
+    result.get_mut("with")?["ctes"][0]["this"] = rows;
+    Some(result)
+}
+
+fn stamp_parts(text: &str) -> Option<(&str, i64)> {
+    if let Some(micros) = naive_instant(text) {
+        return Some((text, micros.checked_mul(1_000)?));
+    }
+    let (whole, fraction) = text.split_once('.')?;
+    if !fraction.bytes().all(|b| b.is_ascii_digit()) || fraction.len() > NANOSECOND_DIGITS {
+        return None;
+    }
+    let kept = text.get(..whole.len() + 1 + MAX_FRACTION_DIGITS)?;
+    let Ok(nanos) = format!("{:0<3}", &fraction[MAX_FRACTION_DIGITS..]).parse::<i64>() else {
+        return None;
+    };
+    let instant = naive_instant(kept)?
+        .checked_mul(1_000)?
+        .checked_add(nanos)?;
+    (instant < i64::MAX).then_some((kept, instant))
+}
+
 /// Mixed comparisons can overflow when DuckDB promotes a regular timestamp to nanoseconds.
-pub(super) fn exact_clock_inputs(select: &Payload) -> Option<Payload> {
+pub(super) fn exact_clock_inputs(node: &Value) -> Option<Payload> {
+    let select = node.as_object()?;
     if !list(select, "expressions").iter().all(clock_consumer) {
         return None;
     }
@@ -113,7 +257,10 @@ pub(super) fn exact_clock_inputs(select: &Payload) -> Option<Payload> {
                         };
                         match ty {
                             DuckdbType::Timestamp => {
-                                naive_instant(text)?.checked_mul(1_000)?;
+                                let Some(micros) = naive_instant(text) else {
+                                    return submicro_inputs(node);
+                                };
+                                micros.checked_mul(1_000)?;
                             }
                             DuckdbType::Time if time_micros(text)? < MICROS_PER_DAY => {}
                             _ => return None,
