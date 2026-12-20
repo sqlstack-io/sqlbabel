@@ -23,6 +23,16 @@ SELECT sku, amount FROM stock ORDER BY sku, amount;
 Include one insert of integer pairs and read both columns in template order.
 Order by both columns to break ties.
 
+## Keeping named keys informational
+
+On a standard table with two integer columns, you can declare a named primary key
+inline or separately. You can also drop it by name or add a column with a named
+`UNIQUE` key. Keep one key per table at a time.
+
+DuckDB accepts duplicate values, as Snowflake does on these tables. After running
+the converted script, query `SELECT * FROM _sqlbabel.declared_keys` in DuckDB to
+see each table, key, column, constraint type and enforcement flag.
+
 ## Reading table and view metadata
 
 Use a transient table with an informational key, two distinct keys in one insert and

@@ -173,7 +173,6 @@ def window_case(function: str) -> Case:
         ),
         order="ordered",
         tags=("null", "all-null", "duplicates"),
-        expected_divergence=interpolated(function),
     )
 
 

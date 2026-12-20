@@ -92,6 +92,7 @@ sqlbabel explain variant_text_v2
 | `try_utc_zoned_text_v1` | The same read as TRY_ forms do it. |
 | `time_zone_v1` | A time zone name passed through when NULL or a name Snowflake was recorded accepting, case included; raises `time_zone_spelling` for any other name. |
 | `decimal_quotient_v1` | The exact quotient of two unscaled decimals at the result scale, rounded half away from zero or truncated; raises Snowflake's division by zero error and `numeric_range` where the quotient needs more than 128 bits. |
+| `decimal_quotient_v2` | Divides digit by digit when a wide divisor could overflow the intermediate calculation. The result must still fit its decimal type. |
 
 A raising macro takes the raise site first, such as `'#987827f014aa'`, so its error names the
 place in your SQL it came from, as an inline raise does.
