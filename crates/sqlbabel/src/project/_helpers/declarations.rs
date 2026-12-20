@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 use sqlbabel_policy::config::models::ProjectConfig;
+use sqlbabel_syntax::tokens::models::Dialect;
 use walkdir::WalkDir;
 
 use crate::project::_helpers::function_files::{python_function, sql_function};
@@ -23,13 +24,14 @@ pub(crate) type Declared = (Map<String, Value>, Vec<Declaration>);
 pub(crate) fn source_tables(
     root: &Path,
     project: &ProjectConfig,
+    dialect: Dialect,
 ) -> Result<(Declared, Vec<String>), String> {
     let (mut tables, mut declarations, mut warnings) = (Map::new(), Vec::new(), Vec::new());
     let Some(folder) = project_folder(root, project.sources.as_deref(), SOURCES_FOLDER)? else {
         return Ok(((tables, declarations), warnings));
     };
     for path in files(&folder, SOURCE_EXTENSIONS) {
-        let found = source_relations(&path)?;
+        let found = source_relations(&path, dialect)?;
         warnings.extend(found.warnings);
         for (name, columns) in found.tables {
             declarations.push(declaration(TABLE_KIND, &name, &path));

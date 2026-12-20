@@ -15,6 +15,7 @@ use sqlbabel_policy::config::models::UserConfig;
 use sqlbabel_policy::databricks::main::databricks_policy::databricks_policy;
 use sqlbabel_policy::duckdb::main::duckdb_databricks_policy::duckdb_databricks_policy;
 use sqlbabel_policy::duckdb::main::duckdb_policy::duckdb_policy;
+use sqlbabel_policy::duckdb::main::duckdb_snowflake_policy::duckdb_snowflake_policy;
 use sqlbabel_policy::policy::main::evidence_policy::evidence_policy;
 use sqlbabel_policy::policy::models::{BuiltinDefault, Policy};
 use sqlbabel_policy::postgres::main::postgres_policy::postgres_policy;
@@ -112,7 +113,7 @@ pub(crate) fn project_choices(
 }
 
 /// The policy of every dialect, whose known differences one `[allow]` may name.
-pub(crate) fn every_policy() -> [&'static Policy; 7] {
+pub(crate) fn every_policy() -> [&'static Policy; 8] {
     [
         evidence_policy(),
         databricks_policy(),
@@ -121,6 +122,7 @@ pub(crate) fn every_policy() -> [&'static Policy; 7] {
         bigquery_policy(),
         duckdb_policy(),
         duckdb_databricks_policy(),
+        duckdb_snowflake_policy(),
     ]
 }
 
@@ -140,7 +142,14 @@ pub(crate) fn dialect_choices(
             ));
         }
         (false, Some(path)) => Some(path),
-        (false, None) => Some(PathBuf::from(CONFIG_FILE_NAME)).filter(|path| path.is_file()),
+        (false, None) => Some(
+            conversion
+                .project
+                .as_deref()
+                .unwrap_or(Path::new("."))
+                .join(CONFIG_FILE_NAME),
+        )
+        .filter(|path| path.is_file()),
     };
     let config = match &config_file {
         Some(path) => load_config(path, &every_policy()).map_err(|error| error.to_string())?,
@@ -220,10 +229,41 @@ pub(crate) fn dialect_choices(
         .map(|(name, _)| name.clone())
         .collect();
     Ok(DialectChoices {
+        project: config.project,
         refused,
         confirmed,
         allowed,
     })
+}
+
+/// Read only table declarations, without loading Snowflake functions or overrides.
+pub(crate) fn duckdb_sources(
+    conversion: &PolicyArguments,
+    choices: &DialectChoices,
+) -> Result<(serde_json::Map<String, serde_json::Value>, Vec<String>), String> {
+    use crate::project::main::duckdb_tables::duckdb_tables;
+
+    if conversion.no_config && conversion.project.is_none() {
+        return Ok(Default::default());
+    }
+    let root = conversion
+        .project
+        .as_deref()
+        .or_else(|| {
+            conversion
+                .config
+                .as_deref()
+                .and_then(Path::parent)
+                .filter(|path| !path.as_os_str().is_empty())
+        })
+        .unwrap_or(Path::new("."));
+    if !root.is_dir() {
+        return Err(format!(
+            "the project folder {} does not exist",
+            root.display()
+        ));
+    }
+    duckdb_tables(root, &choices.project)
 }
 
 /// The refusal of each construct whose conversion relies on a known difference `choices` refuses.

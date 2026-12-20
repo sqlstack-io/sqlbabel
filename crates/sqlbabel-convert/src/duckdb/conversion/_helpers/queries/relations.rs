@@ -7,7 +7,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::aggregates::holds_aggregate;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::queries::pivots::pivoted;
-use crate::duckdb::conversion::_helpers::queries::query::{constant_relation, fixture_cte, query};
+use crate::duckdb::conversion::_helpers::queries::query::{
+    constant_relation, fixture_cte, hiding_alias, query,
+};
 use crate::duckdb::conversion::_helpers::queries::set_operations::zero_signs_kept;
 use crate::duckdb::conversion::_helpers::queries::table_functions::table_function;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site, Source};
@@ -293,8 +295,13 @@ pub(crate) fn relations(
     let sources = list(from, "expressions");
     let joins = list(select, "joins");
     if let ([source], []) = (sources, joins)
-        && let Some(scope) = one_relation(source, &block)?
+        && let Some(mut scope) = one_relation(source, &block)?
     {
+        let order = field(select, "order_by");
+        let aggregate_key = !order.is_null()
+            && (holds_aggregate(order) || holds_aggregate(field(select, "expressions")));
+        scope.qualify_aggregates = (aggregate_key || holds_aggregate(field(select, "having")))
+            && hiding_alias(select, &scope)?.is_some();
         let sql = if sample.is_null() {
             from_clause(&scope, payload)
         } else {
@@ -493,11 +500,11 @@ fn one_relation(source: &Value, block: &Scope) -> Result<Option<Scope>, Refusal>
     }))
 }
 
-/// ` FROM relation`, with the alias where a subquery in the block may read the relation under it.
+/// Keep the alias for qualified aggregate inputs and correlated subqueries.
 fn from_clause(scope: &Scope, payload: &Value) -> String {
     match (&scope.relation, &scope.alias) {
         (None, _) => String::new(),
-        (Some(relation), Some(alias)) if holds_subquery(payload) => {
+        (Some(relation), Some(alias)) if scope.qualify_aggregates || holds_subquery(payload) => {
             format!(" FROM {} AS {}", scope.path(relation), quoted(alias))
         }
         (Some(relation), _) => format!(" FROM {}", scope.path(relation)),

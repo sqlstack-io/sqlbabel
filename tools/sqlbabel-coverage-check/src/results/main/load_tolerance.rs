@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use crate::formats::constants::SNOWFLAKE_DIALECT;
 use crate::formats::main::content_sha256::content_sha256;
 use crate::results::constants::{DATABRICKS_TARGET, TOLERANCE_KEYS};
 use crate::results::models::ResultsPolicy;
@@ -14,14 +15,17 @@ pub fn load_tolerance(path: &Path) -> Result<ResultsPolicy, Vec<String>> {
     let policy: toml::Table =
         toml::from_str(&text).map_err(|error| vec![format!("{}: {error}", path.display())])?;
     let (constructs, estimates, problems) = tolerant_divergences(path, &policy);
-    let databricks =
-        policy.get("duckdb_target").and_then(toml::Value::as_str) == Some(DATABRICKS_TARGET);
+    let target_directory = match policy.get("duckdb_target").and_then(toml::Value::as_str) {
+        Some(DATABRICKS_TARGET) => Some(DATABRICKS_TARGET),
+        Some(SNOWFLAKE_DIALECT) => Some(SNOWFLAKE_DIALECT),
+        _ => None,
+    };
     match problems.is_empty() {
         true => Ok(ResultsPolicy {
             constructs,
             estimates,
             digest: content_sha256(text.as_bytes()),
-            databricks_target: databricks,
+            target_directory,
         }),
         false => Err(problems),
     }

@@ -38,6 +38,7 @@ pub fn convert_report(arguments: &ConvertArguments, sql: &str) -> Result<Convert
             TargetDialect::Duckdb => TARGET_ERROR,
             TargetDialect::Bigquery => "--target bigquery takes --dialect duckdb",
             TargetDialect::Databricks => "--target databricks takes --dialect duckdb",
+            TargetDialect::Snowflake => "--target snowflake takes --dialect duckdb",
         }
         .to_owned());
     }
