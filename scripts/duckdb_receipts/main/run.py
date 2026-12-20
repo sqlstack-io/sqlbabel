@@ -1,4 +1,4 @@
-"""Record DuckDB 2.0.0 receipts for case files, or compare two runs."""
+"""Record DuckDB 2.0.1 receipts for case files, or compare two runs."""
 
 from __future__ import annotations
 
