@@ -6,7 +6,7 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-publish = false
+publish.workspace = true
 rust-version.workspace = true
 
 # Stack growth is the only feature; without it, deep nesting needs a large enough thread stack.

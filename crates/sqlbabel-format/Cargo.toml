@@ -29,7 +29,7 @@ sqlbabel-tokenize.workspace = true
 
 [dev-dependencies]
 # The tests lay out every dialect.
-sqlbabel-format = { workspace = true, features = [
+sqlbabel-format = { path = ".", features = [
   "bigquery",
   "databricks",
   "duckdb",

@@ -149,11 +149,11 @@ engine-free:
 	  echo "$$out"; [ "$$status" -eq 0 ] || exit 1; \
 	  grep -q '^running [1-9]' <<<"$$out" || { echo "no checking test ran without the engine" >&2; exit 1; }
 
-# Fails when DuckDB compiled into a distribution lacks its json extension, which the checking
-# engine's helper macros need: the sqlbabel wheel and the sqlbabel-cli wheel both bundle DuckDB.
+# Fails when DuckDB compiled into a distribution lacks the extensions the checking engine needs
+# (json, ICU, parquet): the sqlbabel wheel and the sqlbabel-cli wheel both bundle DuckDB.
 bundled-extensions:
 	@features="$$(cargo tree --locked -p sqlbabel-blocks --features bundled -e features -i duckdb --prefix none)" || exit 1; \
-	  for extension in json icu; do \
+	  for extension in json bundled-icu parquet; do \
 	    grep -q "^duckdb feature \"$$extension\"" <<<"$$features" || { \
 	      echo "sqlbabel-blocks' bundled feature compiles DuckDB without its $$extension extension" >&2; exit 1; \
 	    }; \

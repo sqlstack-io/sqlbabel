@@ -28,7 +28,7 @@ sqlite = []
 
 [dev-dependencies]
 # The tests check every warehouse's known differences.
-sqlbabel-policy = { workspace = true, features = ["databricks", "duckdb"] }
+sqlbabel-policy = { path = ".", features = ["databricks", "duckdb"] }
 
 [lints]
 workspace = true
