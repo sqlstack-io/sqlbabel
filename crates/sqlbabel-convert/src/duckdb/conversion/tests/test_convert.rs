@@ -1430,6 +1430,20 @@ fn given_precision_changes_when_allowed_then_each_result_names_its_difference() 
             expected_columns: Ok(&[("numeric_result_precision", 1)]),
         },
         PrecisionTestCase {
+            description: "a grouped decimal inside a struct cannot use a scalar notice",
+            query: "SELECT list_transform([input.i], lambda v: v)[1] AS k, struct_pack(v:=CAST(count(*) AS DECIMAL(18,0))) AS n FROM input GROUP BY 1 ORDER BY 1",
+            numeric: true,
+            time: true,
+            expected_columns: Err("nested fields"),
+        },
+        PrecisionTestCase {
+            description: "a list element notice does not prove grouped decimal precision",
+            query: "SELECT list_transform([input.i], lambda v: v)[1] AS k, [CAST(count(*) AS DECIMAL(18,0))] AS n FROM input GROUP BY 1",
+            numeric: false,
+            time: false,
+            expected_columns: Err("nested fields"),
+        },
+        PrecisionTestCase {
             description: "a grouped notice cannot explain a different row",
             query: "SELECT list_transform([input.i], lambda v: v)[1] AS k, any_value(b) AS x, CAST(count(*) AS DECIMAL(18,0)) AS n FROM input GROUP BY 1",
             numeric: true,

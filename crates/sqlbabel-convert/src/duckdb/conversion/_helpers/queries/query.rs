@@ -71,6 +71,7 @@ pub(crate) fn statement(
     }
     if needs_precision_check(node) {
         for (column, (name, data_type)) in columns.iter().enumerate() {
+            require_scalar_precision(name, *data_type)?;
             let (difference, allowed, reason) = match data_type {
                 DuckdbType::Decimal {
                     precision: MAX_DECIMAL_PRECISION,
@@ -86,17 +87,6 @@ pub(crate) fn statement(
                     options.microsecond_result,
                     "time results have only microsecond precision",
                 ),
-                DuckdbType::List(_)
-                | DuckdbType::Array { .. }
-                | DuckdbType::Pairs(..)
-                | DuckdbType::Struct => {
-                    return Err(outside(
-                        "cast",
-                        format!(
-                            "BigQuery cannot guarantee the declared precision of result {name:?}: no rule proves the precision of nested fields or elements"
-                        ),
-                    ));
-                }
                 _ => continue,
             };
             if !allowed {
@@ -111,6 +101,21 @@ pub(crate) fn statement(
         }
     }
     Ok((sql, columns))
+}
+
+fn require_scalar_precision(name: &str, data_type: DuckdbType) -> Result<(), Refusal> {
+    match data_type {
+        DuckdbType::List(_)
+        | DuckdbType::Array { .. }
+        | DuckdbType::Pairs(..)
+        | DuckdbType::Struct => Err(outside(
+            "cast",
+            format!(
+                "BigQuery cannot guarantee the declared precision of result {name:?}: no rule proves the precision of nested fields or elements"
+            ),
+        )),
+        _ => Ok(()),
+    }
 }
 
 fn precision_notice(log: &ProvenanceLog, difference: &str, column: usize) -> Result<(), Refusal> {
@@ -1796,6 +1801,7 @@ fn check_group_precision(
     allowed: bool,
 ) -> Result<(), Refusal> {
     for (column, (name, data_type)) in columns.iter().enumerate() {
+        require_scalar_precision(name, *data_type)?;
         if let DuckdbType::Decimal { precision, scale } = *data_type
             && (precision, scale) != (MAX_DECIMAL_PRECISION, NUMERIC_SCALE)
         {
