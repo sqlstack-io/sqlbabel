@@ -25,6 +25,100 @@ from tests.unit.scripts.compatibility._test_types import (
 
 @pytest.mark.parametrize(
     "test_case",
+    (SessionTestCase("default", False, 2), SessionTestCase("strict", True, 2)),
+    ids=lambda case: case.description,
+)
+def test_given_a_stage_tag_when_removed_then_the_lookup_returns_null(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / STAGE_RECEIPT).read_text())["steps"]
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    observations: list[list[tuple[str | None]]] = []
+    for end in (19, 21):
+        sql: str = "; ".join(
+            step["sql"].replace("PRODUCTS.INVENTORY.", "") for step in [steps[3], *steps[16:end]]
+        )
+        result: sqlbabel.Conversion = sqlbabel.convert(sql=sql, options=options)
+        assert result.converted
+        with duckdb.connect() as db:
+            observations.append(db.execute(result.sql).fetchall())
+        assert not sqlbabel.convert(
+            sql=sql.replace("'INBOX'", "'UNKNOWN'"), options=options
+        ).converted
+    assert len(observations) == test_case.expected_rows
+    assert json.loads(json.dumps(observations)) == [
+        steps[18]["observation"],
+        steps[20]["observation"],
+    ]
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 4), SessionTestCase("strict", True, 4)),
+    ids=lambda case: case.description,
+)
+def test_given_one_bound_file_when_membership_changes_then_only_registered_rows_appear(
+    test_case: SessionTestCase, tmp_path: Path
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    receipt: Row = json.loads((root / EXTERNAL_RECEIPT).read_text())
+    steps: dict[int, Row] = {s["step"]: s for s in receipt["steps"]}
+    path: Path = tmp_path / "one" / "orders.parquet"
+    path.parent.mkdir()
+    pq.write_table(pa.table(receipt["fixture"]["columns"]), path)
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True,
+        strict=test_case.strict,
+        bindings={"@TEST_DATA.PUBLIC.LAKE": path.as_posix()},
+    )
+    sql: str = "; ".join(steps[n]["sql"] for n in (12, 14, 15, 16, 17, 18, 19, 20, 38))
+    result: sqlbabel.Conversion = sqlbabel.convert(sql=sql, options=options)
+    assert result.converted
+    by_type: dict[duckdb.StatementType, list[list[list[str | None]]]] = {}
+    with duckdb.connect() as db:
+        db.execute("ATTACH ':memory:' AS test_data; CREATE SCHEMA test_data.public")
+        for statement in duckdb.extract_statements(result.sql):
+            db.execute(statement)
+            rows: list[list[str | None]] = json.loads(json.dumps(db.fetchall(), default=str))
+            by_type.setdefault(statement.type, []).append(rows)
+        assert db.execute("SHOW TABLES FROM test_data.public").fetchall() == []
+    reads: list[list[list[str | None]]] = by_type[duckdb.StatementType.SELECT]
+    assert len(reads) == test_case.expected_rows
+    assert reads == [steps[n]["observation"] for n in (14, 16, 18, 20)]
+    for changed in (
+        sql.replace("one/orders", "two/orders"),
+        sql.replace("REMOVE FILES", "ADD FILES"),
+        sql.replace("ORDERS REFRESH", "OTHER REFRESH"),
+        sql.replace("REFRESH_ON_CREATE = FALSE", "REFRESH_ON_CREATE = TRUE"),
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
+
+    partition: str = "; ".join(steps[n]["sql"] for n in (27, 29, 30, 31, 32, 33))
+    result = sqlbabel.convert(sql=partition, options=options)
+    assert result.converted
+    with duckdb.connect() as db:
+        db.execute("ATTACH ':memory:' AS test_data; CREATE SCHEMA test_data.public")
+        by_type.clear()
+        for statement in duckdb.extract_statements(result.sql):
+            db.execute(statement)
+            by_type.setdefault(statement.type, []).append(
+                json.loads(json.dumps(db.fetchall(), default=str))
+            )
+        reads = by_type[duckdb.StatementType.SELECT]
+        assert reads == [steps[n]["observation"] for n in (29, 31, 33)]
+    for changed in (
+        partition.replace("'one'", "'two'"),
+        partition.replace("DROP PARTITION LOCATION 'one'", "DROP PARTITION LOCATION 'two'"),
+        partition.replace("REGION =", "OTHER ="),
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
     (SessionTestCase("default", False, 1), SessionTestCase("strict", True, 1)),
     ids=lambda case: case.description,
 )

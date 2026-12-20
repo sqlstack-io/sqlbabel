@@ -1,12 +1,180 @@
 //! Closed semantic views and directory-backed stage models.
 use crate::analysis::_helpers::snowflake_conversion::{
-    create_or_drop_namespace, literal_rows, script_comment, script_identifier, script_words,
-    stage_name, stage_rows, stage_transfer,
+    create_or_drop_namespace, create_stage, literal_rows, script_comment, script_identifier,
+    script_words, stage_name, stage_preflight, stage_rows, stage_transfer,
 };
 use crate::analysis::constants::{
     BACKUP_UUID_LENGTH, NUMBER_SIGNATURE, PUBLIC_SCHEMA, STAGE_SCHEMA, TERMINATOR, TEXT_SIGNATURE,
 };
 use crate::analysis::models::{SemanticView, StageCatalog, StageFile};
+
+/// Keep tag values on the new stage only. No inherited or pre-existing tags participate.
+pub(crate) fn stage_tags(sql: &str) -> Option<Vec<String>> {
+    let tokens = script_words(sql.trim().trim_end_matches(';'))?;
+    let words = tokens.iter().map(String::as_str).collect::<Vec<_>>();
+    let mut steps = words.split(|word| *word == TERMINATOR);
+    let ["CREATE", "STAGE", raw] = steps.next()? else {
+        return None;
+    };
+    let ["CREATE", "TAG", label] = steps.next()? else {
+        return None;
+    };
+    let name = stage_name(raw)?;
+    let tag = script_identifier(label)?;
+    let table = format!("{STAGE_SCHEMA}.tag_{tag}");
+    let mut output = vec![
+        format!(
+            "{}; {}",
+            stage_preflight(&StageCatalog::default()),
+            create_stage(&name, false, None)
+        ),
+        format!("CREATE TABLE {table} (object_name VARCHAR PRIMARY KEY, tag_value VARCHAR)"),
+    ];
+    let mut set = false;
+    let mut read = false;
+    for step in steps {
+        output.push(match step {
+            ["ALTER", "STAGE", stage, "SET", "TAG", key, "=", value]
+                if stage == raw && key == label && !set && script_comment(value) =>
+            {
+                set = true;
+                format!("INSERT INTO {table} VALUES ('{name}', {value})")
+            }
+            ["ALTER", "STAGE", stage, "UNSET", "TAG", key]
+                if stage == raw && key == label && set =>
+            {
+                set = false;
+                format!("DELETE FROM {table} WHERE object_name = '{name}'")
+            }
+            [
+                "SELECT",
+                "SYSTEM$GET_TAG",
+                "(",
+                key,
+                ",",
+                stage,
+                ",",
+                "'STAGE'",
+                ")",
+                tail @ ..,
+            ] if *key == format!("'{tag}'") && *stage == format!("'{raw}'") => {
+                let alias = match tail {
+                    [] => String::new(),
+                    ["AS", column] => format!(" AS \"{}\"", script_identifier(column)?),
+                    _ => return None,
+                };
+                read = true;
+                format!(
+                    "SELECT (SELECT tag_value FROM {table} WHERE object_name = '{name}'){alias}"
+                )
+            }
+            _ => return None,
+        });
+    }
+    read.then_some(output)
+}
+
+/// A fixed projection can supply just one partition value for the entire script.
+pub(crate) fn partition_add<'a>(tail: &[&'a str]) -> Option<Vec<&'a str>> {
+    let mut additions = tail
+        .split(|word| *word == TERMINATOR)
+        .filter(|step| step.starts_with(&["ALTER"]) && step.contains(&"ADD"));
+    let mut add = vec![TERMINATOR];
+    add.extend_from_slice(additions.next()?);
+    additions.next().is_none().then_some(add)
+}
+
+/// A single fixed file can be registered or absent. Never expand a SQL path into a local read.
+pub(crate) fn registered_file(
+    (table, target): (&[&str], &str),
+    (path, query): (&str, &str),
+    definition: &[&str],
+    tail: &[&str],
+) -> Option<String> {
+    if path.contains(['*', '?', '['])
+        || !path.ends_with(".parquet")
+        || !matches!(table, [_, ".", _, ".", _])
+    {
+        return None;
+    }
+    let ["(", first, ..] = definition else {
+        return None;
+    };
+    let mut fields = definition.split(|w| matches!(*w, ","));
+    fields.next()?;
+    let second = fields.next()?.first()?;
+    if fields.next().is_some() {
+        return None;
+    }
+    let partition = definition.contains(&"PARTITION");
+    let order = if partition { second } else { first };
+    let mut location = None;
+    let mut output = vec![format!(
+        "BEGIN TRANSACTION; CREATE TABLE {target} AS {query} LIMIT 0"
+    )];
+    let mut present = false;
+    let mut steps = tail
+        .strip_prefix(&[TERMINATOR])?
+        .split(|w| *w == TERMINATOR)
+        .peekable();
+    while let Some(step) = steps.next() {
+        if let Some(rest) = step.strip_prefix(&["SELECT", first, ",", second, "FROM"]) {
+            if rest.strip_prefix(table)? != ["ORDER", "BY", order] {
+                return None;
+            }
+            output.push(format!(
+                "SELECT \"{first}\", \"{second}\" FROM {target} ORDER BY \"{order}\""
+            ));
+            continue;
+        }
+        if let Some(name) = step.strip_prefix(&["DROP", "EXTERNAL", "TABLE"]) {
+            if name != table || steps.peek().is_some() {
+                return None;
+            }
+            output.push(format!("DROP TABLE {target}"));
+            continue;
+        }
+        let operation = step
+            .strip_prefix(&["ALTER", "EXTERNAL", "TABLE"])?
+            .strip_prefix(table)?;
+        match operation {
+            ["ADD", "PARTITION", .., "LOCATION", folder] if partition && !present => {
+                let dir = folder.strip_prefix('\'')?.strip_suffix('\'')?;
+                if dir.is_empty()
+                    || std::path::Path::new(path).parent()?.file_name()?.to_str()? != dir
+                {
+                    return None;
+                }
+                location = Some(folder);
+                present = true;
+            }
+            ["DROP", "PARTITION", "LOCATION", folder] if present && location == Some(folder) => {
+                present = false
+            }
+            [action @ ("ADD" | "REMOVE"), "FILES", "(", file, ")"] if !partition => {
+                let relative = file.strip_prefix('\'')?.strip_suffix('\'')?;
+                let (folder, name) = relative.split_once('/')?;
+                if script_identifier(folder).is_none()
+                    || script_identifier(name.strip_suffix(".parquet")?).is_none()
+                    || !path.ends_with(&format!("/{relative}"))
+                    || present == matches!(*action, "ADD")
+                {
+                    return None;
+                }
+                present = !present;
+            }
+            ["REFRESH"] if !partition && !present => present = true,
+            _ => return None,
+        }
+        output.push(if present {
+            format!("INSERT INTO {target} {query}")
+        } else {
+            format!("DELETE FROM {target}")
+        });
+    }
+    output.push("COMMIT".to_owned());
+    Some(output.join(";\n"))
+}
 
 /// ADD BACKUP takes no ID, so require the recorded UUID independently of the restore.
 fn backup_id(sql: &str) -> Option<&str> {
@@ -809,4 +977,19 @@ pub(crate) fn file_step(
         _ => return stage_transfer(statement, words, catalog),
     };
     Some((catalog, target))
+}
+pub(crate) fn parquet_query(path: &str, definition: &[&str], select: &str) -> String {
+    let literal = path.replace('\'', "''");
+    let keys = definition
+        .windows(3)
+        .filter(|parts| parts[..2] == ["VALUE", ":"])
+        .map(|parts| format!("'{}'", parts[2]))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!(
+        "SELECT {select} FROM read_parquet('{literal}', hive_partitioning = false) \
+             WHERE IF(EXISTS (SELECT 1 FROM parquet_schema('{literal}') WHERE column_id > 0 GROUP BY file_name \
+             HAVING count(num_children) > 0 OR count(*) <> count(DISTINCT lower(name)) \
+             OR NOT list_has_all(list(name), [{keys}])), error('Expected flat Parquet files with unique, exact field names'), true)"
+    )
 }

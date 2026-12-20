@@ -3,7 +3,7 @@
 use crate::analysis::_helpers::snowflake_conversion::{
     create_stage, stage_head, stage_name, stage_preflight, stage_statements, stage_table,
 };
-use crate::analysis::_helpers::snowflake_models::{directory_copy, file_step};
+use crate::analysis::_helpers::snowflake_models::{directory_copy, file_step, stage_tags};
 use crate::analysis::constants::STAGE_SCHEMA;
 use crate::analysis::models::{StageCatalog, StageFile, StageTable};
 
@@ -13,6 +13,9 @@ pub(crate) fn stage_script(sql: &str, count: usize) -> Option<Vec<String>> {
     let mut converted: Vec<String> = Vec::new();
     let mut created = false;
     let mut steps = stage_statements(sql, count)?.into_iter();
+    if sql.to_ascii_uppercase().contains("SYSTEM$GET_TAG") {
+        return stage_tags(sql);
+    }
     while let Some(statement) = steps.next() {
         let upper = statement.to_ascii_uppercase();
         if let ["DROP", "STAGE", raw] = upper
