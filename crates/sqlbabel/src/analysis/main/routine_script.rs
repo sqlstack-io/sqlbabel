@@ -5,7 +5,9 @@ use crate::analysis::_helpers::snowflake_conversion::{
     routine_name, script_comment, script_identifier, script_integer, script_words,
 };
 use crate::analysis::_helpers::snowflake_models::{semantic_script, snapshot_script};
-use crate::analysis::constants::{MACRO_KIND, TERMINATOR, TEXT_SIGNATURE, TYPE_KIND};
+use crate::analysis::constants::{
+    MACRO_KIND, NUMBER_SIGNATURE, TERMINATOR, TEXT_SIGNATURE, TYPE_KIND,
+};
 use crate::analysis::types::MetricTables;
 use std::collections::BTreeSet;
 
@@ -43,8 +45,57 @@ fn single_definition(words: &[&str], count: usize) -> Option<Vec<String>> {
     };
     let mut output = vec![create(name)];
     let mut comment = None;
+    let mut tag = None;
+    let mut assigned = false;
+    let mut read_tag = false;
     for statement in statements {
         let next = match statement {
+            ["CREATE", "TAG", label]
+                if signature == NUMBER_SIGNATURE && kind == MACRO_KIND && tag.is_none() =>
+            {
+                tag = Some(script_identifier(label)?);
+                format!("CREATE TEMP TABLE \"tag_{label}\" (tag_value VARCHAR)")
+            }
+            [
+                "ALTER",
+                "FUNCTION",
+                id,
+                "(",
+                ty,
+                ")",
+                verb,
+                "TAG",
+                label,
+                tail @ ..,
+            ] if *id == name && *ty == signature && tag == Some(*label) => match (*verb, tail) {
+                ("SET", ["=", value]) if !assigned && script_comment(value) => {
+                    assigned = true;
+                    format!("INSERT INTO \"tag_{label}\" VALUES ({value})")
+                }
+                ("UNSET", []) if assigned => {
+                    assigned = false;
+                    format!("DELETE FROM \"tag_{label}\"")
+                }
+                _ => return None,
+            },
+            [
+                "SELECT",
+                "SYSTEM$GET_TAG",
+                "(",
+                key,
+                ",",
+                object,
+                ",",
+                "'FUNCTION'",
+                ")",
+            ] => {
+                let label = tag?;
+                if *key != format!("'{label}'") || *object != format!("'{name}({signature})'") {
+                    return None;
+                }
+                read_tag = true;
+                format!("SELECT (SELECT tag_value FROM \"tag_{label}\")")
+            }
             [
                 "SELECT",
                 col,
@@ -110,7 +161,7 @@ fn single_definition(words: &[&str], count: usize) -> Option<Vec<String>> {
         };
         output.push(next);
     }
-    (output.len() == count).then_some(output)
+    (output.len() == count && (tag.is_none() || read_tag)).then_some(output)
 }
 
 fn metric_script(words: &[&str], count: usize) -> Option<Vec<String>> {

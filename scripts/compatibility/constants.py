@@ -71,6 +71,8 @@ ROUTINE_SCRIPTS: dict[int, str] = {
     1: "A SQL scalar macro adds a nonnegative integer to a NUMBER argument.",
     5: "A scalar macro can carry a plain comment.",
     7: "A scalar macro can clear its comment, not remote headers.",
+    14: "Read a new tag assigned directly to the script's SQL scalar function.",
+    16: "Removing the direct assignment returns NULL on the next tag read.",
     18: "Recreate a local macro under the new name and remove the old definition.",
     21: "Drop the macro only when its declared signature matches.",
     23: "A SQL table macro emits the argument and its offset with UNION ALL.",
@@ -84,8 +86,6 @@ ROUTINE_REFUSALS: dict[int, str] = {
     4: "The function listing includes Snowflake signatures, visibility and security flags.",
     9: "A macro cannot enforce secure function visibility.",
     11: "DuckDB has no matching security, log or trace settings to clear.",
-    14: "Macro comments do not implement Snowflake governance tags.",
-    16: "Removing a comment would not remove the named tag assignment.",
     30: "JavaScript table function creation succeeded, but the read failed at step 31 "
     "(1044, 42P13). No table rows verified. Scalar multiplication is separate.",
     41: "DuckDB does not provide the same ordered sequence description.",

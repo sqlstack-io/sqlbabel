@@ -12,12 +12,54 @@ from scripts.compatibility._helpers.inputs import script_assessments
 from scripts.compatibility.constants import ROUTINE_RECEIPT
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
-from tests.unit.scripts.compatibility._test_types import MetricTestCase, ScriptTestCase
+from tests.unit.scripts.compatibility._test_types import (
+    MetricTestCase,
+    ScriptTestCase,
+    SessionTestCase,
+)
 
 
 @pytest.mark.parametrize(
     "test_case",
-    (ScriptTestCase("default", False, 10), ScriptTestCase("strict", True, 10)),
+    (SessionTestCase("default", False, 2), SessionTestCase("strict", True, 2)),
+    ids=lambda case: case.description,
+)
+def test_given_function_tag_when_removed_then_the_next_read_is_null(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / ROUTINE_RECEIPT).read_text())["steps"]
+    tagged: str = "; ".join(step["sql"] for step in [steps[0], *steps[12:17]]).replace(
+        "PRODUCTS.ORDERS.", ""
+    )
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        strict=test_case.strict, no_config=True
+    )
+    conversion: sqlbabel.Conversion = sqlbabel.convert(sql=tagged, options=options)
+    assert conversion.converted
+    with duckdb.connect() as db:
+        create, label, assign, read, clear, reread = duckdb.extract_statements(conversion.sql)
+        for statement in (create, label, assign):
+            db.execute(statement)
+        rows: list[tuple[object, ...]] = db.execute(read).fetchall()
+        db.execute(clear)
+        rows.extend(db.execute(reread).fetchall())
+        assert len(rows) == test_case.expected_rows
+        assert rows == [tuple(steps[n]["observation"][0]) for n in (14, 16)]
+        assert db.execute("SELECT ADD_ONE(7)").fetchone() == (8,)
+    for changed in (
+        tagged.replace("'LABEL'", "'OTHER'"),
+        tagged.replace("'ADD_ONE(NUMBER)'", "'ADD_ONE(DOUBLE)'"),
+        tagged.replace("ALTER FUNCTION ADD_ONE", "ALTER FUNCTION OTHER"),
+        tagged.replace("'FUNCTION'", "'TABLE'"),
+        tagged.replace("'local'", "'local' || 'extra'"),
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (ScriptTestCase("default", False, 12), ScriptTestCase("strict", True, 12)),
     ids=lambda case: case.description,
 )
 def test_given_routine_receipts_when_converting_then_only_local_scripts_match(
