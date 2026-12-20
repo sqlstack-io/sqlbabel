@@ -37,6 +37,8 @@ from scripts.compatibility.constants import (
     ROUTINE_RECEIPT,
     ROUTINE_REFUSALS,
     ROUTINE_SCRIPTS,
+    SCOPED_DIGEST,
+    SCOPED_RECEIPT,
     SESSION_DIGEST,
     SESSION_RECEIPT,
     SESSION_REFUSALS,
@@ -44,6 +46,8 @@ from scripts.compatibility.constants import (
     STAGE_OBSERVATIONS,
     STAGE_RECEIPT,
     STAGE_REFUSALS,
+    TEMPLATE_DIGEST,
+    TEMPLATE_RECEIPT,
     UNMEASURED,
 )
 from scripts.compatibility.exceptions import InputMismatch
@@ -171,6 +175,30 @@ def lifecycle_observations(snapshot: Path) -> dict[str, Row]:
     packet = json.loads(path.read_text())
     for form, steps in packet["forms"].items():
         links[form] = {"source_observation": {"receipt": RESTORE_RECEIPT, "steps": steps}}
+    for receipt, expected, reason in (
+        (
+            TEMPLATE_RECEIPT,
+            TEMPLATE_DIGEST,
+            "A supplied numeric array works in a create, insert and ordered read script. "
+            "The later insert, read and description check local state.",
+        ),
+        (
+            SCOPED_RECEIPT,
+            SCOPED_DIGEST,
+            "Only the selected metadata and rows match in isolated scripts. "
+            "This does not reproduce scheduling or retention policies.",
+        ),
+    ):
+        path = snapshot / receipt
+        if digest(path) != expected:
+            raise InputMismatch(f"observations differ from the reviewed receipt: {receipt}")
+        packet = json.loads(path.read_text())
+        for form, steps in packet["forms"].items():
+            links[form] = {
+                "outcome": "partial",
+                "source_observation": {"receipt": receipt, "steps": steps},
+                "reason": f"{reason} Use unqualified names. The standalone command refuses.",
+            }
     return links
 
 
