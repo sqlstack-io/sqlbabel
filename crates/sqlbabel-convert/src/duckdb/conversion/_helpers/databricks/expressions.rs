@@ -560,14 +560,20 @@ pub(super) fn case(
     let mut branch = |node: &Value| {
         let (value, other) = if guarded_lambda
             && let Some(cast) = node.get("cast")
-            && matches!(target_type(&cast["to"]), Ok(DuckdbType::Double))
+            && let Ok(target @ (DuckdbType::Double | DuckdbType::Varchar)) =
+                target_type(&cast["to"])
             && let Some(failure) = guard_failure(&cast["this"])?
         {
             understood(cast, "cast", &["this", "to"])?;
             let (message, _) = emit(failure)?;
+            let sql_type = if target == DuckdbType::Varchar {
+                "STRING"
+            } else {
+                "DOUBLE"
+            };
             (
-                format!("CAST(RAISE_ERROR({message}) AS DOUBLE)"),
-                DuckdbType::Double,
+                format!("CAST(RAISE_ERROR({message}) AS {sql_type})"),
+                target,
             )
         } else if guarded_lambda && let Some(failure) = guard_failure(node)? {
             let (message, _) = emit(failure)?;
