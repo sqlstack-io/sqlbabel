@@ -1,9 +1,101 @@
 //! Closed semantic views and directory-backed stage models.
 use crate::analysis::_helpers::snowflake_conversion::{
-    literal_rows, script_comment, script_identifier, stage_name, stage_rows,
+    create_or_drop_namespace, literal_rows, script_comment, script_identifier, script_words,
+    stage_name, stage_rows,
 };
 use crate::analysis::constants::{NUMBER_SIGNATURE, STAGE_SCHEMA, TERMINATOR, TEXT_SIGNATURE};
 use crate::analysis::models::{SemanticView, StageCatalog, StageFile};
+
+/// A tag created here has no inherited values. Restrict reads to the database and its new schemas.
+pub(crate) fn namespace_tags(sql: &str) -> Option<Vec<String>> {
+    let tokens = script_words(sql.trim().trim_end_matches(';'))?;
+    let words: Vec<_> = tokens.iter().map(String::as_str).collect();
+    let mut statements = words.split(|word| *word == TERMINATOR);
+    let first = statements.next()?;
+    let ["CREATE", "TRANSIENT", "DATABASE", db, ..] = first else {
+        return None;
+    };
+    let (mut databases, mut output) =
+        create_or_drop_namespace(Default::default(), Vec::new(), first)?;
+    let tag = loop {
+        match statements.next()? {
+            ["CREATE", "TAG", parent, ".", "PUBLIC", ".", tag] if parent == db => {
+                break script_identifier(tag)?;
+            }
+            schema @ ["CREATE", "TRANSIENT", "SCHEMA", ..] => {
+                (databases, output) = create_or_drop_namespace(databases, output, schema)?;
+            }
+            _ => return None,
+        }
+    };
+    let table = format!("\"{db}\".\"PUBLIC\".\"{tag}\"");
+    output.push(format!(
+        "CREATE TABLE {table} (object_name VARCHAR PRIMARY KEY, tag_value VARCHAR)"
+    ));
+    let mut assigned: std::collections::BTreeSet<String> = Default::default();
+    let mut read = false;
+    for statement in statements {
+        if let [
+            "SELECT",
+            "SYSTEM$GET_TAG",
+            "(",
+            label,
+            ",",
+            object,
+            ",",
+            kind,
+            ")",
+        ] = statement
+        {
+            if *label != format!("'{db}.PUBLIC.{tag}'") {
+                return None;
+            }
+            let target = object.strip_prefix('\'')?.strip_suffix('\'')?;
+            match *kind {
+                "'DATABASE'" if target == *db => (),
+                "'SCHEMA'"
+                    if !assigned.contains(*db)
+                        && databases
+                            .get(db)?
+                            .contains_key(target.strip_prefix(&format!("{db}."))?) =>
+                {
+                    ()
+                }
+                _ => return None,
+            }
+            output.push(format!(
+                "SELECT (SELECT tag_value FROM {table} WHERE object_name = {object})"
+            ));
+            read = true;
+            continue;
+        }
+        let (target, action) = match statement {
+            ["ALTER", "DATABASE", parent, tail @ ..] if parent == db => (db.to_string(), tail),
+            ["ALTER", "SCHEMA", parent, ".", schema, tail @ ..]
+                if parent == db && databases.get(db)?.contains_key(schema) =>
+            {
+                (format!("{db}.{schema}"), tail)
+            }
+            _ => return None,
+        };
+        let [verb, "TAG", parent, ".", "PUBLIC", ".", label, tail @ ..] = action else {
+            return None;
+        };
+        if parent != db || *label != tag {
+            return None;
+        }
+        output.push(match (*verb, tail) {
+            ("SET", ["=", value]) if script_comment(value) && assigned.insert(target.clone()) => {
+                format!("INSERT INTO {table} VALUES ('{target}', {value})")
+            }
+            ("UNSET", []) if assigned.remove(&target) => {
+                format!("DELETE FROM {table} WHERE object_name = '{target}'")
+            }
+            _ => return None,
+        });
+    }
+    read.then_some(output)
+}
 
 /// Freeze the rows at the tag, never infer a snapshot ID from the order of writes.
 pub(crate) fn snapshot_script(words: &[&str], count: usize) -> Option<Vec<String>> {

@@ -27,6 +27,10 @@ NAMESPACE_SCRIPTS: dict[int, str] = {
     35: "Copy the attached database into a new in-memory database.",
     40: "Copy the database under a fresh name and detach the original.",
     42: "Exchange two attached databases through a fresh in-memory copy.",
+    46: "Store a schema tag in a new local tag table.",
+    48: "Remove the schema tag and read back NULL without inherited values.",
+    50: "Store a database tag in a new local tag table.",
+    52: "Remove the database tag and read back NULL.",
     54: "Drop a locally created schema and its tables.",
     56: "Detach a database created in this script.",
 }
@@ -42,10 +46,6 @@ NAMESPACE_REFUSALS: dict[int, str] = {
     29: "CREATE OR ALTER changes database retention and comments in place.",
     31: "Attached databases have no adjustable data extension period.",
     33: "DuckDB cannot restore the inherited data extension period.",
-    46: "Schema tags require Snowflake tag metadata and lookup.",
-    48: "DuckDB has no corresponding schema tag association to remove.",
-    50: "Database tags require Snowflake tag metadata and lookup.",
-    52: "DuckDB has no corresponding database tag association to remove.",
 }
 
 MANAGED_RECEIPT: str = "convert/snowflake/managed_tables/receipts/observations.json"

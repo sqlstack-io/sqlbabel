@@ -16,8 +16,43 @@ from tests.unit.scripts.compatibility._test_types import (
     ColumnTestCase,
     CommandTestCase,
     NamespaceTestCase,
+    SessionTestCase,
     StaleTestCase,
 )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 4), SessionTestCase("strict", True, 4)),
+    ids=lambda case: case.description,
+)
+def test_given_a_local_tag_when_removed_then_the_recorded_value_disappears(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / NAMESPACE_RECEIPT).read_text())["steps"]
+    setup: str = "CREATE TRANSIENT DATABASE products; CREATE TRANSIENT SCHEMA products.orders; "
+    sql: str = setup + "; ".join(step["sql"] for step in steps[44:53])
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    read: sqlbabel.Conversion = sqlbabel.convert(sql=sql, options=options)
+    assert read.converted
+    by_type: dict[duckdb.StatementType, list[list[list[str | None]]]] = {}
+    with duckdb.connect() as db:
+        for statement in duckdb.extract_statements(read.sql):
+            db.execute(statement)
+            by_type.setdefault(statement.type, []).append([list(row) for row in db.fetchall()])
+    results: list[list[list[str | None]]] = by_type[duckdb.StatementType.SELECT]
+    assert len(results) == test_case.expected_rows
+    assert results == [step["observation"] for step in steps[46:53:2]]
+    for changed in (
+        sql.replace("'PRODUCTS.ORDERS'", "'PRODUCTS.UNKNOWN'"),
+        sql.replace("'PRODUCTS.PUBLIC.LABEL'", "'PRODUCTS.PUBLIC.OTHER'"),
+        sql.replace("'SCHEMA'", "'DATABASE'"),
+        sql.replace(steps[50]["sql"], steps[46]["sql"]),
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
 
 
 @pytest.mark.parametrize(
@@ -70,7 +105,7 @@ def test_given_namespace_commands_when_converting_alone_then_refusals_match(
     items: dict[str, Row] = namespace_assessments(snapshot=root, forms=baseline["forms"])
     packet: Row = json.loads((root / NAMESPACE_RECEIPT).read_text())
     assert len(items) == 41
-    assert sum(item["outcome"] == "partial" for item in items.values()) == 11
+    assert sum(item["outcome"] == "partial" for item in items.values()) == 15
     assert len(packet["offline"]) == 15
     for form in packet["offline"]:
         assert items[form]["case_id"] and items[form]["reason"]

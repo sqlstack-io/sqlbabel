@@ -5,6 +5,7 @@ use crate::analysis::{
         create_or_drop_namespace, exchange, namespace_name as name, namespace_source,
         namespace_words, session_names, session_projection,
     },
+    _helpers::snowflake_models::namespace_tags,
     constants::TERMINATOR,
     types::LocalDatabases,
 };
@@ -20,6 +21,9 @@ pub(crate) fn namespace_script(
     }
     let upper = namespace_source(sql)?;
     let words = namespace_words(&upper)?;
+    if words.contains(&"SYSTEM$GET_TAG") {
+        return namespace_tags(sql);
+    }
     if words.contains(&"USE") {
         if options.quoted_identifiers_ignore_case && sql.contains('"') {
             return None;
