@@ -189,10 +189,7 @@ impl Parser {
     /// Refuses an unquoted reserved word at the start of a name or after a dot.
     pub(crate) fn refuse_snowflake_reserved_part(&self) -> Result<()> {
         if self.is_snowflake_reserved_keyword() {
-            return Err(self.parse_error(format!(
-                "Reserved word {} cannot be an unquoted name part",
-                self.peek_text().to_ascii_uppercase()
-            )));
+            return Err(self.reserved_word_error(self.peek_text(), "name part", self.peek().span));
         }
         Ok(())
     }
