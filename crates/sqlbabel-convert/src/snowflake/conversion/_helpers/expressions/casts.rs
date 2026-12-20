@@ -305,7 +305,11 @@ pub(crate) fn convert_cast(
             (site.context, &construct),
         )
         .map_err(refuse)?;
-        return Ok(Emitted::new(sql, target.data_type));
+        let mut result = Emitted::new(sql, target.data_type);
+        if type_name == VARIANT_NAME && !trying {
+            result.leaf_kind = operand.leaf_kind;
+        }
+        return Ok(result);
     }
     let sql = cast_sql(&operand, target, trying, (site.context, &construct)).map_err(refuse)?;
     let literal_clock = match (operand.data_type, target.data_type) {

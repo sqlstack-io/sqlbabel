@@ -760,7 +760,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:IS_TIMESTAMP_TZ",
             "fn:IS_BINARY",
         ],
-        conditions: "A direct column cast retains its type for inspection. IS_DATE_VALUE tests DATE like IS_DATE. For JSON, false; a string in the VARIANT text of a date or a millisecond timestamp raises, relying on variant_typed_values, since it may be one in Snowflake. SQL NULL stays NULL.",
+        conditions: "A direct column cast retains its type for inspection. A JSON string with a proven uniform DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ leaf type retains that type; its enclosing array or object does not. IS_DATE_VALUE tests DATE like IS_DATE. Otherwise, a string in the VARIANT text of a date or a millisecond timestamp raises, relying on variant_typed_values, since it may be one in Snowflake. SQL NULL stays NULL.",
         failures: &[],
     },
     RuleSpec {

@@ -37,11 +37,13 @@ pub(super) fn collection(
     let guard = raised("Expected two non-null points or lines");
     let value = match reader {
         "ST_NPOINTS" => "len(string_split(p[1],',')) + len(string_split(p[2],','))",
-        _ => "ST_AsGeoJSON((CASE WHEN starts_with(p[1],'POINT(') AND starts_with(p[2],'POINT(') \
+        _ => {
+            "ST_AsGeoJSON((CASE WHEN starts_with(p[1],'POINT(') AND starts_with(p[2],'POINT(') \
             THEN 'MULTIPOINT(' || substr(p[1],6) || ',' || substr(p[2],6) || ')' \
             WHEN starts_with(p[1],'LINESTRING(') AND starts_with(p[2],'LINESTRING(') \
             THEN 'MULTILINESTRING(' || substr(p[1],11) || ',' || substr(p[2],11) || ')' \
-            ELSE 'GEOMETRYCOLLECTION(' || p[1] || ',' || p[2] || ')' END)::GEOMETRY)",
+            ELSE 'GEOMETRYCOLLECTION(' || p[1] || ',' || p[2] || ')' END)::GEOMETRY)"
+        }
     };
     let sql = format!(
         "list_transform([[({a})['wkt'],({b})['wkt']]],lambda p: CASE \

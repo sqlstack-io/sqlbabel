@@ -30,6 +30,7 @@ use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::failures::constants::NUMBER_OUT_OF_RANGE;
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::schemas::models::LeafKind;
 use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
@@ -901,10 +902,20 @@ pub(crate) fn variant_function(
         }
         (_, [value]) if TYPED_CHECKS.contains(&name) => {
             let _rule = log.rule(VARIANT_TYPED_CHECK);
-            let value = variant(value, construct, site)?;
-            let sql = match allows(site.context, VARIANT_TYPED_VALUES, construct) {
-                true => json_is_typed(&value, log),
-                false => format!("(CASE WHEN {value} IS NULL THEN NULL ELSE false END)"),
+            let operand = super::objects::variant_value(value, construct, site)?;
+            let string_predicate = match operand.leaf_kind {
+                Some(LeafKind::Date) => Some("IS_DATE"),
+                Some(LeafKind::Timestamp) => Some("IS_TIMESTAMP_NTZ"),
+                Some(LeafKind::TimestampLocal) => Some("IS_TIMESTAMP_LTZ"),
+                _ => None,
+            };
+            let value = operand.sql;
+            let sql = match string_predicate {
+                Some(test) if test == name => format!("(json_type({value}) = 'VARCHAR')"),
+                None if allows(site.context, VARIANT_TYPED_VALUES, construct) => {
+                    json_is_typed(&value, log)
+                }
+                _ => format!("(CASE WHEN {value} IS NULL THEN NULL ELSE false END)"),
             };
             Ok(Emitted::new(sql, SnowflakeType::Boolean))
         }
