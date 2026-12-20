@@ -12926,7 +12926,7 @@
   "translation/functions/upper.toml#t002_collation": "translated",
   "translation/functions/upper.toml#t003_null_expr": "translated",
   "translation/functions/upper.toml#t004_empty": "translated",
-  "translation/functions/uuid-string.toml#t001_random": "SBL0002",
+  "translation/functions/uuid-string.toml#t001_random": "translated",
   "translation/functions/uuid-string.toml#t002_named": "translated",
   "translation/functions/uuid-string.toml#t003_null_name": "translated",
   "translation/functions/var-pop.var-pop-over.toml#t001_partition": "SBL0008",
