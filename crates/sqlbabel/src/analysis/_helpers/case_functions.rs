@@ -190,27 +190,36 @@ fn items(text: &str) -> Option<Vec<&str>> {
     }
 }
 
+/// Inline a local decimal alias only for a plain numeric string cast.
+fn decimal_read(create: &str, query: &str) -> Option<String> {
+    let create = create.trim().to_ascii_uppercase();
+    let (name, base) = create.strip_prefix("CREATE TYPE ")?.split_once(" AS ")?;
+    let (precision, scale) = base
+        .strip_prefix("NUMBER(")?
+        .strip_suffix(')')?
+        .split_once(',')?;
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+    if !digits(precision) || !digits(scale) {
+        return None;
+    }
+    let (number, rest) = query.strip_prefix("SELECT CAST('")?.split_once("' AS ")?;
+    let alias = identifier(
+        rest.strip_prefix(identifier(name)?)?
+            .strip_prefix(") AS ")?,
+    )?;
+    let unsigned = number.strip_prefix('-').unwrap_or(number);
+    let (whole, fraction) = unsigned.split_once('.').unzip();
+    if !digits(whole.unwrap_or(unsigned)) || !fraction.is_none_or(digits) {
+        return None;
+    }
+    Some(format!("SELECT CAST('{number}' AS {base}) AS {alias}"))
+}
+
 /// Resolve a case-local declaration into one Snowflake query. No recorded DDL reaches DuckDB.
 pub(crate) fn isolated_read(case: &LoadedCase) -> Option<String> {
     let query = case.query_sql.trim().to_ascii_uppercase();
     match case.setup.as_slice() {
-        [create] => {
-            let create = create.trim().to_ascii_uppercase();
-            let (name, base) = create.strip_prefix("CREATE TYPE ")?.split_once(" AS ")?;
-            let digits = base.strip_prefix("NUMBER(")?.strip_suffix(",0)")?;
-            let Ok(precision) = integer(digits)?.parse::<u8>() else {
-                return None;
-            };
-            if !(1..=38).contains(&precision) || identifier(name).is_none() {
-                return None;
-            }
-            let (number, rest) = query.strip_prefix("SELECT CAST('")?.split_once("' AS ")?;
-            let alias = identifier(rest.strip_prefix(name)?.strip_prefix(") AS ")?)?;
-            Some(format!(
-                "SELECT CAST('{}' AS {base}) AS {alias}",
-                integer(number)?
-            ))
-        }
+        [create] => decimal_read(create, &query),
         [create, insert] => {
             let create = create.trim().to_ascii_uppercase();
             let insert = insert.trim().to_ascii_uppercase();

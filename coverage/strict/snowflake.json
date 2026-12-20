@@ -8894,7 +8894,7 @@
   "translation/ddl/create-table.create-table.toml#rows001": "translated",
   "translation/ddl/create-table.create-table.toml#rows002": "translated",
   "translation/ddl/create-table.create-table.toml#rows003": "translated",
-  "translation/ddl/create-type.toml#t001_cost": "SBL0002,SBL0003",
+  "translation/ddl/create-type.toml#t001_cost": "translated",
   "translation/ddl/create-view.create-or-alter-view.toml#state001": "translated",
   "translation/ddl/create-view.create-or-alter-view.toml#state002": "translated",
   "translation/ddl/create-view.create-view-as.toml#e001": "translated",
