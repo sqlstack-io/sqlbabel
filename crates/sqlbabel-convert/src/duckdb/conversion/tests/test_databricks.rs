@@ -1827,6 +1827,21 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "in-range calendar fields",
         },
         RefuseTestCase {
+            description: "a filter can remove every row before cube expansion",
+            query: "WITH t AS (SELECT 1 AS a, 2 AS b) SELECT a,b,CAST(grouping_id(a,b) AS DECIMAL(1,0)) AS m FROM t WHERE a > 5 GROUP BY CUBE(a,b)",
+            expected_reason: "grand totals require a nonempty input",
+        },
+        RefuseTestCase {
+            description: "an empty generator cannot seed a rollup total",
+            query: "SELECT a FROM range(0) AS t(a) GROUP BY ROLLUP(a)",
+            expected_reason: "grand totals require a nonempty input",
+        },
+        RefuseTestCase {
+            description: "the empty grouping set requires a total after filtering",
+            query: "WITH t AS (SELECT 1 AS a) SELECT a FROM t WHERE a > 5 GROUP BY GROUPING SETS ((t.a), ())",
+            expected_reason: "grand totals require a nonempty input",
+        },
+        RefuseTestCase {
             description: "a four-bit grouping mask can exceed one decimal digit",
             query: "WITH t AS (SELECT 1 AS a) SELECT CAST(grouping_id(a,a,a,a) AS DECIMAL(1,0)) AS m FROM t GROUP BY CUBE(a)",
             expected_reason: "decimal wide enough for the mask",

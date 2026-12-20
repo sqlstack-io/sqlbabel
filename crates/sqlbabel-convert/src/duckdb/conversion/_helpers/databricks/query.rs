@@ -173,6 +173,18 @@ fn statement_refusal(kind: &str, payload: &Value) -> Refusal {
     refused(kind, format!("{command} {reason}"))
 }
 
+/// DuckDB seeds the grand total on empty input; Spark expands only existing rows.
+fn nonempty_input(select: &Payload) -> bool {
+    let Some([source]) = field(select, "from")["expressions"]
+        .as_array()
+        .map(Vec::as_slice)
+    else {
+        return false;
+    };
+    field(select, "where_clause").is_null()
+        && (source.get("table").is_some() || source["subquery"]["this"]["values"].is_object())
+}
+
 fn bind_input(select: &Payload, log: &ProvenanceLog) -> Result<(String, String, Input), Refusal> {
     let mut sql = String::new();
     let mut fixture = None;
@@ -185,9 +197,17 @@ fn bind_input(select: &Payload, log: &ProvenanceLog) -> Result<(String, String, 
     input.grouped = !field(select, "group_by").is_null();
     if let Some(keys) = field(select, "group_by")["expressions"].as_array() {
         for key in keys {
-            if let Some(("cube" | "rollup" | "grouping_sets", group)) = node_kind(key)
+            if let Some((kind @ ("cube" | "rollup" | "grouping_sets"), group)) = node_kind(key)
                 && let Some(terms) = group["expressions"].as_array()
             {
+                let grand_total = matches!(kind, "cube" | "rollup")
+                    || terms.iter().any(|t| t.get("tuple").is_some());
+                if grand_total && !nonempty_input(select) {
+                    return Err(outside(
+                        "group_by",
+                        "grand totals require a nonempty input".to_owned(),
+                    ));
+                }
                 for term in terms {
                     let item = term.get("paren").map_or(term, |p| &p["this"]);
                     if let Ok((key, _)) = bound_column(&item["column"], &input) {
