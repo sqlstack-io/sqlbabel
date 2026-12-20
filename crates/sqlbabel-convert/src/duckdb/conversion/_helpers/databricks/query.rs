@@ -28,7 +28,7 @@ use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stabl
 use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
 use crate::duckdb::conversion::_helpers::databricks::pivots::rotated;
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
-use crate::duckdb::conversion::_helpers::databricks::series::source;
+use crate::duckdb::conversion::_helpers::databricks::series::{integer, source};
 use crate::duckdb::conversion::_helpers::databricks::temporal::{infinite_literal, time_result};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
@@ -869,7 +869,20 @@ fn order_and_limit(
         for item in list(order, "expressions") {
             let term = understood(item, "order_by", &["this", "desc", "nulls_first"])?;
             let key = &field(term, "this")["column"];
-            let (sql, ty) = if let Some(mask) = grouping_mask(field(term, "this"), input)? {
+            let (sql, ty) = if let Some(position) = integer(field(term, "this")) {
+                let invalid = || {
+                    outside(
+                        "order_by",
+                        "expected a finite projected column position".to_owned(),
+                    )
+                };
+                let index = usize::try_from(position - 1).map_err(|_| invalid())?;
+                let (alias, ty) = columns
+                    .get(index)
+                    .filter(|_| input.infinite.is_empty())
+                    .ok_or_else(invalid)?;
+                (format!("`{alias}`"), *ty)
+            } else if let Some(mask) = grouping_mask(field(term, "this"), input)? {
                 let mut alias = None;
                 for projected in list(select, "expressions") {
                     if grouping_mask(&projected["alias"]["this"], input)?.as_ref() == Some(&mask) {

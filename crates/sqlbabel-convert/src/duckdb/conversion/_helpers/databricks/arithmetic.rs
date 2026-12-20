@@ -1,13 +1,111 @@
 //! Arithmetic calls and infix operators share DuckDB's result type and overflow boundary.
 
+use serde_json::Value;
+use sqlbabel_blocks::blocks::main::exact_decimal_divide::exact_decimal_divide;
+use sqlbabel_blocks::blocks::models::Divisor;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::cast_type;
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    bound_column, cast_type, guard_failure, string_literal,
+};
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
+use crate::duckdb::conversion::_helpers::databricks::series::integer;
+use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::operators::{Arithmetic, decimal_type};
 use crate::duckdb::conversion::_helpers::support::tree::outside;
 use crate::duckdb::conversion::constants::{ARITHMETIC_RULE, BITWISE_RULE, INT64_DECIMAL_WIDTH};
-use crate::duckdb::conversion::models::DuckdbType;
+use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+
+/// Match every operation of the integer quotient before narrowing both sides to BIGINT.
+pub(super) fn guarded_quotient(
+    node: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let case = &node["paren"]["this"]["case"];
+    let checks = &case["whens"][0][0]["or"];
+    let left = &checks["left"]["is_null"]["this"]["cast"];
+    let right = &checks["right"]["is_null"]["this"]["function"];
+    let Ok((op, [arg, zero])) = scalar(right) else {
+        return Ok(None);
+    };
+    let Some(n) = integer(&left["this"]) else {
+        return Ok(None);
+    };
+    if !matches!(op.as_str(), "nullif") || integer(zero) != Some(0) || arg.get("column").is_none() {
+        return Ok(None);
+    }
+    let DuckdbType::Decimal {
+        precision: p,
+        scale: 0,
+    } = target_type(&left["to"])?
+    else {
+        return Ok(None);
+    };
+    let (
+        key,
+        DuckdbType::Decimal {
+            precision: q,
+            scale: s,
+        },
+    ) = bound_column(&arg["column"], input)?
+    else {
+        return Ok(None);
+    };
+    let Ok(result @ DuckdbType::Decimal { precision, scale }) =
+        target_type(&case["else_"]["cast"]["to"])
+    else {
+        return Ok(None);
+    };
+    let Some(message) = guard_failure(&case["whens"][1][1])? else {
+        return Ok(None);
+    };
+    let shift = s + scale + 1;
+    if p + shift > INT64_DECIMAL_WIDTH
+        || q > INT64_DECIMAL_WIDTH
+        || n.unsigned_abs() >= 10_u64.pow(u32::from(p))
+        || precision - scale < p + s
+    {
+        return Ok(None);
+    }
+    let a = format!("CAST({n} AS DECIMAL({p},0))");
+    let b = format!("nullif({}, 0)", qualified(&arg["column"])?);
+    let ty = SnowflakeType::Number { precision, scale };
+    let Ok((value, false)) = exact_decimal_divide(
+        (&a, p, 0),
+        (&b, q, s),
+        (ty, false, Divisor::Guarded),
+        &ProvenanceLog::default(),
+    ) else {
+        return Ok(None);
+    };
+    let message = literal(message)?;
+    let error = raised(message);
+    let expected = format!(
+        "(CASE WHEN {a} IS NULL OR {b} IS NULL THEN NULL WHEN {b} = 0 THEN {error} ELSE {value} END)"
+    );
+    if !matches_formula(node, &expected)? {
+        return Ok(None);
+    }
+    let _rule = log.rule(ARITHMETIC_RULE);
+    let numerator = n * 10_i64.pow(u32::from(shift));
+    let factor = 10_i64.pow(u32::from(s));
+    let unit = format!("0.{}1", "0".repeat(usize::from(scale)));
+    let spelling = cast_type(result, result)?;
+    let divisor = format!("NULLIF(CAST(`{key}` * {factor} AS BIGINT), 0L)");
+    let failure = string_literal(message);
+    Ok(Some((
+        format!(
+            "CASE WHEN {divisor} = 0L THEN RAISE_ERROR({failure}) ELSE CAST(CAST(({numerator}L DIV {divisor}) AS DECIMAL({INT64_DECIMAL_WIDTH},0)) * {unit} AS {spelling}) END"
+        ),
+        result,
+    )))
+}
 
 /// RINT preserves signed zeros, infinities and doubles beyond the BIGINT range of FLOOR and CEIL.
 fn integral_double(name: &str, x: &str) -> String {
