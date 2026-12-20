@@ -1,0 +1,40 @@
+"""Journal fields and the subset of pending cases a statement API session can run."""
+
+import re
+
+RECORDER_HELP: str = (
+    "Record reviewed Databricks pending JSON files for sqlbabel import-databricks. "
+    "Use DATABRICKS_HOST, DATABRICKS_WAREHOUSE_ID, DATABRICKS_CLIENT_ID and "
+    "DATABRICKS_CLIENT_SECRET on an isolated warehouse. This executes the supplied SQL, "
+    "may start the warehouse and does not stop it. Queries must be self-contained. "
+    "Table DML effects run in a new schema per case, dropped after its probes. "
+    "Session changes, temporal rows and multi-chunk results are unsupported. "
+    "Keep the journal private: it contains result data and server errors."
+)
+DEFAULTS: dict[str, object] = {
+    "ANSI_MODE": True,
+    "TIMEZONE": "UTC",
+    "LEGACY_TIME_PARSER_POLICY": "CORRECTED",
+}
+DEFAULTS_SQL: str = "SELECT current_version().dbsql_version, current_timezone(), collation('x')"
+SETTINGS_SQL: str = "SET -v"
+UTC_ZONES: tuple[str, ...] = ("UTC", "Etc/UTC")
+REQUIRED: dict[str, str] = {"ANSI_MODE": "true", "LEGACY_TIME_PARSER_POLICY": "CORRECTED"}
+MUTATION: re.Pattern[str] = re.compile(
+    r"\b(?:INSERT|DELETE|MERGE|UPDATE|COPY|CREATE|DROP|ALTER|REPLACE\s+TABLE|CALL|EXECUTE)\b", re.I
+)
+UNSUPPORTED: tuple[str, ...] = ("setup_sql", "bindings", "clock", "session_parameters")
+COLUMN_FIELDS: tuple[str, ...] = ("name", "type_name", "type_text", "type_precision", "type_scale")
+QUERY: re.Pattern[str] = re.compile(r"\s*(?:SELECT|WITH|VALUES)\b", re.I)
+WRITE: re.Pattern[str] = re.compile(
+    r"\s*(CREATE\s+TABLE|INSERT\s+INTO|UPDATE|DELETE\s+FROM|MERGE\s+INTO)\s+"
+    r"(`?)([a-z_]\w*)\2(?=\s|\()(?!\s*\.)",
+    re.I | re.ASCII,
+)
+EXTERNAL: re.Pattern[str] = re.compile(
+    r";|--|/\*|\b(?:LOCATION|EXTERNAL|TEMPORARY|USE|SETTINGS)\b", re.I
+)
+SOURCE: str = "databricks"
+EFFECT: str = "effect"
+CREATE: str = "CREATE"
+ROW_COUNT: str = "num_affected_rows"
