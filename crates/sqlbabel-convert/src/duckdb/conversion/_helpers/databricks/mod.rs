@@ -10,6 +10,7 @@ pub(crate) mod clocks;
 pub(crate) mod collections;
 pub(crate) mod conflicts;
 pub(crate) mod copy_schema;
+pub(crate) mod date_pairs;
 pub(crate) mod effects;
 pub(crate) mod enum_writes;
 pub(crate) mod expressions;

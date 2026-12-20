@@ -424,6 +424,9 @@ pub(super) fn text_call(
     };
     let result = match (name, args) {
         ("reverse", []) => (format!("REVERSE({text})"), Varchar),
+        ("upper", []) if matches!(scalar(&nodes[0]["function"]), Ok((op, [_])) if matches!(op.as_str(), "md5" | "sha1" | "sha256")) => {
+            (format!("UPPER({text})"), Varchar)
+        }
         (
             "lower" | "upper" | "ucase" | "lcase" | "nfc_normalize" | "strip_accents"
             | "reverse_graphemes" | "url_decode",
