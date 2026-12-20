@@ -19,6 +19,7 @@ use crate::duckdb::conversion::_helpers::expressions::lists::returned;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
 use crate::duckdb::conversion::_helpers::queries::direct::direct_result;
+use crate::duckdb::conversion::_helpers::queries::distinct_count::distinct_count;
 use crate::duckdb::conversion::_helpers::queries::nested_lists::normalized_lists;
 use crate::duckdb::conversion::_helpers::queries::ordered_mode::ordered_mode;
 use crate::duckdb::conversion::_helpers::queries::relations::{
@@ -209,6 +210,12 @@ fn select(
         with => with_clause(with, (log, options), inherited)?,
     };
     let reading = relations(select, payload, &context, (log, options))?;
+    let rewritten = distinct_count(payload, &reading, log, options)?;
+    let deduplicated = rewritten.is_some();
+    let (select, reading) = match rewritten {
+        Some((ref outer, source)) => (outer, source),
+        None => (select, reading),
+    };
     let mut scope = grouped_scope(select, reading.scope);
     scope.windows = named_windows(select)?;
     scope.grouping = grouping(select, &scope);
@@ -220,6 +227,9 @@ fn select(
         aggregates: true,
     };
     let (outputs, keyed, unnested) = projection(select, payload, site, final_output)?;
+    if deduplicated {
+        check_group_precision(&outputs)?;
+    }
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
@@ -1062,7 +1072,20 @@ fn projected(item: &Value, site: Site<'_>, listed: bool) -> Result<(String, Emit
         }
         Some(("column", column)) => {
             let name = identifier(field(understood(column, "column", &["name", "table"])?, "name"))?;
-            Ok((name, expression(item, site)?))
+            let value = expression(item, site)?;
+            for source in &site.scope.sources {
+                for (column, _, sql) in source.columns.iter().chain(&source.hidden) {
+                    if column.eq_ignore_ascii_case(&name) && *sql == value.sql {
+                        return Ok((column.clone(), value));
+                    }
+                }
+            }
+            for (column, _) in &site.scope.columns {
+                if column.eq_ignore_ascii_case(&name) && quoted(column) == value.sql {
+                    return Ok((column.clone(), value));
+                }
+            }
+            Ok((name, value))
         }
         _ if site.scope.anonymous || listed => Ok((String::new(), expression(item, site)?)),
         _ => Err(refused(
@@ -1128,7 +1151,15 @@ fn keyed(
             true => " DESC",
             false => "",
         };
-        let mut text = format!("{}{direction}", key.sql);
+        let mut text = if site.outputs
+            && aggregate.is_none()
+            && matches!(site.scope.grouping, Grouping::Keys(_))
+            && let Some(position) = projected_subquery(&key, &site.scope.outputs)?
+        {
+            format!("{position}{direction}")
+        } else {
+            format!("{}{direction}", key.sql)
+        };
         match (never_null, aggregate.is_some(), nulls_first, desc) {
             (true, _, _, _) | (false, _, false, true) | (false, true, true, false) => {}
             (false, false, false, false) => text.push_str(" NULLS LAST"),
@@ -1422,7 +1453,7 @@ fn fixture_subquery(node: &Value) -> Result<Option<(&Payload, &Payload)>, Refusa
 }
 
 /// The `SELECT`s a `UNION ALL` chain joins, in order.
-fn union_rows(node: &Value) -> Result<Vec<&Value>, Refusal> {
+pub(crate) fn union_rows(node: &Value) -> Result<Vec<&Value>, Refusal> {
     match node_kind(node) {
         Some(("select", select)) => Ok(vec![select]),
         Some(("union", union)) => {
@@ -1743,6 +1774,41 @@ fn key_sql(emitted: &Emitted) -> Result<String, Refusal> {
     grouping_key(emitted.clone()).map(|key| key.sql)
 }
 
+/// A rewritten group can preserve counts but lose the declared scale of a decimal result.
+fn check_group_precision(outputs: &[(String, Emitted)]) -> Result<(), Refusal> {
+    for (name, value) in outputs {
+        if let DuckdbType::Decimal { precision, scale } = value.data_type
+            && (precision, scale) != (MAX_DECIMAL_PRECISION, NUMERIC_SCALE)
+        {
+            return Err(outside(
+                "cast",
+                format!(
+                    "BigQuery returns grouped result {name:?} as NUMERIC(38,9), not DECIMAL({precision},{scale})"
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Reuse the projected position because BigQuery cannot match repeated subqueries to a grouping key.
+fn projected_subquery(
+    key: &Emitted,
+    outputs: &[(String, Emitted)],
+) -> Result<Option<usize>, Refusal> {
+    if !key.sql.contains("(SELECT ") {
+        return Ok(None);
+    }
+    let position = outputs
+        .iter()
+        .position(|(_, item)| item.sql == key.sql)
+        .map(|index| index + 1);
+    if position.is_some() {
+        check_group_precision(outputs)?;
+    }
+    Ok(position)
+}
+
 /// One grouping key: a select-list position, a column, an output's name where no column has it, or an expression.
 fn group_key(
     key: &Value,
@@ -1759,7 +1825,7 @@ fn group_key(
                     format!("GROUP BY {position} names no select-list item"),
                 )
             })?;
-        return key_sql(emitted);
+        return projected_key(emitted.clone(), outputs, site);
     }
     if let Some(("column", column)) = node_kind(key)
         && column.get("table").is_none_or(Value::is_null)
@@ -1773,10 +1839,24 @@ fn group_key(
                 .iter()
                 .find(|(output, _)| output.eq_ignore_ascii_case(&name))
         {
-            return grouping_key(emitted.clone()).map(|key| key.sql);
+            return projected_key(emitted.clone(), outputs, site);
         }
     }
-    grouping_key(expression(key, site)?).map(|key| key.sql)
+    projected_key(expression(key, site)?, outputs, site)
+}
+
+fn projected_key(
+    key: Emitted,
+    outputs: &[(String, Emitted)],
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    let key = grouping_key(key)?;
+    if matches!(site.scope.grouping, Grouping::Keys(_))
+        && let Some(position) = projected_subquery(&key, outputs)?
+    {
+        return Ok(position.to_string());
+    }
+    Ok(key.sql)
 }
 
 /// The windows a `WINDOW` clause names, by name.

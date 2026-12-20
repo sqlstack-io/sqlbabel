@@ -31,6 +31,11 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT '5.426657103235053e-166' AS r FROM input",
         },
         ConvertTestCase {
+            description: "a distinct tuple with a nullable member counts through the inner projection",
+            query: "SELECT COUNT(DISTINCT (i,b)) AS r FROM input",
+            expected_sql: "SELECT COUNT(pair) AS r FROM (SELECT DISTINCT (i, b) AS pair FROM input)",
+        },
+        ConvertTestCase {
             description: "a known whole value and a typed NULL fit even when the declared decimal is wider",
             query: "SELECT CAST(-2 AS DECIMAL(38,0)) < i AS r, CAST(NULL AS DECIMAL(38,0)) IS NULL AS s FROM input",
             expected_sql: "SELECT NUMERIC '-2' < i AS r, TRUE AS s FROM input",
@@ -672,11 +677,6 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             description: "the nullable subquery cannot prove NOT IN preserves rejection",
             query: "SELECT i NOT IN (SELECT CAST(NULL AS DECIMAL(38,0))) AS r FROM input",
             expected_reason: "NOT IN with a wide decimal",
-        },
-        RefuseTestCase {
-            description: "BigQuery disallows distinct struct arguments",
-            query: "SELECT COUNT(DISTINCT (i,b)) AS r FROM input",
-            expected_reason: "COUNT(DISTINCT STRUCT)",
         },
         RefuseTestCase {
             description: "an ordinary comparison cannot use a bare NULL",

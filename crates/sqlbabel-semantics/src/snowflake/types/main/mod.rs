@@ -1,4 +1,5 @@
 pub(in crate::snowflake) mod _schema_columns;
+pub mod duckdb_source_tables;
 pub mod parse_schema;
 pub mod source_tables;
 pub mod stored_columns;

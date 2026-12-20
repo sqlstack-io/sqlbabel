@@ -16,16 +16,16 @@ commit = "e0e0c2e0039d2656f13e117b9b59c4572f0b7dc7"
 content_sha256 = "f228db24e3d3b160e7a5da559f82631afc282fc9439bff08737b3efc7bdfa493"
 
 [pins.duckdb]
-commit = "5154d4a7a653ea6eb5988f1888ea4639dad2fb1f"
-content_sha256 = "3b535f2bfb2d611e716c6cbed8f3038b745e0e47f983e84d50baa2aa053621ba"
+commit = "ed8f37e8175d34097edfcdb52baf09e90941a026"
+content_sha256 = "09cba4879025544629c3d68e3beceb64d9d0298ef9a4817974f78cd741aebcb5"
 
 [pins.postgres]
 commit = "a2ffdff048cb44bf09d0dbca81cfac553a763399"
 content_sha256 = "5b14f812b396e114d7b2f833aaf64d30b1c2dc3c9aa190651d0b4b9d373474f7"
 
 [pins.snowflake]
-commit = "4c1ddff88a632fcc0adebe2eb8712977801f4ba5"
-content_sha256 = "c22f58d2ace447c22c9c6e3018b3a78af688d6d1062aa2f87ce4b4f57717e0ec"
+commit = "f67ddbfc495fdb1572dbf3fec161b076223ccbc6"
+content_sha256 = "7467431f63bee2a1f85316a2ea98dea4452b77936193ae86f8bbac5349a23df1"
 
 [pins.sqlite]
 commit = "63517d41343ff2ab900ca92de5eead7314748022"

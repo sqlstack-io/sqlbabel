@@ -1,0 +1,4 @@
+# The query-only converter refuses the effect before reaching its constraints.
+[[citation]]
+obligation = "dd.ddl.constraints.t001"
+case = "cases/translation/ddl/constraints.toml#e001"

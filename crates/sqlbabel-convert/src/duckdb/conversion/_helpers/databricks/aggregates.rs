@@ -301,8 +301,16 @@ fn distinct_aggregate(call: &Value, input: &Input) -> Result<(String, DuckdbType
         let (item, ty) = bound_column(&arg["column"], input)?;
         if matches!(
             ty,
-            DuckdbType::Signed { .. } | DuckdbType::Varchar | DuckdbType::Double
-        ) {
+            DuckdbType::Signed { .. }
+                | DuckdbType::Varchar
+                | DuckdbType::Double
+                | DuckdbType::Decimal { .. }
+                | DuckdbType::Boolean
+                | DuckdbType::Date
+                | DuckdbType::Timestamp
+                | DuckdbType::TimestampTz
+        ) && !input.infinite.contains(&item)
+        {
             return Ok((format!("COUNT(DISTINCT `{item}`)"), DuckdbType::BIGINT));
         }
     }
@@ -380,6 +388,27 @@ pub(super) fn projection(
     }
     if node["cast"]["this"].get("window_function").is_some() {
         return decimal_window(&node["cast"], input, log);
+    }
+    if let Some(cast) = node.get("cast")
+        && let Some(("function" | "aggregate_function", call)) = node_kind(&cast["this"])
+        && call["name"]
+            .as_str()
+            .is_some_and(|op| op.eq_ignore_ascii_case("count"))
+        && let Ok(
+            target @ DuckdbType::Decimal {
+                precision,
+                scale: 0,
+            },
+        ) = target_type(&cast["to"])
+        && input.infinite.is_empty()
+        && bounded_count(input, precision)
+    {
+        let _cast = log.rule(CAST_RULE);
+        understood(cast, "cast", &["this", "to"])?;
+        let (sql, DuckdbType::BIGINT) = aggregate_projection(&cast["this"], input, log)? else {
+            return Err(outside("cast", "expected a count".to_owned()));
+        };
+        return Ok((format!("CAST({sql} AS DECIMAL({precision},0))"), target));
     }
     aggregate_projection(node, input, log)
 }
@@ -577,7 +606,6 @@ fn decimal_window(
     ))
 }
 
-/// A unique DECIMAL(p,0) key bounds the row count by 2 × 10^p − 1, so p + 1 digits suffice.
 fn bounded_position(window: &Value, input: &Input, digits: u8) -> bool {
     let Some((_, call)) = node_kind(&window["this"]) else {
         return false;
@@ -589,9 +617,14 @@ fn bounded_position(window: &Value, input: &Input, digits: u8) -> bool {
     matches!(
         name.as_str(),
         "COUNT" | "ROW_NUMBER" | "RANK" | "DENSE_RANK" | "NTILE"
-    ) && input.generated.is_none()
+    ) && !input.grouped
+        && bounded_count(input, digits)
+}
+
+/// A unique DECIMAL(p,0) key bounds the row count by 2 × 10^p − 1, so p + 1 digits suffice.
+fn bounded_count(input: &Input, digits: u8) -> bool {
+    input.generated.is_none()
         && input.outer.is_none()
-        && !input.grouped
         && input.columns.iter().any(|(key, ty)| {
             matches!(ty, DuckdbType::Decimal { precision, scale: 0 } if *precision < digits)
                 && input.distinct.contains(key)

@@ -51,6 +51,7 @@ from scripts.case_generators.constants import (
     MIXED_NUMBER_DOCUMENTS,
     NESTED_LEVELS,
     NESTED_TEMPORAL_DOCUMENTS,
+    NORMALIZED_JSON_TEXTS,
     NULL_CELL,
     NUMBER_PROJECTIONS,
     NUMBER_TOKENS,
@@ -89,7 +90,9 @@ def lenient_parse_case(index: int) -> Case:
         rows=((text_literal(text),),),
         expression=f"{projection}(PARSE_JSON(x))",
         tags=("invalid",),
-        expected_divergence=divergence_for(text=text, accepted=False),
+        expected_divergence=None
+        if text in NORMALIZED_JSON_TEXTS
+        else divergence_for(text=text, accepted=False),
     )
 
 
@@ -120,6 +123,10 @@ def lenient_guard_cases() -> list[Case]:
     matched: dict[str, str] = {
         BARE_UNDEFINED: "TRY_PARSE_JSON of bare undefined returns SQL NULL.",
         BARE_KEY_OBJECT: "TRY_PARSE_JSON of a single bare key and integer returns an object.",
+        **{
+            token: f"TRY_PARSE_JSON reads the complete text {text_literal(token)}."
+            for token in NORMALIZED_JSON_TEXTS - {BARE_UNDEFINED, BARE_KEY_OBJECT}
+        },
     }
     return [
         Case(

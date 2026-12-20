@@ -329,7 +329,7 @@ constructs = ["fn:ARRAY_SORT", "node:max", "fn:ARRAY_MAX", "fn:ARRAY_MIN", "node
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "ARRAY_SORT, and ARRAY_MAX and ARRAY_MIN as its last and first elements: Snowflake's ARRAY_SORT was recorded putting booleans, then numbers by value, strings by their bytes, objects, arrays and JSON nulls last. How it orders two different objects, two different arrays, or numbers DuckDB reads as the same double (such as 1 and 1.0) has no recording, so the converted SQL raises for arrays holding them. MAX of VARIANT was recorded taking the largest number and the bytewise largest string, and a string above a number; the converted SQL returns a single value, the largest of numbers or of strings, and raises for other mixes. The failure is loud, never a wrong value."
+reason = "Snowflake orders VARIANT keys by kind: booleans, numbers, strings, objects, arrays and JSON null. ORDER BY and extremes compare flat arrays of booleans, integers, strings and JSON null element by element, and single-key integer objects by descending key then ascending value. Empty containers come first within their kind. Other container comparisons can raise. ARRAY_SORT, ARRAY_MAX and ARRAY_MIN still raise for distinct objects, distinct arrays or numbers that tie as doubles."
 
 [divergences.case_folding]
 constructs = ["node:i_like"]
