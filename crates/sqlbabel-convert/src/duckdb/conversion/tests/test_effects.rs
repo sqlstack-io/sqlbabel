@@ -550,6 +550,22 @@ fn given_a_transaction_or_variable_bigquery_runs_otherwise_when_converted_then_i
             expected_reason: "changed the table `t` it inserts into",
         },
         EffectRefuseTestCase {
+            description: "a MERGE updating from a source key inserted twice, which DuckDB applies twice and BigQuery rejects",
+            statements: &[
+                "INSERT INTO u VALUES (2, 'v')",
+                "MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN UPDATE SET b = u.c",
+            ],
+            expected_reason: "may match a target row more than once",
+        },
+        EffectRefuseTestCase {
+            description: "a MERGE deleting by a source key an UPDATE may have repeated",
+            statements: &[
+                "UPDATE u SET a = 2",
+                "MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN DELETE",
+            ],
+            expected_reason: "may match a target row more than once",
+        },
+        EffectRefuseTestCase {
             description: "PREPARE of an INSERT from a query",
             statements: &["PREPARE p AS INSERT INTO t SELECT a, b FROM t", "EXECUTE p"],
             expected_reason: "INSERT from a query",

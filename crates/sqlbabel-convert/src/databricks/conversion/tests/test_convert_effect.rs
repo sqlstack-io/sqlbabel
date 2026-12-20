@@ -139,7 +139,11 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
                  WHEN NOT MATCHED BY SOURCE THEN DELETE",
             ],
             expected_statements: &[
-                "MERGE INTO \"t\" AS \"g\" USING \"s\" ON (\"g\".\"a\" = \"s\".\"a\") \
+                "MERGE INTO \"t\" AS \"g\" USING \"s\" ON ((\"g\".\"a\" = \"s\".\"a\")) \
+                 AND (SELECT CASE WHEN EXISTS (SELECT 1 FROM \"t\" AS \"g\" JOIN \"s\" ON ((\"g\".\"a\" = \"s\".\"a\")) \
+                 GROUP BY \"g\".rowid HAVING count(*) > 1) \
+                 THEN CAST(error('MERGE INTO command cannot affect the same target row more than once') AS BOOLEAN) \
+                 ELSE true END) \
                  WHEN MATCHED AND (\"s\".\"b\" IS NULL) THEN DELETE \
                  WHEN MATCHED THEN UPDATE SET \"b\" = \"s\".\"b\" \
                  WHEN NOT MATCHED THEN INSERT (\"a\", \"b\") VALUES (\"s\".\"a\", \"s\".\"b\") \
@@ -1027,7 +1031,7 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
                 "MERGE INTO s1.t USING s1.u ON t.a = u.a WHEN MATCHED THEN UPDATE SET b = u.b",
             ],
             expected_statements: &[
-                "MERGE INTO \"s1\".\"t\" AS \"t\" USING \"s1\".\"u\" AS \"u\" ON (\"t\".\"a\" = \"u\".\"a\") WHEN MATCHED THEN UPDATE SET \"b\" = \"u\".\"b\"",
+                "MERGE INTO \"s1\".\"t\" AS \"t\" USING \"s1\".\"u\" AS \"u\" ON ((\"t\".\"a\" = \"u\".\"a\")) AND (SELECT CASE WHEN EXISTS (SELECT 1 FROM \"s1\".\"t\" AS \"t\" JOIN \"s1\".\"u\" AS \"u\" ON ((\"t\".\"a\" = \"u\".\"a\")) GROUP BY \"t\".rowid HAVING count(*) > 1) THEN CAST(error('MERGE INTO command cannot affect the same target row more than once') AS BOOLEAN) ELSE true END) WHEN MATCHED THEN UPDATE SET \"b\" = \"u\".\"b\"",
             ],
             expected_refusal: "",
         },

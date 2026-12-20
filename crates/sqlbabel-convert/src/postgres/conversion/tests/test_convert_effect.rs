@@ -328,7 +328,7 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
                 "MERGE INTO t AS d USING s ON d.a = s.a WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT VALUES (s.a, s.b) RETURNING merge_action(), d.a",
             ],
             expected_statements: &[
-                "MERGE INTO \"t\" AS \"d\" USING \"s\" ON (\"d\".\"a\" = \"s\".\"a\") WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT VALUES (\"s\".\"a\", \"s\".\"b\") RETURNING merge_action, \"d\".\"a\"",
+                "MERGE INTO \"t\" AS \"d\" USING \"s\" ON ((\"d\".\"a\" = \"s\".\"a\")) AND (SELECT CASE WHEN EXISTS (SELECT 1 FROM \"t\" AS \"d\" JOIN \"s\" ON ((\"d\".\"a\" = \"s\".\"a\")) GROUP BY \"d\".rowid HAVING count(*) > 1) THEN CAST(error('MERGE INTO command cannot affect the same target row more than once') AS BOOLEAN) ELSE true END) WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT VALUES (\"s\".\"a\", \"s\".\"b\") RETURNING merge_action, \"d\".\"a\"",
             ],
             expected_refusal: "",
         },

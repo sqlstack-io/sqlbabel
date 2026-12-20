@@ -417,3 +417,9 @@ from = 1568
 to = 1894
 reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
 ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[total]]
+from = 3841254
+bytes = 2499
+reason = "Every INT4 -2147483648 the PostgreSQL conversion writes is cast to INTEGER, as DuckDB 2.0.1 types the bare literal BIGINT: 17 bytes for each such value, in 145 cases with one and one case with two."
+ruling = "The fixes-only review of the DuckDB 2.0.1 INT overflow change, which accepted casting every INT4 -2147483648 the conversions write to INTEGER."

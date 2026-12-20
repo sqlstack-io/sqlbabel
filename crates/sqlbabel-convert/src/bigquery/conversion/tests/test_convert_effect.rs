@@ -39,7 +39,7 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             statements: &["UPDATE t SET b = u.c FROM u WHERE t.a = u.a"],
             probes: &[],
             expected: &[
-                "MERGE INTO \"t\" AS \"t\" USING \"u\" AS \"u\" ON (\"t\".\"a\" = \"u\".\"a\") WHEN MATCHED THEN UPDATE SET \"b\" = \"u\".\"c\"",
+                "MERGE INTO \"t\" AS \"t\" USING \"u\" AS \"u\" ON ((\"t\".\"a\" = \"u\".\"a\")) AND (SELECT CASE WHEN EXISTS (SELECT 1 FROM \"t\" AS \"t\" JOIN \"u\" AS \"u\" ON ((\"t\".\"a\" = \"u\".\"a\")) GROUP BY \"t\".rowid HAVING count(*) > 1) THEN CAST(error('MERGE INTO command cannot affect the same target row more than once') AS BOOLEAN) ELSE true END) WHEN MATCHED THEN UPDATE SET \"b\" = \"u\".\"c\"",
             ],
             expected_refusal: "",
         },

@@ -136,7 +136,7 @@ pub(crate) fn aggregated_text(
     ))
 }
 
-/// `string_split(text, separator)`: BigQuery's SPLIT, which splits alike on a known separator, an empty one into characters.
+/// `string_split(text, separator)`: BigQuery's SPLIT, which splits alike on a known separator, an empty one into characters. Empty text split by an empty separator is no part in DuckDB 2.0.1, where BigQuery returns one empty part.
 fn split(name: &str, x: &Emitted, separator: &Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
     let x = text(name, x, site)?;
     let separator = text(name, separator, site)?;
@@ -151,11 +151,11 @@ fn split(name: &str, x: &Emitted, separator: &Emitted, site: Site<'_>) -> Result
     if is_null(&x) {
         return Ok(constant(Constant::Null, data_type));
     }
-    let split = computed(
-        format!("SPLIT({}, {})", x.sql, string_literal(known)),
-        data_type,
-        true,
-    );
+    let sql = match known.is_empty() {
+        true => format!("IF({0} = '', ARRAY<STRING>[], SPLIT({0}, ''))", x.sql),
+        false => format!("SPLIT({}, {})", x.sql, string_literal(known)),
+    };
+    let split = computed(sql, data_type, true);
     Ok(match never_null(&x, site) {
         true => never(split),
         false => split,

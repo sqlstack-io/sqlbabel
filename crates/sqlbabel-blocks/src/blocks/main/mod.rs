@@ -7,6 +7,7 @@ pub mod exact_decimal_divide;
 pub mod explicit_null_order;
 pub mod full_case_lower;
 pub mod full_case_upper;
+pub mod merge_match_guard;
 pub mod null_propagating_concat;
 pub mod number_to_boolean;
 pub mod quoted_identifier;

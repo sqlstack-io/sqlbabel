@@ -52,7 +52,7 @@
   "translation/dml/insert.toml#e006": "SBL0002",
   "translation/dml/merge-into.toml#e001": "translated",
   "translation/dml/merge-into.toml#e002": "translated",
-  "translation/dml/merge-into.toml#e003": "translated",
+  "translation/dml/merge-into.toml#e003": "SBL0002",
   "translation/dml/merge-into.using-columns.toml#e001": "translated",
   "translation/dml/update.returning.toml#e001": "SBL0002",
   "translation/dml/update.returning.toml#e002": "SBL0002",

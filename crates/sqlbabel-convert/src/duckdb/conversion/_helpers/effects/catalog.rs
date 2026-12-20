@@ -9,7 +9,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, identifier, outside, refused, understood,
 };
 use crate::duckdb::conversion::constants::{DEFAULT_CATALOG, DEFAULT_DATASET};
-use crate::duckdb::conversion::models::DuckdbType;
+use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
 /// A table or view the case made: the BigQuery dataset holding it, its name and its columns.
 #[derive(Clone, Debug, PartialEq)]
@@ -24,6 +24,27 @@ pub(crate) struct Table {
     pub(crate) view: bool,
     /// What each column's BigQuery definition holds besides its name and type, in the order of `columns`.
     pub(crate) options: Vec<ColumnOptions>,
+    /// The rows it holds while each statement that wrote it inserted VALUES: each row's value of each column in the order of `columns`, `None` for one known only when it runs. `None` for a view, a table made from a query, and once another statement may have changed its rows.
+    pub(crate) rows: Option<Vec<Vec<Option<Constant>>>>,
+}
+
+impl Table {
+    /// Whether it is defined as `other` is, whatever rows either holds.
+    pub(crate) fn defined_as(&self, other: &Table) -> bool {
+        (
+            &self.dataset,
+            &self.name,
+            &self.columns,
+            self.view,
+            &self.options,
+        ) == (
+            &other.dataset,
+            &other.name,
+            &other.columns,
+            other.view,
+            &other.options,
+        )
+    }
 }
 
 /// A column's `NOT NULL` and constant `DEFAULT`, as BigQuery SQL.
@@ -167,6 +188,26 @@ impl Catalog {
                 .collect(),
             ..self.clone()
         }
+    }
+
+    /// The catalog after a statement that may change any table's rows: none of their rows known.
+    pub(crate) fn rows_unknown(&self) -> Self {
+        let mut next = self.clone();
+        for table in &mut next.tables {
+            table.rows = None;
+        }
+        next
+    }
+
+    /// The catalog after a statement that may change the rows of `table` (its dataset and name) alone: its rows not known.
+    pub(crate) fn rows_changed(&self, (dataset, name): (&str, &str)) -> Self {
+        let mut next = self.clone();
+        for table in &mut next.tables {
+            if table.dataset == dataset && table.name == name {
+                table.rows = None;
+            }
+        }
+        next
     }
 
     /// The catalog with `table` in place of any object of its name.

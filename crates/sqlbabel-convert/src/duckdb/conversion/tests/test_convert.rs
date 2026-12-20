@@ -226,6 +226,11 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT IFNULL(ARRAY_REVERSE(SPLIT(CAST(i AS STRING), ','))[SAFE_ORDINAL(5)], LEFT(CAST(i AS STRING), 0)) AS r FROM input",
         },
         ConvertTestCase {
+            description: "string_split of empty text by an empty separator is no part, where BigQuery's SPLIT gives one empty part",
+            query: "SELECT string_split(CAST(i AS VARCHAR), '') AS r FROM input",
+            expected_sql: "SELECT IFNULL(IF(CAST(i AS STRING) = '', ARRAY<STRING>[], SPLIT(CAST(i AS STRING), '')), ERROR('BigQuery returns a NULL array as an empty one, so a NULL list cannot be returned')) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "translate keeps only the first mapping of a character listed twice, which BigQuery rejects",
             query: "SELECT translate(CAST(i AS VARCHAR), 'aab', 'xyz') AS r FROM input",
             expected_sql: "SELECT TRANSLATE(CAST(i AS STRING), 'ab', 'xz') AS r FROM input",

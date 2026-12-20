@@ -1,7 +1,9 @@
 //! DDL, DML and transaction scripts converted by `sqlbabel convert` with the effect rules.
 
 use crate::helpers::{convert_outcome, convert_streams, run_convert, script_rows};
-use crate::test_types::{ConvertTestCase, RunErrorTestCase, ScriptTestCase, ZoneScriptTestCase};
+use crate::test_types::{
+    ConvertTestCase, MergeMatchTestCase, RunErrorTestCase, ScriptTestCase, ZoneScriptTestCase,
+};
 
 #[test]
 fn given_source_metadata_when_converting_then_the_refusal_names_the_command() {
@@ -291,5 +293,108 @@ fn given_a_databricks_script_a_sql_warehouse_rejects_when_run_on_duckdb_then_it_
             "{}: {rows:?}",
             test_case.description
         );
+    }
+}
+
+#[test]
+fn given_a_merge_whose_source_matches_a_target_row_twice_when_running_then_it_raises_where_the_source_dialect_does()
+ {
+    const POSTGRES: &str = "CREATE TABLE t (a integer, b text); INSERT INTO t VALUES (1, 'x'), (2, 'y'); \
+        CREATE TABLE s (a integer, k integer, b text); INSERT INTO s VALUES (2, 1, 'm'), (2, 2, 'n'), (3, 1, 'o')";
+    const BIGQUERY: &str = "CREATE TABLE t (a INT64, b STRING); INSERT INTO t VALUES (1, 'x'), (2, 'y'); \
+        CREATE TABLE s (a INT64, k INT64, b STRING); INSERT INTO s VALUES (2, 1, 'm'), (2, 2, 'n'), (3, 1, 'o')";
+    const DATABRICKS: &str = "CREATE TABLE t (a INT, b STRING); INSERT INTO t VALUES (1, 'x'), (2, 'y'); \
+        CREATE TABLE s (a INT, k INT, b STRING); INSERT INTO s VALUES (2, 1, 'm'), (2, 2, 'n'), (3, 1, 'o')";
+    let test_cases = [
+        MergeMatchTestCase {
+            description: "PostgreSQL rejects an UPDATE a second match would repeat",
+            dialect: "postgres",
+            sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN UPDATE SET b = s.b",
+            table: "\"t\"",
+            expected_rows: None,
+        },
+        MergeMatchTestCase {
+            description: "PostgreSQL rejects a DELETE a second match would repeat",
+            dialect: "postgres",
+            sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE",
+            table: "\"t\"",
+            expected_rows: None,
+        },
+        MergeMatchTestCase {
+            description: "PostgreSQL applies the one match whose first clause updates when the other does nothing",
+            dialect: "postgres",
+            sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED AND s.k = 1 THEN DO NOTHING \
+                  WHEN MATCHED THEN UPDATE SET b = s.b",
+            table: "(SELECT * FROM \"t\" ORDER BY \"a\")",
+            expected_rows: Some(&["1|x", "2|n"]),
+        },
+        MergeMatchTestCase {
+            description: "PostgreSQL updates a target row its source matches once",
+            dialect: "postgres",
+            sql: "MERGE INTO t USING (SELECT * FROM s WHERE k = 2) AS u ON t.a = u.a \
+                  WHEN MATCHED THEN UPDATE SET b = u.b",
+            table: "(SELECT * FROM \"t\" ORDER BY \"a\")",
+            expected_rows: Some(&["1|x", "2|n"]),
+        },
+        MergeMatchTestCase {
+            description: "BigQuery rejects a MERGE whose source matches a target row twice",
+            dialect: "bigquery",
+            sql: "MERGE t USING s ON t.a = s.a WHEN MATCHED THEN UPDATE SET b = s.b",
+            table: "main.t",
+            expected_rows: None,
+        },
+        MergeMatchTestCase {
+            description: "BigQuery rejects an UPDATE whose FROM matches a target row twice",
+            dialect: "bigquery",
+            sql: "UPDATE t SET b = s.b FROM s WHERE t.a = s.a",
+            table: "main.t",
+            expected_rows: None,
+        },
+        MergeMatchTestCase {
+            description: "Databricks rejects a MERGE whose source matches a target row twice",
+            dialect: "databricks",
+            sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN UPDATE SET b = s.b",
+            table: "\"t\"",
+            expected_rows: None,
+        },
+        MergeMatchTestCase {
+            description: "Databricks deletes a target row matched twice when the only matched clause is an unconditional DELETE",
+            dialect: "databricks",
+            sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE",
+            table: "\"t\"",
+            expected_rows: Some(&["1|x"]),
+        },
+    ];
+    for test_case in test_cases {
+        let setup = match test_case.dialect {
+            "postgres" => POSTGRES,
+            "bigquery" => BIGQUERY,
+            _ => DATABRICKS,
+        };
+        let rows = script_rows(
+            test_case.dialect,
+            &format!("{setup}; {}", test_case.sql),
+            test_case.table,
+        );
+
+        match test_case.expected_rows {
+            Some(expected) => assert_eq!(
+                rows.as_deref(),
+                Ok(expected
+                    .iter()
+                    .map(|row| (*row).to_owned())
+                    .collect::<Vec<_>>()
+                    .as_slice()),
+                "{}",
+                test_case.description
+            ),
+            None => assert!(
+                rows.as_ref().is_err_and(|error| error.contains(
+                    "MERGE INTO command cannot affect the same target row more than once"
+                )),
+                "{}: {rows:?}",
+                test_case.description
+            ),
+        }
     }
 }

@@ -104,6 +104,8 @@ pub const EPOCH_SCALE_LIMITS: [i64; 3] =
     [31_536_000_000, 31_536_000_000_000, 31_536_000_000_000_000];
 /// What separates the catalog, schema and table parts of a relation name.
 pub const NAME_SEPARATOR: &str = ".";
+/// The MERGE guard against a target row matched more than once: `duckdb.merge_match_guard`.
+pub const MERGE_MATCH_GUARD: &str = "duckdb.merge_match_guard";
 /// Quoted identifiers: `duckdb.quoted_identifier`.
 pub const QUOTED_IDENTIFIER: &str = "duckdb.quoted_identifier";
 /// String literals: `duckdb.string_literal`.

@@ -1,6 +1,7 @@
 //! The rows an effect case inserts, updates, deletes and truncates, `SELECT INTO`, and prepared statements.
 
 use serde_json::Value;
+use sqlbabel_blocks::blocks::main::merge_match_guard::merge_match_guard;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -245,7 +246,7 @@ fn condition(node: &Value, scope: &Scope, log: &ProvenanceLog) -> Result<String,
     }
 }
 
-/// `MERGE INTO target [AS alias] USING source ON condition WHEN ...`, DuckDB's own MERGE, which takes the first WHEN clause that holds and rejects a target row matched twice, as PostgreSQL does. The target is a table the case defines; the source a relation it defines or an aliased query. A `MATCHED` clause reads both sides, `NOT MATCHED` the source alone and `NOT MATCHED BY SOURCE` the target alone, as PostgreSQL lets them.
+/// `MERGE INTO target [AS alias] USING source ON condition WHEN ...`, DuckDB's own MERGE, which takes the first WHEN clause that holds. PostgreSQL rejects a target row that a second match would update or delete; DuckDB 2.0.1 applies every match, so a guard in the ON condition raises where a target row has two matches whose first matched clause that holds updates or deletes. The target is a table the case defines; the source a relation it defines or an aliased query. A `MATCHED` clause reads both sides, `NOT MATCHED` the source alone and `NOT MATCHED BY SOURCE` the target alone, as PostgreSQL lets them.
 pub(crate) fn merge(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
@@ -309,6 +310,7 @@ pub(crate) fn merge(
     let both = sides_scope(&[&target_side, &source_side]);
     let on = merge_condition(field(merge, "on"), (&both, false), log)?;
     let mut whens: Vec<String> = Vec::new();
+    let mut matched: Vec<(Option<String>, bool)> = Vec::new();
     let whens_node = understood(field(merge, "whens"), "whens", &["whens"])?;
     let whens_list = understood(field(whens_node, "whens"), "whens", &["expressions"])?;
     for when in list(whens_list, "expressions") {
@@ -338,11 +340,8 @@ pub(crate) fn merge(
             _ => one_sided(refusal),
         };
         let condition = match field(when, "condition") {
-            Value::Null => String::new(),
-            node => format!(
-                " AND {}",
-                merge_condition(node, (&scope, true), log).map_err(one_sided)?
-            ),
+            Value::Null => None,
+            node => Some(merge_condition(node, (&scope, true), log).map_err(one_sided)?),
         };
         let action = merge_action(
             field(when, "then"),
@@ -351,6 +350,13 @@ pub(crate) fn merge(
             (catalog, log),
         )
         .map_err(one_sided)?;
+        if head == "WHEN MATCHED" {
+            let modifies = action.starts_with("UPDATE") || action == "DELETE";
+            matched.push((condition.clone(), modifies));
+        }
+        let condition = condition
+            .map(|sql| format!(" AND {sql}"))
+            .unwrap_or_default();
         whens.push(format!("{head}{condition} THEN {action}"));
     }
     if whens.is_empty() {
@@ -374,10 +380,47 @@ pub(crate) fn merge(
         _ => &[],
     };
     let returning = merge_returning(returned, (&target_name, &relation))?;
+    let on = match merge_counted(&matched) {
+        Some(counted) => {
+            let guard = merge_match_guard(
+                (&target_sql, &quoted(&target_name)),
+                &source_sql,
+                (&on, counted.as_deref()),
+                log,
+            );
+            format!("({on}) AND {guard}")
+        }
+        None => on,
+    };
     Ok(format!(
         "MERGE INTO {target_sql} USING {source_sql} ON {on} {}{returning}",
         whens.join(" ")
     ))
+}
+
+/// Which matches the MERGE guard counts, from each `MATCHED` clause's condition and whether it updates or deletes: `None` when no match can update or delete, `Some(None)` when every match does, else the condition under which the first clause that holds does. A clause after an unconditional one never holds.
+fn merge_counted(matched: &[(Option<String>, bool)]) -> Option<Option<String>> {
+    let mut arms: Vec<String> = Vec::new();
+    let mut otherwise = false;
+    let mut any = false;
+    for (condition, modifies) in matched {
+        any |= *modifies;
+        match condition {
+            Some(condition) => arms.push(format!("WHEN {condition} THEN {modifies}")),
+            None => {
+                otherwise = *modifies;
+                break;
+            }
+        }
+    }
+    match (any, arms.is_empty()) {
+        (false, _) => None,
+        (true, true) => Some(None),
+        (true, false) => Some(Some(format!(
+            "CASE {} ELSE {otherwise} END",
+            arms.join(" ")
+        ))),
+    }
 }
 
 /// ` RETURNING` of `merge_action()`, DuckDB's `merge_action` column, and of the target's own columns, each qualified by the target's name and of a type DuckDB returns as PostgreSQL does; empty for no `RETURNING`.
