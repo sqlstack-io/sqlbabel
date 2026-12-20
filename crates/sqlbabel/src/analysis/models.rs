@@ -32,28 +32,28 @@ use sqlbabel_semantics::lineage::types::LineageSchema;
 use sqlbabel_semantics::snowflake::typing::types::Schema;
 use sqlbabel_syntax::{DataType, Dialect};
 
-use crate::analysis::_helpers::bigquery_conversion::{
+use crate::analysis::_helpers::dialects::bigquery::{
     bigquery_conversion, bigquery_effect_conversion, bigquery_source_types,
 };
-use crate::analysis::_helpers::case_functions::{
-    assigned_projection, case_functions, physical_input,
-};
-use crate::analysis::_helpers::clickhouse_conversion::{
+use crate::analysis::_helpers::dialects::clickhouse::{
     clickhouse_conversion, clickhouse_source_types,
 };
-use crate::analysis::_helpers::databricks_conversion::{
+use crate::analysis::_helpers::dialects::databricks::{
     databricks_conversion, databricks_effect_conversion, databricks_source_types,
 };
-use crate::analysis::_helpers::duckdb_conversion::{duckdb_conversion, duckdb_effect_conversion};
-use crate::analysis::_helpers::override_definition::load_override;
-use crate::analysis::_helpers::postgres_conversion::{
+use crate::analysis::_helpers::dialects::duckdb::{duckdb_conversion, duckdb_effect_conversion};
+use crate::analysis::_helpers::dialects::postgres::{
     postgres_conversion, postgres_effect_conversion, postgres_source_types,
 };
-use crate::analysis::_helpers::snowflake_conversion::{
-    snowflake_effect_conversion, snowflake_source_types,
-};
-use crate::analysis::_helpers::sqlite_conversion::{
+use crate::analysis::_helpers::dialects::sqlite::{
     sqlite_conversion, sqlite_effect_conversion, sqlite_source_types,
+};
+use crate::analysis::_helpers::functions::case_functions::{
+    assigned_projection, case_functions, physical_input,
+};
+use crate::analysis::_helpers::functions::override_definition::load_override;
+use crate::analysis::_helpers::snowflake::conversion::{
+    snowflake_effect_conversion, snowflake_source_types,
 };
 use crate::analysis::constants::{
     CASE_SETUP_UNREPLAYED, PYTHON_RUNTIME_MISSING, STATEMENT_REFUSAL,
@@ -68,15 +68,17 @@ use crate::analysis::main::with_helpers::with_helpers;
 pub(crate) struct StageCatalog {
     pub(crate) stages: BTreeMap<String, StageFile>,
     pub(crate) directories: BTreeSet<String>,
+    pub(crate) refreshed: BTreeSet<String>,
+    pub(crate) retained: BTreeSet<String>,
     pub(crate) tables: BTreeMap<String, StageTable>,
 }
 
-/// A stage can receive one file. Removal does not authorize an overwrite.
+/// Keep named CSV files separate from the single default unload path.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum StageFile {
     Empty,
     Written,
-    Named(String),
+    Named(BTreeSet<String>),
     Removed,
 }
 
@@ -377,6 +379,16 @@ pub struct PythonSignature {
     pub volatility: String,
     /// `called` with None for a NULL argument, or `returns_null` without a call.
     pub null_input: String,
+}
+
+/// Required fields of an inline INFER_SCHEMA result, in source column order.
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "SCREAMING_SNAKE_CASE")]
+pub(crate) struct TemplateColumn {
+    pub(crate) column_name: String,
+    #[serde(rename = "TYPE")]
+    pub(crate) data_type: String,
+    pub(crate) nullable: bool,
 }
 
 /// A local external table projection or the reason to keep its refusal.

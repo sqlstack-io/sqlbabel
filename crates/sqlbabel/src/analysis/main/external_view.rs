@@ -1,7 +1,10 @@
 //! Local Parquet projections. Never read a stage URL or infer membership from its name.
 
-use crate::analysis::_helpers::snowflake_conversion::{
+use crate::analysis::_helpers::snowflake::conversion::{
     external_projection, infer_fields, namespace_name, script_words, stage_key, staged_integer,
+};
+use crate::analysis::_helpers::snowflake::objects::{
+    add_external_column, parquet_query, partition_add, registered_file,
 };
 use crate::analysis::models::ExternalView;
 use std::collections::BTreeMap;
@@ -89,6 +92,14 @@ fn projection(rest: &[&str], bindings: &BTreeMap<String, String>) -> Option<(Str
         _ => return None,
     };
     let path = bindings.get(&stage)?;
+    let manual = options.starts_with(&[
+        "REFRESH_ON_CREATE",
+        "=",
+        "FALSE",
+        "AUTO_REFRESH",
+        "=",
+        "FALSE",
+    ]);
     if matches!(definition, [.., "PARTITION", "BY", "(", _, ")"]) {
         options = options.strip_prefix(&["PARTITION_TYPE", "=", "USER_SPECIFIED"])?;
     } else if definition.first() == Some(&"(") {
@@ -100,21 +111,37 @@ fn projection(rest: &[&str], bindings: &BTreeMap<String, String>) -> Option<(Str
             .unwrap_or(options);
     }
     let tail = options.strip_prefix(&["FILE_FORMAT", "=", "(", "TYPE", "=", "PARQUET", ")"])?;
-    let select = external_projection(definition, &stage, table, tail)?;
-    let literal = path.replace('\'', "''");
-    let keys = definition
-        .windows(3)
-        .filter(|parts| parts[..2] == ["VALUE", ":"])
-        .map(|parts| format!("'{}'", parts[2]))
-        .collect::<Vec<_>>()
-        .join(", ");
+    let expanded;
+    let (definition, tail) = if manual && tail.starts_with(&[";", "ALTER", "TABLE"]) {
+        expanded = add_external_column(definition, table, tail)?;
+        (expanded.0.as_slice(), expanded.1)
+    } else {
+        (definition, tail)
+    };
+    let partition = definition.contains(&"PARTITION") && tail.contains(&"DROP");
+    let lifecycle = (manual || partition) && tail.starts_with(&[";"]);
+    let add;
+    let projection_tail = if partition {
+        add = partition_add(tail)?;
+        add.as_slice()
+    } else if lifecycle {
+        &[]
+    } else {
+        tail
+    };
+    let select = external_projection(definition, &stage, table, projection_tail)?;
+    let query = parquet_query(path, definition, &select);
+    if lifecycle {
+        let script = registered_file((table, &target), (path, &query), definition, tail)?;
+        return Some((
+            script,
+            format!(
+                "{stage} contains only {path}. Run the entire transaction in a fresh database. File registration and refresh use this fixed local Parquet snapshot."
+            ),
+        ));
+    }
     Some((
-        format!(
-            "CREATE VIEW {target} AS SELECT {select} FROM read_parquet('{literal}', hive_partitioning = false) \
-             WHERE IF(EXISTS (SELECT 1 FROM parquet_schema('{literal}') WHERE column_id > 0 GROUP BY file_name \
-             HAVING count(num_children) > 0 OR count(*) <> count(DISTINCT lower(name)) \
-             OR NOT list_has_all(list(name), [{keys}])), error('Expected flat Parquet files with unique, exact field names'), true)"
-        ),
+        format!("CREATE VIEW {target} AS {query}"),
         format!(
             "{stage} reads {path} directly; the file selection replaces Snowflake registration and refresh"
         ),

@@ -146,11 +146,18 @@ pub(crate) fn encoding(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let invalid = || outside_conditions(construct.clone(), format!("unsupported {name} arguments"));
-    let [input, rest @ ..] = arguments else {
-        return Err(invalid());
+    let (input, rest) = match (name, arguments) {
+        ("UUID_STRING", []) => {
+            return Ok(Emitted::new(
+                "uuid()::VARCHAR".to_owned(),
+                SnowflakeType::Varchar,
+            ));
+        }
+        ("UUID_STRING", [namespace, text]) => return named_uuid(namespace, text, construct, site),
+        (_, [input, rest @ ..]) => (input, rest),
+        _ => return Err(invalid()),
     };
     let digits = match name {
-        "UUID_STRING" => return named_uuid(input, &rest[0], construct, site),
         "MD5_HEX" | "MD5_NUMBER_LOWER64" | "MD5_NUMBER_UPPER64" => {
             text_md5(arguments, construct, site)?
         }
