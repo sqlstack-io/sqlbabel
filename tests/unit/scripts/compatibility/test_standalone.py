@@ -144,7 +144,7 @@ def test_given_scoped_week_start_when_unset_then_the_pinned_default_returns(
 
 @pytest.mark.parametrize(
     "test_case",
-    (ScriptTestCase("default", False, 2), ScriptTestCase("strict", True, 2)),
+    (ScriptTestCase("default", False, 1), ScriptTestCase("strict", True, 1)),
     ids=lambda case: case.description,
 )
 def test_given_standalone_statements_when_converting_then_driver_results_do_not_count(
@@ -155,9 +155,6 @@ def test_given_standalone_statements_when_converting_then_driver_results_do_not_
     items: dict[str, Row] = standalone_refusals(snapshot=root, forms=baseline["forms"])
     assert len(items) == 62
     assert sum("case_id" in item for item in items.values()) == 21
-    template: Row = items["sf.ddl.create-table.create-table-using-template"]
-    assert template["outcome"] == "partial" and "case_id" in template
-    assert template["source_observation"]["steps"] == [48, 49, 50, 51, 52, 53]
     assert items["sf.dml.copy-files.from-select-from"]["steps"] == [13, 14]
     assert items["sf.ddl.alter-stage.refresh"]["steps"] == [10, 11]
     restored: Row = items["sf.ddl.undrop-stage"]["source_observation"]

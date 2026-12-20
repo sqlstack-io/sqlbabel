@@ -8,12 +8,13 @@ import duckdb
 import pytest
 
 import sqlbabel
-from scripts.compatibility._helpers.inputs import script_assessments
+from scripts.compatibility._helpers.inputs import lifecycle_observations, script_assessments
 from scripts.compatibility.constants import (
     LIFECYCLE_RECEIPT,
     MANAGED_RECEIPT,
     RELATION_RECEIPT,
     RESTORE_RECEIPT,
+    SCOPED_RECEIPT,
     TEMPLATE_RECEIPT,
 )
 from scripts.compatibility.types import Row
@@ -137,6 +138,61 @@ def test_given_new_relations_when_resetting_schedules_then_rows_stay_visible(
         reset.replace("UNSET", "SET"),
     ):
         assert not sqlbabel.convert(sql=changed, options=options).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 18), SessionTestCase("strict", True, 18)),
+    ids=lambda case: case.description,
+)
+def test_given_isolated_scripts_when_reading_then_the_scoped_results_match(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    links: dict[str, Row] = lifecycle_observations(root)
+    template: Row = links["sf.ddl.create-table.create-table-using-template"]
+    assert template["outcome"] == "partial"
+    assert template["source_observation"]["steps"] == [48, 49, 50, 51, 52, 53]
+    packet: Row = json.loads((root / SCOPED_RECEIPT).read_text())
+    assert len(packet["forms"]) == 14
+    for form, positions in packet["forms"].items():
+        assert links[form]["outcome"] == "partial"
+        assert links[form]["source_observation"]["steps"] == positions
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    reads: int = 0
+    read_steps: tuple[tuple[int, ...], ...] = (
+        (4, 5, 6, 7, 8, 9, 10, 11),
+        (15, 16, 18, 20, 23, 25),
+        (35,),
+        (43, 46, 47),
+    )
+    for script, positions in zip(packet["scripts"], read_steps, strict=True):
+        steps: list[Row] = script["steps"]
+        sql: str = "; ".join(step["sql"] for step in steps)
+        sql = sql.replace(" IN SCHEMA PRODUCTS.INVENTORY", "").replace("PRODUCTS.INVENTORY.", "")
+        result: sqlbabel.Conversion = sqlbabel.convert(
+            sql=sql.replace('"fixture_compute"', "ANALYTICS"), options=options
+        )
+        assert result.converted, result.diagnostics
+        by_step: dict[int, Row] = {step["step"]: step for step in steps}
+        expected: list[Row] = [by_step[position] for position in positions]
+        observed: dict[duckdb.StatementType, list[tuple]] = {}
+        with duckdb.connect() as db:
+            for statement in duckdb.extract_statements(result.sql):
+                db.execute(statement)
+                columns: list[str] = [field[0] for field in db.description]
+                observed.setdefault(statement.type, []).append((columns, db.fetchall()))
+        for (names, rows), step in zip(
+            observed[duckdb.StatementType.SELECT], expected, strict=True
+        ):
+            reads += 1
+            assert names == step["columns"]
+            for row, recorded in zip(rows, step["rows"], strict=True):
+                for value, cell in zip(row, recorded, strict=True):
+                    assert (value is None) == (cell is None) and str(value) == str(cell)
+    assert reads == test_case.expected_rows
 
 
 @pytest.mark.parametrize(
