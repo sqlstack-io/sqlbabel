@@ -63,7 +63,7 @@ SECOND_DATASET_SUFFIX: str = "_2"
 RUN_DATASET_PATTERN: str = r"^sqlquack_run_[a-z0-9_]+$"
 NEVER_TOUCHED_PREFIXES: tuple[str, ...] = ("sqlload_",)
 RUN_LABEL: str = "sqlquack_run"
-JOB_PREFIX: str = "sqlquack_"
+JOB_PREFIX: str = "sqlbabel_"
 
 TOKEN_PROJECT: str = "SQLQUACK_PROJECT"
 TOKEN_DATASET: str = "SQLQUACK_DATASET"
@@ -75,7 +75,9 @@ TOKEN_PATTERN: str = (
 )
 URL_PATTERN: str = r"[A-Za-z][A-Za-z0-9+.-]*://\S+"
 EMAIL_PATTERN: str = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+"
-JOB_ID_PATTERN: str = r"\b(?:sqlquack_[0-9a-f]{32}|job_[A-Za-z0-9_-]{8,}|script_job_[A-Za-z0-9_-]+)"
+JOB_ID_PATTERN: str = (
+    r"\b(?:sql(?:babel|quack)_[0-9a-f]{32}|job_[A-Za-z0-9_-]{8,}|script_job_[A-Za-z0-9_-]+)"
+)
 POSITION_PATTERN: str = r"\[(\d+):(\d+)\]"
 ADDRESS_PATTERN: str = r"[A-Za-z0-9_]@[A-Za-z0-9_]"
 URL_MARK: str = "<url>"
