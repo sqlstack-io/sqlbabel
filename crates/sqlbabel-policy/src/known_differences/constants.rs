@@ -38,20 +38,21 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     KnownDifference {
         name: "array_sort_order",
         title: "Sorting mixed VARIANT values can raise an error",
-        differs: "Snowflake sorts VARIANT values by type, then by value. How it orders two \
-                  different objects, two different arrays, or numbers such as 1 and 1.0 has not \
-                  been checked against Snowflake.",
+        differs: "Snowflake sorts VARIANT values by type, then by value. SQLBabel can compare \
+                  some arrays and objects as sort keys, but ARRAY_SORT has stricter limits.",
         details: Some(
             "ARRAY_SORT puts booleans first, then numbers by value, strings by their \
                        bytes, objects, arrays, and JSON nulls last; ARRAY_MAX and ARRAY_MIN take \
-                       its last and first elements. MAX of VARIANT takes the largest number or \
-                       the bytewise largest string, ranks a string above a number, and raises an \
-                       error for other mixes.",
+                       its last and first elements. For ORDER BY and extremes, empty containers \
+                       come first within their type. Single-key integer objects sort by descending \
+                       key, then ascending value. Arrays compare element by element, so [2] comes before [10].",
         ),
-        fine_when: "Arrays without such pairs, and MAX of VARIANT numbers or strings.",
-        wrong_when: "An array holding such a pair, or MAX of another mix of VARIANT values: \
-                     DuckDB raises an error where Snowflake returns a value, never a different \
-                     value.",
+        fine_when: "For ORDER BY and extremes, use flat arrays of booleans, integers, strings \
+                    or JSON null, or objects with one integer entry.",
+        wrong_when: "Unsupported comparisons of nested values, multi-key objects or arrays with \
+                     fractions, or ARRAY_SORT of distinct arrays, distinct objects or numbers tied \
+                     as doubles: DuckDB raises an error where Snowflake returns a value, never a \
+                     different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
@@ -233,12 +234,12 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "zone_rules",
-        title: "CONVERT_TIMEZONE reads a region name by DuckDB's tz database release",
+        title: "CONVERT_TIMEZONE and TIMESTAMP_TZ_FROM_PARTS use DuckDB's time zone rules",
         differs: "Snowflake reads a region name such as Asia/Tokyo by the rules of its own tz \
                   database release, and DuckDB by the release its ICU carries. Releases change a \
                   region's rules when its government changes them.",
         details: Some(
-            "CONVERT_TIMEZONE of a region name is affected, given as text or per row. Refusing \
+            "Both functions use these rules for a region name given as text or per row. Refusing \
              this difference, or --strict, refuses it instead.",
         ),
         fine_when: "Every zone is UTC or another name always at offset zero, or the region's \

@@ -127,6 +127,7 @@ fn comparator(float64_ulps: u32) -> ComparatorPolicy {
         },
         type_equality: vec![
             equality("NUMBER(p,s)", "DECIMAL(p,s)"),
+            equality("VECTOR", "FIXED_ARRAY"),
             equality("FLOAT", "DOUBLE"),
             equality("VARCHAR(n)", "VARCHAR"),
             equality("DATE", "DATE"),

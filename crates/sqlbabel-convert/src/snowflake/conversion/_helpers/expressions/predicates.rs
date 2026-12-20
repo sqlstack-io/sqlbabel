@@ -64,6 +64,8 @@ pub(crate) fn null_test(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
         sql
     } else if let Some(sql) = super::casts::uuid_text(value, site)? {
         sql
+    } else if let Some(sql) = super::casts::decfloat_text(value, site)? {
+        sql
     } else if let Some(sql) = super::project_functions::message_object(value, true, site)? {
         sql
     } else if let Some(vector) = super::numeric_functions::vector_array(value, site)? {

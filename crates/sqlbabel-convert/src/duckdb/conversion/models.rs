@@ -355,6 +355,9 @@ pub struct Converted {
     pub setup: Vec<String>,
     /// Each result column's name and DuckDB type.
     pub columns: Vec<(String, DuckdbType)>,
+    /// A result label that cannot be represented on the target.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub warning: Option<String>,
     /// The rules applied.
     pub provenance: Provenance,
 }

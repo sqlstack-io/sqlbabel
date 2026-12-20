@@ -37,12 +37,14 @@ clickhouse = ["sqlbabel-parse/clickhouse"]
 sqlite = ["sqlbabel-parse/sqlite"]
 engine = ["sqlbabel-blocks/engine"]
 snowflake = [
+  "dep:num-bigint",
   "sqlbabel-diagnostics/snowflake",
   "sqlbabel-semantics/duckdb",
   "sqlbabel-semantics/snowflake",
 ]
 
 [dependencies]
+num-bigint = { workspace = true, optional = true }
 percent-encoding = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true

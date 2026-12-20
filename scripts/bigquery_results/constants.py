@@ -41,7 +41,7 @@ LEGACY_TYPES: dict[str, str] = {"INTEGER": "INT64", "FLOAT": "FLOAT64", "BOOLEAN
 DATASET_EXPIRATION_MS: str = "3600000"
 STATEMENT_END: str = ";"
 SCHEMA_FIELD: str = "schema"
-OWN_JOB_PATTERN: str = r"\b(?:sqlquack_[0-9a-f]{32}|script_job_[0-9a-f]{32}_\d+)\b"
+OWN_JOB_PATTERN: str = r"\b(?:sql(?:babel|quack)_[0-9a-f]{32}|script_job_[0-9a-f]{32}_\d+)\b"
 
 RECORD_TYPE: str = "RECORD"
 RANGE_TYPE: str = "RANGE"

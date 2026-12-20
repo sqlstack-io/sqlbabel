@@ -92,7 +92,7 @@ fn set_type(spelling: &str) -> Option<SetType> {
         SnowflakeType::SemiStructured if canonical_type(spelling) == SNOWFLAKE_VARIANT_TYPE => {
             (Kind::Variant, None, 0)
         }
-        SnowflakeType::SemiStructured => return None,
+        SnowflakeType::SemiStructured | SnowflakeType::Vector { .. } => return None,
         SnowflakeType::Null | SnowflakeType::Binary => return None,
     };
     Some(SetType {

@@ -5,8 +5,34 @@ use crate::temporal::models::{DateFormat, TimestampField};
 /// Unmatched text a numeric format reads as NULL, as recorded: a letter but ISO `T`/`Z`, or digits.
 pub const NUMERIC_DATE_NULL_PATTERN: &str = "^[ -~]*[A-SU-Ya-su-y][ -~]*$|^[0-9.:/-]+( [0-9:]+)?$";
 
-/// Each supported format; month-name formats match only as written.
+/// Supported date formats, matched without regard to ASCII case.
 pub const DATE_FORMATS: &[DateFormat] = &[
+    DateFormat {
+        snowflake: "DD-MON-YYYY",
+        pattern: r"(?i)^ ?(\d{1,2})-(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)-(\d{4}) ?$",
+        groups: (3, 2, 1),
+        two_digit_year: false,
+        named_month: true,
+        null_pattern: Some(r"(?i)^\d{2}-[a-z]{3}-\d{4}[a-z]$"),
+    },
+    DateFormat {
+        snowflake: "MON DD, YYYY",
+        pattern: r"(?i)^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec) (\d{1,2}), (\d{4})$",
+        groups: (3, 1, 2),
+        two_digit_year: false,
+        named_month: true,
+        null_pattern: Some(r"(?i)^( [a-z]{3} \d{2}, \d{4} |[a-z]{3} \d{2}, \d{4}[a-z])$"),
+    },
+    DateFormat {
+        snowflake: "YYYY-MM-DD HH24:MI:SS",
+        pattern: r"^(\d{4})-(\d{1,2})-(\d{1,2}) (?:[01]?\d|2[0-3]):[0-5]?\d:[0-5]?\d$",
+        groups: (1, 2, 3),
+        two_digit_year: false,
+        named_month: false,
+        null_pattern: Some(
+            r"^( \d{4}-\d\d-\d\d \d\d:\d\d:\d\d |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d[a-zA-Z])$",
+        ),
+    },
     DateFormat {
         snowflake: "YYYYMMDD",
         pattern: "^([0-9]{4})([0-9]{2})([0-9]{2})$",
@@ -110,10 +136,10 @@ pub const DATE_FORMATS: &[DateFormat] = &[
         two_digit_year: false,
         named_month: true,
         null_pattern: Some(
-            "(?i)^([0-9]{1,3} [a-z]+ [0-9]{4}|[0-9]{2}  [a-z]+ [0-9]{4}|[0-9]{2} [a-z]+ [0-9]{2}\
-             |[0-9]{1,2} [a-z]+ [0-9]{5}|[0-9]{2}[-/][a-z]+[-/][0-9]{4}|[0-9]-[a-z]+-[0-9]{4}\
-             |[0-9]{2}-[a-z]+-[0-9]{2}| [0-9]{2}-[a-z]+-[0-9]{4}\
-             |[0-9]{2} [a-z]+ [0-9]{4}( [0-9]{1,2}|T[0-9]{2}):[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2})$",
+            "(?i)^([a-z]+ \\d{2} \\d{4}|\\d{1,3} [a-z]+ \\d{4}|\\d{2}  [a-z]+ \\d{4}|\\d{2} [a-z]+ \\d{2}\
+             |\\d{1,2} [a-z]+ \\d{5}|\\d{2}[-/][a-z]+[-/]\\d{4}|\\d-[a-z]+-\\d{4}\
+             |\\d{2}-[a-z]+-\\d{2}| \\d{2}-[a-z]+-\\d{4}\
+             |\\d{2} [a-z]+ \\d{4}( \\d{1,2}|T\\d{2}):\\d{2}|\\d{4}-\\d{2}-\\d{2})$",
         ),
     },
     DateFormat {
@@ -123,9 +149,9 @@ pub const DATE_FORMATS: &[DateFormat] = &[
         two_digit_year: false,
         named_month: true,
         null_pattern: Some(
-            "(?i)^([a-z]+ [0-9]{1,2} [0-9]{4}|[a-z]+ [0-9]{2} [0-9]{2}|[a-z]+ [0-9]{1,2}, [0-9]{4}\
-             |[a-z]+ [0-9]{2},[0-9]{4}|[a-z]+-[0-9]{1,2}-[0-9]{4}|[a-z]+/[0-9]{2}/[0-9]{4}\
-             |[a-z]+ [0-9]{3,4} [0-9]{4}| {1,3}[a-z]+ [0-9]{2} [0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2})$",
+            "(?i)^(\\d{2} [a-z]+ \\d{4}|[a-z]+ \\d{1,2} \\d{4}|[a-z]+ \\d{2} \\d{2}|[a-z]+ \\d{1,2}, \\d{4}\
+             |[a-z]+ \\d{2},\\d{4}|[a-z]+-\\d{1,2}-\\d{4}|[a-z]+/\\d{2}/\\d{4}\
+             |[a-z]+ \\d{3,4} \\d{4}| {1,3}[a-z]+ \\d{2} \\d{4}|\\d{4}-\\d{2}-\\d{2})$",
         ),
     },
 ];
@@ -175,8 +201,8 @@ pub const TIMESTAMP_FROM_PARTS: &str = "duckdb.timestamp_from_parts";
 pub const NANOSECOND_DATE_RANGE: (&str, &str) = ("1677-09-22", "2262-04-10");
 /// DuckDB's current date as a call, which a select item's alias `CURRENT_DATE` cannot capture.
 pub const DUCKDB_CURRENT_DATE: &str = "current_date()";
-/// DuckDB's current timestamp as a call, which an alias `CURRENT_TIMESTAMP` cannot capture.
-pub const DUCKDB_CURRENT_TIMESTAMP: &str = "get_current_timestamp()";
+/// One millisecond clock for all Snowflake precision spellings, immune to a CURRENT_TIMESTAMP alias.
+pub const DUCKDB_CURRENT_TIMESTAMP: &str = "date_trunc('ms', now())";
 /// The precision a DATE is read at, as its midnight, when DATEDIFF counts units shorter than a day.
 pub const MIDNIGHT_PRECISION: u8 = 0;
 

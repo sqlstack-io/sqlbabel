@@ -2,6 +2,10 @@
 
 /// The deepest tree conversion walks.
 pub const MAX_TREE_DEPTH: usize = 128;
+/// Maximum number of characters in a Snowflake identifier.
+pub const SNOWFLAKE_IDENTIFIER_LIMIT: usize = 255;
+/// DuckDB trims Unicode space separators by default. Snowflake trims only U+0020.
+pub(crate) const SPACE_SEPARATORS: &str = " \u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{202f}\u{205f}\u{3000}";
 /// Decimal digits that survive a round trip through DOUBLE.
 pub const DOUBLE_DECIMAL_DIGITS: u8 = 15;
 /// The rule writing the input fixture: a `UNION ALL` of one-row `SELECT`s of typed constants, written as `UNNEST` of an array of STRUCTs where it holds two rows or more.
@@ -514,6 +518,8 @@ pub const URL_DECODE_ERROR_END: &str = "\" using URL decoding - decoded value is
 pub const TRY_CAST_KIND: &str = "try_cast";
 /// The most digits a DuckDB DECIMAL holds.
 pub const MAX_DECIMAL_PRECISION: u8 = 38;
+/// Minimum scale retained when Databricks reduces an over-wide decimal result.
+pub const MIN_ADJUSTED_SCALE: u8 = 6;
 /// Zero as a DOUBLE, which equals -0.
 pub const DOUBLE_ZERO: f64 = 0.0;
 /// The fewest CASE or IF branches that may be zero whose zeros BigQuery can merge.

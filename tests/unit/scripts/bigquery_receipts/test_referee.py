@@ -415,17 +415,18 @@ def test_given_rate_limits_that_persist_when_called_then_the_run_stops(
     "test_case",
     (
         NormaliseTestCase(
-            description="project, both datasets, a job id, an email and a URL",
+            description="project, both datasets, current and legacy job IDs, an email and a URL",
             sql="SELECT 1",
             message=(
                 f"Access to {PROJECT}:{DATASET}_2.t1 and `{PROJECT}.{DATASET}.t2` by "
                 "referee@sandbox-project.iam.gserviceaccount.com in job "
+                "sqlbabel_0123456789abcdef0123456789abcdef after "
                 "sqlquack_0123456789abcdef0123456789abcdef failed; see "
                 "https://cloud.google.com/bigquery/docs/error-messages"
             ),
             expected_message=(
                 "Access to SQLQUACK_PROJECT:SQLQUACK_DATASET2.t1 and "
-                "`SQLQUACK_PROJECT.SQLQUACK_DATASET.t2` by <email> in job <job> failed; see <url>"
+                "`SQLQUACK_PROJECT.SQLQUACK_DATASET.t2` by <email> in job <job> after <job> failed; see <url>"
             ),
         ),
         NormaliseTestCase(

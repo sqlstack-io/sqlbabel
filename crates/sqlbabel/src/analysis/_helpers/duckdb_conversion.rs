@@ -9,6 +9,7 @@ use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_copy_schema::an
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_returning::analyze_databricks_returning;
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect;
+use sqlbabel_convert::duckdb::analysis::main::analyze_snowflake::analyze_snowflake;
 use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
 use sqlbabel_evidence::cases::models::{CatalogueKind, LoadedCase};
 use sqlbabel_evidence::databricks::profile::constants::{SESSION_PROBE_SQL, TIME_ZONE_SETTING};
@@ -41,6 +42,7 @@ pub(crate) fn duckdb_conversion(case: &LoadedCase, target: DuckdbTarget) -> Conv
     let converted = match target {
         DuckdbTarget::Bigquery => analyze(&case.source_sql, DuckdbOptions::default()),
         DuckdbTarget::Databricks => analyze_databricks(&case.source_sql),
+        DuckdbTarget::Snowflake => analyze_snowflake(&case.source_sql),
     };
     match converted {
         Ok(converted) => Conversion::Converted {
@@ -150,6 +152,12 @@ pub(crate) fn duckdb_effect_conversion(
             return refused(
                 STATEMENT_REFUSAL.to_owned(),
                 "this target and probe cannot record returned rows".to_owned(),
+            );
+        }
+        DuckdbTarget::Snowflake => {
+            return refused(
+                STATEMENT_REFUSAL.to_owned(),
+                "Snowflake conversion accepts queries only".to_owned(),
             );
         }
         DuckdbTarget::Bigquery => analyze_effect(script, &probes, DuckdbOptions::default()),

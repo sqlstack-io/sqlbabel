@@ -12,7 +12,7 @@ use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::failures::constants::{
-    INTERPOLATION_FRAME, INVALID_PARAMETER_VALUE, NTH_POSITION_LIMIT, ORDERED_DISTINCT_SUM,
+    INTERPOLATION_FRAME, INVALID_FUNCTION_PARAMETER, INVALID_PARAMETER_VALUE, ORDERED_DISTINCT_SUM,
 };
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
@@ -743,7 +743,7 @@ fn positional_window(
         let ignore = flag(inner, "ignore_nulls");
         if n > NTH_LIMIT {
             raised(&tagged_message(
-                NTH_POSITION_LIMIT,
+                INVALID_FUNCTION_PARAMETER,
                 "NTH_VALUE position exceeds 1000",
             ))
         } else if inner.get("from_first").and_then(Value::as_bool) == Some(false) {
@@ -1165,7 +1165,7 @@ pub(crate) fn variant_order_key(
     diverge(context, ARRAY_SORT_ORDER, construct)?;
     compared_by_text((key.untainted, key.sourced), construct, context)?;
     Ok(Emitted::new(
-        json_order_key(&key.sql, false, context.log),
+        json_order_key(&key.sql, "true", context.log),
         SnowflakeType::SemiStructured,
     ))
 }

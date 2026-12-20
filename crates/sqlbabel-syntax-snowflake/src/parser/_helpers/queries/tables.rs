@@ -1507,10 +1507,11 @@ impl Parser {
         ) && !part.quoted
             && snowflake_reserved_word(&part.name)
         {
-            return Err(self.parse_error(format!(
-                "Reserved word {} cannot be an unquoted object name",
-                part.name.to_ascii_uppercase()
-            )));
+            return Err(self.reserved_word_error(
+                &part.name,
+                "object name",
+                part.span.unwrap_or(self.peek().span),
+            ));
         }
         Ok(())
     }

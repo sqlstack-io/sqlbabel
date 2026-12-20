@@ -403,6 +403,31 @@ fn given_a_project_when_a_declaration_clashes_or_is_unconfirmed_then_the_error_s
 fn given_a_project_folder_when_converting_then_it_needs_no_policy_and_may_live_elsewhere() {
     let test_cases = [
         ProjectTestCase {
+            description: "DuckDB reads declared columns in order from the project folder",
+            files: &[SOURCES],
+            folder: "project",
+            flags: &[
+                "--project",
+                "project",
+                "--dialect",
+                "duckdb",
+                "--target",
+                "bigquery",
+            ],
+            sql: "SELECT o.* FROM raw__orders o",
+            expected_exit: Some(0),
+            expected_output: "`o`.`id`, `o`.`status`",
+        },
+        ProjectTestCase {
+            description: "DuckDB names an undeclared qualified input rather than guessing by suffix",
+            files: &[SOURCES],
+            folder: "",
+            flags: &["--dialect", "duckdb", "--target", "databricks"],
+            sql: "SELECT SUM(id) FROM archive.raw__orders",
+            expected_exit: Some(1),
+            expected_output: "archive.raw__orders",
+        },
+        ProjectTestCase {
             description: "sources are read without any sqlbabel.toml",
             files: &[SOURCES],
             folder: "",

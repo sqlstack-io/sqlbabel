@@ -459,6 +459,7 @@ fn connector_name(data_type: SnowflakeType) -> Option<&'static str> {
     Some(match data_type {
         SnowflakeType::Number { .. } => "FIXED",
         SnowflakeType::Float => "REAL",
+        SnowflakeType::Vector { .. } => "VECTOR",
         SnowflakeType::Varchar => "TEXT",
         SnowflakeType::Binary => "BINARY",
         SnowflakeType::Boolean => "BOOLEAN",

@@ -79,6 +79,61 @@ fn search(
     ))
 }
 
+/// Only automatic replacement fields are interchangeable with text concatenation.
+fn template(
+    mask: &str,
+    values: &[Value],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    use sqlbabel_diagnostics::failures::constants::{INVALID_FUNCTION_PARAMETER, INVALID_TEMPLATE};
+    use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
+    let refuse = || {
+        outside_conditions(
+            construct.clone(),
+            "expected automatic {} fields with text or fixed-point values".to_owned(),
+        )
+    };
+    let error = |code| {
+        let failure = raised(&tagged_message(code, "Invalid format string"));
+        format!("CAST({failure} AS VARCHAR)")
+    };
+    let parts = mask.split("{}").collect::<Vec<_>>();
+    if parts.iter().any(|part| part.contains(['{', '}'])) {
+        let [value] = values else {
+            return Err(refuse());
+        };
+        let operand = convert_expression(value, site)?;
+        if !matches!(operand.data_type, SnowflakeType::Number { .. }) {
+            return Err(refuse());
+        }
+        return match mask.split_once('{') {
+            Some((prefix, field)) if !prefix.contains('}') => match field {
+                ":L}" => Ok(error(INVALID_FUNCTION_PARAMETER)),
+                ":.2f}" => Ok(error(INVALID_TEMPLATE)),
+                _ => Err(refuse()),
+            },
+            _ => Err(refuse()),
+        };
+    }
+    let mut sql = vec![string_literal(parts[0], site.context.log)];
+    for (index, node) in values.iter().enumerate() {
+        let suffix = parts.get(index + 1).ok_or_else(refuse)?;
+        let value = convert_expression(node, site)?;
+        match value.data_type {
+            SnowflakeType::Varchar | SnowflakeType::Null | SnowflakeType::Number { .. } => {
+                sql.push(format!("CAST({} AS VARCHAR)", value.sql));
+            }
+            _ => return Err(refuse()),
+        }
+        sql.push(string_literal(suffix, site.context.log));
+    }
+    if parts.len() > values.len() + 1 {
+        return Ok(error(INVALID_TEMPLATE));
+    }
+    Ok(format!("({})", sql.join(" || ")))
+}
+
 /// Character functions on text, with an implicit DATE conversion for REVERSE.
 pub(crate) fn text_scalar(
     name: &str,
@@ -101,6 +156,12 @@ pub(crate) fn text_scalar(
     let varchar = |sql| Emitted::new(sql, SnowflakeType::Varchar);
     let integer = |node| integer_operand(node, construct, site);
     let result = match (name, arguments) {
+        ("FORMAT_STRING_TEMPLATE", [mask, values @ ..]) if !values.is_empty() => varchar(template(
+            &literal(mask, construct, site)?,
+            values,
+            construct,
+            site,
+        )?),
         ("SEARCH_IP", [input, query]) => Emitted::new(
             super::ip_addresses::search_ip(&text(input)?, &literal(query, construct, site)?)
                 .ok_or_else(|| refuse("expected a literal IP address or network".to_owned()))?,

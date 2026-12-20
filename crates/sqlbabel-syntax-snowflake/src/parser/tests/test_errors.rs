@@ -244,6 +244,59 @@ fn given_incomplete_sql_when_parsing_then_parsing_fails() {
 }
 
 #[test]
+fn given_out_of_range_decimal_modifiers_when_parsing_then_the_modifier_is_named() {
+    let test_cases = [
+        ParseErrorTestCase {
+            description: "a positive precision cannot wrap to eight",
+            dialect: Some(DialectType::Snowflake),
+            sql: "SELECT CAST(1.23 AS DECIMAL(4294967304,2))",
+            expected_error: "precision out of range",
+        },
+        ParseErrorTestCase {
+            description: "a negative precision cannot wrap to eight",
+            dialect: Some(DialectType::Snowflake),
+            sql: "SELECT CAST(1.23 AS DECIMAL(-4294967288,2))",
+            expected_error: "precision out of range",
+        },
+        ParseErrorTestCase {
+            description: "a positive scale cannot wrap to two",
+            dialect: Some(DialectType::Snowflake),
+            sql: "SELECT CAST(1.23 AS DECIMAL(8,4294967298))",
+            expected_error: "scale out of range",
+        },
+        ParseErrorTestCase {
+            description: "a negative scale cannot wrap to two in a nested cast",
+            dialect: Some(DialectType::Snowflake),
+            sql: "SELECT CAST(1.23::DECIMAL(8,-4294967294) AS VARCHAR)",
+            expected_error: "scale out of range",
+        },
+        ParseErrorTestCase {
+            description: "TRY_CAST does not permit a negative scale",
+            dialect: Some(DialectType::Snowflake),
+            sql: "SELECT TRY_CAST('1.23' AS DECIMAL(8,-1))",
+            expected_error: "scale out of range",
+        },
+        ParseErrorTestCase {
+            description: "a third modifier is not a scale",
+            dialect: Some(DialectType::Snowflake),
+            sql: "SELECT CAST(1.23 AS DECIMAL(8,2,2))",
+            expected_error: "Expected RParen",
+        },
+    ];
+    for test_case in test_cases {
+        for alias in ["DECIMAL", "NUMERIC", "NUMBER"] {
+            let sql = test_case.sql.replace("DECIMAL", alias);
+            let error = parse_error(test_case.dialect, &sql);
+            assert!(
+                error.contains(test_case.expected_error),
+                "{}: {sql}: {error}",
+                test_case.description
+            );
+        }
+    }
+}
+
+#[test]
 fn given_unusual_but_valid_sql_when_parsing_then_it_parses() {
     let test_cases = [
         ParseKindTestCase {

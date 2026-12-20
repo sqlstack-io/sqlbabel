@@ -12,7 +12,7 @@ use crate::snowflake::conversion::_helpers::support::scope::Context;
 use crate::snowflake::conversion::_helpers::support::tree::{
     Payload, column, flag, identifier_name, integer_literal, list, unexpected_fields,
 };
-use crate::snowflake::conversion::constants::{FLOAT_MATH, POWER_RULE};
+use crate::snowflake::conversion::constants::{FLOAT_MATH, LOGARITHM, POWER_RULE};
 
 fn function<'a>(item: &'a Value, context: &Context<'_>) -> Option<(String, &'a [Value])> {
     let (operand, target) = plain_cast(item.pointer("/alias/this")?)?;
@@ -144,7 +144,7 @@ pub(super) fn project(select: &Payload, context: &Context<'_>) -> Option<Payload
     let items = list(select, "expressions");
     let (op, args) = function(items.first()?, context)?;
     let (name, exponent) = match (op.as_str(), args) {
-        ("SQUARE", [base]) => (column(base)?, None),
+        ("SQUARE" | "SQRT" | "LN" | "EXP", [base]) => (column(base)?, None),
         ("POWER" | "POW", [base, exp]) => (column(base)?, Some(column(exp)?)),
         _ => (reader(items.first()?, context)?, None),
     };
@@ -176,11 +176,12 @@ pub(super) fn project(select: &Payload, context: &Context<'_>) -> Option<Payload
     }
     let mut result = select.clone();
     let query = result.get_mut("with")?.pointer_mut("/ctes/0/this")?;
-    let powered = matches!(op.as_str(), "SQUARE" | "POWER" | "POW");
-    if powered && items.len() != 1 {
+    let decimal_math = matches!(op.as_str(), "SQRT" | "LN" | "EXP");
+    let folded = decimal_math || matches!(op.as_str(), "SQUARE" | "POWER" | "POW");
+    if folded && items.len() != 1 {
         return None;
     }
-    if !powered {
+    if !folded {
         for item in items {
             if reader(item, context)? != name {
                 return None;
@@ -205,7 +206,7 @@ pub(super) fn project(select: &Payload, context: &Context<'_>) -> Option<Payload
             integer_literal(field.pointer("/alias/this")?)?;
         }
         let source = decimal(last, &name)?;
-        if source.get("null").is_some() && !powered {
+        if source.get("null").is_some() && !folded {
             return Some(());
         }
         let raw = number_literal_text(source)?;
@@ -216,14 +217,20 @@ pub(super) fn project(select: &Payload, context: &Context<'_>) -> Option<Payload
         }
         let (whole, scale): (usize, usize) = width.get();
         width.set((whole.max(w.len()), scale.max(f.len())));
-        if powered {
-            let text = power(&raw, exp)?;
+        if folded {
+            let text = if decimal_math {
+                super::decimal_math::evaluate(&op, &raw)?
+            } else {
+                power(&raw, exp)?
+            };
             last["alias"]["this"] = json!({"literal":{"literal_type":"string","value":text}});
         }
         Some(())
     })?;
-    if powered {
-        let _rule = context.log.rule(if exponent.is_some() {
+    if folded {
+        let _rule = context.log.rule(if decimal_math {
+            LOGARITHM
+        } else if exponent.is_some() {
             POWER_RULE
         } else {
             FLOAT_MATH

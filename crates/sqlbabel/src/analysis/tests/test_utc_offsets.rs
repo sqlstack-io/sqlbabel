@@ -40,9 +40,9 @@ fn given_utc_offset_values_when_carried_through_queries_then_their_wall_times_co
             expected_outcome: Err("timestamp_tz_submicro"),
         },
         FirstValueTestCase {
-            description: "an explicit zone is not another numeric clock part",
+            description: "New York midnight in January is 05:00 UTC",
             sql: "SELECT TIMESTAMP_TZ_FROM_PARTS(2024,1,1,0,0,0,0,'America/New_York') AS v",
-            expected_outcome: Err("six or seven numeric parts"),
+            expected_outcome: Ok("2024-01-01 05:00:00+00"),
         },
         FirstValueTestCase {
             description: "UNION ALL preserves each branch's local date for the same instant",

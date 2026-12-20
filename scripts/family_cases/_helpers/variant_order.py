@@ -13,7 +13,6 @@ from scripts.family_cases.constants import (
     VARIANT_AGGREGATED_DIVERGENCES,
     VARIANT_AGGREGATED_TYPES,
     VARIANT_EQUAL_PAIRS,
-    VARIANT_EXTREME_DIVERGENCES,
     VARIANT_NUMBER_EDGES,
     VARIANT_NUMBER_FORMS,
     VARIANT_NUMBER_TEXTS,
@@ -72,7 +71,6 @@ def order_cases(group: tuple[str, tuple[str, ...]]) -> list[Case]:
             description=f"MIN and MAX of a VARIANT over {described}, JSON null and NULL.",
             query="SELECT TO_JSON(MIN(v)) AS mn, TO_JSON(MAX(v)) AS mx FROM input",
             tags=("null", "json-null"),
-            expected_divergence=VARIANT_EXTREME_DIVERGENCES.get(slug),
         ),
         replace(
             base,

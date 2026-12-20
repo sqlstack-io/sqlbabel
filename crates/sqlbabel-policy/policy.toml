@@ -37,6 +37,11 @@ duckdb = "DOUBLE"
 reason = "Snowflake FLOAT is a 64-bit IEEE 754 double."
 
 [[comparator.type_equality]]
+snowflake = "VECTOR"
+duckdb = "FIXED_ARRAY"
+reason = "The recorded Arrow vector and DuckDB fixed array must have identical lengths and identical INT32 or FLOAT32 elements, even for empty or all-NULL results."
+
+[[comparator.type_equality]]
 snowflake = "VARCHAR(n)"
 duckdb = "VARCHAR"
 reason = "Text values compare bytewise; the declared Snowflake length does not change a value."
@@ -329,7 +334,7 @@ constructs = ["fn:ARRAY_SORT", "node:max", "fn:ARRAY_MAX", "fn:ARRAY_MIN", "node
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "ARRAY_SORT, and ARRAY_MAX and ARRAY_MIN as its last and first elements: Snowflake's ARRAY_SORT was recorded putting booleans, then numbers by value, strings by their bytes, objects, arrays and JSON nulls last. How it orders two different objects, two different arrays, or numbers DuckDB reads as the same double (such as 1 and 1.0) has no recording, so the converted SQL raises for arrays holding them. MAX of VARIANT was recorded taking the largest number and the bytewise largest string, and a string above a number; the converted SQL returns a single value, the largest of numbers or of strings, and raises for other mixes. The failure is loud, never a wrong value."
+reason = "Snowflake orders VARIANT keys by kind: booleans, numbers, strings, objects, arrays and JSON null. ORDER BY and extremes compare flat arrays of booleans, integers, strings and JSON null element by element, and single-key integer objects by descending key then ascending value. Empty containers come first within their kind. Other container comparisons can raise. ARRAY_SORT, ARRAY_MAX and ARRAY_MIN still raise for distinct objects, distinct arrays or numbers that tie as doubles."
 
 [divergences.case_folding]
 constructs = ["node:i_like"]
@@ -407,7 +412,7 @@ failure = "loud"
 reason = "Snowflake's PERCENTILE_CONT interpolates between two different values with rounding error in the last digits that recordings do not reproduce from any exact or double formula. The converted SQL returns the value where the fraction lands on a row, or between equal values, and raises where it would interpolate except for quarter steps between NUMBER(38,0) values below 10^12 in magnitude. MEDIAN of NUMBER was recorded as a double average that loses digits for wide values; the converted SQL returns the exact median where both middle values are below 10^(12-s) for scale s. For NUMBER(38,0) with middle magnitudes below 2e34, it keeps an odd middle exactly or averages thousandths in double precision for even counts. Wider middles raise. The failure is loud, never a wrong value."
 
 [divergences.time_zone_spelling]
-constructs = ["fn:CONVERT_TIMEZONE"]
+constructs = ["fn:CONVERT_TIMEZONE", "fn:TIMESTAMP_TZ_FROM_PARTS"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -416,14 +421,14 @@ reason = "Snowflake reads a time zone name exactly, case included, and rejects s
 # A region name's value comes from a tz database release: Snowflake's from its own, DuckDB's from
 # its ICU's. Releases change a region's rules when its government changes them, so the two can give
 # instants an hour or more apart with no error. Refusing zone_rules, or --strict, refuses
-# CONVERT_TIMEZONE of any zone but one always at offset zero.
+# CONVERT_TIMEZONE or TIMESTAMP_TZ_FROM_PARTS of any zone but one always at offset zero.
 
 [divergences.zone_rules]
-constructs = ["fn:CONVERT_TIMEZONE"]
+constructs = ["fn:CONVERT_TIMEZONE", "fn:TIMESTAMP_TZ_FROM_PARTS"]
 replay = "warn"
 default = "allow"
 failure = "value"
-reason = "CONVERT_TIMEZONE reads a region name such as Asia/Tokyo by the rules of the tz database release DuckDB's ICU carries, where Snowflake reads it by the release it carries, which no receipt records. Where a region's rules changed between the two releases the converted SQL returns a value from DuckDB's rules, with no error: DuckDB 2.0.0's ICU and tz database release 2026f, for example, place America/Havana an hour apart from 2026-11-01. A zone always at offset zero, such as UTC, reads no region's rules."
+reason = "CONVERT_TIMEZONE and TIMESTAMP_TZ_FROM_PARTS read a region name such as Asia/Tokyo by the rules of the tz database release DuckDB's ICU carries, where Snowflake reads it by the release it carries, which no receipt records. Where a region's rules changed between the two releases the converted SQL returns a value from DuckDB's rules, with no error: DuckDB 2.0.0's ICU and tz database release 2026f, for example, place America/Havana an hour apart from 2026-11-01. A zone always at offset zero, such as UTC, reads no region's rules."
 
 [divergences.mode_of_no_rows]
 constructs = ["fn:MODE"]

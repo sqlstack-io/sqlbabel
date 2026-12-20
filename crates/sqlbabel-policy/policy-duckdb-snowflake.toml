@@ -1,0 +1,70 @@
+# DuckDB supplies the expected rows. Snowflake records the converted query.
+schema_version = 2
+source_dialect = "duckdb"
+duckdb_target = "snowflake"
+
+[comparator]
+column_names = "exact"
+null_order = "nulls_last"
+timestamp_tz = "instant"
+
+[comparator.float_ulps]
+float32 = 0
+float64 = 0
+
+[[comparator.type_equality]]
+snowflake = "NUMBER(3,0)"
+duckdb = "TINYINT"
+reason = "Three integral digits hold every signed 8-bit value."
+
+[[comparator.type_equality]]
+snowflake = "NUMBER(5,0)"
+duckdb = "SMALLINT"
+reason = "Five integral digits hold every signed 16-bit value."
+
+[[comparator.type_equality]]
+snowflake = "NUMBER(10,0)"
+duckdb = "INTEGER"
+reason = "Ten integral digits hold every signed 32-bit value."
+
+[[comparator.type_equality]]
+snowflake = "NUMBER(19,0)"
+duckdb = "BIGINT"
+reason = "Nineteen integral digits hold every signed 64-bit value."
+
+[[comparator.type_equality]]
+snowflake = "NUMBER(p,s)"
+duckdb = "DECIMAL(p,s)"
+reason = "Fixed-point precision and scale must agree."
+
+[[comparator.type_equality]]
+snowflake = "FLOAT"
+duckdb = "DOUBLE"
+reason = "Both use 64-bit IEEE 754 floating point. Compare with zero ULP tolerance."
+
+[[comparator.type_equality]]
+snowflake = "VARCHAR(n)"
+duckdb = "VARCHAR"
+reason = "Both hold UTF-8 text, compared bytewise."
+
+[[comparator.type_equality]]
+snowflake = "BOOLEAN"
+duckdb = "BOOLEAN"
+reason = "Both hold true, false and NULL."
+
+# Profile name used by the shared DuckDB input files.
+[session_profiles.bigquery-default-v1]
+description = "DuckDB UTC inputs converted to Snowflake with case-sensitive quoted identifiers."
+duckdb_time_zone = "UTC"
+
+[session_profiles.bigquery-default-v1.snowflake]
+TIMEZONE = "UTC"
+QUOTED_IDENTIFIERS_IGNORE_CASE = false
+
+[edge_cases.translation]
+description = "Each DuckDB form has a typed input."
+required = ["type-combination"]
+
+[edge_cases.effect]
+description = "Keep effect cases visible when the target refuses them."
+required = ["effect"]

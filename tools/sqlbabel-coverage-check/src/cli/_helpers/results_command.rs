@@ -443,12 +443,12 @@ pub(crate) fn results(
         .transpose()
         .map_err(|problems| fail(&problems))?;
     let mut suite = cases.parent().unwrap_or(cases).to_path_buf();
-    if tolerance
+    if let Some(target) = tolerance
         .as_ref()
-        .is_some_and(|policy| policy.databricks_target)
+        .and_then(|policy| policy.target_directory)
     {
-        directory.push(DATABRICKS_TARGET);
-        suite.push(DATABRICKS_TARGET);
+        directory.push(target);
+        suite.push(target);
     }
     let mut files =
         load_results_files((&directory, cases), &coverage).map_err(|problems| fail(&problems))?;
@@ -484,7 +484,7 @@ pub(crate) fn results(
     }
     let mut report =
         measure_results(&coverage, &files, &recorded).map_err(|problems| fail(&problems))?;
-    if policy.databricks_target {
+    if policy.target_directory == Some(DATABRICKS_TARGET) {
         report.assessed_forms = Some(assessed_forms(&report, &files));
     }
     if let Some(path) = report_path {
