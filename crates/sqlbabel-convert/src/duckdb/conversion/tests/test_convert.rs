@@ -1416,6 +1416,27 @@ fn given_precision_changes_when_allowed_then_each_result_names_its_difference() 
             expected_columns: Ok(&[("numeric_result_precision", 1), ("microsecond_result", 2)]),
         },
         PrecisionTestCase {
+            description: "a deduplicated tuple count changes only the decimal column",
+            query: "SELECT CAST(count(DISTINCT (i,b)) AS DECIMAL(18,0)) AS n FROM input",
+            numeric: true,
+            time: false,
+            expected_columns: Ok(&[("numeric_result_precision", 0)]),
+        },
+        PrecisionTestCase {
+            description: "reusing a computed key for grouping and sorting keeps the count notice",
+            query: "SELECT list_transform([input.i], lambda v: v)[1] AS k, CAST(count(*) AS DECIMAL(18,0)) AS n FROM input GROUP BY 1 ORDER BY 1",
+            numeric: true,
+            time: false,
+            expected_columns: Ok(&[("numeric_result_precision", 1)]),
+        },
+        PrecisionTestCase {
+            description: "a grouped notice cannot explain a different row",
+            query: "SELECT list_transform([input.i], lambda v: v)[1] AS k, any_value(b) AS x, CAST(count(*) AS DECIMAL(18,0)) AS n FROM input GROUP BY 1",
+            numeric: true,
+            time: false,
+            expected_columns: Err("ANY_VALUE"),
+        },
+        PrecisionTestCase {
             description: "changing precision cannot explain a different row",
             query: "SELECT any_value(CAST(1 AS DECIMAL(38,0))) AS n FROM input",
             numeric: true,

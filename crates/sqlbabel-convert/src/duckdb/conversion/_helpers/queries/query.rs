@@ -107,19 +107,27 @@ pub(crate) fn statement(
                     ),
                 ));
             }
-            if log
-                .divergence_uses()
-                .iter()
-                .any(|usage| usage.id == ROW_CHOICE_DIVERGENCE)
-            {
-                return Err(outside("any_value", "ANY_VALUE skips NULLs when the group also has a value; a precision change cannot account for a different row".to_owned()));
-            }
-            let mark = log.divergence_mark();
-            log.divergence(difference, "select");
-            log.column_divergences(mark..mark + 1, column);
+            precision_notice(log, difference, column)?;
         }
     }
     Ok((sql, columns))
+}
+
+fn precision_notice(log: &ProvenanceLog, difference: &str, column: usize) -> Result<(), Refusal> {
+    if log
+        .divergence_uses()
+        .iter()
+        .any(|usage| usage.id == ROW_CHOICE_DIVERGENCE)
+    {
+        return Err(outside(
+            "any_value",
+            "ANY_VALUE skips NULLs when the group also has a value; a precision change cannot account for a different row".to_owned(),
+        ));
+    }
+    let mark = log.divergence_mark();
+    log.divergence(difference, "select");
+    log.column_divergences(mark..mark + 1, column);
+    Ok(())
 }
 
 /// A folded wide decimal or a synthetic one-row input preserves values but cannot establish the original result precision.
@@ -217,6 +225,7 @@ fn select(
         None => (select, reading),
     };
     let mut scope = grouped_scope(select, reading.scope);
+    scope.projected_group.set(false);
     scope.windows = named_windows(select)?;
     scope.grouping = grouping(select, &scope);
     let site = Site {
@@ -227,9 +236,6 @@ fn select(
         aggregates: true,
     };
     let (outputs, keyed, unnested) = projection(select, payload, site, final_output)?;
-    if deduplicated {
-        check_group_precision(&outputs)?;
-    }
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
@@ -360,6 +366,15 @@ fn select(
     sql.push_str(&distinct_on(select, sorting, !filters.is_empty())?);
     sql.push_str(&percent_limit(select, sorting, !filters.is_empty())?);
     sql.push_str(&order_and_limit(select, sorting)?);
+    if (deduplicated || scope.projected_group.get())
+        && !(final_output && needs_precision_check(payload))
+    {
+        check_group_precision(
+            &columns,
+            log,
+            final_output && options.numeric_result_precision,
+        )?;
+    }
     Ok((sql, columns))
 }
 
@@ -1154,7 +1169,7 @@ fn keyed(
         let mut text = if site.outputs
             && aggregate.is_none()
             && matches!(site.scope.grouping, Grouping::Keys(_))
-            && let Some(position) = projected_subquery(&key, &site.scope.outputs)?
+            && let Some(position) = projected_subquery(&key, &site.scope.outputs, site.scope)
         {
             format!("{position}{direction}")
         } else {
@@ -1775,15 +1790,23 @@ fn key_sql(emitted: &Emitted) -> Result<String, Refusal> {
 }
 
 /// A rewritten group can preserve counts but lose the declared scale of a decimal result.
-fn check_group_precision(outputs: &[(String, Emitted)]) -> Result<(), Refusal> {
-    for (name, value) in outputs {
-        if let DuckdbType::Decimal { precision, scale } = value.data_type
+fn check_group_precision(
+    columns: &Columns,
+    log: &ProvenanceLog,
+    allowed: bool,
+) -> Result<(), Refusal> {
+    for (column, (name, data_type)) in columns.iter().enumerate() {
+        if let DuckdbType::Decimal { precision, scale } = *data_type
             && (precision, scale) != (MAX_DECIMAL_PRECISION, NUMERIC_SCALE)
         {
+            if allowed {
+                precision_notice(log, NUMERIC_RESULT_PRECISION, column)?;
+                continue;
+            }
             return Err(outside(
                 "cast",
                 format!(
-                    "BigQuery returns grouped result {name:?} as NUMERIC(38,9), not DECIMAL({precision},{scale})"
+                    "BigQuery returns grouped result {name:?} as NUMERIC(38,9), not DECIMAL({precision},{scale}); allow {NUMERIC_RESULT_PRECISION} to accept this result type"
                 ),
             ));
         }
@@ -1795,18 +1818,14 @@ fn check_group_precision(outputs: &[(String, Emitted)]) -> Result<(), Refusal> {
 fn projected_subquery(
     key: &Emitted,
     outputs: &[(String, Emitted)],
-) -> Result<Option<usize>, Refusal> {
+    scope: &Scope,
+) -> Option<usize> {
     if !key.sql.contains("(SELECT ") {
-        return Ok(None);
+        return None;
     }
-    let position = outputs
-        .iter()
-        .position(|(_, item)| item.sql == key.sql)
-        .map(|index| index + 1);
-    if position.is_some() {
-        check_group_precision(outputs)?;
-    }
-    Ok(position)
+    let position = outputs.iter().position(|(_, item)| item.sql == key.sql)?;
+    scope.projected_group.set(true);
+    Some(position + 1)
 }
 
 /// One grouping key: a select-list position, a column, an output's name where no column has it, or an expression.
@@ -1852,7 +1871,7 @@ fn projected_key(
 ) -> Result<String, Refusal> {
     let key = grouping_key(key)?;
     if matches!(site.scope.grouping, Grouping::Keys(_))
-        && let Some(position) = projected_subquery(&key, outputs)?
+        && let Some(position) = projected_subquery(&key, outputs, site.scope)
     {
         return Ok(position.to_string());
     }
