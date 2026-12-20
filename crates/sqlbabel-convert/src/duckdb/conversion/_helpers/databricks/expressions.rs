@@ -676,9 +676,12 @@ fn cast(
             target,
         ));
     }
-    if let DuckdbType::Decimal { precision, .. } = source
-        && precision <= MEDIAN_BIGINT_DIGITS
+    if let DuckdbType::Decimal { precision, scale } = source
         && target == DuckdbType::BIGINT
+        && (precision <= MEDIAN_BIGINT_DIGITS
+            || (scale == 0
+                && bound_column(&value["column"], columns)
+                    .is_ok_and(|(key, _)| columns.small_decimals.contains(&key))))
     {
         return Ok((format!("CAST(ROUND({sql}, 0) AS BIGINT)"), target));
     }
