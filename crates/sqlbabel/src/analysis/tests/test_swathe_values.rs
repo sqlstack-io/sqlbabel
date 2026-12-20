@@ -45,6 +45,11 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             expected_outcome: Ok("-2.0"),
         },
         FirstValueTestCase {
+            description: "a text dividend keeps its fractional remainder and sign",
+            sql: "SELECT x % y = -1.25 AS r FROM (SELECT '-7.25' AS x, 3::NUMBER(38,0) AS y) AS t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
             description: "IS_DECIMAL accepts a whole scaled number after JSON drops its zeros",
             sql: "SELECT IS_DECIMAL(OBJECT_CONSTRUCT('k', 1.00::NUMBER(5,2)):k) AS v",
             expected_outcome: Ok("true"),

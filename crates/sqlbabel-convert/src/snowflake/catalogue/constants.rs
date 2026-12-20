@@ -1775,7 +1775,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: DECIMAL_MODULO,
         constructs: &["node:mod", "fn:MOD"],
-        conditions: "NUMBER operands; the result has the larger operand's digits before the point, at least two, and the larger scale, with the dividend's sign. Where the operands' common type needs more than 38 digits, which DuckDB's `%` computes as a double, a whole-number divisor gives the exact remainder of the whole part plus the fraction, and a divisor of larger scale than the dividend uses exact digitwise remainders. Other wide pairs refuse. A zero divisor raises division by zero. Not FLOAT operands.",
+        conditions: "NUMBER operands or a nonliteral VARCHAR dividend converted to NUMBER(18,5) with a whole NUMBER divisor; the result has the larger operand's digits before the point, at least two, and the larger scale, with the dividend's sign. Where the operands' common type needs more than 38 digits, which DuckDB's `%` computes as a double, a whole-number divisor gives the exact remainder of the whole part plus the fraction, and a divisor of larger scale than the dividend uses exact digitwise remainders. Other wide pairs refuse. A zero divisor raises division by zero. Not FLOAT operands.",
         failures: DIVISION_FAILURES,
     },
     RuleSpec {

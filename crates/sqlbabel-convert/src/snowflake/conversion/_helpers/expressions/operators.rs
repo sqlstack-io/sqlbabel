@@ -25,7 +25,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::schemas::models::LeafKind;
-use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
+use sqlbabel_semantics::snowflake::typing::constants::{MAX_PRECISION, TEXT_AS_NUMBER};
 use sqlbabel_semantics::snowflake::typing::main::comparison::comparison;
 use sqlbabel_semantics::snowflake::typing::main::numeric_add_subtract::numeric_add_subtract;
 use sqlbabel_semantics::snowflake::typing::main::numeric_divide::numeric_divide;
@@ -368,6 +368,16 @@ fn modulo_of(
     let log = site.context.log;
     let _rule = log.rule(DECIMAL_MODULO);
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
+    let left = if left.data_type == SnowflakeType::Varchar
+        && left.literal.is_none()
+        && matches!(right.data_type, SnowflakeType::Number { scale: 0, .. })
+    {
+        let sql =
+            cast_to(&left, "NUMBER(18,5)", false, (site.context, construct)).map_err(refuse)?;
+        Emitted::new(sql, TEXT_AS_NUMBER)
+    } else {
+        left
+    };
     let result = numeric_modulo(left.data_type, right.data_type, log).map_err(refuse)?;
     let nonzero_literal = matches!(
         &right.literal,

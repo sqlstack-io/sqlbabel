@@ -9125,7 +9125,7 @@
   "translation/expressions/operators-arithmetic.modulo.toml#t006_null_a": "translated",
   "translation/expressions/operators-arithmetic.modulo.toml#t007_null_b": "translated",
   "translation/expressions/operators-arithmetic.modulo.toml#t008_both_negative": "translated",
-  "translation/expressions/operators-arithmetic.modulo.toml#t009_mod_text": "SBL0003",
+  "translation/expressions/operators-arithmetic.modulo.toml#t009_mod_text": "translated",
   "translation/expressions/operators-arithmetic.modulo.toml#t010_zero_divisor": "translated",
   "translation/expressions/operators-arithmetic.multiply.toml#t001_num_num_380380": "SBL0008",
   "translation/expressions/operators-arithmetic.multiply.toml#t002_num_num_102380": "SBL0008",
