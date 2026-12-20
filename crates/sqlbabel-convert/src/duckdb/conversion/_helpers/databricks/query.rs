@@ -26,6 +26,7 @@ use crate::duckdb::conversion::_helpers::databricks::interval_results::interval_
 use crate::duckdb::conversion::_helpers::databricks::json::{json_rows, shape_input};
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
 use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
+use crate::duckdb::conversion::_helpers::databricks::metrics::metric;
 use crate::duckdb::conversion::_helpers::databricks::pivots::rotated;
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::series::{integer, source};
@@ -121,6 +122,13 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         return Ok(result);
     }
     if let Some(result) = histogram(&node["select"], log)? {
+        return Ok(result);
+    }
+    if node["select"]["expressions"][0]["alias"]["this"]
+        .get("subquery")
+        .is_some()
+        && let Ok(result) = metric(&node["select"], None, log)
+    {
         return Ok(result);
     }
     if let Some(normalized) = shape_input(&node["select"]) {

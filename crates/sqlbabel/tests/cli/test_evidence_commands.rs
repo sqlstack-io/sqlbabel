@@ -220,10 +220,18 @@ fn given_recorded_cases_when_verify_writes_translation_statements_then_each_outc
         },
         TranslationStatementTestCase {
             description: "refused as a whole statement",
-            id: "order_by_aggregate_alias_shadows_grouped_column",
+            id: "quoted_mixed_case_alias",
             expected_outcome: "refused",
             expected_codes: &["SBL0004"],
             expected_refused: &["statement"],
+            expected_use: "clause:order_by",
+        },
+        TranslationStatementTestCase {
+            description: "ORDER BY reads the aggregate alias while GROUP BY reads the input",
+            id: "order_by_aggregate_alias_shadows_grouped_column",
+            expected_outcome: "matching",
+            expected_codes: &[],
+            expected_refused: &[],
             expected_use: "clause:group_by",
         },
         TranslationStatementTestCase {

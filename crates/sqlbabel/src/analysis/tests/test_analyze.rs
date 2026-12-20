@@ -63,10 +63,10 @@ fn given_sql_and_a_schema_when_analyzing_then_it_converts_or_refuses_with_a_cate
             expected_summary: converted(),
         },
         AnalyzeTestCase {
-            description: "an ORDER BY alias shadowing the column GROUP BY keys on is refused",
+            description: "GROUP BY uses the input column and ORDER BY uses its negated alias",
             sql: "SELECT -amount AS amount, COUNT(*) AS n FROM orders GROUP BY amount \
                   ORDER BY amount",
-            expected_summary: refused(RefusalCategory::UnresolvedName),
+            expected_summary: converted(),
         },
         AnalyzeTestCase {
             description: "an ORDER BY window over an alias that shadows a column is refused",

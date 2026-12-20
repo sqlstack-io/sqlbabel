@@ -1469,6 +1469,7 @@ fn aggregate_evidence() -> tempfile::TempDir {
         ("aggregate", "array_agg_order_free.toml"),
         ("aggregate", "signed_zero_ties.toml"),
         ("relational", "alias_resolution.toml"),
+        ("relational", "quoted_identifiers_ignore_case.toml"),
     ] {
         let cases = directory.path().join("cases").join(folder);
         std::fs::create_dir_all(&cases).expect("cases directory");

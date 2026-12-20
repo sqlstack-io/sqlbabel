@@ -1473,6 +1473,7 @@ version = "0.123.0"
 dependencies = [
  "num-bigint",
  "percent-encoding",
+ "regex",
  "serde",
  "serde_json",
  "sqlbabel-blocks",
