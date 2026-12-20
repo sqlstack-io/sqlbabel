@@ -1868,7 +1868,7 @@ pub(crate) fn session_names(sql: &str) -> Option<Vec<String>> {
                 }
                 schemas.insert(schema, BTreeMap::new());
                 output.push(format!("CREATE SCHEMA {database}.\"{bare}\""));
-                continue;
+                *schema
             }
             ["USE", "DATABASE", parent] if parent == db => "PUBLIC",
             ["USE", "SCHEMA", parent, ".", schema]
