@@ -3,8 +3,8 @@ name: CI
 # The required check is the Verify job, which passes only when every job the change needs passed.
 # A pull request runs what its changed files need (scripts/replay_scope decides):
 # - documentation and website changes build and check the site only;
-# - code changes run check-ci, the Rust and Python tests, and the replay of the recorded cases,
-#   which reuses main's judgements for every case whose conversion and recording are unchanged;
+# - code changes check the minimum Rust version, run check-ci and the Rust and Python tests,
+#   and replay recorded cases, reusing main's judgements for unchanged conversions and recordings;
 # - a change under a full-replay path replays every case.
 # The nightly run on main replays every case, checks every family's syntax obligations, refreshes
 # the replay cache pull requests reuse, converts DuckShop within its time budget and fuzzes; when
@@ -68,6 +68,34 @@ jobs:
       actions: read
     if: needs.changes.outputs.site == 'true'
     uses: ./.github/workflows/website-build.yml
+
+  msrv:
+    name: Minimum Rust version
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      # Limit simultaneous C++ compilations when building DuckDB with all extensions.
+      CARGO_BUILD_JOBS: "2"
+      DUCKDB_CMAKE_BUILD_TYPE: MinSizeRel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the minimum Rust version
+        run: |
+          msrv=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["rust-version"])')
+          if [[ "$msrv" != *.*.* ]]; then msrv="${msrv}.0"; fi
+          rustup toolchain install "$msrv" --profile minimal
+          echo "RUSTUP_TOOLCHAIN=$msrv" >> "$GITHUB_ENV"
+          echo "PYO3_PYTHON=$(which python3)" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: msrv
+          save-if: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
+      - run: cargo check --locked --workspace --all-features
 
   checks:
     name: Checks, tests and replay
@@ -181,7 +209,7 @@ jobs:
   verify:
     name: Verify
     if: always()
-    needs: [changes, site, checks]
+    needs: [changes, site, msrv, checks]
     runs-on: ubuntu-24.04
     steps:
       - name: Confirm every job the change needs passed
@@ -189,6 +217,7 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           SITE: ${{ needs.site.result }}
           SITE_NEEDED: ${{ needs.changes.outputs.site }}
+          MSRV: ${{ needs.msrv.result }}
           CHECKS: ${{ needs.checks.result }}
           CHECKS_NEEDED: ${{ needs.changes.outputs.code }}
         run: |
@@ -204,6 +233,7 @@ jobs:
           }
           expect "Classify the change" "${CHANGES}" true
           expect "Website" "${SITE}" "${SITE_NEEDED}"
+          expect "Minimum Rust version" "${MSRV}" "${CHECKS_NEEDED}"
           expect "Checks, tests and replay" "${CHECKS}" "${CHECKS_NEEDED}"
           exit "${failed}"
 
@@ -268,7 +298,7 @@ jobs:
   nightly-report:
     name: Report a failed nightly run
     if: failure() && github.event_name == 'schedule'
-    needs: [changes, site, checks, verify, duckshop, fuzz]
+    needs: [changes, site, msrv, checks, verify, duckshop, fuzz]
     runs-on: ubuntu-24.04
     permissions:
       issues: write

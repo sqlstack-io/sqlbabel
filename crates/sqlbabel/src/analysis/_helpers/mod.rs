@@ -1,12 +1,5 @@
 //! Helpers for the conversion pipeline.
 
-pub(crate) mod bigquery_conversion;
-pub(crate) mod case_functions;
-pub(crate) mod clickhouse_conversion;
-pub(crate) mod databricks_conversion;
-pub(crate) mod duckdb_conversion;
-pub(crate) mod override_definition;
-pub(crate) mod postgres_conversion;
-pub(crate) mod snowflake_conversion;
-pub(crate) mod snowflake_models;
-pub(crate) mod sqlite_conversion;
+pub(crate) mod dialects;
+pub(crate) mod functions;
+pub(crate) mod snowflake;

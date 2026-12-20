@@ -9,12 +9,14 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::functions::DUCKDB_FACTORIAL_LIMIT;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::constants::{ATANH_SMALL_INPUT, MATH_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 const ZERO: f64 = 0.0;
+const UNIT: f64 = 1.0;
 
 /// Reject mixed signs of zero because SQL equality cannot distinguish them.
 pub(super) fn numeric_values(node: &Value, index: usize) -> Option<Vec<Option<f64>>> {
@@ -55,6 +57,26 @@ pub(super) fn numeric_values(node: &Value, index: usize) -> Option<Vec<Option<f6
     Some(values)
 }
 
+/// Look through an already checked DOUBLE cast, keeping decimal inputs separate.
+pub(super) fn double_input<'a>(
+    node: &Value,
+    input: &'a DatabricksInput,
+) -> Option<&'a (String, Vec<Option<f64>>)> {
+    let cast = node.get("cast")?;
+    if !matches!(target_type(&cast["to"]), Ok(DuckdbType::Double)) {
+        return None;
+    }
+    let Ok((key, ty)) = bound_column(&cast["this"]["column"], input) else {
+        return None;
+    };
+    let values = match ty {
+        DuckdbType::Double => &input.numeric_values,
+        DuckdbType::Decimal { .. } => &input.cast_values,
+        _ => return None,
+    };
+    values.iter().find(|(name, _)| *name == key)
+}
+
 /// Guard the native call before a comparison, filter or other consumer can use a rounded value.
 pub(super) fn exact_result(
     op: &str,
@@ -64,7 +86,15 @@ pub(super) fn exact_result(
 ) -> Result<String, Refusal> {
     let invalid = || refused_function(op, "expected literal numeric columns".to_owned());
     let lookup = |arg: &Value| {
-        let (key, _) = bound_column(arg.get("column").ok_or_else(invalid)?, input)?;
+        if let Some(values) = double_input(arg, input) {
+            return Ok(values);
+        }
+        let (key, ty) = bound_column(arg.get("column").ok_or_else(invalid)?, input)?;
+        if ty == DuckdbType::Double
+            && let Some(values) = input.cast_values.iter().find(|(k, _)| *k == key)
+        {
+            return Ok(values);
+        }
         input
             .numeric_values
             .iter()
@@ -73,11 +103,32 @@ pub(super) fn exact_result(
     };
     let (key, values) = lookup(&args[0])?;
     let other = args.get(1).map(lookup).transpose()?;
+    let fold = other.is_none()
+        && (args[0].get("cast").is_some() || input.cast_values.iter().any(|(k, _)| k == key))
+        && values.iter().flatten().all(|x| {
+            x.is_finite()
+                && match op {
+                    "acos" | "asin" | "atanh" => x.abs() <= UNIT,
+                    "acosh" => *x >= UNIT,
+                    "ln" | "log" | "log10" => *x > ZERO,
+                    _ => true,
+                }
+        });
     let literal = |v: f64| typed_text(&format!("{v:?}"), DuckdbType::Double).ok_or_else(invalid);
     let mut checks: Vec<String> = Vec::new();
     for (i, &value) in values.iter().enumerate() {
         let Some(x) = value else { continue };
         let mut condition = format!("CAST(`{key}` AS DOUBLE) = {}", literal(x)?);
+        if fold && x == ZERO {
+            let sign = if x.is_sign_negative() {
+                "LIKE"
+            } else {
+                "NOT LIKE"
+            };
+            condition.push_str(&format!(
+                " AND CAST(CAST(`{key}` AS DOUBLE) AS STRING) {sign} '-%'"
+            ));
+        }
         let expected = match op {
             "acos" => x.acos(),
             "acosh" => x.acosh(),
@@ -120,6 +171,11 @@ pub(super) fn exact_result(
     }
     let null = other.map_or_else(String::new, |(second, _)| format!(" OR `{second}` IS NULL"));
     let expected = checks.join(" ");
+    if fold {
+        return Ok(format!(
+            "CASE WHEN `{key}` IS NULL THEN CAST(NULL AS DOUBLE) {expected} ELSE RAISE_ERROR('Unexpected DOUBLE input') END"
+        ));
+    }
     Ok(format!(
         "IF(`{key}` IS NULL{null} OR ({body}) = CASE {expected} END, {body}, RAISE_ERROR('Math result differs from DuckDB'))"
     ))

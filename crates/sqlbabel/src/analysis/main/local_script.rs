@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use crate::analysis::_helpers::case_functions::variable_script;
-use crate::analysis::_helpers::snowflake_conversion::{
+use crate::analysis::_helpers::functions::case_functions::variable_script;
+use crate::analysis::_helpers::snowflake::conversion::{
     alter_relation, local_relation, local_statements, local_write, routed_write,
     sequence_statement, week_reads,
 };

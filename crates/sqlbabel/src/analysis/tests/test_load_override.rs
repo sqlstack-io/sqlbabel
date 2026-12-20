@@ -1,4 +1,4 @@
-use crate::analysis::_helpers::override_definition::load_override;
+use crate::analysis::_helpers::functions::override_definition::load_override;
 use crate::analysis::tests::test_types::LoadOverrideTestCase;
 
 #[test]

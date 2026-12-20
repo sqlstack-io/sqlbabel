@@ -209,11 +209,28 @@ refresh. A Parquet `INFER_SCHEMA` template uses the file columns. For a manual p
 include its matching `ADD PARTITION` immediately after the declaration and bind only that
 partition's files. The view assigns its partition value to every row.
 
+To change which rows are visible within one script, bind a single fixed file such as
+`@test_data.public.lake=data/one/orders.parquet`. Prepare the matching DuckDB catalog and
+schema in a fresh database. Use fully qualified table names and run the entire transaction.
+
+- For two integer columns, set `REFRESH_ON_CREATE = FALSE AUTO_REFRESH = FALSE`.
+  You can define the second column immediately after creation with
+  `ALTER TABLE test_data.public.orders ADD units INT AS (VALUE:UNITS::INT)`.
+  Do this before reading or registering files.
+  `ADD FILES ('one/orders.parquet')` loads the rows, `REMOVE FILES` removes them and
+  `REFRESH` reloads them from the same file.
+- For a text partition key and an integer column, use `PARTITION_TYPE = USER_SPECIFIED`.
+  Add one partition at `LOCATION 'one'` and drop it at the same location.
+
+Neither script changes the local file or registers it in Snowflake.
+
 ## Running internal stage scripts
 
 For an internal stage, include `CREATE STAGE` and all the transfers in one script. You don't
 need `--bind`. SQLBabel can copy pairs of integers through a single uncompressed CSV file
-at `@inbox/rows`, copy the file to another stage, load the pairs or remove the file.
+at `@inbox/rows` or a named path such as `@inbox/rows.csv`. You can copy the file to another
+stage, load the pairs or remove the file. To recover a stage with retention enabled, put
+`UNDROP STAGE` immediately after `DROP STAGE` in the same script.
 
 Run the entire conversion in a fresh file-backed DuckDB database and stop on the first error.
 The files persist in the database after you disconnect. For example, `@inbox` uses the table
@@ -224,15 +241,58 @@ The files persist in the database after you disconnect. For example, `@inbox` us
 Run `DEFINE` statements together in a Snowflake project plan. SQLBabel refuses to turn them
 into `CREATE` statements because that would apply changes before you deploy the plan.
 
-Keep storage lifecycle policies and archive restores in Snowflake too. Even a policy that
-always returns `FALSE` changes the policy references on an empty table. SQLBabel refuses
+To check storage policy references locally, create an empty transient table with one `INT`
+column and a storage lifecycle policy that always returns `FALSE`. Include both comments
+and use fully qualified names in one schema. In the same script, add the policy, query
+`REF_ENTITY_NAME, POLICY_NAME` through `INFORMATION_SCHEMA.POLICY_REFERENCES` and drop the
+binding. You can repeat this on a new downstream dynamic table that selects the same column.
+Run the script in a fresh DuckDB session. It tracks references only. Keep expiration and
+archiving in Snowflake.
+
+Use [Snowflake table scripts](/docs/snowflake-tables/) to check a constant numeric mask,
+read selected table and view metadata or compare rows before and after a manual refresh.
+DuckDB returns only the visible values for a masked read. It enforces no policy.
+
+To compare snapshots in a fresh DuckDB database, create transient tables from two `NUMBER`
+columns in `VALUES`. Keep the inputs unchanged and select both columns in order. You can
+swap downstream dynamic tables, read a direct tag or restore a table immediately after
+dropping it. A managed dynamic Iceberg table and its clone copy rows locally. DuckDB does
+not schedule refreshes, retain dropped data or create Iceberg storage.
+
+For a single numeric addition, include the inline function and its call together. SQLBabel
+recognizes specific JavaScript, Python and Java table functions and Scala scalar functions.
+Use an integer literal, cast to `DOUBLE` for JavaScript. DuckDB runs a SQL macro without
+loading the handler or its dependencies.
+
+SQLBabel refuses
 `CREATE TABLE … FROM ARCHIVE OF` with `SBL0002`. Snowflake returned error 3005 for an empty
 table without an archive. That result says nothing about restoring a populated archive.
 
-Restore backups in Snowflake before you copy the data to DuckDB. A backup identifier selects
-a Snowflake restore point. Creating an empty local table with matching columns would lose
-that choice. SQLBabel also refuses database imports from shares and listings, database feature
-policy changes, and reads of experiment run parameters and metrics.
+SQLBabel also refuses database imports from shares and listings, database feature policy
+changes, and reads of experiment run parameters and metrics.
+
+## Replaying a Snowflake backup
+
+To replay a database, schema, table or dynamic table backup locally, include the setup,
+backup and restore in one script. Use new databases with `DATA_RETENTION_TIME_IN_DAYS = 0`
+and one base table with a single integer column. Restore individual tables into the `PUBLIC`
+schema of the database that holds the backup set.
+Copy the identifier from `SHOW BACKUPS` into a comment immediately after `ADD BACKUP`:
+
+```sql
+ALTER BACKUP SET archive.public.snapshot ADD BACKUP /* sqlbabel:backup_id=00000000-0000-4000-8000-000000000001 */;
+CREATE SCHEMA archive.copy_schema FROM BACKUP SET archive.public.snapshot
+  IDENTIFIER '00000000-0000-4000-8000-000000000001';
+```
+
+Use the same backup set and identifier in both statements. The restore copies the rows as
+they stood at `ADD BACKUP`, even if you insert more rows before the restore.
+
+For a dynamic table, select the integer column directly from the base table. Use
+`TARGET_LAG = DOWNSTREAM`, `REFRESH_MODE = FULL` and `INITIALIZE = ON_CREATE`. After the
+backup, refresh the source explicitly and read the column in order before restoring.
+The restored table is a snapshot. DuckDB won't schedule refreshes or fetch an existing
+Snowflake backup.
 
 ## Binding SQLite parameters
 

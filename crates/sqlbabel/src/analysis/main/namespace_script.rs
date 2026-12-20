@@ -1,10 +1,11 @@
 //! Session-local databases containing only plain, single-column integer tables.
 
 use crate::analysis::{
-    _helpers::snowflake_conversion::{
+    _helpers::snowflake::conversion::{
         create_or_drop_namespace, exchange, namespace_name as name, namespace_source,
         namespace_words, session_names, session_projection,
     },
+    _helpers::snowflake::objects::{namespace_tags, populated_restore},
     constants::TERMINATOR,
     types::LocalDatabases,
 };
@@ -19,7 +20,13 @@ pub(crate) fn namespace_script(
         return session_projection(sql, options);
     }
     let upper = namespace_source(sql)?;
+    if upper.contains("FROM BACKUP SET") {
+        return populated_restore(sql);
+    }
     let words = namespace_words(&upper)?;
+    if words.contains(&"SYSTEM$GET_TAG") {
+        return namespace_tags(sql);
+    }
     if words.contains(&"USE") {
         if options.quoted_identifiers_ignore_case && sql.contains('"') {
             return None;

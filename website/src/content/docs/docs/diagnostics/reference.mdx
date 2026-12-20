@@ -122,7 +122,7 @@ SQLBabel converts only what it has checked against results recorded in Snowflake
 **Example:**
 
 ```sh
-echo "SELECT UUID_STRING() AS id" | sqlbabel convert --no-config
+echo "SELECT LAST_QUERY_ID() AS id" | sqlbabel convert --no-config
 ```
 
 ### SBL0003

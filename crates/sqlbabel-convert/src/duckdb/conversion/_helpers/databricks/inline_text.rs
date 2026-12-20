@@ -175,6 +175,13 @@ pub(super) fn map_text(
     arg: &Value,
     input: &DatabricksInput,
 ) -> Option<String> {
+    if matches!(name, "lower" | "upper")
+        && let Ok((op, [value, _])) = scalar(&arg["function"])
+        && matches!(op.as_str(), "ltrim" | "rtrim" | "trim")
+        && texts(value, input)?.iter().all(|s| s.is_ascii())
+    {
+        return Some(format!("{}({sql})", name.to_ascii_uppercase()));
+    }
     let values = texts(arg, input)?;
     if values.is_empty() {
         return Some("CAST(NULL AS STRING)".to_owned());
