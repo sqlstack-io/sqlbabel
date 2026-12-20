@@ -567,7 +567,7 @@ def test_given_empty_tables_when_binding_a_false_policy_then_only_its_references
 
 @pytest.mark.parametrize(
     "test_case",
-    (ScriptTestCase("default", False, 9), ScriptTestCase("strict", True, 9)),
+    (ScriptTestCase("default", False, 8), ScriptTestCase("strict", True, 8)),
     ids=lambda case: case.description,
 )
 def test_given_downstream_leaf_when_refreshing_then_only_the_leaf_changes(
@@ -580,8 +580,7 @@ def test_given_downstream_leaf_when_refreshing_then_only_the_leaf_changes(
     options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
         strict=test_case.strict, no_config=True
     )
-    assert len(items) == 33
-    assert items["sf.ddl.create-table.create-table-using-template"]["outcome"] == "partial"
+    assert len(items) == 32
     receipt: Path = root / "convert/snowflake/models/receipts/numeric_snapshot.json"
     history: list[Row] = json.loads(receipt.read_text())["sessions"][0]["steps"]
     current, historical = history[-2:]

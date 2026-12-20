@@ -141,26 +141,6 @@ def script_assessments(*, snapshot: Path, forms: dict[str, str], managed: bool) 
                 else refusals[first]
             ),
         }
-    if managed:
-        path = snapshot / TEMPLATE_RECEIPT
-        if digest(path) != TEMPLATE_DIGEST:
-            raise InputMismatch(
-                f"observations differ from the reviewed receipt: {TEMPLATE_RECEIPT}"
-            )
-        template: Row = json.loads(path.read_text())
-        ((form, steps),) = template["forms"].items()
-        assessments[form] = {
-            "receipt": TEMPLATE_RECEIPT,
-            "steps": steps,
-            "sql": template["steps"][0]["sql"],
-            "outcome": "partial",
-            "refusals": ["SBL0002"],
-            "reason": (
-                "Only the three-step create, insert and ordered read convert with unqualified "
-                "names. The later insert, read and description check local state. "
-                "The standalone command refuses."
-            ),
-        }
     for form in assessments:
         if forms.get(form) != UNMEASURED:
             raise InputMismatch(f"review script evidence after the strict outcome changed: {form}")
@@ -282,6 +262,20 @@ def standalone_refusals(*, snapshot: Path, forms: dict[str, str]) -> dict[str, R
         packet = json.loads(path.read_text())
         for form, steps in packet["forms"].items():
             assessments[form]["source_observation"] = {"receipt": receipt, "steps": steps}
+    path = snapshot / TEMPLATE_RECEIPT
+    if digest(path) != TEMPLATE_DIGEST:
+        raise InputMismatch(f"observations differ from the reviewed receipt: {TEMPLATE_RECEIPT}")
+    template: Row = json.loads(path.read_text())
+    ((form, steps),) = template["forms"].items()
+    assessments[form].update(
+        outcome="partial",
+        source_observation={"receipt": TEMPLATE_RECEIPT, "steps": steps},
+        reason=(
+            "The standalone variable template refuses. A supplied numeric array works with "
+            "unqualified names in a create, insert and ordered read script. The later insert, "
+            "read and description check local state."
+        ),
+    )
     if digest(snapshot / DRIVER_RECEIPT) != DRIVER_DIGEST:
         raise InputMismatch("driver bindings differ from the reviewed receipt")
     driver: Row = json.loads((snapshot / DRIVER_RECEIPT).read_text())
