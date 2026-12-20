@@ -220,20 +220,29 @@ def test_given_local_context_when_reading_the_search_path_then_public_is_last(
             "rows"
         ]
     assert not sqlbabel.convert(sql=steps[10]["sql"], options=options).converted
+    implicit: sqlbabel.Conversion = sqlbabel.convert(
+        sql=f"{creation}; USE DATABASE PRODUCTS; {steps[1]['sql']}; SELECT CURRENT_SCHEMA(), CURRENT_SCHEMAS()",
+        options=options,
+    )
+    assert implicit.converted
+    with duckdb.connect() as connection:
+        assert connection.execute(implicit.sql).fetchall() == [
+            (steps[7]["rows"][0][1], steps[8]["rows"][0][0])
+        ]
     script: str = "; ".join([creation, *(step["sql"] for step in steps[1:12])])
     read: sqlbabel.Conversion = sqlbabel.convert(sql=script, options=options)
     assert read.converted
     with duckdb.connect() as connection:
         commands: list[str] = read.sql.split(";")
-        connection.execute(";".join(commands[:4]))
+        connection.execute(";".join(commands[:6]))
         for offset in (4, 7, 10):
             assert len(steps[offset]["rows"]) == test_case.expected_rows
-            connection.execute(commands[offset])
+            connection.execute(commands[offset + 2])
             assert [
-                list(row) for row in connection.execute(commands[offset + 1]).fetchall()
+                list(row) for row in connection.execute(commands[offset + 3]).fetchall()
             ] == steps[offset]["rows"]
             assert [
-                list(row) for row in connection.execute(commands[offset + 2]).fetchall()
+                list(row) for row in connection.execute(commands[offset + 4]).fetchall()
             ] == steps[offset + 1]["rows"]
     assert not sqlbabel.convert(
         sql=f"{creation}; USE SCHEMA PRODUCTS.UNKNOWN", options=options
