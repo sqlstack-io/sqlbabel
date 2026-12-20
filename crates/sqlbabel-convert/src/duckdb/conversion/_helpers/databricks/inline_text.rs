@@ -3,6 +3,10 @@
 use std::collections::BTreeSet;
 
 use serde_json::Value;
+use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+use sqlbabel_blocks::text::constants::CHARACTER_SIMILARITY;
+use sqlbabel_blocks::text::main::character_edit_distance::character_edit_distance;
+use sqlbabel_blocks::text::main::character_similarity::character_similarity;
 use sqlbabel_blocks::text::main::soundex::soundex;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -21,6 +25,7 @@ use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 const MAX_PAIRS: usize = 256;
 const MAX_DISTANCE_BYTES: usize = 128;
+pub(super) const DISTANCE_DIGITS: u8 = MAX_DISTANCE_BYTES.ilog10() as u8 + 1;
 const PHONETIC_WIDTH: usize = 4;
 const WINKLER_THRESHOLD: f64 = 0.7;
 
@@ -133,6 +138,116 @@ pub(super) fn enum_projection(
     Ok(Some(projection))
 }
 
+fn transform_item(node: &Value) -> &Value {
+    &node["subscript"]["this"]["function"]["args"][0]["array"]["expressions"][0]
+}
+
+/// Only the full character recurrence is equivalent to Databricks LEVENSHTEIN.
+pub(super) fn character_distance(
+    node: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<String>, Refusal> {
+    let outer = transform_item(node);
+    let (pair, limit) = match scalar(&outer["function"]) {
+        Ok((op, [distance, limit])) if matches!(op.as_str(), "row") => {
+            (transform_item(distance), Some(limit))
+        }
+        _ => (outer, None),
+    };
+    let Ok((op, [l, r])) = scalar(&pair["function"]) else {
+        return Ok(None);
+    };
+    if !matches!(op.as_str(), "struct_pack") {
+        return Ok(None);
+    }
+    let left = &l["named_argument"]["value"];
+    let right = &r["named_argument"]["value"];
+    let mut sources: Vec<String> = Vec::new();
+    for arg in [left, right] {
+        if !texts(arg, input)
+            .is_some_and(|values| values.iter().all(|s| s.len() <= MAX_DISTANCE_BYTES))
+        {
+            return Ok(None);
+        }
+        sources.push(if let Some(column) = arg.get("column") {
+            qualified(column)?
+        } else {
+            format!("'{}'", literal(arg)?.replace('\'', "''"))
+        });
+    }
+    let distance = character_edit_distance(&sources[0], &sources[1], &ProvenanceLog::default());
+    let expected = if let Some(limit) = limit {
+        let Some(column) = limit.get("column") else {
+            return Ok(None);
+        };
+        let maximum = qualified(column)?;
+        format!(
+            "list_transform([row({distance}, {maximum})], lambda p: CASE WHEN p[1] IS NOT NULL AND p[2] IS NOT NULL THEN least(p[1], greatest(0, p[2])) END)[1]"
+        )
+    } else {
+        distance
+    };
+    if !matches_formula(node, &expected)? {
+        return Ok(None);
+    }
+    let _rule = log.rule(TEXT_RULE);
+    let (a, _) = expression(left, input, log)?;
+    let (b, _) = expression(right, input, log)?;
+    let sql = format!("LEVENSHTEIN({a}, {b})");
+    if let Some(limit) = limit {
+        let (m, ty) = expression(limit, input, log)?;
+        if !matches!(
+            ty,
+            DuckdbType::Decimal { scale: 0, .. } | DuckdbType::Signed { .. }
+        ) {
+            return Ok(None);
+        }
+        return Ok(Some(format!(
+            "CASE WHEN {a} IS NOT NULL AND {b} IS NOT NULL AND {m} IS NOT NULL THEN LEAST({sql}, GREATEST(0, {m})) END"
+        )));
+    }
+    Ok(Some(sql))
+}
+
+pub(super) fn folded_similarity(
+    node: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let args = &transform_item(node)["function"]["args"];
+    let left = &args[0]["named_argument"]["value"];
+    let right = &args[1]["named_argument"]["value"];
+    let (Some(a), Some(b)) = (left.get("column"), right.get("column")) else {
+        return Ok(None);
+    };
+    let formula = character_similarity(&qualified(a)?, &qualified(b)?, &ProvenanceLog::default());
+    let (expected, ids) = identify_raises(&formula);
+    let [id] = ids.as_slice() else {
+        return Ok(None);
+    };
+    if !matches_formula(node, &expected)? {
+        return Ok(None);
+    }
+    let _rule = log.rule(TEXT_RULE);
+    let (x, _) = expression(left, input, log)?;
+    let (y, _) = expression(right, input, log)?;
+    let Some((score, ty)) = similarity(
+        CHARACTER_SIMILARITY,
+        (&x, &y),
+        &[left.clone(), right.clone()],
+        input,
+    ) else {
+        return Ok(None);
+    };
+    Ok(Some((
+        format!(
+            "CASE WHEN {x} IS NOT NULL AND {y} IS NOT NULL THEN COALESCE({score}, RAISE_ERROR('text_similarity#{id}: pair outside the recorded alphabet')) END"
+        ),
+        ty,
+    )))
+}
+
 /// Match the entire transform before choosing whether the first letter starts a run.
 pub(super) fn phonetic_key(
     node: &Value,
@@ -140,7 +255,7 @@ pub(super) fn phonetic_key(
     log: &ProvenanceLog,
 ) -> Result<Option<String>, Refusal> {
     let args = &node["subscript"]["this"]["function"]["args"];
-    let arg = &args[0]["array"]["expressions"][0];
+    let arg = transform_item(node);
     if arg.get("column").is_none()
         || !args[1]["lambda"]["body"]["case"]["else_"]["function"]["name"]
             .as_str()
@@ -188,7 +303,7 @@ fn phonetic_code(value: &str, skip_initial: bool) -> Option<String> {
     Some(format!("{code:0<PHONETIC_WIDTH$}"))
 }
 
-fn mapped(name: &str, value: &str) -> Option<String> {
+pub(super) fn mapped(name: &str, value: &str) -> Option<String> {
     match name {
         "SOUNDEX" => phonetic_code(value, false),
         "SOUNDEX_P123" => phonetic_code(value, true),
@@ -298,6 +413,25 @@ fn winkler(a: &[u8], b: &[u8], cutoffs: &[f64]) -> Option<f64> {
     Some(score)
 }
 
+/// The accepted alphabet has at most 113 distinct characters after folding.
+fn folded_score(a: &str, b: &str) -> Option<String> {
+    if a.len().max(b.len()) > MAX_DISTANCE_BYTES
+        || !a
+            .chars()
+            .chain(b.chars())
+            .all(|c| c.is_ascii() || "ÇçÉéËëÑñØøÚúÜüĘęŚśŽžß".contains(c))
+    {
+        return None;
+    }
+    let score = if a.is_empty() || b.is_empty() {
+        0.0
+    } else {
+        strsim::jaro_winkler(&a.to_lowercase(), &b.to_lowercase())
+    };
+    let percent = (score * 100.0 + 1e-9).floor();
+    Some(format!("CAST({percent} AS DECIMAL(4,0))"))
+}
+
 fn distance(name: &str, a: &[u8], b: &[u8], cutoffs: &[f64]) -> Option<String> {
     if a.len().max(b.len()) > MAX_DISTANCE_BYTES {
         return None;
@@ -353,6 +487,13 @@ pub(super) fn similarity(
         return None;
     }
     let (ty, spelling) = match name {
+        CHARACTER_SIMILARITY => (
+            DuckdbType::Decimal {
+                precision: 4,
+                scale: 0,
+            },
+            "DECIMAL(4,0)",
+        ),
         "jaccard" | "jaro_similarity" | "jaro_winkler_similarity" => (DuckdbType::Double, "DOUBLE"),
         _ => (DuckdbType::BIGINT, "BIGINT"),
     };
@@ -366,7 +507,9 @@ pub(super) fn similarity(
     for a in lhs {
         sql.push_str(&format!(" WHEN {} THEN CASE {right}", string_literal(a)));
         for b in &rhs {
-            let score = if mixed_lengths && (a.is_empty() || a.len() != b.len()) {
+            let score = if name == CHARACTER_SIMILARITY {
+                folded_score(a, b)?
+            } else if mixed_lengths && (a.is_empty() || a.len() != b.len()) {
                 "RAISE_ERROR('Expected equal nonempty byte lengths')".to_owned()
             } else {
                 distance(name, a.as_bytes(), b.as_bytes(), &thresholds)?

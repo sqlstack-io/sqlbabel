@@ -1,12 +1,211 @@
 //! Databricks conversion of positional DuckDB rows.
 
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
+use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+use sqlbabel_blocks::text::main::character_edit_distance::character_edit_distance;
+use sqlbabel_blocks::text::main::character_similarity::character_similarity;
 use sqlbabel_blocks::text::main::soundex::soundex;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
+use crate::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, PairMomentTestCase, RefuseTestCase, ReturningTestCase,
+    ConvertTestCase, MetricTestCase, PairMomentTestCase, RefuseTestCase, ReturningTestCase,
 };
+
+#[test]
+fn given_a_temporary_metric_when_converting_then_bind_the_exact_rows() {
+    let rows = r#"SELECT 'aa' AS "code" UNION ALL SELECT 'a' UNION ALL SELECT 'a' UNION ALL SELECT CAST(NULL AS VARCHAR)"#;
+    let setup = format!(r#"CREATE TEMPORARY TABLE "codes" AS {rows}"#);
+    let query = format!(
+        r#"WITH "src" AS ({rows}) SELECT (SELECT CAST(COUNT(CASE WHEN NOT regexp_full_match(v, '[a-z]{{2}}') THEN 1 END) / NULLIF(COUNT(*), 0) * 100 AS DOUBLE) FROM (SELECT "codes"."code" AS "code" FROM "codes") AS metric_input(v)) AS "rate""#
+    );
+    let rate = Some(
+        "SELECT CAST(COUNT(CASE WHEN `code` IN ('a') THEN 1 END) AS DOUBLE) / NULLIF(COUNT(*), 0) * 100 AS `rate` FROM `src`",
+    );
+    let test_cases = [
+        MetricTestCase {
+            description: "duplicates count twice and NULL still contributes to the denominator",
+            setup: Some(setup.clone()),
+            query: query.clone(),
+            expected_sql: rate,
+        },
+        MetricTestCase {
+            description: "a directly referenced CTE needs no setup",
+            setup: None,
+            query: query.replace("\"codes\"", "\"src\""),
+            expected_sql: rate,
+        },
+        MetricTestCase {
+            description: "missing setup cannot bind the physical source",
+            setup: None,
+            query: query.clone(),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "refuse permanent writes",
+            setup: Some(setup.replace("TEMPORARY ", "")),
+            query: query.clone(),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "different source values",
+            setup: Some(setup.replace("'aa'", "'ab'")),
+            query: query.clone(),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "an extra statement cannot disappear",
+            setup: Some(format!("{setup}; SELECT 1")),
+            query: query.clone(),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a changed denominator must not match",
+            setup: Some(setup.clone()),
+            query: query.replace("COUNT(*)", "COUNT(v)"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "filtering the projection changes the population",
+            setup: Some(setup.clone()),
+            query: query.replace("metric_input(v)", "metric_input(v) WHERE v IS NOT NULL"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "reject repetition beyond the source engine limit",
+            setup: Some(setup.clone()),
+            query: query.replace("{2}", "{1001}"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a lazy optional atom cannot take another quantifier",
+            setup: Some(setup.clone()),
+            query: query.replace("[a-z]{2}", "a???"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a lazy star cannot take another quantifier",
+            setup: Some(setup.clone()),
+            query: query.replace("[a-z]{2}", "a*??"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a lazy plus cannot take another quantifier",
+            setup: Some(setup.clone()),
+            query: query.replace("[a-z]{2}", "a+??"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a lazy counted atom cannot take another quantifier",
+            setup: Some(setup.clone()),
+            query: query.replace("[a-z]{2}", "a{1}??"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "do not fold recursive relations",
+            setup: Some(setup.clone()),
+            query: query.replace("WITH ", "WITH RECURSIVE "),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "do not assume shared regexp flags",
+            setup: Some(setup),
+            query: query.replace("[a-z]", "(?i)[a-z]"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let converted = test_case.setup.as_deref().map_or_else(
+            || analyze_databricks(&test_case.query),
+            |setup| analyze_databricks_setup(setup, &test_case.query),
+        );
+        assert_eq!(
+            converted.as_ref().ok().map(|c| c.setup.is_empty()
+                && c.sql.ends_with(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {converted:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_folded_similarity_when_converting_then_respect_the_recorded_alphabet() {
+    let formula = character_similarity("\"a\"", "\"b\"", &ProvenanceLog::default());
+    let (formula, ids) = identify_raises(&formula);
+    let test_cases = [
+        ReturningTestCase {
+            description: "fold accented letters before scoring",
+            statement: "'É' AS a, 'é' AS b",
+            expected_sql: Some(
+                "WITH `t` AS (SELECT 'É' AS `a`, 'é' AS `b`) SELECT CASE WHEN `a` IS NOT NULL AND `b` IS NOT NULL THEN COALESCE(CASE `a` WHEN 'É' THEN CASE `b` WHEN 'é' THEN CAST(100 AS DECIMAL(4,0)) ELSE CAST(NULL AS DECIMAL(4,0)) END END, RAISE_ERROR('text_similarity#{id}: pair outside the recorded alphabet')) END AS `r` FROM `t`",
+            ),
+        },
+        ReturningTestCase {
+            description: "an unrecorded cased letter reaches the original guard",
+            statement: "'Ω' AS a, 'ω' AS b",
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let query = format!(
+            "WITH t AS (SELECT {}) SELECT {formula} AS r FROM t",
+            test_case.statement
+        );
+        assert_eq!(
+            analyze_databricks(&query).ok().map(|r| r.sql),
+            test_case
+                .expected_sql
+                .map(|sql| sql.replace("{id}", &ids[0])),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            analyze_databricks(&query.replace("floor(", "ceil(")).is_err(),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_character_distance_when_converting_then_check_the_whole_recurrence() {
+    let distance = character_edit_distance("\"s\"", "'a'", &ProvenanceLog::default());
+    let test_cases = [
+        ReturningTestCase {
+            description: "one substitution even though the input uses two bytes",
+            statement: "{distance}",
+            expected_sql: Some(
+                "WITH `t` AS (SELECT 'é' AS `s`, CAST('2' AS INT) AS `m`) SELECT CAST(LEVENSHTEIN(`s`, 'a') AS DECIMAL(9,0)) AS `r` FROM `t`",
+            ),
+        },
+        ReturningTestCase {
+            description: "null operands must not be skipped by least and greatest",
+            statement: "list_transform([row({distance}, \"m\")], lambda p: CASE WHEN p[1] IS NOT NULL AND p[2] IS NOT NULL THEN least(p[1], greatest(0, p[2])) END)[1]",
+            expected_sql: Some(
+                "WITH `t` AS (SELECT 'é' AS `s`, CAST('2' AS INT) AS `m`) SELECT CAST(CASE WHEN `s` IS NOT NULL AND 'a' IS NOT NULL AND `m` IS NOT NULL THEN LEAST(LEVENSHTEIN(`s`, 'a'), GREATEST(0, `m`)) END AS DECIMAL(9,0)) AS `r` FROM `t`",
+            ),
+        },
+    ];
+    for test_case in test_cases {
+        let query = format!(
+            "WITH t AS (SELECT 'é' AS s, 2 AS m) SELECT CAST({} AS DECIMAL(9,0)) AS r FROM t",
+            test_case.statement.replace("{distance}", &distance)
+        );
+        assert_eq!(
+            analyze_databricks(&query).ok().map(|r| r.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+        assert!(
+            analyze_databricks(&query.replace("row[j] + 1", "row[j] + 2")).is_err(),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_phonetic_keys_when_converting_then_preserve_the_initial_run() {
@@ -85,6 +284,36 @@ fn given_guarded_decimal_division_when_converting_then_require_the_rounding_digi
 #[test]
 fn given_guarded_scalar_inputs_when_converting_then_keep_the_transformed_values() {
     let test_cases = [
+        ConvertTestCase {
+            description: "token delimiters remain literal even when they form a regex range",
+            query: "SELECT list_extract(list_transform([row('axb-y', 'a-z')], lambda p: list_filter(CASE WHEN p[1] IS NULL OR p[2] IS NULL THEN NULL WHEN p[2] = '' THEN [p[1]] ELSE string_split_regex(p[1], '[' || regexp_escape(p[2]) || ']') END, lambda t: t <> ''))[1], greatest(0, CAST(1 AS BIGINT))) AS r",
+            expected_sql: r"SPLIT('axb-y', r'[\x{61}\x{2D}\x{7A}]', -1)",
+        },
+        ConvertTestCase {
+            description: "negative right lengths clamp to zero before narrowing",
+            query: "SELECT list_transform([struct_pack(t := 'üx', n := CAST(-2 AS BIGINT))], lambda p: right(p['t'], (CASE WHEN p['n'] < 0 THEN 0 WHEN p['n'] > 2147483647 THEN 2147483647 ELSE p['n'] END)))[1] AS r",
+            expected_sql: "RIGHT('üx', CAST(CASE WHEN",
+        },
+        ConvertTestCase {
+            description: "binary suffixes use byte offsets rather than decoded characters",
+            query: r#"WITH t AS (SELECT unhex('00FF10') AS a) SELECT unhex(array_to_string(list_transform(regexp_extract_all(list_transform([struct_pack(t := array_to_string(list_transform(regexp_extract_all(hex("a"), '..'), lambda b: chr(57344 + CAST('0x' || b AS INTEGER))), ''), n := CAST(2 AS BIGINT))], lambda p: right(p['t'], (CASE WHEN p['n'] < 0 THEN 0 WHEN p['n'] > 2147483647 THEN 2147483647 ELSE p['n'] END)))[1], '.'), lambda c: lpad(hex(unicode(c) - 57344), 2, '0')), '')) AS r FROM t"#,
+            expected_sql: "SUBSTRING(`a`, LENGTH(`a`) - CAST(CASE WHEN",
+        },
+        ConvertTestCase {
+            description: "search offsets outside DuckDB's unsigned range must raise before the past-end check",
+            query: "SELECT CAST(list_transform([struct_pack(n := '', h := 'é', p := CAST(2 AS BIGINT))], lambda s: CASE WHEN s['p'] IS NOT NULL AND s['h'] IS NOT NULL AND s['n'] IS NOT NULL THEN list_transform([greatest(s['p'], 1)], lambda f: list_transform([strpos(substr(s['h'], f), s['n'])], lambda i: CASE WHEN i = 0 OR f > greatest(length(s['h']), 1) THEN 0 ELSE i + f - 1 END)[1])[1] END)[1] AS DECIMAL(9,0)) AS r",
+            expected_sql: "> 4294967295L THEN RAISE_ERROR('Substring offset outside of supported range') WHEN GREATEST(",
+        },
+        ConvertTestCase {
+            description: "a negative start before the first character returns an empty tail",
+            query: "SELECT list_transform([struct_pack(t := 'é', s := CAST(-2 AS BIGINT))], lambda p: list_transform([struct_pack(t := p['t'], s := (CASE WHEN p['s'] < -2147483647 THEN -2147483647 WHEN p['s'] > 2147483647 THEN 2147483647 ELSE p['s'] END))], lambda q: CASE WHEN q['s'] < 0 AND -q['s'] > length(q['t']) THEN '' ELSE substring(q['t'], (CASE WHEN q['s'] = 0 THEN 1 ELSE q['s'] END)) END)[1])[1] AS r",
+            expected_sql: "> LENGTH('é') THEN '' ELSE SUBSTRING('é', CAST(IF(",
+        },
+        ConvertTestCase {
+            description: "a byte cannot match across the middle of two hex pairs",
+            query: r#"WITH t AS (SELECT unhex('0FF0') AS h, unhex('FF') AS n) SELECT CAST(strpos(array_to_string(list_transform(regexp_extract_all(hex("h"), '..'), lambda b: chr(57344 + CAST('0x' || b AS INTEGER))), ''), array_to_string(list_transform(regexp_extract_all(hex("n"), '..'), lambda b: chr(57344 + CAST('0x' || b AS INTEGER))), '')) AS DECIMAL(9,0)) AS r FROM t"#,
+            expected_sql: "REGEXP_REPLACE(HEX(`n`), '(..)', DECODE(UNHEX('3A2431'), 'UTF-8'))) + 2L) DIV 3",
+        },
         ConvertTestCase {
             description: "zero compares exactly even when the full integer range does not fit",
             query: "WITH t AS (SELECT 0.2::DECIMAL(10,1) AS x) SELECT bool_and((x <> 0)) AS r FROM t",
@@ -477,6 +706,11 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
 #[test]
 fn given_incompatible_rows_when_converting_then_refuse_the_union() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a narrowed position sum must reserve a carry digit",
+            query: "SELECT CAST((CAST(9 AS DECIMAL(38,0)) + CAST(1 AS DECIMAL(38,0))) AS DECIMAL(1,0)) AS r",
+            expected_reason: "no Databricks cast",
+        },
         RefuseTestCase {
             description: "a leading zero makes the repetition literal in DuckDB",
             query: "SELECT regexp_extract_all('abcde', '.{1,02}') AS r",

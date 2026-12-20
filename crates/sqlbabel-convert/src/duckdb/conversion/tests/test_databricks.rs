@@ -508,6 +508,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT DISTINCT (CAST('7' AS INT) IN (CAST('1' AS INT), NULL)) AS `r`",
         },
         ConvertTestCase {
+            description: "different decimal widths preserve a shared scale and a nullable member",
+            query: "SELECT 5::DECIMAL(38,0) IN (2::DECIMAL(1,0), NULL) AS r",
+            expected_sql: "SELECT (CAST(CAST('5' AS INT) AS DECIMAL(38,0)) IN (CAST(CAST('2' AS INT) AS DECIMAL(1,0)), NULL)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "date membership keeps leap day distinct from March",
+            query: "SELECT DATE '2024-02-29' IN (DATE '2024-03-01', NULL) AS r",
+            expected_sql: "SELECT (DATE '2024-02-29' IN (DATE '2024-03-01', NULL)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "the last possible character position fits in a single decimal digit",
+            query: "SELECT CAST(strpos('123456789', '9') AS DECIMAL(1,0)) AS r",
+            expected_sql: "SELECT CAST(CAST(INSTR('123456789', '9') AS BIGINT) AS DECIMAL(1,0)) AS `r`",
+        },
+        ConvertTestCase {
             description: "leading spaces are allowed before a radix prefix but trailing spaces invalidate the integer",
             query: "WITH t AS (SELECT ' 0x1F' AS x UNION ALL SELECT '0b11 ' AS x) SELECT TRY_CAST(x AS INT) AS i FROM t",
             expected_sql: "WITH `t` AS (SELECT ' 0x1F' AS `x` UNION ALL SELECT '0b11 ' AS `x`) SELECT CASE `x` WHEN ' 0x1F' THEN 31 WHEN '0b11 ' THEN CAST(NULL AS INT) END AS `i` FROM `t`",
@@ -1091,6 +1106,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "the second haystack can produce a two-digit position",
+            query: "WITH t AS (SELECT 'x' AS s UNION ALL SELECT '123456789x') SELECT CAST(strpos(s, 'x') AS DECIMAL(1,0)) AS r FROM t",
+            expected_reason: "no Databricks cast",
+        },
+        RefuseTestCase {
+            description: "decimal membership cannot reduce scale to fit a wide integer",
+            query: "SELECT 5::DECIMAL(38,0) IN (5.1::DECIMAL(2,1), NULL) AS r",
+            expected_reason: "no shared comparison type",
+        },
         RefuseTestCase {
             description: "a global change is not session local",
             query: "SET GLOBAL timezone='UTC'",

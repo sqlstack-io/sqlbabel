@@ -610,6 +610,11 @@ fn typed_call(
         {
             (format!("{function}({sql})"), *ty)
         }
+        (
+            "greatest" | "least",
+            [(_, DuckdbType::INTEGER), (_, DuckdbType::BIGINT)]
+            | [(_, DuckdbType::BIGINT), (_, DuckdbType::INTEGER)],
+        ) => (format!("{function}({sql})"), DuckdbType::BIGINT),
         ("add" | "subtract" | "multiply" | "divide" | "mod" | "fdiv" | "fmod", [left, right]) => {
             arithmetic(&name, left, right, log)?
         }

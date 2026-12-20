@@ -60,7 +60,7 @@ fn coordinate(value: &Value, input: &Input) -> Result<(String, String), Refusal>
 }
 
 /// Compare every filter, partition and divisor, ignoring only source positions.
-fn same(a: &Value, b: &Value) -> bool {
+pub(super) fn same(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Object(x), Value::Object(y)) => {
             x.len() == y.len()
@@ -76,13 +76,21 @@ fn same(a: &Value, b: &Value) -> bool {
     }
 }
 
-pub(super) fn matches_formula(node: &Value, sql: &str) -> Result<bool, Refusal> {
+pub(super) fn formula(sql: &str) -> Result<Value, Refusal> {
     let parsed = sqlbabel_parse::duckdb::parse(&format!("SELECT {sql}")).map_err(|_| invalid())?;
     let [statement] = parsed.statements.as_slice() else {
         return Err(invalid());
     };
-    let tree = serde_json::to_value(statement).map_err(|_| invalid())?;
-    Ok(parsed.gaps.is_empty() && same(node, &tree["select"]["expressions"][0]))
+    let mut tree = serde_json::to_value(statement).map_err(|_| invalid())?;
+    if !parsed.gaps.is_empty() {
+        return Ok(Value::Null);
+    }
+    Ok(tree["select"]["expressions"][0].take())
+}
+
+pub(super) fn matches_formula(node: &Value, sql: &str) -> Result<bool, Refusal> {
+    let expected = formula(sql)?;
+    Ok(!expected.is_null() && same(node, &expected))
 }
 
 fn partition(window: Option<&Value>, input: &Input) -> Result<(String, String), Refusal> {

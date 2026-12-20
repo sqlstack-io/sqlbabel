@@ -8,6 +8,8 @@ pub(in crate::duckdb) mod _convert_databricks_copy_schema;
 pub(in crate::duckdb) mod _convert_databricks_effect;
 #[cfg(feature = "databricks")]
 pub(in crate::duckdb) mod _convert_databricks_returning;
+#[cfg(feature = "databricks")]
+pub(in crate::duckdb) mod _convert_databricks_setup;
 pub(in crate::duckdb) mod _convert_effect;
 pub(in crate::duckdb) mod _convert_snowflake;
 pub(in crate::duckdb) mod _convert_statement;
