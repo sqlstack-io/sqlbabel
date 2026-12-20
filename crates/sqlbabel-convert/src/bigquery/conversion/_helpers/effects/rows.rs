@@ -361,8 +361,13 @@ fn update(payload: &Value, catalog: &Catalog, log: &ProvenanceLog) -> Result<Str
             let target = format!("{} AS {}", written(&name), quoted(&qualifier));
             let source = format!("{} AS {}", written(&source_name), quoted(&source_qualifier));
             let on = condition(filter, site)?;
-            let guard =
-                merge_match_guard((&target, &quoted(&qualifier)), &source, (&on, None), log);
+            let guard = merge_match_guard(
+                (&target, &quoted(&qualifier), names(table)),
+                &source,
+                (&on, None),
+                log,
+            )
+            .map_err(|reason| refused("update", reason.to_owned()))?;
             Ok(format!(
                 "MERGE INTO {target} USING {source} ON ({on}) AND {guard} WHEN MATCHED THEN UPDATE SET {}",
                 set(site)?
@@ -407,7 +412,7 @@ fn truncate(payload: &Value, catalog: &Catalog) -> Result<String, Refusal> {
     Ok(format!("TRUNCATE {}", written(&name)))
 }
 
-/// `MERGE [INTO] t [alias] USING source [alias] ON condition WHEN ...`, the source a table the case made.
+/// `MERGE [INTO] t [alias] USING source [alias] ON condition WHEN ...`, the source a table the case made. BigQuery raises where a MERGE with a MATCHED clause that updates would update or delete a target row that several source rows match; DuckDB 2.0.1 applies every match, so a guard in the ON condition raises there instead.
 fn merge(payload: &Value, catalog: &Catalog, log: &ProvenanceLog) -> Result<String, Refusal> {
     let merge = understood(
         payload,
@@ -448,22 +453,36 @@ fn merge(payload: &Value, catalog: &Catalog, log: &ProvenanceLog) -> Result<Stri
     if whens.is_empty() {
         return Err(refused("merge", "the MERGE has no WHEN clause".to_owned()));
     }
-    let (clauses, matched): (Vec<String>, Vec<bool>) = whens
+    let (clauses, matched): (Vec<String>, Vec<Option<Matched>>) = whens
         .iter()
         .map(|when| when_clause(when, (table, (source, &source_qualifier)), site))
         .collect::<Result<Vec<_>, Refusal>>()?
         .into_iter()
         .unzip();
+    let matched: Vec<Matched> = matched.into_iter().flatten().collect();
     let target = format!("{} AS {}", written(&name), quoted(&qualifier));
     let source = format!("{} AS {}", written(&source_name), quoted(&source_qualifier));
-    let on = match matched.contains(&true) {
+    let on = match matched.iter().any(|(_, updates)| *updates) {
         true => {
+            // A match is acted on where any MATCHED clause holds for it; every match where one has no condition.
+            let conditions: Option<Vec<&str>> = matched
+                .iter()
+                .map(|(condition, _)| condition.as_deref())
+                .collect();
+            let counted = conditions.map(|conditions| {
+                conditions
+                    .iter()
+                    .map(|condition| format!("({condition})"))
+                    .collect::<Vec<_>>()
+                    .join(" OR ")
+            });
             let guard = merge_match_guard(
-                (&target, &quoted(&qualifier)),
+                (&target, &quoted(&qualifier), names(table)),
                 &source,
-                (&on, None),
+                (&on, counted.as_deref()),
                 site.log,
-            );
+            )
+            .map_err(|reason| refused("merge", reason.to_owned()))?;
             format!("({on}) AND {guard}")
         }
         false => on,
@@ -474,12 +493,20 @@ fn merge(payload: &Value, catalog: &Catalog, log: &ProvenanceLog) -> Result<Stri
     ))
 }
 
-/// One `WHEN [NOT] MATCHED [BY SOURCE] [AND condition] THEN action` clause: UPDATE or DELETE of a matched or unmatched target row, INSERT of an unmatched source row. With it, whether it is a `MATCHED` clause.
+/// A `MATCHED` clause's condition, `None` for none, and whether it updates rather than deletes.
+type Matched = (Option<String>, bool);
+
+/// The names of `table`'s columns.
+fn names(table: &Relation) -> impl Iterator<Item = &str> {
+    table.columns.iter().map(|column| column.name.as_str())
+}
+
+/// One `WHEN [NOT] MATCHED [BY SOURCE] [AND condition] THEN action` clause: UPDATE or DELETE of a matched or unmatched target row, INSERT of an unmatched source row. With it, for a `MATCHED` clause, its condition and whether it updates.
 fn when_clause(
     node: &Value,
     (table, (source, source_name)): (&Relation, (&Relation, &str)),
     site: Site<'_>,
-) -> Result<(String, bool), Refusal> {
+) -> Result<(String, Option<Matched>), Refusal> {
     let Some(("when", when)) = node_kind(node) else {
         return Err(refused(
             "merge",
@@ -500,10 +527,14 @@ fn when_clause(
             ));
         }
     };
-    let and = match field(when, "condition") {
-        Value::Null => String::new(),
-        node => format!(" AND {}", condition(node, site)?),
+    let test = match field(when, "condition") {
+        Value::Null => None,
+        node => Some(condition(node, site)?),
     };
+    let and = test
+        .as_ref()
+        .map(|test| format!(" AND {test}"))
+        .unwrap_or_default();
     let then = field(when, "then");
     let mut parts = tuple(then).unwrap_or_default().iter();
     let verb = word(then).or_else(|| parts.next().and_then(word));
@@ -573,7 +604,8 @@ fn when_clause(
             ));
         }
     };
-    Ok((format!("{head}{and} THEN {action}"), head == "WHEN MATCHED"))
+    let matched = (head == "WHEN MATCHED").then(|| (test, action.starts_with("UPDATE")));
+    Ok((format!("{head}{and} THEN {action}"), matched))
 }
 
 /// `INSERT (columns) VALUES (values)` of a MERGE, each value stored as BigQuery assigns it to its column.

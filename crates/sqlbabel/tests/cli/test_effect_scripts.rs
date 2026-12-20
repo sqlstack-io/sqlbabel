@@ -309,6 +309,7 @@ fn given_a_merge_whose_source_matches_a_target_row_twice_when_running_then_it_ra
         MergeMatchTestCase {
             description: "PostgreSQL rejects an UPDATE a second match would repeat",
             dialect: "postgres",
+            setup: None,
             sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN UPDATE SET b = s.b",
             table: "\"t\"",
             expected_rows: None,
@@ -316,6 +317,7 @@ fn given_a_merge_whose_source_matches_a_target_row_twice_when_running_then_it_ra
         MergeMatchTestCase {
             description: "PostgreSQL rejects a DELETE a second match would repeat",
             dialect: "postgres",
+            setup: None,
             sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE",
             table: "\"t\"",
             expected_rows: None,
@@ -323,6 +325,7 @@ fn given_a_merge_whose_source_matches_a_target_row_twice_when_running_then_it_ra
         MergeMatchTestCase {
             description: "PostgreSQL applies the one match whose first clause updates when the other does nothing",
             dialect: "postgres",
+            setup: None,
             sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED AND s.k = 1 THEN DO NOTHING \
                   WHEN MATCHED THEN UPDATE SET b = s.b",
             table: "(SELECT * FROM \"t\" ORDER BY \"a\")",
@@ -331,14 +334,52 @@ fn given_a_merge_whose_source_matches_a_target_row_twice_when_running_then_it_ra
         MergeMatchTestCase {
             description: "PostgreSQL updates a target row its source matches once",
             dialect: "postgres",
+            setup: None,
             sql: "MERGE INTO t USING (SELECT * FROM s WHERE k = 2) AS u ON t.a = u.a \
                   WHEN MATCHED THEN UPDATE SET b = u.b",
             table: "(SELECT * FROM \"t\" ORDER BY \"a\")",
             expected_rows: Some(&["1|x", "2|n"]),
         },
         MergeMatchTestCase {
+            description: "PostgreSQL tests a WHEN condition only on matched rows, so it never reads an unmatched source row's text as a number",
+            dialect: "postgres",
+            setup: Some(
+                "CREATE TABLE t (a integer, b text); INSERT INTO t VALUES (1, 'x'); \
+                 CREATE TABLE s (a integer, b text); INSERT INTO s VALUES (1, '5'), (2, 'zz')",
+            ),
+            sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED AND CAST(s.b AS integer) > 1 \
+                  THEN UPDATE SET b = s.b",
+            table: "\"t\"",
+            expected_rows: Some(&["1|5"]),
+        },
+        MergeMatchTestCase {
+            description: "BigQuery deletes a target row matched twice when no MATCHED clause updates",
+            dialect: "bigquery",
+            setup: None,
+            sql: "MERGE t USING s ON t.a = s.a WHEN MATCHED THEN DELETE",
+            table: "(SELECT * FROM main.t ORDER BY a)",
+            expected_rows: Some(&["1|x"]),
+        },
+        MergeMatchTestCase {
+            description: "BigQuery updates a target row matched twice when its MATCHED clause holds for one match",
+            dialect: "bigquery",
+            setup: None,
+            sql: "MERGE t USING s ON t.a = s.a WHEN MATCHED AND s.k = 2 THEN UPDATE SET b = s.b",
+            table: "(SELECT * FROM main.t ORDER BY a)",
+            expected_rows: Some(&["1|x", "2|n"]),
+        },
+        MergeMatchTestCase {
+            description: "BigQuery rejects a target row matched twice when its MATCHED clause holds for both matches",
+            dialect: "bigquery",
+            setup: None,
+            sql: "MERGE t USING s ON t.a = s.a WHEN MATCHED AND s.k > 0 THEN UPDATE SET b = s.b",
+            table: "main.t",
+            expected_rows: None,
+        },
+        MergeMatchTestCase {
             description: "BigQuery rejects a MERGE whose source matches a target row twice",
             dialect: "bigquery",
+            setup: None,
             sql: "MERGE t USING s ON t.a = s.a WHEN MATCHED THEN UPDATE SET b = s.b",
             table: "main.t",
             expected_rows: None,
@@ -346,6 +387,7 @@ fn given_a_merge_whose_source_matches_a_target_row_twice_when_running_then_it_ra
         MergeMatchTestCase {
             description: "BigQuery rejects an UPDATE whose FROM matches a target row twice",
             dialect: "bigquery",
+            setup: None,
             sql: "UPDATE t SET b = s.b FROM s WHERE t.a = s.a",
             table: "main.t",
             expected_rows: None,
@@ -353,6 +395,7 @@ fn given_a_merge_whose_source_matches_a_target_row_twice_when_running_then_it_ra
         MergeMatchTestCase {
             description: "Databricks rejects a MERGE whose source matches a target row twice",
             dialect: "databricks",
+            setup: None,
             sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN UPDATE SET b = s.b",
             table: "\"t\"",
             expected_rows: None,
@@ -360,17 +403,18 @@ fn given_a_merge_whose_source_matches_a_target_row_twice_when_running_then_it_ra
         MergeMatchTestCase {
             description: "Databricks deletes a target row matched twice when the only matched clause is an unconditional DELETE",
             dialect: "databricks",
+            setup: None,
             sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE",
             table: "\"t\"",
             expected_rows: Some(&["1|x"]),
         },
     ];
     for test_case in test_cases {
-        let setup = match test_case.dialect {
+        let setup = test_case.setup.unwrap_or(match test_case.dialect {
             "postgres" => POSTGRES,
             "bigquery" => BIGQUERY,
             _ => DATABRICKS,
-        };
+        });
         let rows = script_rows(
             test_case.dialect,
             &format!("{setup}; {}", test_case.sql),

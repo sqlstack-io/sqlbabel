@@ -335,7 +335,7 @@ pub(crate) fn merge(
     ))
 }
 
-/// Whether `test`, a MERGE's match condition, equates a column of `target` with a column of `source` whose values in the rows the case inserted are distinct integers or NULL, so no target row matches two source rows.
+/// Whether `test`, a MERGE's match condition, equates an integer column of `target` with an integer column of `source` whose values in the rows the case inserted are distinct integers or NULL, so no target row matches two source rows. A key of another type may compare two distinct integers as equal, as a DOUBLE does past 2^53.
 fn unique_match(test: &Value, (target, source): (&Table, &Table)) -> bool {
     let Some(rows) = &source.rows else {
         return false;
@@ -349,10 +349,9 @@ fn unique_match(test: &Value, (target, source): (&Table, &Table)) -> bool {
         if !qualifier.eq_ignore_ascii_case(&table.name) {
             return None;
         }
-        table
-            .columns
-            .iter()
-            .position(|(column, _)| column.eq_ignore_ascii_case(&name))
+        table.columns.iter().position(|(column, data_type)| {
+            column.eq_ignore_ascii_case(&name) && data_type.is_integer()
+        })
     };
     let distinct = |index: usize| {
         let mut seen: Vec<i128> = Vec::new();

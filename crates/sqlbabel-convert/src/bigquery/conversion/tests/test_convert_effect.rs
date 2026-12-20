@@ -44,6 +44,17 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "a MERGE into a table with a column named rowid, which hides the row identity the check for a second match reads",
+            setup: &[
+                "CREATE TABLE t (rowid INT64, a INT64, b STRING)",
+                "CREATE TABLE u (a INT64, c STRING)",
+            ],
+            statements: &["MERGE t USING u ON t.a = u.a WHEN MATCHED THEN UPDATE SET b = u.c"],
+            probes: &[],
+            expected: &[],
+            expected_refusal: "a MERGE target with a column named rowid",
+        },
+        EffectTestCase {
             description: "INSERT ROW takes the source's columns by position, whatever their names",
             setup: &[
                 "CREATE TABLE t (a INT64, b STRING)",

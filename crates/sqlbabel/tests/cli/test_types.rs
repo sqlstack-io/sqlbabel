@@ -147,6 +147,8 @@ pub(crate) struct ScriptTestCase {
 pub(crate) struct MergeMatchTestCase {
     pub(crate) description: &'static str,
     pub(crate) dialect: &'static str,
+    /// The tables before the MERGE, where they differ from the dialect's shared ones.
+    pub(crate) setup: Option<&'static str>,
     pub(crate) sql: &'static str,
     pub(crate) table: &'static str,
     /// The target's rows after the MERGE, or `None` where the source dialect rejects it.

@@ -926,11 +926,16 @@ pub(crate) fn merge(
         [] | [(false, true)] => on,
         _ => {
             let guard = merge_match_guard(
-                (&target_sql, &quoted(&target_name)),
+                (
+                    &target_sql,
+                    &quoted(&target_name),
+                    relation.columns.iter().map(|column| column.name.as_str()),
+                ),
                 &source_sql,
                 (&on, None),
                 log,
-            );
+            )
+            .map_err(|reason| refused("merge", reason.to_owned()))?;
             format!("({on}) AND {guard}")
         }
     };

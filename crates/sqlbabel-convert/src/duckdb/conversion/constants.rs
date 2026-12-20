@@ -1173,7 +1173,7 @@ function jaro(P, T, cutoff) {
 }
 return jaro(points(x), points(y), cutoff);
 """"#;
-/// DuckDB's jaro_winkler_similarity: the Jaro similarity boosted by a common prefix of up to four bytes, weighted 0.1. DuckDB's build computes the boost as one fused multiply-add, which `fma` rounds exactly.
+/// DuckDB's jaro_winkler_similarity: the Jaro similarity boosted by a common prefix of up to four characters, weighted 0.1. DuckDB's build computes the boost as one fused multiply-add, which `fma` rounds exactly.
 const JARO_WINKLER_HELPER: &str = concat!(
     r#"CREATE TEMP FUNCTION sqlbabel_jaro_winkler_similarity(x STRING, y STRING, cutoff FLOAT64) RETURNS FLOAT64 LANGUAGE js AS r"""
 if (x === null || y === null || cutoff === null) return null;

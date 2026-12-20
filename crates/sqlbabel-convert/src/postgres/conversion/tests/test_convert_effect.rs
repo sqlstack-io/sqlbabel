@@ -53,6 +53,46 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "a MERGE into a table with a column named rowid, which hides the row identity the check for a second match reads",
+            setup: &[
+                "CREATE TABLE t (rowid integer, a integer, b text)",
+                "CREATE TABLE s (a integer, b text)",
+            ],
+            statements: &["MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN UPDATE SET b = s.b"],
+            expected_statements: &[],
+            expected_refusal: "a MERGE target with a column named rowid",
+        },
+        EffectTestCase {
+            description: "a MERGE whose source advances a sequence, which checking for a second match would advance again",
+            setup: &[
+                "CREATE TABLE t (a bigint, b text)",
+                "CREATE TABLE s (a bigint)",
+                "CREATE SEQUENCE q",
+            ],
+            statements: &[
+                "MERGE INTO t USING (SELECT a, nextval('q') AS n FROM s) AS u ON t.a = u.a \
+                 WHEN MATCHED THEN UPDATE SET b = CAST(u.n AS text)",
+            ],
+            expected_statements: &[],
+            expected_refusal: "advances a sequence",
+        },
+        EffectTestCase {
+            description: "a MERGE whose source advances a sequence but whose matches only insert or do nothing needs no check",
+            setup: &[
+                "CREATE TABLE t (a bigint, b text)",
+                "CREATE TABLE s (a bigint)",
+                "CREATE SEQUENCE q",
+            ],
+            statements: &[
+                "MERGE INTO t USING (SELECT a, nextval('q') AS n FROM s) AS u ON t.a = u.a \
+                 WHEN MATCHED THEN DO NOTHING WHEN NOT MATCHED THEN INSERT VALUES (u.a, 'n')",
+            ],
+            expected_statements: &[
+                "MERGE INTO \"t\" USING (SELECT \"a\" AS \"a\", nextval('q') AS \"n\" FROM \"s\") AS \"u\" ON (\"t\".\"a\" = \"u\".\"a\") WHEN MATCHED THEN DO NOTHING WHEN NOT MATCHED THEN INSERT VALUES (\"u\".\"a\", 'n')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
             description: "jsonb_populate_record_valid of a literal that is no object and that PostgreSQL's jsonb input rejects",
             setup: &[
                 "CREATE TABLE t (a integer, b text)",

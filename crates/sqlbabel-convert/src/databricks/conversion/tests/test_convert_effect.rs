@@ -152,6 +152,16 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "a MERGE into a table with a column named rowid, which hides the row identity the check for a second match reads",
+            setup: &[
+                "CREATE TABLE t (rowid INT, a INT, b STRING)",
+                "CREATE TABLE s (a INT, b STRING)",
+            ],
+            statements: &["MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN UPDATE SET b = s.b"],
+            expected_statements: &[],
+            expected_refusal: "a MERGE target with a column named rowid",
+        },
+        EffectTestCase {
             description: "a not-matched insert reading the target is refused, as the target has no row there",
             setup: &[
                 "CREATE TABLE t (a INT, b STRING)",

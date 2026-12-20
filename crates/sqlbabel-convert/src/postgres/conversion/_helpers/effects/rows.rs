@@ -19,7 +19,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
-    CONSTRAINT_RULE, DML_RULE, MERGE_ACTION_FUNCTION, MERGE_INSERT_HEAD, MERGE_RULE, PREPARED_RULE,
+    CONSTRAINT_RULE, DML_RULE, MERGE_ACTION_FUNCTION, MERGE_GUARD_SEQUENCE, MERGE_INSERT_HEAD,
+    MERGE_RULE, PREPARED_RULE,
 };
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
@@ -382,12 +383,24 @@ pub(crate) fn merge(
     let returning = merge_returning(returned, (&target_name, &relation))?;
     let on = match merge_counted(&matched) {
         Some(counted) => {
+            // The guard reads the source again, which would advance a sequence a second time.
+            if ["nextval(", "setval("]
+                .iter()
+                .any(|call| source_sql.contains(call))
+            {
+                return Err(refused("merge", MERGE_GUARD_SEQUENCE.to_owned()));
+            }
             let guard = merge_match_guard(
-                (&target_sql, &quoted(&target_name)),
+                (
+                    &target_sql,
+                    &quoted(&target_name),
+                    relation.columns.iter().map(|(name, _)| name.as_str()),
+                ),
                 &source_sql,
                 (&on, counted.as_deref()),
                 log,
-            );
+            )
+            .map_err(|reason| refused("merge", reason.to_owned()))?;
             format!("({on}) AND {guard}")
         }
         None => on,

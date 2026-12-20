@@ -566,6 +566,17 @@ fn given_a_transaction_or_variable_bigquery_runs_otherwise_when_converted_then_i
             expected_reason: "may match a target row more than once",
         },
         EffectRefuseTestCase {
+            description: "a MERGE matching a DOUBLE key, which compares distinct integers past 2^53 as equal",
+            statements: &[
+                "CREATE TABLE d (k DOUBLE, v INTEGER)",
+                "INSERT INTO d VALUES (9007199254740992, 0)",
+                "CREATE TABLE e (k BIGINT, v INTEGER)",
+                "INSERT INTO e VALUES (9007199254740992, 10), (9007199254740993, 20)",
+                "MERGE INTO d USING e ON d.k = e.k WHEN MATCHED THEN UPDATE SET v = e.v",
+            ],
+            expected_reason: "may match a target row more than once",
+        },
+        EffectRefuseTestCase {
             description: "PREPARE of an INSERT from a query",
             statements: &["PREPARE p AS INSERT INTO t SELECT a, b FROM t", "EXECUTE p"],
             expected_reason: "INSERT from a query",
