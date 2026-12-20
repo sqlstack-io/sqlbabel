@@ -3,6 +3,7 @@
 use crate::analysis::_helpers::snowflake_conversion::{
     script_comment, script_identifier as name, script_integer, script_words,
 };
+use crate::analysis::_helpers::snowflake_models::{insert_pairs, relation_tags};
 use crate::analysis::constants::TERMINATOR;
 
 fn base_columns<'a>(statement: &[&'a str]) -> Option<(&'a str, &'a str, &'a str)> {
@@ -25,30 +26,19 @@ fn base_columns<'a>(statement: &[&'a str]) -> Option<(&'a str, &'a str, &'a str)
     (key != value).then_some((name(base)?, name(key)?, name(value)?))
 }
 
-fn insert_pairs(base: &str, mut rest: &[&str]) -> Option<String> {
-    let mut values: Vec<String> = Vec::new();
-    loop {
-        let ["(", a, ",", b, ")", tail @ ..] = rest else {
-            return None;
-        };
-        values.push(format!("({}, {})", script_integer(a)?, script_integer(b)?));
-        if tail.is_empty() {
-            break;
-        }
-        rest = tail.strip_prefix(&[","])?;
-    }
-    Some(format!(
-        "INSERT INTO \"{base}\" VALUES {}",
-        values.join(", ")
-    ))
-}
-
-pub(crate) fn managed_script(sql: &str, count: usize) -> Option<Vec<String>> {
+pub(crate) fn managed_script(sql: &str, count: usize) -> Option<(Vec<String>, Vec<String>)> {
     let tokens = script_words(sql)?;
     let words = tokens.iter().map(String::as_str).collect::<Vec<_>>();
+    if words.contains(&"SYSTEM$GET_TAG") {
+        return relation_tags(&words, count);
+    }
+    dynamic_script(&words, count).map(|sql| (sql, Vec::new()))
+}
+
+fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>> {
     let mut statements = words
         .strip_suffix(&[";"])
-        .unwrap_or(&words)
+        .unwrap_or(words)
         .split(|w| *w == TERMINATOR);
     let (base, key, value) = base_columns(statements.next()?)?;
     let mut output = vec![format!(

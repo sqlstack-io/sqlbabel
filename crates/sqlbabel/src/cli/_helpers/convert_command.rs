@@ -876,15 +876,18 @@ pub(crate) fn analysis_report(
         .then(|| {
             local_script(sql, analysis.statements)
                 .or_else(|| routine_script(sql, analysis.statements))
+                .map(|sql| (sql, Vec::new()))
                 .or_else(|| managed_script(sql, analysis.statements))
         })
         .flatten()
-        .or_else(|| namespace_script(sql, options));
-    if let Some(statements) = script {
+        .or_else(|| namespace_script(sql, options).map(|sql| (sql, Vec::new())));
+    if let Some((statements, notes)) = script {
         return Ok(ConvertReport {
             converted: true,
             profile,
             sql: statements.join(";\n"),
+            session_notes: notes.clone(),
+            notes,
             ..empty_report()
         });
     }

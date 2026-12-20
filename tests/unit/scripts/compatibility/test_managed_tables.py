@@ -9,9 +9,61 @@ import pytest
 
 import sqlbabel
 from scripts.compatibility._helpers.inputs import script_assessments
-from scripts.compatibility.constants import LIFECYCLE_RECEIPT, MANAGED_RECEIPT, RESTORE_RECEIPT
+from scripts.compatibility.constants import (
+    LIFECYCLE_RECEIPT,
+    MANAGED_RECEIPT,
+    RELATION_RECEIPT,
+    RESTORE_RECEIPT,
+)
 from scripts.compatibility.types import Row
-from tests.unit.scripts.compatibility._test_types import CommandTestCase, ScriptTestCase
+from tests.unit.scripts.compatibility._test_types import (
+    CommandTestCase,
+    ScriptTestCase,
+    SessionTestCase,
+)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (SessionTestCase("default", False, 4), SessionTestCase("strict", True, 4)),
+    ids=lambda case: case.description,
+)
+def test_given_local_relations_when_reading_tags_then_each_value_belongs_to_its_object(
+    test_case: SessionTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    steps: list[Row] = json.loads((root / RELATION_RECEIPT).read_text())["steps"]
+    source: str = "; ".join(step["sql"] for step in [*steps[:4], *steps[11:18]]).replace(
+        "PRODUCTS.INVENTORY.", ""
+    )
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, strict=test_case.strict
+    )
+    result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
+    assert result.converted
+    assert "informational primary key is omitted" in result.notes[0]
+    with duckdb.connect() as db:
+        statements: list[duckdb.Statement] = duckdb.extract_statements(result.sql)
+        observations: dict[duckdb.StatementType, list[object]] = {}
+        for statement in statements:
+            db.execute(statement)
+            observations.setdefault(statement.type, []).append(
+                json.loads(json.dumps(db.fetchall(), default=str))
+            )
+        assert len(observations[duckdb.StatementType.SELECT]) == test_case.expected_rows
+        assert observations[duckdb.StatementType.SELECT] == [
+            steps[n]["observation"] for n in (3, 13, 15, 17)
+        ]
+        assert db.execute("SELECT * FROM items ORDER BY id").fetchall() == [(1, 3), (2, 9)]
+    for changed in (
+        source.replace("'ORDERS.ID'", "'ORDERS.UNITS'"),
+        source.replace("ALTER VIEW ITEMS", "ALTER VIEW ORDERS"),
+        source.replace("'ITEMS', 'TABLE'", "'ITEMS', 'COLUMN'"),
+        source.replace("'LABEL'", "'OTHER'"),
+        source.replace("(2, 9)", "(01, 9)"),
+        source.replace("'local'", "'local' || 'extra'"),
+    ):
+        assert not sqlbabel.convert(sql=changed, options=options).converted
 
 
 @pytest.mark.parametrize(

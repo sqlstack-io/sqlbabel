@@ -1,7 +1,7 @@
 //! Closed semantic views and directory-backed stage models.
 use crate::analysis::_helpers::snowflake_conversion::{
     create_or_drop_namespace, create_stage, literal_rows, script_comment, script_identifier,
-    script_words, stage_name, stage_preflight, stage_rows, stage_transfer,
+    script_integer, script_words, stage_name, stage_preflight, stage_rows, stage_transfer,
 };
 use crate::analysis::constants::{
     BACKUP_UUID_LENGTH, NUMBER_SIGNATURE, PUBLIC_SCHEMA, STAGE_SCHEMA, TERMINATOR, TEXT_SIGNATURE,
@@ -989,4 +989,182 @@ pub(crate) fn parquet_query(path: &str, definition: &[&str], select: &str) -> St
              HAVING count(num_children) > 0 OR count(*) <> count(DISTINCT lower(name)) \
              OR NOT list_has_all(list(name), [{keys}])), error('Expected flat Parquet files with unique, exact field names'), true)"
     )
+}
+
+/// Only directly assigned tags on new objects are visible. Never infer an inherited value.
+pub(crate) fn relation_tags(words: &[&str], count: usize) -> Option<(Vec<String>, Vec<String>)> {
+    let mut steps = words
+        .strip_suffix(&[TERMINATOR])
+        .unwrap_or(words)
+        .split(|w| *w == TERMINATOR);
+    let [
+        "CREATE",
+        "TRANSIENT",
+        "TABLE",
+        table,
+        "(",
+        key,
+        "INT",
+        "NOT",
+        "NULL",
+        "PRIMARY",
+        "KEY",
+        ",",
+        value,
+        "INT",
+        "COMMENT",
+        comment,
+        ")",
+    ] = steps.next()?
+    else {
+        return None;
+    };
+    let [
+        "INSERT",
+        "INTO",
+        target,
+        "VALUES",
+        "(",
+        a,
+        ",",
+        b,
+        ")",
+        ",",
+        "(",
+        c,
+        ",",
+        d,
+        ")",
+    ] = steps.next()?
+    else {
+        return None;
+    };
+    let [
+        "CREATE",
+        "VIEW",
+        view,
+        "AS",
+        "SELECT",
+        first,
+        ",",
+        second,
+        "FROM",
+        source,
+    ] = steps.next()?
+    else {
+        return None;
+    };
+    if key == value
+        || table == view
+        || table != target
+        || source != table
+        || first != key
+        || second != value
+        || !script_comment(comment)
+    {
+        return None;
+    }
+    for id in [table, view, key, value] {
+        script_identifier(id)?;
+    }
+    for n in [a, b, c, d] {
+        script_integer(n)?;
+    }
+    if a.trim_start_matches('0') == c.trim_start_matches('0') {
+        return None;
+    }
+    let columns = format!("\"{key}\", \"{value}\"");
+    let mut output = vec![
+        format!(
+            "CREATE TABLE \"{table}\" (\"{key}\" DECIMAL(38,0) NOT NULL, \"{value}\" DECIMAL(38,0)); COMMENT ON COLUMN \"{table}\".\"{value}\" IS {comment}"
+        ),
+        format!("INSERT INTO \"{table}\" VALUES ({a}, {b}), ({c}, {d})"),
+        format!("CREATE VIEW \"{view}\" AS SELECT {columns} FROM \"{table}\""),
+    ];
+    let mut step = steps.next()?;
+    if step == ["SELECT", key, ",", value, "FROM", view, "ORDER", "BY", key] {
+        output.push(format!(
+            "SELECT {columns} FROM \"{view}\" ORDER BY \"{key}\""
+        ));
+        step = steps.next()?;
+    }
+    let ["CREATE", "TAG", tag] = step else {
+        return None;
+    };
+    let storage = format!("_sqlbabel_tag_{}", script_identifier(tag)?);
+    if [table, view]
+        .iter()
+        .any(|id| id.eq_ignore_ascii_case(&storage))
+    {
+        return None;
+    }
+    output.push(format!(
+        "CREATE TEMP TABLE {storage} (object_name VARCHAR PRIMARY KEY, tag_value VARCHAR)"
+    ));
+    let mut assigned: std::collections::BTreeSet<String> = Default::default();
+    let mut read = false;
+    for step in steps {
+        let (object, tail) = match step {
+            ["ALTER", "TABLE", id, "MODIFY", "COLUMN", col, tail @ ..]
+                if id == table && [key, value].contains(&col) =>
+            {
+                (format!("{table}.{col}"), tail)
+            }
+            ["ALTER", "TABLE", id, tail @ ..] if id == table => (table.to_string(), tail),
+            ["ALTER", "VIEW", id, tail @ ..] if id == view => (view.to_string(), tail),
+            [
+                "SELECT",
+                "SYSTEM$GET_TAG",
+                "(",
+                label,
+                ",",
+                target,
+                ",",
+                kind,
+                ")",
+            ] if *label == format!("'{tag}'") => {
+                let id = target.strip_prefix('\'')?.strip_suffix('\'')?;
+                let expected = if id.contains('.') {
+                    "'COLUMN'"
+                } else {
+                    "'TABLE'"
+                };
+                if !assigned.contains(id) || *kind != expected {
+                    return None;
+                }
+                output.push(format!(
+                    "SELECT tag_value FROM {storage} WHERE object_name = {target}"
+                ));
+                read = true;
+                continue;
+            }
+            _ => return None,
+        };
+        let ["SET", "TAG", label, "=", text] = tail else {
+            return None;
+        };
+        if label != tag || !script_comment(text) || !assigned.insert(object.clone()) {
+            return None;
+        }
+        output.push(format!("INSERT INTO {storage} VALUES ('{object}', {text})"));
+    }
+    let notice = "Run the whole script in one fresh DuckDB session. Direct tags use a temporary table. The informational primary key is omitted; NOT NULL is enforced.";
+    (read && output.len() == count).then_some((output, vec![notice.to_owned()]))
+}
+pub(crate) fn insert_pairs(base: &str, mut rest: &[&str]) -> Option<String> {
+    let mut values: Vec<String> = Vec::new();
+    loop {
+        let ["(", a, ",", b, ")", tail @ ..] = rest else {
+            return None;
+        };
+        values.push(format!("({}, {})", script_integer(a)?, script_integer(b)?));
+        if tail.is_empty() {
+            break;
+        }
+        rest = tail.strip_prefix(&[","])?;
+    }
+    Some(format!(
+        "INSERT INTO \"{base}\" VALUES {}",
+        values.join(", ")
+    ))
 }
