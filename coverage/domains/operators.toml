@@ -203,7 +203,6 @@ arguments = [
 ]
 template = "{0} / {1}"
 category = "numeric"
-divergences = { "1.decimal.digits_38" = "numeric_range", "1.integer.digits_38" = "numeric_range" }
 
 [[rule]]
 id = "rule.float_arithmetic"

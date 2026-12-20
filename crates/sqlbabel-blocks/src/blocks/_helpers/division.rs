@@ -7,7 +7,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::blocks::_helpers::text::{once_bound, tagged_error};
 use crate::blocks::constants::{INTEGER_LITERAL_DIGITS, MAX_DECIMAL_PRECISION, SHORT_FORM_DIGITS};
 use crate::blocks::main::cast::cast;
-use crate::macros::constants::DECIMAL_QUOTIENT_V1;
+use crate::macros::constants::{DECIMAL_QUOTIENT_V1, DECIMAL_QUOTIENT_V2};
 use crate::macros::main::helper_call::helper_call;
 use crate::raises::constants::UNIDENTIFIED_SITE;
 
@@ -97,24 +97,32 @@ pub(crate) fn long_quotient(
         None => wide_unscaled(right_sql, right_scale),
     };
     let guarded = u32::from(right_precision) + u32::from(shift) > u32::from(MAX_DECIMAL_PRECISION);
-    let limit = match guarded {
-        true => format!(
-            "CAST('1{}' AS HUGEINT)",
-            "0".repeat(usize::from(MAX_DECIMAL_PRECISION - shift))
-        ),
-        false => "NULL".to_owned(),
+    let dividend = wide_unscaled(left_sql, left_scale);
+    let rounded = if truncated { "false" } else { "true" };
+    let call = if guarded {
+        helper_call(
+            DECIMAL_QUOTIENT_V2,
+            &[
+                UNIDENTIFIED_SITE,
+                &dividend,
+                &divisor,
+                &shift.to_string(),
+                rounded,
+            ],
+        )
+    } else {
+        helper_call(
+            DECIMAL_QUOTIENT_V1,
+            &[
+                UNIDENTIFIED_SITE,
+                &dividend,
+                &divisor,
+                &power(shift),
+                "NULL",
+                rounded,
+            ],
+        )
     };
-    let call = helper_call(
-        DECIMAL_QUOTIENT_V1,
-        &[
-            UNIDENTIFIED_SITE,
-            &wide_unscaled(left_sql, left_scale),
-            &divisor,
-            &power(shift),
-            &limit,
-            if truncated { "false" } else { "true" },
-        ],
-    );
     Ok((call, guarded))
 }
 

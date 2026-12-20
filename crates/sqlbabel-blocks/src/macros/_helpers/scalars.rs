@@ -18,8 +18,9 @@ use crate::blocks::models::{NumberTarget, NumberText, TextFailure};
 use crate::macros::_helpers::guards::{bound, fidelity_error};
 use crate::macros::constants::{
     DIVIDEND_PARAMETER, DIVISOR_PARAMETER, LIMIT_PARAMETER, NUMBER_LARGEST_PARAMETER,
-    NUMBER_TYPE_PARAMETER, POWER_PARAMETER, ROUNDED_PARAMETER, SITE_PARAMETER, VALUE_PARAMETER,
-    VARIANT_BOOLEAN_V1, VARIANT_DATE_V1, VARIANT_FLOAT_V1, VARIANT_TIMESTAMP_NTZ_V1,
+    NUMBER_TYPE_PARAMETER, POWER_PARAMETER, ROUNDED_PARAMETER, SHIFT_PARAMETER, SITE_PARAMETER,
+    VALUE_PARAMETER, VARIANT_BOOLEAN_V1, VARIANT_DATE_V1, VARIANT_FLOAT_V1,
+    VARIANT_TIMESTAMP_NTZ_V1,
 };
 use crate::raises::main::site_raised::site_raised;
 use crate::raises::main::sited::sited;
@@ -172,5 +173,27 @@ pub(crate) fn quotient_body() -> String {
          ({n} // {d}) * {POWER_PARAMETER} + babel_rest // {d} + (CASE WHEN {ROUNDED_PARAMETER} \
          AND abs(babel_rest % {d}) >= abs({d}) - abs(babel_rest % {d}) \
          THEN sign(babel_rest) * sign({d}) ELSE 0 END))[1] END))[1]"
+    )
+}
+
+/// Count digits k with remainder >= ceil(k*d/10), splitting d before multiplication to avoid overflow.
+pub(crate) fn quotient_body_v2() -> String {
+    let zero = site_raised(
+        &tagged_message(DIVISION_BY_ZERO, "Division by zero"),
+        SITE_PARAMETER,
+        None,
+    );
+    let (n, d) = ("babel_pair[1]", "babel_pair[2]");
+    format!(
+        "list_transform([[{DIVIDEND_PARAMETER}, {DIVISOR_PARAMETER}]], lambda babel_pair: CASE \
+         WHEN {n} IS NULL OR {d} IS NULL THEN NULL WHEN {d} = 0 THEN {zero} \
+         ELSE sign({n}) * sign({d}) * list_transform([list_reduce(\
+         repeat([[abs({n} // {d}), abs({n} % {d})]], {SHIFT_PARAMETER} + 1), \
+         lambda babel_qr, babel_step: list_transform([len(list_filter(range(1,10), \
+         lambda k: babel_qr[2] >= k * (abs({d}) // 10) + (k * (abs({d}) % 10) + 9) // 10))], \
+         lambda digit: [babel_qr[1] * 10 + digit, \
+         (babel_qr[2] - digit * (abs({d}) // 10)) * 10 - digit * (abs({d}) % 10)])[1])], \
+         lambda babel_final: babel_final[1] + CASE WHEN {ROUNDED_PARAMETER} AND \
+         babel_final[2] >= abs({d}) - babel_final[2] THEN 1 ELSE 0 END)[1] END)[1]"
     )
 }

@@ -301,6 +301,11 @@ fn given_a_released_helper_when_defined_then_its_definition_is_unchanged() {
             expected_md5: Some("2f07c6291c02adcc4d8de21d9d9576b3"),
         },
         PinnedDefinitionTestCase {
+            description: "decimal_quotient_v2's definition is unchanged; a change takes a new version",
+            name: "decimal_quotient_v2",
+            expected_md5: Some("741ddcf4f9f542404c9688ec5b8de3e0"),
+        },
+        PinnedDefinitionTestCase {
             description: "variant_written_v1's released definition is unchanged; a change takes a new version",
             name: "variant_written_v1",
             expected_md5: Some("ef8366e88b3de5df9a6eb67ed8921286"),

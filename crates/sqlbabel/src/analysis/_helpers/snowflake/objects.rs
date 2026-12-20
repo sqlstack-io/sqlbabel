@@ -1528,3 +1528,14 @@ pub(crate) fn parquet_query(path: &str, definition: &[&str], select: &str) -> St
              OR NOT list_has_all(list(name), [{keys}])), error('Expected flat Parquet files with unique, exact field names'), true)"
     )
 }
+/// Read the actual file stores and their comments, including absence after a rename or drop.
+pub(crate) fn stage_probe(names: &[String]) -> String {
+    let stores = names
+        .iter()
+        .map(|name| format!("'stage_{}'", name.to_ascii_lowercase().replace('\'', "''")))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!(
+        "SELECT substr(table_name, 7) AS name, 'Internal Named' AS stage_type, comment FROM duckdb_tables() WHERE database_name = current_database() AND schema_name = '{STAGE_SCHEMA}' AND table_name IN ({stores}) ORDER BY 1"
+    )
+}
