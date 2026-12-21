@@ -297,6 +297,36 @@ fn given_a_databricks_script_a_sql_warehouse_rejects_when_run_on_duckdb_then_it_
 }
 
 #[test]
+fn given_a_databricks_merge_whose_lone_delete_matches_a_target_row_twice_when_running_then_it_counts_the_row_once()
+ {
+    let (converted, stderr) = convert_streams(
+        "CREATE TABLE t (a INT, b STRING); INSERT INTO t VALUES (1, 'x'), (2, 'y'); \
+         CREATE TABLE s (a INT, k INT, b STRING); INSERT INTO s VALUES (2, 1, 'm'), (2, 2, 'n'), (3, 1, 'o'); \
+         MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE",
+        &["--no-config", "--dialect", "databricks"],
+    );
+    let (setup, merge) = converted
+        .trim_end()
+        .rsplit_once('\n')
+        .unwrap_or_else(|| panic!("a converted script: {stderr}"));
+    let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
+    connection.execute_batch(setup).expect("the setup runs");
+    let affected: i64 = connection
+        .query_row(merge, [], |row| row.get(0))
+        .expect("the MERGE runs");
+    let rows: Vec<i64> = connection
+        .prepare("SELECT a FROM t ORDER BY a")
+        .and_then(|mut statement| {
+            statement
+                .query_map([], |row| row.get(0))
+                .and_then(Iterator::collect)
+        })
+        .expect("the target reads");
+
+    assert_eq!((affected, rows), (1, vec![1]));
+}
+
+#[test]
 fn given_a_merge_whose_source_matches_a_target_row_twice_when_running_then_it_raises_where_the_source_dialect_does()
  {
     const POSTGRES: &str = "CREATE TABLE t (a integer, b text); INSERT INTO t VALUES (1, 'x'), (2, 'y'); \
@@ -397,6 +427,22 @@ fn given_a_merge_whose_source_matches_a_target_row_twice_when_running_then_it_ra
             dialect: "databricks",
             setup: None,
             sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN UPDATE SET b = s.b",
+            table: "\"t\"",
+            expected_rows: None,
+        },
+        MergeMatchTestCase {
+            description: "Databricks updates a target row matched twice when its MATCHED condition holds for one match",
+            dialect: "databricks",
+            setup: None,
+            sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED AND s.k = 1 THEN UPDATE SET b = s.b",
+            table: "(SELECT * FROM \"t\" ORDER BY \"a\")",
+            expected_rows: Some(&["1|x", "2|m"]),
+        },
+        MergeMatchTestCase {
+            description: "Databricks rejects a target row matched twice when a conditional DELETE holds for both matches",
+            dialect: "databricks",
+            setup: None,
+            sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED AND s.k > 0 THEN DELETE",
             table: "\"t\"",
             expected_rows: None,
         },

@@ -1,6 +1,7 @@
 //! The rows an effect case inserts, updates, merges, deletes and truncates, as DuckDB writes them.
 
 use serde_json::Value;
+use sqlbabel_blocks::blocks::main::merge_first_match::merge_first_match;
 use sqlbabel_blocks::blocks::main::merge_match_guard::merge_match_guard;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -835,7 +836,7 @@ fn merge_scope(
     scope
 }
 
-/// `MERGE INTO t [alias] USING source [alias] ON condition WHEN ...`, each clause reading the relations Databricks lets it read: a matched clause both, a not-matched one the source, a not-matched-by-source one the target. Databricks rejects a target row that more than one source row meets the ON condition for, whatever the clause conditions, unless the only matched clause is an unconditional DELETE; DuckDB 2.0.1 applies every match, so a guard in the ON condition raises there instead.
+/// `MERGE INTO t [alias] USING source [alias] ON condition WHEN ...`, each clause reading the relations Databricks lets it read: a matched clause both, a not-matched one the source, a not-matched-by-source one the target. Databricks rejects a target row that more than one source row meets the ON condition and some WHEN MATCHED condition for, unless the only matched clause is an unconditional DELETE; DuckDB 2.0.1 applies every match, so a guard in the ON condition raises there instead. That DELETE deletes and counts such a row once, where DuckDB counts each match, so it acts on the match with the first source row only, which only a table source identifies; a view or subquery source is refused.
 pub(crate) fn merge(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
@@ -870,7 +871,8 @@ pub(crate) fn merge(
         target_sql.push_str(&format!(" AS {}", quoted(&target_name)));
     }
     let mut sql = String::new();
-    let mut matched_clauses: Vec<(bool, bool)> = Vec::new();
+    let mut matched_clauses: Vec<(Option<String>, bool)> = Vec::new();
+    let mut matched_at = 0;
     let whens = field(merge, "whens")
         .pointer("/whens/expressions")
         .and_then(Value::as_array)
@@ -905,26 +907,64 @@ pub(crate) fn merge(
             ),
         };
         sql.push_str(&format!(" {keyword}"));
+        if matched {
+            matched_at = sql.len();
+        }
         let condition = when
             .get("condition")
             .filter(|condition| !condition.is_null());
-        if let Some(condition) = condition {
-            let condition = expression(condition, row_site(&scope, log))?;
-            sql.push_str(&format!(" AND {}", boolean(&condition, "merge")?));
-        }
+        let condition = match condition {
+            Some(condition) => {
+                let condition = expression(condition, row_site(&scope, log))?;
+                let condition = boolean(&condition, "merge")?;
+                sql.push_str(&format!(" AND {condition}"));
+                Some(condition)
+            }
+            None => None,
+        };
         let action = merge_action(
             field(when, "then"),
             (&relation, &target_name, &source_columns),
             (&scope, !matched && !by_source, log),
         )?;
         if matched {
-            matched_clauses.push((condition.is_some(), action == "DELETE"));
+            matched_clauses.push((condition, action == "DELETE"));
         }
         sql.push_str(&format!(" THEN {action}"));
     }
     let on = match matched_clauses.as_slice() {
-        [] | [(false, true)] => on,
+        [] => on,
+        [(None, true)] => {
+            if derived {
+                return Err(refused(
+                    "merge",
+                    "no rule deletes a target row once when a view or subquery source matches it twice, as DuckDB counts each match and only a table source has the row identity to keep one".to_owned(),
+                ));
+            }
+            let first = merge_first_match(
+                (
+                    (&target_sql, &quoted(&target_name)),
+                    (&source_sql, &quoted(&source_name)),
+                ),
+                relation
+                    .columns
+                    .iter()
+                    .map(|column| column.name.as_str())
+                    .chain(source_columns.iter().map(|(name, _)| name.as_str())),
+                &on,
+                log,
+            )
+            .map_err(|reason| refused("merge", reason.to_owned()))?;
+            sql.insert_str(matched_at, &format!(" AND {first}"));
+            on
+        }
         _ => {
+            // A match counts where some MATCHED clause's condition holds for it; every match where one has none.
+            let counted: Option<String> = matched_clauses
+                .iter()
+                .map(|(condition, _)| condition.as_ref().map(|condition| format!("({condition})")))
+                .collect::<Option<Vec<String>>>()
+                .map(|conditions| conditions.join(" OR "));
             let guard = merge_match_guard(
                 (
                     &target_sql,
@@ -932,7 +972,7 @@ pub(crate) fn merge(
                     relation.columns.iter().map(|column| column.name.as_str()),
                 ),
                 &source_sql,
-                (&on, None),
+                (&on, counted.as_deref()),
                 log,
             )
             .map_err(|reason| refused("merge", reason.to_owned()))?;
