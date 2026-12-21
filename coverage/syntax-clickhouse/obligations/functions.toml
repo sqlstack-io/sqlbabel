@@ -12638,6 +12638,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.array.arrayall.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayAll"
+note = "a two-argument lambda with two arrays"
+
+[[obligation]]
 id = "ch.functions.array.arrayauc.o001"
 kind = "positive"
 required = true
@@ -12912,6 +12920,14 @@ id = "ch.functions.array.arrayavg.o014"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arrayavg.o015"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayAvg"
+note = "a two-argument lambda with two arrays"
 
 [[obligation]]
 id = "ch.functions.array.arraycompact.o001"
@@ -13335,6 +13351,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.array.arrayelementornull.o005"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayElementOrNull"
+note = "an array with an out-of-bounds index"
+
+[[obligation]]
 id = "ch.functions.array.arrayenumerate.o001"
 kind = "positive"
 required = true
@@ -13665,6 +13689,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.array.arrayexists.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayExists"
+note = "a two-argument lambda with two arrays"
+
+[[obligation]]
 id = "ch.functions.array.arrayfill.o001"
 kind = "positive"
 required = true
@@ -13739,6 +13771,14 @@ id = "ch.functions.array.arrayfill.o013"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arrayfill.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayFill"
+note = "a two-argument lambda with two arrays"
 
 [[obligation]]
 id = "ch.functions.array.arrayfilter.o001"
@@ -13817,6 +13857,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.array.arrayfilter.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayFilter"
+note = "a two-argument lambda with two arrays"
+
+[[obligation]]
 id = "ch.functions.array.arrayfirst.o001"
 kind = "positive"
 required = true
@@ -13891,6 +13939,14 @@ id = "ch.functions.array.arrayfirst.o013"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arrayfirst.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayFirst"
+note = "a two-argument lambda with two arrays"
 
 [[obligation]]
 id = "ch.functions.array.arrayfirstindex.o001"
@@ -13969,6 +14025,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.array.arrayfirstindex.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayFirstIndex"
+note = "a two-argument lambda with two arrays"
+
+[[obligation]]
 id = "ch.functions.array.arrayfirstornull.o001"
 kind = "positive"
 required = true
@@ -14043,6 +14107,14 @@ id = "ch.functions.array.arrayfirstornull.o013"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arrayfirstornull.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayFirstOrNull"
+note = "a two-argument lambda with two arrays"
 
 [[obligation]]
 id = "ch.functions.array.arrayflatten.o001"
@@ -14350,6 +14422,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.array.arraylast.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayLast"
+note = "a two-argument lambda with two arrays"
+
+[[obligation]]
 id = "ch.functions.array.arraylastindex.o001"
 kind = "positive"
 required = true
@@ -14426,6 +14506,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.array.arraylastindex.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayLastIndex"
+note = "a two-argument lambda with two arrays"
+
+[[obligation]]
 id = "ch.functions.array.arraylastornull.o001"
 kind = "positive"
 required = true
@@ -14500,6 +14588,14 @@ id = "ch.functions.array.arraylastornull.o013"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arraylastornull.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayLastOrNull"
+note = "a two-argument lambda with two arrays"
 
 [[obligation]]
 id = "ch.functions.array.arraylevenshteindistance.o001"
@@ -14756,6 +14852,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.array.arraymax.o015"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayMax"
+note = "a two-argument lambda with two arrays"
+
+[[obligation]]
 id = "ch.functions.array.arraymin.o001"
 kind = "positive"
 required = true
@@ -14842,6 +14946,14 @@ id = "ch.functions.array.arraymin.o014"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arraymin.o015"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayMin"
+note = "a two-argument lambda with two arrays"
 
 [[obligation]]
 id = "ch.functions.array.arraynormalizedgini.o001"
@@ -14988,6 +15100,22 @@ id = "ch.functions.array.arraypartialreversesort.o013"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arraypartialreversesort.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayPartialReverseSort"
+note = "the limit before the source array"
+
+[[obligation]]
+id = "ch.functions.array.arraypartialreversesort.o015"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayPartialReverseSort"
+note = "a lambda before the limit and array"
 
 [[obligation]]
 id = "ch.functions.array.arraypartialshuffle.o001"
@@ -15149,6 +15277,22 @@ id = "ch.functions.array.arraypartialsort.o013"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arraypartialsort.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayPartialSort"
+note = "the limit before the source array"
+
+[[obligation]]
+id = "ch.functions.array.arraypartialsort.o015"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayPartialSort"
+note = "a lambda before the limit and array"
 
 [[obligation]]
 id = "ch.functions.array.arraypopback.o001"
@@ -15368,6 +15512,14 @@ id = "ch.functions.array.arrayproduct.o014"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arrayproduct.o015"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayProduct"
+note = "a two-argument lambda with two arrays"
 
 [[obligation]]
 id = "ch.functions.array.arraypushback.o001"
@@ -15838,6 +15990,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.array.arrayreversefill.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayReverseFill"
+note = "a two-argument lambda with two arrays"
+
+[[obligation]]
 id = "ch.functions.array.arrayreversesort.o001"
 kind = "positive"
 required = true
@@ -15982,6 +16142,14 @@ id = "ch.functions.array.arrayreversesplit.o013"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arrayreversesplit.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayReverseSplit"
+note = "a two-argument lambda with two arrays"
 
 [[obligation]]
 id = "ch.functions.array.arrayrocauc.o001"
@@ -16693,6 +16861,14 @@ id = "ch.functions.array.arraysplit.o013"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arraysplit.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arraySplit"
+note = "a two-argument lambda with two arrays"
 
 [[obligation]]
 id = "ch.functions.array.arraysymmetricdifference.o001"
@@ -74936,6 +75112,34 @@ target = "<key>"
 note = "a valid operand"
 
 [[obligation]]
+id = "ch.functions.tuple-map.mapcontains.o008"
+kind = "required_operand_missing"
+required = true
+target = "<map> #2"
+note = "omit <map>"
+
+[[obligation]]
+id = "ch.functions.tuple-map.mapcontains.o009"
+kind = "operand_type_class"
+required = true
+target = "<map> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.tuple-map.mapcontains.o010"
+kind = "required_operand_missing"
+required = true
+target = "<key> #2"
+note = "omit <key>"
+
+[[obligation]]
+id = "ch.functions.tuple-map.mapcontains.o011"
+kind = "operand_type_class"
+required = true
+target = "<key> #2"
+note = "a valid operand"
+
+[[obligation]]
 id = "ch.functions.tuple-map.mapcontains.o006"
 kind = "negative_neighbour"
 required = true
@@ -76071,6 +76275,14 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.tuple.tupleelement.o021"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.tuple-functions / tupleElement"
+note = "a named tuple field selected by string literal"
 
 [[obligation]]
 id = "ch.functions.tuple.tuplehammingdistance.o001"
