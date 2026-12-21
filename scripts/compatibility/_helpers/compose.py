@@ -131,9 +131,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
     setups: dict[tuple[str, str], Row] = (
         setup_programs(directory / "reader-contracts.jsonl") if target == DATABRICKS else {}
     )
-    observations_by_sql: dict[tuple[str, str, str], Row] = (
-        backfill(root=root) if target == DATABRICKS else {}
-    )
+    observations_by_sql: dict[tuple[str, str, str], Row] = backfill(root=root, target=target)
     rows: Iterator[Row] = reader_rows(contracts=directory / "reader-contracts.jsonl", links=links)
     with (
         duckdb.connect(config={"enable_external_access": False}) as connection,

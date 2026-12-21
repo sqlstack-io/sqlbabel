@@ -13,6 +13,7 @@ from scripts.compatibility.constants import (
     GROUPED_PATH,
     ROUTE_MANIFEST,
     ROWS,
+    SQL,
     SUPPLEMENT,
 )
 from scripts.compatibility.exceptions import InputMismatch
@@ -105,31 +106,43 @@ def supplements(*, root: Path, target: str) -> dict[tuple[str, str, str], list[R
     return index
 
 
-def backfill(*, root: Path) -> dict[tuple[str, str, str], Row]:
+def backfill(*, root: Path, target: str) -> dict[tuple[str, str, str], Row]:
     sources: dict[tuple[str, str], str] = {}
     for line in payload(root=root, name="reader/snowflake.jsonl").splitlines():
         item: Row = json.loads(line)
         sources[item["mode"], item["ref"]] = item["hash"]
-    reused: Row = json.loads(
-        payload(root=root, name="databricks/supplements/distribution/plan.json")
-    )
+    reused: Row = {}
+    if target == DATABRICKS:
+        reused = json.loads(
+            payload(root=root, name="databricks/supplements/distribution/plan.json")
+        )
     records: dict[tuple[str, str, str], Row] = {}
     for name in frozen_files(root):
-        if not name.startswith(DATABRICKS + "/") or not name.endswith("/observations.jsonl"):
+        if not name.startswith(target + "/") or not name.endswith("/observations.jsonl"):
             continue
+        plan: Row = {}
+        if GROUPED_PATH in name:
+            plan = json.loads(
+                payload(root=root, name=name.replace("observations.jsonl", "plan.json"))
+            )
         for line in payload(root=root, name=name).splitlines():
             raw: Row = json.loads(line)
-            key: str = raw["digest"]
+            if ERROR in raw:
+                continue
+            key: str = raw["sql_sha256"] if plan else raw["digest"]
+            program: Row = plan[key] if plan else raw
+            if SQL in program and digest(program[SQL].encode()) != key:
+                raise InputMismatch(f"stale supplemental SQL: {key}")
             columns: list[Row] = [
                 {
                     "name": c["name"],
-                    "type_name": c["type_text"],
+                    "type_name": c["type_text"] if target == DATABRICKS else c["type"],
                     "precision": c.get("type_precision"),
                     "scale": c.get("type_scale"),
                 }
                 for c in raw["columns"]
             ]
-            links: list[list[str]] = list(raw["links"])
+            links: list[list[str]] = list(program["links"])
             if key in reused and reused[key]["reuse"]:
                 links.extend(reused[key]["links"])
             for mode, ref in links:
