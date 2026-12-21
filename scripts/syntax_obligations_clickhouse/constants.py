@@ -552,6 +552,47 @@ FUNCTION_FILLS: dict[str, dict[str, str]] = {
         ("ch.functions.string.punycodedecode", "ch.functions.string.trypunycodedecode"),
         {"s": "'bcher-kva'"},
     ),
+    **dict.fromkeys(
+        (
+            "ch.functions.splitting-merging.extractallgroups",
+            "ch.functions.string-search.extractallgroups",
+            "ch.functions.string-search.extractallgroupshorizontal",
+        ),
+        {"s": "'a1 b2'", "regexp": "'([a-z])([0-9])'"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.string-search.hastoken", "ch.functions.string-search.hastokenornull"),
+        {"token": "'abc'"},
+    ),
+    "ch.functions.ulid.ulidstringtodatetime": {"ulid": "'01ARZ3NDEKTSV4RRFFQ69G5FAV'"},
+    **dict.fromkeys(
+        ("ch.functions.url.port", "ch.functions.url.portrfc"),
+        {"url": "'https://example.com/items'", "default_port": "toUInt16 ( 443 )"},
+    ),
+    **dict.fromkeys(
+        (
+            "ch.functions.uuid.datetimetosnowflakeid",
+            "ch.functions.uuid.datetimetouuidv7",
+        ),
+        {"value": "toDateTime ( '2024-01-01 12:00:00' )", "epoch": "0"},
+    ),
+    "ch.functions.uuid.datetime64tosnowflakeid": {
+        "value": "toDateTime64 ( '2024-01-01 12:00:00.123' , 3 )",
+        "epoch": "0",
+    },
+    **dict.fromkeys(
+        ("ch.functions.uuid.snowflakeidtodatetime", "ch.functions.uuid.snowflakeidtodatetime64"),
+        {"value": "toUInt64 ( 4194304 )", "epoch": "0"},
+    ),
+    "ch.functions.uuid.touuidordefault": {"default": f"toUUID ( {UUID_TEXT} )"},
+    "ch.functions.uuid.touuidornull": {"x": UUID_TEXT},
+    "ch.functions.uuid.uuidnumtostring": {
+        "binary": f"UUIDStringToNum ( {UUID_TEXT} )",
+        "variant": "1",
+    },
+    "ch.functions.uuid.uuidv7todatetime": {
+        "uuid": "toUUID ( '018cc251-f400-7000-8000-000000000001' )",
+    },
     "ch.expressions.operator.concat": {"s1": "'abc'", "s2": "'b'"},
     "ch.expressions.operator.dot": {"a": "( 1 , 2 )", "n": "1"},
     "ch.expressions.operator.dot.tuple-creation-operator": {"x1": "1", "x2": "2"},
