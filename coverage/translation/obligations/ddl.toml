@@ -1580,3 +1580,39 @@ reading = "Compare the ordered item identifiers in the selected table."
 cases = ["cases/translation/ddl/drop-database.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-database.rename-to.t001"
+form = "sf.ddl.alter-database.rename-to"
+kind = "grammar_alternative"
+target = "ALTER DATABASE {{run_database}} RENAME TO {{run_database}}COPY"
+note = "Read both original items through the replacement database name."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/alter-database.rename-to.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-database.swap-with.t001"
+form = "sf.ddl.alter-database.swap-with"
+kind = "grammar_alternative"
+target = "ALTER DATABASE {{run_database}} SWAP WITH {{run_database}}COPY"
+note = "Read the expanded clone through the original name after swapping databases."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/alter-database.swap-with.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-database.create-database-clone.t001"
+form = "sf.ddl.create-database.create-database-clone"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT DATABASE {{run_database}}COPY CLONE {{run_database}} DATA_RETENTION_TIME_IN_DAYS = 0"
+note = "Read the cloned items after adding an item only to the original database."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/create-database.create-database-clone.toml#read001"]
+required = true
+expects = "rows"

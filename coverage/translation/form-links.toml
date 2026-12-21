@@ -1667,3 +1667,18 @@ reason = "Inspect a transient schema with an explicit comment. The cited setup a
 forms = ["sf.ddl.drop-database"]
 constructs = ["node:select"]
 reason = "Read only the replacement item after dropping and recreating a transient database. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-database.rename-to"]
+constructs = ["node:select"]
+reason = "Read both original items through the replacement database name. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-database.swap-with"]
+constructs = ["node:select"]
+reason = "Read the expanded clone through the original name after swapping databases. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-database.create-database-clone"]
+constructs = ["node:select"]
+reason = "Read the cloned items after adding an item only to the original database. The cited setup and read together identify this form."

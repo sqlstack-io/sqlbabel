@@ -10,7 +10,8 @@ use crate::dialects::types::EvidenceProfile;
 use crate::results::models::RecordedFailure;
 use crate::reverse::types::ReverseTarget;
 use crate::snowflake::profile::constants::{
-    LOCAL_STATEMENTS, SESSION_SETTINGS, SOURCE_STATEMENTS, TABLES_PROBE, UNSET_COMMENT,
+    DATABASE, LOCAL_STATEMENTS, RETENTION, SESSION_SETTINGS, SOURCE_STATEMENTS, TABLES_PROBE,
+    UNSET_COMMENT,
 };
 use sqlbabel_policy::policy::models::EvidenceDialect;
 /// Only the declared properties are observable; no access policy is applied.
@@ -506,11 +507,11 @@ impl SnowflakeEvidence {
 
     /// Namespace cases must create their own transient database before using it.
     fn namespace_setup(steps: &[String], query: &str) -> bool {
-        let db = "{{run_database}}";
+        let db = DATABASE;
         let [create, rest @ ..] = steps else {
             return false;
         };
-        if *create != format!("CREATE TRANSIENT DATABASE {db} DATA_RETENTION_TIME_IN_DAYS = 0") {
+        if *create != format!("CREATE TRANSIENT DATABASE {db}{RETENTION}") {
             return false;
         }
         if Self::namespace_probe(query) {
@@ -528,7 +529,7 @@ impl SnowflakeEvidence {
                     && Self::namespace_rows(&rest[..index], query)
                     && Self::namespace_rows(after, query);
             }
-            return Self::namespace_rows(rest, query);
+            return Self::namespace_rows(rest, query) || Self::database_move(rest, query);
         }
         let prefix = format!("CREATE TRANSIENT SCHEMA {db}.");
         let (schema, rest) = match rest {
@@ -574,6 +575,35 @@ impl SnowflakeEvidence {
             && (changes.is_empty()
                 || matches!(changes, [unset] if *unset == format!("ALTER {kind} {target} UNSET TAG {tag}")))
             && query == format!("SELECT SYSTEM$GET_TAG('{tag}', '{target}', '{kind}') AS TAG_VALUE")
+    }
+
+    /// The second name can only come from a successful rename or clone, never an existing database.
+    fn database_move(steps: &[String], query: &str) -> bool {
+        let copy = format!("{DATABASE}COPY");
+        let Some(index) = steps.iter().position(|step| step.contains(&copy)) else {
+            return false;
+        };
+        let (before, action) = steps.split_at(index);
+        let rename = format!("ALTER DATABASE {DATABASE} RENAME TO {copy}");
+        let clone = format!("CREATE TRANSIENT DATABASE {copy} CLONE {DATABASE}{RETENTION}");
+        let swap = format!("ALTER DATABASE {DATABASE} SWAP WITH {copy}");
+        let read_copy = query.contains(&format!(" FROM {copy}."));
+        let source_query = query.replace(&copy, DATABASE);
+        if !Self::namespace_rows(before, &source_query) {
+            return false;
+        }
+        match action {
+            [step] => step == &rename && read_copy,
+            [step, insert] if step == &clone && read_copy => {
+                insert.starts_with(&format!("INSERT INTO {DATABASE}."))
+                    && Self::namespace_rows(std::slice::from_ref(insert), &source_query)
+            }
+            [step, insert, last] if step == &clone && last == &swap && !read_copy => {
+                insert.starts_with(&format!("INSERT INTO {copy}."))
+                    && Self::namespace_rows(&[insert.replace(&copy, DATABASE)], query)
+            }
+            _ => false,
+        }
     }
 
     /// Permit integer tables and schema moves only inside the newly created database.
