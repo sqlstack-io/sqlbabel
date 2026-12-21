@@ -1,4 +1,4 @@
-//! Exact six-place variance for closed integer inputs with a verified quotient helper.
+//! Exact six-place quotients for closed integer inputs with a verified helper.
 
 use std::collections::BTreeSet;
 
@@ -9,6 +9,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     bound_column, expression, name,
 };
+use crate::duckdb::conversion::_helpers::databricks::integer_quotient::integer_quotient;
 use crate::duckdb::conversion::_helpers::databricks::moments::{
     matches_formula, partition, qualified, same,
 };
@@ -28,7 +29,7 @@ use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 fn invalid() -> Refusal {
     outside(
         "case",
-        "expected bounded exact variance with its original quotient and guards".to_owned(),
+        "expected a bounded exact quotient with its original guards".to_owned(),
     )
 }
 
@@ -118,7 +119,7 @@ fn inline(mut select: Payload, sub: &Value) -> Result<Payload, Refusal> {
     Ok(select)
 }
 
-pub(crate) fn variance_query(
+pub(crate) fn quotient_query(
     node: &Value,
     log: &ProvenanceLog,
 ) -> Result<(String, Columns), Refusal> {
@@ -160,7 +161,13 @@ pub(crate) fn variance_query(
         .ok_or_else(invalid)?;
     let alias = understood(&last["alias"], "alias", &["this", "alias"])?;
     let key = name(field(alias, "alias"))?;
-    let (value, ty) = variance(field(alias, "this"), &input, log)?;
+    let node = field(alias, "this");
+    let scalar = node.get("cast").is_some() || node["paren"]["this"]["case"]["whens"][1].is_array();
+    let (value, ty) = if scalar {
+        integer_quotient(node, &input, log)?
+    } else {
+        variance(node, &input, log)?
+    };
     let mut columns: Columns = Vec::new();
     sql.push_str("SELECT ");
     let mut group = String::new();
@@ -180,6 +187,20 @@ pub(crate) fn variance_query(
         }
         sql.push_str(&format!("`{column}` AS `{column}`, "));
         group = format!(" GROUP BY `{column}`");
+        columns.push((column, kind));
+    } else if scalar && let [item] = prefix {
+        let binding = understood(&item["alias"], "alias", &["this", "alias"])?;
+        let (column, kind) = bound_column(&field(binding, "this")["column"], &input)?;
+        if name(field(binding, "alias"))? != column
+            || column.eq_ignore_ascii_case(&key)
+            || !matches!(
+                kind,
+                DuckdbType::Varchar | DuckdbType::Decimal { scale: 0, .. }
+            )
+        {
+            return Err(invalid());
+        }
+        sql.push_str(&format!("`{column}` AS `{column}`, "));
         columns.push((column, kind));
     } else if !prefix.is_empty() {
         return Err(invalid());
@@ -264,6 +285,36 @@ fn variance_window(window: Option<&Value>, input: &Input) -> Result<(String, Str
     ))
 }
 
+pub(super) fn bounded_integer(column: &Value, input: &Input) -> Result<String, Refusal> {
+    let (key, kind) = bound_column(column, input)?;
+    let (_, rows) = input
+        .cast_values
+        .iter()
+        .find(|(k, _)| k == &key)
+        .ok_or_else(invalid)?;
+    if !matches!(kind, DuckdbType::Decimal { scale: 0, .. })
+        || rows.len() > VARIANCE_ROWS
+        || !rows
+            .iter()
+            .flatten()
+            .all(|x| x.abs() <= f64::from(i32::MAX))
+    {
+        return Err(invalid());
+    }
+    Ok(key)
+}
+
+pub(super) fn quotient_site(value: &Value) -> Result<&str, Refusal> {
+    let site = value["literal"]["value"]
+        .as_str()
+        .and_then(|v| v.strip_prefix('#'))
+        .ok_or_else(invalid)?;
+    if site.len() != QUOTIENT_SITE_DIGITS || !site.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(invalid());
+    }
+    Ok(site)
+}
+
 fn variance(
     node: &Value,
     input: &Input,
@@ -294,29 +345,9 @@ fn variance(
         &function["function"]
     };
     let column = &call["args"][0]["column"];
-    let (key, kind) = bound_column(column, input)?;
-    let (_, rows) = input
-        .cast_values
-        .iter()
-        .find(|(k, _)| k == &key)
-        .ok_or_else(invalid)?;
-    if !matches!(kind, DuckdbType::Decimal { scale: 0, .. })
-        || rows.len() > VARIANCE_ROWS
-        || !rows
-            .iter()
-            .flatten()
-            .all(|x| x.abs() <= f64::from(i32::MAX))
-    {
-        return Err(invalid());
-    }
+    let key = bounded_integer(column, input)?;
     let call = &case["else_"]["cast"]["this"]["mul"]["left"]["cast"]["this"]["function"];
-    let site = call["args"][0]["literal"]["value"]
-        .as_str()
-        .and_then(|v| v.strip_prefix('#'))
-        .ok_or_else(invalid)?;
-    if site.len() != QUOTIENT_SITE_DIGITS || !site.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err(invalid());
-    }
+    let site = quotient_site(&call["args"][0])?;
     let x = qualified(column)?;
     let argument = if distinct { format!("DISTINCT {x}") } else { x };
     let n = format!("count({argument}){source}");

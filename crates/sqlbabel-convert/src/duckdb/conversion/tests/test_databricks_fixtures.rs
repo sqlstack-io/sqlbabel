@@ -966,6 +966,49 @@ fn given_exact_variance_when_converting_then_validate_the_setup_and_formula_toge
 }
 
 #[test]
+fn given_integer_quotients_when_converting_then_preserve_zero_and_null_guards() {
+    let query = r#"WITH t AS (SELECT CAST(NULL AS DECIMAL(38,0)) AS a, CAST(0 AS DECIMAL(38,0)) AS b)
+        SELECT CAST(CAST(sqlbabel.decimal_quotient_v2('#0123456789ab', CAST("a" AS HUGEINT), CAST("b" AS HUGEINT), 6, true) AS DECIMAL(38,0)) * 0.000001 AS DECIMAL(38,6)) AS r FROM t"#;
+    let setup = helper_statements(&[query]).join(";");
+    let guarded = query
+        .replace("SELECT CAST(CAST(sqlbabel", r#"SELECT (CASE WHEN "a" IS NULL THEN NULL WHEN "b" = 0 OR "b" IS NULL THEN CAST(0 AS DECIMAL(38,6)) ELSE CAST(CAST(sqlbabel"#)
+        .replace(" AS r FROM", " END) AS r FROM");
+    let test_cases = [
+        MetricTestCase {
+            description: "NULL numerator takes precedence over division by zero",
+            setup: None,
+            query: query.to_owned(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT CAST(NULL AS DECIMAL(38,0)) AS `a`, CAST(CAST('0' AS INT) AS DECIMAL(38,0)) AS `b`) SELECT CASE WHEN `a` IS NULL THEN NULL WHEN `b` = 0 THEN RAISE_ERROR('sqlbabel:100051#0123456789ab: Division by zero') ELSE CAST(CAST(`a` AS DECIMAL(38,0)) / CAST(`b` AS DECIMAL(38,0)) AS DECIMAL(38,6)) END AS `r` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "a NULL divisor may return zero only under the explicit guard",
+            setup: None,
+            query: guarded.clone(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT CAST(NULL AS DECIMAL(38,0)) AS `a`, CAST(CAST('0' AS INT) AS DECIMAL(38,0)) AS `b`) SELECT CASE WHEN `a` IS NULL THEN NULL WHEN `b` = 0 OR `b` IS NULL THEN CAST(0 AS DECIMAL(38,6)) ELSE CAST(CAST(`a` AS DECIMAL(38,0)) / CAST(`b` AS DECIMAL(38,0)) AS DECIMAL(38,6)) END AS `r` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "a guard on the wrong input cannot protect the divisor",
+            setup: None,
+            query: guarded.replace(r#""b" = 0"#, r#""a" = 0"#),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&format!("{setup};{}", test_case.query));
+        assert_eq!(
+            result.ok().map(|result| result.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_guarded_decimal_division_when_converting_then_require_the_rounding_digit() {
     let query = r#"WITH t AS (SELECT CAST(-1.50 AS DECIMAL(10,2)) AS n)
         SELECT (CASE WHEN CAST(1 AS DECIMAL(1,0)) IS NULL OR nullif("n", 0) IS NULL THEN NULL
