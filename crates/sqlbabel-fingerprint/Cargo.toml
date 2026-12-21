@@ -14,6 +14,7 @@ rust-version.workspace = true
 [features]
 default = []
 bigquery = ["sqlbabel-parse/bigquery"]
+clickhouse = ["generic-keywords", "sqlbabel-parse/clickhouse"]
 databricks = ["generic-keywords", "shared-tokenizer"]
 duckdb = ["generic-keywords", "shared-tokenizer"]
 postgres = ["keyword-lists", "sqlbabel-parse/postgres"]
@@ -36,6 +37,7 @@ sqlbabel-tokenize.workspace = true
 # The tests fingerprint every dialect.
 sqlbabel-fingerprint = { workspace = true, features = [
   "bigquery",
+  "clickhouse",
   "databricks",
   "duckdb",
   "postgres",

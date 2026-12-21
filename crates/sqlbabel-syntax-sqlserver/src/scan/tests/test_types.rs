@@ -1,5 +1,6 @@
 //! Test case types for the SQL Server lexer.
 
+use sqlbabel_syntax::tokens::models::TokenType;
 use sqlbabel_tokenize::TokenKind as LosslessKind;
 
 use crate::scan::models::KeywordStatus;
@@ -45,4 +46,11 @@ pub(crate) struct KeywordTestCase {
     pub(crate) description: &'static str,
     pub(crate) word: &'static str,
     pub(crate) expected_status: Option<KeywordStatus>,
+}
+
+/// An input and its shared tokens: type, text, and character range.
+pub(crate) struct DialectTokensTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_tokens: Vec<(TokenType, &'static str, usize, usize)>,
 }
