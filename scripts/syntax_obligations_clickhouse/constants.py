@@ -474,6 +474,121 @@ FUNCTION_FILLS: dict[str, dict[str, str]] = {
         "step": "30",
         "values": "[ 2 , 4 , 6 ]",
     },
+    "ch.functions.array.": {
+        "arr_x": "[ 1 , 2 ]",
+        "arr_y": "[ 2 , 3 ]",
+        "set": "[ 1 , 2 ]",
+        "subset": "[ 2 ]",
+        "clear_depth": "1",
+        "max_array_depth": "1",
+        "from": "[ 1 , 2 ]",
+        "to": "[ 2 , 3 ]",
+        "from_weights": "[ 1 , 2 ]",
+        "to_weights": "[ 2 , 1 ]",
+        "v1": "[ 1 , 2 ]",
+        "v2": "[ 3 , 4 ]",
+        "predicted": "[ 0.2 , 0.8 ]",
+        "label": "[ 0 , 1 ]",
+        "scores": "[ 0.2 , 0.8 ]",
+        "labels": "[ 0 , 1 ]",
+        "scale": "true",
+        "partial_offsets": "[ 0 , 0 , 1 , 1 ]",
+        "samples": "1",
+        "seed": "123",
+    },
+    "ch.functions.array.arrayexcept": {"source": "[ 1 , 2 ]", "except": "[ 2 ]"},
+    "ch.functions.array.arraypartialshuffle": {"limit": "1", "seed": "123"},
+    **dict.fromkeys(
+        ("ch.functions.array.arrayaucpr", "ch.functions.array.arrayprauc"),
+        {"scores": "[ 0.2 , 0.8 ]", "labels": "[ 0 , 1 ]", "partial_offsets": "[ 0 , 0 , 1 ]"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.array.array-remove", "ch.functions.array.arrayremove"), {"elem": "2"}
+    ),
+    **dict.fromkeys(
+        ("ch.functions.array.length", "ch.functions.array.octet-length"), {"x": "[ 1 , 2 ]"}
+    ),
+    "ch.functions.array.array": {"x1": "1", "x2": "2", "x_n": "3"},
+    **dict.fromkeys(
+        tuple(
+            f"ch.functions.array.array{name}"
+            for name in (
+                "concat",
+                "enumerateuniq",
+                "intersect",
+                "symmetricdifference",
+                "union",
+                "uniq",
+                "zip",
+                "zipunaligned",
+            )
+        ),
+        {"arr_n": "[ 5 , 6 ]"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.array.arraycumsum", "ch.functions.array.arraycumsumnonnegative"),
+        {"arr_n": "[ 5 , 6 ]", "func": "( x , y , z ) -> x + y + z"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.array.arraysort", "ch.functions.array.arrayreversesort"),
+        {"arr_n": "[ 5 , 6 ]", "f": "( x , y , z ) -> x + y + z"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.array.arrayreduce", "ch.functions.array.arrayreduceinranges"),
+        {"agg_f": "'uniq'", "arr_n": "[ 5 , 6 ]", "ranges": "[ ( 1 , 2 ) ]"},
+    ),
+    "ch.functions.array.arrayresize": {"size": "3", "extender": "0"},
+    "ch.functions.array.arrayshingles": {"l": "2"},
+    "ch.functions.array.range": {"start": "1", "end": "6", "step": "2"},
+    "ch.functions.tuple.": {
+        "t": "( 8 , 9 )",
+        "t1": "( 8 , 9 )",
+        "t2": "( 2 , 3 )",
+        "tuple_num": "( 8 , 9 )",
+        "tuple_div": "( 2 , 3 )",
+        "tuple_mod": "( 3 , 4 )",
+        "div": "2",
+        "input": "CAST ( ( 1 , ( 2 , 3 ) ) AS Tuple ( a UInt8 , b Tuple ( c UInt8 , d UInt8 ) ) )",
+    },
+    "ch.functions.tuple.untuple": {"x": "( 8 , 9 )"},
+    "ch.functions.tuple-map.": {
+        "key1": "'a'",
+        "key2": "'b'",
+        "value1": "1",
+        "value2": "2",
+        "keys": "[ 1 , 3 ]",
+        "values": "[ 2 , 4 ]",
+        "map1": "map ( 'a' , 1 )",
+        "map2": "map ( 'a' , 2 )",
+        "arg1": "map ( 'a' , 1 )",
+        "arg2": "map ( 'a' , 2 )",
+        "maps": "map ( 'a' , 1 ) , map ( 'b' , 2 )",
+    },
+    **dict.fromkeys(
+        (
+            "ch.functions.tuple-map.mapall",
+            "ch.functions.tuple-map.mapexists",
+            "ch.functions.tuple-map.mapfilter",
+        ),
+        {"func": "( k , v ) -> v > 0"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.tuple-map.mappartialsort", "ch.functions.tuple-map.mappartialreversesort"),
+        {"func": "( k , v ) -> v", "limit": "1"},
+    ),
+    **dict.fromkeys(
+        (
+            "ch.functions.tuple-map.mapcontainsvaluelike",
+            "ch.functions.tuple-map.mapextractvaluelike",
+        ),
+        {"map": "map ( 1 , 'abc' )"},
+    ),
+    "ch.functions.tuple-map.mappopulateseries": {
+        "map": "map ( 1 , 2 , 3 , 4 )",
+        "keys": "[ 1 , 3 ]",
+        "values": "[ 2 , 4 ]",
+        "max": "5",
+    },
     "ch.functions.arithmetic.avg2": {"x1": "1", "x2": "2"},
     "ch.functions.arithmetic.midpoint": {"x1": "1", "x2": "2"},
     "ch.functions.arithmetic.dividedecimal": {
