@@ -76,12 +76,13 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 };
 use crate::snowflake::conversion::constants::{
     CAST_BOOLEAN, CAST_NUMERIC, CAST_PARSED_TEXT, CAST_SAME_TYPE, CAST_TEMPORAL, CAST_TEXT_LITERAL,
-    CAST_TEXT_TIME, CAST_TEXT_TIMESTAMP, CAST_TO_TEXT, CAST_UTC_ZONED, CURRENCY_NUMBER_MASK,
-    FLOAT_SCALE_FACET, FLOAT_TO_DOUBLE, GROUPED_NUMBER, GROUPED_NUMBER_MASK, KEEP_NULL_CONSTRUCTOR,
-    KIND_CAST_TARGETS, MICROSECOND_DIGITS, OBJECT_CONSTRUCTOR, OBJECT_TYPE_NAME, TARGET_FACET,
-    TEXT_TYPE_PAIR, TEXT_TYPE_SPELLINGS, TIME_CAST, TIMESTAMP_TIME_RULE, TO_BOOLEAN_RULE,
-    TO_DOUBLE_PAIR, TO_NUMBER_PAIR, TO_VARCHAR_PAIR, TO_VARIANT_RULE, VARIANT_CAST,
-    VARIANT_KIND_CAST, VARIANT_NAME, VARIANT_TEXT_FUNCTION, VARIANT_TO_VARCHAR,
+    CAST_TEXT_TIME, CAST_TEXT_TIMESTAMP, CAST_TO_TEXT, CAST_UTC_ZONED, CAST_UUID,
+    CURRENCY_NUMBER_MASK, FLOAT_SCALE_FACET, FLOAT_TO_DOUBLE, GROUPED_NUMBER, GROUPED_NUMBER_MASK,
+    KEEP_NULL_CONSTRUCTOR, KIND_CAST_TARGETS, MICROSECOND_DIGITS, OBJECT_CONSTRUCTOR,
+    OBJECT_TYPE_NAME, TARGET_FACET, TEXT_TYPE_PAIR, TEXT_TYPE_SPELLINGS, TIME_CAST,
+    TIMESTAMP_TIME_RULE, TO_BOOLEAN_RULE, TO_DOUBLE_PAIR, TO_NUMBER_PAIR, TO_VARCHAR_PAIR,
+    TO_VARIANT_RULE, VARIANT_CAST, VARIANT_KIND_CAST, VARIANT_NAME, VARIANT_TEXT_FUNCTION,
+    VARIANT_TO_VARCHAR,
 };
 use crate::snowflake::text_formats::constants::NTZ_OUTPUT_PATTERN;
 use sqlbabel_policy::policy::constants::{
@@ -503,8 +504,55 @@ pub(super) fn decfloat_text(node: &Value, site: Site<'_>) -> Result<Option<Strin
     )))
 }
 
+pub(super) fn uuid_input(node: &Value) -> Option<&Value> {
+    let (input, target) = super::structured::plain_cast(node)?;
+    matches!(target["data_type"].as_str(), Some("uuid")).then_some(input)
+}
+
+/// Display preserves short groups, but equality compares each group's numeric value.
+pub(super) fn uuid_cast(input: &Value, key: bool, site: Site<'_>) -> Result<String, Refusal> {
+    use sqlbabel_diagnostics::failures::constants::{INVALID_UUID, VARIANT_NOT_CAST};
+    let _rule = cast_rule(CAST_UUID, site.context.log);
+    let value = convert_expression(input, site)?;
+    let construct = node_construct("cast");
+    let (text, code) = match value.data_type {
+        SnowflakeType::Varchar => (format!("nullif({}, '')", value.sql), INVALID_UUID),
+        SnowflakeType::SemiStructured
+            if input.get("j_s_o_n_extract").is_some() && !value.is_variant_held() =>
+        {
+            diverge(site.context, JSON_FIDELITY, &construct)?;
+            (
+                format!("json_extract_string({}, '$')", value.sql),
+                VARIANT_NOT_CAST,
+            )
+        }
+        _ => {
+            return Err(outside_conditions(
+                construct,
+                "Expected UUID text or a JSON string path".to_owned(),
+            ));
+        }
+    };
+    let invalid = raised(&tagged_message(code, "Invalid UUID"));
+    let unsupported = raised("UUID outside the supported group widths");
+    let result = if key {
+        "array_to_string(list_transform(string_split(u, '-'), lambda g: ltrim(g, '0')), '-')"
+    } else {
+        "u"
+    };
+    Ok(format!(
+        "list_transform([lower({text})], lambda u: CASE WHEN u IS NULL THEN NULL \
+         WHEN regexp_full_match(u, '[0-9a-f]{{1,8}}(-[0-9a-f]{{1,4}}){{3}}-[0-9a-f]{{1,12}}') \
+         THEN {result} WHEN regexp_full_match(u, '[+ 0-9a-f-]+') THEN CAST({unsupported} AS VARCHAR) \
+         ELSE CAST({invalid} AS VARCHAR) END)[1]"
+    ))
+}
+
 /// A short final group survives TO_UUID but becomes NULL under TRY_TO_UUID.
 pub(super) fn uuid_text(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
+    if let Some(input) = uuid_input(node) {
+        return uuid_cast(input, false, site).map(Some);
+    }
     let (input, trying) = if let Some([input]) = builtin(node, "TRY_TO_UUID", site) {
         (input, true)
     } else if let Some([input]) = builtin(node, "TO_UUID", site) {

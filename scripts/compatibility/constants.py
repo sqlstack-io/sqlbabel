@@ -199,9 +199,6 @@ CASE_REFUSALS: dict[str, str] = {
     "sf.expressions.data-types-numeric.decfloat": (
         "A fixed decimal cannot represent the recorded DECFLOAT exponent range."
     ),
-    "sf.expressions.data-types-uuid": (
-        "UUID conversions include case normalization and malformed input handling."
-    ),
     "sf.functions.cbrt": (
         "Rounding can change equality. Accepting cbrt_rounding does not cover DECFLOAT."
     ),

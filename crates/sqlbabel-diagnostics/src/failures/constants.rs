@@ -206,6 +206,11 @@ pub const INVALID_COMPRESSED_DATA: SnowflakeCode = SnowflakeCode {
     errno: 100_195,
     sqlstate: "22000",
 };
+/// Malformed dashed UUID text.
+pub const INVALID_UUID: SnowflakeCode = SnowflakeCode {
+    errno: 260_024,
+    sqlstate: "22018",
+};
 /// Invalid address text.
 pub const INVALID_IP: SnowflakeCode = SnowflakeCode {
     errno: 260_026,
@@ -469,6 +474,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_PERIOD_TEXT, ErrorKind::InvalidArgument),
     (INVALID_COMPRESSED_DATA, ErrorKind::InvalidArgument),
     (INVALID_WKT, ErrorKind::InvalidArgument),
+    (INVALID_UUID, ErrorKind::InvalidArgument),
     (INVALID_IP, ErrorKind::InvalidArgument),
     (INVALID_EXTRACTION_PATH, ErrorKind::InvalidArgument),
     (INVALID_FIELD_PATH, ErrorKind::InvalidArgument),
@@ -774,6 +780,22 @@ pub const STRUCTURED_FAILURES: &[FailureMode] = &[
     },
 ];
 
+/// Failure codes for UUID text and paths through a VARIANT.
+pub const UUID_FAILURES: &[FailureMode] = &[
+    FailureMode {
+        kind: ErrorKind::InvalidArgument,
+        snowflake: &[INVALID_UUID],
+    },
+    FailureMode {
+        kind: ErrorKind::VariantCast,
+        snowflake: &[VARIANT_NOT_CAST],
+    },
+];
+/// Invalid address text or a prefix length outside the address family.
+pub const IP_FAILURES: &[FailureMode] = &[FailureMode {
+    kind: ErrorKind::InvalidArgument,
+    snowflake: &[INVALID_IP, INVALID_ARGUMENT_VALUE],
+}];
 /// Failures of casts from VARIANT to scalar types.
 pub const VARIANT_CAST_FAILURES: &[FailureMode] = &[
     FailureMode {
