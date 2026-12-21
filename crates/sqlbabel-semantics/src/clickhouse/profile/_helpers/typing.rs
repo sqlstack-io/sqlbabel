@@ -126,9 +126,12 @@ fn number_literal(text: &str, negative: bool) -> Option<Number> {
 pub(crate) fn clickhouse_literal_type(expression: &Expression) -> Option<String> {
     match expression {
         Expression::Boolean(_) => Some("Bool".to_owned()),
+        Expression::Heredoc(_) => Some(CLICKHOUSE_STRING_TYPE.to_owned()),
         Expression::Literal(literal) => match literal.as_ref() {
             Literal::Number(text) => number_literal(text, false).map(Number::spelling),
-            Literal::String(_) => Some(CLICKHOUSE_STRING_TYPE.to_owned()),
+            Literal::String(_) | Literal::HexString(_) | Literal::BitString(_) => {
+                Some(CLICKHOUSE_STRING_TYPE.to_owned())
+            }
             _ => None,
         },
         _ => None,

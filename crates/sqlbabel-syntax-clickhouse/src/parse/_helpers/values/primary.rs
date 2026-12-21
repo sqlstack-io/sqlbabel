@@ -18,6 +18,15 @@ use crate::scan::main::scan::scan;
 use crate::scan::main::unquote::unquote;
 use crate::scan::models::{Token, TokenKind};
 
+/// The lexer has validated the digits and closing quote of prefixed strings.
+pub(crate) fn string_token(text: &str) -> Expression {
+    match text.as_bytes() {
+        [b'b' | b'B', b'\'', ..] => literal(Literal::BitString(text[2..text.len() - 1].to_owned())),
+        [b'x' | b'X', b'\'', ..] => literal(Literal::HexString(text[2..text.len() - 1].to_owned())),
+        _ => string(&unquote(text)),
+    }
+}
+
 /// The interval kind `word` spells, as `parseIntervalKind` reads it.
 pub(crate) fn interval_unit(word: &str) -> Option<IntervalUnit> {
     INTERVAL_UNITS
@@ -113,7 +122,7 @@ impl Parser<'_> {
             }
             TokenKind::StringLiteral => {
                 self.at += 1;
-                Ok(string(&unquote(&token.value)))
+                Ok(string_token(&token.value))
             }
             TokenKind::HereDoc => {
                 self.at += 1;

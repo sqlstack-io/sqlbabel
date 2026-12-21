@@ -775,6 +775,18 @@ fn given_two_spellings_when_parsing_then_only_the_same_spelling_gives_the_same_t
             expected_same_tree: false,
         },
         SpellingTestCase {
+            description: "binary digits differ from the text of the literal",
+            sql: "SELECT b'1101'",
+            other_sql: "SELECT 'b''1101'''",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "hex bytes differ from the text of the literal",
+            sql: "SELECT x'c0fe'",
+            other_sql: "SELECT 'x''c0fe'''",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
             description: "the ternary differs from the if call",
             sql: "SELECT a ? b : c",
             other_sql: "SELECT if(a, b, c)",

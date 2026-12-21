@@ -9,6 +9,7 @@ use sqlbabel_syntax::expressions::types::models::{
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{binary, boolean, column_from, literal, null, string};
+use crate::parse::_helpers::values::primary::string_token;
 use crate::parse::constants::{
     ENUM_TYPE_NAMES, TYPE_NAME_REFUSED, TYPE_SUFFIXES, VERSIONED_AGGREGATE_TYPE,
 };
@@ -253,7 +254,7 @@ impl Parser<'_> {
         }
         if token.kind == TokenKind::StringLiteral {
             self.at += 1;
-            return Ok(string(&unquote(&token.value)));
+            return Ok(string_token(&token.value));
         }
         if self.kw_in(0, &["NULL"]) {
             self.at += 1;
