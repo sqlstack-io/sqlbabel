@@ -499,6 +499,116 @@ FUNCTION_FILLS: dict[str, dict[str, str]] = {
     "ch.expressions.type.variant": {"t1": "Int32", "t2": "String"},
 }
 FORM_FILLS: dict[str, dict[str, str]] = {
+    "ch.functions.hash.": {
+        "arg": "'abc'",
+        "arg1": "'abc'",
+        "arg2": "'def'",
+        "arg_n": "'ghi'",
+        "s": "'abc'",
+        "k0": "toUInt64 ( 1 )",
+        "k1": "toUInt64 ( 2 )",
+        "key": "42",
+        "buckets": "4",
+        "input": "42",
+        "int": "42",
+        "ngramsize": "2",
+        "shinglesize": "2",
+        "hashnum": "3",
+    },
+    "ch.functions.hash.inthash32": {"arg": "42"},
+    "ch.functions.hash.javahashutf16le": {"arg": "'ab'"},
+    "ch.functions.ip-address.cutipv6": {
+        "x": "IPv6StringToNum ( '2001:db8::1' )",
+        "bytes_to_cut_for_ipv6": "2",
+        "bytes_to_cut_for_ipv4": "1",
+    },
+    **dict.fromkeys(
+        ("ch.functions.ip-address.inet6-ntoa", "ch.functions.ip-address.ipv6numtostring"),
+        {"x": "IPv6StringToNum ( '2001:db8::1' )"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.ip-address.inet-aton", "ch.functions.ip-address.ipv4stringtonum"),
+        {"string": "'192.0.2.1'"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.ip-address.inet6-aton", "ch.functions.ip-address.ipv6stringtonum"),
+        {"string": "'2001:db8::1'"},
+    ),
+    "ch.functions.ip-address.ipv4cidrtorange": {"ipv4": "toIPv4 ( '192.0.2.1' )", "cidr": "24"},
+    "ch.functions.ip-address.ipv6cidrtorange": {"ipv6": "toIPv6 ( '2001:db8::1' )", "cidr": "64"},
+    "ch.functions.ip-address.ipv4toipv6": {"x": "toIPv4 ( '192.0.2.1' )"},
+    "ch.functions.ip-address.isipaddressinrange": {
+        "address": "'192.0.2.1'",
+        "prefix": "'192.0.2.0/24'",
+    },
+    **{
+        f"ch.functions.ip-address.toipv{version}{suffix}": {
+            "x": address,
+            "string": address,
+            "default": f"toIPv{version} ( {address} )",
+        }
+        for version, address in ((4, "'192.0.2.1'"), (6, "'2001:db8::1'"))
+        for suffix in ("ordefault", "ornull", "orzero")
+    },
+    "ch.functions.ip-address.toipv6": {"x": "'2001:db8::1'"},
+    **dict.fromkeys(
+        ("ch.functions.json.dynamictype", "ch.functions.json.isdynamicelementinshareddata"),
+        {"dynamic": "CAST ( 1 AS Dynamic )"},
+    ),
+    "ch.functions.json.": {
+        "indices_or_keys": "'a'",
+        "return_type": "'UInt64'",
+        "value_type": "'UInt64'",
+        "path": "'$.a'",
+    },
+    **{
+        f"ch.functions.json.json{kind}paths{suffix}": {
+            "json": "CAST ( '{\"a\":1}' AS JSON )",
+        }
+        for kind in ("all", "dynamic", "shareddata")
+        for suffix in ("", "withtypes")
+    },
+    **dict.fromkeys(
+        (
+            "ch.functions.splitting-merging.extractallgroups",
+            "ch.functions.string-search.extractallgroups",
+            "ch.functions.string-search.extractallgroupshorizontal",
+        ),
+        {"s": "'a1 b2'", "regexp": "'([a-z])([0-9])'"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.string-search.hastoken", "ch.functions.string-search.hastokenornull"),
+        {"token": "'abc'"},
+    ),
+    "ch.functions.ulid.ulidstringtodatetime": {"ulid": "'01ARZ3NDEKTSV4RRFFQ69G5FAV'"},
+    **dict.fromkeys(
+        ("ch.functions.url.port", "ch.functions.url.portrfc"),
+        {"url": "'https://example.com/items'", "default_port": "toUInt16 ( 443 )"},
+    ),
+    **dict.fromkeys(
+        (
+            "ch.functions.uuid.datetimetosnowflakeid",
+            "ch.functions.uuid.datetimetouuidv7",
+        ),
+        {"value": "toDateTime ( '2024-01-01 12:00:00' )", "epoch": "0"},
+    ),
+    "ch.functions.uuid.datetime64tosnowflakeid": {
+        "value": "toDateTime64 ( '2024-01-01 12:00:00.123' , 3 )",
+        "epoch": "0",
+    },
+    **dict.fromkeys(
+        ("ch.functions.uuid.snowflakeidtodatetime", "ch.functions.uuid.snowflakeidtodatetime64"),
+        {"value": "toUInt64 ( 4194304 )", "epoch": "0"},
+    ),
+    "ch.functions.uuid.touuidordefault": {"default": f"toUUID ( {UUID_TEXT} )"},
+    "ch.functions.uuid.touuidornull": {"x": UUID_TEXT},
+    "ch.functions.uuid.uuidnumtostring": {
+        "binary": f"UUIDStringToNum ( {UUID_TEXT} )",
+        "variant": "1",
+    },
+    "ch.functions.uuid.uuidv7todatetime": {
+        "uuid": "toUUID ( '018cc251-f400-7000-8000-000000000001' )",
+    },
     **CONVERSION_FILLS,
     **FUNCTION_FILLS,
     "ch.ddl.create.table.": {"table_name": "t3", "name1": "c3", "name2": "c4", "type1": "Int32"},
