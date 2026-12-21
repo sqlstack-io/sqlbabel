@@ -1,7 +1,9 @@
 //! Checked JSON programs must retain their helpers and distinguish typed literals.
 
+use sqlbabel_blocks::arrays::main::json_array_range::json_array_range;
 use sqlbabel_blocks::arrays::main::json_array_reverse::json_array_reverse;
 use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
+use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
@@ -45,6 +47,50 @@ fn given_variant_writers_when_sorting_objects_then_preserve_array_order_and_key_
                 "{};{query}",
                 helper_statements(&["sqlbabel.variant_json_text_v2("]).join(";")
             ),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query);
+        assert_eq!(
+            actual.ok().map(|result| result.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_array_range_when_writing_json_then_keep_the_zero_step_guard() {
+    let args = (
+        r#"CAST("INPUT"."LO" AS BIGINT)"#,
+        "CAST(CAST(5 AS DECIMAL(1,0)) AS BIGINT)",
+        "CAST(CAST(0 AS DECIMAL(1,0)) AS BIGINT)",
+    );
+    let (range, _) = identify_raises(&json_array_range(args, &ProvenanceLog::default()));
+    let query = format!(
+        r#"SELECT * REPLACE (CAST(sqlbabel.variant_json_text_v2('#123456789abc', "a") AS JSON) AS "a") FROM (WITH "INPUT" AS (SELECT CAST(0 AS DECIMAL(10,0)) AS "LO") SELECT {range} AS a FROM "INPUT") AS result"#
+    );
+    let program = format!("{};{query}", helper_statements(&[&query]).join(";"));
+    let expected = "WITH `INPUT` AS (SELECT CAST(CAST('0' AS INT) AS DECIMAL(10,0)) AS `LO`) SELECT CASE WHEN CAST(`LO` AS BIGINT) IS NULL OR 5L IS NULL OR 0L IS NULL THEN NULL WHEN 0L = 0 THEN CAST(RAISE_ERROR('sqlbabel:100050#4c1ca59fb647: step size cannot be zero') AS STRING) WHEN (0L > 0 AND CAST(`LO` AS BIGINT) < 5L) OR (0L < 0 AND CAST(`LO` AS BIGINT) > 5L) THEN TO_JSON(SEQUENCE(CAST(`LO` AS BIGINT), 5L - IF(0L > 0, 1L, -1L), 0L)) ELSE '[]' END AS `a` FROM `INPUT`";
+    let test_cases = [
+        MetricTestCase {
+            description: "the registered site raises before the range is evaluated",
+            setup: None,
+            query: program.clone(),
+            expected_sql: Some(expected),
+        },
+        MetricTestCase {
+            description: "a changed guard must refuse",
+            setup: None,
+            query: program.replace("q['p'] = 0", "q['p'] = 1"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "an inclusive upper bound is not a range",
+            setup: None,
+            query: program.replace("range(q[", "generate_series(q["),
             expected_sql: None,
         },
     ];

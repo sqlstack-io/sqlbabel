@@ -62,6 +62,7 @@ pub(crate) mod unions;
 pub(crate) mod value_rows;
 pub(crate) mod variables;
 pub(crate) mod variance;
+pub(crate) mod variant_arrays;
 pub(crate) mod variant_documents;
 pub(crate) mod variant_objects;
 pub(crate) mod variant_writers;

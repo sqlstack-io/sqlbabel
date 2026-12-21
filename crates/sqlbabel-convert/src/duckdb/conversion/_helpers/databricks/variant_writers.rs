@@ -11,7 +11,10 @@ use crate::duckdb::conversion::_helpers::databricks::json_types::site;
 use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
 use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
-use crate::duckdb::conversion::_helpers::databricks::variant_documents::{invalid, normalize};
+use crate::duckdb::conversion::_helpers::databricks::variant_arrays::array_text;
+use crate::duckdb::conversion::_helpers::databricks::variant_documents::{
+    document_input, invalid, normalize,
+};
 use crate::duckdb::conversion::_helpers::databricks::variant_objects::object_projection;
 use crate::duckdb::conversion::_helpers::expressions::json_literals::{document, located, written};
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
@@ -167,20 +170,45 @@ pub(super) fn writer_query(
     };
     understood(&table["table"], "table", &["name"])?;
     let body = &mut select.get_mut("with").ok_or_else(invalid)?["ctes"][0]["this"];
-    normalize(body)?;
+    let documents = document_input(body)?;
+    if documents {
+        normalize(body)?;
+    }
     if let Some(rows) = positional_rows(body)? {
         *body = rows;
     }
     let (prefix, from, input) = bind_input(&select, log)?;
-    let [(key, values)] = input.text_values.as_slice() else {
-        return Err(invalid());
+    let document = if documents {
+        let [(key, values)] = input.text_values.as_slice() else {
+            return Err(invalid());
+        };
+        let [
+            (ordinal, DuckdbType::Decimal { scale: 0, .. }),
+            (second, DuckdbType::Varchar),
+        ] = input.columns.as_slice()
+        else {
+            return Err(invalid());
+        };
+        if second != key {
+            return Err(invalid());
+        }
+        if let Some(order) = select.get("order_by").filter(|o| !o.is_null()) {
+            let order = understood(order, "order_by", &["expressions"])?;
+            let [item] = list(order, "expressions") else {
+                return Err(invalid());
+            };
+            if !matches_formula(&item["this"], &format!("\"{relation}\".\"{ordinal}\""))? {
+                return Err(invalid());
+            }
+        }
+        Some((
+            format!("\"{relation}\".\"{key}\""),
+            format!("`{relation}`.`{key}`"),
+            values,
+        ))
+    } else {
+        None
     };
-    if !matches!(input.columns.as_slice(), [(_, DuckdbType::Decimal {scale:0,..}), (second, DuckdbType::Varchar)] if second == key)
-    {
-        return Err(invalid());
-    }
-    let source = format!("\"{relation}\".\"{key}\"");
-    let x = format!("`{relation}`.`{key}`");
     let mut columns = Columns::new();
     let mut expressions: Vec<String> = Vec::new();
     for item in list(&select, "expressions") {
@@ -189,7 +217,11 @@ pub(super) fn writer_query(
         if columns.iter().any(|(k, _)| k.eq_ignore_ascii_case(&output)) {
             return Err(invalid());
         }
-        let (sql, ty) = projection(field(alias, "this"), &source, (&x, values), text)?;
+        let expr = field(alias, "this");
+        let (sql, ty) = match &document {
+            Some((source, x, values)) => projection(expr, source, (x, values), text)?,
+            None => (array_text(expr, &input, log)?, DuckdbType::Json),
+        };
         if ty == DuckdbType::Json {
             let i = replacements
                 .iter()

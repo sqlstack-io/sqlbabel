@@ -57,6 +57,21 @@ fn canonical(text: &str) -> Option<String> {
     written(&root)
 }
 
+/// Only the document path consumes a column of literal JSON or typed JSON nulls.
+pub(super) fn document_input(mut node: &Value) -> Result<bool, Refusal> {
+    if let Some(subquery) = node.pointer("/select/from/expressions/0/subquery/this") {
+        node = subquery;
+    }
+    while let Some(union) = node.get("union") {
+        node = &union["left"];
+    }
+    let cell = &node["select"]["expressions"][1]["alias"]["this"];
+    Ok(cell["function"]["name"]
+        .as_str()
+        .is_some_and(|s| s.eq_ignore_ascii_case("json"))
+        || matches_formula(cell, "CAST(NULL AS JSON)")?)
+}
+
 /// Replace only the document slot, leaving every clause and ordinal for the normal binder.
 pub(super) fn normalize(node: &mut Value) -> Result<(), Refusal> {
     let mut pending = vec![node];
