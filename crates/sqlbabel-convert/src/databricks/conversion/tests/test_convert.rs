@@ -30,7 +30,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_sql: &[
                 "CAST(2.50 AS DECIMAL(3, 2)) AS \"d\"",
                 "CAST(0.01 AS DECIMAL(2, 2)) AS \"e\"",
-                "-2147483648 AS \"n\"",
+                "CAST(-2147483648 AS INTEGER) AS \"n\"",
             ],
             expected_types: &[
                 DatabricksType::Decimal {
@@ -751,7 +751,10 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
         ConvertTestCase {
             description: "SPLIT by a column reads the pattern as text, raising for a metacharacter, and keeps empty ends",
             query: "SELECT split(s, s) AS r FROM input",
-            expected_sql: &["THEN error(", "ELSE string_split(\"s\", \"s\") END)"],
+            expected_sql: &[
+                "THEN error(",
+                "ELSE CASE WHEN \"s\" = '' THEN [''] ELSE string_split(\"s\", \"s\") END END)",
+            ],
             expected_types: &[DatabricksType::Array(Element::String)],
         },
         ConvertTestCase {

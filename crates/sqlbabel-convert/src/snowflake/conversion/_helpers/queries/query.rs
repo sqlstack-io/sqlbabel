@@ -580,6 +580,7 @@ fn select_body(
     indexed: bool,
     decimal_text: bool,
 ) -> Result<ConvertedQuery, Refusal> {
+    let outermost = context.result_order;
     let (with_sql, mut context) = convert_with(select, outer, context)?;
     if let Some((sql, columns)) = super::minhash::read(select, &context) {
         return Ok((format!("{with_sql}{sql}"), columns));
@@ -749,7 +750,12 @@ fn select_body(
     if !distinct.is_empty() && outputs.iter().any(|(_, emitted)| emitted.unordered) {
         items = distinct_checked(&outputs, output.written, &context)?;
     }
-    let tail = select_tail(select, &scope, &context, (&outputs, &grouped_variants))?;
+    let tail = select_tail(
+        select,
+        &scope,
+        &context,
+        (&outputs, &grouped_variants, outermost),
+    )?;
     Ok((
         format!(
             "{with_sql}SELECT {distinct}{}{from_sql}{tail}",
@@ -847,12 +853,12 @@ fn projected_sql(name: Option<&str>, emitted: &Emitted, context: &Context<'_>) -
     }
 }
 
-/// WHERE, GROUP BY, HAVING, QUALIFY, ORDER BY and LIMIT.
+/// WHERE, GROUP BY, HAVING, QUALIFY, ORDER BY with the result's FLATTEN order after its written keys when `outermost`, and LIMIT.
 fn select_tail(
     select: &Payload,
     scope: &Scope<'_>,
     context: &Context<'_>,
-    (outputs, grouped_variants): (&[(String, Emitted)], &[Regrouped]),
+    (outputs, grouped_variants, outermost): (&[(String, Emitted)], &[Regrouped], bool),
 ) -> Result<String, Refusal> {
     let regrouped = |mut sql: String| {
         for (converted, grouped) in grouped_variants {
@@ -897,7 +903,12 @@ fn select_tail(
             regrouped(condition_sql(condition, site)?)
         ));
     }
-    sql.push_str(&regrouped(order_and_limit(select, site, outputs)?));
+    let tie_keys = super::flatten::result_order(select, (scope, outermost), context);
+    sql.push_str(&regrouped(order_and_limit(
+        select,
+        site,
+        (outputs, &tie_keys),
+    )?));
     Ok(sql)
 }
 
@@ -1082,7 +1093,10 @@ pub(crate) fn convert_with<'a>(
     outer: Option<&Scope<'_>>,
     context: &Context<'a>,
 ) -> Result<(String, Context<'a>), Refusal> {
-    let mut extended = context.clone();
+    let mut extended = Context {
+        result_order: false,
+        ..context.clone()
+    };
     let Some(with) = select.get("with").filter(|with| !with.is_null()) else {
         return Ok((String::new(), extended));
     };

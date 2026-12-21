@@ -558,11 +558,19 @@ fn given_joined_mutations_when_converting_then_require_distinct_source_keys() {
             ),
         },
         JoinedMutationTestCase {
-            description: "native matched update keeps the multiple-match error",
-            rows: "('blue', 7), ('green', 7)",
+            description: "a native matched update over distinct source keys converts as it is",
+            rows: "('blue', 7), ('green', 8)",
             statement: "MERGE INTO items USING changes ON items.id = changes.item_id WHEN MATCHED THEN UPDATE SET label = changes.color",
             expected_sql: Ok(
                 "MERGE INTO `items` USING `changes` ON `items`.`id` = `changes`.`item_id` WHEN MATCHED THEN UPDATE SET `label` = `changes`.`color`",
+            ),
+        },
+        JoinedMutationTestCase {
+            description: "a native matched update over a repeated source key, which DuckDB applies twice and Databricks rejects",
+            rows: "('blue', 7), ('green', 7)",
+            statement: "MERGE INTO items USING changes ON items.id = changes.item_id WHEN MATCHED THEN UPDATE SET label = changes.color",
+            expected_sql: Err(
+                "a MERGE whose source may match a target row more than once, which DuckDB applies once per match and the target rejects; the case must insert distinct integer keys into the source",
             ),
         },
         JoinedMutationTestCase {

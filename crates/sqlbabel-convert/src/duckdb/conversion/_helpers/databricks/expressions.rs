@@ -710,6 +710,16 @@ fn cast(
         failure
     })?;
     let value = field(cast, "this");
+    if target == DuckdbType::INTEGER
+        && let Some(negated) = value.get("neg")
+        && negated["this"]["literal"]["literal_type"].as_str() == Some("number")
+        && let Some(text) = negated["this"]["literal"]["value"].as_str()
+        && let Ok(n) = text.parse::<i64>()
+        && i32::try_from(n).is_err()
+        && let Ok(n) = i32::try_from(-n)
+    {
+        return Ok((format!("CAST('{n}' AS INT)"), target));
+    }
     if let DuckdbType::Decimal {
         precision,
         scale: 0,

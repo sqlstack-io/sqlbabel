@@ -14,6 +14,7 @@ pub(crate) fn relation(alias: &str, columns: &[&str]) -> ScopeRelation {
             .map(|name| ColumnSpec::new(*name, SnowflakeType::Varchar))
             .collect(),
         merged: Vec::new(),
+        flatten: false,
     }
 }
 

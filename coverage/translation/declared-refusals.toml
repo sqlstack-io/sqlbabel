@@ -13,6 +13,14 @@ statements = [
   "generated/hazards/named_aggregates__aggregate.toml#fn_any_value_0_float_negative_zero",
 ]
 
+[[declared]]
+id = "flatten-tie-order"
+divergence = "flatten_tie_order"
+reason = "Snowflake does not define the order of FLATTEN rows tied on a window's ORDER BY, such as an object's keys, whose INDEX is NULL, so ROW_NUMBER over them picks one of the tied rows arbitrarily. The converted SQL raises where such a tie meets a window whose value depends on it, rather than return a row Snowflake may not have chosen."
+statements = [
+  "semi-structured/flatten_joins.toml#join_then_flatten_qualify",
+]
+
 [[refused]]
 id = "cbrt-rounding"
 refusal = "SBL0008"

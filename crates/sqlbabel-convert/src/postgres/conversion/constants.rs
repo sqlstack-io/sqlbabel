@@ -1295,6 +1295,8 @@ pub const DML_RULE: &str = "rule.postgres.dml";
 pub const CONSTRAINT_RULE: &str = "rule.postgres.constraint";
 /// `MERGE`, which raises as PostgreSQL does where its source matches one target row more than once under `UPDATE` or `DELETE`, and where a one-sided `WHEN` clause reads the other side.
 pub const MERGE_RULE: &str = "rule.postgres.merge";
+/// Why a MERGE whose source, ON condition or MATCHED condition may advance a sequence is refused where the guard counts its matches: the guard reads them a second time, which would advance the sequence twice.
+pub const MERGE_GUARD_SEQUENCE: &str = "no rule converts a MERGE whose source or match conditions advance a sequence and may match a target row twice, as checking for a second match reads them again";
 /// The attribute types a composite type may hold: each as DuckDB's plan names its struct field's type and as PostgreSQL's `format_type` writes it, so the types probe reads one back as the other. A declared `numeric(p, s)` reads back from DuckDB's `DECIMAL` width and scale.
 pub(crate) const COMPOSITE_ATTRIBUTES: &[(PostgresType, &str, &str)] = &[
     (PostgresType::Boolean, "BOOLEAN", "boolean"),
@@ -1627,6 +1629,12 @@ pub const VIEW_KIND: &str = "VIEW";
 pub const FUNCTION_NODE: &str = "function";
 /// The head of a `MERGE` clause that inserts the source rows no target row matches.
 pub const MERGE_INSERT_HEAD: &str = "WHEN NOT MATCHED";
+/// The head of a MERGE clause on a matched target row.
+pub const MERGE_MATCHED_HEAD: &str = "WHEN MATCHED";
+/// The keyword opening a MERGE UPDATE action.
+pub const MERGE_UPDATE_KEYWORD: &str = "UPDATE";
+/// A MERGE DELETE action.
+pub const MERGE_DELETE_KEYWORD: &str = "DELETE";
 /// The `RESET` that returns every setting to its default.
 pub const RESET_ALL: &str = "RESET ALL";
 /// The ALTER TABLE action turning off row-level security, which no case turns on: ENABLE is refused, so it changes nothing PostgreSQL's owner reads.

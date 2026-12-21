@@ -514,6 +514,8 @@ pub const SUBSTRING_OFFSET_ERROR: &str =
 /// A guard's message where DuckDB's substring or left raises on its length, worded as DuckDB's own error.
 pub const SUBSTRING_LENGTH_ERROR: &str =
     "Out of Range Error: Substring length outside of supported range";
+/// Why a MERGE that updates or deletes matched rows is refused when the case does not prove its source unique on the match key: DuckDB 2.0.1 applies every source row that matches a target row, one after another, where BigQuery and Databricks reject the second.
+pub const MERGE_SOURCE_NOT_UNIQUE: &str = "a MERGE whose source may match a target row more than once, which DuckDB applies once per match and the target rejects; the case must insert distinct integer keys into the source";
 /// A guard's message where DuckDB's hamming raises on strings of different byte lengths, worded as DuckDB's own error.
 pub const HAMMING_LENGTH_ERROR: &str =
     "Invalid Input Error: Mismatch Function: Strings must be of equal length!";
@@ -770,7 +772,7 @@ pub const TRY_NANOSECOND_REFUSAL: &str = "DuckDB's TRY_CAST to TIMESTAMP_NS or T
 pub const JAVASCRIPT_RULE: &str = "duckdb.javascript";
 /// The rounding difference between DuckDB's system math library and the gamma helper.
 pub const GAMMA_DIVERGENCE: &str = "gamma_rounding";
-/// Each BigQuery temporary JavaScript function conversion may define, by name, with the statement defining it. Integers stay BigInt end to end, and text is compared as UTF-8 bytes, as DuckDB 2.0.0 compares it. A failure throws DuckDB's own message, which BigQuery reports after `Error: `.
+/// Each BigQuery temporary JavaScript function conversion may define, by name, with the statement defining it. Integers stay BigInt end to end, and text is compared by code point, as DuckDB 2.0.1 compares it. A failure throws DuckDB's own message, which BigQuery reports after `Error: `.
 pub const JAVASCRIPT_HELPERS: &[(&str, &str)] = &[
     ("sqlbabel_json_members", JSON_MEMBERS_HELPER),
     ("sqlbabel_json_pair", JSON_PAIR_HELPER),
@@ -1087,21 +1089,13 @@ const product = a * (b / gcd(a, b));
 if (product < MIN || product > MAX) throw new Error("Out of Range Error: lcm value is out of range");
 return abs(product);
 """"#;
-/// DuckDB's damerau_levenshtein: the Lowrance-Wagner distance over UTF-8 bytes.
+/// DuckDB's damerau_levenshtein: the Lowrance-Wagner distance over code points.
 const DAMERAU_LEVENSHTEIN_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_damerau_levenshtein(x STRING, y STRING) RETURNS INT64 LANGUAGE js AS r"""
 if (x === null || y === null) return null;
-function utf8(text) {
-  const bytes = [];
-  for (const character of text) {
-    const c = character.codePointAt(0);
-    if (c < 0x80) bytes.push(c);
-    else if (c < 0x800) bytes.push(0xc0 | c >> 6, 0x80 | c & 0x3f);
-    else if (c < 0x10000) bytes.push(0xe0 | c >> 12, 0x80 | c >> 6 & 0x3f, 0x80 | c & 0x3f);
-    else bytes.push(0xf0 | c >> 18, 0x80 | c >> 12 & 0x3f, 0x80 | c >> 6 & 0x3f, 0x80 | c & 0x3f);
-  }
-  return bytes;
+function points(text) {
+  return Array.from(text, (character) => character.codePointAt(0));
 }
-const s = utf8(x), t = utf8(y), n = s.length, m = t.length;
+const s = points(x), t = points(y), n = s.length, m = t.length;
 if (n === 0) return m;
 if (m === 0) return n;
 const inf = n + m + 1;
@@ -1129,19 +1123,11 @@ for (let i = 0; i < n; i++) {
 }
 return d[n + 1][m + 1];
 """"#;
-/// DuckDB's jaro_similarity: rapidfuzz's Jaro similarity over UTF-8 bytes, its length and common-character filters against the cutoff included.
+/// DuckDB's jaro_similarity: rapidfuzz's Jaro similarity over code points, its length and common-character filters against the cutoff included.
 const JARO_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_jaro_similarity(x STRING, y STRING, cutoff FLOAT64) RETURNS FLOAT64 LANGUAGE js AS r"""
 if (x === null || y === null || cutoff === null) return null;
-function utf8(text) {
-  const bytes = [];
-  for (const character of text) {
-    const c = character.codePointAt(0);
-    if (c < 0x80) bytes.push(c);
-    else if (c < 0x800) bytes.push(0xc0 | c >> 6, 0x80 | c & 0x3f);
-    else if (c < 0x10000) bytes.push(0xe0 | c >> 12, 0x80 | c >> 6 & 0x3f, 0x80 | c & 0x3f);
-    else bytes.push(0xf0 | c >> 18, 0x80 | c >> 12 & 0x3f, 0x80 | c >> 6 & 0x3f, 0x80 | c & 0x3f);
-  }
-  return bytes;
+function points(text) {
+  return Array.from(text, (character) => character.codePointAt(0));
 }
 function jaro(P, T, cutoff) {
   const pLength = P.length, tLength = T.length;
@@ -1185,22 +1171,14 @@ function jaro(P, T, cutoff) {
   const similarity = (common / pLength + common / tLength + (common - transpositions) / common) / 3;
   return similarity >= cutoff ? similarity : 0;
 }
-return jaro(utf8(x), utf8(y), cutoff);
+return jaro(points(x), points(y), cutoff);
 """"#;
-/// DuckDB's jaro_winkler_similarity: the Jaro similarity boosted by a common prefix of up to four bytes, weighted 0.1. DuckDB's build computes the boost as one fused multiply-add, which `fma` rounds exactly.
+/// DuckDB's jaro_winkler_similarity: the Jaro similarity boosted by a common prefix of up to four characters, weighted 0.1. DuckDB's build computes the boost as one fused multiply-add, which `fma` rounds exactly.
 const JARO_WINKLER_HELPER: &str = concat!(
     r#"CREATE TEMP FUNCTION sqlbabel_jaro_winkler_similarity(x STRING, y STRING, cutoff FLOAT64) RETURNS FLOAT64 LANGUAGE js AS r"""
 if (x === null || y === null || cutoff === null) return null;
-function utf8(text) {
-  const bytes = [];
-  for (const character of text) {
-    const c = character.codePointAt(0);
-    if (c < 0x80) bytes.push(c);
-    else if (c < 0x800) bytes.push(0xc0 | c >> 6, 0x80 | c & 0x3f);
-    else if (c < 0x10000) bytes.push(0xe0 | c >> 12, 0x80 | c >> 6 & 0x3f, 0x80 | c & 0x3f);
-    else bytes.push(0xf0 | c >> 18, 0x80 | c >> 12 & 0x3f, 0x80 | c >> 6 & 0x3f, 0x80 | c & 0x3f);
-  }
-  return bytes;
+function points(text) {
+  return Array.from(text, (character) => character.codePointAt(0));
 }
 function jaro(P, T, cutoff) {
   const pLength = P.length, tLength = T.length;
@@ -1246,7 +1224,7 @@ function jaro(P, T, cutoff) {
 }
 "#,
     include_str!("math/fma.js"),
-    r#"const P = utf8(x), T = utf8(y);
+    r#"const P = points(x), T = points(y);
 let prefix = 0;
 while (prefix < Math.min(P.length, T.length, 4) && P[prefix] === T[prefix]) prefix++;
 let jaroCutoff = cutoff;

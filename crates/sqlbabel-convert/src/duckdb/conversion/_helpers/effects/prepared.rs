@@ -99,7 +99,10 @@ pub(crate) fn execute(
         ));
     };
     let table = &prepared.table;
-    if catalog.find((&table.dataset, &table.name)) != Some(table) {
+    let unchanged = catalog
+        .find((&table.dataset, &table.name))
+        .is_some_and(|current| current.defined_as(table));
+    if !unchanged {
         return Err(refused(
             "execute",
             format!(

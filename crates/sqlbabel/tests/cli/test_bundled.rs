@@ -47,12 +47,12 @@ fn given_the_linked_duckdb_when_asked_its_version_then_it_names_the_pinned_relea
         ValueTestCase {
             description: "version() names the release, not a dev build",
             sql: "SELECT version()",
-            expected_value: "v2.0.0",
+            expected_value: "v2.0.1",
         },
         ValueTestCase {
             description: "pragma_version's library version names the same release",
             sql: "SELECT library_version FROM pragma_version()",
-            expected_value: "v2.0.0",
+            expected_value: "v2.0.1",
         },
     ];
     let connection = duckdb::Connection::open_in_memory().expect("in-memory DuckDB opens");

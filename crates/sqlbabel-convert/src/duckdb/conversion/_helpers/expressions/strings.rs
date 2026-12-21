@@ -99,20 +99,14 @@ pub(crate) fn string_function(
             )
         }),
         "levenshtein" | "editdist3" => strict((name, args), (2, DuckdbType::BIGINT), site, |a| {
-            (
-                format!(
-                    "EDIT_DISTANCE(CAST({} AS BYTES), CAST({} AS BYTES))",
-                    a[0].sql, a[1].sql
-                ),
-                true,
-            )
+            (format!("EDIT_DISTANCE({}, {})", a[0].sql, a[1].sql), true)
         }),
         "hamming" | "mismatches" => strict((name, args), (2, DuckdbType::BIGINT), site, |a| {
             let (x, y) = (&a[0].sql, &a[1].sql);
             let raise = |message| format!("ERROR({})", string_literal(message));
             (
                 format!(
-                    "CASE WHEN BYTE_LENGTH({x}) <> BYTE_LENGTH({y}) THEN {} WHEN BYTE_LENGTH({x}) + BYTE_LENGTH({y}) = 0 THEN {} WHEN BYTE_LENGTH({x}) = BYTE_LENGTH({y}) THEN (SELECT COUNTIF(SUBSTR(CAST({x} AS BYTES), i, 1) <> SUBSTR(CAST({y} AS BYTES), i, 1)) FROM UNNEST(GENERATE_ARRAY(1, BYTE_LENGTH({x}))) AS i) END",
+                    "CASE WHEN CHAR_LENGTH({x}) <> CHAR_LENGTH({y}) THEN {} WHEN CHAR_LENGTH({x}) + CHAR_LENGTH({y}) = 0 THEN {} WHEN CHAR_LENGTH({x}) = CHAR_LENGTH({y}) THEN (SELECT COUNTIF(SUBSTR({x}, i, 1) <> SUBSTR({y}, i, 1)) FROM UNNEST(GENERATE_ARRAY(1, CHAR_LENGTH({x}))) AS i) END",
                     raise(HAMMING_LENGTH_ERROR),
                     raise(HAMMING_EMPTY_ERROR)
                 ),
@@ -123,7 +117,7 @@ pub(crate) fn string_function(
             let (x, y) = (&a[0].sql, &a[1].sql);
             (
                 format!(
-                    "CASE SIGN(LEAST(BYTE_LENGTH({x}), BYTE_LENGTH({y}))) WHEN 0 THEN ERROR({}) WHEN 1 THEN (SELECT COUNT(DISTINCT b) FROM UNNEST(TO_CODE_POINTS(CAST({x} AS BYTES))) AS b WHERE b IN UNNEST(TO_CODE_POINTS(CAST({y} AS BYTES)))) / (SELECT COUNT(DISTINCT b) FROM UNNEST(TO_CODE_POINTS(CAST({x} || {y} AS BYTES))) AS b) END",
+                    "CASE SIGN(LEAST(CHAR_LENGTH({x}), CHAR_LENGTH({y}))) WHEN 0 THEN ERROR({}) WHEN 1 THEN (SELECT COUNT(DISTINCT b) FROM UNNEST(TO_CODE_POINTS({x})) AS b WHERE b IN UNNEST(TO_CODE_POINTS({y}))) / (SELECT COUNT(DISTINCT b) FROM UNNEST(TO_CODE_POINTS({x} || {y})) AS b) END",
                     string_literal(JACCARD_EMPTY_ERROR)
                 ),
                 true,
