@@ -24670,3 +24670,1244 @@ note = "Checked 403 obligations across distances, bitmaps and numeric vectors. B
 
 [review.definitions]
 "ch.functions.numeric-indexed-vector.numericindexedvectortomap" = "4df8302acd066464590870aea937725d53165d96303ed33c8541d9443f5505d2"
+
+[[review]]
+id = "ch-functions-1452"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.coordinates.geodistance",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.coordinates.geodistance" = "d8ac07ebc21f2143aacab9e83e28fccf956538a1ada17a9df1d2495f14562ca3"
+
+[review.definitions]
+"ch.functions.geo.coordinates.geodistance" = "a4dc34261d0a1ee2f0f6fe7ad07be76801d098af691d708b9b775c3e29049940"
+
+[[review]]
+id = "ch-functions-1453"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.coordinates.greatcircleangle",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.coordinates.greatcircleangle" = "d2a09c3309efcecaaa2c4efd1b4226b20479053100d37212a7c5c76049100364"
+
+[review.definitions]
+"ch.functions.geo.coordinates.greatcircleangle" = "6ebfd3fd0578ab06a8b89cb80decb411a4b3d272c1c4aedead94e80bddccab02"
+
+[[review]]
+id = "ch-functions-1454"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.coordinates.greatcircledistance",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.coordinates.greatcircledistance" = "f886500ce3609b5d00cf1d484462d7aa38b6e303b271e2f9d6cd99a63590166f"
+
+[review.definitions]
+"ch.functions.geo.coordinates.greatcircledistance" = "ec09a5008ad74185c3b8e5214b6d0b98876bf8942e894a312adb420f9352696c"
+
+[[review]]
+id = "ch-functions-1455"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.flipcoordinates",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.flipcoordinates" = "bcba540415f98c570555ec325d8d7960bd71f1d19e3fa4cf6471e2d2d2fe7316"
+
+[review.definitions]
+"ch.functions.geo.flipcoordinates" = "1d4a643bd5a5e78839d7f11210b6e1d7cf5d1ef78cd33fd542612751684bd833"
+
+[[review]]
+id = "ch-functions-1456"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.geohash.geohashdecode",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.geohash.geohashdecode" = "1532ca7f0e85c445cdcff5002821034211cabb673399fb03df4f4f4d1ca97f42"
+
+[review.definitions]
+"ch.functions.geo.geohash.geohashdecode" = "3b3b25b5718c8efbed2d907753a83b75cea887cd455235d1d74ae137a0dbe322"
+
+[[review]]
+id = "ch-functions-1457"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.geohash.geohashencode",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.geohash.geohashencode" = "f1b77daed58888ffa13c601628a0ebfd2e93352ec40bd24e082152a537f7c0da"
+
+[review.definitions]
+"ch.functions.geo.geohash.geohashencode" = "abb5b0b84c98c4e12e6e382d650851beb0eff10e69fe080f7be824da88f8e29a"
+
+[[review]]
+id = "ch-functions-1458"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.geohash.geohashesinbox",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.geohash.geohashesinbox" = "ddd789926b278d7410ab209b830d2f90d30ce1f710b72351060219435939e7f0"
+
+[review.definitions]
+"ch.functions.geo.geohash.geohashesinbox" = "5da744ebfada1bcb522c0ceeeef927f6ca9083e44429550ff9182062990aa6a1"
+
+[[review]]
+id = "ch-functions-1459"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.geometry.areacartesian",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.geometry.areacartesian" = "304cd32be28c3e4b2ab116bab66c8da356f6c2bd636cf168c88dde15d991f9e4"
+
+[review.definitions]
+"ch.functions.geo.geometry.areacartesian" = "1bfadaaa3dbd085ba368e12dbbba1cf0d5ab4898de380c314b22b56abe7c6932"
+
+[[review]]
+id = "ch-functions-1460"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.geometry.areaspherical",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.geometry.areaspherical" = "850c293264f24e343b1c18806b32d08b29d87f87004db89e31c966211c2bb507"
+
+[review.definitions]
+"ch.functions.geo.geometry.areaspherical" = "6534e7c9cc1515937feec23fc14b4750aac0f97dc0390ead1a93e175749b4991"
+
+[[review]]
+id = "ch-functions-1461"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.geometry.perimetercartesian",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.geometry.perimetercartesian" = "30d9fd1a9859b9a5f01adac73d6b2adacf2168b4397a3d6356c0187e8a2f76bd"
+
+[review.definitions]
+"ch.functions.geo.geometry.perimetercartesian" = "6b1db6b537d27b15c375f36d7384bfa32cb87322907e6dbb4994fb5ce9ab7389"
+
+[[review]]
+id = "ch-functions-1462"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.geometry.perimeterspherical",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.geometry.perimeterspherical" = "2288f8af92946f6c690b1f1ab5343452ce1f2a3fd8dfc77b8a83fe83eb45f575"
+
+[review.definitions]
+"ch.functions.geo.geometry.perimeterspherical" = "d00484efaafb15283870a1fce3289948cf8087c3a77ce4bd12a27a4a14ee7a74"
+
+[[review]]
+id = "ch-functions-1463"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.geotoh3",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.geotoh3" = "6b6393a95e4f9b2212ae8aebdbdf0cdbb22add5a049f0eb57b15917dfbb9d4c9"
+
+[review.definitions]
+"ch.functions.geo.h3.geotoh3" = "be014ffeacc69b451d0c020f29a8c0cf2fa970348064511cadc7d834133a49eb"
+
+[[review]]
+id = "ch-functions-1464"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3cellaream2",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3cellaream2" = "3d3b9d0dee34758819f5153fd41e8e29b3a23602bc141c14aa3620fa79a81585"
+
+[review.definitions]
+"ch.functions.geo.h3.h3cellaream2" = "92ed036cf35f87bff77f1ae31a93ed257a6624712f516a8cebcce6b3356b03ab"
+
+[[review]]
+id = "ch-functions-1465"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3cellarearads2",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3cellarearads2" = "02604c3d2f50cdb0df58b3a0ed7f075a4d0c56905bf6066702b7cc5541f30907"
+
+[review.definitions]
+"ch.functions.geo.h3.h3cellarearads2" = "46afa1ea79d56ba858a330f12728752eff04996c157442bed3a7eb5efec26c15"
+
+[[review]]
+id = "ch-functions-1466"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3distance",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3distance" = "df1811558e94ced75b1c403f61403b122b5cb873b65b9367cd49059e7dda8158"
+
+[review.definitions]
+"ch.functions.geo.h3.h3distance" = "bbefbd634634c25c96f053b447b47790edad710adb8e227de5ad222133adf061"
+
+[[review]]
+id = "ch-functions-1467"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3edgeangle",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3edgeangle" = "ed7435eba4d647ee83359325ef50dd0c6b9649391bc8c461998509eaa205bd07"
+
+[review.definitions]
+"ch.functions.geo.h3.h3edgeangle" = "aa54d1d4e34609deea46abbd042e3235d3a33eb1b4a9a0166a2de21ea08becab"
+
+[[review]]
+id = "ch-functions-1468"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3edgelengthkm",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3edgelengthkm" = "68675f8581d9f08a621103e20a48e71ff31be4a753e6d9c6a1cf917b27e33680"
+
+[review.definitions]
+"ch.functions.geo.h3.h3edgelengthkm" = "57bece14712f865185af059409c037a3695f697ac1d12315684e516f198d0eba"
+
+[[review]]
+id = "ch-functions-1469"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3edgelengthm",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3edgelengthm" = "e2abaf3675479b61012e6927403cf0310b04f0353e2d35538c440ac7d0f604d8"
+
+[review.definitions]
+"ch.functions.geo.h3.h3edgelengthm" = "c8a3ff47cba45622d564ed4225dc415ba2dabaf9326604cdd05ca505d82f506f"
+
+[[review]]
+id = "ch-functions-1470"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3exactedgelengthkm",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3exactedgelengthkm" = "c0d81f4c21463d5d238f47300419e167bca8cab29da1e6f247fe3aed7d71a7f7"
+
+[review.definitions]
+"ch.functions.geo.h3.h3exactedgelengthkm" = "680a2f4dfc99f1ee84add895bd6a58f4ecd5d1f0fd2f1a0a967aa869b7606f1a"
+
+[[review]]
+id = "ch-functions-1471"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3exactedgelengthm",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3exactedgelengthm" = "7eafad071eb559ac98f403869239dc8c7b6a86aa76eaf03ffa0848d595a6bc6b"
+
+[review.definitions]
+"ch.functions.geo.h3.h3exactedgelengthm" = "67998cd018a29f54898a8cd6355938c73171953285f916496a9b3bff6860588a"
+
+[[review]]
+id = "ch-functions-1472"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3exactedgelengthrads",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3exactedgelengthrads" = "0b3090b84f47a6f795ca65f9a4fbb12ec76fc8df3a0c4dc8613743746f39afb2"
+
+[review.definitions]
+"ch.functions.geo.h3.h3exactedgelengthrads" = "499784096e14b02dde5c5c8f9d7175b95888ebf56793c009667ce4446c5fcf5a"
+
+[[review]]
+id = "ch-functions-1473"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3getbasecell",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3getbasecell" = "fc1b3c203f326944e68b9811dfc4fffaa8ecb2550aef06882c3983d635e8cb4a"
+
+[review.definitions]
+"ch.functions.geo.h3.h3getbasecell" = "0000d5d87f7c01b9b1d60aee736dc86c0de4c1f9c58f98d9ff9038503d4ab760"
+
+[[review]]
+id = "ch-functions-1474"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3getdestinationindexfromunidirectionaledge",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3getdestinationindexfromunidirectionaledge" = "f94408716d5b1e967725d5523702904e1a27948a1d266dd8bddc6ff109fff23f"
+
+[review.definitions]
+"ch.functions.geo.h3.h3getdestinationindexfromunidirectionaledge" = "8fdd91abc6d70aa90179f2d040e8734630df9d2bda912e4c07ae5d33cd11c011"
+
+[[review]]
+id = "ch-functions-1475"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3getfaces",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3getfaces" = "e2c8841f4476f5d1de285db3ff366a47806b0f103719ad64aff2aad665210897"
+
+[review.definitions]
+"ch.functions.geo.h3.h3getfaces" = "942e700d4b8a5d20fa0ab7759ec3ca3498587d43bda9c42d2d397c4eeb2fae3a"
+
+[[review]]
+id = "ch-functions-1476"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3getindexesfromunidirectionaledge",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3getindexesfromunidirectionaledge" = "6e6f34e2c7c21312b89e4d5a7a92181d26bb7a63533ddd88ca126eca6f882e36"
+
+[review.definitions]
+"ch.functions.geo.h3.h3getindexesfromunidirectionaledge" = "14e50fe0de047c74a5f35266287b95803d1351ea0b6ecbfc93f37ebdb137e4a4"
+
+[[review]]
+id = "ch-functions-1477"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3getoriginindexfromunidirectionaledge",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3getoriginindexfromunidirectionaledge" = "7f5f7219d11bf40dfd3219037012e7d534d16e4f73fd7b667571067210612f94"
+
+[review.definitions]
+"ch.functions.geo.h3.h3getoriginindexfromunidirectionaledge" = "21421af56fb0558e9f0426dc4e51d0e1c41111db5c5e53eaf3ca0aaf29ba9711"
+
+[[review]]
+id = "ch-functions-1478"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3getpentagonindexes",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3getpentagonindexes" = "87e664f0e75e241f764504f3701d15483333fe457dafdf253e2e0305c20c5107"
+
+[review.definitions]
+"ch.functions.geo.h3.h3getpentagonindexes" = "77de98069a2b79311d3609c4541f688b320090f629aaa64aecee83fa91b72e29"
+
+[[review]]
+id = "ch-functions-1479"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3getresolution",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3getresolution" = "39a0264117cd8467205505abe05dd88aa3fc91a82d48f4e01ccb6f5790f2532b"
+
+[review.definitions]
+"ch.functions.geo.h3.h3getresolution" = "014418725c6e7cfa5e20134c67082ee9d12fd2f6f3f96758cf27afaa5032ba8a"
+
+[[review]]
+id = "ch-functions-1480"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3getunidirectionaledge",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3getunidirectionaledge" = "ae9bb79d2aa04c4a8657c688374a774ccf5c60df347cb9bd474744a2efcc1628"
+
+[review.definitions]
+"ch.functions.geo.h3.h3getunidirectionaledge" = "bbc796fb144a9f9af1ca8b32a2ff91e55493907962f4f540329c6861102eb8bf"
+
+[[review]]
+id = "ch-functions-1481"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3getunidirectionaledgeboundary",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3getunidirectionaledgeboundary" = "578920e6351f99739aa9cf646608877db888a9e695d6957f5a30003f437a4bd3"
+
+[review.definitions]
+"ch.functions.geo.h3.h3getunidirectionaledgeboundary" = "a7c49102745134962ff5b7d7630b5d2bfec63122e23b537ce5073ea89bd7bf36"
+
+[[review]]
+id = "ch-functions-1482"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3getunidirectionaledgesfromhexagon",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3getunidirectionaledgesfromhexagon" = "46b5622abc552fad8e8bd556fbed908b72916fcc5566728605a440c376a75eb9"
+
+[review.definitions]
+"ch.functions.geo.h3.h3getunidirectionaledgesfromhexagon" = "88e91ab2c074a489e8783ae107b9f2531f73f97595d1babf608da881edad0904"
+
+[[review]]
+id = "ch-functions-1483"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3hexareakm2",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3hexareakm2" = "4bf1422692c19eb497d679ee18c0c44f50b7791a8c7a600ec2921767f82f6bcd"
+
+[review.definitions]
+"ch.functions.geo.h3.h3hexareakm2" = "b36d9e146220f5b77cdd49308869dcc6aaef4948737a34faa53a87c1c5190d07"
+
+[[review]]
+id = "ch-functions-1484"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3hexaream2",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3hexaream2" = "534e5746334f95fa5f689821ede3045ea0a7078d06a6a740ec9dd6a342e48f04"
+
+[review.definitions]
+"ch.functions.geo.h3.h3hexaream2" = "e88fabf0385483ee82f555de83c1bdbdbc3567e42759762c6d7089dd4f195630"
+
+[[review]]
+id = "ch-functions-1485"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3hexring",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3hexring" = "71455e89b65b0706da31e80c503bba72e8d9cbca16f776f937011d7f781f6ebd"
+
+[review.definitions]
+"ch.functions.geo.h3.h3hexring" = "277741dccc6a72ded34451ed1c6d60dd772c123bbf0dc5a2b74c1014ae0d483d"
+
+[[review]]
+id = "ch-functions-1486"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3indexesareneighbors",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3indexesareneighbors" = "1dbe3ab4a13a5156f42c105baab3faecc5fa4d7e7324809f41d9ff3b03429989"
+
+[review.definitions]
+"ch.functions.geo.h3.h3indexesareneighbors" = "ba444c400c299d6641bf0bf320668782467237975b5db7e0f83c45db8d34d184"
+
+[[review]]
+id = "ch-functions-1487"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3ispentagon",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3ispentagon" = "446cc58ca717b9d6b637671ac34d5aae2d907795eec6335de00f42c22bd5f54a"
+
+[review.definitions]
+"ch.functions.geo.h3.h3ispentagon" = "02174b013451a4c5f4254250c3cfdf559422f586a641ebd8cc7ccc5e82abe1d9"
+
+[[review]]
+id = "ch-functions-1488"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3isresclassiii",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3isresclassiii" = "f4da20581c6c966c8174fd70e4000ab4b44a411cef083eafd61e0f3caa1ab1d3"
+
+[review.definitions]
+"ch.functions.geo.h3.h3isresclassiii" = "dca72e9fe1d081d78853011f27454c59faeddf9c400bd1b4066432655bbbf972"
+
+[[review]]
+id = "ch-functions-1489"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3isvalid",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3isvalid" = "2022db8bb000edf8025579c985419fef7204e93d07d65c59370d39b86a5f7008"
+
+[review.definitions]
+"ch.functions.geo.h3.h3isvalid" = "0adf57ef3c68074f429ae5d43cc435e105bb758e3ee6c737fa3b3fe8c33301d3"
+
+[[review]]
+id = "ch-functions-1490"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3kring",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3kring" = "546a7c92dc6e45ff2dbdc81efe2c7ec497b36f4387b68bc42fb58771aae08c0f"
+
+[review.definitions]
+"ch.functions.geo.h3.h3kring" = "503b1153d72969df9d02177c5c9aaec44851a09ea8daa10058068ee06c1012e3"
+
+[[review]]
+id = "ch-functions-1491"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3line",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3line" = "827f3f89479c66d5f7c7b5c8e2c0bb4bfae4fd6d007598a2bf92e7ecbba7bcb7"
+
+[review.definitions]
+"ch.functions.geo.h3.h3line" = "303e56096ef8e5cd3138df0e40c9c43ed371472466fdf46f8b100f2db0ab11d9"
+
+[[review]]
+id = "ch-functions-1492"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3numhexagons",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3numhexagons" = "d4fcdb43f35d567530429d89ca4e7416c2269a6d40a7288cd84cb462e5f0cbb1"
+
+[review.definitions]
+"ch.functions.geo.h3.h3numhexagons" = "3353348b35e10ea3bb083e8e9e85767244ad15e14de9a73288e4b5147aa70d91"
+
+[[review]]
+id = "ch-functions-1493"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3pointdistkm",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3pointdistkm" = "c8aa002d2af7eca09cb45e4f568e35a12f75d2f4e24fab5e7df15918a2a72a0d"
+
+[review.definitions]
+"ch.functions.geo.h3.h3pointdistkm" = "7fa8415871d655f7d282b785305f2a562c14c80e235836c8ac2a1924905605b2"
+
+[[review]]
+id = "ch-functions-1494"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3pointdistm",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3pointdistm" = "c8c940a9f1015e2bb35e8668aa4d0a01a0190cbbf3792f63c50c79420e6cec67"
+
+[review.definitions]
+"ch.functions.geo.h3.h3pointdistm" = "6890f0ec5bacd414fbf0d0fba0929f926762688042a6082dc46b00ac1983f62d"
+
+[[review]]
+id = "ch-functions-1495"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3pointdistrads",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3pointdistrads" = "0e0918d7c91d655a403787001d97087b1f256d418438d9993990f2cbf6562470"
+
+[review.definitions]
+"ch.functions.geo.h3.h3pointdistrads" = "2df1a768d81cda397a9a3e5ef03b83e46de84611537ee39573b831df2c4260f2"
+
+[[review]]
+id = "ch-functions-1496"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3polygontocells",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3polygontocells" = "14916923f4031c512ef85059c7999044826388b300f76cfa64460d556f1619e2"
+
+[review.definitions]
+"ch.functions.geo.h3.h3polygontocells" = "5a55224252e425ad84fdda6d4db010762d8b1ca914eb4b1ec682d7712f100136"
+
+[[review]]
+id = "ch-functions-1497"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3tocenterchild",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3tocenterchild" = "15cc540c4a18888e9d9d777b97820c659f74ba130334c8e84cadee88d3fcf6af"
+
+[review.definitions]
+"ch.functions.geo.h3.h3tocenterchild" = "a47a95ca0f6a9e6532d86c7a0bcf3528feded6a9d7279908f57b7049ef0721a8"
+
+[[review]]
+id = "ch-functions-1498"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3tochildren",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3tochildren" = "1994e8ae25784fb2c863509c18c60d31ca5a09c5181ab6ab039363d9131928a3"
+
+[review.definitions]
+"ch.functions.geo.h3.h3tochildren" = "bcdd2e923887915334138d6d0c7b0473dd90a11497d85234439329293ee73348"
+
+[[review]]
+id = "ch-functions-1499"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3togeo",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3togeo" = "2e239336af24fdde6d1283a5b8b92b4b4369e7433886783758662e0279c6bc5c"
+
+[review.definitions]
+"ch.functions.geo.h3.h3togeo" = "e32e9224f31dee76b9bb133db237c5b8e35ad8529ee7f45a9ce5dbca315d3f93"
+
+[[review]]
+id = "ch-functions-1500"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3togeoboundary",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3togeoboundary" = "c4f8f38cbd7e3673e8507069319d8cf17f6fe8f53deb671a6b03898ec5c0864f"
+
+[review.definitions]
+"ch.functions.geo.h3.h3togeoboundary" = "e85d85700b646197f4a146b4e600f508b1e5f940468f41b00e5cf68457e6fb19"
+
+[[review]]
+id = "ch-functions-1501"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3toparent",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3toparent" = "031ee3463d9eadf6032abd2826416323a8091625c43279f0aa1c7c532bbcf011"
+
+[review.definitions]
+"ch.functions.geo.h3.h3toparent" = "4d8d0592d876b132fed88631579abab704b57b65fe7711284e777e2ab326e133"
+
+[[review]]
+id = "ch-functions-1502"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3tostring",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3tostring" = "83dcbcf12725dcfca154ccb867f0b308617e40aa4b33e7e1ad3f7800fcd8e24f"
+
+[review.definitions]
+"ch.functions.geo.h3.h3tostring" = "0771f435beb75e582ca31d7796c99bb206bcce624a6f85ed1a19d06e65a81f8b"
+
+[[review]]
+id = "ch-functions-1503"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.h3unidirectionaledgeisvalid",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.h3unidirectionaledgeisvalid" = "920b77f0c23cb50024ff2c16798f5585287476b1f41fbaf6c3ce899dec8ae9af"
+
+[review.definitions]
+"ch.functions.geo.h3.h3unidirectionaledgeisvalid" = "8802950a551da9a55dea014312dbfbc8351ac718c2f6fdb858ebc22f5d3cfefb"
+
+[[review]]
+id = "ch-functions-1504"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.h3.stringtoh3",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.h3.stringtoh3" = "5289052e15a33a9fe0e078d4c4ea4774089a3faa7b0eabe756a69d011ef7c378"
+
+[review.definitions]
+"ch.functions.geo.h3.stringtoh3" = "98baf1c787a7822fe7687030e74168f139e65129339874a3f2945ccdf493c515"
+
+[[review]]
+id = "ch-functions-1505"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.polygon.readwkblinestring",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.polygon.readwkblinestring" = "f0a56322c319da75a3ed26d79d3e6919aab8ec312b3627e0ae366fc7121a0463"
+
+[review.definitions]
+"ch.functions.geo.polygon.readwkblinestring" = "5854fc2306d651f988852452152223aa6c779bedf9108610493d6f3873032f41"
+
+[[review]]
+id = "ch-functions-1506"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.polygon.readwkbmultilinestring",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.polygon.readwkbmultilinestring" = "a7a02f5c59ae77712ee81ae955d381bd4b28c430f415da5d256ff78863cd0d20"
+
+[review.definitions]
+"ch.functions.geo.polygon.readwkbmultilinestring" = "90f32ef3868204957aa554064cbb3ea158a189b066a9fab792da02df6ce10ccf"
+
+[[review]]
+id = "ch-functions-1507"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.polygon.readwkbpoint",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.polygon.readwkbpoint" = "4693da0e74cb59acd208eca44758104bcae2cd51250c461c2eb77c1e50515246"
+
+[review.definitions]
+"ch.functions.geo.polygon.readwkbpoint" = "bc388d3e8cd0cf2d5758f3df1c7041d4c445c45d744d49663daf08965534613e"
+
+[[review]]
+id = "ch-functions-1508"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.polygon.readwktlinestring",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.polygon.readwktlinestring" = "2763a37432795655b2aa47399990020228fc922aefa7012b2e6bd764d335b128"
+
+[review.definitions]
+"ch.functions.geo.polygon.readwktlinestring" = "83eb2e8f3cebfbc7f619265434e9eba72f96a216672329242a30fa84ddbb2882"
+
+[[review]]
+id = "ch-functions-1509"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.polygon.readwktmultilinestring",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.polygon.readwktmultilinestring" = "3ccf381470d1602c2a3f280eaad5d06dc041bb4dddc05e0c3374eec7582e9f96"
+
+[review.definitions]
+"ch.functions.geo.polygon.readwktmultilinestring" = "56b1d7acfc016eb7ccff31f928ac001356676d13c0b999d8399a816df38a0711"
+
+[[review]]
+id = "ch-functions-1510"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.polygon.readwktpoint",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.polygon.readwktpoint" = "cfd932b247ec057e5e8b9e64c2c59430e88dbdaa6665d04251a8fb0decdaa817"
+
+[review.definitions]
+"ch.functions.geo.polygon.readwktpoint" = "23da3f343889b9c4b063ef2b3a4a3aebf2b6f63ec621536e9a328c0576b18cb7"
+
+[[review]]
+id = "ch-functions-1511"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.polygon.readwktring",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.polygon.readwktring" = "c72db67791c54778ee1ec9184d2925bb25e1ee3b52b14eb6256ee9acfd4769a0"
+
+[review.definitions]
+"ch.functions.geo.polygon.readwktring" = "d5b4e656a3f72f351888b595ffe001afe95af7bb9b0458c2118e416bb17dc1c5"
+
+[[review]]
+id = "ch-functions-1512"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.polygon.wkt",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.polygon.wkt" = "66b5c677537b365de4f0e1c72bde3dfab4c893ae6c7ac039cb220799f29b07f5"
+
+[review.definitions]
+"ch.functions.geo.polygon.wkt" = "dca1344126176a8097ed1fe2a4b58694fa6ad3a5dae326a6ffca9119661b6e46"
+
+[[review]]
+id = "ch-functions-1513"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.s2.geotos2",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.s2.geotos2" = "2f7d2c147c2eacab64275e1ec85175188a86f1014a74a65c4a10ddade6dd0b23"
+
+[review.definitions]
+"ch.functions.geo.s2.geotos2" = "afecbd2ea889926a69caca4db425b830ccf8ce8204fcf629c6800f1c8b806edc"
+
+[[review]]
+id = "ch-functions-1514"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.s2.s2capcontains",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.s2.s2capcontains" = "33997eb814910318a59fd3142c832a919b1ddc62ef2282c40b68253bd0eb5b65"
+
+[review.definitions]
+"ch.functions.geo.s2.s2capcontains" = "e547b000cfde57006ab1483bab39ab619a8591f27787d15eab1496008e019638"
+
+[[review]]
+id = "ch-functions-1515"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.s2.s2capunion",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.s2.s2capunion" = "9bda00774f209b4dfaf99af88210ddba90d768806daf70dfd06e44061eab4d5e"
+
+[review.definitions]
+"ch.functions.geo.s2.s2capunion" = "b2aee3781a92b21eb3357e6d08da5918f5926faf859949459961d3a9413e3fc0"
+
+[[review]]
+id = "ch-functions-1516"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.s2.s2cellsintersect",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.s2.s2cellsintersect" = "492f22dc3317a67dd0118674a3bff96e9379e0cf3fa07c6b51901b034209e02e"
+
+[review.definitions]
+"ch.functions.geo.s2.s2cellsintersect" = "b53f206427bbec7ba303f42db9a9328e9dac9c5ff9ce4e37d716225d345a8644"
+
+[[review]]
+id = "ch-functions-1517"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.s2.s2getneighbors",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.s2.s2getneighbors" = "dba3e7e9957057bdce72c3805cc3c6b3e163115000e5c8bc71e056f7996394cb"
+
+[review.definitions]
+"ch.functions.geo.s2.s2getneighbors" = "e2c690a7dd3936dc64c578d22c8fd8621d98c75fedd9959dcd1a4fa049924823"
+
+[[review]]
+id = "ch-functions-1518"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.s2.s2rectadd",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.s2.s2rectadd" = "9a6464ee0139ac6aa2a41a1ca9d48760cbd46d25270030523bdba95ce53b4eeb"
+
+[review.definitions]
+"ch.functions.geo.s2.s2rectadd" = "419b4ddbba22f6da5858a0713f8cd81a595457c0b6561ba2a1b764aa2cf8af0b"
+
+[[review]]
+id = "ch-functions-1519"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.s2.s2rectcontains",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.s2.s2rectcontains" = "5ae8642a0f8e7e52a859d1f6eb302ed6d1d8197a3ce204c13c93a05c6f94a960"
+
+[review.definitions]
+"ch.functions.geo.s2.s2rectcontains" = "eeac3283978a7df1fded2f4424e42e487b2a72cdcefc6ca82546797659f07beb"
+
+[[review]]
+id = "ch-functions-1520"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.s2.s2rectintersection",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.s2.s2rectintersection" = "30d501dbaefbf74c9deac410888f28189337de35f5fc688946e4d0ed4a2a6bf4"
+
+[review.definitions]
+"ch.functions.geo.s2.s2rectintersection" = "11242e6f62dad1d9080e33df6495fc72293216fe274075048fc71723c1ec6b71"
+
+[[review]]
+id = "ch-functions-1521"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.s2.s2rectunion",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.s2.s2rectunion" = "3288734bec8180caee2932b3b7ebfc09246db6365501a44cd274dcded8c23484"
+
+[review.definitions]
+"ch.functions.geo.s2.s2rectunion" = "cfe0da39d98268371fb75543c64ed860733043d28c3ba9f8f0ab82e4d831dc6b"
+
+[[review]]
+id = "ch-functions-1522"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.s2.s2togeo",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.s2.s2togeo" = "04251a08bae23f58f6681047131e0d178e9317d124346ba872e1f9cd9333c031"
+
+[review.definitions]
+"ch.functions.geo.s2.s2togeo" = "403a7220f0d2a3a9959fb2cea4f4f501d7eed4d3fc440d74f48ab6d25640cf2f"
+
+[[review]]
+id = "ch-functions-1523"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.svg",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.geo.svg" = "7bd5c01dca9148f057da72e17c7ef68ae9745ed3f27f00a145444ee959fde341"
+
+[review.definitions]
+"ch.functions.geo.svg" = "9b4f935c6031953065e4c9e0ed604618fcfa24d812267ac7f93b0e0c64048329"
+
+[[review]]
+id = "ch-functions-1524"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:54:10Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.flipcoordinates",
+]
+note = "Checked 434 obligations for geometry and grid functions. Both orders agree on 77 distinct accepted trees and 225 syntax errors. The trees preserve geometry constructors, cell and edge arguments and both SVG spellings."
+
+[review.fingerprints]
+"ch.functions.other.flipcoordinates" = "0bcf23aed12d8b47ca28aa34573b34748a61ea8b471aa378d249724a58bdff9e"
+
+[review.definitions]
+"ch.functions.other.flipcoordinates" = "d9ef1f5331d77a9cff9d74b589f9d87d5ceeca46155f3377edc08c20ae9aa9e8"
