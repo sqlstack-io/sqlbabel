@@ -1,0 +1,366 @@
+//! Translate checked JSON type inspections on a closed column of JSON documents.
+
+use serde_json::Value;
+use sqlbabel_blocks::macros::constants::{JSON_CHECKED_V7, JSON_EXPONENT_V1, VARIANT_JSON_TEXT_V2};
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::databricks::expressions::name;
+use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
+use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
+use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit};
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
+use crate::duckdb::conversion::_helpers::support::scope::Columns;
+use crate::duckdb::conversion::_helpers::support::tree::{field, list, outside, understood};
+use crate::duckdb::conversion::constants::{
+    JSON_NEGATIVE_ZERO, JSON_RULE, QUERY_RULE, QUOTIENT_SITE_DIGITS,
+};
+use crate::duckdb::conversion::models::DuckdbType;
+
+fn invalid() -> Refusal {
+    outside(
+        "json_type",
+        "expected checked JSON over a closed column with original type guards".to_owned(),
+    )
+}
+
+fn site(node: &Value) -> Option<&str> {
+    match node {
+        Value::Array(items) => items.iter().find_map(site),
+        Value::Object(fields) => fields.values().find_map(site),
+        Value::String(s)
+            if s.starts_with('#')
+                && s.len() == QUOTIENT_SITE_DIGITS + 1
+                && s[1..].bytes().all(|b| b.is_ascii_hexdigit()) =>
+        {
+            Some(s)
+        }
+        _ => None,
+    }
+}
+
+/// Canonical containers rule out duplicate keys and lossy numeric reformatting.
+fn supported(text: &str, exponent: bool) -> bool {
+    const INTEGER_DIGITS: usize = 18;
+    const WHOLE_DIGITS: usize = 9;
+    const FRACTION_DIGITS: usize = 5;
+    let Ok(value) = serde_json::from_str::<Value>(text) else {
+        return false;
+    };
+    if text.trim() != text {
+        return false;
+    }
+    match value {
+        Value::Array(_) | Value::Object(_) => {
+            value.to_string() == text
+                && !text.contains(['\\', '.', '\u{7f}'])
+                && text
+                    .split(|c: char| !c.is_ascii_digit())
+                    .all(|n| n.len() <= INTEGER_DIGITS)
+        }
+        Value::Number(n) if text.contains(['e', 'E']) => {
+            exponent && n.as_f64().is_some_and(f64::is_normal)
+        }
+        Value::Number(_) => {
+            let digits = text.trim_start_matches('-');
+            text != JSON_NEGATIVE_ZERO
+                && digits.split_once('.').map_or(
+                    digits.len() <= INTEGER_DIGITS,
+                    |(whole, fraction)| {
+                        whole.len() <= WHOLE_DIGITS
+                            && fraction.len() <= FRACTION_DIGITS
+                            && fraction.bytes().any(|d| d != b'0')
+                    },
+                )
+        }
+        Value::String(s) => !s.contains('\0'),
+        _ => true,
+    }
+}
+
+fn wrapped_query(node: &Value) -> Result<&Value, Refusal> {
+    let outer = understood(&node["select"], "select", &["expressions", "from"])?;
+    let from = understood(field(outer, "from"), "from", &["expressions"])?;
+    let ([table], [item]) = (list(from, "expressions"), list(outer, "expressions")) else {
+        return Err(invalid());
+    };
+    let sub = understood(&table["subquery"], "subquery", &["this", "alias"])?;
+    name(field(sub, "alias"))?;
+    let inner = field(sub, "this");
+    let key = name(&inner["select"]["expressions"][0]["alias"]["alias"])?;
+    let tag = site(item).ok_or_else(invalid)?;
+    if !matches_formula(
+        item,
+        &format!(
+            "* REPLACE (CAST(sqlbabel.variant_json_text_v2('{tag}', \"{key}\") AS JSON) AS \"{key}\")"
+        ),
+    )? {
+        return Err(invalid());
+    }
+    Ok(inner)
+}
+
+fn container(expr: &Value, checked: &str, x: &str) -> Result<(String, DuckdbType), Refusal> {
+    for (kind, prefix) in [("ARRAY", '['), ("OBJECT", '{')] {
+        let expected = format!(
+            "list_transform([CAST({checked} AS JSON)], lambda v: CASE WHEN json_type(v) IN ('{kind}') THEN v END)[1]"
+        );
+        if matches_formula(expr, &expected)? {
+            return Ok((
+                format!("CASE WHEN SUBSTRING({x}, 1, 1) = '{prefix}' THEN {x} END"),
+                DuckdbType::Json,
+            ));
+        }
+    }
+    Err(invalid())
+}
+
+pub(crate) fn json_query(
+    node: &Value,
+    helper: &str,
+    log: &ProvenanceLog,
+) -> Result<(String, Columns), Refusal> {
+    let _query = log.rule(QUERY_RULE);
+    let _json = log.rule(JSON_RULE);
+    let node = if helper == VARIANT_JSON_TEXT_V2 {
+        wrapped_query(node)?
+    } else {
+        node
+    };
+    let mut select = understood(
+        &node["select"],
+        "select",
+        &["with", "from", "expressions", "order_by"],
+    )?
+    .clone();
+    let with = understood(field(&select, "with"), "with", &["ctes"])?;
+    let [cte] = list(with, "ctes") else {
+        return Err(invalid());
+    };
+    let relation = name(&cte["alias"])?;
+    let from = understood(field(&select, "from"), "from", &["expressions"])?;
+    let [table] = list(from, "expressions") else {
+        return Err(invalid());
+    };
+    understood(&table["table"], "table", &["name"])?;
+    if let Some(rows) = positional_rows(&cte["this"])? {
+        select.get_mut("with").ok_or_else(invalid)?["ctes"][0]["this"] = rows;
+    }
+    let (prefix, from, input) = bind_input(&select, log)?;
+    let [(key, values)] = input.text_values.as_slice() else {
+        return Err(invalid());
+    };
+    let exponent = helper == JSON_EXPONENT_V1;
+    if !input.columns.contains(&(key.clone(), DuckdbType::Varchar)) {
+        return Err(invalid());
+    }
+    let [item] = list(&select, "expressions") else {
+        return Err(invalid());
+    };
+    let alias = understood(&item["alias"], "alias", &["this", "alias"])?;
+    let output = name(field(alias, "alias"))?;
+    let expr = field(alias, "this");
+    let source = format!("\"{relation}\".\"{key}\"");
+    let target = format!("`{relation}`.`{key}`");
+    let tag = site(expr).ok_or_else(invalid)?;
+    let checked = format!(
+        "sqlbabel.json_checked_v7('{tag}', CAST({source} AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$'])"
+    );
+    let (sql, ty) = if helper == JSON_CHECKED_V7 && integer_reader(expr, &source, &checked)? {
+        for value in values {
+            if !supported(value, false)
+                && !value.strip_suffix(".0").is_some_and(|n| {
+                    supported(n, false)
+                        && !n.contains('.')
+                        && n.parse::<i64>().is_ok_and(|number| number.to_string() == n)
+                })
+            {
+                return Err(invalid());
+            }
+        }
+        (
+            format!(
+                "CASE WHEN {target} RLIKE '^-?[0-9]+([.]0+)?$' THEN CAST({target} AS DECIMAL(38,0)) END"
+            ),
+            DuckdbType::Decimal {
+                precision: 38,
+                scale: 0,
+            },
+        )
+    } else if !values.iter().all(|v| supported(v, exponent)) {
+        return Err(outside(
+            "json_type",
+            "JSON inputs must preserve numeric precision, keys and validation".to_owned(),
+        ));
+    } else if exponent {
+        inspect(expr, &source, &checked, &target)?
+    } else if helper == VARIANT_JSON_TEXT_V2 {
+        container(expr, &checked, &target)?
+    } else {
+        read(expr, &checked, &target)?
+    };
+    let columns = vec![(output.clone(), ty)];
+    let order = order_and_limit(&select, &input, &columns, log)?;
+    Ok((
+        format!("{prefix}SELECT {sql} AS `{output}`{from}{order}"),
+        columns,
+    ))
+}
+
+fn inspect(
+    expr: &Value,
+    source: &str,
+    checked: &str,
+    x: &str,
+) -> Result<(String, DuckdbType), Refusal> {
+    let exponent = format!("sqlbabel.json_exponent_v1({source})");
+    let numeric = format!("SUBSTRING({x}, 1, 1) IN ('-', '0','1','2','3','4','5','6','7','8','9')");
+    let boolean = DuckdbType::Boolean;
+    let temporal =
+        format!("(CASE WHEN {exponent} THEN false WHEN {checked} IS NOT NULL THEN false END)");
+    if matches_formula(expr, &temporal)? {
+        return Ok((format!("CASE WHEN {x} IS NOT NULL THEN FALSE END"), boolean));
+    }
+    let number = format!(
+        "(CASE WHEN {exponent} THEN true ELSE json_type({checked}) IN ('BIGINT','UBIGINT','DOUBLE') END)"
+    );
+    if matches_formula(expr, &number)? {
+        return Ok((numeric, boolean));
+    }
+    let double = format!(
+        "(CASE WHEN {exponent} THEN CAST({source} AS DOUBLE) ELSE list_transform([CAST({checked} AS JSON)], lambda v: CASE WHEN json_type(v) IN ('BIGINT', 'UBIGINT', 'DOUBLE') THEN CAST(v AS DOUBLE) END)[1] END)"
+    );
+    if matches_formula(expr, &double)? {
+        return Ok((
+            format!("CASE WHEN {numeric} THEN CAST({x} AS DOUBLE) END"),
+            DuckdbType::Double,
+        ));
+    }
+    let string =
+        format!("(CASE WHEN {exponent} THEN false ELSE json_type({checked}) = 'VARCHAR' END)");
+    if matches_formula(expr, &string)? {
+        return Ok((format!("SUBSTRING({x}, 1, 1) = '\"'"), boolean));
+    }
+    for (kind, condition) in [
+        ("BOOLEAN", format!("{x} IN ('true', 'false')")),
+        ("ARRAY", format!("SUBSTRING({x}, 1, 1) = '['")),
+        ("OBJECT", format!("SUBSTRING({x}, 1, 1) = '{{'")),
+    ] {
+        let expected = format!(
+            "if({exponent}, false, list_transform([{checked}], lambda j: (CASE WHEN j IS NULL THEN NULL ELSE json_type(j) = '{kind}' END))[1])"
+        );
+        if matches_formula(expr, &expected)? {
+            return Ok((condition, boolean));
+        }
+    }
+    let stored = format!(
+        "list_transform([{checked}], lambda j: (CASE json_type(j) WHEN 'NULL' THEN 'NULL_VALUE' WHEN 'BIGINT' THEN 'INTEGER' WHEN 'UBIGINT' THEN 'INTEGER' WHEN 'DOUBLE' THEN CASE WHEN contains(CAST(j AS VARCHAR), '.') THEN 'DECIMAL' ELSE 'INTEGER' END WHEN 'VARCHAR' THEN 'VARCHAR' WHEN 'BOOLEAN' THEN 'BOOLEAN' WHEN 'OBJECT' THEN 'OBJECT' WHEN 'ARRAY' THEN 'ARRAY' END))[1]"
+    );
+    for (kinds, pattern) in [
+        ("'INTEGER'", "^-?[0-9]+$"),
+        ("'INTEGER', 'DECIMAL'", "^-?[0-9]+([.][0-9]+)?$"),
+    ] {
+        if matches_formula(
+            expr,
+            &format!("if({exponent}, false, ({stored} IN ({kinds})))"),
+        )? {
+            return Ok((format!("{x} RLIKE '{pattern}'"), boolean));
+        }
+    }
+    decimal_reader(expr, source, checked, x)
+}
+
+fn integer_reader(expr: &Value, source: &str, checked: &str) -> Result<bool, Refusal> {
+    matches_formula(
+        expr,
+        &format!(
+            "(CASE WHEN regexp_full_match({source}, '-?(0|[1-9][0-9]{{0,36}})[.]0+') AND len(replace({source}, '-', '')) <= 39 THEN CAST({source} AS DECIMAL(38,0)) ELSE list_transform([CAST({checked} AS JSON)], lambda v: CASE WHEN json_type(v) IN ('BIGINT', 'UBIGINT', 'DOUBLE') THEN CASE WHEN regexp_full_match(CAST(v AS VARCHAR), '-?[0-9]+([.]0+)?') THEN CAST(CAST(v AS VARCHAR) AS DECIMAL(38,0)) END END)[1] END)"
+        ),
+    )
+}
+
+fn decimal_reader(
+    expr: &Value,
+    source: &str,
+    checked: &str,
+    x: &str,
+) -> Result<(String, DuckdbType), Refusal> {
+    let args = &expr["paren"]["this"]["case"]["whens"][1][1]["function"]["args"];
+    let DuckdbType::Decimal { precision, scale } = target_type(&args[0]["try_cast"]["to"])? else {
+        return Err(invalid());
+    };
+    let message = args[1]["cast"]["this"]["cast"]["this"]["cast"]["this"]["literal"]["value"]
+        .as_str()
+        .ok_or_else(invalid)?;
+    let tag = message
+        .strip_prefix("sqlbabel:100046#")
+        .and_then(|s| s.strip_suffix(": Numeric value out of range"))
+        .ok_or_else(invalid)?;
+    if tag.len() != QUOTIENT_SITE_DIGITS || !tag.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(invalid());
+    }
+    let ty = format!("DECIMAL({precision},{scale})");
+    let expected = format!(
+        "(CASE WHEN sqlbabel.json_exponent_v1({source}) THEN NULL WHEN CASE WHEN regexp_full_match({source}, '-?(0|[1-9][0-9]*)([.][0-9]+)?') AND len(replace(replace({source}, '-', ''), '.', '')) <= 38 THEN true ELSE json_type({checked}) IN ('BIGINT','UBIGINT','DOUBLE') END THEN coalesce(try_cast({source} AS {ty}), CAST(CAST(CAST('{message}' AS INTEGER) AS \"NULL\") AS {ty})) END)"
+    );
+    if !matches_formula(expr, &expected)? {
+        return Err(invalid());
+    }
+    Ok((
+        format!(
+            "CASE WHEN {x} RLIKE '^-?[0-9]+([.][0-9]+)?$' THEN COALESCE(TRY_CAST({x} AS {ty}), CAST(RAISE_ERROR('{message}') AS {ty})) END"
+        ),
+        DuckdbType::Decimal { precision, scale },
+    ))
+}
+
+fn read(expr: &Value, checked: &str, x: &str) -> Result<(String, DuckdbType), Refusal> {
+    for (kind, result, sql, ty) in [
+        (
+            "BOOLEAN",
+            "CAST(v AS BOOLEAN)",
+            format!("CASE WHEN {x} IN ('true','false') THEN CAST({x} AS BOOLEAN) END"),
+            DuckdbType::Boolean,
+        ),
+        (
+            "VARCHAR",
+            "json_extract_string(v, '$')",
+            format!(
+                "CASE WHEN SUBSTRING({x}, 1, 1) = '\"' THEN CAST(PARSE_JSON({x}) AS STRING) END"
+            ),
+            DuckdbType::Varchar,
+        ),
+    ] {
+        let expected = format!(
+            "list_transform([CAST({checked} AS JSON)], lambda v: CASE WHEN json_type(v) IN ('{kind}') THEN {result} END)[1]"
+        );
+        if matches_formula(expr, &expected)? {
+            return Ok((sql, ty));
+        }
+    }
+    let date = format!(
+        "CAST(CASE WHEN json_type({checked}) = 'DATE' THEN CAST({checked} AS VARCHAR) END AS DATE)"
+    );
+    if matches_formula(expr, &date)? {
+        return Ok(("CAST(NULL AS DATE)".to_owned(), DuckdbType::Date));
+    }
+    for (tag, ty) in [
+        ("TIME", "TIME_NS"),
+        ("TIMESTAMP_NTZ", "TIMESTAMP_NS"),
+        ("TIMESTAMP_LTZ", "TIMESTAMPTZ"),
+        ("TIMESTAMP_TZ", "TIMESTAMPTZ"),
+    ] {
+        let cast = format!(
+            "CAST(CASE WHEN json_type({checked}) = '{tag}' THEN CAST({checked} AS VARCHAR) END AS {ty})"
+        );
+        let expected = match tag {
+            "TIME" => format!("strftime(make_timestamp_ns(epoch_ns({cast})), '%H:%M:%S.%n')"),
+            "TIMESTAMP_NTZ" => format!("strftime({cast}, '%Y-%m-%d %H:%M:%S.%n')"),
+            _ => format!("strftime(timezone('UTC', {cast}), '%Y-%m-%d %H:%M:%S.%n') || ' Z'"),
+        };
+        if matches_formula(expr, &expected)? {
+            return Ok(("CAST(NULL AS STRING)".to_owned(), DuckdbType::Varchar));
+        }
+    }
+    Err(invalid())
+}

@@ -1,0 +1,76 @@
+//! Checked JSON programs must retain their helpers and distinguish typed literals.
+
+use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
+
+use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
+use crate::duckdb::conversion::tests::test_types::MetricTestCase;
+
+#[test]
+fn given_checked_boolean_when_converting_then_verify_the_whole_program() {
+    let query = r#"WITH t AS (SELECT 'true' AS doc UNION ALL SELECT '"true"' UNION ALL SELECT 'null')
+        SELECT list_transform([CAST(sqlbabel.json_checked_v7('#0123456789ab', CAST("t"."doc" AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$']) AS JSON)], lambda v: CASE WHEN json_type(v) IN ('BOOLEAN') THEN CAST(v AS BOOLEAN) END)[1] AS flag FROM t"#;
+    let mut setup = helper_statements(&[query]);
+    let program = format!("{};{query}", setup.join(";"));
+    setup.swap(1, 2);
+    let test_cases = [
+        MetricTestCase {
+            description: "only an unquoted boolean becomes a boolean",
+            setup: None,
+            query: program.clone(),
+            expected_sql: Some(
+                r#"WITH `t` AS (SELECT 'true' AS `doc` UNION ALL SELECT '"true"' AS `doc` UNION ALL SELECT 'null' AS `doc`) SELECT CASE WHEN `t`.`doc` IN ('true','false') THEN CAST(`t`.`doc` AS BOOLEAN) END AS `flag` FROM `t`"#,
+            ),
+        },
+        MetricTestCase {
+            description: "helper chain omitted",
+            setup: None,
+            query: query.to_owned(),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "helper order changed",
+            setup: None,
+            query: format!("{};{query}", setup.join(";")),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "changed validation",
+            setup: None,
+            query: program.replace("json_valid(json_source)", "true"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "malformed input",
+            setup: None,
+            query: program.replace("SELECT 'true'", "SELECT 'tru'"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "duplicate key",
+            setup: None,
+            query: program.replace("SELECT 'true'", r#"SELECT '{"x":1,"x":2}'"#),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "changed type guard",
+            setup: None,
+            query: program.replace("IN ('BOOLEAN')", "IN ('VARCHAR')"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "appended command",
+            setup: None,
+            query: format!("{program};SELECT 1"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query);
+        assert_eq!(
+            actual.ok().map(|result| result.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}

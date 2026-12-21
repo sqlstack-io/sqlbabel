@@ -29,6 +29,7 @@ pub(crate) mod interval_results;
 pub(crate) mod joined_mutations;
 pub(crate) mod json;
 pub(crate) mod json_pairs;
+pub(crate) mod json_types;
 pub(crate) mod lambdas;
 pub(crate) mod lists;
 pub(crate) mod maps;
