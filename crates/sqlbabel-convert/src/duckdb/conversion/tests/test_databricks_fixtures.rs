@@ -159,6 +159,61 @@ fn given_tolerant_decimals_when_converting_then_keep_rounding_and_failure_policy
 }
 
 #[test]
+fn given_exponent_text_when_converting_then_require_room_for_the_mantissa() {
+    let query = |precision, text: &str| {
+        let target = SnowflakeType::Number {
+            precision,
+            scale: 2,
+        };
+        let parse = text_to_number(
+            "\"v\"",
+            NumberText::Typed(target, TextFailure::Null),
+            &ProvenanceLog::default(),
+        )
+        .expect("scale fits the target precision");
+        format!("WITH t AS (SELECT '{text}' AS v) SELECT {parse} AS r FROM t")
+    };
+    let test_cases = [
+        MetricTestCase {
+            description: "the whole mantissa overflows before scaling",
+            setup: None,
+            query: query(2, "1e-1"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "negative mantissas need the same space",
+            setup: None,
+            query: query(2, "-1E-1"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a plain fraction needs no whole digits",
+            setup: None,
+            query: query(2, "0.1"),
+            expected_sql: Some("TRY_CAST(`v` AS DECIMAL(2,2))"),
+        },
+        MetricTestCase {
+            description: "one whole digit fits the mantissa",
+            setup: None,
+            query: query(3, "1e-1"),
+            expected_sql: Some("TRY_CAST(`v` AS DECIMAL(3,2))"),
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_event_counts_when_converting_then_require_unique_partition_positions() {
     let rows = "WITH t AS (SELECT 'a' AS p, 1::DECIMAL(38,0) AS o, NULL::DECIMAL(38,0) AS x UNION ALL SELECT 'b', 1::DECIMAL(38,0), 3::DECIMAL(38,0))";
     let frame = "OVER (PARTITION BY \"p\" ORDER BY \"o\" ASC NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)";

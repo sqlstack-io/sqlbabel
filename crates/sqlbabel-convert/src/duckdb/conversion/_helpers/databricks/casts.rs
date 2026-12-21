@@ -34,10 +34,11 @@ use crate::duckdb::conversion::constants::{
 };
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
-/// Limit scientific notation to powers of ten and reject bare exponents, which DuckDB repairs.
-fn shared_decimal(s: &str, scale: u8) -> bool {
+/// DuckDB checks the whole mantissa before applying the exponent.
+fn shared_decimal(s: &str, precision: u8, scale: u8) -> bool {
     if let Some((mantissa, exponent)) = s.split_once(['e', 'E']) {
-        return matches!(mantissa, "1" | "-1")
+        return precision > scale
+            && matches!(mantissa, "1" | "-1")
             && exponent
                 .parse::<i8>()
                 .is_ok_and(|n| n <= 0 && n.unsigned_abs() <= scale + 1);
@@ -189,7 +190,7 @@ pub(super) fn parsed_decimal(
         let Some((_, values)) = input.text_values.iter().find(|(k, _)| *k == key) else {
             return Ok(None);
         };
-        if !values.iter().all(|s| shared_decimal(s, scale)) {
+        if !values.iter().all(|s| shared_decimal(s, precision, scale)) {
             return Ok(None);
         }
         (source, format!("`{key}`"))
