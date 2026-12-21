@@ -27,6 +27,7 @@ use crate::duckdb::conversion::_helpers::databricks::json::{json_rows, shape_inp
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
 use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
 use crate::duckdb::conversion::_helpers::databricks::metrics::metric;
+use crate::duckdb::conversion::_helpers::databricks::ordering::ordered_projection;
 use crate::duckdb::conversion::_helpers::databricks::pivots::rotated;
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::series::{integer, source};
@@ -497,7 +498,7 @@ fn first_per_key(select: &Payload, input: &Input, tail: &str) -> Result<String, 
     ))
 }
 
-fn set_key(ty: DuckdbType) -> bool {
+pub(super) fn set_key(ty: DuckdbType) -> bool {
     matches!(
         ty,
         DuckdbType::Signed { .. } | DuckdbType::Boolean | DuckdbType::Varchar
@@ -944,6 +945,7 @@ fn order_and_limit(
             && columns
                 .iter()
                 .all(|(key, ty)| set_key(*ty) && ordered.contains(key));
+        total_order |= ordered_projection(select, order, columns);
         sql.push_str(&format!(" ORDER BY {}", terms.join(", ")));
     }
     if ["limit", "fetch", "offset"]

@@ -18,6 +18,51 @@ use crate::duckdb::conversion::tests::test_types::{
 };
 
 #[test]
+fn given_event_counts_when_converting_then_require_unique_partition_positions() {
+    let rows = "WITH t AS (SELECT 'a' AS p, 1::DECIMAL(38,0) AS o, NULL::DECIMAL(38,0) AS x UNION ALL SELECT 'b', 1::DECIMAL(38,0), 3::DECIMAL(38,0))";
+    let frame = "OVER (PARTITION BY \"p\" ORDER BY \"o\" ASC NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)";
+    let changes = format!(
+        "{rows} SELECT CAST(list_transform([list(\"x\") {frame}], lambda events: len(list_filter(range(2, len(events)+1), lambda i: events[i] <> events[i-1])))[1] AS DECIMAL(18,0)) AS r FROM t"
+    );
+    let test_cases = [
+        MetricTestCase {
+            description: "a null event occupies a position even when its value is absent",
+            setup: None,
+            query: changes.clone(),
+            expected_sql: Some("COLLECT_LIST(NAMED_STRUCT('pos', `o`, 'v', `x`))"),
+        },
+        MetricTestCase {
+            description: "equal positions in one partition do not determine the preceding event",
+            setup: None,
+            query: changes.replace("'b'", "'a'"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a filtered count keeps the cumulative frame",
+            setup: None,
+            query: format!(
+                "{rows} SELECT CAST(count(*) FILTER (WHERE (\"x\" > CAST(2 AS DECIMAL(1,0)))) {frame} AS DECIMAL(18,0)) AS r FROM t"
+            ),
+            expected_sql: Some(
+                "COUNT_IF(`x` > 2) OVER (PARTITION BY `p` ORDER BY `o` ASC NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)",
+            ),
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_wide_shifts_when_converting_then_preserve_the_sign_and_width() {
     let shift = "WITH t AS (SELECT CAST(-2 AS DECIMAL(38,0)) AS x) SELECT CAST(((CAST(\"x\" AS HUGEINT) >> CAST(CAST(127 AS DECIMAL(3,0)) AS HUGEINT)) & 1) AS DECIMAL(38,0)) AS r FROM t";
     let bytes = "WITH t AS (SELECT unhex('0FF0') AS x) SELECT list_transform([\"x\"], lambda b: CASE WHEN octet_length(b) = 0 THEN b ELSE (b::BIT >> 4)::BLOB END)[1] AS r FROM t";
@@ -868,6 +913,11 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
             expected_sql: "SELECT TRANSFORM(CAST(ARRAY('0a', 'b') AS ARRAY<STRING>), x -> CASE WHEN x IS NOT NULL THEN COALESCE(CASE WHEN LENGTH(x) % 2 = 0 AND NOT (x RLIKE '[^0-9A-Fa-f]') THEN UPPER(x) END, CAST(RAISE_ERROR('invalid hex') AS STRING)) END) AS `r`",
         },
         ConvertTestCase {
+            description: "a tie on all qualified output values is unobservable",
+            query: "WITH t AS (SELECT 1 AS n UNION ALL SELECT 1 AS n) SELECT t.n AS x FROM t ORDER BY t.n LIMIT 1",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `n` UNION ALL SELECT CAST('1' AS INT) AS `n`) SELECT `t`.`n` AS `x` FROM `t` ORDER BY `t`.`n` ASC NULLS LAST LIMIT 1",
+        },
+        ConvertTestCase {
             description: "full partitions preserve signed bits, nullable boolean sums and conditional counts",
             query: "WITH t AS (SELECT 1::DECIMAL(1,0) AS g, 3::DECIMAL(38,0) AS x, TRUE AS b) SELECT CAST(bit_xor(x::HUGEINT) OVER (PARTITION BY g) AS DECIMAL(38,0)) AS m, (sum(b::BOOLEAN) OVER () = 1) AS s, CAST(count(CASE WHEN x IS NOT NULL THEN 1 END) OVER () AS DECIMAL(2,0)) AS n FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `g`, CAST(CAST('3' AS INT) AS DECIMAL(38,0)) AS `x`, true AS `b`) SELECT CAST(BIT_XOR(CAST(`x` AS BIGINT)) OVER (PARTITION BY `g`) AS DECIMAL(38,0)) AS `m`, (SUM(CAST(`b` AS BIGINT)) OVER () = 1L) AS `s`, CAST(COUNT(CASE WHEN (`x` IS NOT NULL) THEN CAST('1' AS INT) END) OVER () AS DECIMAL(2,0)) AS `n` FROM `t`",
@@ -1115,6 +1165,11 @@ fn given_incompatible_rows_when_converting_then_refuse_the_union() {
             description: "a numeric prefix cannot justify ignoring the rest of a string",
             query: "SELECT CAST(CAST(('0x' || right('1g', 16)) AS UBIGINT) AS DECIMAL(38,0)) AS r",
             expected_reason: "no Databricks cast from Varchar to Unsigned",
+        },
+        RefuseTestCase {
+            description: "an alias matching the sort key does not order the underlying value",
+            query: "WITH t AS (SELECT 1 AS n, 2 AS v UNION ALL SELECT 1, 3) SELECT t.v AS n FROM t ORDER BY t.n LIMIT 1",
+            expected_reason: "deterministic row selection",
         },
         RefuseTestCase {
             description: "a later row can require more than 64 bits in a partition",

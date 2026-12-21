@@ -35,6 +35,7 @@ pub(crate) mod math;
 pub(crate) mod metric_statistics;
 pub(crate) mod metrics;
 pub(crate) mod moments;
+pub(crate) mod ordering;
 pub(crate) mod patterns;
 pub(crate) mod pivots;
 pub(crate) mod positions;

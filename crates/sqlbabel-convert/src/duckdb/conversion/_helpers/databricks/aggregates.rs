@@ -25,6 +25,7 @@ use crate::duckdb::conversion::_helpers::databricks::inline_text::enum_projectio
 use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
 use crate::duckdb::conversion::_helpers::databricks::moments::{paired, unique_choice};
+use crate::duckdb::conversion::_helpers::databricks::ordering::event_count;
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
 use crate::duckdb::conversion::_helpers::databricks::sketches::percentile;
 use crate::duckdb::conversion::_helpers::databricks::unions::union_projection;
@@ -401,6 +402,15 @@ pub(super) fn projection(
     if let Some(sql) = percentile(node, input, log)? {
         return Ok((sql, DuckdbType::Double));
     }
+    if let Some(sql) = event_count(node, input, log)? {
+        return Ok((
+            sql,
+            DuckdbType::Decimal {
+                precision: 18,
+                scale: 0,
+            },
+        ));
+    }
     if let Some(result) = bit_projection(node, input, log)? {
         return Ok(result);
     }
@@ -432,11 +442,10 @@ pub(super) fn projection(
             }
         }
     }
-    if let Some(result) = union_projection(node, input, log)? {
-        return Ok(result);
-    }
-    if let Some(result) = point_projection(node, input, log)? {
-        return Ok(result);
+    for project in [union_projection, point_projection] {
+        if let Some(result) = project(node, input, log)? {
+            return Ok(result);
+        }
     }
     if let Some(sql) = paired(node, input, log)? {
         return Ok((sql, DuckdbType::Double));
