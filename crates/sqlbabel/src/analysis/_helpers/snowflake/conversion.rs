@@ -1915,6 +1915,7 @@ fn context_projection(
     declared: Option<&sqlbabel_convert::snowflake::conversion::models::ConversionOptions>,
     fields: &[&str],
 ) -> Option<String> {
+    let quoted = |name: &str| format!("'{}'", name.replace('\'', "''"));
     let mut columns: Vec<String> = Vec::new();
     for field in fields.split(|word| *word == ARGUMENT_SEPARATOR) {
         let [function, "(", ")", suffix @ ..] = field else {
@@ -1922,14 +1923,8 @@ fn context_projection(
         };
         let expression = match (*function, local) {
             ("CURRENT_DATABASE" | "CURRENT_SCHEMA", Some(_)) => format!("{function}()"),
-            ("CURRENT_DATABASE", None) => format!(
-                "'{}'",
-                declared?.current_database.as_ref()?.replace('\'', "''")
-            ),
-            ("CURRENT_SCHEMA", None) => format!(
-                "'{}'",
-                declared?.current_schema.as_ref()?.replace('\'', "''")
-            ),
+            ("CURRENT_DATABASE", None) => quoted(declared?.current_database.as_ref()?),
+            ("CURRENT_SCHEMA", None) => quoted(declared?.current_schema.as_ref()?),
             ("CURRENT_SCHEMAS", Some((db, "PUBLIC"))) => format!(r#"'["{db}.PUBLIC"]'"#),
             ("CURRENT_SCHEMAS", Some((db, schema))) => {
                 let first = serde_json::Value::String(format!("{db}.{schema}"));
