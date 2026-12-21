@@ -18,6 +18,7 @@ pub(crate) fn managed_script(
     if !ignore_case
         && (sql.contains("->>")
             || sql.contains("INFER_SCHEMA(")
+            || sql.contains("EXECUTE IMMEDIATE FROM @")
             || sql.contains("INFORMATION_SCHEMA.POLICY_REFERENCES("))
         && let Some(result) = object_read(sql, count)
     {

@@ -13444,6 +13444,7 @@
   "translation/transaction_session/unset.unset.toml#t001_removed": "SBL0002,SBL0002,SBL0002",
   "translation/transaction_session/use-database.toml#read001": "SBL0001",
   "translation/transaction_session/use-schema.toml#read001": "SBL0001",
+  "translation/utility/execute-immediate-from.toml#read001": "translated",
   "translation/utility/execute-immediate.immediate-2.toml#read001": "translated",
   "translation/utility/execute-immediate.immediate.syntax.toml#read001": "translated",
   "translation/utility/execute-immediate.immediate.toml#read001": "translated",
