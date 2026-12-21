@@ -8511,6 +8511,7 @@
     "translation/ddl/alter-database.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days.toml#read001": 78,
     "translation/ddl/alter-database.unset-feature-policy.toml#read001": 56,
     "translation/ddl/alter-database.unset-tag.toml#read001": 112,
+    "translation/ddl/alter-dynamic-table.clusteringaction.toml#read001": 52,
     "translation/ddl/alter-dynamic-table.datagovnpolicytagaction.toml#read001": 30,
     "translation/ddl/alter-dynamic-table.refresh.toml#read001": 48,
     "translation/ddl/alter-dynamic-table.rename-to.toml#read001": 52,

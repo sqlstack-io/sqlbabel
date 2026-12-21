@@ -1742,3 +1742,8 @@ reason = "Read the name and count of feature policy bindings on the new database
 forms = ["sf.ddl.alter-database.unset-feature-policy"]
 constructs = ["node:select"]
 reason = "Read the count and null policy name after clearing the database binding. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.clusteringaction"]
+constructs = ["node:show"]
+reason = "Read the empty key after dropping the clustering key from a new empty dynamic table. The cited setup and read together identify this form."

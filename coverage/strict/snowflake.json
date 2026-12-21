@@ -8814,6 +8814,7 @@
   "translation/ddl/alter-database.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days.toml#read001": "SBL0001",
   "translation/ddl/alter-database.unset-feature-policy.toml#read001": "SBL0001",
   "translation/ddl/alter-database.unset-tag.toml#read001": "SBL0001",
+  "translation/ddl/alter-dynamic-table.clusteringaction.toml#read001": "translated",
   "translation/ddl/alter-dynamic-table.datagovnpolicytagaction.toml#read001": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
   "translation/ddl/alter-dynamic-table.refresh.toml#read001": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0004",
   "translation/ddl/alter-dynamic-table.rename-to.toml#read001": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0004",

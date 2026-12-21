@@ -1760,3 +1760,15 @@ reading = "Compare the count and policy name. No task is created and no policy i
 cases = ["cases/translation/ddl/alter-database.unset-feature-policy.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.clusteringaction.t001"
+form = "sf.ddl.alter-dynamic-table.clusteringaction"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE EMPTY_KEYS DROP CLUSTERING KEY"
+note = "Read the empty key after dropping the clustering key from a new empty dynamic table."
+catches = "retaining the original key after removal"
+reading = "Compare the table name and empty clustering key. The snapshot has no rows to cluster."
+cases = ["cases/translation/ddl/alter-dynamic-table.clusteringaction.toml#read001"]
+required = true
+expects = "rows"

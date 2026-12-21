@@ -211,12 +211,31 @@ impl SnowflakeEvidence {
             return None;
         };
         let (create, changes) = steps.split_first()?;
-        if *create != format!("CREATE TRANSIENT TABLE {name} (ID INT) CLUSTER BY (ID)") {
-            return None;
-        }
+        let (kind, changes) = if *create
+            == format!("CREATE TRANSIENT TABLE {name} (ID INT) CLUSTER BY (ID)")
+        {
+            ("TABLE", changes)
+        } else {
+            let base = create
+                .strip_prefix("CREATE TRANSIENT TABLE ")?
+                .strip_suffix(" (ID INT)")?;
+            let ["SET LOCAL_WH = CURRENT_WAREHOUSE()", snapshot, rest @ ..] = changes else {
+                return None;
+            };
+            if !Self::local_name(base)
+                || base == name
+                || *snapshot
+                    != format!(
+                        "CREATE TRANSIENT DYNAMIC TABLE {name} TARGET_LAG = DOWNSTREAM WAREHOUSE = $LOCAL_WH CLUSTER BY (ID) REFRESH_MODE = FULL INITIALIZE = ON_CREATE AS SELECT ID FROM {base}"
+                    )
+            {
+                return None;
+            }
+            ("DYNAMIC TABLE", rest)
+        };
         match changes {
             [] => Some((name, "LINEAR(ID)")),
-            [drop] if *drop == format!("ALTER TABLE {name} DROP CLUSTERING KEY") => {
+            [drop] if *drop == format!("ALTER {kind} {name} DROP CLUSTERING KEY") => {
                 Some((name, ""))
             }
             _ => None,
