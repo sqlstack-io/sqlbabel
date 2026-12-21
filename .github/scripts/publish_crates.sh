@@ -27,7 +27,7 @@ def visit(name):
         if dependency["name"] in packages and dependency["kind"] != "dev" and dependency["name"] != name:
             visit(dependency["name"])
     order.append(name + " " + packages[name]["version"])
-# sqlbabel, which depends on the others, goes last: publish_release.sh reads it as the whole set.
+# sqlbabel, which depends on the others, goes last.
 for name in sorted(packages, key=lambda name: (name == "sqlbabel", name)):
     visit(name)
 print("\n".join(order))

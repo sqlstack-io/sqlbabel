@@ -46,15 +46,8 @@ pypi="$(curl --silent --output /dev/null --write-out '%{http_code}' --retry 3 \
   "https://pypi.org/pypi/${PYPI_PACKAGE}/${version}/json")"
 case "${pypi}" in
   200)
-    # The last crate publish.yml uploads: on crates.io once every crate is.
-    crates="$(curl --silent --output /dev/null --write-out '%{http_code}' --retry 3 \
-      --user-agent "sqlbabel-release (https://github.com/${GITHUB_REPOSITORY})" \
-      "https://crates.io/api/v1/crates/${CRATE:-sqlbabel}/${version}")"
-    if [[ "${crates}" == 200 ]]; then
-      echo "${PYPI_PACKAGE} ${version} is on PyPI and crates.io; nothing to publish."
-      exit 0
-    fi
-    echo "${PYPI_PACKAGE} ${version} is on PyPI, but crates.io answered ${crates} for it."
+    echo "${PYPI_PACKAGE} ${version} is on PyPI; nothing to publish."
+    exit 0
     ;;
   404) ;;
   *)
@@ -73,7 +66,7 @@ publish_runs() {
 }
 runs="$(publish_runs)"
 if (( runs > 0 )); then
-  echo "A Publish run for ${tag} has already started; ${version} is not fully published yet."
+  echo "A Publish run for ${tag} has already started; ${PYPI_PACKAGE} ${version} is not on PyPI yet."
   exit 0
 fi
 
