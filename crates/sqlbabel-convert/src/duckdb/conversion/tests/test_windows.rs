@@ -11,6 +11,36 @@ const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS
 fn given_duckdb_window_functions_when_converted_to_bigquery_then_they_read_the_same_rows() {
     let test_cases = [
         ConvertTestCase {
+            description: "a negated sort operand reads the input, not its negated alias",
+            query: "SELECT g, -input.x AS x FROM input ORDER BY -input.x",
+            expected_sql: "SELECT g, -input.x AS x FROM input ORDER BY -input.x NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "an unshadowed sort operand needs no qualifier",
+            query: "SELECT g, -input.x AS r FROM input ORDER BY -input.x",
+            expected_sql: "SELECT g, -x AS r FROM input ORDER BY -x NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "a window in QUALIFY sorts on the input hidden by a result",
+            query: "SELECT g, x AS ordinal FROM input AS t QUALIFY row_number() OVER (PARTITION BY g ORDER BY t.ordinal) = 1 ORDER BY g",
+            expected_sql: "SELECT g, x AS ordinal FROM input AS t WHERE TRUE QUALIFY ROW_NUMBER() OVER (PARTITION BY g ORDER BY t.ordinal) = 1 ORDER BY g",
+        },
+        ConvertTestCase {
+            description: "a window in QUALIFY keeps an ordinary input order",
+            query: "SELECT g, x AS r FROM input AS t QUALIFY row_number() OVER (PARTITION BY g ORDER BY t.ordinal) = 1 ORDER BY g",
+            expected_sql: "SELECT g, x AS r FROM input WHERE TRUE QUALIFY ROW_NUMBER() OVER (PARTITION BY g ORDER BY ordinal) = 1 ORDER BY g",
+        },
+        ConvertTestCase {
+            description: "QUALIFY filters the input rather than the window result of the same name",
+            query: "SELECT g, row_number() OVER (PARTITION BY g ORDER BY ordinal DESC) AS x FROM input QUALIFY input.x = 3 ORDER BY g",
+            expected_sql: "SELECT g, ROW_NUMBER() OVER (PARTITION BY g ORDER BY ordinal DESC) AS x FROM input WHERE TRUE QUALIFY input.x = 3 ORDER BY g",
+        },
+        ConvertTestCase {
+            description: "QUALIFY filters an unshadowed input beside a window result",
+            query: "SELECT g, row_number() OVER (PARTITION BY g ORDER BY ordinal DESC) AS r FROM input QUALIFY input.x = 3 ORDER BY g",
+            expected_sql: "SELECT g, ROW_NUMBER() OVER (PARTITION BY g ORDER BY ordinal DESC) AS r FROM input WHERE TRUE QUALIFY x = 3 ORDER BY g",
+        },
+        ConvertTestCase {
             description: "a RANGE offset over a key that may be NULL leaves NULLs where BigQuery sorts them, as no bounded frame reaches them",
             query: "SELECT max(x) OVER (ORDER BY x RANGE BETWEEN 5 PRECEDING AND 5 FOLLOWING) AS r FROM input",
             expected_sql: "SELECT MAX(x) OVER (ORDER BY x RANGE BETWEEN 5 PRECEDING AND 5 FOLLOWING) AS r FROM input",
