@@ -1,0 +1,88 @@
+"""Reconcile frozen receipt identities, not just the number of direct observations."""
+
+import csv
+import json
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from scripts.compatibility._helpers.receipts import frozen_files, payload
+from scripts.compatibility.constants import CANDIDATE, TAG_READ
+from scripts.compatibility.exceptions import InputMismatch
+from scripts.compatibility.types import Row
+
+
+def history_diff(
+    *, root: Path, target: str, keys: set[str], cases: dict[tuple[str, str], Row]
+) -> Row:
+    missing: set[str] = keys - {item.get("key", "") for item in cases.values()}
+    reasons: dict[str, list[Row]] = defaultdict(list)
+    for name in frozen_files(root):
+        if not name.startswith(target + "/") or not name.removesuffix(".gz").endswith(
+            ("/cases.jsonl", "/final.jsonl")
+        ):
+            continue
+        for line in payload(root=root, name=name).splitlines():
+            old: Row = json.loads(line)
+            if old.get("key") not in missing:
+                continue
+            current: Row | None = cases.get((old["mode"], old["ref"]))
+            reason: str = "outside_current_scope"
+            if current is not None:
+                reason = current["writer_state"]
+                if current["hash"] != old["hash"]:
+                    reason = "source_changed"
+                elif current.get("key"):
+                    reason = "program_changed"
+            reasons[old["key"]].append(
+                {
+                    "mode": old["mode"],
+                    "ref": old["ref"],
+                    "reason": reason,
+                    "comparison": old["comparison"],
+                    "file": name,
+                    "replacement": current.get("key") if current else None,
+                }
+            )
+    if reasons.keys() != missing:
+        raise InputMismatch("missing case provenance for historical receipts")
+    counts: Counter[str] = Counter()
+    for links in reasons.values():
+        counts["+".join(sorted({item["reason"] for item in links}))] += 1
+    return {
+        "total": len(keys),
+        "matched": len(keys) - len(missing),
+        "by_reason": counts,
+        "unmatched": reasons,
+    }
+
+
+def form_diff(*, root: Path, target: str, mode: str, forms: dict[str, Row]) -> Row:
+    data: bytes = payload(root=root, name=f"{target}/forms.csv")
+    limit: int = csv.field_size_limit(len(data))
+    try:
+        before: dict[str, str] = {
+            row["form"]: row["state"]
+            for row in csv.DictReader(data.decode().splitlines())
+            if row["mode"] == mode
+        }
+    finally:
+        csv.field_size_limit(limit)
+    old: set[str] = {key for key, state in before.items() if state == CANDIDATE}
+    new: set[str] = {key for key, result in forms.items() if result["state"] == CANDIDATE}
+    return {
+        "historical_eligible": len(before),
+        "current_eligible": len(forms),
+        "including_direct_tag_reads": {
+            "eligible": len(forms.keys() | {TAG_READ}),
+            "candidates": len(new),
+        },
+        "excluding_direct_tag_reads": {
+            "eligible": len(forms.keys() - {TAG_READ}),
+            "candidates": len(new - {TAG_READ}),
+        },
+        "historical_only": sorted(before.keys() - forms.keys()),
+        "current_only": sorted(forms.keys() - before.keys()),
+        "retained": sorted(old & new),
+        "added": sorted(new - old),
+        "lost": sorted(old - new),
+    }

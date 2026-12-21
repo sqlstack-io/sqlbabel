@@ -235,3 +235,15 @@ OBSERVED: str = "observed"
 CONTRACT: str = "contract"
 METADATA_HASH: str = "metadata_sha256"
 ROUTE_MANIFEST: str = "d5fdc219341c4bb0d744bcd6d1a7e485ad5229ce05b16955c73bf88e34fb193e"
+CANDIDATE: str = "candidate"
+TAG_READ: str = "sf.functions.system-get-tag"
+EMPTY: str = "empty"
+REJECTION: str = "rejection"
+BAG: str = "Bag"
+ORDERED: str = "Ordered"
+EXACT_TYPES: set[tuple[str, str, str]] = {
+    ("TEXT", "VARCHAR", "STRING"),
+    ("BOOLEAN", "BOOLEAN", "BOOLEAN"),
+    ("BOOLEAN", "BOOLEAN", "BOOL"),
+    ("DATE", "DATE", "DATE"),
+}

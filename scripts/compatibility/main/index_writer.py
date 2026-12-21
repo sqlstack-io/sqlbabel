@@ -8,15 +8,12 @@ from pathlib import Path
 
 from scripts.compatibility._helpers.native import native_controls
 from scripts.compatibility._helpers.receipts import digest, observations, supplements
-from scripts.compatibility._helpers.writers import reader_rows, writer_link
+from scripts.compatibility._helpers.writers import attach_supplements, reader_rows, writer_link
 from scripts.compatibility.constants import (
     CONTRACT,
     DATABRICKS,
     DIRECT_ONLY,
     METADATA_HASH,
-    OBSERVED,
-    REFERENCE,
-    UNPROVED,
 )
 from scripts.compatibility.types import Row
 from sqlbabel import _native
@@ -70,14 +67,7 @@ def _index_emissions(*, writer: Row, root: Path, directory: Path) -> Row:
             contracts=directory / "reader-contracts.jsonl", links=directory / "reader-links.json"
         ):
             link: Row = writer_link(row=row, writer=writer, receipts=receipts)
-            if REFERENCE in link:
-                key: str = link["reference"].split("#")[1]
-                matches: list[Row] = extra.get((link["mode"], link["ref"], key), [])
-                if matches:
-                    link["supplements"] = matches
-                    if link["state"] == UNPROVED:
-                        states: set[str] = {item["state"] for item in matches}
-                        link["state"] = DIRECT_ONLY if states == {OBSERVED} else "held_or_failed"
+            link = attach_supplements(link=link, extra=extra)
             bucket: str = f"{link['mode']}:{link['state']}"
             counts[bucket] += 1
             if CONTRACT in link:

@@ -1,0 +1,69 @@
+"""Apply the pilot witness rule only after accounting for every linked case."""
+
+from collections import defaultdict
+
+from scripts.compatibility.constants import (
+    CANDIDATE,
+    EFFECT,
+    EMPTY,
+    EXCLUDED,
+    MATCH,
+    MET,
+    REJECTION,
+    ROWS,
+    UNMEASURED,
+)
+from scripts.compatibility.exceptions import InputMismatch
+from scripts.compatibility.types import Row
+
+
+def route_forms(*, index: Row, cases: dict[str, Row]) -> dict[str, Row]:
+    required: dict[str, list[Row]] = defaultdict(list)
+    refs: dict[str, set[str]] = defaultdict(set)
+    effects: set[str] = set()
+    for item in index["obligations"]:
+        if item["required"]:
+            required[item["form"]].append(item)
+            if item["kind"] == EFFECT:
+                effects.add(item["form"])
+    for ref, links in index["forms"].items():
+        for form in links:
+            if form not in effects or cases[ref]["effect"]:
+                refs[form].add(ref)
+    result: dict[str, Row] = {}
+    for entry in index["catalogue"]:
+        if entry["state"] == EXCLUDED:
+            continue
+        key: str = entry["id"]
+        linked: set[str] = refs[key]
+        if len(linked) != entry["statements"]:
+            raise InputMismatch(f"inconsistent form links: {key}")
+        missing: list[str] = []
+        for obligation in required[key]:
+            cited: list[str] = [s.removeprefix("cases/") for s in obligation.get("cases", [])]
+            if (
+                not cited
+                or index["states"][obligation["id"]] != MET
+                or obligation.get("expects") == REJECTION
+                or any(cases[r]["reason"] not in (ROWS, EMPTY) for r in cited)
+            ):
+                missing.append(obligation["id"])
+        gaps: list[str] = sorted(ref for ref in linked if cases[ref]["reason"] not in (ROWS, EMPTY))
+        witnesses: int = sum(cases[ref]["reason"] == ROWS for ref in linked)
+        state: str = "partial" if linked else UNMEASURED
+        if (
+            witnesses
+            and not gaps
+            and required[key]
+            and not missing
+            and entry["state"].startswith(MATCH)
+        ):
+            state = CANDIDATE
+        result[key] = {
+            "state": state,
+            "nonempty": witnesses,
+            "missing_obligations": missing,
+            "unmet_cases": gaps,
+            "obligations": len(required[key]),
+        }
+    return result

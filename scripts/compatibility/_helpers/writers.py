@@ -6,7 +6,15 @@ from itertools import product
 from pathlib import Path
 
 from scripts.compatibility._helpers.receipts import digest, direct_key, fingerprint
-from scripts.compatibility.constants import ALLOWED, REFUSAL, SNOWFLAKE
+from scripts.compatibility.constants import (
+    ALLOWED,
+    DIRECT_ONLY,
+    OBSERVED,
+    REFERENCE,
+    REFUSAL,
+    SNOWFLAKE,
+    UNPROVED,
+)
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from sqlbabel import ConvertOptions, convert
@@ -107,3 +115,17 @@ def writer_link(*, row: Row, writer: Row, receipts: dict[str, str]) -> Row:
             "metadata_sha256": receipts[key],
         }
     return {**link, "state": "unproved", "reference": reference, "key": key}
+
+
+def attach_supplements(*, link: Row, extra: dict[tuple[str, str, str], list[Row]]) -> Row:
+    if REFERENCE not in link:
+        return link
+    key: str = link["reference"].split("#")[1]
+    matches: list[Row] = extra.get((link["mode"], link["ref"], key), [])
+    if not matches:
+        return link
+    state: str = link["state"]
+    if state == UNPROVED:
+        states: set[str] = {item["state"] for item in matches}
+        state = DIRECT_ONLY if states == {OBSERVED} else "held_or_failed"
+    return {**link, "state": state, "supplements": matches}
