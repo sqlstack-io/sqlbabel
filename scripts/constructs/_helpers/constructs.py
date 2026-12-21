@@ -4,6 +4,8 @@ import tomllib
 from collections import defaultdict
 from pathlib import Path
 
+import duckdb
+
 from scripts.compatibility._helpers.receipts import digest, fingerprint
 from scripts.compatibility._helpers.writers import (
     contract_key,
@@ -22,6 +24,7 @@ from scripts.compatibility.constants import (
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from scripts.constructs._helpers.count_contracts import count_contract
+from scripts.constructs._helpers.text_predicates import select_witnesses, text_prediction
 from scripts.constructs.constants import (
     COUNT_INPUTS,
     COUNT_METRICS,
@@ -32,6 +35,7 @@ from scripts.constructs.constants import (
     COUNT_SAMPLE_SIZE,
     COUNT_WITNESSES,
     COUNT_WRITER_POLICY,
+    TEXT_PANEL,
     VALUES_EQUAL,
     WRITER_REFUSED,
 )
@@ -76,13 +80,16 @@ def _prediction(*, row: Row, program: Row, writer: Row) -> Row | None:
     }
 
 
-def _scan(*, source: str, directory: Path, writer: Row) -> Row:
+def _scan(
+    *, source: str, directory: Path, writer: Row, connection: duckdb.DuckDBPyConnection
+) -> Row:
     path: Path = directory / "reader-contracts.jsonl"
     programs: dict[tuple[str, str], Row] = setup_programs(path)
     pin: Row = tomllib.loads(Path("evidence.toml").read_text())["pins"][source]
     scope: dict[str, set[str]] = defaultdict(set)
     contracts: set[str] = set()
     predictions: Row = {mode: {} for mode in COUNT_MODES}
+    text: Row = {mode: {} for mode in COUNT_MODES}
     for row in reader_rows(contracts=path, links=directory / "reader-links.json", source=source):
         if row["pin"] != pin:
             raise InputMismatch(f"stale {source} evidence")
@@ -100,17 +107,35 @@ def _scan(*, source: str, directory: Path, writer: Row) -> Row:
         program: Row | None = programs.get((mode, ref))
         if program and (prediction := _prediction(row=row, program=program, writer=writer)):
             predictions[mode][ref] = prediction
+        elif program and (
+            candidate := text_prediction(
+                connection=connection, row=row, program=program, writer=writer
+            )
+        ):
+            text[mode][ref] = candidate
     return {
         "contracts": len(contracts),
         "count_groups": {k: len(v) for k, v in scope.items()},
         "new_contracts": 0,
         "new_cases": 0,
         "predictions": predictions,
+        "text_predictions": text,
     }
 
 
-def _compare(*, exact: Row, predictions: Row) -> Row:
-    probes: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+def _roles(probes: set[str | tuple[str, ...]]) -> set[str]:
+    roles: set[str] = set()
+    for probe in probes:
+        if isinstance(probe, str):
+            roles.add(probe)
+        else:
+            roles.update(probe)
+    roles.discard("shared")
+    return roles
+
+
+def _compare(*, exact: Row, predictions: Row, panel_digest: str) -> Row:
+    probes: dict[str, dict[str, set[str | tuple[str, ...]]]] = defaultdict(lambda: defaultdict(set))
     conflicts: Row = {}
     unavailable: Row = {}
     operations: set[str] = set()
@@ -124,7 +149,7 @@ def _compare(*, exact: Row, predictions: Row) -> Row:
         panel: Row = {}
         for ref, record in records.items():
             panel[ref] = {k: record[k] for k in ("operation", "probe", "contract", "writer_sql")}
-        if fingerprint(panel) != COUNT_PANEL:
+        if fingerprint(panel) != panel_digest:
             raise InputMismatch(f"changed COUNT witnesses or holdouts: {mode}")
         for ref, candidate in records.items():
             observation: Row = exact[mode]["cases"][ref]
@@ -153,7 +178,7 @@ def _compare(*, exact: Row, predictions: Row) -> Row:
                 held_out.add(candidate["contract"])
     missing: list[str] = []
     for op in sorted(operations):
-        if any(probes[op][mode] != set(COUNT_PROBES) for mode in COUNT_MODES):
+        if any(_roles(probes[op][mode]) != set(COUNT_PROBES) for mode in COUNT_MODES):
             missing.append(op)
     failed: bool = bool(missing or conflicts or unavailable or not held_out or exact["failed"])
     return {
@@ -190,10 +215,18 @@ def comparison(*, exact: Row, directory: Path, bigquery: Path) -> Row:
                 continue
             if check["reason"] != ROWS or check["reader_control"]["state"] != VALUES_EQUAL:
                 raise InputMismatch(f"failed route sample: {mode}:{ref}")
-    snow: Row = _scan(source=SNOWFLAKE, directory=directory, writer=exact["writer"])
-    other: Row = _scan(source=BIGQUERY, directory=bigquery, writer=exact["writer"])
-    if any(other["predictions"].values()):
+    with duckdb.connect(config={"enable_external_access": False}) as connection:
+        snow: Row = _scan(
+            source=SNOWFLAKE, directory=directory, writer=exact["writer"], connection=connection
+        )
+        other: Row = _scan(
+            source=BIGQUERY, directory=bigquery, writer=exact["writer"], connection=connection
+        )
+    if any(other["predictions"].values()) or any(other["text_predictions"].values()):
         raise InputMismatch("BigQuery needs its own reader controls and whole-route sample")
+    counts: Row = _compare(exact=exact, predictions=snow["predictions"], panel_digest=COUNT_PANEL)
+    panels: Row = {m: select_witnesses(snow["text_predictions"][m]) for m in COUNT_MODES}
+    text: Row = _compare(exact=exact, predictions=snow["text_predictions"], panel_digest=TEXT_PANEL)
     return {
         "method": "shadow",
         "fresh_executions": 0,
@@ -202,5 +235,7 @@ def comparison(*, exact: Row, directory: Path, bigquery: Path) -> Row:
         "engine": exact["engine"],
         SNOWFLAKE: snow,
         BIGQUERY: other,
-        **_compare(exact=exact, predictions=snow["predictions"]),
+        **counts,
+        "text_predicates": {**text, "panels": panels},
+        "failed": counts["failed"] or text["failed"],
     }
