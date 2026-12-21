@@ -875,6 +875,9 @@ pub struct WorkItem {
 /// The whole measure.
 #[derive(Clone, Debug, Serialize)]
 pub struct ResultsReport {
+    /// Resolved links for the optional route export, outside the scored report.
+    #[serde(skip)]
+    pub case_forms: BTreeMap<String, BTreeSet<String>>,
     pub forms: FormTally,
     /// Separate from scoring: named conversion refusals can explain an unmeasured form.
     #[serde(skip_serializing_if = "Option::is_none")]
