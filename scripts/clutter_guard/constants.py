@@ -147,6 +147,8 @@ WORKFLOW_SECRET_NAMES: dict[str, frozenset[str]] = {
     "CHIO_DELIVERY_PRIVATE_KEY": frozenset(
         {".github/workflows/release-please.yml", ".github/workflows/release-freeze.yml"}
     ),
+    # cargo publish reads the short-lived token that crates.io trusted publishing issues.
+    "CARGO_REGISTRY_TOKEN": frozenset({".github/workflows/publish.yml"}),
 }
 PULL_REQUEST_TRIGGER_PATTERN: str = (
     r"(?m)^(?:on:\s*(?:\[[^\]\n]*\bpull_request|pull_request)"
