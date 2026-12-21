@@ -100,8 +100,7 @@ pub const RESERVED: [&str; 96] = [
     "WITHIN",
 ];
 
-/// Every GoogleSQL keyword, reserved or not: `kAllKeywords` in keywords.cc (GoogleSQL 2026.11.1,
-/// d48c569), less its Spanner-only words.
+/// Every GoogleSQL keyword: `kAllKeywords` in keywords.cc (GoogleSQL 2026.11.1, d48c569), less Spanner's.
 pub const KEYWORDS: [&str; 339] = [
     "ABORT",
     "ACCESS",

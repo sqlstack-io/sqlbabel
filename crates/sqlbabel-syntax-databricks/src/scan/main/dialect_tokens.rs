@@ -9,9 +9,7 @@ use crate::keywords::main::is_keyword::is_keyword;
 use crate::scan::main::scan::scan;
 use crate::scan::models::{Token as ScanToken, TokenKind};
 
-/// The tokens of `sql` as the shared token types, with character spans; a lexical fault is an error.
-///
-/// A `/*+ ... */` hint is one `Hint` token holding its body, as the shared tokenizer gives it.
+/// The tokens of `sql` as the shared types, with character spans and each hint one token; a fault is an error.
 pub fn dialect_tokens(sql: &str) -> Result<Vec<Token>> {
     let mut scanned: Vec<ScannedToken> = Vec::new();
     let mut hint: Option<ScanToken> = None;

@@ -9,9 +9,7 @@ use crate::keywords::main::keyword_status::keyword_status;
 use crate::scan::main::scan::scan;
 use crate::scan::models::{Token as ScanToken, TokenKind};
 
-/// The tokens of `sql` as the shared token types, with character spans; a lexical fault is an error.
-///
-/// An `@variable` is a name, as an unquoted word that is no keyword is.
+/// The tokens of `sql` as the shared token types, with character spans and `@variable`s as names; a fault is an error.
 pub fn dialect_tokens(sql: &str) -> Result<Vec<Token>> {
     let scanned: Vec<ScannedToken> = scan(sql)
         .into_iter()

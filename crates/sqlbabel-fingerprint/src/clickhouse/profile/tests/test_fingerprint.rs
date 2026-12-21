@@ -1,4 +1,6 @@
-use crate::clickhouse::profile::tests::test_types::{DialectNameTestCase, StabilityTestCase};
+use crate::clickhouse::profile::tests::test_types::{
+    DialectNameTestCase, FailureTestCase, StabilityTestCase,
+};
 use crate::fingerprint::errors::FingerprintError;
 use crate::fingerprint::main::query_fingerprint::query_fingerprint;
 use crate::fingerprint::models::FingerprintDialect;
@@ -53,11 +55,24 @@ fn given_two_queries_when_fingerprinted_then_only_meaningful_edits_change_the_di
 }
 
 #[test]
-fn given_a_lexical_error_when_fingerprinted_then_it_fails_to_tokenize() {
-    assert!(matches!(
-        query_fingerprint("SELECT 'open", FingerprintDialect::ClickHouse),
-        Err(FingerprintError::Tokenize(_))
-    ));
+fn given_untokenizable_sql_when_fingerprinted_then_the_lexer_message_is_reported() {
+    let test_cases = [FailureTestCase {
+        description: "an unclosed string under ClickHouse's lexer",
+        dialect: FingerprintDialect::ClickHouse,
+        sql: "SELECT 'open FROM orders",
+        expected_fragment: "Single quoted string is not closed",
+    }];
+    for test_case in test_cases {
+        let message: String = query_fingerprint(test_case.sql, test_case.dialect)
+            .err()
+            .map(|error: FingerprintError| error.to_string())
+            .unwrap_or_default();
+        assert!(
+            message.contains(test_case.expected_fragment),
+            "{}: {message}",
+            test_case.description
+        );
+    }
 }
 
 #[test]

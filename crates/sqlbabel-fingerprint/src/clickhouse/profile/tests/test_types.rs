@@ -18,3 +18,11 @@ pub(crate) struct StabilityTestCase {
     pub(crate) second: &'static str,
     pub(crate) expected_same: bool,
 }
+
+/// Untokenizable SQL and a fragment of the message its failure reports.
+pub(crate) struct FailureTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) dialect: FingerprintDialect,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_fragment: &'static str,
+}

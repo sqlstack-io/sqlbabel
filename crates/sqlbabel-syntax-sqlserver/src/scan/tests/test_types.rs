@@ -48,9 +48,9 @@ pub(crate) struct KeywordTestCase {
     pub(crate) expected_status: Option<KeywordStatus>,
 }
 
-/// An input and its shared tokens: type, text, and character range.
+/// An input and its shared tokens (type, text, character range), or none for a tokenize error.
 pub(crate) struct DialectTokensTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,
-    pub(crate) expected_tokens: Vec<(TokenType, &'static str, usize, usize)>,
+    pub(crate) expected_tokens: Option<Vec<(TokenType, &'static str, usize, usize)>>,
 }

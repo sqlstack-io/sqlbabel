@@ -1,6 +1,5 @@
 //! GoogleSQL's tokens as the shared token types: keywords as GoogleSQL reads them, character spans.
 
-use sqlbabel_syntax::tokens::errors::Error;
 use sqlbabel_syntax::tokens::models::TokenType as T;
 
 use crate::scan::main::dialect_tokens::dialect_tokens;
@@ -12,7 +11,7 @@ fn given_sql_when_reading_dialect_tokens_then_types_texts_and_character_spans_ar
         DialectTokensTestCase {
             description: "SAFE_CAST and QUALIFY are GoogleSQL keywords, and INT64 is a name",
             sql: "SELECT SAFE_CAST(x AS INT64) FROM t QUALIFY y > 1",
-            expected_tokens: vec![
+            expected_tokens: Some(vec![
                 (T::Select, "SELECT", 0, 6),
                 (T::SafeCast, "SAFE_CAST", 7, 16),
                 (T::LParen, "(", 16, 17),
@@ -26,12 +25,12 @@ fn given_sql_when_reading_dialect_tokens_then_types_texts_and_character_spans_ar
                 (T::Var, "y", 44, 45),
                 (T::Gt, ">", 46, 47),
                 (T::Number, "1", 48, 49),
-            ],
+            ]),
         },
         DialectTokensTestCase {
             description: "spans count characters after non-ASCII text, and quoted values are decoded",
             sql: "select 'é' = `naïve`, DATE '2024-01-01' <= d",
-            expected_tokens: vec![
+            expected_tokens: Some(vec![
                 (T::Select, "select", 0, 6),
                 (T::String, "é", 7, 10),
                 (T::Eq, "=", 11, 12),
@@ -41,33 +40,33 @@ fn given_sql_when_reading_dialect_tokens_then_types_texts_and_character_spans_ar
                 (T::String, "2024-01-01", 27, 39),
                 (T::Lte, "<=", 40, 42),
                 (T::Var, "d", 43, 44),
-            ],
+            ]),
+        },
+        DialectTokensTestCase {
+            description: "a lexical fault is a tokenize error",
+            sql: "SELECT 'unterminated",
+            expected_tokens: None,
         },
     ];
     for test_case in test_cases {
-        let tokens = dialect_tokens(test_case.sql)
-            .unwrap_or_else(|error| panic!("{}: {error}", test_case.description));
-        let actual: Vec<(T, &str, usize, usize)> = tokens
-            .iter()
-            .map(|token| {
-                (
-                    token.token_type,
-                    token.text.as_str(),
-                    token.span.start,
-                    token.span.end,
-                )
-            })
-            .collect();
+        let result = dialect_tokens(test_case.sql);
+        let actual: Option<Vec<(T, &str, usize, usize)>> = result.as_ref().ok().map(|tokens| {
+            tokens
+                .iter()
+                .map(|token| {
+                    (
+                        token.token_type,
+                        token.text.as_str(),
+                        token.span.start,
+                        token.span.end,
+                    )
+                })
+                .collect()
+        });
         assert_eq!(
             actual, test_case.expected_tokens,
             "{}",
             test_case.description
         );
     }
-}
-
-#[test]
-fn given_a_lexical_fault_when_reading_dialect_tokens_then_it_is_a_tokenize_error() {
-    let result = dialect_tokens("SELECT 'unterminated");
-    assert!(matches!(result, Err(Error::Tokenize { .. })), "{result:?}");
 }

@@ -4,5 +4,8 @@ use crate::keywords::constants::KEYWORDS;
 
 /// Whether ClickHouse's parser reads `word`, upper-cased, as a keyword or part of one.
 pub fn is_keyword(word: &str) -> bool {
-    KEYWORDS.binary_search(&word).is_ok()
+    match KEYWORDS.binary_search(&word) {
+        Ok(_index) => true,
+        Err(_not_a_keyword) => false,
+    }
 }

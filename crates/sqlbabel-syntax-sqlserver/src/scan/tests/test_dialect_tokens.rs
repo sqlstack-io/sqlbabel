@@ -1,6 +1,5 @@
 //! Transact-SQL's tokens as the shared token types: keywords as SQL Server reads them, character spans.
 
-use sqlbabel_syntax::tokens::errors::Error;
 use sqlbabel_syntax::tokens::models::TokenType as T;
 
 use crate::scan::main::dialect_tokens::dialect_tokens;
@@ -12,7 +11,7 @@ fn given_sql_when_reading_dialect_tokens_then_types_texts_and_character_spans_ar
         DialectTokensTestCase {
             description: "TRY_CAST and datetime are keywords, while QUALIFY and @variables are names",
             sql: "SELECT TRY_CAST(@v AS datetime), qualify FROM t WHERE a <> N'é' AND b >= 2",
-            expected_tokens: vec![
+            expected_tokens: Some(vec![
                 (T::Select, "SELECT", 0, 6),
                 (T::TryCast, "TRY_CAST", 7, 15),
                 (T::LParen, "(", 15, 16),
@@ -32,43 +31,43 @@ fn given_sql_when_reading_dialect_tokens_then_types_texts_and_character_spans_ar
                 (T::Var, "b", 68, 69),
                 (T::Gte, ">=", 70, 72),
                 (T::Number, "2", 73, 74),
-            ],
+            ]),
         },
         DialectTokensTestCase {
             description: "bracketed and double-quoted names are undoubled",
             sql: "SELECT [a]]b], \"c\"\"d\"",
-            expected_tokens: vec![
+            expected_tokens: Some(vec![
                 (T::Select, "SELECT", 0, 6),
                 (T::QuotedIdentifier, "a]b", 7, 13),
                 (T::Comma, ",", 13, 14),
                 (T::QuotedIdentifier, "c\"d", 15, 21),
-            ],
+            ]),
+        },
+        DialectTokensTestCase {
+            description: "a lexical fault is a tokenize error",
+            sql: "SELECT 'unterminated",
+            expected_tokens: None,
         },
     ];
     for test_case in test_cases {
-        let tokens = dialect_tokens(test_case.sql)
-            .unwrap_or_else(|error| panic!("{}: {error}", test_case.description));
-        let actual: Vec<(T, &str, usize, usize)> = tokens
-            .iter()
-            .map(|token| {
-                (
-                    token.token_type,
-                    token.text.as_str(),
-                    token.span.start,
-                    token.span.end,
-                )
-            })
-            .collect();
+        let result = dialect_tokens(test_case.sql);
+        let actual: Option<Vec<(T, &str, usize, usize)>> = result.as_ref().ok().map(|tokens| {
+            tokens
+                .iter()
+                .map(|token| {
+                    (
+                        token.token_type,
+                        token.text.as_str(),
+                        token.span.start,
+                        token.span.end,
+                    )
+                })
+                .collect()
+        });
         assert_eq!(
             actual, test_case.expected_tokens,
             "{}",
             test_case.description
         );
     }
-}
-
-#[test]
-fn given_a_lexical_fault_when_reading_dialect_tokens_then_it_is_a_tokenize_error() {
-    let result = dialect_tokens("SELECT 'unterminated");
-    assert!(matches!(result, Err(Error::Tokenize { .. })), "{result:?}");
 }

@@ -1,7 +1,6 @@
 //! ClickHouse's keywords.
 
-/// Every word of ClickHouse's parser keywords: `APPLY_FOR_PARSER_KEYWORDS` and its underscored
-/// variant in src/Parsers/CommonParsers.h (ClickHouse 26.1.12.23, e5aa07a), split into words.
+/// Every word of the parser keywords in src/Parsers/CommonParsers.h (ClickHouse 26.1.12.23, e5aa07a).
 pub const KEYWORDS: [&str; 465] = [
     "ACCESS",
     "ACTION",
