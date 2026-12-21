@@ -17,7 +17,6 @@ from scripts.compatibility.constants import (
     EMPTY,
     EXACT_TYPES,
     FIXED,
-    MATCH,
     ORDERED,
     REAL,
     ROWS,
@@ -25,6 +24,7 @@ from scripts.compatibility.constants import (
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
+from scripts.duckshop_measure.constants import REPLAY_SESSION
 
 
 def same_rows(*, order: str, left: list[tuple], right: list[tuple]) -> bool:
@@ -87,6 +87,31 @@ def _normalized(*, records: list[tuple], columns: list[Row]) -> list[tuple]:
     return output
 
 
+def reader_control(*, row: Row, results: Path) -> Row:
+    source: Row = row["expected"]
+    original: pyarrow.Table = _table(
+        data=(results / f"{row['hash']}.arrow").read_bytes(), metadata=source
+    )
+    with duckdb.connect(config={"enable_external_access": False}) as connection:
+        connection.execute(REPLAY_SESSION)
+        try:
+            result: duckdb.DuckDBPyConnection = connection.execute(row["conversion"]["sql"])
+            records: list[tuple] = result.fetchall()
+        except duckdb.Error:
+            return {"state": "reader_error"}
+    expected: list[tuple] = _normalized(records=_values(original), columns=source["columns"])
+    actual: list[tuple] = _normalized(records=records, columns=source["columns"])
+    if same_rows(order=row["order"], left=expected, right=actual):
+        return {"state": "values_equal"}
+    changed: list[str] = []
+    for position, column in enumerate(source["columns"]):
+        left: list[tuple] = [(r[position],) for r in expected]
+        right: list[tuple] = [(r[position],) for r in actual]
+        if not same_rows(order=row["order"], left=left, right=right):
+            changed.append(column["name"])
+    return {"state": "reader_mismatch", "changed_columns": changed}
+
+
 def compare_rows(
     *, connection: duckdb.DuckDBPyConnection, row: Row, receipt: Row, results: Path
 ) -> str:
@@ -109,8 +134,6 @@ def _compare(
     target: Row = json.loads(receipt["metadata"])
     if source["outcome"] != ROWS or target["outcome"] != ROWS:
         return f"review_{source['outcome']}_vs_{target['outcome']}"
-    if row["baseline_statement"]["outcome"] != MATCH:
-        return "reader_not_exact"
     if (
         SUPPLEMENT not in receipt and source["duckdb_version"] != target["duckdb_version"]
     ) or source["duckdb_version"] != "v" + duckdb.__version__:

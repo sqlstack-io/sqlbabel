@@ -255,3 +255,35 @@ EXACT_TYPES: set[tuple[str, str, str]] = {
     ("BOOLEAN", "BOOLEAN", "BOOL"),
     ("DATE", "DATE", "DATE"),
 }
+ROUTE_SAMPLE: dict[str, tuple[str, ...]] = {
+    "decimal": (
+        "comparison/numbers.toml#equal_across_scales",
+        "comparison/predicates_batch2.toml#between_float_decimals",
+        "conversion/to_float.toml#decimal_to_double",
+    ),
+    "null": (
+        "comparison/null_safe.toml#distinct_from_text",
+        "conditional/nvl.toml#ifnull_text",
+        "generated/variant_typed/typed_values.toml#typed_decimal_object_typeof",
+    ),
+    "window": (
+        "aggregate/aggregates_batch2.toml#booland_agg_window",
+        "generated/hazards/min_max_float__window.toml#node_window_function_1_window_duplicates",
+        "generated/hazards/sum_float__window.toml#node_window_function_1_0_float_large_integers",
+    ),
+    "timestamp": (
+        "comparison/temporal_text_comparisons.toml#date_against_clock_text",
+        "conversion/to_date.toml#timestamp_to_date",
+        "generated/hazards/between__comparison.toml#node_between_5_0_timestamp_tz_hazards",
+    ),
+    "try": (
+        "translation/functions/try-hex-decode-binary.toml#t002_invalid",
+        "translation/functions/variance.variance.toml#t011_float_large_mean",
+        "translation/functions/variance.variance.toml#t003_varchar",
+    ),
+    "group": (
+        "aggregate/aggregates_batch2.toml#booland_agg_grouped",
+        "translation/functions/covar-pop.covar-pop.toml#t007_decimal",
+        "translation/functions/covar-samp.covar-samp.toml#t007_decimal",
+    ),
+}

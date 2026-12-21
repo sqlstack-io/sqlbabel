@@ -17,16 +17,24 @@ from scripts.compatibility._helpers.receipts import (
     supplements,
 )
 from scripts.compatibility._helpers.route_forms import route_forms
-from scripts.compatibility._helpers.route_history import form_diff, history_diff
+from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
 from scripts.compatibility._helpers.route_rows import compare_rows
 from scripts.compatibility._helpers.writers import (
     attach_supplements,
     reader_rows,
+    route_sample,
     setup_link,
     setup_programs,
     writer_link,
 )
-from scripts.compatibility.constants import ALLOWED, CANDIDATE, DATABRICKS, DIRECT_ONLY, SNOWFLAKE
+from scripts.compatibility.constants import (
+    ALLOWED,
+    CANDIDATE,
+    DATABRICKS,
+    DIRECT_ONLY,
+    MATCH,
+    SNOWFLAKE,
+)
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from scripts.duckshop_measure.constants import REPLAY_SESSION
@@ -69,6 +77,8 @@ def _policy_gap(*, row: Row, link: Row, previous: Row, supplemental: Row | None)
         return "guard_trigger_unproved"
     if row["conversion"]["provenance"]["divergences"]:
         return "reader_notice_unproved"
+    if row["baseline_statement"]["outcome"] != MATCH:
+        return "reader_not_exact"
     if (
         row["overrides"]
         or (
@@ -165,6 +175,18 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                 )
             cases[row["mode"], row["ref"]] = {
                 "observation": observed,
+                "public_input": not any(
+                    (
+                        row["bindings"],
+                        row["source_setup"],
+                        row["effect"],
+                        row["clock"],
+                        row["overrides"],
+                        row["conversion"].get("setup"),
+                        row["conversion"].get("python"),
+                    )
+                ),
+                "reader_outcome": row["baseline_statement"]["outcome"],
                 "guards": sorted(row["conversion"].get("raises", {})),
                 "reader_notices": row["conversion"].get("provenance", {}).get("divergences", {}),
                 "writer_notices": link.get("program", {}).get("divergences", {}),
@@ -187,6 +209,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         "historical_writer_policy_sha256": digest(payload(root=root, name=f"{target}/policy.toml")),
         "writer": writer,
         "pin": pin,
+        "required_obligations": obligation_diff(root=root, index=index),
         "history": history_diff(root=root, target=target, keys=set(receipts), cases=cases),
     }
     candidates: dict[str, set[str]] = {}
@@ -209,4 +232,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         }
     report["allowed_only"] = sorted(candidates[ALLOWED] - candidates["default"])
     report["default_lost"] = sorted(candidates["default"] - candidates[ALLOWED])
+    report["sample"] = route_sample(
+        report=report, index=index, directory=directory, source_results=results
+    )
     return report
