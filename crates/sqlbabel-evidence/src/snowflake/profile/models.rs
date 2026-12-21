@@ -787,7 +787,16 @@ impl SnowflakeEvidence {
             }
             _ => (None, rest),
         };
-        if matches!(query, "SELECT CURRENT_SCHEMA()") {
+        if query == "SELECT CURRENT_SCHEMA()"
+            || query
+                == format!(
+                    "SELECT CURRENT_DATABASE() = '{db}' AS ACTIVE_DB, CURRENT_DATABASE() = 'OTHER' AS OTHER_DB"
+                )
+            || query
+                == format!(
+                    r#"SELECT CURRENT_SCHEMAS() = '["{db}.ORDERS", "{db}.PUBLIC"]' AS ACTIVE_PATH, CURRENT_SCHEMAS() = '["{db}.PUBLIC"]' AS DEFAULT_PATH"#
+                )
+        {
             let Some(name) = schema else {
                 return false;
             };

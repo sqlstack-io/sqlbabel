@@ -37494,3 +37494,27 @@ reading = "Compare names, types, nullability and zero-based ordinals for the two
 cases = ["cases/translation/functions/infer-schema.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.functions.current-database.t003"
+form = "sf.functions.current-database"
+kind = "type_combination"
+target = "none"
+note = "Read the selected database after USE DATABASE in a fresh namespace."
+catches = "returning the default DuckDB catalog or a schema instead of the database"
+reading = "Compare the current database name with both the selected name and a different name."
+cases = ["cases/translation/functions/current-database.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.current-schemas.t003"
+form = "sf.functions.current-schemas"
+kind = "type_combination"
+target = "none"
+note = "Read the search path after USE SCHEMA in a fresh namespace."
+catches = "keeping only PUBLIC or reversing the search order"
+reading = "Compare the JSON text with the selected schema followed by PUBLIC, then PUBLIC alone."
+cases = ["cases/translation/functions/current-schemas.toml#read001"]
+required = true
+expects = "rows"

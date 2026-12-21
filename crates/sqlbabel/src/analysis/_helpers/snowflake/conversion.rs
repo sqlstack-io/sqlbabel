@@ -1826,7 +1826,7 @@ fn session_words(sql: &str) -> Option<Vec<String>> {
             .filter(|token| token.kind != sqlbabel_tokenize::TokenKind::Whitespace)
             .map(|token| token.text(sql))
             .map(|word| {
-                if word.starts_with('"') {
+                if word.starts_with(['"', '\'']) {
                     word.to_owned()
                 } else {
                     word.to_ascii_uppercase()
@@ -1917,7 +1917,7 @@ fn context_projection(
 ) -> Option<String> {
     let mut columns: Vec<String> = Vec::new();
     for field in fields.split(|word| *word == ARGUMENT_SEPARATOR) {
-        let [function, "(", ")"] = field else {
+        let [function, "(", ")", suffix @ ..] = field else {
             return None;
         };
         let expression = match (*function, local) {
@@ -1937,7 +1937,17 @@ fn context_projection(
             }
             _ => return None,
         };
-        columns.push(format!("{expression} AS \"{function}()\""));
+        columns.push(match suffix {
+            [] => format!("{expression} AS \"{function}()\""),
+            ["=", text, "AS", alias] if local.is_some() => {
+                let value = text.strip_prefix('\'')?.strip_suffix('\'')?;
+                if value.contains(['\'', '\\']) {
+                    return None;
+                }
+                format!("{expression} = {text} AS {}", namespace_name(alias)?)
+            }
+            _ => return None,
+        });
     }
     Some(format!("SELECT {}", columns.join(", ")))
 }
