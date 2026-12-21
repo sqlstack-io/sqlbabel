@@ -1113,7 +1113,7 @@ reason = "Read the created file format and its default delimiter. Only the cited
 [[cited_forms]]
 forms = ["sf.ddl.create-file-format.create-or-alter-file"]
 constructs = ["node:create_object"]
-reason = "Check the newly defined JSON format. Only the cited script establishes this effect."
+reason = "Read signed pairs through the newly defined CSV format. Only the cited script establishes this effect."
 
 [[cited_forms]]
 forms = ["sf.ddl.create-stage.create-or-alter-stage"]
@@ -1128,12 +1128,12 @@ reason = "Read the kind and name of an internal stage. Only the cited script est
 [[cited_forms]]
 forms = ["sf.ddl.drop-file-format"]
 constructs = ["node:drop_object"]
-reason = "Check that the named format disappears. Only the cited script establishes this effect."
+reason = "Check that reusing the name resets the delimiter. Only the cited script establishes this effect."
 
 [[cited_forms]]
 forms = ["sf.ddl.drop-stage"]
 constructs = ["node:drop_object"]
-reason = "Check that the named stage disappears. Only the cited script establishes this effect."
+reason = "Check that the replacement stage contains only the new file. Only the cited script establishes this effect."
 
 [[cited_forms]]
 forms = ["sf.dml.copy-files.from"]

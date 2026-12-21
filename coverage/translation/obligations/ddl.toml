@@ -412,8 +412,8 @@ kind = "effect"
 target = "ALTER FILE FORMAT csv_in RENAME TO bar_in"
 note = "Compare the old and new names and the format options."
 catches = "losing the format name or applying CSV defaults to a different format"
-reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. DuckDB has no named FILE FORMAT object. Metadata alone cannot make a reader apply these options."
-cases = ["cases/translation/ddl/alter-file-format.rename-to.toml#state001"]
+reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. Read signed pairs through the named CSV format and check both result columns."
+cases = ["cases/translation/ddl/alter-file-format.rename-to.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -424,8 +424,8 @@ kind = "effect"
 target = "ALTER FILE FORMAT csv_in SET FIELD_DELIMITER = '|'"
 note = "Check that a pipe replaces the default CSV delimiter."
 catches = "losing the format name or applying CSV defaults to a different format"
-reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. DuckDB has no named FILE FORMAT object. Metadata alone cannot make a reader apply these options."
-cases = ["cases/translation/ddl/alter-file-format.set.toml#state001"]
+reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. Read signed pairs through the named CSV format and check both result columns."
+cases = ["cases/translation/ddl/alter-file-format.set.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -436,8 +436,8 @@ kind = "effect"
 target = "ALTER STAGE inbox RENAME TO archive"
 note = "Read both stage names before and after the rename."
 catches = "leaving the old name visible or losing the internal stage properties"
-reading = "Compare both names, stage kind and comment before and after the statement."
-cases = ["cases/translation/ddl/alter-stage.rename-to.toml#state001"]
+reading = "Compare both names, stage kind and comment, then check the pairs loaded from the stage."
+cases = ["cases/translation/ddl/alter-stage.rename-to.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -448,8 +448,8 @@ kind = "effect"
 target = "ALTER STAGE inbox SET COMMENT = 'new'"
 note = "Read the updated stage comment."
 catches = "leaving the old name visible or losing the internal stage properties"
-reading = "Compare both names, stage kind and comment before and after the statement."
-cases = ["cases/translation/ddl/alter-stage.set.toml#state001"]
+reading = "Compare both names, stage kind and comment, then check the pairs loaded from the stage."
+cases = ["cases/translation/ddl/alter-stage.set.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -460,8 +460,8 @@ kind = "effect"
 target = "CREATE FILE FORMAT csv_in TYPE = CSV"
 note = "Read the created file format and its default delimiter."
 catches = "losing the format name or applying CSV defaults to a different format"
-reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. DuckDB has no named FILE FORMAT object. Metadata alone cannot make a reader apply these options."
-cases = ["cases/translation/ddl/create-file-format.create-file-format.toml#state001"]
+reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. Read signed pairs through the named CSV format and check both result columns."
+cases = ["cases/translation/ddl/create-file-format.create-file-format.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -469,11 +469,11 @@ expects = "rows"
 id = "sf.ddl.create-file-format.create-or-alter-file.t001"
 form = "sf.ddl.create-file-format.create-or-alter-file"
 kind = "effect"
-target = "CREATE OR ALTER FILE FORMAT csv_in TYPE = JSON"
-note = "Check the newly defined JSON format."
+target = "CREATE OR ALTER FILE FORMAT csv_in TYPE = CSV"
+note = "Check the newly defined CSV format by loading integer pairs."
 catches = "losing the format name or applying CSV defaults to a different format"
-reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. DuckDB has no named FILE FORMAT object. Metadata alone cannot make a reader apply these options."
-cases = ["cases/translation/ddl/create-file-format.create-or-alter-file.toml#state001"]
+reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. Read signed pairs through the named CSV format and check both result columns."
+cases = ["cases/translation/ddl/create-file-format.create-or-alter-file.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -484,8 +484,8 @@ kind = "effect"
 target = "CREATE OR ALTER STAGE inbox COMMENT = 'new'"
 note = "Check the creation comment on an internal stage."
 catches = "leaving the old name visible or losing the internal stage properties"
-reading = "Compare both names, stage kind and comment before and after the statement."
-cases = ["cases/translation/ddl/create-stage.create-or-alter-stage.toml#state001"]
+reading = "Compare both names, stage kind and comment, then check the pairs loaded from the stage."
+cases = ["cases/translation/ddl/create-stage.create-or-alter-stage.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -496,8 +496,8 @@ kind = "effect"
 target = "CREATE STAGE inbox DIRECTORY = (ENABLE = TRUE)"
 note = "Read the kind and name of an internal stage."
 catches = "leaving the old name visible or losing the internal stage properties"
-reading = "Compare both names, stage kind and comment before and after the statement."
-cases = ["cases/translation/ddl/create-stage.create-stage-internalstageparams-directorytableparams.toml#state001"]
+reading = "Compare both names, stage kind and comment, then check the pairs loaded from the stage."
+cases = ["cases/translation/ddl/create-stage.create-stage-internalstageparams-directorytableparams.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -506,10 +506,10 @@ id = "sf.ddl.drop-file-format.t001"
 form = "sf.ddl.drop-file-format"
 kind = "effect"
 target = "DROP FILE FORMAT csv_in"
-note = "Check that the named format disappears."
+note = "Drop the pipe format and check that reusing its name restores comma parsing."
 catches = "losing the format name or applying CSV defaults to a different format"
-reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. DuckDB has no named FILE FORMAT object. Metadata alone cannot make a reader apply these options."
-cases = ["cases/translation/ddl/drop-file-format.toml#state001"]
+reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. Read signed pairs through the named CSV format and check both result columns."
+cases = ["cases/translation/ddl/drop-file-format.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -518,9 +518,9 @@ id = "sf.ddl.drop-stage.t001"
 form = "sf.ddl.drop-stage"
 kind = "effect"
 target = "DROP STAGE inbox"
-note = "Check that the named stage disappears."
+note = "Drop the populated stage and check that reusing its name loads only the replacement file."
 catches = "leaving the old name visible or losing the internal stage properties"
-reading = "Compare both names, stage kind and comment before and after the statement."
-cases = ["cases/translation/ddl/drop-stage.toml#state001"]
+reading = "Compare both names, stage kind and comment, then check the pairs loaded from the stage."
+cases = ["cases/translation/ddl/drop-stage.toml#rows002"]
 required = true
 expects = "rows"

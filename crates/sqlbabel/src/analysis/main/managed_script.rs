@@ -14,8 +14,8 @@ pub(crate) fn managed_script(
 ) -> Option<(Vec<String>, Vec<String>)> {
     let tokens = script_words(sql)?;
     let words = tokens.iter().map(String::as_str).collect::<Vec<_>>();
-    if words.contains(&"CONSTRAINT") {
-        return Some((constraint_script(&words, count)?, vec!["Run in a fresh database. Named primary and unique keys are informational. Read their columns in _sqlbabel.declared_keys. DuckDB does not enforce them.".to_owned()]));
+    if words.contains(&"CONSTRAINT") || words.windows(2).any(|step| step == ["FILE", "FORMAT"]) {
+        return declarations(sql, &words, count);
     }
     if words.starts_with(&["CREATE", "TABLE"]) && words.contains(&"TEMPLATE") {
         return Some((template_script(&words).filter(|sql| sql.len() == count)?, vec!["Use a fresh database. The supplied template defines both numeric columns. No stage is read.".to_owned()]));
@@ -67,4 +67,13 @@ pub(crate) fn managed_script(
         notes.push("Run the whole script in a fresh database. Metadata reads describe the isolated downstream table. No background scheduler runs in DuckDB.".to_owned());
     }
     dynamic_script(&words, count).map(|sql| (sql, notes))
+}
+
+fn declarations(sql: &str, words: &[&str], count: usize) -> Option<(Vec<String>, Vec<String>)> {
+    if words.contains(&"CONSTRAINT") {
+        return Some((constraint_script(words, count)?, vec!["Run in a fresh database. Named primary and unique keys are informational. Read their columns in _sqlbabel.declared_keys. DuckDB does not enforce them.".to_owned()]));
+    }
+    let statements =
+        crate::analysis::_helpers::snowflake::formats::format_script(sql, words, count)?;
+    Some((statements, vec!["Run in a fresh database. Named formats live in _sqlbabel.file_formats. Only CSV loads from this script's stage read these settings. JSON declarations describe metadata only.".to_owned()]))
 }
