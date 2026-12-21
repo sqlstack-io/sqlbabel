@@ -1352,3 +1352,87 @@ reading = "Compare the named tag value including NULL on removal."
 cases = ["cases/translation/ddl/alter-schema.unset-tag.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-schema.rename-to.t001"
+form = "sf.ddl.alter-schema.rename-to"
+kind = "grammar_alternative"
+target = "ALTER SCHEMA {{run_database}}.ORDERS RENAME TO {{run_database}}.ARCHIVE"
+note = "Read the original rows through the new schema name."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/alter-schema.rename-to.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-schema.swap-with.t001"
+form = "sf.ddl.alter-schema.swap-with"
+kind = "grammar_alternative"
+target = "ALTER SCHEMA {{run_database}}.ORDERS SWAP WITH {{run_database}}.ARCHIVE"
+note = "Read the expanded clone through the source name after swapping the schemas."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/alter-schema.swap-with.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-clone.database-schema-clone.t001"
+form = "sf.ddl.create-clone.database-schema-clone"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT SCHEMA {{run_database}}.ARCHIVE CLONE {{run_database}}.ORDERS"
+note = "Read the source schema after inserting a distinct row into the clone."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/create-clone.database-schema-clone.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-database.create-database.t001"
+form = "sf.ddl.create-database.create-database"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT DATABASE {{run_database}} DATA_RETENTION_TIME_IN_DAYS = 0"
+note = "Read two sorted item identifiers from the default public schema of a new transient database."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/create-database.create-database.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-schema.create-schema-clone.t001"
+form = "sf.ddl.create-schema.create-schema-clone"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT SCHEMA {{run_database}}.ARCHIVE CLONE {{run_database}}.ORDERS"
+note = "Read a cloned schema after adding a third row only to its source."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/create-schema.create-schema-clone.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-schema.create-schema.t001"
+form = "sf.ddl.create-schema.create-schema"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT SCHEMA {{run_database}}.ORDERS DATA_RETENTION_TIME_IN_DAYS = 0"
+note = "Read both item identifiers from a new transient schema."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/create-schema.create-schema.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.drop-schema.t001"
+form = "sf.ddl.drop-schema"
+kind = "grammar_alternative"
+target = "DROP SCHEMA {{run_database}}.ORDERS"
+note = "Recreate a dropped schema and table and read only the replacement item."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/drop-schema.toml#read001"]
+required = true
+expects = "rows"

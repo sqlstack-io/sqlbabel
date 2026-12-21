@@ -487,6 +487,9 @@ impl SnowflakeEvidence {
         if *create != format!("CREATE TRANSIENT DATABASE {db} DATA_RETENTION_TIME_IN_DAYS = 0") {
             return false;
         }
+        if query.starts_with("SELECT ") && query.contains(" ORDER BY ") {
+            return Self::namespace_rows(rest, query);
+        }
         let prefix = format!("CREATE TRANSIENT SCHEMA {db}.");
         let (schema, rest) = match rest {
             [step, others @ ..] if step.starts_with(&prefix) => {
@@ -531,6 +534,36 @@ impl SnowflakeEvidence {
             && (changes.is_empty()
                 || matches!(changes, [unset] if *unset == format!("ALTER {kind} {target} UNSET TAG {tag}")))
             && query == format!("SELECT SYSTEM$GET_TAG('{tag}', '{target}', '{kind}') AS TAG_VALUE")
+    }
+
+    /// Permit integer tables and schema moves only inside the newly created database.
+    fn namespace_rows(steps: &[String], query: &str) -> bool {
+        static STEP: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            let name = "[A-Z][A-Z0-9_]*";
+            let schema = format!(r"{}\.{name}", regex::escape("{{run_database}}"));
+            Regex::new(&format!(
+                r"(?x-u)\A(?:
+                CREATE\ TRANSIENT\ SCHEMA\ {schema}(?:\ CLONE\ {schema}|\ DATA_RETENTION_TIME_IN_DAYS\ =\ 0)
+                |ALTER\ SCHEMA\ {schema}\ (?:RENAME\ TO|SWAP\ WITH)\ {schema}
+                |DROP\ SCHEMA\ {schema}
+                |CREATE\ TABLE\ {schema}\.{name}\ \({name}\ INT\)
+                |INSERT\ INTO\ {schema}\.{name}\ VALUES\ \([0-9]+\)(?:,\ \([0-9]+\))*
+            )\z"
+            ))
+        });
+        let ["SELECT", key, "FROM", path, "ORDER", "BY", order] =
+            query.split(' ').collect::<Vec<_>>()[..]
+        else {
+            return false;
+        };
+        let ["{{run_database}}", schema, table] = path.split('.').collect::<Vec<_>>()[..] else {
+            return false;
+        };
+        key == order
+            && [key, schema, table].into_iter().all(Self::local_name)
+            && STEP
+                .as_ref()
+                .is_ok_and(|re| steps.iter().all(|s| re.is_match(s)))
     }
 
     fn local_name(name: &str) -> bool {

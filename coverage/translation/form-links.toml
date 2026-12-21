@@ -1572,3 +1572,38 @@ reason = "Return to the public schema after creating an orders schema. The cited
 forms = ["sf.transaction_session.use-schema"]
 constructs = ["node:select"]
 reason = "Select the orders schema after resetting to the public schema. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-schema.rename-to"]
+constructs = ["node:select"]
+reason = "Read the original rows through the new schema name. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-schema.swap-with"]
+constructs = ["node:select"]
+reason = "Read the expanded clone through the source name after swapping the schemas. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-clone.database-schema-clone"]
+constructs = ["node:select"]
+reason = "Read the source schema after inserting a distinct row into the clone. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-database.create-database"]
+constructs = ["node:select"]
+reason = "Read two sorted item identifiers from the default public schema of a new transient database. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-schema.create-schema-clone"]
+constructs = ["node:select"]
+reason = "Read a cloned schema after adding a third row only to its source. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-schema.create-schema"]
+constructs = ["node:select"]
+reason = "Read both item identifiers from a new transient schema. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.drop-schema"]
+constructs = ["node:select"]
+reason = "Recreate a dropped schema and table and read only the replacement item. The cited setup and read together identify this form."
