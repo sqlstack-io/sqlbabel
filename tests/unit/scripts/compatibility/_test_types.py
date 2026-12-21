@@ -88,3 +88,20 @@ class WriterTestCase:
     other: str
     expected_state: str = "direct_only"
     expected_error: str = "invalid metadata"
+
+
+@dataclass(frozen=True)
+class RouteFormTestCase:
+    description: str
+    first: str
+    second: str
+    expects: str
+    expected_state: str
+
+
+@dataclass(frozen=True)
+class RouteOrderTestCase:
+    description: str
+    order: str
+    last: bool | None
+    expected_match: bool

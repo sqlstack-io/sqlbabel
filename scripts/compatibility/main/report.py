@@ -3,8 +3,10 @@
 import argparse
 import json
 import subprocess
+from pathlib import Path
 
 from scripts.compatibility._helpers.report import render, report
+from scripts.compatibility.constants import SNOWFLAKE
 from scripts.compatibility.types import Row
 
 
@@ -13,8 +15,23 @@ def run_report(argv: list[str] | None = None) -> int:
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=run_report.__doc__)
     parser.add_argument("dialect", choices=["snowflake", "bigquery"])
     parser.add_argument("--json", action="store_true")
+    parser.add_argument(
+        "--route",
+        choices=["databricks", "bigquery"],
+        help="Replay trusted reader exports on local DuckDB and compare frozen observations",
+    )
+    parser.add_argument("--directory", type=Path, default=Path("target"))
+    parser.add_argument("--receipts", type=Path)
     args: argparse.Namespace = parser.parse_args(argv)
     try:
+        if args.route:
+            from scripts.compatibility._helpers.compose import compose
+
+            if args.dialect != SNOWFLAKE or not args.receipts:
+                parser.error("--route requires snowflake and --receipts")
+            result: Row = compose(directory=args.directory, root=args.receipts, target=args.route)
+            print(json.dumps(result, sort_keys=True))
+            return int(result["failed"])
         data: Row = report(args.dialect)
     except (KeyError, ValueError, OSError, subprocess.CalledProcessError) as error:
         parser.error(str(error))
