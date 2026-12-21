@@ -614,7 +614,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
             "HLL, APPROX_COUNT_DISTINCT and HLL_ESTIMATE directly over HLL_ACCUMULATE use DuckDB's approx_count_distinct. Sketch states are not interchangeable.",
         ),
         fine_when: "You need an approximate count and accept DuckDB's estimator.",
-        wrong_when: "You need Snowflake's estimate or use it to make a decision near a threshold.",
+        wrong_when: "DuckDB's estimate may fall on the other side of a decision threshold, with no error.",
         failure: DivergenceFailure::Value,
     },
     KnownDifference {

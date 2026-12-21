@@ -1456,22 +1456,21 @@ pub(crate) fn environment_fault_statement(reason: &str) -> serde_json::Value {
     find(translation_statements_in(directory.path()))
 }
 
-/// A folder holding the evidence pin, the fidelity cases, the aggregate fixtures, the alias-resolution cases and every result.
+/// A folder holding the evidence pin, selected translation fixtures and every result.
 fn aggregate_evidence() -> tempfile::TempDir {
     let directory = tempfile::tempdir().expect("temporary directory");
     copy_evidence(directory.path());
-    copy_files(
-        &cases_dir().join("fidelity"),
-        &directory.path().join("cases/fidelity"),
-    );
+    let root = directory.path().join("cases");
+    copy_files(&cases_dir().join("fidelity"), &root.join("fidelity"));
     for (folder, file) in [
         ("aggregate", "aggregates_batch2.toml"),
         ("aggregate", "array_agg_order_free.toml"),
         ("aggregate", "signed_zero_ties.toml"),
+        ("project-functions", "sql_functions.toml"),
         ("relational", "alias_resolution.toml"),
         ("relational", "quoted_identifiers_ignore_case.toml"),
     ] {
-        let cases = directory.path().join("cases").join(folder);
+        let cases = root.join(folder);
         std::fs::create_dir_all(&cases).expect("cases directory");
         std::fs::copy(cases_dir().join(folder).join(file), cases.join(file)).expect("case copied");
     }
