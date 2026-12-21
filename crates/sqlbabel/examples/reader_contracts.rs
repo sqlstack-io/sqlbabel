@@ -146,6 +146,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 .iter()
                 .map(|item| json!({"name": item.name, "definition": item.definition}))
                 .collect();
+            let source_setup: Vec<_> = case.setup_sql.iter().chain(&case.setup).collect();
             let row = json!({
                 "version": 1, "source": "snowflake", "pin": pin, "revision": revision, "policy_sha256": digest,
                 "links_sha256": scope, "mode": mode, "ref": key, "hash": case.hash, "forms": forms[key],
@@ -154,7 +155,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 "fixture_schema": case.fixture_schema, "overrides": overrides, "role": format!("{:?}", case.role),
                 "inputs": inputs, "bindings": case.bindings, "order": format!("{:?}", case.order), "clock": case.clock,
                 "profile": case.session_profile, "parameters": case.session_parameters, "pinned": case.pinned_parameters,
-                "effect": case.effect, "source_sql": case.source_sql, "source_setup": case.setup_sql,
+                "effect": case.effect, "source_sql": case.source_sql, "source_setup": source_setup,
                 "expected": observation, "conversion": conversion(&reader, case),
             });
             writeln!(out, "{row}")?;
