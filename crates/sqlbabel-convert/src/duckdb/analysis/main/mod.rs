@@ -1,4 +1,6 @@
 pub(super) mod _analyze_with;
+#[cfg(feature = "databricks")]
+pub(super) mod _databricks_query;
 pub(super) mod _one_statement;
 pub mod analyze;
 #[cfg(feature = "databricks")]

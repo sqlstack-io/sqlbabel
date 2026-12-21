@@ -153,3 +153,11 @@ class RouteDifferenceTestCase:
     middle: str
     receipt: str
     expected_warning: str | None
+
+
+@dataclass(frozen=True)
+class CountTestCase:
+    description: str
+    before: str
+    after: str
+    expected_operation: str = "NUMBER(12,2).negative"

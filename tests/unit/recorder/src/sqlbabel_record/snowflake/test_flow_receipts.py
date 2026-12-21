@@ -34,6 +34,12 @@ _QUERY: str = "00000000-0000-0000-0000-000000000001"
             expected_errno=None,
         ),
         MetadataPipeTestCase(
+            description="resolve the name column of a stage listing",
+            sql='LIST @inbox ->> SELECT "name" AS FILE_NAME FROM $1 ORDER BY 1',
+            error=None,
+            expected_errno=None,
+        ),
+        MetadataPipeTestCase(
             description="preserve a compilation failure from the connector",
             sql='DESC TABLE items ->> SELECT "missing" FROM $1',
             error=ProgrammingError(errno=904, sqlstate="42000"),

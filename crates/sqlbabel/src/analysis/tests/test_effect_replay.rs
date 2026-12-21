@@ -115,6 +115,105 @@ fn given_a_staged_pair_when_loading_by_name_then_the_current_delimiter_must_matc
 }
 
 #[test]
+fn given_an_empty_table_when_reading_policy_bindings_then_only_local_changes_apply() {
+    let setup = "CREATE TRANSIENT TABLE ITEMS (ID INT); CREATE STORAGE LIFECYCLE POLICY KEEP_ALL AS (ID INT) RETURNS BOOLEAN -> FALSE";
+    let read = "SELECT COUNT(*) AS N, MAX(REF_ENTITY_NAME) AS OBJECT_NAME, MAX(POLICY_NAME) AS RULE_NAME FROM TABLE(INFORMATION_SCHEMA.POLICY_REFERENCES(POLICY_NAME => 'KEEP_ALL'))";
+    let test_cases = [
+        LocalScriptTestCase {
+            description: "remove the policy just attached",
+            steps: "ALTER TABLE ITEMS ADD STORAGE LIFECYCLE POLICY KEEP_ALL ON (ID); ALTER TABLE ITEMS DROP STORAGE LIFECYCLE POLICY",
+            expected_converted: true,
+        },
+        LocalScriptTestCase {
+            description: "an unrelated policy has no local definition",
+            steps: "ALTER TABLE ITEMS ADD STORAGE LIFECYCLE POLICY OTHER ON (ID)",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "cannot drop an absent policy",
+            steps: "ALTER TABLE ITEMS DROP STORAGE LIFECYCLE POLICY",
+            expected_converted: false,
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!("{setup}; {}; {read}", test_case.steps);
+        let result = managed_script(&sql, sql.split(';').count(), false);
+        assert_eq!(
+            result.is_some(),
+            test_case.expected_converted,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_masked_table_when_read_then_only_visible_rows_reach_the_target() {
+    let setup = "CREATE MASKING POLICY HIDE AS (N NUMBER) RETURNS NUMBER -> 8; CREATE ROW ACCESS POLICY LIMIT_ROWS AS (N NUMBER) RETURNS BOOLEAN -> N = 3; CREATE TRANSIENT TABLE STOCK (ID NUMBER, UNITS NUMBER MASKING POLICY HIDE) ROW ACCESS POLICY LIMIT_ROWS ON (ID) AS SELECT COLUMN1, COLUMN2 FROM VALUES (3, 91), (5, 92), (3, 93)";
+    let test_cases = [
+        LocalScriptTestCase {
+            description: "both matching rows are masked",
+            steps: "SELECT ID, UNITS FROM STOCK ORDER BY ID",
+            expected_converted: true,
+        },
+        LocalScriptTestCase {
+            description: "the policies cannot be applied to an unrelated table",
+            steps: "SELECT ID, UNITS FROM ARCHIVE ORDER BY ID",
+            expected_converted: false,
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!("{setup}; {}", test_case.steps);
+        let result = managed_script(&sql, sql.split(';').count(), false);
+        assert_eq!(
+            result.is_some(),
+            test_case.expected_converted,
+            "{}",
+            test_case.description
+        );
+        let read = "SELECT 3::DECIMAL(38,0) AS ID, 8::DECIMAL(38,0) AS UNITS FROM range(2)";
+        assert_eq!(
+            result.map(|(sql, _)| sql),
+            test_case
+                .expected_converted
+                .then_some(vec![read.to_owned()])
+        );
+    }
+}
+
+#[test]
+fn given_a_materialized_view_when_read_then_only_an_immediate_local_projection_converts() {
+    let setup = "CREATE TRANSIENT TABLE pairs (id INT, n INT); INSERT INTO pairs VALUES (1, 7); CREATE MATERIALIZED VIEW adjusted AS SELECT id, n + 3 AS n FROM pairs";
+    let test_cases = [
+        LocalScriptTestCase {
+            description: "read the projected values",
+            steps: "SELECT id, n FROM adjusted ORDER BY id",
+            expected_converted: true,
+        },
+        LocalScriptTestCase {
+            description: "the view cannot capture an existing relation",
+            steps: "SELECT id, n FROM prior ORDER BY id",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a later write requires refresh semantics",
+            steps: "INSERT INTO pairs VALUES (2, 9); SELECT id, n FROM adjusted ORDER BY id",
+            expected_converted: false,
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!("{setup}; {}", test_case.steps);
+        let converted = managed_script(&sql, sql.split(';').count(), false);
+        assert_eq!(
+            converted.is_some(),
+            test_case.expected_converted,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_local_script_when_a_relation_changes_then_only_its_current_shape_is_writable() {
     let test_cases = [
         LocalScriptTestCase {

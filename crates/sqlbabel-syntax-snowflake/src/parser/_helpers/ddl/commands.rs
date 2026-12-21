@@ -90,7 +90,13 @@ impl Parser {
     pub(crate) fn try_stage_command(&mut self) -> Option<Expression> {
         let start = self.current;
         match self.parse_stage_command_tree() {
-            Ok(command) if self.is_at_end() || self.check(TokenType::Semicolon) => Some(command),
+            Ok(command)
+                if self.is_at_end()
+                    || self.check(TokenType::Semicolon)
+                    || self.check(TokenType::DArrow) =>
+            {
+                Some(command)
+            }
             _ => {
                 self.current = start;
                 None

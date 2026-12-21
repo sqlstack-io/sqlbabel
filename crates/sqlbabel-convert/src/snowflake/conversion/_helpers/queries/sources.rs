@@ -803,8 +803,8 @@ fn convert_source_kind(
                 })?;
             table_source(&table, context)
         }
-        Some(("function", _)) => table_function_source(source, None, context),
-        Some(("alias", payload)) => aliased_source(payload, context),
+        Some(("function", _)) => table_function_source(source, None, earlier, context),
+        Some(("alias", payload)) => aliased_source(payload, earlier, context),
         Some(("pivot", payload)) => pivot_source(payload, earlier, context),
         Some(("resample", payload)) => {
             let construct = node_construct("resample");
@@ -993,6 +993,7 @@ fn table_source(
 fn table_function_source(
     table: &Value,
     alias: Option<String>,
+    earlier: Earlier<'_, '_>,
     context: &Context<'_>,
 ) -> Result<(String, ScopeRelation), Refusal> {
     let construct = node_construct("table_function");
@@ -1022,6 +1023,31 @@ fn table_function_source(
         .to_ascii_uppercase();
     if name == GENERATOR_NAME && !context.schema.functions.contains_key(&name) {
         return generator_source(call, alias, context);
+    }
+    if matches!(name.as_str(), "TO_QUERY")
+        && !context.schema.functions.contains_key(&name)
+        && !context.options.overrides.contains_key(&name)
+        && !context.schema.functions.contains_key(TABLE_WRAPPER)
+        && !context.options.overrides.contains_key(TABLE_WRAPPER)
+    {
+        require_understood(
+            payload_object(&table["function"], &construct)?,
+            &["name", "args"],
+            &construct,
+        )?;
+        require_understood(call, &["name", "args"], &construct)?;
+        let query = super::query::constant_query(list(call, "args"), context).ok_or_else(|| {
+            outside_conditions(
+                function_construct(&name),
+                "TO_QUERY needs a literal SELECT of named constants with non-NULL string bindings"
+                    .to_owned(),
+            )
+        })?;
+        let mut derived = json!({"this": query});
+        if let Some(name) = alias {
+            derived["alias"] = json!({"name": name, "quoted": true});
+        }
+        return subquery_source(&derived, earlier, context);
     }
     let Some((resolved, spec)) = context.schema.functions.get_key_value(&name) else {
         return Err(missing(
@@ -1187,6 +1213,7 @@ fn table_call(table: &Value) -> Option<&Payload> {
 /// `TABLE(f(...)) AS alias`, the alias without column renames.
 fn aliased_source(
     payload: &Value,
+    earlier: Earlier<'_, '_>,
     context: &Context<'_>,
 ) -> Result<(String, ScopeRelation), Refusal> {
     let construct = node_construct("alias");
@@ -1197,7 +1224,7 @@ fn aliased_source(
         &construct,
     )?;
     let alias = aliased.get("alias").and_then(identifier_name);
-    table_function_source(field(aliased, "this", &construct)?, alias, context)
+    table_function_source(field(aliased, "this", &construct)?, alias, earlier, context)
 }
 
 /// `source PIVOT(...) AS alias(columns)`, as the grouped subquery it equals over the source.

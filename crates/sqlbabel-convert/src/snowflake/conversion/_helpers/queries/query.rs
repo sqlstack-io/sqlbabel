@@ -357,10 +357,90 @@ fn namespace_reason(kind: &str, payload: &Value) -> Option<String> {
     Some(format!("ALTER {object} {action} needs {need}."))
 }
 
-/// Parse the literal as Snowflake SQL. Never forward a string to the target for execution.
-fn immediate_read(payload: &Value, context: &Context<'_>) -> Option<Value> {
+/// Parse one Snowflake statement. Never forward a string to the target for execution.
+fn literal_statement(text: &str, context: &Context<'_>) -> Option<Value> {
     use sqlbabel_parse::parsing::main::parse_source_within::parse_source_within;
     use sqlbabel_syntax::Dialect;
+    let Ok(statements) =
+        parse_source_within(text, Dialect::Snowflake, context.options.max_call_depth)
+    else {
+        return None;
+    };
+    let [statement] = statements.as_slice() else {
+        return None;
+    };
+    let Ok(tree) = serde_json::to_value(statement) else {
+        return None;
+    };
+    Some(tree)
+}
+
+/// Bind named strings as literal nodes, never by interpolating SQL text.
+pub(super) fn constant_query(args: &[Value], context: &Context<'_>) -> Option<Value> {
+    let [source, bindings @ ..] = args else {
+        return None;
+    };
+    let LITERAL_STRING = source["literal"]["literal_type"].as_str()? else {
+        return None;
+    };
+    let mut tree = literal_statement(source["literal"]["value"].as_str()?, context)?;
+    let select = tree.get_mut("select")?.as_object_mut()?;
+    if !unexpected_fields(select, &["expressions"]).is_empty() {
+        return None;
+    }
+    let mut values: BTreeMap<&str, &Value> = BTreeMap::new();
+    for binding in bindings {
+        let named = &binding["named_argument"];
+        let LITERAL_STRING = named["value"]["literal"]["literal_type"].as_str()? else {
+            return None;
+        };
+        let name = named["name"]["name"].as_str()?;
+        if !matches!(named["separator"].as_str(), Some("DArrow"))
+            || named["name"]["quoted"].as_bool()?
+            || values.insert(name, &named["value"]).is_some()
+        {
+            return None;
+        }
+    }
+    for item in select.get_mut("expressions")?.as_array_mut()? {
+        let expr = item.pointer_mut("/alias/this")?;
+        if matches!(
+            expr["literal"]["literal_type"].as_str(),
+            Some(LITERAL_NUMBER | LITERAL_STRING)
+        ) {
+            continue;
+        }
+        let number = if expr.get("add").is_some() {
+            integer_item(&expr["add"]["right"])?;
+            &mut expr["add"]["left"]
+        } else {
+            expr
+        };
+        let function = number.get_mut("function")?.as_object_mut()?;
+        if !unexpected_fields(function, &["name", "args"]).is_empty()
+            || !function["name"].as_str()?.eq_ignore_ascii_case("TO_NUMBER")
+            || context.schema.functions.contains_key("TO_NUMBER")
+            || context.options.overrides.contains_key("TO_NUMBER")
+        {
+            return None;
+        }
+        let [arg] = function.get_mut("args")?.as_array_mut()?.as_mut_slice() else {
+            return None;
+        };
+        let parameter = &arg["parameter"];
+        if !matches!(parameter["style"].as_str(), Some("Colon"))
+            || parameter["quoted"].as_bool()?
+            || parameter["string_quoted"].as_bool()?
+            || !parameter["expression"].is_null()
+        {
+            return None;
+        }
+        *arg = values.remove(parameter["name"].as_str()?)?.clone();
+    }
+    values.is_empty().then_some(tree)
+}
+
+fn immediate_read(payload: &Value, context: &Context<'_>) -> Option<Value> {
     let source = payload.pointer("/source/literal")?;
     if !unexpected_fields(payload.as_object()?, &["source"]).is_empty()
         || !matches!(
@@ -379,17 +459,7 @@ fn immediate_read(payload: &Value, context: &Context<'_>) -> Option<Value> {
     } else {
         body
     };
-    let Ok(statements) =
-        parse_source_within(text, Dialect::Snowflake, context.options.max_call_depth)
-    else {
-        return None;
-    };
-    let [statement] = statements.as_slice() else {
-        return None;
-    };
-    let Ok(tree) = serde_json::to_value(statement) else {
-        return None;
-    };
+    let tree = literal_statement(text, context)?;
     let select = tree.get("select")?.as_object()?;
     let [item] = list(select, "expressions") else {
         return None;

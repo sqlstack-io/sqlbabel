@@ -145,6 +145,21 @@ fn given_case_file_when_loading_then_format_and_policy_rules_are_enforced() {
             expected_problem: None,
         },
         LoadTestCase {
+            description: "a transient clone does not permit swapping with another database",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"",
+            with: r#"query = "SELECT ID FROM {{run_database}}.PUBLIC.ITEMS ORDER BY ID"
+setup = [
+    "CREATE TRANSIENT DATABASE {{run_database}} DATA_RETENTION_TIME_IN_DAYS = 0",
+    "CREATE TABLE {{run_database}}.PUBLIC.ITEMS (ID INT)",
+    "CREATE TRANSIENT DATABASE {{run_database}}COPY CLONE {{run_database}} DATA_RETENTION_TIME_IN_DAYS = 0",
+    "INSERT INTO {{run_database}}COPY.PUBLIC.ITEMS VALUES (8)",
+    "ALTER DATABASE {{run_database}} SWAP WITH OTHER"
+]"#,
+            expected_problem: Some(
+                "setup statement `ALTER DATABASE {{run_database}} SWAP WITH OTHER` is not",
+            ),
+        },
+        LoadTestCase {
             description: "a setup statement outside the allowed kinds is rejected",
             replace: "order = \"ordered\"",
             with: "order = \"ordered\"\nsetup = [\"GRANT USAGE ON DATABASE d TO ROLE r\"]",

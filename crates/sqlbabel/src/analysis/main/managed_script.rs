@@ -3,7 +3,9 @@
 use crate::analysis::_helpers::snowflake::constraints::constraint_script;
 use crate::analysis::_helpers::snowflake::conversion::script_words;
 use crate::analysis::_helpers::snowflake::formats::object_read;
-use crate::analysis::_helpers::snowflake::objects::{masked_read, projection_snapshots};
+use crate::analysis::_helpers::snowflake::objects::{
+    filtered_read, masked_read, projection_snapshots,
+};
 use crate::analysis::_helpers::snowflake::tables::{
     dynamic_script, lifecycle_script, relation_script, template_script,
 };
@@ -14,7 +16,9 @@ pub(crate) fn managed_script(
     ignore_case: bool,
 ) -> Option<(Vec<String>, Vec<String>)> {
     if !ignore_case
-        && sql.contains("->>")
+        && (sql.contains("->>")
+            || sql.contains("INFER_SCHEMA(")
+            || sql.contains("INFORMATION_SCHEMA.POLICY_REFERENCES("))
         && let Some(result) = object_read(sql, count)
     {
         return Some(result);
@@ -28,7 +32,7 @@ pub(crate) fn managed_script(
         return Some((template_script(&words).filter(|sql| sql.len() == count)?, vec!["Use a fresh database. The supplied template defines both numeric columns. No stage is read.".to_owned()]));
     }
     if words.starts_with(&["CREATE", "MASKING", "POLICY"]) {
-        return masked_read(&words, count);
+        return masked_read(&words, count).or_else(|| filtered_read(sql, count));
     }
     if matches!(
         words.as_slice(),
@@ -60,6 +64,12 @@ pub(crate) fn managed_script(
 
 fn dynamic_notes(words: &[&str]) -> Vec<String> {
     let mut notes: Vec<String> = Vec::new();
+    if words
+        .windows(3)
+        .any(|w| w == ["CREATE", "MATERIALIZED", "VIEW"])
+    {
+        notes.push("Run in a fresh database. DuckDB uses an ordinary view for the immediate read. It does not store or refresh the result.".to_owned());
+    }
     if words.contains(&"CURRENT_WAREHOUSE") {
         notes.push("Run in a fresh database. DuckDB creates a snapshot with no background refresh. The warehouse variable is local to the source script and is not set in DuckDB.".to_owned());
     }
