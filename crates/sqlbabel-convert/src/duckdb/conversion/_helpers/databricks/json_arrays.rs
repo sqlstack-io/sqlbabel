@@ -99,7 +99,9 @@ pub(super) fn array_projection(
     let mut cases: Vec<String> = Vec::new();
     for text in values {
         let value = serde_json::from_str::<Value>(text).map_err(|_| invalid())?;
-        if value.to_string() != *text || text.contains(['\\', '\u{7f}']) {
+        if !serde_json::to_string(&value).is_ok_and(|encoded| encoded == *text)
+            || text.contains(['\\', '\u{7f}'])
+        {
             return Err(invalid());
         }
         let sql = if let Some(filter) = &filter {

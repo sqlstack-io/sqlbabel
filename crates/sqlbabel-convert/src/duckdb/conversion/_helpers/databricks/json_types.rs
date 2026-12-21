@@ -64,7 +64,7 @@ fn supported(text: &str, exponent: bool) -> bool {
     match value {
         Value::Array(_) | Value::Object(_) => {
             integer_numbers_only(&value)
-                && value.to_string() == text
+                && serde_json::to_string(&value).is_ok_and(|encoded| encoded == text)
                 && !text.contains(['\\', '.', '\u{7f}'])
                 && text
                     .split(|c: char| !c.is_ascii_digit())
