@@ -37449,3 +37449,36 @@ reading = "Check the recorded result directly, including its type and NULL value
 cases = ["cases/translation/functions/try-decrypt-raw.toml#direct_block"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.functions.system-get-tag.t001"
+form = "sf.functions.system-get-tag"
+kind = "type_combination"
+target = "SYSTEM$GET_TAG(tag_name, object_name, object_domain)"
+note = "Read a direct assignment on a new stage, function, table, column or view."
+catches = "losing a function signature, column path or view name when looking up a tag"
+reading = "Compare the assigned text on each object created in the script. No inherited or pre-existing tag is read."
+cases = [
+  "cases/translation/functions/system-get-tag.toml#stage_assigned",
+  "cases/translation/functions/system-get-tag.toml#function_assigned",
+  "cases/translation/functions/system-get-tag.toml#table_assigned",
+  "cases/translation/functions/system-get-tag.toml#table_column_assigned",
+  "cases/translation/functions/system-get-tag.toml#view_assigned",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.system-get-tag.t002"
+form = "sf.functions.system-get-tag"
+kind = "grammar_alternative"
+target = "SYSTEM$GET_TAG after UNSET TAG"
+note = "Read an absent direct assignment on a stage and a scalar function."
+catches = "returning stale text or dropping the result row instead of returning NULL"
+reading = "Each lookup must still return one row with a NULL value."
+cases = [
+  "cases/translation/functions/system-get-tag.toml#stage_removed",
+  "cases/translation/functions/system-get-tag.toml#function_removed",
+]
+required = true
+expects = "rows"

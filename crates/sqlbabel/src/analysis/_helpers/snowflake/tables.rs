@@ -2,6 +2,7 @@
 use crate::analysis::_helpers::snowflake::conversion::{
     literal_rows, script_comment, script_identifier, script_integer,
 };
+use crate::analysis::_helpers::snowflake::objects::tag_alias;
 use crate::analysis::constants::{NUMBER_SIGNATURE, TERMINATOR};
 use crate::analysis::models::TemplateColumn;
 
@@ -64,12 +65,29 @@ pub(crate) fn template_script(words: &[&str]) -> Option<Vec<String>> {
     ])
 }
 
+fn snapshot_metadata(step: &[&str], name: &str) -> Option<String> {
+    let fields =
+        step.strip_prefix(&["SHOW", "DYNAMIC", "TABLES", "IN", "SCHEMA", "->>", "SELECT"])?;
+    let [columns @ .., "FROM", "$1", "WHERE", "\"name\"", "=", target] = fields else {
+        return None;
+    };
+    if *target != format!("'{name}'") {
+        return None;
+    }
+    let projection = match columns {
+        ["\"name\"", ",", "\"comment\""] => "table_name AS \"name\", comment AS \"comment\"",
+        ["COUNT", "(", "*", ")", "AS", "N"] => "count(*)::DECIMAL(18,0) AS N",
+        _ => return None,
+    };
+    Some(format!(
+        "SELECT {projection} FROM duckdb_tables() WHERE database_name = current_database() AND schema_name = current_schema() AND table_name = {target}"
+    ))
+}
+
 /// The pipe exposes just the recorded fields of the named, downstream-only leaf.
 fn downstream_status(step: &[&str], leaf: &str, suspended: bool) -> Option<String> {
+    let rest = step.strip_prefix(&["SHOW", "DYNAMIC", "TABLES"])?;
     let [
-        "SHOW",
-        "DYNAMIC",
-        "TABLES",
         "->>",
         "SELECT",
         "\"name\"",
@@ -85,7 +103,7 @@ fn downstream_status(step: &[&str], leaf: &str, suspended: bool) -> Option<Strin
         "\"name\"",
         "=",
         target,
-    ] = step
+    ] = rest.strip_prefix(&["IN", "SCHEMA"]).unwrap_or(rest)
     else {
         return None;
     };
@@ -181,7 +199,49 @@ fn downstream_definition<'a>(
     Some((script_identifier(id)?, select, retained.is_some()))
 }
 
+/// A local warehouse binding only supplies the execution resource, never a data value.
+fn bind_warehouse<'a>(words: &[&'a str]) -> Option<Vec<&'a str>> {
+    let mut bound: Vec<&str> = Vec::new();
+    let mut warehouse = None;
+    let mut used = false;
+    for step in words
+        .strip_suffix(&[TERMINATOR])
+        .unwrap_or(words)
+        .split(|w| *w == TERMINATOR)
+    {
+        if let ["SET", variable, "=", "CURRENT_WAREHOUSE", "(", ")"] = step {
+            if warehouse.is_some() || bound.is_empty() {
+                return None;
+            }
+            warehouse = Some(script_identifier(variable)?);
+            continue;
+        }
+        if step.starts_with(&["CREATE", "TRANSIENT", "DYNAMIC", "TABLE"])
+            || step.starts_with(&["CREATE", "OR", "ALTER", "TRANSIENT", "DYNAMIC", "TABLE"])
+        {
+            let variable = warehouse?;
+            let pos = step
+                .windows(4)
+                .position(|w| w == ["WAREHOUSE", "=", "$", variable])?;
+            bound.extend_from_slice(&step[..pos + 2]);
+            bound.extend_from_slice(&step[pos + 3..]);
+            used = true;
+        } else {
+            bound.extend_from_slice(step);
+        }
+        bound.push(TERMINATOR);
+    }
+    used.then_some(bound)
+}
+
 pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>> {
+    let bound;
+    let (words, count) = if words.contains(&"CURRENT_WAREHOUSE") {
+        bound = bind_warehouse(words)?;
+        (bound.as_slice(), count.checked_sub(1)?)
+    } else {
+        (words, count)
+    };
     let mut statements = words
         .strip_suffix(&[";"])
         .unwrap_or(words)
@@ -198,39 +258,9 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
     }
     while let Some(statement) = statements.next() {
         let next = match statement {
-            ["CREATE", "TAG", tag] => {
-                let tag = script_identifier(tag)?;
-                let id = leaf?;
-                let [text] = statements
-                    .next()?
-                    .strip_prefix(&["ALTER", "DYNAMIC", "TABLE", id, "SET", "TAG", tag, "="])?
-                else {
-                    return None;
-                };
-                let [
-                    "SELECT",
-                    "SYSTEM$GET_TAG",
-                    "(",
-                    label,
-                    ",",
-                    target,
-                    ",",
-                    "'TABLE'",
-                    ")",
-                ] = statements.next()?
-                else {
-                    return None;
-                };
-                if !script_comment(text)
-                    || *label != format!("'{tag}'")
-                    || *target != format!("'{id}'")
-                    || statements.next().is_some()
-                {
-                    return None;
-                }
-                format!("SELECT {text} AS tag_value")
-            }
-            ["SHOW", ..] => downstream_status(statement, leaf?, false)?,
+            ["CREATE", "TAG", tag] => snapshot_tag(leaf?, tag, &mut statements)?,
+            ["SHOW", ..] => downstream_status(statement, leaf?, false)
+                .or_else(|| snapshot_metadata(statement, leaf?))?,
             ["DESC", "DYNAMIC", "TABLE", id, pipe @ ..] if Some(*id) == leaf => {
                 describe_numbers(id, pipe)?
             }
@@ -285,7 +315,11 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
                     )
                 }
                 ["SUSPEND"] => {
-                    output.push(downstream_status(statements.next()?, id, true)?);
+                    let status = downstream_status(statements.next()?, id, true)?;
+                    output.push(status);
+                    if statements.clone().next().is_none() {
+                        break;
+                    }
                     if statements.next()? != ["ALTER", "DYNAMIC", "TABLE", *id, "RESUME"] {
                         return None;
                     }
@@ -348,7 +382,17 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
                 } else {
                     return None;
                 }
-                format!("DROP TABLE \"{id}\"")
+                if let Some(read) = statements
+                    .clone()
+                    .next()
+                    .and_then(|s| snapshot_metadata(s, id))
+                {
+                    statements.next()?;
+                    output.push(format!("DROP TABLE \"{id}\""));
+                    read
+                } else {
+                    format!("DROP TABLE \"{id}\"")
+                }
             }
             _ => return None,
         };
@@ -383,6 +427,27 @@ fn describe_numbers(id: &str, pipe: &[&str]) -> Option<String> {
 
 fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Option<String> {
     Some(match step {
+        [
+            "SHOW",
+            "TABLES",
+            "IN",
+            "SCHEMA",
+            "->>",
+            "SELECT",
+            "\"name\"",
+            ",",
+            "\"rows\"",
+            "FROM",
+            "$1",
+            "WHERE",
+            "\"name\"",
+            "=",
+            id,
+        ] if *id == format!("'{table}'") => {
+            format!(
+                "SELECT '{table}' AS \"name\", count(*)::DECIMAL(38,0) AS \"rows\" FROM \"{table}\""
+            )
+        }
         ["DESC", "TABLE", id, pipe @ ..] if *id == table => describe_numbers(table, pipe)?,
         ["DESC", "VIEW", id, pipe @ ..] if *id == view => describe_numbers(view, pipe)?,
         [
@@ -424,6 +489,15 @@ fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Optio
             "$1",
         ] if *id == table => {
             format!("SELECT '{table}' AS table_name, '{key}' AS column_name")
+        }
+        [
+            "SHOW",
+            kind @ ("OBJECTS" | "VIEWS"),
+            "IN",
+            "SCHEMA",
+            rest @ ..,
+        ] if rest.starts_with(&["->>"]) => {
+            relation_metadata(&[&["SHOW", *kind][..], rest].concat(), table, view, key)?
         }
         [
             "SHOW",
@@ -503,9 +577,9 @@ pub(crate) fn relation_script(words: &[&str], count: usize) -> Option<(Vec<Strin
         .strip_suffix(&[TERMINATOR])
         .unwrap_or(words)
         .split(|w| *w == TERMINATOR);
+    let definition = steps.next()?.strip_prefix(&["CREATE"])?;
+    let transient = definition.strip_prefix(&["TRANSIENT"]);
     let [
-        "CREATE",
-        "TRANSIENT",
         "TABLE",
         table,
         "(",
@@ -521,7 +595,7 @@ pub(crate) fn relation_script(words: &[&str], count: usize) -> Option<(Vec<Strin
         "COMMENT",
         comment,
         ")",
-    ] = steps.next()?
+    ] = transient.unwrap_or(definition)
     else {
         return None;
     };
@@ -588,6 +662,13 @@ pub(crate) fn relation_script(words: &[&str], count: usize) -> Option<(Vec<Strin
         format!("CREATE VIEW \"{view}\" AS SELECT {columns} FROM \"{table}\""),
     ];
     let mut step = steps.next()?;
+    if transient.is_none()
+        && (count != output.len() + 1
+            || !step.contains(&"->>")
+            || step.starts_with(&["SHOW", "TABLES", "->>"]))
+    {
+        return None;
+    }
     if step == ["SELECT", key, ",", value, "FROM", view, "ORDER", "BY", key] {
         output.push(format!(
             "SELECT {columns} FROM \"{view}\" ORDER BY \"{key}\""
@@ -655,6 +736,7 @@ pub(crate) fn relation_script(words: &[&str], count: usize) -> Option<(Vec<Strin
                 ",",
                 kind,
                 ")",
+                tail @ ..,
             ] if *label == format!("'{tag}'") => {
                 let id = target.strip_prefix('\'')?.strip_suffix('\'')?;
                 let expected = if id.contains('.') {
@@ -665,8 +747,9 @@ pub(crate) fn relation_script(words: &[&str], count: usize) -> Option<(Vec<Strin
                 if !assigned.contains(id) || *kind != expected {
                     return None;
                 }
+                let alias = tag_alias(tail)?;
                 output.push(format!(
-                    "SELECT tag_value FROM {storage} WHERE object_name = {target}"
+                    "SELECT tag_value{alias} FROM {storage} WHERE object_name = {target}"
                 ));
                 read = true;
                 continue;
@@ -870,4 +953,45 @@ pub(crate) fn lifecycle_script(words: &[&str], count: usize) -> Option<(Vec<Stri
          The temporary table {policy} tracks references only; no rows expire or refresh automatically."
     );
     Some((output, vec![notice]))
+}
+fn snapshot_tag<'a>(
+    id: &str,
+    tag: &str,
+    mut statements: impl Iterator<Item = &'a [&'a str]>,
+) -> Option<String> {
+    let tag = script_identifier(tag)?;
+    let [text] = statements
+        .next()?
+        .strip_prefix(&["ALTER", "DYNAMIC", "TABLE", id, "SET", "TAG", tag, "="])?
+    else {
+        return None;
+    };
+    let [
+        "SELECT",
+        "SYSTEM$GET_TAG",
+        "(",
+        label,
+        ",",
+        target,
+        ",",
+        "'TABLE'",
+        ")",
+        tail @ ..,
+    ] = statements.next()?
+    else {
+        return None;
+    };
+    if !script_comment(text)
+        || *label != format!("'{tag}'")
+        || *target != format!("'{id}'")
+        || statements.next().is_some()
+    {
+        return None;
+    }
+    let alias = if tail.is_empty() {
+        " AS tag_value".to_owned()
+    } else {
+        tag_alias(tail)?
+    };
+    Some(format!("SELECT {text}{alias}"))
 }

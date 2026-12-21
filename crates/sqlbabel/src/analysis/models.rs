@@ -49,7 +49,7 @@ use crate::analysis::_helpers::dialects::sqlite::{
     sqlite_conversion, sqlite_effect_conversion, sqlite_source_types,
 };
 use crate::analysis::_helpers::functions::case_functions::{
-    assigned_projection, case_functions, isolated_read, physical_input,
+    assigned_projection, assigned_query, case_functions, isolated_read, physical_input,
 };
 use crate::analysis::_helpers::functions::override_definition::load_override;
 use crate::analysis::_helpers::snowflake::conversion::{
@@ -62,6 +62,15 @@ use crate::analysis::main::bound_execution::bound_execution;
 use crate::analysis::main::override_macros::override_macros;
 use crate::analysis::main::refused_construct::refused_construct;
 use crate::analysis::main::with_helpers::with_helpers;
+
+/// A routine created in this script, retained so a rename can rebuild its macro.
+#[derive(Debug)]
+pub(crate) struct StoredRoutine<'a> {
+    pub(crate) name: &'a str,
+    pub(crate) signature: &'static str,
+    pub(crate) body: String,
+    pub(crate) column: Option<&'a str>,
+}
 
 /// The two namespaces owned by a closed transfer script.
 #[derive(Debug, Default)]
@@ -180,11 +189,10 @@ impl PipelineConverter {
         let mut functions = case_functions(&case.functions, &options)?;
         let projection;
         let mut sql = case.source_sql.as_str();
-        if !case.setup.is_empty()
-            && let Some((writes, query)) = assigned_projection(
-                &case.setup.iter().map(String::as_str).collect::<Vec<_>>(),
-                &case.query_sql,
-            )
+        let setup = case.setup.iter().map(String::as_str).collect::<Vec<_>>();
+        if !setup.is_empty()
+            && let Some((writes, query)) = assigned_projection(&setup, &case.query_sql)
+                .or_else(|| assigned_query(&setup, &case.query_sql))
         {
             functions.setup = writes;
             projection = query;
@@ -269,6 +277,59 @@ impl CaseConverter for PipelineConverter {
         }
         if !case.source_dialect.is_snowflake() {
             return databricks_conversion(case);
+        }
+        let snapshot = case.setup.iter().any(|step| {
+            step.starts_with("CREATE TRANSIENT DYNAMIC TABLE ")
+                || step.starts_with("CREATE OR ALTER TRANSIENT DYNAMIC TABLE ")
+        });
+        let namespace = case
+            .setup
+            .first()
+            .is_some_and(|step| step.starts_with("CREATE TRANSIENT DATABASE {{run_database}} "));
+        if !case.setup.is_empty()
+            && (snapshot
+                || namespace
+                || case.query_sql.starts_with("SELECT SYSTEM$GET_TAG(")
+                || case.query_sql.starts_with("SELECT * FROM SEMANTIC_VIEW(")
+                || case.source_sql.starts_with("SHOW ")
+                || case.source_sql.starts_with("DESC "))
+        {
+            let script = format!("{};\n{}", case.setup.join(";\n"), case.query_sql);
+            let count = case.setup.len() + 1;
+            let ignore_case = case.session_parameters.get(QUOTED_IDENTIFIERS_IGNORE_CASE)
+                == Some(&SessionValue::Boolean(true));
+            let converted = if namespace {
+                crate::analysis::main::namespace_script::namespace_script(
+                    &script.replace("{{run_database}}", "RUN_DATABASE"),
+                    &ConversionOptions::default(),
+                )
+            } else {
+                crate::analysis::main::routine_script::routine_script(&script, count, ignore_case)
+                    .or_else(|| crate::analysis::main::stage_script::stage_script(&script, count))
+                    .or_else(|| {
+                        crate::analysis::main::managed_script::managed_script(
+                            &script,
+                            count,
+                            ignore_case,
+                        )
+                        .map(|(sql, _)| sql)
+                    })
+            };
+            if let Some(mut setup) = converted
+                && (snapshot
+                    || namespace
+                    || setup.len() == count
+                    || (setup.len() == 1 && case.query_sql.starts_with("SHOW ")))
+                && let Some(sql) = setup.pop()
+            {
+                return Conversion::Converted {
+                    sql,
+                    setup,
+                    raises: Default::default(),
+                    python: None,
+                    provenance: Box::default(),
+                };
+            }
         }
         let SnowflakeCase {
             analysis,

@@ -21,6 +21,7 @@ pub(crate) const DIGEST_RULE: &str = "rule.approx_percentile";
 pub(crate) const DIGEST: &str = "APPROX_PERCENTILE";
 pub(crate) const DIGEST_ESTIMATE: &str = "APPROX_PERCENTILE_ESTIMATE";
 pub(crate) const DIGEST_ACCUMULATE: &str = "APPROX_PERCENTILE_ACCUMULATE";
+pub(crate) const HLL_ACCUMULATE: &str = "HLL_ACCUMULATE";
 pub(crate) const TOP_K_RULE: &str = "rule.top_k";
 pub(crate) const TOP_K: &str = "APPROX_TOP_K";
 pub(crate) const TOP_K_ESTIMATE: &str = "APPROX_TOP_K_ESTIMATE";
@@ -29,6 +30,8 @@ pub(crate) const TOP_K_ACCUMULATE: &str = "APPROX_TOP_K_ACCUMULATE";
 pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
 /// The aggregates the parser keeps as named calls that convert.
 pub const NAMED_AGGREGATE_NAMES: &[&str] = &[
+    "HLL",
+    "APPROX_COUNT_DISTINCT",
     DIGEST,
     TOP_K,
     DIGEST_ESTIMATE,
@@ -94,8 +97,11 @@ pub const SUBQUERY_READS_LAMBDA: &str = "a subquery that reads a lambda's parame
 pub const VOLATILE_SUBQUERY_IN_LAMBDA: &str = "a subquery calling a function whose result can \
     change between calls, inside a lambda DuckDB cannot bind it in; computing it once outside \
     could change how often it runs compared with Snowflake";
-/// The named aggregates that convert over a window.
+/// COUNT_IF alone accepts ordering. Keep it before the unordered suffix.
 pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
+    "COUNT_IF",
+    "HLL",
+    "APPROX_COUNT_DISTINCT",
     DIGEST,
     TOP_K,
     ANY_VALUE_NAME,
@@ -103,7 +109,6 @@ pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
     "ARRAY_UNION_AGG",
     "OBJECT_AGG",
     "MODE",
-    "COUNT_IF",
     "BOOLOR_AGG",
     "BOOLAND_AGG",
     "BOOLXOR_AGG",
@@ -114,23 +119,7 @@ pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
     "HASH_AGG",
 ];
 /// Window aggregates Snowflake accepts only over an unordered window.
-pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &[
-    DIGEST,
-    TOP_K,
-    ANY_VALUE_NAME,
-    "ARRAY_UNIQUE_AGG",
-    "ARRAY_UNION_AGG",
-    "OBJECT_AGG",
-    "MODE",
-    "BOOLOR_AGG",
-    "BOOLAND_AGG",
-    "BOOLXOR_AGG",
-    "BITAND_AGG",
-    "BITOR_AGG",
-    "BITXOR_AGG",
-    "MEDIAN",
-    "HASH_AGG",
-];
+pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = WINDOWED_NAMED_AGGREGATES.split_at(1).1;
 /// Fractional digits in Snowflake VARIANT timestamp text.
 pub const MILLISECOND_DIGITS: u8 = 3;
 /// Fractional digits DuckDB's TIMESTAMP and TIMESTAMPTZ hold.
@@ -1929,6 +1918,9 @@ pub(crate) const UNALIASED_QUOTED_KINDS: &[&str] = &["j_s_o_n_extract", "literal
 /// The most digits of a whole NUMBER put into a VARIANT unchecked, as JSON reads it as one integer.
 pub const WHOLE_JSON_DIGITS: u8 = 18;
 pub(crate) const NAMED_AGGREGATES_CONSTRUCTS: &[&str] = &[
+    "fn:HLL",
+    "fn:APPROX_COUNT_DISTINCT",
+    "fn:HLL_ESTIMATE",
     "fn:ANY_VALUE",
     "fn:ARRAY_UNIQUE_AGG",
     "fn:ARRAY_UNION_AGG",

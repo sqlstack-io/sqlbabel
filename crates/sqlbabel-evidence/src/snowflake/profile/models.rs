@@ -9,7 +9,9 @@ use crate::constants::ERROR_TAG;
 use crate::dialects::types::EvidenceProfile;
 use crate::results::models::RecordedFailure;
 use crate::reverse::types::ReverseTarget;
-use crate::snowflake::profile::constants::{LOCAL_STATEMENTS, SOURCE_STATEMENTS, TABLES_PROBE};
+use crate::snowflake::profile::constants::{
+    LOCAL_STATEMENTS, SESSION_SETTINGS, SOURCE_STATEMENTS, TABLES_PROBE, UNSET_COMMENT,
+};
 use sqlbabel_policy::policy::models::EvidenceDialect;
 
 /// Typed Arrow results, including both readings of each local state probe.
@@ -42,9 +44,645 @@ impl SnowflakeEvidence {
         });
         SOURCE.as_ref().is_ok_and(|source| source.is_match(sql))
     }
+
+    /// Only project stable metadata from the current schema, never ownership or location.
+    fn metadata_read(sql: &str) -> Option<regex::Captures<'_>> {
+        static METADATA: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            let pattern = r#"\A(?:
+                DESC (?:TABLE|VIEW) (@) ->> SELECT "name", "type", "comment" FROM \$1 ORDER BY "name"
+                |SHOW COLUMNS IN TABLE (@) ->> SELECT "table_name", "column_name", "comment" FROM \$1 ORDER BY "column_name"
+                |SHOW PRIMARY KEYS IN TABLE (@) ->> SELECT "table_name", "column_name" FROM \$1
+                |SHOW OBJECTS IN SCHEMA ->> SELECT "name", "kind" FROM \$1 WHERE "name" IN \('(@)', '(@)'\) ORDER BY "name"
+                |SHOW TABLES IN SCHEMA ->> SELECT "name", "rows" FROM \$1 WHERE "name" = '(@)'
+                |SHOW VIEWS IN SCHEMA ->> SELECT "name", "is_secure", "is_materialized" FROM \$1 WHERE "name" = '(@)'
+            )\z"#;
+            let pattern = pattern.lines().map(str::trim).collect::<String>();
+            Regex::new(&pattern.replace('@', "[a-zA-Z][a-zA-Z0-9_]*"))
+        });
+        let Ok(pattern) = METADATA.as_ref() else {
+            return None;
+        };
+        pattern.captures(sql)
+    }
+
+    fn object_read(sql: &str) -> Option<(&str, &str)> {
+        static READ: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            let pattern = r#"\A(?:
+                DESC SEQUENCE (@) ->> SELECT "name", "next_value", "interval", "ordered" FROM \$1
+                |SHOW SEQUENCES IN SCHEMA ->> SELECT "name", "next_value", "interval", "ordered" FROM \$1 WHERE "name" = '(@)'
+                |DESC FILE FORMAT (@) ->> SELECT "property", "property_value" FROM \$1 WHERE "property" IN \('FIELD_DELIMITER', 'TYPE'\) ORDER BY "property"
+                |SHOW FILE FORMATS IN SCHEMA ->> SELECT "name", "type" FROM \$1 WHERE "name" = '(@)'
+                |DESC STAGE (@) ->> SELECT "property", "property_value" FROM \$1 WHERE "parent_property" = 'STAGE_FILE_FORMAT' AND "property" IN \('FIELD_DELIMITER', 'TYPE'\) ORDER BY "property"
+                |SHOW STAGES IN SCHEMA ->> SELECT "name", "type", "comment" FROM \$1 WHERE "name" = '(@)'
+            )\z"#;
+            let pattern = pattern.lines().map(str::trim).collect::<String>();
+            Regex::new(&pattern.replace('@', "[A-Z][A-Z0-9_]*"))
+        });
+        let Ok(pattern) = READ.as_ref() else {
+            return None;
+        };
+        let fields = pattern.captures(sql)?;
+        let name = fields.iter().skip(1).flatten().next()?.as_str();
+        let kind = match sql.split_ascii_whitespace().nth(1)? {
+            "SEQUENCE" | "SEQUENCES" => "SEQUENCE",
+            "FILE" => "FILE FORMAT",
+            "STAGE" | "STAGES" => "STAGE",
+            _ => return None,
+        };
+        Some((kind, name))
+    }
+
+    /// Bind a projection to its sole local declaration before recording or conversion.
+    pub fn object_metadata<'a>(create: &str, query: &'a str) -> Option<(&'a str, &'a str)> {
+        let (kind, name) = Self::object_read(query)?;
+        let options = create.strip_prefix(&format!("CREATE {kind} {name} "))?;
+        let allowed = match kind {
+            "SEQUENCE" => options.starts_with("START = ") && options.ends_with(" ORDER"),
+            "FILE FORMAT" => match options {
+                "TYPE = CSV" => true,
+                "TYPE = JSON" => query.starts_with("SHOW "),
+                _ => false,
+            },
+            "STAGE" => options.starts_with("COMMENT = '"),
+            _ => false,
+        };
+        (allowed && Self::source_statement(create)).then_some((kind, name))
+    }
+
+    /// Only declarations with directory listing disabled. Never accept credentials or file operations.
+    pub fn external_stage_read<'a>(
+        steps: &[&'a str],
+        query: &'a str,
+    ) -> Option<(&'a str, &'a str)> {
+        static STAGE: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            Regex::new(
+                r"\ACREATE (?:OR ALTER )?STAGE ([A-Z][A-Z0-9_]*) URL = '(s3://[a-z0-9-]+/[a-zA-Z0-9_/]+)' DIRECTORY = \(ENABLE = FALSE\) COMMENT = '([a-zA-Z0-9_ ]+)'\z",
+            )
+        });
+        let ("STAGE", target) = Self::object_read(query)? else {
+            return None;
+        };
+        let [first, changes @ ..] = steps else {
+            return None;
+        };
+        let Ok(pattern) = STAGE.as_ref() else {
+            return None;
+        };
+        let (_, [name, url, original]) = pattern.captures(first)?.extract();
+        if !query.starts_with("SHOW ") || !first.starts_with("CREATE STAGE ") {
+            return None;
+        }
+        let (clone, changes) = if target == name {
+            (false, changes)
+        } else {
+            let [copy, rest @ ..] = changes else {
+                return None;
+            };
+            if *copy != format!("CREATE STAGE {target} CLONE {name}") {
+                return None;
+            }
+            (true, rest)
+        };
+        match changes {
+            [] => Some((target, original)),
+            [change] if change.starts_with("CREATE OR ALTER ") => {
+                let (_, [updated, location, comment]) = pattern.captures(change)?.extract();
+                (updated == name && location == url)
+                    .then_some((target, if clone { original } else { comment }))
+            }
+            _ => None,
+        }
+    }
+
+    /// Read only explicit settings on a freshly declared function, never inherited defaults.
+    pub fn java_function_read<'a>(
+        steps: &[&'a str],
+        query: &'a str,
+    ) -> Option<(&'a str, std::collections::BTreeMap<&'a str, &'a str>)> {
+        let name = Self::routine_read(query)?;
+        let [define, changes @ ..] = steps else {
+            return None;
+        };
+        let alter = format!("ALTER FUNCTION {name}(INT) ");
+        if changes.is_empty()
+            || !Self::source_statement(define)
+            || !define.starts_with(&format!(
+                "CREATE FUNCTION {name}(N INT) RETURNS TABLE (UNITS INT) LANGUAGE JAVA "
+            ))
+        {
+            return None;
+        }
+        let mut settings: std::collections::BTreeMap<&str, &str> = Default::default();
+        for change in changes {
+            let action = change.strip_prefix(&alter)?;
+            if query.contains("\"is_secure\"") {
+                let flag = match action {
+                    "SET SECURE" => "Y",
+                    "UNSET SECURE" => "N",
+                    _ => return None,
+                };
+                settings.insert("SECURE", flag);
+            } else if query.starts_with("SHOW PARAMETERS ") {
+                if let Some(key) = action.strip_prefix("UNSET ") {
+                    settings.remove(key)?;
+                } else {
+                    let (key, value) = action.strip_prefix("SET ")?.split_once(" = ")?;
+                    match (key, value) {
+                        ("LOG_LEVEL", "WARN" | "INFO" | "ERROR" | "DEBUG")
+                        | ("TRACE_LEVEL", "ALWAYS" | "ON_EVENT") => settings.insert(key, value),
+                        _ => return None,
+                    };
+                }
+            } else {
+                return None;
+            }
+        }
+        Some((name, settings))
+    }
+
+    /// Both settings must be explicit so no account defaults enter the result.
+    pub fn session_settings<'a>(
+        steps: &[&'a str],
+        query: &str,
+    ) -> Option<std::collections::BTreeMap<&'a str, &'static str>> {
+        if query != SESSION_SETTINGS {
+            return None;
+        }
+        let keys = [
+            "ERROR_ON_NONDETERMINISTIC_MERGE",
+            "ERROR_ON_NONDETERMINISTIC_UPDATE",
+        ];
+        let mut values: std::collections::BTreeMap<&str, &str> = Default::default();
+        let mut assigned: std::collections::BTreeSet<&str> = Default::default();
+        for step in steps {
+            if let Some(key) = step.strip_prefix("ALTER SESSION UNSET ") {
+                values.remove(key)?;
+            } else {
+                let (key, value) = step.strip_prefix("ALTER SESSION SET ")?.split_once(" = ")?;
+                if !keys.contains(&key) {
+                    return None;
+                }
+                assigned.insert(key);
+                values.insert(
+                    key,
+                    match value {
+                        "TRUE" => "true",
+                        "FALSE" => "false",
+                        _ => return None,
+                    },
+                );
+            }
+        }
+        (assigned.len() == keys.len()).then_some(values)
+    }
+
+    fn dynamic_read(sql: &str) -> Option<&str> {
+        static READ: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            Regex::new(
+                r#"\A(?:DESC DYNAMIC TABLE ([A-Z][A-Z0-9_]*) ->> SELECT "name", "type", "comment" FROM \$1 ORDER BY "name"|SHOW DYNAMIC TABLES IN SCHEMA ->> SELECT (?:"name", "target_lag", "refresh_mode", "scheduling_state"|"name", "comment"|COUNT\(\*\) AS N) FROM \$1 WHERE "name" = '([A-Z][A-Z0-9_]*)')\z"#,
+            )
+        });
+        let Ok(pattern) = READ.as_ref() else {
+            return None;
+        };
+        let fields = pattern.captures(sql)?;
+        Some(fields.get(1).or_else(|| fields.get(2))?.as_str())
+    }
+
+    /// A fresh transient base and a downstream-only leaf. Never schedule a timed refresh.
+    fn dynamic_setup(case: &CaseDefinition) -> bool {
+        let [base, rows, binding, create, changes @ ..] = case.setup.as_slice() else {
+            return false;
+        };
+        let Some(query) = case.query.as_deref() else {
+            return false;
+        };
+        static BASE: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            Regex::new(r"\ACREATE TRANSIENT TABLE ([A-Z][A-Z0-9_]*) \(ID INT, UNITS INT\)\z")
+        });
+        static LEAF: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            Regex::new(
+                r"\ACREATE (OR ALTER )?TRANSIENT DYNAMIC TABLE ([A-Z][A-Z0-9_]*) (\(ID INT, UNITS INT\) )?TARGET_LAG = DOWNSTREAM WAREHOUSE = \$LOCAL_WH REFRESH_MODE = FULL INITIALIZE = ON_CREATE (?:DATA_RETENTION_TIME_IN_DAYS = 1 )?AS SELECT ID, UNITS \+ [0-9]+ AS UNITS FROM ([A-Z][A-Z0-9_]*)\z",
+            )
+        });
+        let (Ok(table), Ok(dynamic)) = (BASE.as_ref(), LEAF.as_ref()) else {
+            return false;
+        };
+        let (Some(table), Some(dynamic)) = (table.captures(base), dynamic.captures(create)) else {
+            return false;
+        };
+        let (_, [source]) = table.extract();
+        let leaf = &dynamic[2];
+        if dynamic.get(1).is_some() != dynamic.get(3).is_some()
+            || source != &dynamic[4]
+            || source == leaf
+            || !matches!(binding.as_str(), "SET LOCAL_WH = CURRENT_WAREHOUSE()")
+            || !Self::integer_rows(rows, source)
+        {
+            return false;
+        }
+        if let [label, assignment] = changes
+            && let Some(tag) = label.strip_prefix("CREATE TAG ")
+        {
+            return Self::local_name(tag)
+                && assignment
+                    .strip_prefix(&format!("ALTER DYNAMIC TABLE {leaf} SET TAG {tag} = '"))
+                    .and_then(|s| s.strip_suffix('\''))
+                    .is_some_and(|s| {
+                        !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric())
+                    })
+                && query
+                    == format!("SELECT SYSTEM$GET_TAG('{tag}', '{leaf}', 'TABLE') AS TAG_VALUE");
+        }
+        let mut name = leaf;
+        let mut cloned = false;
+        let mut steps = changes.iter();
+        while let Some(step) = steps.next() {
+            if Self::integer_rows(step, source)
+                || (cloned && step == &format!("ALTER DYNAMIC TABLE {leaf} REFRESH"))
+            {
+                continue;
+            }
+            if cloned {
+                return step == &format!("ALTER DYNAMIC TABLE {leaf} SWAP WITH {name}")
+                    && steps.next().is_none()
+                    && query == format!("SELECT ID, UNITS FROM {name} ORDER BY ID");
+            }
+            if step == &format!("DROP DYNAMIC TABLE {name}") {
+                return match steps.next() {
+                    None => Self::dynamic_read(query) == Some(name) && query.contains("COUNT(*)"),
+                    Some(restore) => {
+                        create.contains(" DATA_RETENTION_TIME_IN_DAYS = 1 ")
+                            && restore == &format!("UNDROP DYNAMIC TABLE {name}")
+                            && steps.next().is_none()
+                            && query == format!("SELECT ID, UNITS FROM {name} ORDER BY ID")
+                    }
+                };
+            }
+            if let Some(action) = step.strip_prefix(&format!("ALTER DYNAMIC TABLE {name} ")) {
+                match action {
+                    "REFRESH"
+                    | "SUSPEND"
+                    | "SET TARGET_LAG = DOWNSTREAM"
+                    | "UNSET INITIALIZATION_WAREHOUSE" => continue,
+                    _ if action.starts_with("RENAME TO ") => name = &action["RENAME TO ".len()..],
+                    _ if action
+                        .strip_prefix("ALTER COLUMN UNITS COMMENT '")
+                        .or_else(|| action.strip_prefix("SET COMMENT = '"))
+                        .and_then(|s| s.strip_suffix('\''))
+                        .is_some_and(|text| {
+                            !text.is_empty() && text.bytes().all(|b| b.is_ascii_alphanumeric())
+                        }) =>
+                    {
+                        continue;
+                    }
+                    _ => return false,
+                }
+            } else if let Some(copy) = step
+                .strip_prefix("CREATE TRANSIENT DYNAMIC TABLE ")
+                .and_then(|s| {
+                    s.strip_suffix(&format!(
+                        " CLONE {name} TARGET_LAG = DOWNSTREAM WAREHOUSE = $LOCAL_WH"
+                    ))
+                })
+            {
+                if name != leaf || copy == leaf {
+                    return false;
+                }
+                name = copy;
+                cloned = true;
+            } else {
+                return false;
+            }
+            if !Self::local_name(name) || name == source {
+                return false;
+            }
+        }
+        Self::dynamic_read(query) == Some(name)
+            || query == format!("SELECT ID, UNITS FROM {name} ORDER BY ID")
+    }
+
+    fn type_read(sql: &str) -> Option<&str> {
+        static READ: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            Regex::new(
+                r#"\ASHOW TYPES IN SCHEMA ->> SELECT COUNT\(\*\) AS N, MAX\("comment"\) AS NOTE FROM \$1 WHERE "name" = '([A-Z][A-Z0-9_]*_TYPE)'\z"#,
+            )
+        });
+        let Ok(pattern) = READ.as_ref() else {
+            return None;
+        };
+        Some(pattern.captures(sql)?.get(1)?.as_str())
+    }
+
+    fn routine_read(sql: &str) -> Option<&str> {
+        if let Some(name) = sql.strip_prefix("SHOW PARAMETERS IN FUNCTION ").and_then(|s| s.strip_suffix(r#"(INT) ->> SELECT "key", "value" FROM $1 WHERE "level" = 'FUNCTION' AND "key" IN ('LOG_LEVEL', 'TRACE_LEVEL') ORDER BY "key""#)) {
+            return Self::local_name(name).then_some(name);
+        }
+        static READ: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            Regex::new(
+                r#"\A(?:SHOW (?:USER )?FUNCTIONS IN SCHEMA ->> SELECT "name", "(?:description|is_secure)", "language" FROM \$1 WHERE "name" = '(CALC_[A-Z][A-Z0-9_]*)'|DESC FUNCTION (CALC_[A-Z][A-Z0-9_]*)\(NUMBER\) ->> SELECT "property", "value" FROM \$1 ORDER BY "property")\z"#,
+            )
+        });
+        let Ok(pattern) = READ.as_ref() else {
+            return None;
+        };
+        let fields = pattern.captures(sql)?;
+        Some(fields.get(1).or_else(|| fields.get(2))?.as_str())
+    }
+
+    /// Require both the tag and the object it labels to be created in this case.
+    fn tag_setup(case: &CaseDefinition) -> bool {
+        let Some(query) = case.query.as_deref() else {
+            return false;
+        };
+        let Some(index) = case.setup.iter().position(|s| s.starts_with("CREATE TAG ")) else {
+            return false;
+        };
+        let (definitions, rest) = case.setup.split_at(index);
+        let [create, set, changes @ ..] = rest else {
+            return false;
+        };
+        let Some(tag) = create.strip_prefix("CREATE TAG ") else {
+            return false;
+        };
+        if !Self::local_name(tag) {
+            return false;
+        }
+        let (object, kind, target) = match definitions {
+            [stage] if stage.starts_with("CREATE STAGE ") => {
+                let name = &stage["CREATE STAGE ".len()..];
+                if !Self::local_name(name) {
+                    return false;
+                }
+                (format!("STAGE {name}"), "STAGE", name.to_owned())
+            }
+            [function] if Self::source_statement(function) => {
+                let Some((name, _)) = function
+                    .strip_prefix("CREATE FUNCTION ")
+                    .and_then(|s| s.split_once("(N NUMBER) RETURNS NUMBER LANGUAGE SQL AS "))
+                else {
+                    return false;
+                };
+                (
+                    format!("FUNCTION {name}(NUMBER)"),
+                    "FUNCTION",
+                    format!("{name}(NUMBER)"),
+                )
+            }
+            [table, rows, view] if changes.is_empty() => {
+                static TABLE: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+                    Regex::new(
+                        r"\ACREATE TRANSIENT TABLE ([A-Z][A-Z0-9_]*) \(ID INT NOT NULL PRIMARY KEY, UNITS INT COMMENT '[a-zA-Z0-9]+'\)\z",
+                    )
+                });
+                let Ok(pattern) = TABLE.as_ref() else {
+                    return false;
+                };
+                let Some(fields) = pattern.captures(table) else {
+                    return false;
+                };
+                let (_, [base]) = fields.extract();
+                let Some(id) = view
+                    .strip_prefix("CREATE VIEW ")
+                    .and_then(|s| s.strip_suffix(&format!(" AS SELECT ID, UNITS FROM {base}")))
+                else {
+                    return false;
+                };
+                if !Self::integer_rows(rows, base) || !Self::local_name(id) || id == base {
+                    return false;
+                }
+                if set.starts_with("ALTER VIEW ") {
+                    (format!("VIEW {id}"), "TABLE", id.to_owned())
+                } else if set.starts_with(&format!("ALTER TABLE {base} MODIFY COLUMN ID ")) {
+                    (
+                        format!("TABLE {base} MODIFY COLUMN ID"),
+                        "COLUMN",
+                        format!("{base}.ID"),
+                    )
+                } else {
+                    (format!("TABLE {base}"), "TABLE", base.to_owned())
+                }
+            }
+            _ => return false,
+        };
+        let Some(text) = set
+            .strip_prefix(&format!("ALTER {object} SET TAG {tag} = '"))
+            .and_then(|s| s.strip_suffix('\''))
+        else {
+            return false;
+        };
+        !text.is_empty()
+            && text.bytes().all(|b| b.is_ascii_alphanumeric())
+            && (changes.is_empty()
+                || matches!(changes,[unset] if unset == &format!("ALTER {object} UNSET TAG {tag}")))
+            && query == format!("SELECT SYSTEM$GET_TAG('{tag}', '{target}', '{kind}') AS TAG_VALUE")
+    }
+
+    /// Namespace cases must create their own transient database before using it.
+    fn namespace_setup(steps: &[String], query: &str) -> bool {
+        let db = "{{run_database}}";
+        let [create, rest @ ..] = steps else {
+            return false;
+        };
+        if *create != format!("CREATE TRANSIENT DATABASE {db} DATA_RETENTION_TIME_IN_DAYS = 0") {
+            return false;
+        }
+        if query.starts_with("SELECT ") && query.contains(" ORDER BY ") {
+            return Self::namespace_rows(rest, query);
+        }
+        let prefix = format!("CREATE TRANSIENT SCHEMA {db}.");
+        let (schema, rest) = match rest {
+            [step, others @ ..] if step.starts_with(&prefix) => {
+                let Some(name) =
+                    step[prefix.len()..].strip_suffix(" DATA_RETENTION_TIME_IN_DAYS = 0")
+                else {
+                    return false;
+                };
+                if !Self::local_name(name) || matches!(name, "PUBLIC" | "INFORMATION_SCHEMA") {
+                    return false;
+                }
+                (Some(name), others)
+            }
+            _ => (None, rest),
+        };
+        if matches!(query, "SELECT CURRENT_SCHEMA()") {
+            let Some(name) = schema else {
+                return false;
+            };
+            let reset = format!("USE DATABASE {db}");
+            return match rest {
+                [use_db] => *use_db == reset,
+                [use_db, select] => {
+                    *use_db == reset && *select == format!("USE SCHEMA {db}.{name}")
+                }
+                _ => false,
+            };
+        }
+        let [label, assign, changes @ ..] = rest else {
+            return false;
+        };
+        let tag = format!("{db}.PUBLIC.LABEL");
+        let (kind, target) = match schema {
+            Some(name) => ("SCHEMA", format!("{db}.{name}")),
+            None => ("DATABASE", db.to_owned()),
+        };
+        *label == format!("CREATE TAG {tag}")
+            && assign
+                .strip_prefix(&format!("ALTER {kind} {target} SET TAG {tag} = '"))
+                .and_then(|s| s.strip_suffix('\''))
+                .is_some_and(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_alphanumeric()))
+            && (changes.is_empty()
+                || matches!(changes, [unset] if *unset == format!("ALTER {kind} {target} UNSET TAG {tag}")))
+            && query == format!("SELECT SYSTEM$GET_TAG('{tag}', '{target}', '{kind}') AS TAG_VALUE")
+    }
+
+    /// Permit integer tables and schema moves only inside the newly created database.
+    fn namespace_rows(steps: &[String], query: &str) -> bool {
+        static STEP: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            let name = "[A-Z][A-Z0-9_]*";
+            let schema = format!(r"{}\.{name}", regex::escape("{{run_database}}"));
+            Regex::new(&format!(
+                r"(?x-u)\A(?:
+                CREATE\ TRANSIENT\ SCHEMA\ {schema}(?:\ CLONE\ {schema}|\ DATA_RETENTION_TIME_IN_DAYS\ =\ 0)
+                |ALTER\ SCHEMA\ {schema}\ (?:RENAME\ TO|SWAP\ WITH)\ {schema}
+                |DROP\ SCHEMA\ {schema}
+                |CREATE\ TABLE\ {schema}\.{name}\ \({name}\ INT\)
+                |INSERT\ INTO\ {schema}\.{name}\ VALUES\ \([0-9]+\)(?:,\ \([0-9]+\))*
+            )\z"
+            ))
+        });
+        let ["SELECT", key, "FROM", path, "ORDER", "BY", order] =
+            query.split(' ').collect::<Vec<_>>()[..]
+        else {
+            return false;
+        };
+        let ["{{run_database}}", schema, table] = path.split('.').collect::<Vec<_>>()[..] else {
+            return false;
+        };
+        key == order
+            && [key, schema, table].into_iter().all(Self::local_name)
+            && STEP
+                .as_ref()
+                .is_ok_and(|re| steps.iter().all(|s| re.is_match(s)))
+    }
+
+    fn local_name(name: &str) -> bool {
+        name.starts_with(|c: char| c.is_ascii_uppercase())
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
+    }
+
+    fn integer_rows(sql: &str, table: &str) -> bool {
+        static ROWS: LazyLock<Result<Regex, regex::Error>> =
+            LazyLock::new(|| Regex::new(r"\A\([0-9]+, [0-9]+\)(?:, \([0-9]+, [0-9]+\))*\z"));
+        sql.strip_prefix(&format!("INSERT INTO {table} VALUES "))
+            .is_some_and(|values| ROWS.as_ref().is_ok_and(|rows| rows.is_match(values)))
+    }
 }
 
 impl EvidenceProfile for SnowflakeEvidence {
+    fn standalone_query(&self, query: &str) -> bool {
+        static READ: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            Regex::new(
+                r"(?i-u)\AEXECUTE IMMEDIATE (?:'SELECT -?[0-9]+'|\$[a-z][a-z0-9_]*|\$\$DECLARE stmt VARCHAR DEFAULT 'SELECT -?[0-9]+'; res RESULTSET; BEGIN res := \(EXECUTE IMMEDIATE :stmt\); RETURN TABLE\(res\); END;\$\$)\z",
+            )
+        });
+        READ.as_ref().is_ok_and(|read| read.is_match(query))
+            || query == SESSION_SETTINGS
+            || Self::metadata_read(query).is_some()
+            || Self::object_read(query).is_some()
+            || Self::dynamic_read(query).is_some()
+            || Self::routine_read(query).is_some()
+            || Self::type_read(query).is_some()
+    }
+
+    fn metadata_setup(&self, case: &CaseDefinition) -> bool {
+        if Self::dynamic_setup(case) || Self::tag_setup(case) {
+            return true;
+        }
+        let [create, changes @ ..] = case.setup.as_slice() else {
+            return false;
+        };
+        let Some(query) = case.query.as_deref() else {
+            return false;
+        };
+        if create.starts_with("CREATE TRANSIENT DATABASE ") {
+            return Self::namespace_setup(&case.setup, query);
+        }
+        if (query.contains("\"is_secure\"") || query.starts_with("SHOW PARAMETERS "))
+            && Self::routine_read(query).is_some()
+        {
+            let steps = case.setup.iter().map(String::as_str).collect::<Vec<_>>();
+            return Self::java_function_read(&steps, query).is_some();
+        }
+        if query.starts_with("SHOW STAGES ") && create.contains(" URL = ") {
+            let steps = case.setup.iter().map(String::as_str).collect::<Vec<_>>();
+            return Self::external_stage_read(&steps, query).is_some();
+        }
+        if let Some((kind, name)) = Self::object_metadata(create, query) {
+            return changes.is_empty()
+                || matches!(changes, [change] if kind == "STAGE"
+                    && change.starts_with(&format!("ALTER STAGE {name} SET COMMENT = '"))
+                    && Self::source_statement(change));
+        }
+        let prefix = if let Some(name) = Self::type_read(query) {
+            if *create != format!("CREATE TYPE {name} AS NUMBER(10,0)") {
+                return false;
+            }
+            if let [drop] = changes
+                && *drop == format!("DROP TYPE {name}")
+            {
+                return true;
+            }
+            format!("ALTER TYPE {name} ")
+        } else {
+            let Some(name) = Self::routine_read(query) else {
+                return false;
+            };
+            if !Self::source_statement(create) {
+                return false;
+            }
+            let signature = if create.starts_with(&format!(
+                "CREATE FUNCTION {name}(N NUMBER) RETURNS NUMBER LANGUAGE SQL AS "
+            )) {
+                "NUMBER"
+            } else if query.starts_with("SHOW ")
+                && create.starts_with(&format!(
+                    "CREATE FUNCTION {name}(N DOUBLE) RETURNS DOUBLE LANGUAGE JAVASCRIPT AS "
+                ))
+            {
+                "DOUBLE"
+            } else {
+                return false;
+            };
+            format!("ALTER FUNCTION {name}({signature}) ")
+        };
+        for sql in changes {
+            let Some(action) = sql.strip_prefix(&prefix) else {
+                return false;
+            };
+            if action == UNSET_COMMENT {
+                continue;
+            }
+            let Some(text) = action
+                .strip_prefix("SET COMMENT = '")
+                .and_then(|text| text.strip_suffix('\''))
+            else {
+                return false;
+            };
+            if text.is_empty() || !text.bytes().all(|b| b.is_ascii_alphanumeric()) {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// Only the anchored inline handler bodies admit semicolons inside their literals.
+    fn one_statement_with_semicolons(&self, statement: &str) -> bool {
+        Self::source_statement(statement)
+    }
+
     fn compile_failure(&self, failure: &RecordedFailure) -> bool {
         let (Some("22023"), Some(message)) =
             (failure.sqlstate.as_deref(), failure.message.as_deref())
@@ -61,6 +699,68 @@ impl EvidenceProfile for SnowflakeEvidence {
 
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         let Some(effect) = &case.effect else {
+            if let Some(query) = case.query.as_deref().filter(|q| *q == SESSION_SETTINGS) {
+                let steps = case.setup.iter().map(String::as_str).collect::<Vec<_>>();
+                if Self::session_settings(&steps, query).is_none() {
+                    return vec![format!(
+                        "{label}: set both inspected session parameters in setup"
+                    )];
+                }
+            }
+            if (case.query.as_deref().and_then(Self::object_read).is_some()
+                || case.query.as_deref().and_then(Self::type_read).is_some()
+                || case.query.as_deref().and_then(Self::dynamic_read).is_some())
+                && !self.metadata_setup(case)
+            {
+                return vec![format!("{label}: create the inspected object in setup")];
+            }
+            if case.query.as_deref().and_then(Self::routine_read).is_some()
+                && !self.metadata_setup(case)
+            {
+                return vec![format!("{label}: create the inspected function in setup")];
+            }
+            if let Some(read) = case.query.as_deref().and_then(Self::metadata_read) {
+                for target in read.iter().skip(1).flatten() {
+                    let created = case.setup.iter().any(|sql| {
+                        let mut words = sql.split_ascii_whitespace();
+                        words.next() == Some("CREATE")
+                            && matches!(words.next(), Some("TABLE" | "VIEW"))
+                            && words
+                                .next()
+                                .is_some_and(|id| id.eq_ignore_ascii_case(target.as_str()))
+                    });
+                    if !created {
+                        return vec![format!("{label}: create each metadata target in setup")];
+                    }
+                }
+            }
+            if let Some(query) = case
+                .query
+                .as_deref()
+                .filter(|query| self.standalone_query(query))
+                && let Some(name) = query
+                    .to_ascii_uppercase()
+                    .strip_prefix("EXECUTE IMMEDIATE $")
+                && !name.starts_with('$')
+            {
+                let [assignment] = case.setup.as_slice() else {
+                    return vec![format!("{label}: assign the query variable once in setup")];
+                };
+                let upper = assignment.to_ascii_uppercase();
+                let Some(text) = upper
+                    .strip_prefix(&format!("SET {name} = 'SELECT "))
+                    .and_then(|value| value.strip_suffix('\''))
+                else {
+                    return vec![format!(
+                        "{label}: the assigned query must select a literal integer"
+                    )];
+                };
+                if text.parse::<i64>().is_err() {
+                    return vec![format!(
+                        "{label}: the assigned query must select a literal integer"
+                    )];
+                }
+            }
             return Vec::new();
         };
         let mut problems: Vec<String> = Vec::new();

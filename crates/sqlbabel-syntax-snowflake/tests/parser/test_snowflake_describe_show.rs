@@ -132,6 +132,12 @@ fn given_a_snowflake_describe_when_parsing_then_the_tree_keeps_its_kind_name_and
 fn given_a_snowflake_show_when_parsing_then_its_kind_and_clauses_follow_the_grammar() {
     let test_cases = [
         AcceptanceTestCase {
+            description: "the flow operator ends an implicit current schema scope",
+            sql: "SHOW OBJECTS IN SCHEMA ->> SELECT \"name\" FROM $1",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
             description: "a shown kind in its container (recorded semantic error)",
             sql: "SHOW OFFERS IN LISTING v1 ;",
             dialect: Dialect::Snowflake,

@@ -137,3 +137,15 @@ reading = "Read the two signed integer columns before and after the statement in
 cases = ["cases/translation/dml/remove.toml#internal001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.dml.copy-files.from-select-from.t001"
+form = "sf.dml.copy-files.from-select-from"
+kind = "effect"
+target = "COPY FILES INTO @archive FROM (SELECT FILE_URL, 'copy.csv' FROM DIRECTORY(@inbox))"
+note = "Rename a file through a directory subquery and check the copied values."
+catches = "leaving the destination empty or exchanging fields while reading the directory"
+reading = "Compare the empty destination before copying and the signed integer pair after copying."
+cases = ["cases/translation/dml/copy-files.from-select-from.toml#rows001"]
+required = true
+expects = "rows"

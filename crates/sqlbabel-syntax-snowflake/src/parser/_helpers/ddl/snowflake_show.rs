@@ -236,12 +236,16 @@ impl Parser {
         Ok(Expression::Table(Box::new(self.parse_object_name()?)))
     }
 
-    /// Whether the scope after IN ends `offset` tokens ahead: at the end of the statement, LIKE, LIMIT or STARTS WITH.
+    /// Whether the scope after IN ends `offset` tokens ahead: at the end of the statement, a pipe, LIKE, LIMIT or STARTS WITH.
     fn ends_show_scope_at(&self, offset: usize) -> bool {
         self.peek_nth(offset).is_none_or(|token| {
             matches!(
                 token.token_type,
-                TokenType::Eof | TokenType::Semicolon | TokenType::Like | TokenType::Limit
+                TokenType::Eof
+                    | TokenType::DArrow
+                    | TokenType::Semicolon
+                    | TokenType::Like
+                    | TokenType::Limit
             ) || (matches!(token.token_type, TokenType::Identifier | TokenType::Var)
                 && token.text.eq_ignore_ascii_case("STARTS"))
         })

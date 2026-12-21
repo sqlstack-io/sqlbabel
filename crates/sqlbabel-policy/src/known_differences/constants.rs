@@ -607,6 +607,17 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "hll_estimate",
+        title: "Approximate distinct counts use a different algorithm",
+        differs: "For the integers 0 through 4,999, Snowflake estimates 4,905 and DuckDB estimates 4,902.",
+        details: Some(
+            "HLL, APPROX_COUNT_DISTINCT and HLL_ESTIMATE directly over HLL_ACCUMULATE use DuckDB's approx_count_distinct. Sketch states are not interchangeable.",
+        ),
+        fine_when: "You need an approximate count and accept DuckDB's estimator.",
+        wrong_when: "DuckDB's estimate may fall on the other side of a decision threshold, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "any_value_choice",
         title: "ANY_VALUE may return another of the group's values",
         differs: "ANY_VALUE returns some value of the group, and Snowflake and DuckDB may choose \

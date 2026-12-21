@@ -75,6 +75,16 @@ fn given_sql_and_a_schema_when_analyzing_then_it_converts_or_refuses_with_a_cate
             expected_summary: refused(RefusalCategory::UnresolvedName),
         },
         AnalyzeTestCase {
+            description: "HAVING reads an ungrouped input before the aggregate alias",
+            sql: "SELECT customer_id, SUM(amount) AS amount FROM orders GROUP BY customer_id HAVING 1 < amount",
+            expected_summary: refused(RefusalCategory::UnresolvedName),
+        },
+        AnalyzeTestCase {
+            description: "HAVING can still read the grouped input behind an alias",
+            sql: "SELECT -amount AS amount FROM orders GROUP BY amount HAVING amount > 1",
+            expected_summary: converted(),
+        },
+        AnalyzeTestCase {
             description: "a HAVING aggregate over a shadowed name reads the FROM column",
             sql: "SELECT customer_id, SUM(amount) AS amount FROM orders GROUP BY customer_id \
                   HAVING MAX(amount) > 1",

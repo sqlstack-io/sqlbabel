@@ -181,6 +181,26 @@ fn given_unquoted_keys_when_trying_json_then_only_a_single_integer_field_is_norm
 fn given_lenient_json_when_normalizing_then_quoted_and_nested_tokens_are_not_rewritten() {
     let test_cases = [
         JsonReadTestCase {
+            description: "a whole hexadecimal integer",
+            text: "0x2A",
+            expected_outcome: Ok(Some("42")),
+        },
+        JsonReadTestCase {
+            description: "an object keeps an undefined member as JSON null",
+            text: r#"{"units":undefined}"#,
+            expected_outcome: Ok(Some(r#"{"units":null}"#)),
+        },
+        JsonReadTestCase {
+            description: "a trailing comma ends an object without adding a member",
+            text: r#"{"units":-7,}"#,
+            expected_outcome: Ok(Some(r#"{"units":-7}"#)),
+        },
+        JsonReadTestCase {
+            description: "a quoted hexadecimal value retains its spelling",
+            text: r#""0x2A""#,
+            expected_outcome: Ok(Some(r#""0x2A""#)),
+        },
+        JsonReadTestCase {
             description: "a leading decimal point gains the zero",
             text: ".25",
             expected_outcome: Ok(Some("0.25")),
@@ -205,8 +225,8 @@ fn given_lenient_json_when_normalizing_then_quoted_and_nested_tokens_are_not_rew
     ];
     let connection = helpers();
     for call in [
-        "sqlbabel.json_checked_v6('#s', ?, true, []::VARCHAR[], []::VARCHAR[])",
-        "sqlbabel.json_checked_v6('#s', ?, false, []::VARCHAR[], []::VARCHAR[])",
+        "sqlbabel.json_checked_v7('#s', ?, true, []::VARCHAR[], []::VARCHAR[])",
+        "sqlbabel.json_checked_v7('#s', ?, false, []::VARCHAR[], []::VARCHAR[])",
     ] {
         for test_case in &test_cases {
             let outcome = read(&connection, (call, test_case.text));

@@ -96,9 +96,10 @@ impl Parser {
                 properties.push(property("TARGET_LAG", None, Some(value)));
             } else if dynamic && self.match_text_seq(&["WAREHOUSE"]) {
                 self.expect_token(TokenType::Eq)?;
-                let warehouse = match self.check(TokenType::String) {
-                    true => self.parse_string_value()?,
-                    false => Expression::Table(Box::new(self.parse_object_name()?)),
+                let warehouse = match self.peek().token_type {
+                    TokenType::Dollar => self.parse_object_variable()?,
+                    TokenType::String => self.parse_string_value()?,
+                    _ => Expression::Table(Box::new(self.parse_object_name()?)),
                 };
                 properties.push(property("WAREHOUSE", None, Some(warehouse)));
             } else if dynamic && self.match_text_seq(&["EXECUTE"]) {

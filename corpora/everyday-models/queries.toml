@@ -3650,8 +3650,8 @@ sql = '''select
     count(distinct customer_id) as customers
 from orders
 group by 1'''
-expect = "refused SBL0002 fn:APPROX_COUNT_DISTINCT at 61..95"
-expect_repository = "refused SBL0002 fn:APPROX_COUNT_DISTINCT at 61..95"
+expect = "refused SBL0008 fn:APPROX_COUNT_DISTINCT at 61..95"
+expect_repository = "refused SBL0008 fn:APPROX_COUNT_DISTINCT at 61..95"
 
 [[query]]
 category = "dbt_marts"

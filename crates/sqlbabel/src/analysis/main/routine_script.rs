@@ -5,7 +5,7 @@ use crate::analysis::_helpers::snowflake::conversion::{
     routine_name, script_comment, script_identifier, script_integer, script_words,
 };
 use crate::analysis::_helpers::snowflake::objects::{
-    inline_addition, semantic_script, snapshot_script,
+    inline_addition, semantic_script, snapshot_script, tag_alias,
 };
 use crate::analysis::constants::{
     MACRO_KIND, NUMBER_SIGNATURE, TERMINATOR, TEXT_SIGNATURE, TYPE_KIND,
@@ -14,7 +14,7 @@ use crate::analysis::types::MetricTables;
 use std::collections::BTreeSet;
 
 /// Match complete token sequences, keeping string bodies and comments case sensitive.
-pub(crate) fn routine_script(sql: &str, count: usize) -> Option<Vec<String>> {
+pub(crate) fn routine_script(sql: &str, count: usize, ignore_case: bool) -> Option<Vec<String>> {
     let words = script_words(sql)?;
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
     if words.starts_with(&["CREATE", "TRANSIENT", "ICEBERG", "TABLE"]) {
@@ -22,6 +22,23 @@ pub(crate) fn routine_script(sql: &str, count: usize) -> Option<Vec<String>> {
     }
     if words.starts_with(&["CREATE", "TRANSIENT", "TABLE"]) {
         return metric_script(&words, count).or_else(|| semantic_script(&words, count));
+    }
+    if words.starts_with(&["CREATE", "TABLE"]) {
+        return crate::analysis::_helpers::snowflake::calls::stored_calls(&words, count)
+            .or_else(|| semantic_script(&words, count));
+    }
+    if !ignore_case && words.contains(&"->>") {
+        let words = words.strip_suffix(&[TERMINATOR]).unwrap_or(&words);
+        let split = words.iter().rposition(|word| *word == TERMINATOR)?;
+        let setup = &words[..split];
+        let mut output = single_definition(setup, count.checked_sub(1)?)?;
+        output.push(
+            crate::analysis::_helpers::snowflake::calls::routine_metadata(
+                setup,
+                &words[split + 1..],
+            )?,
+        );
+        return Some(output);
     }
     single_definition(&words, count)
 }
@@ -91,13 +108,17 @@ fn single_definition(words: &[&str], count: usize) -> Option<Vec<String>> {
                 ",",
                 "'FUNCTION'",
                 ")",
+                tail @ ..,
             ] => {
                 let label = tag?;
                 if *key != format!("'{label}'") || *object != format!("'{name}({signature})'") {
                     return None;
                 }
                 read_tag = true;
-                format!("SELECT (SELECT tag_value FROM \"tag_{label}\")")
+                format!(
+                    "SELECT (SELECT tag_value FROM \"tag_{label}\"){}",
+                    tag_alias(tail)?
+                )
             }
             [
                 "SELECT",

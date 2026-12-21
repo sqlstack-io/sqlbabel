@@ -110,6 +110,56 @@ fn given_no_policy_file_when_converting_or_counting_then_the_built_in_policy_app
 }
 
 #[test]
+fn given_a_snowflake_sketch_when_allowing_differences_then_only_counts_convert_with_a_warning() {
+    let flags = &["--no-config", "--allow-differences"];
+    let test_cases = [
+        ConvertTestCase {
+            description: "the built-in default rejects an estimate",
+            sql: "SELECT HLL(1) AS n",
+            flags: &["--no-config"],
+            mention: "hll_estimate",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "both spellings and an immediately consumed sketch warn without verbose output",
+            sql: "SELECT HLL(1) AS a, APPROX_COUNT_DISTINCT(1, 2) AS b, HLL_ESTIMATE(HLL_ACCUMULATE(DISTINCT 1)) AS c",
+            flags,
+            mention: "warning: Approximate distinct counts use a different algorithm",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "the window belongs to the accumulator",
+            sql: "SELECT HLL_ESTIMATE(HLL_ACCUMULATE(1) OVER ()) AS n",
+            flags,
+            mention: "Snowflake estimates 4,905 and DuckDB estimates 4,902",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "the estimate opt-in does not expose a binary state",
+            sql: "SELECT HLL_ACCUMULATE(1) AS s",
+            flags,
+            mention: "HLL_ACCUMULATE",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "an opaque state cannot be read as a DuckDB estimate",
+            sql: "SELECT HLL_ESTIMATE(NULL::BINARY) AS n",
+            flags,
+            mention: "HLL_ESTIMATE",
+            expected_outcome: convert_outcome(1, false),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_nanosecond_constructor_when_converting_then_precision_loss_requires_permission() {
     let sql = "WITH t AS (SELECT CAST(-1000000001 AS BIGINT) AS n) SELECT make_timestamp_ns(n) AS r FROM t";
     let test_cases = [

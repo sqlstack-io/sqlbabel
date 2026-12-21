@@ -341,7 +341,7 @@ pub(crate) fn assigned_projection(setup: &[&str], query: &str) -> Option<(Vec<St
 }
 
 /// Retain the assigned text but convert the closed query through the literal execution rule.
-fn assigned_query(setup: &[&str], query: &str) -> Option<(Vec<String>, String)> {
+pub(crate) fn assigned_query(setup: &[&str], query: &str) -> Option<(Vec<String>, String)> {
     let [assignment] = setup else { return None };
     let (target, value) = assignment.split_once('=')?;
     let target = target.to_ascii_uppercase();

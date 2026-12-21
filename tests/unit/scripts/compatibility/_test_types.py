@@ -4,6 +4,13 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
+class AssessmentTestCase:
+    description: str
+    outcome: str
+    expected_state: str
+
+
+@dataclass(frozen=True)
 class OutcomeTestCase:
     description: str
     outcome: str

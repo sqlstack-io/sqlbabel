@@ -17,6 +17,16 @@ MERGE_COUNTS: frozenset[str] = frozenset(
 )
 CREATE_TABLE: str = "CREATE TABLE"
 FLOW_OPERATOR: str = "->>"
+IMMEDIATE: str = "EXECUTE IMMEDIATE "
+IMMEDIATE_READ: re.Pattern[str] = re.compile(
+    r"EXECUTE IMMEDIATE (?:'(SELECT -?[0-9]+)'|"
+    r"\$\$DECLARE stmt VARCHAR DEFAULT '(SELECT -?[0-9]+)'; res RESULTSET; "
+    r"BEGIN res := \(EXECUTE IMMEDIATE :stmt\); RETURN TABLE\(res\); END;\$\$)",
+    re.IGNORECASE | re.ASCII,
+)
+ASSIGNED_READ: re.Pattern[str] = re.compile(
+    r"SET ([a-z][a-z0-9_]*) = '(SELECT -?[0-9]+)'", re.IGNORECASE | re.ASCII
+)
 MISSING_VARIABLE_ERROR: int = 2211
 EXACT_CALL_TYPES: frozenset[str] = frozenset({"FIXED", "TEXT", "BOOLEAN"})
 TABLE_COPIES: frozenset[str] = frozenset({"AS", "LIKE"})
