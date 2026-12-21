@@ -27,6 +27,7 @@ use crate::duckdb::conversion::_helpers::databricks::json::{json_rows, shape_inp
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
 use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
 use crate::duckdb::conversion::_helpers::databricks::metrics::metric;
+use crate::duckdb::conversion::_helpers::databricks::moments::same;
 use crate::duckdb::conversion::_helpers::databricks::ordering::ordered_projection;
 use crate::duckdb::conversion::_helpers::databricks::pivots::{rotated, rotation};
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
@@ -848,6 +849,7 @@ fn order_and_limit(
 ) -> Result<String, Refusal> {
     let mut sql = String::new();
     let mut total_order = false;
+    let items = list(select, "expressions");
     if !field(select, "order_by").is_null() {
         let order = understood(
             field(select, "order_by"),
@@ -890,7 +892,7 @@ fn order_and_limit(
                 (format!("`{alias}`"), *ty)
             } else if let Some(mask) = grouping_mask(field(term, "this"), input)? {
                 let mut alias = None;
-                for projected in list(select, "expressions") {
+                for projected in items {
                     if grouping_mask(&projected["alias"]["this"], input)?.as_ref() == Some(&mask) {
                         alias = Some(name(&projected["alias"]["alias"])?);
                         break;
@@ -903,10 +905,7 @@ fn order_and_limit(
             } else if key["table"].is_null() {
                 let (alias, ty) = column(key, columns).or_else(|_| column(key, &input.columns))?;
                 ordered.push(alias.clone());
-                if list(select, "expressions")
-                    .iter()
-                    .all(|item| item.get("column").is_some())
-                {
+                if items.iter().all(|item| item.get("column").is_some()) {
                     total_order |= input.distinct.contains(&alias)
                         || (columns.len() == 1
                             && columns[0].0 == alias
@@ -921,7 +920,17 @@ fn order_and_limit(
                 }
                 (format!("`{alias}`"), ty)
             } else {
-                expression(field(term, "this"), input, log)?
+                let value = field(term, "this");
+                let (mut sql, ty) = expression(value, input, log)?;
+                if flag(select, "distinct")
+                    && list(select, "distinct_on").is_empty()
+                    && let Some(projected) = items
+                        .iter()
+                        .find(|item| same(&item["alias"]["this"], value))
+                {
+                    sql = format!("`{}`", name(&projected["alias"]["alias"])?);
+                }
+                (sql, ty)
             };
             if matches!(
                 ty,
