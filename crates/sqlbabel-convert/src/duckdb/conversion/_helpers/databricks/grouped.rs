@@ -273,16 +273,31 @@ fn quantile(
     fraction: &Value,
     input: &Input,
 ) -> Result<ResultColumn, Refusal> {
-    if !matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Double) || !finite(input, item) {
+    let decimal = matches!(name, "QUANTILE_DISC")
+        && matches!(ty, DuckdbType::Decimal { .. })
+        && fraction.get("literal").is_some();
+    if !decimal
+        && (!matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Double) || !finite(input, item))
+    {
         return Err(unsupported());
     }
     if matches!(name, "RESERVOIR_QUANTILE") && numbers(input, item)?.len() > RESERVOIR_SIZE {
         return Err(unsupported());
     }
+    render_quantile(name, (item, ty), fraction, "")
+}
+
+/// A discrete rank selects an existing decimal without interpolation or widening.
+pub(super) fn render_quantile(
+    name: &str,
+    (item, ty): (&str, DuckdbType),
+    fraction: &Value,
+    window: &str,
+) -> Result<ResultColumn, Refusal> {
     let continuous = matches!(name, "QUANTILE_CONT");
     let result = if continuous { DuckdbType::Double } else { ty };
     let sorted = format!(
-        "SORT_ARRAY(COLLECT_LIST(`{item}`), {})",
+        "SORT_ARRAY(COLLECT_LIST(`{item}`){window}, {})",
         !matches!(name, "DESC_DISC")
     );
     let rank = |node: &Value| -> Result<String, Refusal> {
