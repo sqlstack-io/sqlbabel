@@ -278,10 +278,16 @@ impl CaseConverter for PipelineConverter {
         if !case.source_dialect.is_snowflake() {
             return databricks_conversion(case);
         }
+        let snapshot = case
+            .setup
+            .iter()
+            .any(|step| step.starts_with("CREATE TRANSIENT DYNAMIC TABLE "));
         if !case.setup.is_empty()
-            && (case.source_sql.starts_with("SHOW ") || case.source_sql.starts_with("DESC "))
+            && (snapshot
+                || case.source_sql.starts_with("SHOW ")
+                || case.source_sql.starts_with("DESC "))
         {
-            let script = format!("{};\n{}", case.setup.join(";\n"), case.source_sql);
+            let script = format!("{};\n{}", case.setup.join(";\n"), case.query_sql);
             let count = case.setup.len() + 1;
             let ignore_case = case.session_parameters.get(QUOTED_IDENTIFIERS_IGNORE_CASE)
                 == Some(&SessionValue::Boolean(true));
@@ -296,7 +302,7 @@ impl CaseConverter for PipelineConverter {
                         .map(|(sql, _)| sql)
                     });
             if let Some(mut setup) = converted
-                && setup.len() == count
+                && (snapshot || setup.len() == count)
                 && let Some(sql) = setup.pop()
             {
                 return Conversion::Converted {

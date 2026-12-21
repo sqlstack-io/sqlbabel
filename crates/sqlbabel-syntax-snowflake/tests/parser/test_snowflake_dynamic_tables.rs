@@ -279,6 +279,16 @@ fn given_a_snowflake_dynamic_iceberg_or_interactive_table_when_parsing_then_reco
 fn given_a_snowflake_dynamic_table_clone_or_set_when_parsing_then_the_probed_verdicts_hold() {
     let test_cases = [
         SnowflakeVerdictTestCase {
+            description: "a dynamic table takes its warehouse from a session variable",
+            sql: "CREATE TRANSIENT DYNAMIC TABLE totals TARGET_LAG = DOWNSTREAM WAREHOUSE = $local_wh AS SELECT id FROM items",
+            expected_kind: Some("create_object"),
+        },
+        SnowflakeVerdictTestCase {
+            description: "a detached dollar is not a warehouse name",
+            sql: "CREATE DYNAMIC TABLE totals CLONE items WAREHOUSE = $ local_wh",
+            expected_kind: None,
+        },
+        SnowflakeVerdictTestCase {
             description: "a dynamic table clone copies grants (recorded semantic error)",
             sql: "CREATE DYNAMIC TABLE v1 CLONE v1 COPY GRANTS ;",
             expected_kind: Some("create_object"),

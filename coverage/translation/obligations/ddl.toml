@@ -860,3 +860,111 @@ reading = "Compare the exact object name and projected attributes."
 cases = ["cases/translation/ddl/show-stages.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.refresh.t001"
+form = "sf.ddl.alter-dynamic-table.refresh"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS REFRESH"
+note = "Read the additional row after explicitly refreshing the snapshot."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/alter-dynamic-table.refresh.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.rename-to.t001"
+form = "sf.ddl.alter-dynamic-table.rename-to"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS RENAME TO QUANTITIES"
+note = "Read both rows through the new name."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/alter-dynamic-table.rename-to.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.set.t001"
+form = "sf.ddl.alter-dynamic-table.set"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS SET TARGET_LAG = DOWNSTREAM"
+note = "Check the scheduling state and lag after setting downstream refresh."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/alter-dynamic-table.set.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.tablecolumncommentaction.t001"
+form = "sf.ddl.alter-dynamic-table.tablecolumncommentaction"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS ALTER COLUMN UNITS COMMENT 'quantity'"
+note = "Read the comment on the changed column and the untouched key."
+catches = "using unrelated defaults or changing the declared values"
+reading = "Compare the projected properties and values in order."
+cases = ["cases/translation/ddl/alter-dynamic-table.tablecolumncommentaction.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-clone.dynamic-table-clone.t001"
+form = "sf.ddl.create-clone.dynamic-table-clone"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT DYNAMIC TABLE BACKUP CLONE TOTALS TARGET_LAG = DOWNSTREAM WAREHOUSE = $LOCAL_WH"
+note = "Clone the refreshed snapshot and read all three rows."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/create-clone.dynamic-table-clone.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-dynamic-table.create-dynamic-table-clone.t001"
+form = "sf.ddl.create-dynamic-table.create-dynamic-table-clone"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT DYNAMIC TABLE BACKUP CLONE TOTALS TARGET_LAG = DOWNSTREAM WAREHOUSE = $LOCAL_WH"
+note = "Read the clone after refreshing only the original snapshot."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/create-dynamic-table.create-dynamic-table-clone.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-dynamic-table.create-dynamic-table-target-lag.t001"
+form = "sf.ddl.create-dynamic-table.create-dynamic-table-target-lag"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT DYNAMIC TABLE TOTALS TARGET_LAG = DOWNSTREAM WAREHOUSE = $LOCAL_WH REFRESH_MODE = FULL INITIALIZE = ON_CREATE AS SELECT ID, UNITS + 2 AS UNITS FROM BASE_UNITS"
+note = "Read the initial snapshot before a refresh incorporates a third row."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/create-dynamic-table.create-dynamic-table-target-lag.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-dynamic-table.t001"
+form = "sf.ddl.desc-dynamic-table"
+kind = "grammar_alternative"
+target = "DESC DYNAMIC TABLE TOTALS ->> SELECT \"name\", \"type\", \"comment\" FROM $1 ORDER BY \"name\""
+note = "Read both column types and their initial comments."
+catches = "using unrelated defaults or changing the declared values"
+reading = "Compare the projected properties and values in order."
+cases = ["cases/translation/ddl/desc-dynamic-table.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-dynamic-tables.t001"
+form = "sf.ddl.show-dynamic-tables"
+kind = "grammar_alternative"
+target = "SHOW DYNAMIC TABLES IN SCHEMA ->> SELECT \"name\", \"target_lag\", \"refresh_mode\", \"scheduling_state\" FROM $1 WHERE \"name\" = 'TOTALS'"
+note = "Read the downstream lag, refresh mode and scheduling state."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/show-dynamic-tables.toml#read001"]
+required = true
+expects = "rows"

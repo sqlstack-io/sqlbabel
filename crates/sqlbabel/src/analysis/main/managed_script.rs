@@ -61,6 +61,9 @@ pub(crate) fn managed_script(
 
 fn dynamic_notes(words: &[&str]) -> Vec<String> {
     let mut notes: Vec<String> = Vec::new();
+    if words.contains(&"CURRENT_WAREHOUSE") {
+        notes.push("Run in a fresh database. DuckDB creates a snapshot with no background refresh. The warehouse variable is local to the source script and is not set in DuckDB.".to_owned());
+    }
     if words.contains(&"INITIALIZATION_WAREHOUSE")
         || words.contains(&"DATA_RETENTION_TIME_IN_DAYS")
         || words.windows(3).any(|w| w == ["CREATE", "OR", "ALTER"])

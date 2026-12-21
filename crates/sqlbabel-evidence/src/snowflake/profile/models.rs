@@ -109,6 +109,107 @@ impl SnowflakeEvidence {
         (allowed && Self::source_statement(create)).then_some((kind, name))
     }
 
+    fn dynamic_read(sql: &str) -> Option<&str> {
+        static READ: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            Regex::new(
+                r#"\A(?:DESC DYNAMIC TABLE ([A-Z][A-Z0-9_]*) ->> SELECT "name", "type", "comment" FROM \$1 ORDER BY "name"|SHOW DYNAMIC TABLES IN SCHEMA ->> SELECT "name", "target_lag", "refresh_mode", "scheduling_state" FROM \$1 WHERE "name" = '([A-Z][A-Z0-9_]*)')\z"#,
+            )
+        });
+        let Ok(pattern) = READ.as_ref() else {
+            return None;
+        };
+        let fields = pattern.captures(sql)?;
+        Some(fields.get(1).or_else(|| fields.get(2))?.as_str())
+    }
+
+    /// A fresh transient base and a downstream-only leaf. Never schedule a timed refresh.
+    fn dynamic_setup(case: &CaseDefinition) -> bool {
+        let [base, rows, binding, create, changes @ ..] = case.setup.as_slice() else {
+            return false;
+        };
+        let Some(query) = case.query.as_deref() else {
+            return false;
+        };
+        static BASE: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            Regex::new(r"\ACREATE TRANSIENT TABLE ([A-Z][A-Z0-9_]*) \(ID INT, UNITS INT\)\z")
+        });
+        static LEAF: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            Regex::new(
+                r"\ACREATE TRANSIENT DYNAMIC TABLE ([A-Z][A-Z0-9_]*) TARGET_LAG = DOWNSTREAM WAREHOUSE = \$LOCAL_WH REFRESH_MODE = FULL INITIALIZE = ON_CREATE AS SELECT ID, UNITS \+ [0-9]+ AS UNITS FROM ([A-Z][A-Z0-9_]*)\z",
+            )
+        });
+        let (Ok(table), Ok(dynamic)) = (BASE.as_ref(), LEAF.as_ref()) else {
+            return false;
+        };
+        let (Some(table), Some(dynamic)) = (table.captures(base), dynamic.captures(create)) else {
+            return false;
+        };
+        let (_, [source]) = table.extract();
+        let (_, [leaf, from]) = dynamic.extract();
+        if source != from
+            || source == leaf
+            || !matches!(binding.as_str(), "SET LOCAL_WH = CURRENT_WAREHOUSE()")
+            || !Self::integer_rows(rows, source)
+        {
+            return false;
+        }
+        let mut name = leaf;
+        let mut cloned = false;
+        for step in changes {
+            if Self::integer_rows(step, source)
+                || (cloned && step == &format!("ALTER DYNAMIC TABLE {leaf} REFRESH"))
+            {
+                continue;
+            }
+            if cloned {
+                return false;
+            }
+            if let Some(action) = step.strip_prefix(&format!("ALTER DYNAMIC TABLE {name} ")) {
+                match action {
+                    "REFRESH"
+                    | "SET TARGET_LAG = DOWNSTREAM"
+                    | "UNSET INITIALIZATION_WAREHOUSE" => continue,
+                    _ if action.starts_with("RENAME TO ") => name = &action["RENAME TO ".len()..],
+                    _ if action
+                        .strip_prefix("ALTER COLUMN UNITS COMMENT '")
+                        .and_then(|s| s.strip_suffix('\''))
+                        .is_some_and(|text| {
+                            !text.is_empty() && text.bytes().all(|b| b.is_ascii_alphanumeric())
+                        }) =>
+                    {
+                        continue;
+                    }
+                    _ => return false,
+                }
+            } else if let Some(copy) = step
+                .strip_prefix("CREATE TRANSIENT DYNAMIC TABLE ")
+                .and_then(|s| {
+                    s.strip_suffix(&format!(
+                        " CLONE {name} TARGET_LAG = DOWNSTREAM WAREHOUSE = $LOCAL_WH"
+                    ))
+                })
+            {
+                if name != leaf || copy == leaf {
+                    return false;
+                }
+                name = copy;
+                cloned = true;
+            } else {
+                return false;
+            }
+            if !name.starts_with(|c: char| c.is_ascii_uppercase())
+                || !name
+                    .bytes()
+                    .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
+                || name == source
+            {
+                return false;
+            }
+        }
+        Self::dynamic_read(query) == Some(name)
+            || query == format!("SELECT ID, UNITS FROM {name} ORDER BY ID")
+    }
+
     fn routine_read(sql: &str) -> Option<&str> {
         static READ: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
             Regex::new(
@@ -120,6 +221,13 @@ impl SnowflakeEvidence {
         };
         let fields = pattern.captures(sql)?;
         Some(fields.get(1).or_else(|| fields.get(2))?.as_str())
+    }
+
+    fn integer_rows(sql: &str, table: &str) -> bool {
+        static ROWS: LazyLock<Result<Regex, regex::Error>> =
+            LazyLock::new(|| Regex::new(r"\A\([0-9]+, [0-9]+\)(?:, \([0-9]+, [0-9]+\))*\z"));
+        sql.strip_prefix(&format!("INSERT INTO {table} VALUES "))
+            .is_some_and(|values| ROWS.as_ref().is_ok_and(|rows| rows.is_match(values)))
     }
 }
 
@@ -133,10 +241,14 @@ impl EvidenceProfile for SnowflakeEvidence {
         READ.as_ref().is_ok_and(|read| read.is_match(query))
             || Self::metadata_read(query).is_some()
             || Self::object_read(query).is_some()
+            || Self::dynamic_read(query).is_some()
             || Self::routine_read(query).is_some()
     }
 
     fn metadata_setup(&self, case: &CaseDefinition) -> bool {
+        if Self::dynamic_setup(case) {
+            return true;
+        }
         if let ([create], Some(query)) = (case.setup.as_slice(), case.query.as_deref())
             && Self::object_metadata(create, query).is_some()
         {
@@ -206,7 +318,8 @@ impl EvidenceProfile for SnowflakeEvidence {
 
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         let Some(effect) = &case.effect else {
-            if case.query.as_deref().and_then(Self::object_read).is_some()
+            if (case.query.as_deref().and_then(Self::object_read).is_some()
+                || case.query.as_deref().and_then(Self::dynamic_read).is_some())
                 && !self.metadata_setup(case)
             {
                 return vec![format!("{label}: create the inspected object in setup")];

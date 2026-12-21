@@ -66,10 +66,8 @@ pub(crate) fn template_script(words: &[&str]) -> Option<Vec<String>> {
 
 /// The pipe exposes just the recorded fields of the named, downstream-only leaf.
 fn downstream_status(step: &[&str], leaf: &str, suspended: bool) -> Option<String> {
+    let rest = step.strip_prefix(&["SHOW", "DYNAMIC", "TABLES"])?;
     let [
-        "SHOW",
-        "DYNAMIC",
-        "TABLES",
         "->>",
         "SELECT",
         "\"name\"",
@@ -85,7 +83,7 @@ fn downstream_status(step: &[&str], leaf: &str, suspended: bool) -> Option<Strin
         "\"name\"",
         "=",
         target,
-    ] = step
+    ] = rest.strip_prefix(&["IN", "SCHEMA"]).unwrap_or(rest)
     else {
         return None;
     };
@@ -181,7 +179,47 @@ fn downstream_definition<'a>(
     Some((script_identifier(id)?, select, retained.is_some()))
 }
 
+/// A local warehouse binding only supplies the execution resource, never a data value.
+fn bind_warehouse<'a>(words: &[&'a str]) -> Option<Vec<&'a str>> {
+    let mut bound: Vec<&str> = Vec::new();
+    let mut warehouse = None;
+    let mut used = false;
+    for step in words
+        .strip_suffix(&[TERMINATOR])
+        .unwrap_or(words)
+        .split(|w| *w == TERMINATOR)
+    {
+        if let ["SET", variable, "=", "CURRENT_WAREHOUSE", "(", ")"] = step {
+            if warehouse.is_some() || bound.is_empty() {
+                return None;
+            }
+            warehouse = Some(script_identifier(variable)?);
+            continue;
+        }
+        if step.starts_with(&["CREATE", "TRANSIENT", "DYNAMIC", "TABLE"]) {
+            let variable = warehouse?;
+            let pos = step
+                .windows(4)
+                .position(|w| w == ["WAREHOUSE", "=", "$", variable])?;
+            bound.extend_from_slice(&step[..pos + 2]);
+            bound.extend_from_slice(&step[pos + 3..]);
+            used = true;
+        } else {
+            bound.extend_from_slice(step);
+        }
+        bound.push(TERMINATOR);
+    }
+    used.then_some(bound)
+}
+
 pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>> {
+    let bound;
+    let (words, count) = if words.contains(&"CURRENT_WAREHOUSE") {
+        bound = bind_warehouse(words)?;
+        (bound.as_slice(), count.checked_sub(1)?)
+    } else {
+        (words, count)
+    };
     let mut statements = words
         .strip_suffix(&[";"])
         .unwrap_or(words)

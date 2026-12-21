@@ -7,6 +7,13 @@ use crate::cases::tests::test_types::DialectLoadTestCase;
 fn given_an_effect_case_when_loading_then_the_warehouse_checks_its_scope() {
     let test_cases = [
         DialectLoadTestCase {
+            description: "a downstream snapshot cannot select from an unrelated base",
+            dialect: "snowflake",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"",
+            with: "setup = ['CREATE TRANSIENT TABLE ITEMS (ID INT, UNITS INT)', 'INSERT INTO ITEMS VALUES (1, 2)', 'SET LOCAL_WH = CURRENT_WAREHOUSE()', 'CREATE TRANSIENT DYNAMIC TABLE TOTALS TARGET_LAG = DOWNSTREAM WAREHOUSE = $LOCAL_WH REFRESH_MODE = FULL INITIALIZE = ON_CREATE AS SELECT ID, UNITS + 1 AS UNITS FROM OTHER']\nquery = 'DESC DYNAMIC TABLE TOTALS ->> SELECT \"name\", \"type\", \"comment\" FROM $1 ORDER BY \"name\"'",
+            expected_problem: Some("create the inspected object in setup"),
+        },
+        DialectLoadTestCase {
             description: "a sequence metadata pipe cannot inspect a different sequence",
             dialect: "snowflake",
             replace: "query = \"SELECT a FROM input ORDER BY a\"",

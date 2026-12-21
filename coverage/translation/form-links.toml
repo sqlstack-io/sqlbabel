@@ -1353,3 +1353,48 @@ reason = "Find the ordered sequence and read its first value and step. The cited
 forms = ["sf.ddl.show-stages"]
 constructs = ["node:show"]
 reason = "Find the internal stage and its mixed case comment. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.refresh"]
+constructs = ["node:select"]
+reason = "Read the additional row after explicitly refreshing the snapshot. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.rename-to"]
+constructs = ["node:select"]
+reason = "Read both rows through the new name. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.set"]
+constructs = ["node:show"]
+reason = "Check the scheduling state and lag after setting downstream refresh. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.tablecolumncommentaction"]
+constructs = ["node:describe"]
+reason = "Read the comment on the changed column and the untouched key. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-clone.dynamic-table-clone"]
+constructs = ["node:select"]
+reason = "Clone the refreshed snapshot and read all three rows. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-dynamic-table.create-dynamic-table-clone"]
+constructs = ["node:select"]
+reason = "Read the clone after refreshing only the original snapshot. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-dynamic-table.create-dynamic-table-target-lag"]
+constructs = ["node:select"]
+reason = "Read the initial snapshot before a refresh incorporates a third row. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.desc-dynamic-table"]
+constructs = ["node:describe"]
+reason = "Read both column types and their initial comments. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-dynamic-tables"]
+constructs = ["node:show"]
+reason = "Read the downstream lag, refresh mode and scheduling state. The cited setup and read together identify this form."
