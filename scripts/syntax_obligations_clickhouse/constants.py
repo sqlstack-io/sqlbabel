@@ -543,6 +543,41 @@ FUNCTION_FILLS: dict[str, dict[str, str]] = {
     "ch.functions.array.arrayresize": {"size": "3", "extender": "0"},
     "ch.functions.array.arrayshingles": {"l": "2"},
     "ch.functions.array.range": {"start": "1", "end": "6", "step": "2"},
+    "ch.functions.bitmap.": {
+        "bitmap": "bitmapBuild ( [ 1 , 3 , 5 ] )",
+        "bitmap1": "bitmapBuild ( [ 1 , 3 , 5 ] )",
+        "bitmap2": "bitmapBuild ( [ 2 , 3 ] )",
+        "end": "5",
+        "cardinality_limit": "2",
+        "from_array": "[ 1 , 3 ]",
+        "to_array": "[ 2 , 4 ]",
+    },
+    "ch.functions.distance.": {
+        "vector": "[ 3 , 4 ]",
+        "vector1": "[ 3 , 4 ]",
+        "vector2": "[ 2 , 1 ]",
+        "p": "3",
+    },
+    **dict.fromkeys(
+        (
+            "ch.functions.distance.cosinedistancetransposed",
+            "ch.functions.distance.distancecosinetransposed",
+            "ch.functions.distance.distancel2transposed",
+            "ch.functions.distance.l2distancetransposed",
+        ),
+        {
+            "vector1": "CAST ( [ 3 , 4 ] AS QBit ( Float32 , 2 ) )",
+            "vector2": "[ 2 , 1 ]",
+            "p": "16",
+        },
+    ),
+    "ch.functions.numeric-indexed-vector.numericindexedvector*": {
+        "map": "map ( 1 , 5 , 2 , 8 )",
+        "v": "numericIndexedVectorBuild ( map ( 1 , 5 , 2 , 8 ) )",
+        "v1": "numericIndexedVectorBuild ( map ( 1 , 5 , 2 , 8 ) )",
+        "v2": "numericIndexedVectorBuild ( map ( 1 , 2 , 2 , 3 ) )",
+        "i": "2",
+    },
     "ch.functions.tuple.": {
         "t": "( 8 , 9 )",
         "t1": "( 8 , 9 )",
