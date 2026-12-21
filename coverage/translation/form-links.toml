@@ -1507,3 +1507,28 @@ reason = "Read the two initialized rows of a typed snapshot after another base i
 forms = ["sf.ddl.alter-stage.set.syntax"]
 constructs = ["node:show"]
 reason = "Read the new comment after replacing the original stage description. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-function.set-secure"]
+constructs = ["node:show"]
+reason = "Read the secure flag after setting it on the inline Java function. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-function.unset-secure-log-level-trace-level"]
+constructs = ["node:show"]
+reason = "Read the cleared secure flag on the same Java function. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-stage.create-or-alter-stage.create-or-alter-stage"]
+constructs = ["node:show"]
+reason = "Read the changed comment after updating the external stage declaration. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-stage.create-stage-clone"]
+constructs = ["node:show"]
+reason = "Check that the clone keeps its original comment after the source changes. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-stage.create-stage-externalstageparams-directorytableparams"]
+constructs = ["node:show"]
+reason = "Read the external stage type and original comment with directory listing disabled. The cited setup and read together identify this form."

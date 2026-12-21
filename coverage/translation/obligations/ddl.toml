@@ -1220,3 +1220,87 @@ reading = "Compare the exact object name and projected attributes."
 cases = ["cases/translation/ddl/alter-stage.set.syntax.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.set-secure.t001"
+form = "sf.ddl.alter-function.set-secure"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_JAVA_ROWS(INT) SET SECURE"
+note = "Read the secure flag after setting it on the inline Java function."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/alter-function.set-secure.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.unset-secure-log-level-trace-level.t001"
+form = "sf.ddl.alter-function.unset-secure-log-level-trace-level"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_JAVA_ROWS(INT) UNSET SECURE"
+note = "Read the cleared secure flag on the same Java function."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/alter-function.unset-secure-log-level-trace-level.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.unset-secure-log-level-trace-level.t002"
+form = "sf.ddl.alter-function.unset-secure-log-level-trace-level"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_JAVA_ROWS(INT) UNSET LOG_LEVEL"
+note = "Read the explicit trace setting after clearing the log level."
+catches = "clearing both settings or reporting an inherited log level"
+reading = "Only TRACE_LEVEL remains set to ALWAYS on the function."
+cases = ["cases/translation/ddl/alter-function.unset-secure-log-level-trace-level.toml#read002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.unset-secure-log-level-trace-level.t003"
+form = "sf.ddl.alter-function.unset-secure-log-level-trace-level"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_JAVA_ROWS(INT) UNSET TRACE_LEVEL"
+note = "Read the explicit log level after clearing the trace setting."
+catches = "retaining a cleared trace setting or losing the log level"
+reading = "Only LOG_LEVEL remains set to WARN on the function."
+cases = ["cases/translation/ddl/alter-function.unset-secure-log-level-trace-level.toml#read003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-stage.create-or-alter-stage.create-or-alter-stage.t001"
+form = "sf.ddl.create-stage.create-or-alter-stage.create-or-alter-stage"
+kind = "grammar_alternative"
+target = "CREATE OR ALTER STAGE ARCHIVE URL = 's3://example-bucket/orders/' DIRECTORY = (ENABLE = FALSE) COMMENT = 'Monthly files'"
+note = "Read the changed comment after updating the external stage declaration."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/create-stage.create-or-alter-stage.create-or-alter-stage.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-stage.create-stage-clone.t001"
+form = "sf.ddl.create-stage.create-stage-clone"
+kind = "grammar_alternative"
+target = "CREATE STAGE SAVED CLONE ARCHIVE"
+note = "Check that the clone keeps its original comment after the source changes."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/create-stage.create-stage-clone.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-stage.create-stage-externalstageparams-directorytableparams.t001"
+form = "sf.ddl.create-stage.create-stage-externalstageparams-directorytableparams"
+kind = "grammar_alternative"
+target = "CREATE STAGE ARCHIVE URL = 's3://example-bucket/orders/' DIRECTORY = (ENABLE = FALSE) COMMENT = 'Weekly files'"
+note = "Read the external stage type and original comment with directory listing disabled."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/create-stage.create-stage-externalstageparams-directorytableparams.toml#read001"]
+required = true
+expects = "rows"

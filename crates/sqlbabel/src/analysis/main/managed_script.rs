@@ -17,10 +17,9 @@ pub(crate) fn managed_script(
     let words = tokens.iter().map(String::as_str).collect::<Vec<_>>();
     if !ignore_case
         && words.contains(&"->>")
-        && let Some(statements) = object_read(sql)
-        && statements.len() == count
+        && let Some(result) = object_read(sql, count)
     {
-        return Some((statements, vec!["Use a fresh database. The metadata describes only the object created by this script.".to_owned()]));
+        return Some(result);
     }
     if words.contains(&"CONSTRAINT") || words.windows(2).any(|step| step == ["FILE", "FORMAT"]) {
         return declarations(sql, &words, count);

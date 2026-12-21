@@ -206,7 +206,15 @@ pub(crate) fn format_script(source: &str, words: &[&str], count: usize) -> Optio
     (statements.len() == count).then_some(statements)
 }
 
-pub(crate) fn object_read(sql: &str) -> Option<Vec<String>> {
+pub(crate) fn object_read(sql: &str, count: usize) -> Option<(Vec<String>, Vec<String>)> {
+    if let Some(read) = declaration_read(sql, count) {
+        return Some((vec![read], vec!["Only the final metadata row is returned. DuckDB creates no stage or function, accesses no files and enforces no security policy.".to_owned()]));
+    }
+    let statements = local_object_read(sql)?;
+    (statements.len() == count).then(|| (statements, vec!["Use a fresh database. The metadata describes only the object created by this script.".to_owned()]))
+}
+
+fn local_object_read(sql: &str) -> Option<Vec<String>> {
     let (setup, query) = sql.trim().trim_end_matches(';').rsplit_once(';')?;
     let (create, change) = setup
         .split_once(';')
@@ -261,7 +269,7 @@ pub(crate) fn object_read(sql: &str) -> Option<Vec<String>> {
     let mut output = vec![setup];
     if let Some(change) = change {
         let (head, value) = stage_head(change)?;
-        if kind != "STAGE" || head != format!("ALTER STAGE {name} SET COMMENT = ") {
+        if !matches!(kind, "STAGE") || head != format!("ALTER STAGE {name} SET COMMENT = ") {
             return None;
         }
         output.push(format!(
@@ -272,4 +280,34 @@ pub(crate) fn object_read(sql: &str) -> Option<Vec<String>> {
     }
     output.push(read);
     Some(output)
+}
+/// Split from the right to keep semicolons inside the first statement’s Java body.
+fn declaration_read(sql: &str, count: usize) -> Option<String> {
+    let mut steps = sql
+        .trim()
+        .trim_end_matches(';')
+        .rsplitn(count, ';')
+        .map(str::trim)
+        .collect::<Vec<_>>();
+    steps.reverse();
+    let query = steps.pop()?;
+    let read = if let Some((name, comment)) = SnowflakeEvidence::external_stage_read(&steps, query)
+    {
+        format!(r#"SELECT '{name}' AS "name", 'EXTERNAL' AS "type", '{comment}' AS "comment""#)
+    } else {
+        let (name, settings) = SnowflakeEvidence::java_function_read(&steps, query)?;
+        if let Some(flag) = settings.get("SECURE") {
+            format!(r#"SELECT '{name}' AS "name", '{flag}' AS "is_secure", 'JAVA' AS "language""#)
+        } else if settings.is_empty() {
+            r#"SELECT NULL::VARCHAR AS "key", NULL::VARCHAR AS "value" WHERE false"#.to_owned()
+        } else {
+            let rows = settings
+                .iter()
+                .map(|(key, value)| format!("('{key}', '{value}')"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!(r#"SELECT * FROM (VALUES {rows}) AS settings("key", "value") ORDER BY 1"#)
+        }
+    };
+    Some(read)
 }

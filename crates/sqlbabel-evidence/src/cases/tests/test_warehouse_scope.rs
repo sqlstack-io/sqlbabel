@@ -15,6 +15,14 @@ query = """SHOW TYPES IN SCHEMA ->> SELECT COUNT(*) AS N, MAX("comment") AS NOTE
             expected_problem: Some("create the inspected object in setup"),
         },
         DialectLoadTestCase {
+            description: "a metadata-only stage cannot enable directory listing",
+            dialect: "snowflake",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"",
+            with: r#"setup = ["CREATE STAGE ARCHIVE URL = 's3://example-bucket/orders/' DIRECTORY = (ENABLE = TRUE) COMMENT = 'Daily files'"]
+query = """SHOW STAGES IN SCHEMA ->> SELECT "name", "type", "comment" FROM $1 WHERE "name" = 'ARCHIVE'""""#,
+            expected_problem: Some("create the inspected object in setup"),
+        },
+        DialectLoadTestCase {
             description: "a direct tag lookup must use the stage created in the case",
             dialect: "snowflake",
             replace: "query = \"SELECT a FROM input ORDER BY a\"",

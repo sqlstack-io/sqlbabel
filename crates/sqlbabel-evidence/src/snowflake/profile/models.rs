@@ -109,6 +109,97 @@ impl SnowflakeEvidence {
         (allowed && Self::source_statement(create)).then_some((kind, name))
     }
 
+    /// Only declarations with directory listing disabled. Never accept credentials or file operations.
+    pub fn external_stage_read<'a>(
+        steps: &[&'a str],
+        query: &'a str,
+    ) -> Option<(&'a str, &'a str)> {
+        static STAGE: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            Regex::new(
+                r"\ACREATE (?:OR ALTER )?STAGE ([A-Z][A-Z0-9_]*) URL = '(s3://[a-z0-9-]+/[a-zA-Z0-9_/]+)' DIRECTORY = \(ENABLE = FALSE\) COMMENT = '([a-zA-Z0-9_ ]+)'\z",
+            )
+        });
+        let ("STAGE", target) = Self::object_read(query)? else {
+            return None;
+        };
+        let [first, changes @ ..] = steps else {
+            return None;
+        };
+        let Ok(pattern) = STAGE.as_ref() else {
+            return None;
+        };
+        let (_, [name, url, original]) = pattern.captures(first)?.extract();
+        if !query.starts_with("SHOW ") || !first.starts_with("CREATE STAGE ") {
+            return None;
+        }
+        let (clone, changes) = if target == name {
+            (false, changes)
+        } else {
+            let [copy, rest @ ..] = changes else {
+                return None;
+            };
+            if *copy != format!("CREATE STAGE {target} CLONE {name}") {
+                return None;
+            }
+            (true, rest)
+        };
+        match changes {
+            [] => Some((target, original)),
+            [change] if change.starts_with("CREATE OR ALTER ") => {
+                let (_, [updated, location, comment]) = pattern.captures(change)?.extract();
+                (updated == name && location == url)
+                    .then_some((target, if clone { original } else { comment }))
+            }
+            _ => None,
+        }
+    }
+
+    /// Read only explicit settings on a freshly declared function, never inherited defaults.
+    pub fn java_function_read<'a>(
+        steps: &[&'a str],
+        query: &'a str,
+    ) -> Option<(&'a str, std::collections::BTreeMap<&'a str, &'a str>)> {
+        let name = Self::routine_read(query)?;
+        let [define, changes @ ..] = steps else {
+            return None;
+        };
+        let alter = format!("ALTER FUNCTION {name}(INT) ");
+        if changes.is_empty()
+            || !Self::source_statement(define)
+            || !define.starts_with(&format!(
+                "CREATE FUNCTION {name}(N INT) RETURNS TABLE (UNITS INT) LANGUAGE JAVA "
+            ))
+        {
+            return None;
+        }
+        let mut settings: std::collections::BTreeMap<&str, &str> = Default::default();
+        for change in changes {
+            let action = change.strip_prefix(&alter)?;
+            if query.contains("\"is_secure\"") {
+                let flag = match action {
+                    "SET SECURE" => "Y",
+                    "UNSET SECURE" => "N",
+                    _ => return None,
+                };
+                settings.insert("SECURE", flag);
+            } else if query.starts_with("SHOW PARAMETERS ") {
+                if let Some(key) = action.strip_prefix("UNSET ") {
+                    settings.remove(key)?;
+                } else {
+                    let (key, value) = action.strip_prefix("SET ")?.split_once(" = ")?;
+                    match (key, value) {
+                        ("LOG_LEVEL", "WARN" | "INFO" | "ERROR" | "DEBUG")
+                        | ("TRACE_LEVEL", "ALWAYS" | "ON_EVENT") => settings.insert(key, value),
+                        _ => return None,
+                    };
+                }
+            } else {
+                return None;
+            }
+        }
+        Some((name, settings))
+    }
+
     fn dynamic_read(sql: &str) -> Option<&str> {
         static READ: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
             Regex::new(
@@ -248,9 +339,12 @@ impl SnowflakeEvidence {
     }
 
     fn routine_read(sql: &str) -> Option<&str> {
+        if let Some(name) = sql.strip_prefix("SHOW PARAMETERS IN FUNCTION ").and_then(|s| s.strip_suffix(r#"(INT) ->> SELECT "key", "value" FROM $1 WHERE "level" = 'FUNCTION' AND "key" IN ('LOG_LEVEL', 'TRACE_LEVEL') ORDER BY "key""#)) {
+            return Self::local_name(name).then_some(name);
+        }
         static READ: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
             Regex::new(
-                r#"\A(?:SHOW (?:USER )?FUNCTIONS IN SCHEMA ->> SELECT "name", "description", "language" FROM \$1 WHERE "name" = '(CALC_[A-Z][A-Z0-9_]*)'|DESC FUNCTION (CALC_[A-Z][A-Z0-9_]*)\(NUMBER\) ->> SELECT "property", "value" FROM \$1 ORDER BY "property")\z"#,
+                r#"\A(?:SHOW (?:USER )?FUNCTIONS IN SCHEMA ->> SELECT "name", "(?:description|is_secure)", "language" FROM \$1 WHERE "name" = '(CALC_[A-Z][A-Z0-9_]*)'|DESC FUNCTION (CALC_[A-Z][A-Z0-9_]*)\(NUMBER\) ->> SELECT "property", "value" FROM \$1 ORDER BY "property")\z"#,
             )
         });
         let Ok(pattern) = READ.as_ref() else {
@@ -388,6 +482,16 @@ impl EvidenceProfile for SnowflakeEvidence {
         let Some(query) = case.query.as_deref() else {
             return false;
         };
+        if (query.contains("\"is_secure\"") || query.starts_with("SHOW PARAMETERS "))
+            && Self::routine_read(query).is_some()
+        {
+            let steps = case.setup.iter().map(String::as_str).collect::<Vec<_>>();
+            return Self::java_function_read(&steps, query).is_some();
+        }
+        if query.starts_with("SHOW STAGES ") && create.contains(" URL = ") {
+            let steps = case.setup.iter().map(String::as_str).collect::<Vec<_>>();
+            return Self::external_stage_read(&steps, query).is_some();
+        }
         if let Some((kind, name)) = Self::object_metadata(create, query) {
             return changes.is_empty()
                 || matches!(changes, [change] if kind == "STAGE"

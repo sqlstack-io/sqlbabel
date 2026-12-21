@@ -305,7 +305,9 @@ impl CaseConverter for PipelineConverter {
                         .map(|(sql, _)| sql)
                     });
             if let Some(mut setup) = converted
-                && (snapshot || setup.len() == count)
+                && (snapshot
+                    || setup.len() == count
+                    || (setup.len() == 1 && case.query_sql.starts_with("SHOW ")))
                 && let Some(sql) = setup.pop()
             {
                 return Conversion::Converted {
