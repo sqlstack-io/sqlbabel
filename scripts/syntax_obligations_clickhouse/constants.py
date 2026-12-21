@@ -510,6 +510,8 @@ FUNCTION_FILLS: dict[str, dict[str, str]] = {
         ("ch.functions.array.length", "ch.functions.array.octet-length"), {"x": "[ 1 , 2 ]"}
     ),
     "ch.functions.array.array": {"x1": "1", "x2": "2", "x_n": "3"},
+    "ch.functions.array.arrayfold": {"acc": "toUInt64 ( 0 )"},
+    "ch.functions.array.reverse": {"str": "'abc'"},
     **dict.fromkeys(
         tuple(
             f"ch.functions.array.array{name}"
