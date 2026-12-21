@@ -319,7 +319,7 @@ fn given_duckdb_subqueries_when_converted_to_bigquery_then_they_answer_as_in_duc
         ConvertTestCase {
             description: "a repeated computed key binds once even when its alias shadows an input",
             query: "SELECT count(*) AS n, list_transform([input.g], lambda v: v)[1] AS g FROM input GROUP BY list_transform([input.g], lambda v: v)[1] ORDER BY list_transform([input.g], lambda v: v)[1] DESC NULLS FIRST",
-            expected_sql: "SELECT COUNT(*) AS n, ARRAY(SELECT e FROM UNNEST([g]) AS e WITH OFFSET AS o ORDER BY o)[SAFE_ORDINAL(1)] AS g FROM input GROUP BY 2 ORDER BY 2 DESC NULLS FIRST",
+            expected_sql: "SELECT COUNT(*) AS n, ARRAY(SELECT e FROM UNNEST([input.g]) AS e WITH OFFSET AS o ORDER BY o)[SAFE_ORDINAL(1)] AS g FROM input GROUP BY 2 ORDER BY 2 DESC NULLS FIRST",
         },
         ConvertTestCase {
             description: "an empty subquery excludes nothing, even a NULL",

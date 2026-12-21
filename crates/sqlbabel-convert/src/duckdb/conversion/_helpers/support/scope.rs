@@ -23,6 +23,8 @@ pub(crate) struct Scope {
     pub(crate) alias: Option<String>,
     /// Whether an aggregate needs qualified inputs to distinguish them from result aliases.
     pub(crate) qualify_aggregates: bool,
+    /// Input names hidden by a projection in QUALIFY or ORDER BY.
+    pub(crate) shadowed: Vec<String>,
     /// Whether this block reused a projected subquery as a group or sort key.
     pub(crate) projected_group: Cell<bool>,
     /// The block's own output names and expressions, which `ORDER BY` may name.
@@ -137,6 +139,19 @@ pub(crate) enum Grouping {
 }
 
 impl Scope {
+    /// Keep input references distinct even when a sort key expands a projected expression.
+    pub(crate) fn column_sql(&self, column: &str) -> String {
+        if self
+            .shadowed
+            .iter()
+            .any(|name| name.eq_ignore_ascii_case(column))
+            && let Some(source) = self.alias.as_ref().or(self.relation.as_ref())
+        {
+            return format!("{}.{}", quoted(source), quoted(column));
+        }
+        quoted(column)
+    }
+
     /// The column `name`, compared without case as DuckDB compares names.
     pub(crate) fn read(&self, name: &str) -> Result<Emitted, String> {
         if let Some((_, value)) = self
@@ -166,7 +181,7 @@ impl Scope {
             .filter(|(column, _)| column.eq_ignore_ascii_case(name));
         match (found.next(), found.next()) {
             (Some((column, data_type)), None) => Ok(Emitted {
-                sql: quoted(column),
+                sql: self.column_sql(column),
                 data_type: *data_type,
                 constant: None,
                 atomic: true,
@@ -204,7 +219,7 @@ impl Scope {
                 .map(|member| Field {
                     sql: match member.name.is_empty() {
                         true => String::new(),
-                        false => format!("{}.{}", quoted(column), quoted(&member.name)),
+                        false => format!("{}.{}", self.column_sql(column), quoted(&member.name)),
                     },
                     ..member.clone()
                 })
