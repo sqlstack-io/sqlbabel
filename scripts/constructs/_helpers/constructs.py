@@ -23,7 +23,6 @@ from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from scripts.constructs._helpers.count_contracts import count_contract
 from scripts.constructs.constants import (
-    COUNT_ENDPOINTS,
     COUNT_INPUTS,
     COUNT_METRICS,
     COUNT_MODES,
@@ -41,25 +40,31 @@ from scripts.constructs.constants import (
 def _negative(*, row: Row, program: Row) -> None:
     """A count with a different cast, input cardinality or NULL policy needs another proof."""
     sql: str = program["sql"]
-    for changed in (
-        sql.replace("DECIMAL(18,0)", "DECIMAL(18,1)"),
-        sql.replace("UNION ALL", "UNION"),
-        sql.replace("THEN 1 END", "THEN 1 ELSE 0 END").replace("DISTINCT `X`", "`X`"),
+    for before, after in (
+        ("DECIMAL(18,0)", "DECIMAL(18,1)"),
+        ("UNION ALL", "UNION"),
+        ("THEN 1 END", "THEN 1 ELSE 0 END"),
+        ("DISTINCT `X`", "`X`"),
+        ("NOT BETWEEN", "BETWEEN"),
+        (" DIV 2", " DIV 3"),
+        ("NULLIF(COUNT(*), 0)", "COUNT(`X`)"),
+        ("0.0001", "0.00001"),
+        ("0.000000001", "0.00000001"),
+        ("WEEKDAY(`X`) + 1", "WEEKDAY(`X`)"),
     ):
-        if changed == sql or count_contract(row=row, program={**program, "sql": changed}):
+        if before in sql and count_contract(
+            row=row, program={**program, "sql": sql.replace(before, after)}
+        ):
             raise InputMismatch(f"unprotected count interaction: {row['ref']}")
 
 
 def _prediction(*, row: Row, program: Row, writer: Row) -> Row | None:
-    operation: str | None = count_contract(row=row, program=program)
-    if not operation:
+    match: tuple[str, bool] | None = count_contract(row=row, program=program)
+    if not match:
         return None
+    operation, eligible = match
     _negative(row=row, program=program)
-    probe: str | None = COUNT_WITNESSES.get(fingerprint(row["inputs"][0]))
-    if operation.startswith("DATE.except_"):
-        if operation not in COUNT_ENDPOINTS:
-            probe = None
-        operation = "DATE.except_weekday"
+    probe: str | None = COUNT_WITNESSES.get(fingerprint(row["inputs"][0])) if eligible else None
     link: Row = writer_link(row=row, writer=writer, receipts={})
     return {
         "operation": operation,
@@ -110,6 +115,8 @@ def _compare(*, exact: Row, predictions: Row) -> Row:
     unavailable: Row = {}
     operations: set[str] = set()
     held_out: set[str] = set()
+    witness_sql: set[str] = set()
+    compared_sql: set[str] = set()
     cases: set[str] = set()
     contracts: set[str] = set()
     for mode in COUNT_MODES:
@@ -138,7 +145,9 @@ def _compare(*, exact: Row, predictions: Row) -> Row:
             candidate["observation"] = observation["supplement_sha256"]
             cases.add(ref)
             contracts.add(candidate["contract"])
+            compared_sql.add(candidate["writer_sql"])
             if candidate["probe"]:
+                witness_sql.add(candidate["writer_sql"])
                 probes[operation][mode].add(candidate["probe"])
             else:
                 held_out.add(candidate["contract"])
@@ -156,6 +165,9 @@ def _compare(*, exact: Row, predictions: Row) -> Row:
         "compared_cases": len(cases),
         "compared_contracts": len(contracts),
         "held_out_contracts": len(held_out),
+        "compared_writer_sql": len(compared_sql),
+        "witness_writer_sql": len(witness_sql),
+        "held_out_writer_sql": len(compared_sql - witness_sql),
     }
 
 
