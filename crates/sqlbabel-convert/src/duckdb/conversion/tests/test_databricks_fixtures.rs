@@ -3,6 +3,9 @@
 use sqlbabel_blocks::aggregates::main::guarded_percentile::guarded_percentile;
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+use sqlbabel_blocks::spatial::main::cell_index::cell_index;
+use sqlbabel_blocks::spatial::main::decoded::decoded;
+use sqlbabel_blocks::spatial::main::valid::valid;
 use sqlbabel_blocks::text::main::character_edit_distance::character_edit_distance;
 use sqlbabel_blocks::text::main::character_similarity::character_similarity;
 use sqlbabel_blocks::text::main::soundex::soundex;
@@ -13,6 +16,38 @@ use crate::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_
 use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, MetricTestCase, PairMomentTestCase, RefuseTestCase, ReturningTestCase,
 };
+
+#[test]
+fn given_cell_validation_when_converting_then_require_the_pentagon_check() {
+    let check = decoded(&cell_index("\"id\"", None), &valid());
+    let query = format!("WITH t AS (SELECT '89283082803ffff' AS id) SELECT {check} AS ok FROM t");
+    let test_cases = [
+        MetricTestCase {
+            description: "check the entire index including unused digits",
+            setup: None,
+            query: query.clone(),
+            expected_sql: Some("H3_ISVALID(CASE WHEN `id` IS NULL THEN NULL"),
+        },
+        MetricTestCase {
+            description: "a different deleted direction changes which cells are valid",
+            setup: None,
+            query: query.replace("^0*1", "^0*2"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_decimal_ranks_when_converting_then_select_an_existing_value() {

@@ -1,0 +1,6 @@
+//! Bit fields of the current H3 cell.
+
+/// Four bits encode the resolution.
+pub const LEVEL: &str = "((c >> 52) & 15)";
+/// Twelve base cells have a missing child direction.
+pub const PENTAGON_BASE: &str = "((c >> 45) & 127) IN (4,14,24,38,49,58,63,72,83,97,107,117)";
