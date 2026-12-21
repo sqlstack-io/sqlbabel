@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.125.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.124.0...v0.125.0) (2026-12-20)
+
+
+### Features
+
+* **databricks:** preserve duplicate groups, quartile fences and format checks ([#918](https://github.com/sqlstack-io/sqlbabel/issues/918)) ([80f2263](https://github.com/sqlstack-io/sqlbabel/commit/80f2263c9ef4168b491ab7d919ef96e37f52e4a3))
+
 ## [0.124.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.123.0...v0.124.0) (2026-12-20)
 
 
