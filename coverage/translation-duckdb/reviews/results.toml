@@ -355,3 +355,9 @@ reason = "The CTE inserts a row and returns it to the outer query. GoogleSQL req
 [limits."dd.query.with.data-modifying.t002"]
 hash = "0cd403c58839613a89e9b6734e08b768439ceac50efaeca97dcf255c37daddbf"
 reason = "GoogleSQL does not allow an INSERT in a CTE, so the outer projection cannot test rollback of that write."
+
+[[signoff]]
+subject = "declared-convert-refusal:merge-repeated-source-key"
+sha256 = "40dbdb4f667ab8f8dee535a3bc11ccbb2a9da9f8804186988f7be09f72d3d6a9"
+scope = "full"
+reviewed_utc = "2026-12-21T06:33:00Z"
