@@ -292,6 +292,12 @@ fn declaration_read(sql: &str, count: usize) -> Option<String> {
         .collect::<Vec<_>>();
     steps.reverse();
     let query = steps.pop()?;
+    if let Some((name, policy, bound)) = SnowflakeEvidence::lifecycle_read(&steps, query) {
+        let rows = usize::from(bound);
+        return Some(format!(
+            "SELECT COUNT(*)::DECIMAL(18,0) AS N, MAX('{name}') AS OBJECT_NAME, MAX('{policy}') AS RULE_NAME FROM range({rows})"
+        ));
+    }
     if let Some((name, key)) = SnowflakeEvidence::cluster_read(&steps, query) {
         return Some(format!(
             "SELECT '{name}' AS TABLE_NAME, '{key}' AS KEY_COLUMNS"

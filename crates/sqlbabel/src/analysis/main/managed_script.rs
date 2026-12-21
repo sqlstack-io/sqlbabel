@@ -16,7 +16,7 @@ pub(crate) fn managed_script(
     ignore_case: bool,
 ) -> Option<(Vec<String>, Vec<String>)> {
     if !ignore_case
-        && sql.contains("->>")
+        && (sql.contains("->>") || sql.contains("INFORMATION_SCHEMA.POLICY_REFERENCES("))
         && let Some(result) = object_read(sql, count)
     {
         return Some(result);

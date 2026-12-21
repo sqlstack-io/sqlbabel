@@ -1664,3 +1664,39 @@ reading = "Compare both columns ordered by identifier and quantity. The declarat
 cases = ["cases/translation/ddl/create-table.create-table-using-template.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.storagelifecyclepolicyaction.t001"
+form = "sf.ddl.alter-dynamic-table.storagelifecyclepolicyaction"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS ADD STORAGE LIFECYCLE POLICY NEVER_EXPIRE ON (ID)"
+note = "Read the downstream table name bound to a policy that never expires rows."
+catches = "missing the binding or naming the wrong table"
+reading = "Compare the count and both names after the change. The table is empty and no row can expire."
+cases = ["cases/translation/ddl/alter-dynamic-table.storagelifecyclepolicyaction.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table.add-storage-lifecycle-policy.t001"
+form = "sf.ddl.alter-table.add-storage-lifecycle-policy"
+kind = "grammar_alternative"
+target = "ALTER TABLE SAMPLES ADD STORAGE LIFECYCLE POLICY NEVER_EXPIRE ON (ID)"
+note = "Read the name and count of bindings after assigning a policy that never expires rows."
+catches = "missing the binding or naming the wrong table"
+reading = "Compare the count and both names after the change. The table is empty and no row can expire."
+cases = ["cases/translation/ddl/alter-table.add-storage-lifecycle-policy.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table.drop-storage-lifecycle-policy.t001"
+form = "sf.ddl.alter-table.drop-storage-lifecycle-policy"
+kind = "grammar_alternative"
+target = "ALTER TABLE SAMPLES DROP STORAGE LIFECYCLE POLICY"
+note = "Read zero bindings and null names after removing the policy from an empty table."
+catches = "keeping a binding after removal"
+reading = "Compare the count and both names after the change. The table is empty and no row can expire."
+cases = ["cases/translation/ddl/alter-table.drop-storage-lifecycle-policy.toml#read001"]
+required = true
+expects = "rows"

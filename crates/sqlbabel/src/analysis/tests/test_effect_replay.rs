@@ -115,6 +115,39 @@ fn given_a_staged_pair_when_loading_by_name_then_the_current_delimiter_must_matc
 }
 
 #[test]
+fn given_an_empty_table_when_reading_policy_bindings_then_only_local_changes_apply() {
+    let setup = "CREATE TRANSIENT TABLE ITEMS (ID INT); CREATE STORAGE LIFECYCLE POLICY KEEP_ALL AS (ID INT) RETURNS BOOLEAN -> FALSE";
+    let read = "SELECT COUNT(*) AS N, MAX(REF_ENTITY_NAME) AS OBJECT_NAME, MAX(POLICY_NAME) AS RULE_NAME FROM TABLE(INFORMATION_SCHEMA.POLICY_REFERENCES(POLICY_NAME => 'KEEP_ALL'))";
+    let test_cases = [
+        LocalScriptTestCase {
+            description: "remove the policy just attached",
+            steps: "ALTER TABLE ITEMS ADD STORAGE LIFECYCLE POLICY KEEP_ALL ON (ID); ALTER TABLE ITEMS DROP STORAGE LIFECYCLE POLICY",
+            expected_converted: true,
+        },
+        LocalScriptTestCase {
+            description: "an unrelated policy has no local definition",
+            steps: "ALTER TABLE ITEMS ADD STORAGE LIFECYCLE POLICY OTHER ON (ID)",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "cannot drop an absent policy",
+            steps: "ALTER TABLE ITEMS DROP STORAGE LIFECYCLE POLICY",
+            expected_converted: false,
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!("{setup}; {}; {read}", test_case.steps);
+        let result = managed_script(&sql, sql.split(';').count(), false);
+        assert_eq!(
+            result.is_some(),
+            test_case.expected_converted,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_masked_table_when_read_then_only_visible_rows_reach_the_target() {
     let setup = "CREATE MASKING POLICY HIDE AS (N NUMBER) RETURNS NUMBER -> 8; CREATE ROW ACCESS POLICY LIMIT_ROWS AS (N NUMBER) RETURNS BOOLEAN -> N = 3; CREATE TRANSIENT TABLE STOCK (ID NUMBER, UNITS NUMBER MASKING POLICY HIDE) ROW ACCESS POLICY LIMIT_ROWS ON (ID) AS SELECT COLUMN1, COLUMN2 FROM VALUES (3, 91), (5, 92), (3, 93)";
     let test_cases = [

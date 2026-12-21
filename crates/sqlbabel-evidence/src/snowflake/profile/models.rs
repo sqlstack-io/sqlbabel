@@ -121,6 +121,49 @@ impl SnowflakeEvidence {
         Some((kind, name))
     }
 
+    /// Only a new empty relation and a policy whose condition is always false.
+    pub fn lifecycle_read<'a>(steps: &[&'a str], query: &str) -> Option<(&'a str, &'a str, bool)> {
+        let [create, definition, changes @ ..] = steps else {
+            return None;
+        };
+        let base = create
+            .strip_prefix("CREATE TRANSIENT TABLE ")?
+            .strip_suffix(" (ID INT)")?;
+        let policy = definition
+            .strip_prefix("CREATE STORAGE LIFECYCLE POLICY ")?
+            .strip_suffix(" AS (ID INT) RETURNS BOOLEAN -> FALSE")?;
+        if !Self::local_name(base)
+            || !Self::local_name(policy)
+            || query
+                != format!(
+                    "SELECT COUNT(*) AS N, MAX(REF_ENTITY_NAME) AS OBJECT_NAME, MAX(POLICY_NAME) AS RULE_NAME FROM TABLE(INFORMATION_SCHEMA.POLICY_REFERENCES(POLICY_NAME => '{policy}'))"
+                )
+        {
+            return None;
+        }
+        let (kind, name, actions) = match changes {
+            ["SET LOCAL_WH = CURRENT_WAREHOUSE()", snapshot, rest @ ..] => {
+                let leaf = snapshot.strip_prefix("CREATE TRANSIENT DYNAMIC TABLE ")?.strip_suffix(&format!(" TARGET_LAG = DOWNSTREAM WAREHOUSE = $LOCAL_WH REFRESH_MODE = FULL INITIALIZE = ON_CREATE AS SELECT ID FROM {base}"))?;
+                if !Self::local_name(leaf) || leaf == base {
+                    return None;
+                }
+                ("DYNAMIC TABLE", leaf, rest)
+            }
+            _ => ("TABLE", base, changes),
+        };
+        let (bind, rest) = actions.split_first()?;
+        if *bind != format!("ALTER {kind} {name} ADD STORAGE LIFECYCLE POLICY {policy} ON (ID)") {
+            return None;
+        }
+        match rest {
+            [] => Some((name, policy, true)),
+            [drop] if *drop == format!("ALTER {kind} {name} DROP STORAGE LIFECYCLE POLICY") => {
+                Some((name, policy, false))
+            }
+            _ => None,
+        }
+    }
+
     /// An empty local table can expose its declared key without clustering any data.
     pub fn cluster_read<'a>(steps: &[&str], query: &'a str) -> Option<(&'a str, &'static str)> {
         let ("TABLE", name) = Self::object_read(query)? else {
@@ -754,9 +797,11 @@ impl EvidenceProfile for SnowflakeEvidence {
         }
         if create.starts_with("CREATE MASKING POLICY ")
             || query.starts_with("SHOW TABLES IN SCHEMA ->>")
+            || query.contains("INFORMATION_SCHEMA.POLICY_REFERENCES(")
         {
             let steps = case.setup.iter().map(String::as_str).collect::<Vec<_>>();
             return Self::policy_read(&steps, query).is_some()
+                || Self::lifecycle_read(&steps, query).is_some()
                 || Self::cluster_read(&steps, query).is_some();
         }
         if (query.contains("\"is_secure\"") || query.starts_with("SHOW PARAMETERS "))

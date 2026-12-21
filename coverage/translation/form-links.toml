@@ -1702,3 +1702,18 @@ reason = "Read the visible identifier and masked quantity after filtering a new 
 forms = ["sf.ddl.create-table.create-table-using-template"]
 constructs = ["node:select"]
 reason = "Read ordered numeric pairs from a table declared by a literal template. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.storagelifecyclepolicyaction"]
+constructs = ["node:select"]
+reason = "Read the downstream table name bound to a policy that never expires rows. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.add-storage-lifecycle-policy"]
+constructs = ["node:select"]
+reason = "Read the name and count of bindings after assigning a policy that never expires rows. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.drop-storage-lifecycle-policy"]
+constructs = ["node:select"]
+reason = "Read zero bindings and null names after removing the policy from an empty table. The cited setup and read together identify this form."
