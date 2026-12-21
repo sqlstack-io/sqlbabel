@@ -1088,6 +1088,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT `x` AS `x` FROM VALUES (CAST('1' AS INT)), (CAST('2' AS INT)) AS `v` (`x`) WHERE (`x` >= CAST('2' AS INT)) ORDER BY `x` DESC NULLS LAST",
         },
         ConvertTestCase {
+            description: "promote the exact integer operand before adding a double",
+            query: "SELECT 1 + CAST(1 AS DOUBLE) AS n",
+            expected_sql: "SELECT (CAST(CAST('1' AS INT) AS DOUBLE) + CAST(CAST(CAST('1' AS INT) AS DOUBLE) AS DOUBLE)) AS `n`",
+        },
+        ConvertTestCase {
             description: "the negative endpoint must not pass through a positive signed integer",
             query: "SELECT -9223372036854775808 AS n",
             expected_sql: "SELECT CAST('-9223372036854775808' AS BIGINT) AS `n`",
@@ -1882,8 +1887,8 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "shared nonempty literal pattern",
         },
         RefuseTestCase {
-            description: "mixed numeric types require a separate promotion rule",
-            query: "SELECT 1 + CAST(1 AS DOUBLE) AS n",
+            description: "a bigint beyond the exact double range must not use integer promotion",
+            query: "SELECT 9007199254740993 + CAST(1 AS DOUBLE) AS n",
             expected_reason: "no exact Databricks arithmetic",
         },
         RefuseTestCase {
