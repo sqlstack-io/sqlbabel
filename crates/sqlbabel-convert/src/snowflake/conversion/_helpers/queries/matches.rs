@@ -314,7 +314,14 @@ pub(crate) fn runs(
         SELECT *, count(*) FILTER (WHERE NOT __mr_ok) OVER ({by_pos}) AS __mr_run, {included} AS __mr_in FROM ({ordered})) WHERE __mr_in)
         GROUP BY {groups}__mr_run, __mr_chunk HAVING count(*) >= {min}) AS {alias}")
     };
-    Some((sql, ScopeRelation { columns, ..input }))
+    Some((
+        sql,
+        ScopeRelation {
+            columns,
+            flatten: false,
+            ..input
+        },
+    ))
 }
 
 fn measure_expression(
@@ -736,7 +743,14 @@ fn spans(
         __mr_offsets AS (SELECT __mr_partition, {starts} AS __mr_start, __mr_end FROM __mr_edges),
         __mr_spans AS (SELECT *, row_number() OVER (PARTITION BY __mr_partition ORDER BY __mr_start) AS __mr_number FROM __mr_offsets)
         SELECT {select} FROM __mr_rows JOIN __mr_spans USING (__mr_partition) WHERE __mr_pos BETWEEN __mr_start AND __mr_end{group}) AS {alias}");
-    Some((sql, ScopeRelation { columns, ..input }))
+    Some((
+        sql,
+        ScopeRelation {
+            columns,
+            flatten: false,
+            ..input
+        },
+    ))
 }
 
 fn span_measure(

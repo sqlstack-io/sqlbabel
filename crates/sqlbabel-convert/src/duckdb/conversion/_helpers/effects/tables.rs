@@ -76,6 +76,7 @@ pub(crate) fn create_table(
         columns,
         view: false,
         options,
+        rows: field(node, "as_select").is_null().then(Vec::new),
     };
     Ok((sql, kept.with(table)))
 }
@@ -137,6 +138,7 @@ pub(crate) fn create_view(
         columns,
         view: true,
         options,
+        rows: None,
     };
     Ok((
         format!("CREATE {replace}VIEW {target}{renamed} AS {sql}"),

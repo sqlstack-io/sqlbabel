@@ -400,7 +400,7 @@ fn substr(values: &[Emitted]) -> Option<Emitted> {
     Some(typed(sql, DatabricksType::String))
 }
 
-/// `SPLIT(s, p)`: the text around each match, keeping empty ends; an empty pattern splits each character, as Databricks does.
+/// `SPLIT(s, p)`: the text around each match, keeping empty ends; an empty pattern splits each character, as Databricks does. Empty text is one empty part, as Databricks splits it; DuckDB returns no part when the pattern is empty too, so a pattern that may be empty checks for empty text.
 fn split(values: &[Emitted]) -> Option<Emitted> {
     let [text, value] = strings::<2>(values)?;
     let pattern = pattern(value)?;
@@ -411,11 +411,15 @@ fn split(values: &[Emitted]) -> Option<Emitted> {
         Pattern::Text { .. } => "string_split",
         Pattern::Regex(_) => "regexp_split_to_array",
     };
-    let sql = guarded(
-        &[text, value],
-        &pattern.raises(&text.sql, false),
-        format!("{function}({}, {})", text.sql, pattern.sql()),
-    );
+    let split = format!("{function}({}, {})", text.sql, pattern.sql());
+    let split = match pattern {
+        Pattern::Text {
+            empty: None | Some(true),
+            ..
+        } => format!("CASE WHEN {} = '' THEN [''] ELSE {split} END", text.sql),
+        _ => split,
+    };
+    let sql = guarded(&[text, value], &pattern.raises(&text.sql, false), split);
     Some(typed(sql, DatabricksType::Array(Element::String)))
 }
 

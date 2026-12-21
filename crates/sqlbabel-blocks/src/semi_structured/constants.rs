@@ -22,6 +22,8 @@ pub const JSON_NULL: &str = "duckdb.json_null";
 pub const JSON_FLATTEN: &str = "duckdb.json_flatten";
 /// FLATTEN with RECURSIVE => TRUE: `duckdb.json_flatten_recursive`.
 pub const JSON_FLATTEN_RECURSIVE: &str = "duckdb.json_flatten_recursive";
+/// The key that sorts one input's FLATTEN rows by their PATH: `duckdb.json_flatten_order`.
+pub const JSON_FLATTEN_ORDER: &str = "duckdb.json_flatten_order";
 /// An object key FLATTEN writes in a path as it is: a name of letters, Latin-1 letters included.
 pub const PLAIN_KEY_PATTERN: &str = "[A-Za-z\u{C0}-\u{D6}\u{D8}-\u{F6}\u{F8}-\u{FF}_][A-Za-z\u{C0}-\u{D6}\u{D8}-\u{F6}\u{F8}-\u{FF}0-9_]*";
 /// OBJECT_DELETE of literal keys: `duckdb.json_object_delete`.
@@ -80,6 +82,8 @@ pub const TYPED_TEXT_PATTERN: &str =
     "[0-9]{4}-[0-9]{2}-[0-9]{2}( [0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}( Z)?)?";
 /// The divergence the guards rely on.
 pub const JSON_FIDELITY: &str = "json_fidelity";
+/// The divergence for window functions whose ORDER BY ties over FLATTEN rows.
+pub const FLATTEN_TIE_ORDER: &str = "flatten_tie_order";
 /// The divergence a read of a column another model wrote from a VARIANT-held value relies on.
 pub const VARIANT_CHAIN_TYPE: &str = "variant_chain_type";
 /// The assumption that a source table's VARIANT holds JSON values, no typed leaf.
@@ -145,6 +149,8 @@ pub const PATH_READ_KEYS: &[&str] = &["", "*"];
 pub const KEY_STEP: &str = r#"\.([A-Za-z_][A-Za-z0-9_]*|"([^"\\]|\\.)*")"#;
 /// An element step of a DuckDB `json_tree` full key.
 pub const ELEMENT_STEP: &str = r"\[[0-9]+\]";
+/// A step of FLATTEN's PATH text: `[index]`, `['key']` with `'` escaped, or a key with or without its dot.
+pub const PATH_TEXT_STEP: &str = r"\[[0-9]+\]|\['([^'\\]|\\.)*'\]|\.?[^.\[]+";
 /// A key Snowflake was recorded writing in a path as `['key']`: printable ASCII but a backslash.
 pub const BRACKETED_KEY: &str = r"[ -\[\]-~]*";
 /// Negative zero with an all-zero fraction, and runs of 20 or more digits, kept as written.

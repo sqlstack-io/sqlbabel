@@ -17,7 +17,6 @@ DEFAULTS: dict[str, object] = {
     "LEGACY_TIME_PARSER_POLICY": "CORRECTED",
 }
 DEFAULTS_SQL: str = "SELECT current_version().dbsql_version, current_timezone(), collation('x')"
-SETTINGS_SQL: str = "SET -v"
 UTC_ZONES: tuple[str, ...] = ("UTC", "Etc/UTC")
 REQUIRED: dict[str, str] = {"ANSI_MODE": "true", "LEGACY_TIME_PARSER_POLICY": "CORRECTED"}
 MUTATION: re.Pattern[str] = re.compile(

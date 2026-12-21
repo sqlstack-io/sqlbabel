@@ -46,14 +46,18 @@ pub fn run_cli() -> ExitCode {
             write_baseline,
             write_unfitted,
             report,
+            route_links,
             against,
             common,
         } => results(
             (statements.as_deref(), policy.as_deref(), &cases),
             (
                 (write_baseline, write_unfitted),
-                report.as_deref(),
-                against.as_deref(),
+                [
+                    report.as_deref(),
+                    route_links.as_deref(),
+                    against.as_deref(),
+                ],
             ),
             &common,
         ),

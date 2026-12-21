@@ -7118,7 +7118,7 @@
     "semi-structured/flatten_joins.toml#join_then_flatten_joined_side": "matching",
     "semi-structured/flatten_joins.toml#join_then_flatten_object": "matching",
     "semi-structured/flatten_joins.toml#join_then_flatten_object_unordered": "matching",
-    "semi-structured/flatten_joins.toml#join_then_flatten_qualify": "matching",
+    "semi-structured/flatten_joins.toml#join_then_flatten_qualify": "declared_divergence",
     "semi-structured/flatten_joins.toml#join_then_flatten_then_join": "matching",
     "semi-structured/flatten_joins.toml#join_then_two_flattens": "matching",
     "semi-structured/flatten_joins.toml#left_join_then_flatten_outer": "matching",
@@ -20723,7 +20723,8 @@
   "declared_refusals": [
     "aggregate/signed_zero_ties.toml#any_value_one_zero_or_nan",
     "aggregate/signed_zero_ties.toml#any_value_signed_zeros",
-    "generated/hazards/named_aggregates__aggregate.toml#fn_any_value_0_float_negative_zero"
+    "generated/hazards/named_aggregates__aggregate.toml#fn_any_value_0_float_negative_zero",
+    "semi-structured/flatten_joins.toml#join_then_flatten_qualify"
   ],
   "unreached_citations": [
     "sf.expressions.data-types-period.typed-literal.t001 cases/translation/expressions/data-types-period.typed-literal.toml#t001_date",

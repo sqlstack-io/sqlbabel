@@ -1,5 +1,7 @@
 //! Aggregate building block identifiers.
 
+/// The middle percentile, expressed in thousandths.
+pub const MEDIAN_THOUSANDTHS: u32 = 500;
 /// MAX_BY and MIN_BY, raising on tied keys with differing values: `duckdb.value_at_extreme`.
 pub const VALUE_AT_EXTREME: &str = "duckdb.value_at_extreme";
 /// The divergence for MAX_BY and MIN_BY whose extreme key several rows with differing values share.

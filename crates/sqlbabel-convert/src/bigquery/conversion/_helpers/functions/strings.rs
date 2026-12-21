@@ -94,21 +94,23 @@ pub(crate) fn string_call(
             BigqueryType::ArrayString,
         )),
         ("SPLIT", [Text, Text] | [Bytes, Bytes], [x, delimiter]) => {
+            let known =
+                matches!(&delimiter.constant, Some(Constant::Text(text)) if !text.is_empty());
+            let split = |x: &str, d: &str| match known {
+                true => format!("string_split({x}, {d})"),
+                false => format!("(CASE WHEN {x} = '' THEN [''] ELSE string_split({x}, {d}) END)"),
+            };
             let (parts, kind) = if x.data_type == Bytes {
                 (
                     format!(
-                        "list_transform(string_split({}, {}), lambda piece: {})",
-                        latin1(x),
-                        latin1(delimiter),
+                        "list_transform({}, lambda piece: {})",
+                        split(&latin1(x), &latin1(delimiter)),
                         from_latin1("piece".to_owned())
                     ),
                     BigqueryType::ArrayBytes,
                 )
             } else {
-                (
-                    format!("string_split({}, {})", x.sql, delimiter.sql),
-                    BigqueryType::ArrayString,
-                )
+                (split(&x.sql, &delimiter.sql), BigqueryType::ArrayString)
             };
             Ok(typed(
                 format!(

@@ -12,6 +12,8 @@ pub struct ScopeRelation<T: DialectType> {
     pub columns: Vec<ColumnSpec<T>>,
     /// Columns a JOIN USING merged into an earlier relation's: read only qualified, and not by a bare star.
     pub merged: Vec<String>,
+    /// Whether it is a LATERAL FLATTEN's rows.
+    pub flatten: bool,
 }
 
 impl<T: DialectType> Default for ScopeRelation<T> {
@@ -20,6 +22,7 @@ impl<T: DialectType> Default for ScopeRelation<T> {
             alias: String::new(),
             columns: Vec::new(),
             merged: Vec::new(),
+            flatten: false,
         }
     }
 }

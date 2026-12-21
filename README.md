@@ -73,7 +73,7 @@ result = sqlbabel.convert(
 
 ## Run Snowflake H3 queries
 
-For grid and spatial operations, install the signed `h3` extension once in DuckDB 2.0.0 as the user who runs SQLBabel. Run `INSTALL h3 FROM community;` in DuckDB before going offline. SQLBabel disables automatic installation and issues `LOAD h3` when a query needs it. Cell validation and parent and child index reads need no extension.
+For grid and spatial operations, install the signed `h3` extension once in DuckDB 2.0.1 as the user who runs SQLBabel. Run `INSTALL h3 FROM community;` in DuckDB before going offline. SQLBabel disables automatic installation and issues `LOAD h3` when a query needs it. Cell validation and parent and child index reads need no extension.
 
 Use `ARRAY_SIZE` or `ARRAY_CONTAINS` for sets of cells. DuckDB can return the cells in a different order, so SQLBabel guards reads that depend on that order.
 

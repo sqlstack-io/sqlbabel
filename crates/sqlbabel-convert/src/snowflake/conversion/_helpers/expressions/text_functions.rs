@@ -1755,7 +1755,7 @@ fn null_pattern(node: &Value) -> bool {
 }
 
 /// Whether `node` holds an aggregate of the query it sits in: windows, whose rows stay apart, and subqueries, which aggregate their own rows, are not searched.
-fn holds_aggregate(node: &Value) -> bool {
+pub(crate) fn holds_aggregate(node: &Value) -> bool {
     if let Some((kind, payload)) = node_kind(node) {
         if UNAGGREGATING_KINDS.contains(&kind) {
             return false;

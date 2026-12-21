@@ -227,6 +227,8 @@ pub(crate) struct Context<'a> {
     pub(crate) fixture_body: bool,
     /// The source of sequence numbers at this query level.
     pub(crate) sequence_input: Option<SequenceInput>,
+    /// Whether this query's rows are the statement's result, in the order its reader sees: the outermost SELECT only.
+    pub(crate) result_order: bool,
 }
 
 /// A generator exposes sequence values; a lateral function only exposes input identity.
@@ -329,6 +331,7 @@ impl Context<'_> {
     pub(crate) fn projecting(&self, free: bool) -> Self {
         Self {
             free_projections: free,
+            result_order: false,
             ..self.clone()
         }
     }

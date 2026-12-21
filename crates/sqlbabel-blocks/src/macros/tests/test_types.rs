@@ -65,6 +65,16 @@ pub(crate) struct JacksonReadTestCase {
     pub(crate) expected_snowflake_outcome: Result<Option<&'static str>, &'static str>,
 }
 
+/// Text every version of the read check reads, what the later versions give for it, and what `json_read_v1` gives where its released body reads it otherwise.
+pub(crate) struct VersionedJsonReadTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) text: &'static str,
+    /// The JSON read, NULL, or the tagged message raised by `json_read_v2` and `json_checked_v2`.
+    pub(crate) expected_outcome: Result<Option<&'static str>, &'static str>,
+    /// `json_read_v1`'s outcome where it differs from `expected_outcome`.
+    pub(crate) expected_v1_outcome: Option<Result<Option<&'static str>, &'static str>>,
+}
+
 /// Text a TRY_PARSE_JSON read checks, and what every version of the read check gives for it.
 pub(crate) struct JsonReadTestCase {
     pub(crate) description: &'static str,

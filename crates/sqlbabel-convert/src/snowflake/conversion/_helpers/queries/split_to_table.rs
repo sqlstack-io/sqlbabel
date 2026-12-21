@@ -123,6 +123,7 @@ pub(crate) fn lateral_split(
             alias,
             columns,
             merged: Vec::new(),
+            flatten: false,
         },
     })
 }

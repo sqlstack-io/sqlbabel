@@ -1,5 +1,6 @@
 //! Databricks conversion of positional DuckDB rows.
 
+use sqlbabel_blocks::aggregates::main::guarded_percentile::guarded_percentile;
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
 use sqlbabel_blocks::text::main::character_edit_distance::character_edit_distance;
@@ -12,6 +13,139 @@ use crate::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_
 use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, MetricTestCase, PairMomentTestCase, RefuseTestCase, ReturningTestCase,
 };
+
+#[test]
+fn given_decimal_ranks_when_converting_then_select_an_existing_value() {
+    let rows = "WITH t AS (SELECT 'a' AS g, CAST(1.25 AS DECIMAL(10,2)) AS x UNION ALL SELECT 'b', CAST(NULL AS DECIMAL(10,2)))";
+    let grouped = format!(
+        "{rows} SELECT CAST(quantile_disc(x, 0.25) AS DECIMAL(10,2)) AS q FROM t GROUP BY g"
+    );
+    let window = format!(
+        "{rows} SELECT CAST(quantile_disc(x, 0.5) OVER (PARTITION BY g) AS DECIMAL(10,2)) AS q FROM t"
+    );
+    let test_cases = [
+        MetricTestCase {
+            description: "select the ceiling rank without converting the values to doubles",
+            setup: None,
+            query: grouped.clone(),
+            expected_sql: Some(
+                "GET(v, GREATEST(0, CEIL(ARRAY_SIZE(v) * CAST('0.25' AS DOUBLE)) - 1))",
+            ),
+        },
+        MetricTestCase {
+            description: "collect only the current partition before sorting",
+            setup: None,
+            query: window.clone(),
+            expected_sql: Some("SORT_ARRAY(COLLECT_LIST(`x`) OVER (PARTITION BY `g`), true)"),
+        },
+        MetricTestCase {
+            description: "a fractional rounding error can change the rank",
+            setup: None,
+            query: grouped.replace("0.25", "0.28"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "an ordered window can end before the partition does",
+            setup: None,
+            query: window.replace("PARTITION BY g", "PARTITION BY g ORDER BY x"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "the outer cast must not change the scale",
+            setup: None,
+            query: window.replace("DECIMAL(10,2)) AS q", "DECIMAL(10,1)) AS q"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_guarded_sketches_when_converting_then_preserve_bounds_and_set_membership() {
+    let rows = r#"WITH t AS (SELECT 'a' AS g, 2::DECIMAL(38,0) AS x UNION ALL SELECT 'b', NULL::DECIMAL(38,0))"#;
+    let quantile = guarded_percentile("\"x\"", " OVER (PARTITION BY \"g\")", 250);
+    let percentile = format!("{rows} SELECT {quantile} AS q FROM t");
+    let median = guarded_percentile("\"x\"", "", 500);
+    let error = r#"CAST(CAST('MINHASH similarity requires equal or disjoint nonempty sets' AS INTEGER) AS "NULL")"#;
+    let similarity = format!(
+        "{rows} SELECT CASE WHEN n < 2 OR empty THEN {error} WHEN has_null THEN 0.0::DOUBLE WHEN len(sets)=1 THEN 1.0::DOUBLE WHEN len(sets)=2 AND NOT list_has_any(sets[1],sets[2]) THEN 0.0::DOUBLE ELSE {error} END AS r FROM (SELECT count(__mh_state) AS n, bool_or(__mh_state IS NULL) AS has_null, bool_or(len(__mh_state)=0) AS empty, list(DISTINCT __mh_state) AS sets FROM (SELECT g AS g, list_sort(list_distinct(list(row(x,g)))) AS __mh_state FROM t GROUP BY 1) AS groups_in)"
+    );
+    let test_cases = [
+        MetricTestCase {
+            description: "the midpoint is 1, while interpolation through thousandths gives 0.984375",
+            setup: None,
+            query: format!(
+                "WITH t AS (SELECT CAST(-100000000000000 AS DECIMAL(38,0)) AS x UNION ALL SELECT CAST(100000000000002 AS DECIMAL(38,0))) SELECT {median} AS m FROM t"
+            ),
+            expected_sql: Some("(xs[(SIZE(xs) - 1) DIV 2] + xs[SIZE(xs) DIV 2]) / 2D"),
+        },
+        MetricTestCase {
+            description: "preserve the full partition",
+            setup: None,
+            query: percentile.clone(),
+            expected_sql: Some("COLLECT_LIST(CAST(`x` AS DOUBLE)) OVER (PARTITION BY `g`)"),
+        },
+        MetricTestCase {
+            description: "preserve the integer position",
+            setup: None,
+            query: percentile.clone(),
+            expected_sql: Some("(SIZE(xs) - 1) * 250"),
+        },
+        MetricTestCase {
+            description: "a seventh observation would compress the sketch",
+            setup: None,
+            query: percentile.replace("> 6", "> 7"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "changing the interpolation divisor is not equivalent",
+            setup: None,
+            query: percentile.replace("/ 1000.0", "/ 100.0"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "retain NULL fields and tuple order",
+            setup: None,
+            query: similarity.clone(),
+            expected_sql: Some("NAMED_STRUCT('v0', `x`, 'v1', `g`)"),
+        },
+        MetricTestCase {
+            description: "require disjoint states",
+            setup: None,
+            query: similarity.replace("NOT list_has_any", "list_has_any"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "do not discard an additional filter",
+            setup: None,
+            query: similarity.replace("GROUP BY 1", "GROUP BY 1 HAVING count(*) > 1"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result.as_ref().ok().map(|c| c
+                .sql
+                .contains(test_case.expected_sql.unwrap_or_default())
+                && c.sql.contains("RAISE_ERROR")),
+            test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_distribution_metrics_when_converting_then_keep_the_population_and_fences() {
@@ -431,6 +565,16 @@ fn given_guarded_decimal_division_when_converting_then_require_the_rounding_digi
 #[test]
 fn given_guarded_scalar_inputs_when_converting_then_keep_the_transformed_values() {
     let test_cases = [
+        ConvertTestCase {
+            description: "an integer digit preserves the leading zero in decimal text",
+            query: "SELECT CAST(0.10 AS VARCHAR) AS x",
+            expected_sql: "CAST(CAST('0.10' AS DECIMAL(3,2)) AS STRING)",
+        },
+        ConvertTestCase {
+            description: "decimal text retains the declared scale without a floating-point conversion",
+            query: "WITH t AS (SELECT CAST(-0.0000000001 AS DECIMAL(38,10)) AS x UNION ALL SELECT CAST(1.50 AS DECIMAL(38,10))) SELECT CAST(x AS VARCHAR) AS r FROM t",
+            expected_sql: "CAST(`x` AS STRING)",
+        },
         ConvertTestCase {
             description: "token delimiters remain literal even when they form a regex range",
             query: "SELECT list_extract(list_transform([row('axb-y', 'a-z')], lambda p: list_filter(CASE WHEN p[1] IS NULL OR p[2] IS NULL THEN NULL WHEN p[2] = '' THEN [p[1]] ELSE string_split_regex(p[1], '[' || regexp_escape(p[2]) || ']') END, lambda t: t <> ''))[1], greatest(0, CAST(1 AS BIGINT))) AS r",
@@ -853,6 +997,11 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
 #[test]
 fn given_incompatible_rows_when_converting_then_refuse_the_union() {
     let test_cases = [
+        RefuseTestCase {
+            description: "Databricks would add a zero before the decimal point",
+            query: "SELECT CAST(.10 AS VARCHAR) AS x",
+            expected_reason: "no Databricks cast",
+        },
         RefuseTestCase {
             description: "a narrowed position sum must reserve a carry digit",
             query: "SELECT CAST((CAST(9 AS DECIMAL(38,0)) + CAST(1 AS DECIMAL(38,0))) AS DECIMAL(1,0)) AS r",

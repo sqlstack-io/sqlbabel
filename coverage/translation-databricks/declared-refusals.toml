@@ -109,9 +109,10 @@ statements = [
 [[declared]]
 id = "unix-date-infinite-days"
 divergence = "epoch_count_range"
-reason = "DATE_FROM_UNIX_DATE(2147483647), which Databricks returned as +5881580-07-11. DuckDB keeps day 2^31-1 for its infinite date, so the converted SQL raises for that count rather than return infinity."
+reason = "DATE_FROM_UNIX_DATE(2147483647), which Databricks returned as +5881580-07-11, and DATE_FROM_UNIX_DATE(-2147483648), the INT minimum, which Databricks returned as a date. DuckDB keeps day 2^31-1 for its infinite date and holds no day -2^31, so the converted SQL raises for those counts rather than return infinity or another date."
 statements = [
   "translation/functions/date-from-unix-date.toml#t005_boundary_1",
+  "translation/functions/date-from-unix-date.toml#t006_boundary_2",
 ]
 
 [[declared]]

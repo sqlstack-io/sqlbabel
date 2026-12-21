@@ -351,11 +351,11 @@ fn position_key(position: u64, held: &[bool], clause: &str) -> Result<String, Re
     }
 }
 
-/// ORDER BY with Snowflake's NULL placement, then LIMIT and OFFSET.
+/// ORDER BY with Snowflake's NULL placement, `tie_keys` after the written keys or alone, then LIMIT and OFFSET.
 pub(crate) fn order_and_limit(
     query: &Payload,
     site: Site<'_>,
-    outputs: &[(String, Emitted)],
+    (outputs, tie_keys): (&[(String, Emitted)], &[String]),
 ) -> Result<String, Refusal> {
     let mut sql = String::new();
     if let Some(order) = query.get("order_by").filter(|order| !order.is_null()) {
@@ -401,7 +401,10 @@ pub(crate) fn order_and_limit(
             list(order, "expressions"),
             site.context,
         )?);
+        items.extend(tie_keys.iter().cloned());
         sql.push_str(&format!(" ORDER BY {}", items.join(", ")));
+    } else if !tie_keys.is_empty() {
+        sql.push_str(&format!(" ORDER BY {}", tie_keys.join(", ")));
     }
     if let Some(count) = row_limit(query, site)? {
         sql.push_str(&format!(" LIMIT {count}"));

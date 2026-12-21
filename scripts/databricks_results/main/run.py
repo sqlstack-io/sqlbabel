@@ -18,7 +18,6 @@ from scripts.databricks_results.constants import (
     DEFAULTS_SQL,
     RECORDER_HELP,
     REQUIRED,
-    SETTINGS_SQL,
     UTC_ZONES,
 )
 
@@ -37,10 +36,10 @@ def run_recorder(argv: list[str] | None = None) -> int:
         os.open(args.journal, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w"
     ) as journal:
         version, zone, collation = data_array(client.require(sql=DEFAULTS_SQL, schema=None))[0]
-        settings: dict[str, str] = {
-            row[0].upper(): row[1]
-            for row in data_array(client.require(sql=SETTINGS_SQL, schema=None))
-        }
+        settings: dict[str, str] = {}
+        for key in REQUIRED:
+            for row in data_array(client.require(sql=f"SET {key}", schema=None)):
+                settings[row[0].upper()] = row[1]
         if (
             zone not in UTC_ZONES
             or collation != EXPECTED_COLLATION

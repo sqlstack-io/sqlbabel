@@ -107,6 +107,7 @@ AREAS = {
         "correlation_range",
         "extreme_key_ties",
         "mode_ties",
+        "flatten_tie_order",
         "array_agg_order",
         "listagg_order",
         "any_value_float_zero",

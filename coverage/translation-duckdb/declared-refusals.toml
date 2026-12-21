@@ -705,3 +705,15 @@ statements = [
   "translation/functions/timestamp.try-strptime.toml#t007_boundary",
   "translation/functions/timestamp.try-strptime.toml#t008_boundary",
 ]
+
+[[refused]]
+id = "merge-repeated-source-key"
+refusal = "SBL0002"
+construct = "node:merge"
+reason = "A MERGE that updates matched rows from a source holding key 2 twice. DuckDB 2.0.1 applies every source row that matches a target row, one after another, where BigQuery rejects the second match, so convert refuses a MERGE that updates or deletes matched rows unless the case's inserted rows prove the source unique on the match key. The recorded error came from a DuckDB that raised on the second match."
+receipts = [
+  "translation/dml/merge-into.toml#e003",
+]
+statements = [
+  "translation/dml/merge-into.toml#e003",
+]

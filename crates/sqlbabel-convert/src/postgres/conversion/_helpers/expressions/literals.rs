@@ -553,12 +553,15 @@ fn source_number(value: &str) -> Result<Emitted, Refusal> {
     typed_number(decimal, !mantissa.contains('.') && exponent.is_none())
 }
 
-/// A number typed as PostgreSQL types a constant: an integer as INT4, INT8 or NUMERIC by its value, else NUMERIC.
+/// A number typed as PostgreSQL types a constant: an integer as INT4, INT8 or NUMERIC by its value, else NUMERIC. INT4's minimum is cast to INTEGER, as DuckDB types the bare -2147483648 as BIGINT.
 pub(crate) fn typed_number(decimal: Decimal, integral: bool) -> Result<Emitted, Refusal> {
     let text = decimal.text();
     let literal = Some(Literal::Number(text.clone()));
     if integral && let Some(value) = decimal.integer() {
         let (sql, data_type) = match value {
+            value if value == i128::from(i32::MIN) => {
+                (format!("CAST({text} AS INTEGER)"), PostgresType::Integer)
+            }
             value if (i128::from(i32::MIN)..=i128::from(i32::MAX)).contains(&value) => {
                 (text.clone(), PostgresType::Integer)
             }
@@ -651,7 +654,7 @@ pub(crate) fn folded_number(text: &str, from: PostgresType, target: CastTarget) 
     }
 }
 
-/// `value` as a constant of the integer type `to`, `None` when it does not fit.
+/// `value` as a constant of the integer type `to`, `None` when it does not fit. INT4's minimum is cast to INTEGER, as `typed_number` writes it.
 pub(crate) fn integer(value: i128, to: PostgresType) -> Option<Emitted> {
     let fits = match to {
         PostgresType::SmallInt => (i128::from(i16::MIN)..=i128::from(i16::MAX)).contains(&value),
@@ -661,7 +664,7 @@ pub(crate) fn integer(value: i128, to: PostgresType) -> Option<Emitted> {
     };
     fits.then(|| {
         let sql = match to {
-            PostgresType::Integer => value.to_string(),
+            PostgresType::Integer if value != i128::from(i32::MIN) => value.to_string(),
             other => format!("CAST({value} AS {})", other.duckdb_name()),
         };
         typed(sql, to)

@@ -533,6 +533,10 @@ pub(crate) fn assemble(
         }
     }
     ResultsReport {
+        case_forms: links
+            .iter()
+            .map(|(key, forms)| ((*key).to_owned(), forms.clone()))
+            .collect(),
         forms,
         assessed_forms: None,
         families,

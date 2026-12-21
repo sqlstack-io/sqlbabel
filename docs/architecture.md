@@ -63,7 +63,7 @@ values of the public APIs and returns an error naming the dialect when its featu
 Semantics, format, lint, fingerprint, diagnostics and convert take one feature per dialect they
 support, and `sqlbabel-blocks` takes `engine` to link DuckDB; a consumer enables the ones it uses.
 
-DuckDB is pinned exactly (`duckdb = "=1.20000.0"`, DuckDB v2.0.0). Its build script downloads the
+DuckDB is pinned exactly (`duckdb = "=1.20001.0"`, DuckDB v2.0.1). Its build script downloads the
 matching prebuilt `libduckdb`, so binaries are run with `cargo run`, which sets the library path.
 
 The recorder, `sqlbabel-record`, is a separate Python package under `recorder/`. Rust and Python
