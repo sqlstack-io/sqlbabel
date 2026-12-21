@@ -1741,7 +1741,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:PERIOD_IMMEDIATELY_PRECEDES",
             "fn:PERIOD_IMMEDIATELY_SUCCEEDS",
         ],
-        conditions: "Half-open periods constructed from like DATE or TIMESTAMP_NTZ endpoints or written as PERIOD(DATE) '[YYYY-MM-DD, YYYY-MM-DD)' with increasing dates, consumed by endpoint selectors or predicates. Canonical DATE text and whole-second TIMESTAMP_NTZ text support explicit VARCHAR reads. DATE text also supports ordering by the two bounds. A NULL endpoint yields a NULL period. Intersection and directional differences require overlap and return NULL for empty results.",
+        conditions: "Half-open periods constructed from like DATE or TIMESTAMP_NTZ endpoints or written as PERIOD(DATE) '[YYYY-MM-DD, YYYY-MM-DD)' with increasing dates, consumed by endpoint selectors or predicates. An identical DATE period literal in each UNION ALL branch can feed PERIOD_CONTAINS alone through a CTE. Canonical DATE text and whole-second TIMESTAMP_NTZ text support explicit VARCHAR reads. DATE text also supports ordering by the two bounds. A NULL endpoint yields a NULL period. Intersection and directional differences require overlap and return NULL for empty results.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
             snowflake: &[INVALID_PERIOD, INVALID_PERIOD_TEXT],

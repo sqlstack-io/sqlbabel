@@ -7,6 +7,13 @@ use crate::analysis::tests::test_types::{AnalysisSummary, AnalyzeTestCase};
 fn given_sql_and_a_schema_when_analyzing_then_it_converts_or_refuses_with_a_category() {
     let test_cases = [
         AnalyzeTestCase {
+            description: "different period bounds cannot move across UNION ALL as one constant",
+            sql: "WITH windows AS (SELECT PERIOD(DATE) '[2024-01-01, 2024-02-01)' AS p, DATE '2024-02-01' AS d \
+                  UNION ALL SELECT PERIOD(DATE) '[2024-01-01, 2024-03-01)' AS p, DATE '2024-02-01' AS d) \
+                  SELECT PERIOD_CONTAINS(p, d) AS included FROM windows",
+            expected_summary: refused(RefusalCategory::TypeCondition),
+        },
+        AnalyzeTestCase {
             description: "a data metric reads a physical column",
             sql: "SELECT snowflake.core.negative_count(SELECT amount FROM orders) AS n",
             expected_summary: converted(),
