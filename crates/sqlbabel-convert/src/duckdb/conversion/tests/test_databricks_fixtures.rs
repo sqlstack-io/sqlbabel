@@ -973,7 +973,31 @@ fn given_integer_quotients_when_converting_then_preserve_zero_and_null_guards() 
     let guarded = query
         .replace("SELECT CAST(CAST(sqlbabel", r#"SELECT (CASE WHEN "a" IS NULL THEN NULL WHEN "b" = 0 OR "b" IS NULL THEN CAST(0 AS DECIMAL(38,6)) ELSE CAST(CAST(sqlbabel"#)
         .replace(" AS r FROM", " END) AS r FROM");
+    let scaled = r#"WITH t AS (SELECT CAST(1.25 AS DECIMAL(38,10)) AS a, CAST(3 AS DECIMAL(38,0)) AS b)
+        SELECT CAST(CAST(sqlbabel.decimal_quotient_v2('#0123456789ab',
+        (CAST(trunc(CAST("a" AS DECIMAL(38,10))) AS HUGEINT) * 10000000000 + CAST((CAST("a" AS DECIMAL(38,10)) - trunc(CAST("a" AS DECIMAL(38,10)))) * 10000000000 AS HUGEINT)),
+        CAST("b" AS HUGEINT), 2, true) AS DECIMAL(38,0)) * 0.000000000001 AS DECIMAL(38,12)) AS r FROM t"#;
     let test_cases = [
+        MetricTestCase {
+            description: "reserve twelve places before division rather than padding a six-place result",
+            setup: None,
+            query: scaled.to_owned(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT CAST(CAST('1.25' AS DECIMAL(3,2)) AS DECIMAL(38,10)) AS `a`, CAST(CAST('3' AS INT) AS DECIMAL(38,0)) AS `b`) SELECT CASE WHEN `a` IS NULL THEN NULL WHEN `b` = 0 THEN RAISE_ERROR('sqlbabel:100051#0123456789ab: Division by zero') ELSE CAST(CAST(`a` AS DECIMAL(36,10)) / CAST(`b` AS DECIMAL(38,0)) AS DECIMAL(38,12)) END AS `r` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "narrowing the numerator cannot discard integral digits",
+            setup: None,
+            query: scaled.replace("1.25", "999999999999999999999999999.25"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "the quotient shift must agree with both operands and the result",
+            setup: None,
+            query: scaled.replace("2, true", "3, true"),
+            expected_sql: None,
+        },
         MetricTestCase {
             description: "NULL numerator takes precedence over division by zero",
             setup: None,
