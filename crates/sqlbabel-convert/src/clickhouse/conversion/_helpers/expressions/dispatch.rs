@@ -8,7 +8,7 @@ use crate::clickhouse::conversion::_helpers::expressions::literals::{
     boolean, literal, null, predicate,
 };
 use crate::clickhouse::conversion::_helpers::expressions::operators::{
-    ZeroDivisor, arithmetic, between, case, comparable, comparison, divide, in_list,
+    ZeroDivisor, arithmetic, between, case, comparable, comparison, conditional, divide, in_list,
     integer_division, logical, negated, not, null_test, operands,
 };
 use crate::clickhouse::conversion::_helpers::expressions::strings::{concat, like};
@@ -33,6 +33,10 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     match kind {
         "column" => column(payload, site),
         "literal" => literal(payload, site),
+        "heredoc" => {
+            let heredoc = understood(payload, kind, &["this", "tag"])?;
+            expression(field(heredoc, "this"), site)
+        }
         "boolean" => boolean(payload, site),
         "null" => Ok(null(site)),
         "cast" => cast(payload, site),
@@ -94,6 +98,13 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "between" => between(payload, site),
         "in" => in_list(payload, site),
         "case" => case(payload, site),
+        "if_func" => {
+            let ternary = understood(payload, kind, &["condition", "true_value", "false_value"])?;
+            let test = expression(field(ternary, "condition"), site)?;
+            let then = expression(field(ternary, "true_value"), site)?;
+            let otherwise = expression(field(ternary, "false_value"), site)?;
+            conditional(&[(test, then)], Some(otherwise), site, "if")
+        }
         "like" => like(payload, site),
         "concat" => concat(payload, site),
         "extract" => extract(payload, site),

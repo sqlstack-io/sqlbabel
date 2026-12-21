@@ -19,11 +19,11 @@ use crate::clickhouse::conversion::constants::{
     ARGUMENT_ERROR, CLOCK_FIELD_LIMITS, CONVERSION_RULE, DATE_RANGE, DATE_TEXT_ERROR,
     DATE_TEXT_LENGTH, DATE_TIME_TEXT, DATE_TIME64_TEXT, DATE32_RANGE, DATETIME_RANGE,
     DATETIME64_RANGE, DECIMAL_UNREAD_TEXT, DEFAULT_DATETIME64_PRECISION, DOUBLE_EXACT_DIGITS,
-    EPOCH, FLOAT_UNREAD_TEXT, FLOAT_WRITE_ERROR, FLOAT32_TEXT, FLOAT64_TEXT,
+    EPOCH, FLOAT_UNREAD_TEXT, FLOAT_WRITE_ERROR, FLOAT32_TEXT, FLOAT64_TEXT, LOW_CARDINALITY,
     MAX_DATETIME64_PRECISION, MAX_EXPONENT_DIGITS, MAX_FLOAT_TEXT_DIGITS, MAX_INTEGER_BITS,
-    NUMBER_TEXT_ERROR, OVERFLOW_ERROR, PLAIN_FLOAT_TEXT, PLAIN_FLOAT_WHOLE, SESSION_ZONE,
-    SIGNED_TEXT, TIMESTAMP_TEXT_ERROR, UNREAD_TEXT_ERROR, UNSIGNED_TEXT, WHOLE_FLOAT_LIMIT,
-    WRAPPED_TEXT_DIGITS, ZONED_DATETIME_WALLS, ZONED_DATETIME64_WALLS, ZONES,
+    NUMBER_LITERAL, NUMBER_TEXT_ERROR, OVERFLOW_ERROR, PLAIN_FLOAT_TEXT, PLAIN_FLOAT_WHOLE,
+    SESSION_ZONE, SIGNED_TEXT, TIMESTAMP_TEXT_ERROR, UNREAD_TEXT_ERROR, UNSIGNED_TEXT,
+    WHOLE_FLOAT_LIMIT, WRAPPED_TEXT_DIGITS, ZONED_DATETIME_WALLS, ZONED_DATETIME64_WALLS, ZONES,
 };
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
@@ -61,14 +61,59 @@ impl Mode {
     }
 }
 
+/// String targets keep their text. Structured targets must account for every argument.
+fn cast_target(to: &Value) -> Option<(ClickHouseType, bool)> {
+    match to.get("data_type")?.as_str()? {
+        "custom" => return parsed_type(to.get("name")?.as_str()?),
+        "nullable" => {
+            let (inner, nullable) = cast_target(to.get("inner")?)?;
+            return (!nullable).then_some((inner, true));
+        }
+        "clickhouse" => {}
+        _ => return None,
+    }
+    let written = to.get("clickhouse_type")?;
+    if written.get("display_width").is_some() {
+        return None;
+    }
+    let mut name = written.get("name")?.as_str()?.to_owned();
+    if let Some(words) = written.get("words") {
+        for word in words.as_array()? {
+            name.push(' ');
+            name.push_str(word.as_str()?);
+        }
+    }
+    let Some(arguments) = written.get("arguments") else {
+        return parsed_type(&name);
+    };
+    let arguments = arguments.as_array()?;
+    if name == LOW_CARDINALITY
+        && let [inner] = arguments.as_slice()
+    {
+        return cast_target(inner.get("data_type")?).filter(|(ty, _)| ty.is_text());
+    }
+    let mut numbers: Vec<&str> = Vec::new();
+    for argument in arguments {
+        let literal = argument.get("value")?.get("literal")?;
+        if literal.get("literal_type")?.as_str()? != NUMBER_LITERAL {
+            return None;
+        }
+        numbers.push(literal.get("value")?.as_str()?);
+    }
+    parsed_type(&format!("{name}({})", numbers.join(",")))
+}
+
 /// `CAST(x AS T)`, `CAST(x, 'T')` or `x::T`: the plain conversion, `Nullable(T)` passing NULL.
 pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let cast = understood(payload, "cast", &["this", "to"])?;
-    let to = understood(field(cast, "to"), "cast", &["data_type", "name"])?;
-    let written = field(to, "name").as_str().unwrap_or_default();
-    let Some((target, nullable)) =
-        parsed_type(written).filter(|_| field(to, "data_type").as_str() == Some("custom"))
-    else {
+    let to = field(cast, "to");
+    let Some((target, nullable)) = cast_target(to) else {
+        let written = to
+            .get("clickhouse_type")
+            .unwrap_or(to)
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or("this type");
         return Err(refused("cast", format!("no rule converts to {written}")));
     };
     let this = field(cast, "this");

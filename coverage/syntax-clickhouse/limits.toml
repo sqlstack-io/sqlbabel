@@ -2808,3 +2808,45 @@ grammar = [
 reason = "WHERE and PREWHERE each take the condition; the bracket `[ WHERE | PREWHERE <expr> ]` binds it to PREWHERE alone"
 
 # --- end of readings of documented notation ---
+
+[[suppress]]
+form = "ch.expressions.type.string.string-aliases"
+kind = "negative_neighbour"
+target = "<n> in [ ( <n> ) ]"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT CAST ( NULL AS Nullable ( VARCHAR ( 'x' ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.string.string-aliases"
+kind = "required_operand_missing"
+target = "<n> in [ ( <n> ) ]"
+note = "omit <n>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( VARCHAR ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.string.string"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required VARYING after CHARACTER"
+reason = "ClickHouse accepts CHARACTER alone in Nullable(CHARACTER), even though the String page lists only the longer spelling."
+
+[[suppress]]
+form = "ch.expressions.type.string.string"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required VARYING after NCHAR"
+reason = "ClickHouse accepts NCHAR alone in Nullable(NCHAR), even though the String page lists only the longer spelling."
+
+[[suppress]]
+form = "ch.expressions.type.string.string-aliases"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required VARYING after CHARACTER"
+reason = "ClickHouse accepts CHARACTER alone in Nullable(CHARACTER), even though the String page lists only the longer spelling."
+
+[[suppress]]
+form = "ch.expressions.type.string.string-aliases"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required VARYING after NCHAR"
+reason = "ClickHouse accepts NCHAR alone in Nullable(NCHAR), even though the String page lists only the longer spelling."

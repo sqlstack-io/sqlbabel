@@ -2879,3 +2879,28 @@ ids = [
   "ch.expressions.type.simpleaggregatefunction.o009",
   "ch.expressions.type.simpleaggregatefunction.o012",
 ]
+
+[[retired]]
+retired_in = "307325f95e3a91f922e49ead177e57dcf9daf22b"
+reason = "withdrawn: the Dynamic page writes max_types as the setting's own name and says N is optional with a default of 32, so the form is read as Dynamic [ ( max_types = <n> ) ]; the obligations that treated max_types as a placeholder and the brackets as required have no place, and those on <n> are issued again inside the optional group"
+ids = [
+  "ch.expressions.type.dynamic.o005",
+  "ch.expressions.type.dynamic.o006",
+  "ch.expressions.type.dynamic.o007",
+  "ch.expressions.type.dynamic.o008",
+  "ch.expressions.type.dynamic.o009",
+  "ch.expressions.type.dynamic.o011",
+  "ch.expressions.type.dynamic.o012",
+]
+
+[[retired]]
+retired_in = "307325f95e3a91f922e49ead177e57dcf9daf22b"
+reason = "The pinned String page does not list VARCHAR2, NCHAR, NVARCHAR, CHARACTER or BYTEA as standalone aliases. Its VARCHAR example allows a width, so the optional width obligations replace the bare alternative."
+ids = [
+  "ch.expressions.type.string.string.o025",
+  "ch.expressions.type.string.string.o028",
+  "ch.expressions.type.string.string.o029",
+  "ch.expressions.type.string.string.o030",
+  "ch.expressions.type.string.string.o031",
+  "ch.expressions.type.string.string-aliases.o009",
+]

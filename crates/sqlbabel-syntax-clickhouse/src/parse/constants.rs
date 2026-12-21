@@ -1,6 +1,8 @@
 //! Keyword lists and limits of ClickHouse's parsers.
 
 use sqlbabel_syntax::expressions::types::models::IntervalUnit;
+pub(crate) const DOUBLE_EQUALS: &str = "==";
+pub(crate) const BANG_EQUALS: &str = "!=";
 
 /// Nesting deeper than this is refused as a parser check (as `max_parser_depth`), not syntax.
 pub(crate) const MAX_DEPTH: usize = 200;
@@ -177,6 +179,9 @@ pub(crate) const TRUE_KEYWORD: &str = "TRUE";
 
 /// The aggregate-state type whose first argument may be a version number.
 pub(crate) const VERSIONED_AGGREGATE_TYPE: &str = "AggregateFunction";
+
+/// The enum type names, upper-cased: ClickHouse reads them in any case.
+pub(crate) const ENUM_TYPE_NAMES: [&str; 3] = ["ENUM", "ENUM8", "ENUM16"];
 
 /// The type of a query parameter that stands for a name, as `{t: Identifier}`.
 pub(crate) const IDENTIFIER_PARAMETER_TYPE: &str = "Identifier";

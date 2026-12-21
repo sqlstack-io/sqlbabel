@@ -981,7 +981,7 @@ grammar = [
   "MEDIUMBLOB",
   "TINYBLOB",
   "BLOB",
-  "VARCHAR",
+  "VARCHAR [ ( <n> ) ]",
   "CHAR",
   "CHAR LARGE OBJECT",
   "CHAR VARYING",
@@ -1028,13 +1028,8 @@ grammar = [
   "NATIONAL CHAR",
   "BINARY LARGE OBJECT",
   "BINARY VARYING",
-  "VARCHAR2",
   "NCHAR LARGE OBJECT",
   "NCHAR VARYING",
-  "NCHAR",
-  "NVARCHAR",
-  "CHARACTER",
-  "BYTEA",
 ]
 basis = "list"
 page_sha256 = "664e682e3d269a460d26982803f72d705695f346f7f43cd3b62de24703236061"
@@ -1588,8 +1583,14 @@ page = "data-types/newjson"
 written = "<column_name> JSON ( <max_dynamic_paths> = <n> , <max_dynamic_types> = <m> , <some> . <path> TypeName , SKIP <path> . <to> . <skip> , SKIP REGEXP 'paths_regexp' )"
 read = [
   "<column_name> JSON ( max_dynamic_paths = <n> , max_dynamic_types = <m> , <some> . <path> <type_name> , SKIP <path> . <to> . <skip> , SKIP REGEXP 'paths_regexp' )",
+  "<column_name> JSON",
+  "<column_name> JSON ( max_dynamic_paths = <n> )",
+  "<column_name> JSON ( max_dynamic_types = <m> )",
+  "<column_name> JSON ( <some> . <path> <type_name> )",
+  "<column_name> JSON ( SKIP <path> . <to> . <skip> )",
+  "<column_name> JSON ( SKIP REGEXP 'paths_regexp' )",
 ]
-reason = "max_dynamic_paths and max_dynamic_types are the parameters' own names, and TypeName stands for a type"
+reason = "max_dynamic_paths and max_dynamic_types are the parameters' own names, and TypeName stands for a type. The page marks all five settings and hints optional, so cover the bare type, each one alone and the complete example."
 
 [[block]]
 block = "data-types/decimal § Operations and Result Type § d4142f6c67cb"
@@ -1776,3 +1777,11 @@ read = [
   "<a> { = | > } ANY ( <subquery> )",
 ]
 reason = "the section's example writes `a > ANY (subquery)`; read with the operator it uses"
+
+[[reading]]
+page = "data-types/dynamic"
+written = "<column_name> Dynamic ( <max_types> = <n> )"
+read = [
+  "<column_name> Dynamic [ ( max_types = <n> ) ]",
+]
+reason = "the page says N is optional with a default of 32 and writes max_types as the setting's own name, as in Dynamic(max_types=3)"

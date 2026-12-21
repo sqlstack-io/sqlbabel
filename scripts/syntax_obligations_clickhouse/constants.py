@@ -484,6 +484,8 @@ FUNCTION_FILLS: dict[str, dict[str, str]] = {
     "ch.expressions.type.array.array-type": {"t": "Int32"},
     "ch.expressions.type.decimal": {"p": "9", "s": "2"},
     "ch.expressions.type.enum": {"value": "10"},
+    "ch.expressions.type.float": {"p": "8", "s": "2"},
+    "ch.expressions.type.dynamic": {"n": "8"},
     "ch.expressions.type.lowcardinality": {"data_type": "String"},
     "ch.expressions.type.nested-data-structures": {
         "name1": "n1",
