@@ -11,6 +11,7 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
     written_name,
 };
 use crate::postgres::conversion::_helpers::effects::objects::query;
+use crate::postgres::conversion::_helpers::effects::sequences::advancing_view;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::support::scope::Columns;
 use crate::postgres::conversion::_helpers::support::scope::{Scope, Site};
@@ -310,6 +311,9 @@ pub(crate) fn merge(
     let source_side = (source_name, source_columns);
     let both = sides_scope(&[&target_side, &source_side]);
     let on = merge_condition(field(merge, "on"), (&both, false), log)?;
+    // What the guard reads a second time: the source, the ON condition and each MATCHED clause's condition.
+    let mut rereads_sequence = advancing_view(field(merge, "using"), catalog)
+        || advancing_view(field(merge, "on"), catalog);
     let mut whens: Vec<String> = Vec::new();
     let mut matched: Vec<(Option<String>, bool)> = Vec::new();
     let whens_node = understood(field(merge, "whens"), "whens", &["whens"])?;
@@ -352,6 +356,7 @@ pub(crate) fn merge(
         )
         .map_err(one_sided)?;
         if head == "WHEN MATCHED" {
+            rereads_sequence |= advancing_view(field(when, "condition"), catalog);
             let modifies = action.starts_with("UPDATE") || action == "DELETE";
             matched.push((condition.clone(), modifies));
         }
@@ -383,11 +388,7 @@ pub(crate) fn merge(
     let returning = merge_returning(returned, (&target_name, &relation))?;
     let on = match merge_counted(&matched) {
         Some(counted) => {
-            // The guard reads the source again, which would advance a sequence a second time.
-            if ["nextval(", "setval("]
-                .iter()
-                .any(|call| source_sql.contains(call))
-            {
+            if rereads_sequence {
                 return Err(refused("merge", MERGE_GUARD_SEQUENCE.to_owned()));
             }
             let guard = merge_match_guard(

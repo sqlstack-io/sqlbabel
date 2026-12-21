@@ -1295,8 +1295,8 @@ pub const DML_RULE: &str = "rule.postgres.dml";
 pub const CONSTRAINT_RULE: &str = "rule.postgres.constraint";
 /// `MERGE`, which raises as PostgreSQL does where its source matches one target row more than once under `UPDATE` or `DELETE`, and where a one-sided `WHEN` clause reads the other side.
 pub const MERGE_RULE: &str = "rule.postgres.merge";
-/// Why a MERGE whose source calls nextval or setval and whose matches the guard counts is refused: the guard reads the source a second time, which would advance the sequence twice.
-pub const MERGE_GUARD_SEQUENCE: &str = "no rule converts a MERGE whose source advances a sequence and may match a target row twice, as checking for a second match reads the source again";
+/// Why a MERGE whose source, ON condition or MATCHED condition may advance a sequence is refused where the guard counts its matches: the guard reads them a second time, which would advance the sequence twice.
+pub const MERGE_GUARD_SEQUENCE: &str = "no rule converts a MERGE whose source or match conditions advance a sequence and may match a target row twice, as checking for a second match reads them again";
 /// The attribute types a composite type may hold: each as DuckDB's plan names its struct field's type and as PostgreSQL's `format_type` writes it, so the types probe reads one back as the other. A declared `numeric(p, s)` reads back from DuckDB's `DECIMAL` width and scale.
 pub(crate) const COMPOSITE_ATTRIBUTES: &[(PostgresType, &str, &str)] = &[
     (PostgresType::Boolean, "BOOLEAN", "boolean"),

@@ -74,7 +74,47 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
                  WHEN MATCHED THEN UPDATE SET b = CAST(u.n AS text)",
             ],
             expected_statements: &[],
-            expected_refusal: "advances a sequence",
+            expected_refusal: "advance a sequence",
+        },
+        EffectTestCase {
+            description: "a MERGE whose ON condition advances a sequence, which checking for a second match would advance again",
+            setup: &[
+                "CREATE TABLE t (a bigint, b text)",
+                "CREATE TABLE s (a bigint)",
+                "CREATE SEQUENCE q",
+            ],
+            statements: &[
+                "MERGE INTO t USING s ON t.a = s.a AND nextval('q') > 0 WHEN MATCHED THEN UPDATE SET b = 'u'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "advance a sequence",
+        },
+        EffectTestCase {
+            description: "a MERGE whose MATCHED condition advances a sequence, which checking for a second match would advance again",
+            setup: &[
+                "CREATE TABLE t (a bigint, b text)",
+                "CREATE TABLE s (a bigint)",
+                "CREATE SEQUENCE q",
+            ],
+            statements: &[
+                "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED AND nextval('q') > 0 THEN UPDATE SET b = 'u'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "advance a sequence",
+        },
+        EffectTestCase {
+            description: "a MERGE from a view that advances a sequence, which checking for a second match would read again",
+            setup: &[
+                "CREATE TABLE t (a bigint, b text)",
+                "CREATE TABLE s (a bigint)",
+                "CREATE SEQUENCE q",
+                "CREATE VIEW v AS SELECT a, nextval('q') AS n FROM s",
+            ],
+            statements: &[
+                "MERGE INTO t USING v ON t.a = v.a WHEN MATCHED THEN UPDATE SET b = CAST(v.n AS text)",
+            ],
+            expected_statements: &[],
+            expected_refusal: "advance a sequence",
         },
         EffectTestCase {
             description: "a MERGE whose source advances a sequence but whose matches only insert or do nothing needs no check",
