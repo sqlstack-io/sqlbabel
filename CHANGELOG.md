@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.127.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.126.0...v0.127.0) (2026-12-21)
+
+
+### Features
+
+* **databricks:** preserve decimal values in discrete ranks and text ([#926](https://github.com/sqlstack-io/sqlbabel/issues/926)) ([d5a8407](https://github.com/sqlstack-io/sqlbabel/commit/d5a8407f0fd04b83117c74040007ed031a55b740))
+
+
+### Bug Fixes
+
+* **databricks:** read required journal settings individually ([#925](https://github.com/sqlstack-io/sqlbabel/issues/925)) ([e5a6f53](https://github.com/sqlstack-io/sqlbabel/commit/e5a6f532d838a6f38a109b013d81937f2e5ba3d4))
+
+## [0.126.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.125.0...v0.126.0) (2026-12-21)
+
+
+### Features
+
+* **databricks:** preserve guarded percentiles and exact set comparisons ([#922](https://github.com/sqlstack-io/sqlbabel/issues/922)) ([45119c6](https://github.com/sqlstack-io/sqlbabel/commit/45119c6b8f3c16840974856ce61e9359e120899e))
+* **databricks:** preserve sample order and rounding in statistical metrics ([#920](https://github.com/sqlstack-io/sqlbabel/issues/920)) ([2177cf2](https://github.com/sqlstack-io/sqlbabel/commit/2177cf20c5e930fe2dd5ff9b15b1ba5cad5f5487))
+
 ## [0.125.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.124.0...v0.125.0) (2026-12-20)
 
 
