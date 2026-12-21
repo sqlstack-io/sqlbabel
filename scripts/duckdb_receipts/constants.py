@@ -5,12 +5,12 @@ from __future__ import annotations
 from typing import Literal
 
 ENGINE: str = "duckdb"
-ENGINE_VERSION: str = "2.0.0"
+ENGINE_VERSION: str = "2.0.1"
 RECEIPT_FORMAT: str = "sqlquack-syntax-receipt/2"
 RUN_AUDIT_FORMAT: str = "sqlbabel-duckdb-run-audit/1"
 CAPTURE: str = "execute_autocommit_in_throwaway_database"
 PARSER_CHECK: str = "whole_text"
-RUN_PREFIX: str = "duckdb-2.0.0-"
+RUN_PREFIX: str = "duckdb-2.0.1-"
 TIMEOUT_SECONDS: float = 30.0
 
 ACCEPTED: str = "accepted"

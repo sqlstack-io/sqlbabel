@@ -772,3 +772,7 @@ pub const SOUNDEX_LENGTH: usize = 4;
 pub const ZERO_FLAG: &str = "0";
 /// Columns a query reads under names it need not write: an UNNEST's `WITH OFFSET` and RANGE_SESSIONIZE's session.
 pub const IMPLICIT_COLUMNS: [&str; 2] = ["offset", "session_range"];
+/// The head of a MERGE clause on a matched target row.
+pub const MATCHED_HEAD: &str = "WHEN MATCHED";
+/// The keyword opening a MERGE clause's UPDATE action.
+pub const UPDATE_KEYWORD: &str = "UPDATE";

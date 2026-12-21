@@ -8,7 +8,7 @@ use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::blocks::main::explicit_null_order::explicit_null_order;
 use sqlbabel_blocks::blocks::main::window_frame::window_frame;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
+use sqlbabel_blocks::semi_structured::constants::{FLATTEN_TIE_ORDER, JSON_FIDELITY};
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::failures::constants::{
@@ -82,6 +82,7 @@ const OFFSET_ARGUMENTS: usize = 3;
 struct WindowKeys {
     partition: Vec<String>,
     order: Vec<String>,
+    keys: Vec<String>,
     families: Vec<&'static str>,
     ascending_date: bool,
 }
@@ -90,6 +91,8 @@ struct WindowKeys {
 struct Over<'a> {
     partition: Vec<String>,
     order: Vec<String>,
+    /// The order items' keys, without direction or NULL placement.
+    keys: Vec<String>,
     frame: Option<&'a Value>,
     /// Whether the window is ordered by one DATE key, ascending.
     ascending_date: bool,
@@ -316,10 +319,79 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
             format!("no rule converts window function node:{other}"),
         )),
     };
+    let reach = match function {
+        _ if over.order.is_empty() => None,
+        _ if event || positional => Some(TieReach::Partition),
+        "row_number" => Some(TieReach::OwnRow),
+        "function" if call_name(function_payload) == NTILE_NAME => Some(TieReach::OwnRow),
+        "lag" | "lead" | "first_value" | "last_value" => Some(TieReach::Partition),
+        "function" | "aggregate_function" if offset_name(function_payload).is_some() => {
+            Some(TieReach::Partition)
+        }
+        _ if over.frame.is_some_and(|frame| {
+            frame.get("kind").and_then(Value::as_str) == Some(ROWS) && !is_whole_partition(frame)
+        }) =>
+        {
+            Some(TieReach::Partition)
+        }
+        _ => None,
+    };
+    let converted = match reach {
+        Some(reach) if site.scope.relations.iter().any(|relation| relation.flatten) => {
+            converted.and_then(|emitted| flatten_tied(emitted, (&over, reach), site))
+        }
+        _ => converted,
+    };
     match typed {
         Some((_, spelling)) => converted.map_err(|refusal| as_written(refusal, spelling)),
         None => converted,
     }
+}
+
+/// The rows whose order among ties a window function's value can depend on.
+#[derive(Clone, Copy)]
+enum TieReach {
+    /// The current row's own peers: ROW_NUMBER and NTILE count only the rows before it.
+    OwnRow,
+    /// Any row of the partition: offsets, frames and first or last values can read a tied row.
+    Partition,
+}
+
+/// A window over FLATTEN rows whose value can depend on the order of rows tied on its ORDER BY, which Snowflake leaves undefined: raising where a tie the value can reach exists.
+fn flatten_tied(
+    emitted: Emitted,
+    (over, reach): (&Over<'_>, TieReach),
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    diverge(
+        site.context,
+        FLATTEN_TIE_ORDER,
+        &node_construct("window_function"),
+    )?;
+    let partition = match over.partition.is_empty() {
+        true => String::new(),
+        false => format!("PARTITION BY {}", over.partition.join(", ")),
+    };
+    let condition = match reach {
+        TieReach::OwnRow => format!(
+            "count(*) OVER ({partition} ORDER BY {} RANGE BETWEEN CURRENT ROW AND CURRENT ROW) > 1",
+            over.order.join(", ")
+        ),
+        TieReach::Partition => format!(
+            "count(*) OVER ({partition}) > count(DISTINCT row({})) OVER ({partition})",
+            over.keys.join(", ")
+        ),
+    };
+    let tied = raised(&format!(
+        "{FLATTEN_TIE_ORDER}: a window over FLATTEN rows tied on its ORDER BY"
+    ));
+    Ok(Emitted {
+        sql: format!(
+            "(CASE WHEN {condition} THEN {tied} ELSE {} END)",
+            emitted.sql
+        ),
+        ..emitted
+    })
 }
 
 fn convert_over<'a>(over: &'a Payload, site: Site<'_>) -> Result<Over<'a>, Refusal> {
@@ -332,6 +404,7 @@ fn convert_over<'a>(over: &'a Payload, site: Site<'_>) -> Result<Over<'a>, Refus
     let WindowKeys {
         partition,
         order,
+        keys,
         families,
         ascending_date,
     } = keys?;
@@ -346,6 +419,7 @@ fn convert_over<'a>(over: &'a Payload, site: Site<'_>) -> Result<Over<'a>, Refus
     Ok(Over {
         partition,
         order,
+        keys,
         frame: over.get("frame").filter(|frame| !frame.is_null()),
         ascending_date,
     })
@@ -366,10 +440,12 @@ fn window_keys(
         partition.push(key.sql);
     }
     let mut order: Vec<String> = Vec::new();
+    let mut keys: Vec<String> = Vec::new();
     let mut types: Vec<SnowflakeType> = Vec::new();
     for item in list(over, "order_by") {
-        let (sql, data_type) = typed_order_item(item, site, true)?;
+        let (sql, key, data_type) = typed_order_item(item, site, true)?;
         order.push(sql);
+        keys.push(key);
         types.push(data_type);
     }
     let ascending = list(over, "order_by").iter().all(|item| {
@@ -379,6 +455,7 @@ fn window_keys(
     Ok(WindowKeys {
         partition,
         order,
+        keys,
         families,
         ascending_date: ascending && types == [SnowflakeType::Date],
     })
@@ -1180,12 +1257,12 @@ pub(crate) fn order_item(item: &Value, site: Site<'_>) -> Result<String, Refusal
     Ok(typed_order_item(item, site, false)?.0)
 }
 
-/// One ORDER BY item, and the type of its key as written.
+/// One ORDER BY item, its key, and the type of its key as written.
 fn typed_order_item(
     item: &Value,
     site: Site<'_>,
     window: bool,
-) -> Result<(String, SnowflakeType), Refusal> {
+) -> Result<(String, String, SnowflakeType), Refusal> {
     let construct = node_construct("ordered");
     let object = payload_object(item, &construct)?;
     require_understood(object, &["this", "desc", "nulls_first"], &construct)?;
@@ -1196,5 +1273,5 @@ fn typed_order_item(
         object.get("nulls_first").and_then(Value::as_bool),
         site.context.log,
     );
-    Ok((sql, data_type))
+    Ok((sql, key, data_type))
 }

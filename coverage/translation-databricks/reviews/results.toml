@@ -345,9 +345,9 @@ reviewed_utc = "2026-12-13T03:35:00Z"
 
 [[signoff]]
 subject = "declared-refusal:unix-date-infinite-days"
-sha256 = "d26d11ab1469b8e7d17bdd62f0c3e5eb19f57be870671df75f7e27ddb676e496"
+sha256 = "656982e39918f02f37b7dd0bf86600b9091fea30a57c72998dc3f5a3571dd214"
 scope = "full"
-reviewed_utc = "2026-12-13T03:35:00Z"
+reviewed_utc = "2026-12-21T05:58:00Z"
 
 [[signoff]]
 subject = "declared-refusal:vector-sum-order"

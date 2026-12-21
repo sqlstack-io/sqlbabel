@@ -7118,7 +7118,7 @@
     "semi-structured/flatten_joins.toml#join_then_flatten_joined_side": "matching",
     "semi-structured/flatten_joins.toml#join_then_flatten_object": "matching",
     "semi-structured/flatten_joins.toml#join_then_flatten_object_unordered": "matching",
-    "semi-structured/flatten_joins.toml#join_then_flatten_qualify": "matching",
+    "semi-structured/flatten_joins.toml#join_then_flatten_qualify": "declared_divergence",
     "semi-structured/flatten_joins.toml#join_then_flatten_then_join": "matching",
     "semi-structured/flatten_joins.toml#join_then_two_flattens": "matching",
     "semi-structured/flatten_joins.toml#left_join_then_flatten_outer": "matching",
@@ -15655,7 +15655,7 @@
     "sf.functions.system-get-snowflake-platform-info": "not_translatable",
     "sf.functions.system-get-stage-privatelink-authorized-endpoints": "not_translatable",
     "sf.functions.system-get-table-archive-metadata": "not_translatable",
-    "sf.functions.system-get-tag": "not_translatable",
+    "sf.functions.system-get-tag": "unmeasured",
     "sf.functions.system-get-tag-allowed-values": "not_translatable",
     "sf.functions.system-get-tag-on-current-column": "not_translatable",
     "sf.functions.system-get-tag-on-current-table": "not_translatable",
@@ -20500,7 +20500,8 @@
   "declared_refusals": [
     "aggregate/signed_zero_ties.toml#any_value_one_zero_or_nan",
     "aggregate/signed_zero_ties.toml#any_value_signed_zeros",
-    "generated/hazards/named_aggregates__aggregate.toml#fn_any_value_0_float_negative_zero"
+    "generated/hazards/named_aggregates__aggregate.toml#fn_any_value_0_float_negative_zero",
+    "semi-structured/flatten_joins.toml#join_then_flatten_qualify"
   ],
   "unreached_citations": [
     "sf.expressions.data-types-period.typed-literal.t001 cases/translation/expressions/data-types-period.typed-literal.toml#t001_date",
@@ -21846,7 +21847,6 @@
     "sf.functions.system-get-snowflake-platform-info": "system-functions",
     "sf.functions.system-get-stage-privatelink-authorized-endpoints": "system-functions",
     "sf.functions.system-get-table-archive-metadata": "system-functions",
-    "sf.functions.system-get-tag": "system-functions",
     "sf.functions.system-get-tag-allowed-values": "system-functions",
     "sf.functions.system-get-tag-on-current-column": "system-functions",
     "sf.functions.system-get-tag-on-current-table": "system-functions",

@@ -596,6 +596,7 @@ fn using_join(
             alias,
             columns: merged_columns,
             merged: Vec::new(),
+            flatten: false,
         }),
     }));
     Ok((sql, relation))
@@ -700,6 +701,7 @@ fn recovered(
                     alias,
                     columns: Vec::new(),
                     merged: Vec::new(),
+                    flatten: false,
                 },
             ))
         }
@@ -982,6 +984,7 @@ fn table_source(
             alias,
             columns,
             merged: Vec::new(),
+            flatten: false,
         },
     ))
 }
@@ -1060,6 +1063,7 @@ fn table_function_source(
             alias,
             columns: columns.clone(),
             merged: Vec::new(),
+            flatten: false,
         },
     ))
 }
@@ -1092,6 +1096,7 @@ fn generator_source(
                 },
             )],
             merged: Vec::new(),
+            flatten: false,
         },
     ))
 }
@@ -1375,6 +1380,7 @@ fn subquery_source(
             alias,
             columns,
             merged: Vec::new(),
+            flatten: false,
         },
     ))
 }

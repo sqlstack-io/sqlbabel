@@ -50,7 +50,10 @@ pub(crate) fn effect_statement(
             ));
         }
         Some(("prepare", payload)) => return prepare(payload, catalog, context),
-        Some(("execute", payload)) => return execute(payload, catalog, context),
+        Some(("execute", payload)) => {
+            return execute(payload, catalog, context)
+                .map(|(sql, next)| (sql, next.rows_unknown()));
+        }
         Some((
             kind @ ("create_table" | "create_view" | "create_schema" | "alter_table" | "drop_table"
             | "drop_view"),
@@ -96,21 +99,15 @@ fn statement(
         Some(("create_table", payload)) => create_table(payload, catalog, context),
         Some(("create_view", payload)) => create_view(payload, catalog, context),
         Some(("create_schema", payload)) => create_schema(payload, catalog),
-        Some(("alter_table", payload)) => alter_table(payload, catalog, context),
+        Some(("alter_table", payload)) => {
+            alter_table(payload, catalog, context).map(|(sql, next)| (sql, next.rows_unknown()))
+        }
         Some((kind @ ("drop_table" | "drop_view"), payload)) => drop_object(kind, payload, catalog),
-        Some(("insert", payload)) => {
-            insert(payload, catalog, context).map(|sql| (sql, catalog.clone()))
-        }
-        Some(("update", payload)) => {
-            update(payload, catalog, context).map(|sql| (sql, catalog.clone()))
-        }
-        Some(("delete", payload)) => {
-            delete(payload, catalog, context).map(|sql| (sql, catalog.clone()))
-        }
-        Some(("truncate", payload)) => truncate(payload, catalog).map(|sql| (sql, catalog.clone())),
-        Some(("merge", payload)) => {
-            merge(payload, catalog, context).map(|sql| (sql, catalog.clone()))
-        }
+        Some(("insert", payload)) => insert(payload, catalog, context),
+        Some(("update", payload)) => update(payload, catalog, context),
+        Some(("delete", payload)) => delete(payload, catalog, context),
+        Some(("truncate", payload)) => truncate(payload, catalog),
+        Some(("merge", payload)) => merge(payload, catalog, context),
         Some((kind, _)) => Err(refused(
             kind,
             format!("no rule converts a {kind} statement in an effect case"),

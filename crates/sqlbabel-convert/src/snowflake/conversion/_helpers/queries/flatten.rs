@@ -2,11 +2,14 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
-use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
+use sqlbabel_blocks::semi_structured::constants::{
+    JSON_FIDELITY, JSON_FLATTEN_ORDER, PATH_TEXT_STEP,
+};
 use sqlbabel_blocks::semi_structured::main::json_flatten::json_flatten;
 use sqlbabel_blocks::semi_structured::main::json_flatten_recursive::json_flatten_recursive;
 use sqlbabel_blocks::semi_structured::models::FlattenMode;
 use sqlbabel_diagnostics::classification::models::Construct;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -14,6 +17,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::held::read_json;
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_held;
+use crate::snowflake::conversion::_helpers::expressions::text_functions::holds_aggregate;
 use crate::snowflake::conversion::_helpers::queries::split_to_table::{
     SPLIT_TO_TABLE_NAME, STRTOK_TABLE_NAME, lateral_split,
 };
@@ -164,8 +168,58 @@ pub(crate) fn lateral_flatten(
             alias,
             columns,
             merged: Vec::new(),
+            flatten: true,
         },
     })
+}
+
+/// The keys that order a result's FLATTEN rows as recordings show Snowflake returning them, after any written ORDER BY: each other source's row, then each FLATTEN's PATH order, an OUTER placeholder after the entry it shares a PATH with. DuckDB keeps no input order through the join, so rows of different inputs follow those inputs' values. None for a nested query, a grouped, DISTINCT or aggregating one, or one reading no FLATTEN.
+pub(crate) fn result_order(
+    select: &Payload,
+    (scope, outermost): (&Scope<'_>, bool),
+    context: &Context<'_>,
+) -> Vec<String> {
+    let set = |name: &str| {
+        select
+            .get(name)
+            .is_some_and(|value| !value.is_null() && value != false)
+    };
+    if !outermost
+        || scope.grouped
+        || set("distinct")
+        || set("connect")
+        || !scope.relations.iter().any(|relation| relation.flatten)
+        || list(select, "expressions").iter().any(holds_aggregate)
+        || select.get("having").is_some_and(holds_aggregate)
+        || select.get("order_by").is_some_and(holds_aggregate)
+    {
+        return Vec::new();
+    }
+    let log = context.log;
+    let mut keys: Vec<String> = Vec::new();
+    for relation in &scope.relations {
+        let alias = quoted_identifier(&relation.alias, log);
+        match relation.flatten {
+            true => {
+                keys.push(path_order(&format!("{alias}.\"PATH\""), log));
+                keys.push(format!("{alias}.\"VALUE\" IS NULL"));
+            }
+            false => keys.push(format!("COLUMNS({alias}.*)")),
+        }
+    }
+    keys
+}
+
+/// The sort key of a FLATTEN row's PATH text: a list with `1` and the index padded to 20 digits for each element step, and `0` and the key for each key step. A container sorts before what it holds, an object's keys by their text and an array's elements by their index, the depth-first order recordings show.
+fn path_order(path: &str, log: &ProvenanceLog) -> String {
+    log.building_block(JSON_FLATTEN_ORDER);
+    let step = PATH_TEXT_STEP.replace('\'', "''");
+    format!(
+        "list_transform(regexp_extract_all({path}, '{step}'), lambda step: \
+         CASE WHEN step[1] = '[' AND step[2] <> '''' THEN '1' || lpad(step[2:-2], 20, '0') \
+         WHEN step[1] = '[' THEN '0' || replace(step[3:-3], '\\''', '''') \
+         ELSE '0' || ltrim(step, '.') END)"
+    )
 }
 
 /// A FLATTEN call's input, OUTER and RECURSIVE flags, MODE and PATH keys.

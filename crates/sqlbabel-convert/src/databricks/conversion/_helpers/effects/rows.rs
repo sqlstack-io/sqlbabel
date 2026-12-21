@@ -1,6 +1,9 @@
 //! The rows an effect case inserts, updates, merges, deletes and truncates, as DuckDB writes them.
 
 use serde_json::Value;
+use sqlbabel_blocks::merges::main::counted_matches::counted_matches;
+use sqlbabel_blocks::merges::main::merge_first_match::merge_first_match;
+use sqlbabel_blocks::merges::main::merge_match_guard::merge_match_guard;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -834,7 +837,7 @@ fn merge_scope(
     scope
 }
 
-/// `MERGE INTO t [alias] USING source [alias] ON condition WHEN ...`, each clause reading the relations Databricks lets it read: a matched clause both, a not-matched one the source, a not-matched-by-source one the target.
+/// `MERGE INTO t [alias] USING source [alias] ON condition WHEN ...`, each clause reading the relations Databricks lets it read: a matched clause both, a not-matched one the source, a not-matched-by-source one the target. Databricks rejects a target row that more than one source row meets the ON condition and some WHEN MATCHED condition for, unless the only matched clause is an unconditional DELETE; DuckDB 2.0.1 applies every match, so a guard in the ON condition raises there instead. That DELETE deletes and counts such a row once, where DuckDB counts each match, so it acts on the match with the first source row only, which only a table source identifies; a view or subquery source is refused.
 pub(crate) fn merge(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
@@ -863,14 +866,14 @@ pub(crate) fn merge(
         return Err(refused("merge", LOWER_CASE_READ.to_owned()));
     }
     let on = expression(field(merge, "on"), row_site(&both, log))?;
-    let mut sql = format!("MERGE INTO {}", relation_sql(&relation.name));
+    let on = boolean(&on, "merge")?;
+    let mut target_sql = relation_sql(&relation.name);
     if target_name != relation.name {
-        sql.push_str(&format!(" AS {}", quoted(&target_name)));
+        target_sql.push_str(&format!(" AS {}", quoted(&target_name)));
     }
-    sql.push_str(&format!(
-        " USING {source_sql} ON {}",
-        boolean(&on, "merge")?
-    ));
+    let mut sql = String::new();
+    let mut matched_clauses: Vec<(Option<String>, bool)> = Vec::new();
+    let mut matched_at = 0;
     let whens = field(merge, "whens")
         .pointer("/whens/expressions")
         .and_then(Value::as_array)
@@ -905,21 +908,80 @@ pub(crate) fn merge(
             ),
         };
         sql.push_str(&format!(" {keyword}"));
-        if let Some(condition) = when
-            .get("condition")
-            .filter(|condition| !condition.is_null())
-        {
-            let condition = expression(condition, row_site(&scope, log))?;
-            sql.push_str(&format!(" AND {}", boolean(&condition, "merge")?));
+        if matched {
+            matched_at = sql.len();
         }
+        let condition = when
+            .get("condition")
+            .filter(|condition| !condition.is_null());
+        let condition = match condition {
+            Some(condition) => {
+                let condition = expression(condition, row_site(&scope, log))?;
+                let condition = boolean(&condition, "merge")?;
+                sql.push_str(&format!(" AND {condition}"));
+                Some(condition)
+            }
+            None => None,
+        };
         let action = merge_action(
             field(when, "then"),
             (&relation, &target_name, &source_columns),
             (&scope, !matched && !by_source, log),
         )?;
+        if matched {
+            matched_clauses.push((condition, action == DELETE_KEYWORD));
+        }
         sql.push_str(&format!(" THEN {action}"));
     }
-    Ok(sql)
+    let on = match matched_clauses.as_slice() {
+        [] => on,
+        [(None, true)] => {
+            if derived {
+                return Err(refused(
+                    "merge",
+                    "no rule deletes a target row once when a view or subquery source matches it twice, as DuckDB counts each match and only a table source has the row identity to keep one".to_owned(),
+                ));
+            }
+            let first = merge_first_match(
+                (
+                    (&target_sql, &quoted(&target_name)),
+                    (&source_sql, &quoted(&source_name)),
+                ),
+                relation
+                    .columns
+                    .iter()
+                    .map(|column| column.name.as_str())
+                    .chain(source_columns.iter().map(|(name, _)| name.as_str())),
+                &on,
+                log,
+            )
+            .map_err(|reason| refused("merge", reason.to_owned()))?;
+            sql.insert_str(matched_at, &format!(" AND {first}"));
+            on
+        }
+        _ => {
+            let counted = counted_matches(
+                matched_clauses
+                    .iter()
+                    .map(|(condition, _)| condition.as_deref()),
+            );
+            let guard = merge_match_guard(
+                (
+                    &target_sql,
+                    &quoted(&target_name),
+                    relation.columns.iter().map(|column| column.name.as_str()),
+                ),
+                &source_sql,
+                (&on, counted.as_deref()),
+                log,
+            )
+            .map_err(|reason| refused("merge", reason.to_owned()))?;
+            format!("({on}) AND {guard}")
+        }
+    };
+    Ok(format!(
+        "MERGE INTO {target_sql} USING {source_sql} ON {on}{sql}"
+    ))
 }
 
 /// The source of a MERGE: a table the case defined or an aliased subquery, its name, DuckDB SQL and columns.

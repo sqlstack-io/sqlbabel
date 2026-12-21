@@ -95,6 +95,7 @@ pub(crate) fn hierarchy(
         alias: HIERARCHY_PRIOR.to_owned(),
         columns: relation.columns.clone(),
         merged: Vec::new(),
+        flatten: false,
     };
     let both = Scope::new(vec![relation.clone(), prior_relation], outer);
     let joined = Site {
@@ -199,6 +200,7 @@ pub(crate) fn hierarchy(
             alias: relation.alias.clone(),
             columns,
             merged: Vec::new(),
+            flatten: false,
         }],
     })
 }
