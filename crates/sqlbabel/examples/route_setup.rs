@@ -14,15 +14,21 @@ fn main() -> Result<(), Box<dyn Error>> {
         let (Some(sql), Some(setup)) = (source["sql"].as_str(), source["setup"].as_array()) else {
             continue;
         };
-        let [input] = setup.as_slice() else {
+        if setup.is_empty()
+            || (setup.len() > 1 && !setup[0].as_str().is_some_and(|s| s.starts_with("ATTACH ")))
+        {
             continue;
-        };
+        }
         if !source["python"].is_null() || !row["effect"].is_null() || row["overrides"] != json!([])
         {
             continue;
         }
-        let input = input.as_str().ok_or("invalid setup")?;
-        let Ok(program) = analyze_databricks_setup(input, sql) else {
+        let input = setup
+            .iter()
+            .map(|value| value.as_str().ok_or("invalid setup"))
+            .collect::<Result<Vec<_>, _>>()?
+            .join(";");
+        let Ok(program) = analyze_databricks_setup(&input, sql) else {
             continue;
         };
         if !program.setup.is_empty() || program.warning.is_some() {
