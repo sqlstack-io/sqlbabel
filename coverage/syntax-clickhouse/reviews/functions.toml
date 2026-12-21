@@ -23208,3 +23208,377 @@ note = "Checked 48 required obligations against both recording orders. All 16 di
 
 [review.definitions]
 "ch.functions.tuple.tupleconcat" = "d4c025415361dfc36605e08b301a36865965aaa46dfb5e8561bad2f42477ac5e"
+
+[[review]]
+id = "ch-functions-1366"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayall",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayall" = "6499c4a88672bb803825bccaa25e60b3573f04d6adc1ca48e5ed6683a2832ad2"
+
+[review.definitions]
+"ch.functions.array.arrayall" = "5387f28b013aafb3b5acf412aa5155429379b64c4b6e6ff25fbb267ea2b90cf3"
+
+[[review]]
+id = "ch-functions-1367"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayavg",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayavg" = "3139ba0c34656279325638322c82d298b4c44d7b2c2e1569470c7688f6069999"
+
+[review.definitions]
+"ch.functions.array.arrayavg" = "64c33cdadf2845c5c149fbfdf1f344fca4c6217ede62e0df0bcc6d879245ded9"
+
+[[review]]
+id = "ch-functions-1368"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayelementornull",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayelementornull" = "3d5feca82386376093703e3347609f83394adfa030ac39bb5cbc56ccd3679037"
+
+[review.definitions]
+"ch.functions.array.arrayelementornull" = "7919ae0c939c8900fd13a1d10cba4cd4ccc5ad3d77d1a30dc52b947f2a94ccdd"
+
+[[review]]
+id = "ch-functions-1369"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayexists",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayexists" = "d6b00680d1d1bea9dccf7c3fbf30f4690153c66de8959a13b47a252e08ad26f7"
+
+[review.definitions]
+"ch.functions.array.arrayexists" = "9c57ae27997d0ccdc053ec12e6b30910aab9f939e935013f694be88682319793"
+
+[[review]]
+id = "ch-functions-1370"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayfill",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayfill" = "4e6e49e38fcd36b71fa8c79eaa8ec98470f7d9e9f6440d7a4d3c79964f370fb5"
+
+[review.definitions]
+"ch.functions.array.arrayfill" = "8f36fbfc31ad336f931a39f884d4bf10d06619af61aff024ff6e16df4b4bc3af"
+
+[[review]]
+id = "ch-functions-1371"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayfilter",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayfilter" = "3e3ee431ca2e93117c02790689f42afda375d5e5c96a17145d5e612d1135eb28"
+
+[review.definitions]
+"ch.functions.array.arrayfilter" = "983a627deb44e9b17367b871e2b378a48655d42ca31829f6c425c9e1724444a7"
+
+[[review]]
+id = "ch-functions-1372"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayfirst",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayfirst" = "74b13170723723b49ff4c9f41ed5605999ee78a1c501682e0ca454b9bd469738"
+
+[review.definitions]
+"ch.functions.array.arrayfirst" = "789b890ba49e3ac0dee855dc3649f7922b1340e631e217d970e37cb7519fc9a2"
+
+[[review]]
+id = "ch-functions-1373"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayfirstindex",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayfirstindex" = "86a565f0b5c95acae5556de02ab1312065beaa1026dadfe79ed542f67b40782d"
+
+[review.definitions]
+"ch.functions.array.arrayfirstindex" = "61ec33ab374c206ad10b0041cbc6be872cf71b37a7a2abc195ed2108716dbc98"
+
+[[review]]
+id = "ch-functions-1374"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayfirstornull",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayfirstornull" = "4d25488800ed13478430c422adcfa81a9fcbf9536291e32eabccab916ba27960"
+
+[review.definitions]
+"ch.functions.array.arrayfirstornull" = "5ba8aab28ce7080f2b62d8c2cfa4911d2b836db4512b75a3463725485551012f"
+
+[[review]]
+id = "ch-functions-1375"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraylast",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraylast" = "870b0589678ab0db1f2a0aa9cd98e6056cb988c9a071de1becb301bc4dca1d1e"
+
+[review.definitions]
+"ch.functions.array.arraylast" = "8a6e243908c3f52d5600b9c7f717131a9f6c79206c2a7d975701e56ac0c51257"
+
+[[review]]
+id = "ch-functions-1376"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraylastindex",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraylastindex" = "7fe41103f2434cfc9d07a75ec2035103c2cd9571afdae52124a732660ba5bd76"
+
+[review.definitions]
+"ch.functions.array.arraylastindex" = "f2b9109898e3cc13c9417722fc951d923e45d9b25d21aaa88341e2f11b8cd6a2"
+
+[[review]]
+id = "ch-functions-1377"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraylastornull",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraylastornull" = "30fff5aa00388f2dacb27bebbe40cabc28de24c42ac2785f2273502e78d0fd98"
+
+[review.definitions]
+"ch.functions.array.arraylastornull" = "9914683aa289f0e2573fd04ca5b5a2f2f2b169ceed641785c96a9f66b704a7d6"
+
+[[review]]
+id = "ch-functions-1378"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraymax",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraymax" = "e65a1892507432405c27db9476be0e1888730e094778dbad32505949e860f3dd"
+
+[review.definitions]
+"ch.functions.array.arraymax" = "1bb13f1a621bc25d7f7ca19252f926b3e954ca1e0d93e175ac3bed7ad8e66a25"
+
+[[review]]
+id = "ch-functions-1379"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraymin",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraymin" = "3fb1b62a9a3e4d819a7a899edb85b84d1b278096f44bba7f4ae41c344654a0f9"
+
+[review.definitions]
+"ch.functions.array.arraymin" = "326844478a68f0898f7cbe4c9e5a4628a42fa5739fe6a7f5c29a0314b2f7a707"
+
+[[review]]
+id = "ch-functions-1380"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraypartialreversesort",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraypartialreversesort" = "c61e602d481ff5a145ad5b2944051a05fa38acd7307a84847036bd2e6eb4be90"
+
+[review.definitions]
+"ch.functions.array.arraypartialreversesort" = "0f9d96039628ce97ddc8425392f67d5dc48477ac740cead9033eb2c9f132dba3"
+
+[[review]]
+id = "ch-functions-1381"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraypartialsort",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraypartialsort" = "fc852cd1712d22353193aec553db5b3797fbc3f1c77eec650a94cf47c12fd44a"
+
+[review.definitions]
+"ch.functions.array.arraypartialsort" = "ddb952890273e41e0dcf8057aa0edf6655a014327eea233d4bb4e7185fcd3c79"
+
+[[review]]
+id = "ch-functions-1382"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayproduct",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayproduct" = "d0e19e854f6a114296ab04ed32b7afb3c52152ab0a5a1b89b207c5a6d8008e52"
+
+[review.definitions]
+"ch.functions.array.arrayproduct" = "f6dd387948a87fc2ec343324f36d32402fd43aea322d86c89d24556fc26da719"
+
+[[review]]
+id = "ch-functions-1383"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayreversefill",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayreversefill" = "15b94704615dc5f33436472c370acf7a8b3235a21e9e80c22129a27e0b9d3b9d"
+
+[review.definitions]
+"ch.functions.array.arrayreversefill" = "390613f45d6e2ba41f7d4f557416f6868c4e6c406eecdfe57e99a8d4689b67ab"
+
+[[review]]
+id = "ch-functions-1384"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayreversesplit",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayreversesplit" = "fee13f6068e17e44d3c0af82d32ed87d3935e279ed85fda4a7238006e6076079"
+
+[review.definitions]
+"ch.functions.array.arrayreversesplit" = "51c4b20afda7b4b44922042bf71526ffabae71b6f9b43ab1f3a6fe4ae2805b11"
+
+[[review]]
+id = "ch-functions-1385"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraysplit",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraysplit" = "5ba26fe44ed870f8a06ca91a26fd4e41ec999b02b9237d5939ba9da99471a4b5"
+
+[review.definitions]
+"ch.functions.array.arraysplit" = "63b31f842205774eacf0ad96977bd041cf4b9cf3bcb271e814123b9587f472a7"
+
+[[review]]
+id = "ch-functions-1386"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple-map.mapcontains",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple-map.mapcontains" = "44f15326fa97c0513e4d7bf519adb8a9b810be29ab3d3a203b56d75933f58b07"
+
+[review.definitions]
+"ch.functions.tuple-map.mapcontains" = "d5d1aa067d2a8eb8d427ee8fc43478345a8bea6821c02005b2726422976e0ccf"
+
+[[review]]
+id = "ch-functions-1387"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:30:14Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.tupleelement",
+]
+note = "Checked 291 required obligations against both recording orders. The 74 distinct strict trees retain lambda bodies, partial sort arguments, named tuple fields and both map lookup spellings. All 88 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.tupleelement" = "de25125047ab997eeb78cecc23f48b6954ceaf3b4f3f542c7b23f6692a799d97"
+
+[review.definitions]
+"ch.functions.tuple.tupleelement" = "995989290eeeb390640bba57152f5ea17395f152297f2765be76b002352b3745"
