@@ -278,6 +278,27 @@ impl CaseConverter for PipelineConverter {
         if !case.source_dialect.is_snowflake() {
             return databricks_conversion(case);
         }
+        if !case.setup.is_empty()
+            && (case.source_sql.starts_with("SHOW ") || case.source_sql.starts_with("DESC "))
+        {
+            let script = format!("{};\n{}", case.setup.join(";\n"), case.source_sql);
+            if let Some((mut setup, _)) = crate::analysis::main::managed_script::managed_script(
+                &script,
+                case.setup.len() + 1,
+                case.session_parameters.get(QUOTED_IDENTIFIERS_IGNORE_CASE)
+                    == Some(&SessionValue::Boolean(true)),
+            ) && setup.len() == case.setup.len() + 1
+                && let Some(sql) = setup.pop()
+            {
+                return Conversion::Converted {
+                    sql,
+                    setup,
+                    raises: Default::default(),
+                    python: None,
+                    provenance: Box::default(),
+                };
+            }
+        }
         let SnowflakeCase {
             analysis,
             functions,

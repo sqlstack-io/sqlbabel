@@ -164,7 +164,10 @@ class SnowflakeSession:
             cursor.close()
 
     def compile_failure(self, statement: str) -> WarehouseFailure | None:
-        """`EXPLAIN` the statement, which compiles it without running it or creating anything."""
+        """Compile without executing. EXPLAIN cannot resolve $1 in metadata pipes."""
+        if statement.startswith(("SHOW ", "DESC ")) and FLOW_OPERATOR in statement:
+            described: tuple[ColumnDescription, ...] | WarehouseFailure = self.describe(statement)
+            return described if isinstance(described, WarehouseFailure) else None
         cursor: Any = self._connection.cursor()
         try:
             cursor.execute(f"{EXPLAIN_PREFIX}{statement}")

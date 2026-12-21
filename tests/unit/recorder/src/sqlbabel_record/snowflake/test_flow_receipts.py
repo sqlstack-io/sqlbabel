@@ -11,14 +11,48 @@ import pyarrow as pa
 import pytest
 from snowflake.connector.errors import NotSupportedError, ProgrammingError
 
+from sqlbabel_record.recording.models import WarehouseFailure
+from sqlbabel_record.snowflake.classes.snowflake_session import SnowflakeSession
 from tests.unit.recorder.src.sqlbabel_record.snowflake._test_types import (
     FlowReceiptTestCase,
+    MetadataPipeTestCase,
     UnsetReceiptTestCase,
 )
 from tests.unit.recorder.src.sqlbabel_record.snowflake.helpers import context_cursor, record_receipt
 
 _INPUT: str = "WITH input AS (\n  SELECT 1 AS ordinal\n)\n"
 _QUERY: str = "00000000-0000-0000-0000-000000000001"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        MetadataPipeTestCase(
+            description="describe the pipe instead of explaining its result reference",
+            sql='SHOW PRIMARY KEYS IN TABLE items ->> SELECT "column_name" FROM $1',
+            error=None,
+            expected_errno=None,
+        ),
+        MetadataPipeTestCase(
+            description="preserve a compilation failure from the connector",
+            sql='DESC TABLE items ->> SELECT "missing" FROM $1',
+            error=ProgrammingError(errno=904, sqlstate="42000"),
+            expected_errno=904,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_metadata_pipe_when_compiling_then_describe_without_execution(
+    test_case: MetadataPipeTestCase,
+) -> None:
+    connection: Mock = Mock()
+    cursor: Mock = connection.cursor.return_value
+    cursor.describe.return_value = ()
+    cursor.describe.side_effect = test_case.error
+    failure: WarehouseFailure | None = SnowflakeSession(connection).compile_failure(test_case.sql)
+    assert getattr(failure, "errno", None) == test_case.expected_errno
+    cursor.describe.assert_called_once_with(test_case.sql)
+    cursor.execute.assert_not_called()
 
 
 @pytest.mark.parametrize(

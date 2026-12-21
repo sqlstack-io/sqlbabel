@@ -7,6 +7,20 @@ use crate::cases::tests::test_types::DialectLoadTestCase;
 fn given_an_effect_case_when_loading_then_the_warehouse_checks_its_scope() {
     let test_cases = [
         DialectLoadTestCase {
+            description: "a metadata pipe cannot read another table",
+            dialect: "snowflake",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"",
+            with: "setup = [\"CREATE TABLE items (id INT)\"]\nquery = 'SHOW PRIMARY KEYS IN TABLE other ->> SELECT \"table_name\", \"column_name\" FROM $1'",
+            expected_problem: Some("create each metadata target in setup"),
+        },
+        DialectLoadTestCase {
+            description: "a metadata pipe reads the created table",
+            dialect: "snowflake",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"",
+            with: "setup = [\"CREATE TABLE items (id INT)\"]\nquery = 'SHOW PRIMARY KEYS IN TABLE items ->> SELECT \"table_name\", \"column_name\" FROM $1'",
+            expected_problem: None,
+        },
+        DialectLoadTestCase {
             description: "an immediate read cannot execute a preexisting variable",
             dialect: "snowflake",
             replace: "query = \"SELECT a FROM input ORDER BY a\"",

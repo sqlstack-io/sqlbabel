@@ -383,6 +383,27 @@ fn describe_numbers(id: &str, pipe: &[&str]) -> Option<String> {
 
 fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Option<String> {
     Some(match step {
+        [
+            "SHOW",
+            "TABLES",
+            "IN",
+            "SCHEMA",
+            "->>",
+            "SELECT",
+            "\"name\"",
+            ",",
+            "\"rows\"",
+            "FROM",
+            "$1",
+            "WHERE",
+            "\"name\"",
+            "=",
+            id,
+        ] if *id == format!("'{table}'") => {
+            format!(
+                "SELECT '{table}' AS \"name\", count(*)::DECIMAL(38,0) AS \"rows\" FROM \"{table}\""
+            )
+        }
         ["DESC", "TABLE", id, pipe @ ..] if *id == table => describe_numbers(table, pipe)?,
         ["DESC", "VIEW", id, pipe @ ..] if *id == view => describe_numbers(view, pipe)?,
         [
@@ -424,6 +445,15 @@ fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Optio
             "$1",
         ] if *id == table => {
             format!("SELECT '{table}' AS table_name, '{key}' AS column_name")
+        }
+        [
+            "SHOW",
+            kind @ ("OBJECTS" | "VIEWS"),
+            "IN",
+            "SCHEMA",
+            rest @ ..,
+        ] if rest.starts_with(&["->>"]) => {
+            relation_metadata(&[&["SHOW", *kind][..], rest].concat(), table, view, key)?
         }
         [
             "SHOW",
@@ -503,9 +533,9 @@ pub(crate) fn relation_script(words: &[&str], count: usize) -> Option<(Vec<Strin
         .strip_suffix(&[TERMINATOR])
         .unwrap_or(words)
         .split(|w| *w == TERMINATOR);
+    let definition = steps.next()?.strip_prefix(&["CREATE"])?;
+    let transient = definition.strip_prefix(&["TRANSIENT"]);
     let [
-        "CREATE",
-        "TRANSIENT",
         "TABLE",
         table,
         "(",
@@ -521,7 +551,7 @@ pub(crate) fn relation_script(words: &[&str], count: usize) -> Option<(Vec<Strin
         "COMMENT",
         comment,
         ")",
-    ] = steps.next()?
+    ] = transient.unwrap_or(definition)
     else {
         return None;
     };
@@ -588,6 +618,13 @@ pub(crate) fn relation_script(words: &[&str], count: usize) -> Option<(Vec<Strin
         format!("CREATE VIEW \"{view}\" AS SELECT {columns} FROM \"{table}\""),
     ];
     let mut step = steps.next()?;
+    if transient.is_none()
+        && (count != output.len() + 1
+            || !step.contains(&"->>")
+            || step.starts_with(&["SHOW", "TABLES", "->>"]))
+    {
+        return None;
+    }
     if step == ["SELECT", key, ",", value, "FROM", view, "ORDER", "BY", key] {
         output.push(format!(
             "SELECT {columns} FROM \"{view}\" ORDER BY \"{key}\""

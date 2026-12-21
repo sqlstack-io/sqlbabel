@@ -620,3 +620,111 @@ reading = "Compare the empty destination, each insert count and the ordered inte
 cases = ["cases/translation/ddl/drop-function.toml#rows001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-table.t001"
+form = "sf.ddl.desc-table"
+kind = "grammar_alternative"
+target = "DESC TABLE items ->> SELECT \"name\", \"type\", \"comment\" FROM $1 ORDER BY \"name\""
+note = "Read DESC TABLE fields for the local inventory definitions."
+catches = "discarding the column comment or narrowing the numeric type"
+reading = "Compare both numeric types, the NULL key comment and the units comment."
+cases = ["cases/translation/ddl/desc-table.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-view.t001"
+form = "sf.ddl.desc-view"
+kind = "grammar_alternative"
+target = "DESC VIEW stock ->> SELECT \"name\", \"type\", \"comment\" FROM $1 ORDER BY \"name\""
+note = "Read DESC VIEW fields for the local inventory definitions."
+catches = "copying the table comment to the view"
+reading = "Check the numeric types and both NULL comments."
+cases = ["cases/translation/ddl/desc-view.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-columns.t001"
+form = "sf.ddl.show-columns"
+kind = "grammar_alternative"
+target = "SHOW COLUMNS IN TABLE items ->> SELECT \"table_name\", \"column_name\", \"comment\" FROM $1 ORDER BY \"column_name\""
+note = "Read SHOW COLUMNS fields for the local inventory definitions."
+catches = "confusing a missing comment with a NULL or losing column order"
+reading = "Compare both names and the empty and nonempty comments."
+cases = ["cases/translation/ddl/show-columns.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-objects.t001"
+form = "sf.ddl.show-objects"
+kind = "grammar_alternative"
+target = "SHOW OBJECTS IN SCHEMA ->> SELECT \"name\", \"kind\" FROM $1 WHERE \"name\" IN ('ITEMS', 'STOCK') ORDER BY \"name\""
+note = "Read SHOW OBJECTS fields for the local inventory definitions."
+catches = "omitting the view or assigning both objects the same kind"
+reading = "Compare the table and view names and their distinct kinds."
+cases = ["cases/translation/ddl/show-objects.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-primary-keys.t001"
+form = "sf.ddl.show-primary-keys"
+kind = "grammar_alternative"
+target = "SHOW PRIMARY KEYS IN TABLE items ->> SELECT \"table_name\", \"column_name\" FROM $1"
+note = "Read SHOW PRIMARY KEYS fields for the local inventory definitions."
+catches = "reporting the non-key column or losing the declared key"
+reading = "Read the table and its single declared key."
+cases = ["cases/translation/ddl/show-primary-keys.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-tables.t001"
+form = "sf.ddl.show-tables"
+kind = "grammar_alternative"
+target = "SHOW TABLES IN SCHEMA ->> SELECT \"name\", \"rows\" FROM $1 WHERE \"name\" = 'ITEMS'"
+note = "Read SHOW TABLES fields for the local inventory definitions."
+catches = "reporting the empty table before the insert"
+reading = "Check the name and the exact count of two rows."
+cases = ["cases/translation/ddl/show-tables.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-views.t001"
+form = "sf.ddl.show-views"
+kind = "grammar_alternative"
+target = "SHOW VIEWS IN SCHEMA ->> SELECT \"name\", \"is_secure\", \"is_materialized\" FROM $1 WHERE \"name\" = 'STOCK'"
+note = "Read SHOW VIEWS fields for the local inventory definitions."
+catches = "confusing an ordinary view with a secure or materialized view"
+reading = "Compare the name and both false flags as text."
+cases = ["cases/translation/ddl/show-views.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-stage.refresh.t001"
+form = "sf.ddl.alter-stage.refresh"
+kind = "effect"
+target = "ALTER STAGE inbox REFRESH"
+note = "Find the staged file through the refreshed directory and copy its pair."
+catches = "leaving the destination empty or exchanging fields while reading the directory"
+reading = "Compare the empty destination before copying and the signed integer pair after copying."
+cases = ["cases/translation/ddl/alter-stage.refresh.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-stage.set-directory-enable-true.t001"
+form = "sf.ddl.alter-stage.set-directory-enable-true"
+kind = "effect"
+target = "ALTER STAGE inbox SET DIRECTORY = (ENABLE = TRUE)"
+note = "Enable the directory before storing and copying a signed pair."
+catches = "leaving the destination empty or exchanging fields while reading the directory"
+reading = "Compare the empty destination before copying and the signed integer pair after copying."
+cases = ["cases/translation/ddl/alter-stage.set-directory-enable-true.toml#rows001"]
+required = true
+expects = "rows"

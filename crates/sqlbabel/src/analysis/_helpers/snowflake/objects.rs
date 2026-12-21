@@ -1326,7 +1326,7 @@ fn named_csv(
                 return None;
             }
             format!(
-                "INSERT INTO {STAGE_SCHEMA}.{name} (path, content) VALUES ('{path}', encode('{a},{b}' || chr(10)))"
+                "BEGIN TRANSACTION; INSERT INTO {STAGE_SCHEMA}.{name} (path, content) VALUES ('{path}', encode('{a},{b}' || chr(10))); COMMIT"
             )
         }
         ["SELECT", "$1::INT,", "$2::INT", "FROM", _] | ["REMOVE", _] => {
@@ -1409,7 +1409,7 @@ pub(crate) fn directory_copy(
         .stages
         .insert(to.clone(), StageFile::Named([path.to_owned()].into()));
     let copy = format!(
-        "INSERT INTO {STAGE_SCHEMA}.{to} (path, content) SELECT '{path}', content FROM {STAGE_SCHEMA}.{from}"
+        "BEGIN TRANSACTION; INSERT INTO {STAGE_SCHEMA}.{to} (path, content) SELECT '{path}', content FROM {STAGE_SCHEMA}.{from}; COMMIT"
     );
     Some((catalog, copy))
 }

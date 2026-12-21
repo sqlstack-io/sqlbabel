@@ -42,6 +42,26 @@ impl SnowflakeEvidence {
         });
         SOURCE.as_ref().is_ok_and(|source| source.is_match(sql))
     }
+
+    /// Only project stable metadata from the current schema, never ownership or location.
+    fn metadata_read(sql: &str) -> Option<regex::Captures<'_>> {
+        static METADATA: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            let pattern = r#"\A(?:
+                DESC (?:TABLE|VIEW) (@) ->> SELECT "name", "type", "comment" FROM \$1 ORDER BY "name"
+                |SHOW COLUMNS IN TABLE (@) ->> SELECT "table_name", "column_name", "comment" FROM \$1 ORDER BY "column_name"
+                |SHOW PRIMARY KEYS IN TABLE (@) ->> SELECT "table_name", "column_name" FROM \$1
+                |SHOW OBJECTS IN SCHEMA ->> SELECT "name", "kind" FROM \$1 WHERE "name" IN \('(@)', '(@)'\) ORDER BY "name"
+                |SHOW TABLES IN SCHEMA ->> SELECT "name", "rows" FROM \$1 WHERE "name" = '(@)'
+                |SHOW VIEWS IN SCHEMA ->> SELECT "name", "is_secure", "is_materialized" FROM \$1 WHERE "name" = '(@)'
+            )\z"#;
+            let pattern = pattern.lines().map(str::trim).collect::<String>();
+            Regex::new(&pattern.replace('@', "[a-zA-Z][a-zA-Z0-9_]*"))
+        });
+        let Ok(pattern) = METADATA.as_ref() else {
+            return None;
+        };
+        pattern.captures(sql)
+    }
 }
 
 impl EvidenceProfile for SnowflakeEvidence {
@@ -51,7 +71,7 @@ impl EvidenceProfile for SnowflakeEvidence {
                 r"(?i-u)\AEXECUTE IMMEDIATE (?:'SELECT -?[0-9]+'|\$[a-z][a-z0-9_]*|\$\$DECLARE stmt VARCHAR DEFAULT 'SELECT -?[0-9]+'; res RESULTSET; BEGIN res := \(EXECUTE IMMEDIATE :stmt\); RETURN TABLE\(res\); END;\$\$)\z",
             )
         });
-        READ.as_ref().is_ok_and(|read| read.is_match(query))
+        READ.as_ref().is_ok_and(|read| read.is_match(query)) || Self::metadata_read(query).is_some()
     }
 
     /// Only the anchored inline handler bodies admit semicolons inside their literals.
@@ -75,6 +95,21 @@ impl EvidenceProfile for SnowflakeEvidence {
 
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         let Some(effect) = &case.effect else {
+            if let Some(read) = case.query.as_deref().and_then(Self::metadata_read) {
+                for target in read.iter().skip(1).flatten() {
+                    let created = case.setup.iter().any(|sql| {
+                        let mut words = sql.split_ascii_whitespace();
+                        words.next() == Some("CREATE")
+                            && matches!(words.next(), Some("TABLE" | "VIEW"))
+                            && words
+                                .next()
+                                .is_some_and(|id| id.eq_ignore_ascii_case(target.as_str()))
+                    });
+                    if !created {
+                        return vec![format!("{label}: create each metadata target in setup")];
+                    }
+                }
+            }
             if let Some(query) = case
                 .query
                 .as_deref()
