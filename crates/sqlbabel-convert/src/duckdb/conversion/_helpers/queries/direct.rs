@@ -9,7 +9,7 @@ use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::patterns::{
     capturing_only, matches_empty, regex_groups, regex_literal,
 };
-use crate::duckdb::conversion::_helpers::queries::query::hiding_alias;
+use crate::duckdb::conversion::_helpers::queries::query::hiding_aliases;
 use crate::duckdb::conversion::_helpers::support::guards::doubled;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::quoted;
@@ -134,7 +134,7 @@ pub(crate) fn direct_result(
     let alias = understood(alias, "alias", &["this", "alias"])?;
     let name = identifier(field(alias, "alias"))?;
     let shadowed =
-        !field(select, "order_by").is_null() && hiding_alias(select, site.scope)?.is_some();
+        !field(select, "order_by").is_null() && !hiding_aliases(select, site.scope)?.is_empty();
     let ordered = field(select, "order_by").as_object().is_some_and(|order| {
         shadowed
             || !field(order, "all").is_null()

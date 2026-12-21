@@ -317,9 +317,14 @@ fn select(
     }
     if let Some(having) = clause(select, "having")? {
         let _rule = log.rule(GROUPING_RULE);
+        let grouped = (!scope.shadowed.is_empty()).then(|| Scope {
+            shadowed: Vec::new(),
+            ..scope.clone()
+        });
         let condition = expression(
             having,
             Site {
+                scope: grouped.as_ref().unwrap_or(&scope),
                 aggregates: true,
                 ..row
             },
@@ -493,7 +498,7 @@ fn distinct_on(select: &Payload, sorting: Site<'_>, filtered: bool) -> Result<St
     {
         return refusal("by a constant, which DuckDB reads as a select-list position");
     }
-    if let Some(name) = hiding_alias(select, sorting.scope)? {
+    if let Some(name) = hiding_aliases(select, sorting.scope)?.first() {
         return refusal(&format!(
             "beside the result `{name}`, which hides a column or clock DuckDB's keys would read it for"
         ));
@@ -541,8 +546,9 @@ fn is_literal(node: &Value) -> bool {
     }
 }
 
-/// The first select-list alias naming a column of the relation, an outer column or a clock, other than the column it reads, which DuckDB's `DISTINCT ON` and sort keys read before any of those.
-pub(crate) fn hiding_alias(select: &Payload, scope: &Scope) -> Result<Option<String>, Refusal> {
+/// Select-list aliases hiding a different input, outer column or clock.
+pub(crate) fn hiding_aliases(select: &Payload, scope: &Scope) -> Result<Vec<String>, Refusal> {
+    let mut names: Vec<String> = Vec::new();
     for item in list(select, "expressions") {
         let Some(("alias", alias)) = node_kind(item) else {
             continue;
@@ -561,10 +567,10 @@ pub(crate) fn hiding_alias(select: &Payload, scope: &Scope) -> Result<Option<Str
             || scope.outer_read(None, &name).is_some()
             || clock_sql(&name).is_some();
         if hidden && !same {
-            return Ok(Some(name));
+            names.push(name);
         }
     }
-    Ok(None)
+    Ok(names)
 }
 
 /// Refuses removing duplicates over a column BigQuery compares unlike DuckDB or cannot compare: a DOUBLE, whose zeros and NaNs DuckDB keeps under whichever comes first, a list, a STRUCT or JSON.
@@ -602,7 +608,7 @@ fn reads_distinct(key: &Emitted, scope: &Scope) -> bool {
     scope
         .distinct
         .iter()
-        .any(|column| quoted(column) == key.sql)
+        .any(|column| scope.column_sql(column) == key.sql)
 }
 
 /// Whether `output` is one of the sort keys.
@@ -1164,7 +1170,7 @@ fn keyed(
             .scope
             .never_null
             .iter()
-            .any(|name| quoted(name) == key.sql);
+            .any(|name| site.scope.column_sql(name) == key.sql);
         let reversed = aggregate == Some(true);
         let (desc, nulls_first) = (flag(ordered, "desc") != reversed, nulls_first != reversed);
         let direction = match desc {
