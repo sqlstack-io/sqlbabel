@@ -862,6 +862,11 @@ pub(super) fn binary_operand(node: &Value, site: Site<'_>) -> Result<Option<Stri
             let construct = function_construct(&name);
             let payload = payload_object(payload, &construct)?;
             match (name.as_str(), list(payload, "args")) {
+                ("COMPRESS", _) => {
+                    let value = convert_expression(node, site)?;
+                    Ok((value.data_type == SnowflakeType::Binary)
+                        .then(|| format!("hex({})", value.sql)))
+                }
                 (BASE64_DECODER, [text]) => {
                     let _rule = site.context.log.rule(BASE64_BINARY);
                     require_understood(payload, &["name", "args"], &construct)?;

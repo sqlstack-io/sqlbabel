@@ -9424,6 +9424,7 @@
     "translation/functions/collate.collate.toml#t005_rtrim_compare": 1124,
     "translation/functions/collation.toml#t001_collated": 163,
     "translation/functions/collation.toml#t002_null_expression": 211,
+    "translation/functions/compress.toml#t002_binary": 1218,
     "translation/functions/compress.toml#t003_methods": 205,
     "translation/functions/concat-ws.toml#t001_varchar": 272,
     "translation/functions/concat-ws.toml#t002_single": 186,
