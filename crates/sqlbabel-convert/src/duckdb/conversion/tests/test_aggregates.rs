@@ -117,6 +117,11 @@ fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_ke
             expected_sql: "SELECT g, MIN(t.x) AS x FROM input AS t GROUP BY g HAVING (x > 1) AND (MAX(t.x) > 1)",
         },
         ConvertTestCase {
+            description: "sorting by a shadowing aggregate does not rebind the HAVING alias",
+            query: "SELECT g, min(x) AS x FROM input AS t GROUP BY g HAVING x > 1 ORDER BY x",
+            expected_sql: "SELECT g, MIN(t.x) AS x FROM input AS t GROUP BY g HAVING x > 1 ORDER BY MIN(t.x) NULLS LAST",
+        },
+        ConvertTestCase {
             description: "a repeated aggregate in ORDER BY keeps the relation alias",
             query: "SELECT t.g, sum(t.x) AS x FROM input AS t GROUP BY t.g ORDER BY sum(t.x)",
             expected_sql: "SELECT g, SUM(t.x) AS x FROM input AS t GROUP BY g ORDER BY SUM(t.x) NULLS LAST",
