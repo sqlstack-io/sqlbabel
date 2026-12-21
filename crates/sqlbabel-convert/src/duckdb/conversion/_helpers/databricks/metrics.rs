@@ -11,6 +11,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::mapped;
+use crate::duckdb::conversion::_helpers::databricks::metric_statistics::statistical_metric;
 use crate::duckdb::conversion::_helpers::databricks::moments::{formula, matches_formula, same};
 use crate::duckdb::conversion::_helpers::databricks::query::fixture_rows;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
@@ -91,6 +92,8 @@ pub(crate) fn metric(
     let (sql, output) = if simple {
         let (expr, output) = measure(aggregate, (&key, *ty), &input)?;
         (format!("{expr} AS `{result}` FROM `{alias}`"), output)
+    } else if let Some((expr, output)) = statistical_metric(original, &relation, &alias, &input)? {
+        (format!("{expr} AS `{result}`"), output)
     } else if matches!(
         ty,
         DuckdbType::Decimal {
