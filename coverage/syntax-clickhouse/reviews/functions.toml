@@ -16493,3 +16493,1363 @@ note = "Checked all 623 required obligations against both recording orders and s
 
 [review.definitions]
 "ch.functions.string.upperutf8" = "cd50fd44a430d7c1861b29d748b5c88fbb7162f4528e40f64c89b9b11010dff4"
+
+[[review]]
+id = "ch-functions-971"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.cityhash64",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.cityhash64" = "258744030d881d531721870ecadedd9812d3f35f32936f481bfa5cc0dd515a16"
+
+[review.definitions]
+"ch.functions.hash.cityhash64" = "511033490858eb3553b0565f38ce7d942e58cfb42afc3cbe2f543166c00b4b88"
+
+[[review]]
+id = "ch-functions-972"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.farmfingerprint64",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.farmfingerprint64" = "26b89f141d43aaba311d66d74d00d1a4548ec56447ba571f35e73fe7c28f7ee0"
+
+[review.definitions]
+"ch.functions.hash.farmfingerprint64" = "9e04778051880643ae346273153516df418bfa7a175d43090dbcd29c56c40286"
+
+[[review]]
+id = "ch-functions-973"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.farmhash64",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.farmhash64" = "697052fe0cd0e8239768143d4b44d91d492b9fd9d9cc3ebd70e18b81301c9fa6"
+
+[review.definitions]
+"ch.functions.hash.farmhash64" = "bbfee0dfac6329e999a7078c5908e44b86bbdb188b9491f51d204f1ed1629b83"
+
+[[review]]
+id = "ch-functions-974"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.gccmurmurhash",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.gccmurmurhash" = "2514ce3e78337249471e5d3411b82069e33ac72ea4c20c18ca5c3b5e475bd617"
+
+[review.definitions]
+"ch.functions.hash.gccmurmurhash" = "eb68d30692804587a983a26495048efea667f3bbcefc3b51f1175b58759308cb"
+
+[[review]]
+id = "ch-functions-975"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.halfmd5",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.halfmd5" = "d99ba58f20be713ec7ad46509463a46ff84530ba53e47d5bc8c9f477ac66f86e"
+
+[review.definitions]
+"ch.functions.hash.halfmd5" = "7bc5557b459cdabe0edb2e08ac6c0b96eb8105b06e218d98d846fc8cbd3aec7a"
+
+[[review]]
+id = "ch-functions-976"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.hivehash",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.hivehash" = "1a4146fceb68f521f92b8706e815aff0092e2a1c2edb8fde4f98f9e6ffb15bc7"
+
+[review.definitions]
+"ch.functions.hash.hivehash" = "a055f05a64b86acee32a420069f98420e119a805bc547bebeafbc7cbe67eb39c"
+
+[[review]]
+id = "ch-functions-977"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.inthash32",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.inthash32" = "3f4af06e4236ba9ca5aa026007fd9f47f4721193f4a7acdbf9fe99216acf1dfc"
+
+[review.definitions]
+"ch.functions.hash.inthash32" = "4b0c791bdda93cde6af49221ae681599bb8f44afd8fc8e9d12886d862ffae9fa"
+
+[[review]]
+id = "ch-functions-978"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.inthash64",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.inthash64" = "bb344dd2587a7176e9278e51fadff59d7e56733cda2a645c2200f346bbccb1d7"
+
+[review.definitions]
+"ch.functions.hash.inthash64" = "698d33e85ef306ea533dd7f6bfc02e28aa49ed216808cdcadeb94740c4368398"
+
+[[review]]
+id = "ch-functions-979"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.javahash",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.javahash" = "705b1508d3a02c9bfeb54bae5e0705c4663caf71c084054b2064c2d1af09c6be"
+
+[review.definitions]
+"ch.functions.hash.javahash" = "879656ea5a5bda3f920d32eccb3a1e4f98f5684245fb716285e9b4cca403b14e"
+
+[[review]]
+id = "ch-functions-980"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.javahashutf16le",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.javahashutf16le" = "de54e0a6ea3ae98758dd17d2cbf4e7015925bbe9fa9931b4a15d058eb2be5e30"
+
+[review.definitions]
+"ch.functions.hash.javahashutf16le" = "2287be6f699011d933df30900021b31258b4020e71f645abece450284d618305"
+
+[[review]]
+id = "ch-functions-981"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.jumpconsistenthash",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.jumpconsistenthash" = "622c64c0d8365806153bf67d9453b697b67052bb4097633f99bc03d58cfb63a1"
+
+[review.definitions]
+"ch.functions.hash.jumpconsistenthash" = "91b631fdf65558dffebb8a4d8084533c961031f88938b74222c33aa014a07b6c"
+
+[[review]]
+id = "ch-functions-982"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.kafkamurmurhash",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.kafkamurmurhash" = "f35b286fa95c2a80616d68224b1e9568bfaf18b6cd2c926d672e2659d19f4e65"
+
+[review.definitions]
+"ch.functions.hash.kafkamurmurhash" = "bb0da0d2c0c31454f90f033641e2c99c4ab1caed50ff0ed82d48f045476b4f09"
+
+[[review]]
+id = "ch-functions-983"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.kostikconsistenthash",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.kostikconsistenthash" = "a81746a05fb8cc3754ea280988f57578fe2386ddd8a75544fb9301bbfe3ac1c9"
+
+[review.definitions]
+"ch.functions.hash.kostikconsistenthash" = "4bd92d30829ade9b56466aec96a97b6c14274a9c76c42113be2a16fc880bf991"
+
+[[review]]
+id = "ch-functions-984"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.md4",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.md4" = "96ca24786e23541520899c6e465bc6391edb3d8440105d1714ab361c3ea89891"
+
+[review.definitions]
+"ch.functions.hash.md4" = "126cb3e6c8380e4e77dee72fb52ce3463666e1702f642e17195830f639b2d720"
+
+[[review]]
+id = "ch-functions-985"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.md5",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.md5" = "31e5f63d6b129b86389dd8f7c0c1d7641dd3b4d34454bfb368ac5873d63b2166"
+
+[review.definitions]
+"ch.functions.hash.md5" = "f0209ee25527335b931d8660e15eb3f298d62f450d084766387fadcd1e3f3230"
+
+[[review]]
+id = "ch-functions-986"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.metrohash64",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.metrohash64" = "3936d42951875d887897487b11378dc728955050cccecbf16badeb613dc23158"
+
+[review.definitions]
+"ch.functions.hash.metrohash64" = "f21be69038ac425b662730edc106f28e91932e8496043184fd452d8aa9752fae"
+
+[[review]]
+id = "ch-functions-987"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.murmurhash2-32",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.murmurhash2-32" = "fa1646d7093b11db4b3847e8ed037db56ccbec4d660ef7ec679ad0e4495d793e"
+
+[review.definitions]
+"ch.functions.hash.murmurhash2-32" = "6e66e592727b9797f7486c15941eccc65f72c7550412119d847d51f363fdaefd"
+
+[[review]]
+id = "ch-functions-988"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.murmurhash2-64",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.murmurhash2-64" = "b194905437218be4a7080476d53ab973910e1fca065ece6f7df0f82157cbab9d"
+
+[review.definitions]
+"ch.functions.hash.murmurhash2-64" = "dfaea9df30f7e8e4406310d824148626a856348f137c8ed15d9fb9be0346b53e"
+
+[[review]]
+id = "ch-functions-989"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.murmurhash3-128",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.murmurhash3-128" = "6a867fe2800cd6bbebebcb2846e40034293ae6ceb44abbb5d7a545f4bfc0d46e"
+
+[review.definitions]
+"ch.functions.hash.murmurhash3-128" = "0399c4ad747502720d3d3043c1e2ff94d4d3002f33569c5d9ab9f6109833ef18"
+
+[[review]]
+id = "ch-functions-990"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.murmurhash3-32",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.murmurhash3-32" = "a2a339fbac8c9597f381a31da6a9839ff7d971f049065668235b80572a0ff8c2"
+
+[review.definitions]
+"ch.functions.hash.murmurhash3-32" = "6c6be6951be92b6f71fa95538b95f8d04e39b818b67f9c68b9114d29c0a50a27"
+
+[[review]]
+id = "ch-functions-991"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.murmurhash3-64",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.murmurhash3-64" = "46f3aa6a2d228a11d954fcca281cd02c772668851acbe71b4fd928f513ec1513"
+
+[review.definitions]
+"ch.functions.hash.murmurhash3-64" = "4fa0ddfc0a1a268acd174ec2ac8cc91871b743f93d47f87bf0da4bbd9231f517"
+
+[[review]]
+id = "ch-functions-992"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.ngramminhash",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.ngramminhash" = "2365b47da83ab03d386fa55b5f777159aec7159835c39f35f4bd0119e3e9676b"
+
+[review.definitions]
+"ch.functions.hash.ngramminhash" = "db2215ea5d4d933b7c4156419a0400d95d0164be337c058424115c80ea7981d6"
+
+[[review]]
+id = "ch-functions-993"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.ngramminhasharg",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.ngramminhasharg" = "2fc0c982424a5d400ba0496347ba309cb0c1b9b90d9186e6b136da58e00ef3c4"
+
+[review.definitions]
+"ch.functions.hash.ngramminhasharg" = "3ef62cccb58c14964fedf02f41fa1486b44e1e3e6db8621b181b2f5e6559950d"
+
+[[review]]
+id = "ch-functions-994"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.ngramminhashargcaseinsensitive",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.ngramminhashargcaseinsensitive" = "87e40fd2b7ed156b2ee4dda9346a69896c9a30027059bc71fa1329736e2543c9"
+
+[review.definitions]
+"ch.functions.hash.ngramminhashargcaseinsensitive" = "4dc18043109fceb057bda22aa9c9da4ac3a15d6eb76ed5d6c313a0d79beacb27"
+
+[[review]]
+id = "ch-functions-995"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.ngramminhashargcaseinsensitiveutf8",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.ngramminhashargcaseinsensitiveutf8" = "164b6c7c69ec6918496af91e8124485add48633b37fe7a3941f99fcae121a740"
+
+[review.definitions]
+"ch.functions.hash.ngramminhashargcaseinsensitiveutf8" = "ad02495f9630166a41c1571f984af1e337cab097f800d4c03aeeaa02d78fc92d"
+
+[[review]]
+id = "ch-functions-996"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.ngramminhashargutf8",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.ngramminhashargutf8" = "cf4838637de669a94e34e82faa1be4a4c70cee5dca9790d189c20469f7b02706"
+
+[review.definitions]
+"ch.functions.hash.ngramminhashargutf8" = "e438b129baed47ada1dae7f00a3f23c12dbe7904840ae8e930f712740a4bdd5b"
+
+[[review]]
+id = "ch-functions-997"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.ngramminhashcaseinsensitive",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.ngramminhashcaseinsensitive" = "8e661da26d164b89dfbe3e30ff077dc23b63bc272472bb547b815cc656be5fcd"
+
+[review.definitions]
+"ch.functions.hash.ngramminhashcaseinsensitive" = "ee3c900f09f1ae37ef5a9cc10dbe66e1bd59fb018536cebc4a3bfcee02a4e6a7"
+
+[[review]]
+id = "ch-functions-998"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.ngramminhashcaseinsensitiveutf8",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.ngramminhashcaseinsensitiveutf8" = "5878b93cbe3e07946cf2ff41ea17cf79839747684127ed083f7202103af039fa"
+
+[review.definitions]
+"ch.functions.hash.ngramminhashcaseinsensitiveutf8" = "b05dce5168064b73e54b7ffd69114b588dc267471b2a461372865b8d76f6227d"
+
+[[review]]
+id = "ch-functions-999"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.ngramminhashutf8",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.ngramminhashutf8" = "4d00e4988f5e3310f6c0ed196103a248d6cc255600cfeba0cd6800788090d625"
+
+[review.definitions]
+"ch.functions.hash.ngramminhashutf8" = "396bd1b35106fe8954f42c0c57c4d5562b40d6228909aeccf200ffffcad03602"
+
+[[review]]
+id = "ch-functions-1000"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.ngramsimhash",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.ngramsimhash" = "c6b5f5bfe1f6011a79b5e1cb2113af0882d69fccdb5cd788538a4e5e4959f5fb"
+
+[review.definitions]
+"ch.functions.hash.ngramsimhash" = "090d6cc18de64343e2d3d7c340dbcc51a60c6c111b7bf0f94c47d45e614a0c12"
+
+[[review]]
+id = "ch-functions-1001"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.ngramsimhashcaseinsensitive",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.ngramsimhashcaseinsensitive" = "eef403f500d40fd1432b22317b556e5bc8080b88ce0c6769a0aa6d3c2842e1ed"
+
+[review.definitions]
+"ch.functions.hash.ngramsimhashcaseinsensitive" = "9c440bb7044587399757e6ff6a3e51106618252f2ac4bc00d165f4b5490be7a8"
+
+[[review]]
+id = "ch-functions-1002"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.ngramsimhashcaseinsensitiveutf8",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.ngramsimhashcaseinsensitiveutf8" = "6b1be2f2301032907a72932dd0580b4925166192f8177e0932378712842d9bc8"
+
+[review.definitions]
+"ch.functions.hash.ngramsimhashcaseinsensitiveutf8" = "cdee34178557fb3a2814a2f73c970339151befd931877e5cb76e1373133bc997"
+
+[[review]]
+id = "ch-functions-1003"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.ngramsimhashutf8",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.ngramsimhashutf8" = "6c696b4b17d68f91ccc4d3c6e5b25a659661ea4d037e405ce4b87f4bb73abb62"
+
+[review.definitions]
+"ch.functions.hash.ngramsimhashutf8" = "7748fd35d982958750c4792c507a5d192294ba3d38f36ba1a3164f941de8c42c"
+
+[[review]]
+id = "ch-functions-1004"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.ripemd160",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.ripemd160" = "6980e63748e0406c34b410f2d0277708441207e7e90fa1c6b4ba9e772f954f3d"
+
+[review.definitions]
+"ch.functions.hash.ripemd160" = "f6f3828cb5265282462888e0bc6ff5f6c361886ba838783830964a6e84bb8880"
+
+[[review]]
+id = "ch-functions-1005"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.sha1",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.sha1" = "d44419f6a4da9c732fd8e8abb4671ab69d41c2b02941eae390c2ad66010073f4"
+
+[review.definitions]
+"ch.functions.hash.sha1" = "69e1ab775c43547598b0ff5faf7c52f6d5162e5730e621cdd00fd44049e445d5"
+
+[[review]]
+id = "ch-functions-1006"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.sha224",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.sha224" = "82226ee825bfbe8f7f57962b6833068705f2c6fd177119739fe73b316cdc38ac"
+
+[review.definitions]
+"ch.functions.hash.sha224" = "a75190f1c44d1be52aad09311876846690f9a102d310f64c29f05f4e495bc924"
+
+[[review]]
+id = "ch-functions-1007"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.sha256",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.sha256" = "7a24021b08d7dc2fa1cbc5c3a460ea37f54a1ca0dbd161a4853e237a9b6cec8c"
+
+[review.definitions]
+"ch.functions.hash.sha256" = "5d6be849cb3b3b7064d805c60cea3632baa93e4056ebb15e1ad0cdbdc8f2343e"
+
+[[review]]
+id = "ch-functions-1008"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.sha384",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.sha384" = "5af38e4e112411b16ecbd8dd54ec9d2735ff45ea9b9f8bfdecf1d090c21c4c7e"
+
+[review.definitions]
+"ch.functions.hash.sha384" = "3b98e6be65062959cb290da7d60a82e6b444f59213b6f5856fbf1a0fc45a1685"
+
+[[review]]
+id = "ch-functions-1009"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.sha512",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.sha512" = "eec042a8e553356be7e5b9d6317b81dfb886a4f03c21136f654c7c2713b07f1e"
+
+[review.definitions]
+"ch.functions.hash.sha512" = "fa81b85f9968022bf1cbec17da10749526d421df9c3eb64afa244a44937b06a2"
+
+[[review]]
+id = "ch-functions-1010"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.sha512-256",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.sha512-256" = "fd5491f3b2035cce0fcc2ae659c599d7cefff03fef46994f0746852b13e57221"
+
+[review.definitions]
+"ch.functions.hash.sha512-256" = "3dcde84394ef88bfadad740912b93692c930ca322562db6114201ecc6b14023c"
+
+[[review]]
+id = "ch-functions-1011"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.siphash128",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.siphash128" = "ed794f20b86febe247a68f99a1f734ab6866896350118f1336acdb7641a4d790"
+
+[review.definitions]
+"ch.functions.hash.siphash128" = "fee490b678263f2d0fefcf2aa1c33d48fd0eeac4cd086ea1116bf4771e65edef"
+
+[[review]]
+id = "ch-functions-1012"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.siphash128keyed",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.siphash128keyed" = "91f2c1415b7fc7b2560b615201348dab180e8f6049a0514859ba2c8f2f4e7ddc"
+
+[review.definitions]
+"ch.functions.hash.siphash128keyed" = "8bb2e130616c3e24fe614669fc5e26d6957e3f98cb6479600fce5d7de3a86157"
+
+[[review]]
+id = "ch-functions-1013"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.siphash128reference",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.siphash128reference" = "ab6ffef53173b1a222c1f36962929cd6613934cf6c9cf7e5756141e237bb1401"
+
+[review.definitions]
+"ch.functions.hash.siphash128reference" = "8f6f90b0b8d37f6e29b5086f19aeaed703105ef8efcba5ec7c88b60652a5a549"
+
+[[review]]
+id = "ch-functions-1014"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.siphash128referencekeyed",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.siphash128referencekeyed" = "47d9767952ae250a5835ef284e12387785e77a9caf138e2a47b342909048b410"
+
+[review.definitions]
+"ch.functions.hash.siphash128referencekeyed" = "1d910e3e29b7c059ff4226c7c05ae67d15827a6689526749fd6fd093d546808e"
+
+[[review]]
+id = "ch-functions-1015"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.siphash64",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.siphash64" = "9490d9ea5828ea1c3e6b7440fc959dd2c77939bf8b4ff7c8f4f5baef7ddff3e1"
+
+[review.definitions]
+"ch.functions.hash.siphash64" = "dbdffd2383c866d498da76991c8f557ab0f770aa4f53af146be2c7ffc687301d"
+
+[[review]]
+id = "ch-functions-1016"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.siphash64keyed",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.siphash64keyed" = "b3536139eb4501c77765fb3cfedfa157ac202e5a3804941f7de375a0812c8d76"
+
+[review.definitions]
+"ch.functions.hash.siphash64keyed" = "d1e26077225c4e427f4c677b9cdbf8f6d96ce6c63a6c5dc330802dc0a44f072a"
+
+[[review]]
+id = "ch-functions-1017"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.wordshingleminhash",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.wordshingleminhash" = "b677b2acfa94b4c074a56f1a4a84f22c12b01488b6e23c425d81827396197a12"
+
+[review.definitions]
+"ch.functions.hash.wordshingleminhash" = "d8ad5a01f0e0d3de577573f8fcf85f7b7b68604236193952ecc6795dd67328a1"
+
+[[review]]
+id = "ch-functions-1018"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.wordshingleminhasharg",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.wordshingleminhasharg" = "a048748737b1e769fe68c33d855560337ec4683053ca38f343ffa20fdd3d4056"
+
+[review.definitions]
+"ch.functions.hash.wordshingleminhasharg" = "45852a85531e13445c58f4a52a212e7ca5fc70406eb51b44d0247df7711f3710"
+
+[[review]]
+id = "ch-functions-1019"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.wordshingleminhashargcaseinsensitive",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.wordshingleminhashargcaseinsensitive" = "465ae3d55a39f0728958596d669c7549ca38e825a23af679e8794c272d406107"
+
+[review.definitions]
+"ch.functions.hash.wordshingleminhashargcaseinsensitive" = "450f8130f8ee208d869355ec293846d1a29f2a83b92760406a81f18b319ea415"
+
+[[review]]
+id = "ch-functions-1020"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.wordshingleminhashargcaseinsensitiveutf8",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.wordshingleminhashargcaseinsensitiveutf8" = "8afdd17886d8837927944da8fa3be2a0a80aad5ad198d4ed3a6346ab7f7164e3"
+
+[review.definitions]
+"ch.functions.hash.wordshingleminhashargcaseinsensitiveutf8" = "903c4647c4bc5e31067da2260cb7504d6550b10441d2d3d5828a633264f52f76"
+
+[[review]]
+id = "ch-functions-1021"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.wordshingleminhashargutf8",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.wordshingleminhashargutf8" = "65ff979abf035d34726b143e916cc53a5379fa2c1d7feb84c02b5b5f11a2fa22"
+
+[review.definitions]
+"ch.functions.hash.wordshingleminhashargutf8" = "6e265399c5c4b8b176ebd03951a60c5c3da9a0c03eaff4b2ef9fc8c7a38354c8"
+
+[[review]]
+id = "ch-functions-1022"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.wordshingleminhashcaseinsensitive",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.wordshingleminhashcaseinsensitive" = "a162976ea776a8d1177f278ecdc9e4b01a95555c54800cc2045a168978377a2c"
+
+[review.definitions]
+"ch.functions.hash.wordshingleminhashcaseinsensitive" = "63a4d92653352fcd5ae52de4fa57cbfbdd59243d3aaf227f8f802505a3b37491"
+
+[[review]]
+id = "ch-functions-1023"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.wordshingleminhashcaseinsensitiveutf8",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.wordshingleminhashcaseinsensitiveutf8" = "8534af36bf5dca11221214bb1f44c73c2002ab8da80d71d19e2e7a7553e5bb37"
+
+[review.definitions]
+"ch.functions.hash.wordshingleminhashcaseinsensitiveutf8" = "ad004d4f612555d8cbbe26b5f75948634626719935a9ebd00a17724319ddfac3"
+
+[[review]]
+id = "ch-functions-1024"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.wordshingleminhashutf8",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.wordshingleminhashutf8" = "1bcc8039a326b3d294e1f2b8c0d0b96ba2b635794b688946d7a71f27e639b0e0"
+
+[review.definitions]
+"ch.functions.hash.wordshingleminhashutf8" = "c787b7bc063b4a4b7b2268212e82662e26bc941ff63eeb3d54b76e8fdf9b9f77"
+
+[[review]]
+id = "ch-functions-1025"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.wordshinglesimhash",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.wordshinglesimhash" = "3fba5c3231daf0517266c03351f9560fb32b10501fbd754e7941ac08b3cdaafa"
+
+[review.definitions]
+"ch.functions.hash.wordshinglesimhash" = "221b61eb4577b7bb5e80437c53f1df73486cd4e8540c1cde3f9ef17a2c21b454"
+
+[[review]]
+id = "ch-functions-1026"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.wordshinglesimhashcaseinsensitive",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.wordshinglesimhashcaseinsensitive" = "ac90cfa07c7661d38f22740a09894e68574ef06c423132251ad6391d24e6310c"
+
+[review.definitions]
+"ch.functions.hash.wordshinglesimhashcaseinsensitive" = "ddf177e62c8c6dd205477c13fc5c64d3d4f50387f183790aeb9967fc2129d50d"
+
+[[review]]
+id = "ch-functions-1027"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.wordshinglesimhashcaseinsensitiveutf8",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.wordshinglesimhashcaseinsensitiveutf8" = "88a1d176326585957253b6580cf86114e4e4bba84ca85e5ba95165f6ab19013c"
+
+[review.definitions]
+"ch.functions.hash.wordshinglesimhashcaseinsensitiveutf8" = "f14fd7fb2eeab981d1855dad3109f7f490330bc60c7cfa80017a05969723c54f"
+
+[[review]]
+id = "ch-functions-1028"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.wordshinglesimhashutf8",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.wordshinglesimhashutf8" = "e827a1ac352bf3218bb9c5eca30afe2219f2e825c77ea5f911df4d2538869ffe"
+
+[review.definitions]
+"ch.functions.hash.wordshinglesimhashutf8" = "fc1d043756e0d6052c88e0f470aacdd619c7d3818d5116893cb036ad4222027d"
+
+[[review]]
+id = "ch-functions-1029"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.wyhash64",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.wyhash64" = "9716fc3a6cd69d4a9408f3d5fe7de7b0b858348634fd9b44c5af0747bb6f40ef"
+
+[review.definitions]
+"ch.functions.hash.wyhash64" = "bd6bae5f9cd4e4d38c80c40d7632823fa77325b5bad21b49ff0ad67087266ef7"
+
+[[review]]
+id = "ch-functions-1030"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.xxhash32",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.xxhash32" = "336df3fe8f48990cc561766d2d73d2fd92676c8ba53c52ae92af7f7eff3e761d"
+
+[review.definitions]
+"ch.functions.hash.xxhash32" = "ad81c01883be004313a4703d46367d70a35a52fe2699ac5e58fa2246bc572e11"
+
+[[review]]
+id = "ch-functions-1031"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.xxhash64",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.xxhash64" = "8d2f2b4e3eb9a7b61d742623957bd5f153d68a8982563baa38c00e41bf3fc65a"
+
+[review.definitions]
+"ch.functions.hash.xxhash64" = "803f9c5d94469c2fbed8f4951b93978880ee8af36e0c1b8271a678b27e47f934"
+
+[[review]]
+id = "ch-functions-1032"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.hash.yandexconsistenthash",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.hash.yandexconsistenthash" = "1a335f325b59e54c7c89f14adef853ba03877a7a097c7e13d267ba60fd2d23e9"
+
+[review.definitions]
+"ch.functions.hash.yandexconsistenthash" = "da647c3b0476ade31598e8d442aa95506e722589fcc2d961ef5ffd9f2ee085b4"
+
+[[review]]
+id = "ch-functions-1033"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.cutipv6",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.cutipv6" = "323dfe8b5d7f70f8e852aad264b5f5ac7e6d37f77a032b96d3f3b17243748e84"
+
+[review.definitions]
+"ch.functions.ip-address.cutipv6" = "a999d71748f729b7da2d95c5161cb9af141d487b62f84b1f3b20eeca8a04d7d3"
+
+[[review]]
+id = "ch-functions-1034"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.inet-aton",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.inet-aton" = "ab82579aeb7cab8bada85212afbcd66e7d81b207e38db81421f406006a30e074"
+
+[review.definitions]
+"ch.functions.ip-address.inet-aton" = "2ed744b509ca5ebd521b1a0f872feada0386a69fa441ce2d47c46d8dfb3c6145"
+
+[[review]]
+id = "ch-functions-1035"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.inet6-aton",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.inet6-aton" = "59e9989bd73cbb9f012bbe7ff3b638b1b9bdf320e7907bf2211408f76824e331"
+
+[review.definitions]
+"ch.functions.ip-address.inet6-aton" = "00f921a2c2e28ddfcc81a6eeb96eeb07114378bea1637a3122ee5772724f2ad3"
+
+[[review]]
+id = "ch-functions-1036"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.inet6-ntoa",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.inet6-ntoa" = "8f3a889abc1b1bc2ad1821d1ac367999e25d12f67d5b3245497c7b2b19878a3a"
+
+[review.definitions]
+"ch.functions.ip-address.inet6-ntoa" = "c36f1fd37dfb474dc46f1acd0047703efbf67c4d398941903857178ae8dadef3"
+
+[[review]]
+id = "ch-functions-1037"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.ipv4cidrtorange",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.ipv4cidrtorange" = "e57e89c9a20747dde1e08928438dc5b50f3e571df4aed643091896ae839b64fe"
+
+[review.definitions]
+"ch.functions.ip-address.ipv4cidrtorange" = "d23143b62218f95f0f2c0c62ff97ae34e6bb5acc63b59b373458b0f681c4c65e"
+
+[[review]]
+id = "ch-functions-1038"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.ipv4stringtonum",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.ipv4stringtonum" = "5ff40944c3e649639a8370735780a7897075fc7fddae6e1944f6ae4c81d6a543"
+
+[review.definitions]
+"ch.functions.ip-address.ipv4stringtonum" = "25415e47160b3f8afaaff2a3aa6191dcecfdb8b47853ccecdc569dfa1ccd6c1c"
+
+[[review]]
+id = "ch-functions-1039"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.ipv4toipv6",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.ipv4toipv6" = "e4a0c9480a27c29f82672567f0db6dea8c054808475dea86e2d71fef6c28a8ab"
+
+[review.definitions]
+"ch.functions.ip-address.ipv4toipv6" = "143c9e688da84229477c909113aa2833a051a3d128cfe29b5534c8b4dda0ee9a"
+
+[[review]]
+id = "ch-functions-1040"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.ipv6cidrtorange",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.ipv6cidrtorange" = "787802d10a6db23fa94f0a3c5e2a409754dd3830f6e4ae04365c48cdad3e96ad"
+
+[review.definitions]
+"ch.functions.ip-address.ipv6cidrtorange" = "be902359fb0ec384319c331fd8a666d95b459494f84a20f6ae54e0ab787ba513"
+
+[[review]]
+id = "ch-functions-1041"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.ipv6numtostring",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.ipv6numtostring" = "72102cbb0de9ff19f1fe4ae3cb788d0958239322e0288ae20f2e785629176755"
+
+[review.definitions]
+"ch.functions.ip-address.ipv6numtostring" = "4ae866d516ffa9a9d5b16e8bca6a57d43dcb4e49631a36592a82e5eecb8f97d7"
+
+[[review]]
+id = "ch-functions-1042"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.ipv6stringtonum",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.ipv6stringtonum" = "010b7c04a75193a8c85aeb666d95bcbd65f98d93aec102b2a18da3f4ac29e96b"
+
+[review.definitions]
+"ch.functions.ip-address.ipv6stringtonum" = "f96da807c08dc7105f4a006e8662d99cf3214b396b14dabd25f241fba6173302"
+
+[[review]]
+id = "ch-functions-1043"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.isipaddressinrange",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.isipaddressinrange" = "1f491431ce09be9d943e2d4ab1b25c7883bdb454f5ba6b284d9bff167009b273"
+
+[review.definitions]
+"ch.functions.ip-address.isipaddressinrange" = "8034fbf1028fd6fa94ef632fdb93ba6c246b26437d27c5a363c2522944d5017d"
+
+[[review]]
+id = "ch-functions-1044"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.toipv4ordefault",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.toipv4ordefault" = "bd39ff32756319d8d37e53a449e3536dfb15a2182de7936d2d0c5acf2e2f8b9f"
+
+[review.definitions]
+"ch.functions.ip-address.toipv4ordefault" = "3699f26fdf67a44bc0f4149057fd1624100fa40660fff38648f2539d5f16eb9d"
+
+[[review]]
+id = "ch-functions-1045"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.toipv4ornull",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.toipv4ornull" = "379138569980699a0d956911bba1a17cd0ab71c1cb47ab6251e61ac56bc730a8"
+
+[review.definitions]
+"ch.functions.ip-address.toipv4ornull" = "a135e98c133143d10dcabb70ab90f04f54daaa4e7e1b32da3451e984c57a265a"
+
+[[review]]
+id = "ch-functions-1046"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.toipv4orzero",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.toipv4orzero" = "2840cb9650c610a3b3654a129ead2843698fcdab43cca25ad298d54b2efda035"
+
+[review.definitions]
+"ch.functions.ip-address.toipv4orzero" = "e6f86679917aeacf245f91cb9d77e1b294ea94cd2a9c18702d58e5bade45f03a"
+
+[[review]]
+id = "ch-functions-1047"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.toipv6",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.toipv6" = "ab834b22ffb125fd87834e419c745ff6f5ea4f7a27940f6a67ab316958407bfb"
+
+[review.definitions]
+"ch.functions.ip-address.toipv6" = "774de1614d109aea50e3356c463e699579825dbe0889c96d143cb4e4fa430183"
+
+[[review]]
+id = "ch-functions-1048"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.toipv6ordefault",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.toipv6ordefault" = "68f0a0ebb345b59d6950b67e39e269dea0923af696e294b7bc3155ece7ebb914"
+
+[review.definitions]
+"ch.functions.ip-address.toipv6ordefault" = "85eb4dd611f0777c469ab2f1571bb6c5573eefe6e757663d45b36b36b5752471"
+
+[[review]]
+id = "ch-functions-1049"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.toipv6ornull",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.toipv6ornull" = "0d8829db0adc75061099c49ac3dc397811efbdfc50fed15216de4376b5c8ed64"
+
+[review.definitions]
+"ch.functions.ip-address.toipv6ornull" = "5ebe5739b061bc45af873074523a51b0645da22ab03d0190d58ed6c271722d2c"
+
+[[review]]
+id = "ch-functions-1050"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:03:59Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ip-address.toipv6orzero",
+]
+note = "Checked 529 required obligations against both recording orders and strict parses. The 124 accepted trees reconstruct the calls exactly, including key tuples, nested address conversions, optional arguments and literal types. All 222 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.ip-address.toipv6orzero" = "a4972927d9bdae8f455c657fea6d884ad68e9fb70a1e70ddca3e0ca829a068f6"
+
+[review.definitions]
+"ch.functions.ip-address.toipv6orzero" = "93f422d6f84211d92e5fab769a82be201aaf46f26e1175d32a7c8ad735e109c3"
