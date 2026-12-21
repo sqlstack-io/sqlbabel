@@ -241,7 +241,15 @@ EMPTY: str = "empty"
 REJECTION: str = "rejection"
 BAG: str = "Bag"
 ORDERED: str = "Ordered"
+FIXED: str = "FIXED"
+REAL: str = "REAL"
+BINARY: str = "BINARY"
+SUPPLEMENT: str = "supplement"
 EXACT_TYPES: set[tuple[str, str, str]] = {
+    ("REAL", "DOUBLE", "DOUBLE"),
+    ("BINARY", "BLOB", "BINARY"),
+    ("REAL", "DOUBLE", "FLOAT64"),
+    ("BINARY", "BLOB", "BYTES"),
     ("TEXT", "VARCHAR", "STRING"),
     ("BOOLEAN", "BOOLEAN", "BOOLEAN"),
     ("BOOLEAN", "BOOLEAN", "BOOL"),

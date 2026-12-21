@@ -60,6 +60,7 @@ def route_forms(*, index: Row, cases: dict[str, Row]) -> dict[str, Row]:
         ):
             state = CANDIDATE
         result[key] = {
+            "reader_state": entry["state"],
             "state": state,
             "nonempty": witnesses,
             "missing_obligations": missing,

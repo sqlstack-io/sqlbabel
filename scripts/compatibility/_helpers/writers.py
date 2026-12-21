@@ -1,6 +1,7 @@
 """Bind one writer invocation to an exact reader emission, independently per mode."""
 
 import json
+import subprocess
 from collections.abc import Iterator
 from itertools import product
 from pathlib import Path
@@ -129,3 +130,19 @@ def attach_supplements(*, link: Row, extra: dict[tuple[str, str, str], list[Row]
         states: set[str] = {item["state"] for item in matches}
         state = DIRECT_ONLY if states == {OBSERVED} else "held_or_failed"
     return {**link, "state": state, "supplements": matches}
+
+
+def setup_programs(contracts: Path) -> dict[tuple[str, str], Row]:
+    binary: Path = Path("target/gate/examples/route_setup")
+    with contracts.open("rb") as stream:
+        data: bytes = subprocess.check_output([binary], stdin=stream)
+    identity: str = digest(binary.read_bytes())
+    return {
+        (r["mode"], r["ref"]): {**r, "binary_sha256": identity}
+        for r in map(json.loads, data.splitlines())
+    }
+
+
+def setup_link(*, link: Row, program: Row) -> Row:
+    bound: Row = {**link, "program": program}
+    return {**bound, "invocation": fingerprint(bound), "state": DIRECT_ONLY}

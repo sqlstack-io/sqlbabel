@@ -7,7 +7,14 @@ import json
 from collections.abc import Iterator
 from pathlib import Path
 
-from scripts.compatibility.constants import ERROR, GROUPED_PATH, ROUTE_MANIFEST, ROWS
+from scripts.compatibility.constants import (
+    DATABRICKS,
+    ERROR,
+    GROUPED_PATH,
+    ROUTE_MANIFEST,
+    ROWS,
+    SUPPLEMENT,
+)
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 
@@ -96,3 +103,44 @@ def supplements(*, root: Path, target: str) -> dict[tuple[str, str, str], list[R
                     {"file": name, "line": number, "sha256": digest(line), "state": state}
                 )
     return index
+
+
+def backfill(*, root: Path) -> dict[tuple[str, str, str], Row]:
+    sources: dict[tuple[str, str], str] = {}
+    for line in payload(root=root, name="reader/snowflake.jsonl").splitlines():
+        item: Row = json.loads(line)
+        sources[item["mode"], item["ref"]] = item["hash"]
+    reused: Row = json.loads(
+        payload(root=root, name="databricks/supplements/distribution/plan.json")
+    )
+    records: dict[tuple[str, str, str], Row] = {}
+    for name in frozen_files(root):
+        if not name.startswith(DATABRICKS + "/") or not name.endswith("/observations.jsonl"):
+            continue
+        for line in payload(root=root, name=name).splitlines():
+            raw: Row = json.loads(line)
+            key: str = raw["digest"]
+            columns: list[Row] = [
+                {
+                    "name": c["name"],
+                    "type_name": c["type_text"],
+                    "precision": c.get("type_precision"),
+                    "scale": c.get("type_scale"),
+                }
+                for c in raw["columns"]
+            ]
+            links: list[list[str]] = list(raw["links"])
+            if key in reused and reused[key]["reuse"]:
+                links.extend(reused[key]["links"])
+            for mode, ref in links:
+                identity: tuple[str, str, str] = mode, ref, key
+                if identity in records:
+                    raise InputMismatch(f"ambiguous observation: {identity}")
+                records[identity] = {
+                    SUPPLEMENT: raw,
+                    "metadata": json.dumps({"columns": columns, "outcome": ROWS}),
+                    "file": name,
+                    "sha256": digest(line),
+                    "hash": sources[mode, ref],
+                }
+    return records

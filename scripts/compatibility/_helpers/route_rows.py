@@ -2,14 +2,27 @@
 
 import base64
 import json
+import struct
 from collections import Counter
+from decimal import Decimal
 from pathlib import Path
 
 import duckdb
 import pyarrow.ipc
 
 from scripts.compatibility._helpers.receipts import digest
-from scripts.compatibility.constants import BAG, EMPTY, EXACT_TYPES, MATCH, ORDERED, ROWS
+from scripts.compatibility.constants import (
+    BAG,
+    BINARY,
+    EMPTY,
+    EXACT_TYPES,
+    FIXED,
+    MATCH,
+    ORDERED,
+    REAL,
+    ROWS,
+    SUPPLEMENT,
+)
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 
@@ -34,6 +47,14 @@ def _table(*, data: bytes, metadata: Row) -> pyarrow.Table:
 def _supported(*, source: Row, target: Row, intermediate: tuple) -> bool:
     if source["name"] != target["name"] or source["name"] != intermediate[0]:
         return False
+    if source["type_name"] == FIXED:
+        physical: str = f"DECIMAL({source['precision']},{source['scale']})"
+        return (
+            str(intermediate[1]) == physical
+            and target["type_name"] == physical
+            and source["precision"] == target["precision"]
+            and source["scale"] == target["scale"]
+        )
     return (source["type_name"], str(intermediate[1]), target["type_name"]) in EXACT_TYPES
 
 
@@ -41,11 +62,49 @@ def _values(table: pyarrow.Table) -> list[tuple]:
     return list(zip(*(column.to_pylist() for column in table.columns), strict=True))
 
 
+def _cell(*, value: object, kind: str) -> object:
+    if value is None:
+        return None
+    if kind == REAL:
+        return struct.pack(">d", float(str(value)))
+    if kind == FIXED:
+        return Decimal(str(value))
+    if kind == BINARY and isinstance(value, str):
+        return base64.b64decode(value, validate=True)
+    if isinstance(value, bool):
+        return str(value).lower()
+    if isinstance(value, bytes):
+        return value
+    return str(value)
+
+
+def _normalized(*, records: list[tuple], columns: list[Row]) -> list[tuple]:
+    output: list[tuple] = []
+    for record in records:
+        output.append(
+            tuple(_cell(value=v, kind=c["type_name"]) for v, c in zip(record, columns, strict=True))
+        )
+    return output
+
+
 def compare_rows(
     *, connection: duckdb.DuckDBPyConnection, row: Row, receipt: Row, results: Path
 ) -> str:
+    if not row["conversion"]["setup"]:
+        return _compare(connection=connection, row=row, receipt=receipt, results=results)
+    with connection.cursor() as isolated:
+        isolated.execute(row["conversion"]["setup"][0])
+        return _compare(connection=isolated, row=row, receipt=receipt, results=results)
+
+
+def _compare(
+    *, connection: duckdb.DuckDBPyConnection, row: Row, receipt: Row, results: Path
+) -> str:
     source: Row = row["expected"]
-    if source != json.loads((results / f"{row['hash']}.json").read_bytes()):
+    recorded: Row = json.loads((results / f"{row['hash']}.json").read_bytes())
+    if recorded["error"] and recorded["error"].get("message") is None:
+        recorded["error"].pop("message", None)
+    if source != recorded:
         raise InputMismatch(f"stale source metadata: {row['ref']}")
     target: Row = json.loads(receipt["metadata"])
     if source["outcome"] != ROWS or target["outcome"] != ROWS:
@@ -53,9 +112,8 @@ def compare_rows(
     if row["baseline_statement"]["outcome"] != MATCH:
         return "reader_not_exact"
     if (
-        source["duckdb_version"] != target["duckdb_version"]
-        or source["duckdb_version"] != "v" + duckdb.__version__
-    ):
+        SUPPLEMENT not in receipt and source["duckdb_version"] != target["duckdb_version"]
+    ) or source["duckdb_version"] != "v" + duckdb.__version__:
         return "engine_changed"
     sql: str = row["conversion"]["sql"]
     statements: list[duckdb.Statement] = connection.extract_statements(sql)
@@ -79,24 +137,23 @@ def compare_rows(
     original: pyarrow.Table = _table(
         data=(results / f"{row['hash']}.arrow").read_bytes(), metadata=source
     )
-    final: pyarrow.Table = _table(
-        data=base64.b64decode(receipt["arrow"], validate=True), metadata=target
-    )
-    expected: list[tuple] = _values(original)
-    if not same_rows(order=row["order"], left=expected, right=middle):
-        return "reader_mismatch"
-    rendered: list[tuple] = []
-    for record in expected:
-        rendered.append(
-            tuple(
-                None
-                if value is None
-                else str(value).lower()
-                if isinstance(value, bool)
-                else str(value)
-                for value in record
-            )
+    if SUPPLEMENT in receipt:
+        final: list[tuple] = receipt[SUPPLEMENT]["rows"]
+    else:
+        final = _values(
+            _table(data=base64.b64decode(receipt["arrow"], validate=True), metadata=target)
         )
-    if not same_rows(order=row["order"], left=rendered, right=_values(final)):
+    expected: list[tuple] = _normalized(records=_values(original), columns=source["columns"])
+    if not same_rows(
+        order=row["order"],
+        left=expected,
+        right=_normalized(records=middle, columns=source["columns"]),
+    ):
+        return "reader_mismatch"
+    if not same_rows(
+        order=row["order"],
+        left=expected,
+        right=_normalized(records=final, columns=source["columns"]),
+    ):
         return "target_mismatch"
     return ROWS if expected else EMPTY
