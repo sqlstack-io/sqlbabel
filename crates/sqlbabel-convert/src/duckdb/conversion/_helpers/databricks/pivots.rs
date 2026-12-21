@@ -3,7 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::{column, name};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{bound_column, column, name};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::grouped::exact_integer_sum;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
@@ -19,11 +19,47 @@ fn invalid() -> Refusal {
     )
 }
 
+pub(super) fn rotation(node: &Value) -> bool {
+    let nested = &node["subquery"]["this"];
+    node.get("pivot").is_some()
+        || node.get("unpivot").is_some()
+        || nested["pivot"].is_object()
+        || nested["select"]["from"]["expressions"][0]["unpivot"].is_object()
+}
+
+/// A star wrapper changes the visible qualifier, not the projected columns.
+fn wrapped_unpivot(
+    node: &Value,
+    fixture: Option<(String, Input)>,
+) -> Result<(String, Input), Refusal> {
+    let sub = understood(&node["subquery"], "subquery", &["this", "alias"])?;
+    let alias = name(field(sub, "alias"))?;
+    let select = understood(
+        &field(sub, "this")["select"],
+        "select",
+        &["expressions", "from"],
+    )?;
+    let [star] = list(select, "expressions") else {
+        return Err(invalid());
+    };
+    understood(&star["star"], "star", &[])?;
+    let from = understood(field(select, "from"), "from", &["expressions"])?;
+    let [rotation] = list(from, "expressions") else {
+        return Err(invalid());
+    };
+    let (sql, mut input) = rotated(rotation, fixture)?;
+    input.relation = Some((alias.clone(), alias.clone()));
+    Ok((format!(" FROM (SELECT *{sql}) AS `{alias}`"), input))
+}
+
 pub(super) fn rotated(
     node: &Value,
     fixture: Option<(String, Input)>,
 ) -> Result<(String, Input), Refusal> {
-    let (table, input) = fixture.ok_or_else(invalid)?;
+    if node["subquery"]["this"]["select"].is_object() {
+        return wrapped_unpivot(node, fixture);
+    }
+    let (table, mut input) = fixture.ok_or_else(invalid)?;
     let (fields, is_pivot) = if let Some(sub) = node.get("subquery") {
         let sub = understood(sub, "subquery", &["this"])?;
         let pivot = &field(sub, "this")["pivot"];
@@ -63,7 +99,14 @@ pub(super) fn rotated(
             false,
         )
     };
-    let sub = understood(&field(fields, "this")["subquery"], "subquery", &["this"])?;
+    let sub = understood(
+        &field(fields, "this")["subquery"],
+        "subquery",
+        &["this", "alias", "column_aliases"],
+    )?;
+    if !field(sub, "alias").is_null() {
+        name(field(sub, "alias"))?;
+    }
     let select = understood(
         &field(sub, "this")["select"],
         "select",
@@ -77,11 +120,32 @@ pub(super) fn rotated(
     if !name(field(source, "name"))?.eq_ignore_ascii_case(&table) {
         return Err(invalid());
     }
+    input.relation = Some((table.clone(), table.clone()));
+    let aliases = list(sub, "column_aliases");
+    let items = list(select, "expressions");
+    if !aliases.is_empty() && aliases.len() != items.len() {
+        return Err(invalid());
+    }
     let mut projected = Columns::new();
-    for item in list(select, "expressions") {
-        let col = column(&item["column"], &input.columns)?;
+    for (i, item) in items.iter().enumerate() {
+        let col = if let Some(alias) = item.get("alias") {
+            let fields = understood(alias, "alias", &["this", "alias", "alias_explicit_as"])?;
+            let col = bound_column(&field(fields, "this")["column"], &input)?;
+            if name(field(fields, "alias"))? != col.0 {
+                return Err(invalid());
+            }
+            col
+        } else {
+            column(&item["column"], &input.columns)?
+        };
+        if let Some(alias) = aliases.get(i)
+            && name(alias)? != col.0
+        {
+            return Err(invalid());
+        }
         if projected.contains(&col)
-            || !matches!(col.1, DuckdbType::Signed { .. } | DuckdbType::Varchar)
+            || !(matches!(col.1, DuckdbType::Signed { .. } | DuckdbType::Varchar)
+                || (!is_pivot && matches!(col.1, DuckdbType::Decimal { .. })))
         {
             return Err(invalid());
         }

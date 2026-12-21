@@ -2,6 +2,10 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::spatial::constants::{LEVEL, PENTAGON_BASE};
+use sqlbabel_blocks::spatial::main::cell_index::cell_index;
+use sqlbabel_blocks::spatial::main::decoded::decoded;
+use sqlbabel_blocks::spatial::main::valid::valid;
 use sqlbabel_diagnostics::failures::constants::{INVALID_H3_RESOLUTION, NUMBER_OUT_OF_RANGE};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -21,46 +25,17 @@ use crate::snowflake::conversion::constants::{H3_INDEX, VARIANT_NAME};
 const HEX_DIGITS: usize = 15;
 const MAX_LEVEL: u64 = 15;
 const VALIDATE: &str = "H3_IS_VALID_CELL";
-const LEVEL: &str = "((c >> 52) & 15)";
-const PENTAGON_BASE: &str = "((c >> 45) & 127) IN (4,14,24,38,49,58,63,72,83,97,107,117)";
 const CHILDREN: &str = "H3_CELL_TO_CHILDREN";
 const TEXT_CHILDREN: &str = "H3_CELL_TO_CHILDREN_STRING";
 
-/// Unused octal digits must be 7 and pentagons lack a first nonzero digit of 1.
-fn valid() -> String {
-    format!(
-        "(c >> 56) = 8 AND ((c >> 45) & 127) < 122 AND NOT contains(left(d,{LEVEL}),'7') \
-        AND substr(d,{LEVEL}+1) = repeat('7',15-{LEVEL}) \
-        AND NOT ({PENTAGON_BASE} AND regexp_matches(d,'^0*1'))"
-    )
-}
-
-fn decoded(input: &str, result: &str) -> String {
-    format!(
-        "list_transform([{input}], lambda c: list_transform([right(printf('%o',c),15)], \
-        lambda d: CASE WHEN c IS NULL THEN NULL ELSE {result} END)[1])[1]"
-    )
-}
-
 pub(super) fn index(value: &Emitted, text: bool) -> String {
-    let sql = &value.sql;
-    if text {
-        let guard = raised("Expected a canonical H3 cell spelling");
-        format!(
-            "list_transform([{sql}], lambda s: CASE WHEN s IS NULL THEN NULL \
-            WHEN length(s) < 15 THEN 0 WHEN regexp_full_match(s,'[0-9a-fA-F]{{15}}') \
-            THEN ('0x' || s)::BIGINT ELSE {guard} END)[1]"
-        )
-    } else {
-        let overflow = raised(&tagged_message(
+    let overflow = (!text).then(|| {
+        raised(&tagged_message(
             NUMBER_OUT_OF_RANGE,
             "H3 index outside signed 64-bit range",
-        ));
-        format!(
-            "list_transform([{sql}], lambda n: CASE WHEN n IS NOT NULL AND try_cast(n AS BIGINT) IS NULL \
-            THEN {overflow} ELSE try_cast(n AS BIGINT) END)[1]"
-        )
-    }
+        ))
+    });
+    cell_index(&value.sql, overflow.as_deref())
 }
 
 fn ancestor(cell: &str, level: &str) -> String {

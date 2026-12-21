@@ -147,22 +147,89 @@ fn exact_sum(value: &str, over: &str, error: &str) -> String {
     )
 }
 
+/// Test every triple sum order, or prove four products align to the same grid.
+fn small_sum(value: &str, failure: &str) -> String {
+    format!(
+        "TRANSFORM(ARRAY(COLLECT_LIST({value})), xs -> CASE WHEN SIZE(xs) = 0 THEN NULL \
+        WHEN SIZE(xs) <= 2 THEN AGGREGATE(xs, CAST(0 AS DOUBLE), (s,x) -> s + x) + 0.0 \
+        WHEN SIZE(xs) = 3 THEN CASE WHEN xs[0] + xs[1] + xs[2] = xs[0] + xs[2] + xs[1] AND xs[0] + xs[1] + xs[2] = xs[1] + xs[2] + xs[0] THEN xs[0] + xs[1] + xs[2] + 0.0 ELSE {failure} END \
+        WHEN SIZE(xs) = 4 AND (FORALL(xs, x -> x % 512 = 0 AND ABS(x) <= 1152921504606846976) OR FORALL(xs, x -> x % 1 = 0 AND ABS(x) <= 1125899906842624)) THEN AGGREGATE(xs, CAST(0 AS DOUBLE), (s,x) -> s + x) + 0.0 ELSE {failure} END)[0]"
+    )
+}
+
+/// For a four-row input the product guard must hold even before filtering.
+fn small_pairs(input: &Input, left: &Value, right: &Value) -> Result<bool, Refusal> {
+    let values = |test: &Value| -> Result<_, Refusal> {
+        let (key, _) = bound_column(&test["is_null"]["this"]["column"], input)?;
+        input
+            .cast_values
+            .iter()
+            .find(|(k, _)| *k == key)
+            .map(|(_, v)| v)
+            .ok_or_else(invalid)
+    };
+    let x = values(left)?;
+    let y = values(right)?;
+    if matches!(x.len(), 0..=3) {
+        return Ok(true);
+    }
+    Ok(x.iter().zip(y).all(|(a, b)| match (a, b) {
+        (Some(a), Some(b)) => {
+            a.fract() == DOUBLE_ZERO
+                && b.fract() == DOUBLE_ZERO
+                && (a * b) % 512.0 == DOUBLE_ZERO
+                && (a * b).abs() <= 2_f64.powi(60)
+        }
+        _ => true,
+    }))
+}
+
 fn covariance(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<Option<String>, Refusal> {
     let case = &node["paren"]["this"]["case"];
     let test = &case["whens"][0][0]["lt"];
-    let Some(window) = test["left"].get("window_function") else {
-        return Ok(None);
-    };
+    let count = &test["left"];
+    let window = count.get("window_function");
     let product = &case["else_"]["div"]["left"]["paren"]["this"]["sub"]["left"];
     let Some(message) = guard_failure(&product["paren"]["this"]["case"]["else_"])? else {
         return Ok(None);
     };
-    let _rule = log.rule(WINDOW_RULE);
-    let (over, target) = partition(Some(window), input)?;
-    let pair = &window["this"]["function"]["args"][0]["case"]["whens"][0][0]["and"];
-    let bind = |v: &Value| bounded(&v["is_null"]["this"]["column"], input);
-    let (x, a) = bind(&pair["right"])?;
-    let (y, b) = bind(&pair["left"])?;
+    let _rule = log.rule(if window.is_some() {
+        WINDOW_RULE
+    } else {
+        AGGREGATE_RULE
+    });
+    let (over, target) = partition(window, input)?;
+    let call = &window.map_or(count, |w| &w["this"])["function"];
+    let pair = &call["args"][0]["case"]["whens"][0][0]["and"];
+    let bind = |v: &Value| -> Result<_, Refusal> {
+        let column = &v["is_null"]["this"]["column"];
+        let (key, ty) = bound_column(column, input)?;
+        if let Ok((source, target)) = bounded(column, input) {
+            return Ok((source, target, ty, false));
+        }
+        if window.is_some()
+            || !(input.int_decimals.contains(&key)
+                || matches!(
+                    ty,
+                    DuckdbType::Decimal {
+                        precision: 1..=15,
+                        ..
+                    }
+                ))
+            || !input
+                .cast_values
+                .iter()
+                .any(|(k, values)| *k == key && matches!(values.len(), 0..=4))
+        {
+            return Err(invalid());
+        }
+        Ok((qualified(column)?, format!("`{key}`"), ty, true))
+    };
+    let (x, a, xt, wide_x) = bind(&pair["right"])?;
+    let (y, b, yt, wide_y) = bind(&pair["left"])?;
+    if (wide_x || wide_y) && !small_pairs(input, &pair["left"], &pair["right"])? {
+        return Err(invalid());
+    }
     let fewest = match test["right"]["literal"]["value"].as_str() {
         Some("1") => 1,
         Some("2") => 2,
@@ -177,8 +244,15 @@ fn covariance(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<Option
         } else {
             format!("({values} - 1)")
         };
-        let x = format!("CAST({x} AS DOUBLE)");
-        let y = format!("CAST({y} AS DOUBLE)");
+        let cast = |v: &str, ty| {
+            if ty == DuckdbType::Double {
+                v.to_owned()
+            } else {
+                format!("CAST({v} AS DOUBLE)")
+            }
+        };
+        let x = cast(x, xt);
+        let y = cast(y, yt);
         let products = sum(&kept(&format!("({y}) * ({x})")));
         format!(
             "(CASE WHEN {n} < {fewest} THEN NULL ELSE ({products} - {} * {} / {values}) / {divisor} END)",
@@ -194,7 +268,11 @@ fn covariance(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<Option
     let (text, _) = expression(message, &Input::default(), log)?;
     let failure = format!("RAISE_ERROR({text})");
     Ok(Some(render(&a, &b, &target, &|v| {
-        exact_sum(v, &target, &failure)
+        if wide_x || wide_y {
+            small_sum(v, &failure)
+        } else {
+            exact_sum(v, &target, &failure)
+        }
     })))
 }
 
