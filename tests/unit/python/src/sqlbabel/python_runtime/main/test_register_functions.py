@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import hashlib
 import re
 import tomllib
 from decimal import Decimal
@@ -306,6 +307,21 @@ def test_given_a_function_the_runtime_cannot_honour_when_registered_then_it_refu
             expected_rows=(("COMPLETED!",), (None,)),
         ),
         QualifiedCallTestCase(
+            description="digest sizes share a handler and preserve UTF-8 bytes and NULLs",
+            sql="""SELECT SHA2('é', 224) AS small_digest, SHA2_HEX('', 384) AS medium_digest,
+                          SHA2_BINARY('a', 512) AS large_digest, SHA2(NULL, 512) AS absent""",
+            session={},
+            bind_check=True,
+            expected_rows=(
+                (
+                    hashlib.sha224("é".encode()).hexdigest(),
+                    hashlib.sha384(b"").hexdigest(),
+                    hashlib.sha512(b"a").digest(),
+                    None,
+                ),
+            ),
+        ),
+        QualifiedCallTestCase(
             description="XML helpers coexist with project handlers and leave JSON objects alone",
             sql="""SELECT analytics.dev.shout(status) AS loud,
                           TYPEOF(PARSE_JSON('{"@":"line","$":7}')) AS ordinary,
@@ -349,6 +365,21 @@ def test_given_a_function_the_runtime_cannot_honour_when_registered_then_it_refu
             bind_check=True,
             expected_rows=(("<b>1.50</b>", '{"$":1.5,"@":"b"}'),),
         ),
+        QualifiedCallTestCase(
+            description="TO_XML distinguishes typed JSON children from XML markup",
+            sql="""SELECT TO_XML(PARSE_JSON('{"z":null,"a":[true," <&>"]}')) AS generated,
+                          TO_XML(PARSE_XML('<r xml:space="preserve"><a> x </a><b/></r>')) AS markup""",
+            session={},
+            bind_check=True,
+            expected_rows=(
+                (
+                    '<SnowflakeData type="OBJECT"><a type="ARRAY"><e type="BOOLEAN">true</e>'
+                    '<e type="VARCHAR" xml:space="preserve"> &lt;&amp;&gt;</e></a>'
+                    '<z type="NULL_VALUE" xsi:nil="true"/></SnowflakeData>',
+                    '<r><a xml:space="preserve"> x </a><b></b></r>',
+                ),
+            ),
+        ),
     ),
     ids=lambda case: case.description,
 )
@@ -384,6 +415,41 @@ def test_given_a_qualified_call_to_a_project_function_when_converted_and_registe
 @pytest.mark.parametrize(
     "test_case",
     (
+        QualifiedRefusalTestCase(
+            description="a project handler cannot replace the built-in digest",
+            sql="SELECT SHA2('a', 384) AS digest",
+            expected_refusal="reserved digest handler",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_shadowing_handler_when_registering_a_digest_then_it_refuses(
+    test_case: QualifiedRefusalTestCase,
+) -> None:
+    conversion: sqlbabel.Conversion = sqlbabel.convert(
+        sql=test_case.sql,
+        options=sqlbabel.ConvertOptions(no_config=True, python_runtime=True),
+    )
+    assert conversion.report["python_functions"][0]["abi"] == "digest-v1"
+    with (
+        duckdb.connect() as connection,
+        pytest.raises(RegistrationError, match=test_case.expected_refusal),
+    ):
+        sqlbabel.register_functions(
+            connection=connection,
+            functions=conversion.report["python_functions"],
+            handlers={"__sqlbabel_sha2": never_called},
+        )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        QualifiedRefusalTestCase(
+            description="an XML content path may contain a scalar instead of an element",
+            sql="SELECT TO_XML(GET(PARSE_XML('<r>hello</r>'), '$')) AS child",
+            expected_refusal="unsupported XML arguments",
+        ),
         QualifiedRefusalTestCase(
             description="a call to a function the schema does not declare refuses, naming it",
             sql="SELECT analytics.staging.shout(status) AS loud FROM orders",

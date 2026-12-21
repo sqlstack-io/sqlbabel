@@ -1752,3 +1752,8 @@ reason = "Read the empty key after dropping the clustering key from a new empty 
 forms = ["sf.dml.list.internalstage-externalstage"]
 constructs = ["node:stage_command"]
 reason = "List the two CSV file names in sorted order on a new internal stage. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.utility.execute-immediate-from"]
+constructs = ["node:execute_immediate"]
+reason = "The cited script creates a fresh stage, writes a single integer query and reads that file with EXECUTE IMMEDIATE FROM."

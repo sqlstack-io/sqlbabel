@@ -96,6 +96,9 @@ pub(crate) fn named_aggregate(
         return approximate_count(list(payload, "args"), site, &construct, &over);
     }
     check_modifiers(name, distinct, window.is_some())?;
+    if matches!(name, "ACCUMULATE") {
+        return super::lambdas::integer_accumulation(list(payload, "args"), &construct, site);
+    }
     if matches!(name, DIGEST | DIGEST_ESTIMATE) {
         return super::sketches::percentile(name, list(payload, "args"), site, &over);
     }

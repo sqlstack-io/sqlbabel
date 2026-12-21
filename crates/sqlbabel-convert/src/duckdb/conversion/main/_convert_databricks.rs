@@ -9,7 +9,7 @@ use sqlbabel_syntax::{Expression, ExpressionWalk};
 use crate::duckdb::conversion::_helpers::databricks::json_types::json_query;
 use crate::duckdb::conversion::_helpers::databricks::query::query;
 use crate::duckdb::conversion::_helpers::databricks::session::session;
-use crate::duckdb::conversion::_helpers::databricks::variance::variance_query;
+use crate::duckdb::conversion::_helpers::databricks::variance::quotient_query;
 use crate::duckdb::conversion::_helpers::queries::declared::declared_query;
 use crate::duckdb::conversion::_helpers::support::tree::refused;
 use crate::duckdb::conversion::constants::MAX_TREE_DEPTH;
@@ -32,7 +32,7 @@ pub(in crate::duckdb) fn convert_databricks(
         serde_json::to_value(tree).map_err(|error| refused("statement", error.to_string()))?;
     let log = ProvenanceLog::default();
     let (sql, columns) = if helper == Some(DECIMAL_QUOTIENT_V2) {
-        variance_query(&node, &log)?
+        quotient_query(&node, &log)?
     } else if let Some(helper) = helper {
         json_query(&node, helper, &log)?
     } else {

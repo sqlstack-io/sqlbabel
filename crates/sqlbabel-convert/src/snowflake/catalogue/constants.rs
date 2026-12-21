@@ -401,8 +401,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: IS_NULL,
-        constructs: &["node:is_null"],
-        conditions: "None.",
+        constructs: &["node:is_null", "fn:GETVARIABLE"],
+        conditions: "IS NULL and IS NOT NULL can test GETVARIABLE with a NULL name cast to VARCHAR. Named variables require session state and refuse.",
         failures: &[],
     },
     RuleSpec {
@@ -941,10 +941,11 @@ pub const RULES: &[RuleSpec] = &[
             "fn:TRY_HEX_DECODE_BINARY",
             "fn:TO_BINARY",
             "fn:TRY_TO_BINARY",
+            "fn:COMPRESS",
             "fn:DECOMPRESS_BINARY",
             "fn:DECOMPRESS_STRING",
         ],
-        conditions: "TRY_TO_BINARY with the invalid OCTAL format returns NULL. Text digests and unsigned MD5 halves. SHA2 only at 256 bits. UUID_STRING() returns fresh version 4 UUID text. UUID_STRING with a canonical namespace and a UTF-8 name uses version 5, treating a NULL name as empty. Base64 with a literal line width of 0 through 1000 and optional literal alphabet. Binary digests and decoded bytes only inside byte consumers. TO_BINARY accepts HEX, BASE64 or UTF-8. DECOMPRESS_STRING and DECOMPRESS_BINARY read an empty raw Snappy block or one literal up to 60 bytes, or a direct COMPRESS of text with matching literal ZLIB, ZSTD or BZ2 methods, including ZLIB(1) read with ZLIB. Compressed bytes alone are not converted.",
+        conditions: "TRY_TO_BINARY with the invalid OCTAL format returns NULL. Text digests and unsigned MD5 halves. SHA2 at 256 bits or, with the Python runtime, 224, 384 or 512 bits. UUID_STRING() returns fresh version 4 UUID text. UUID_STRING with a canonical namespace and a UTF-8 name uses version 5, treating a NULL name as empty. Base64 with a literal line width of 0 through 1000 and optional literal alphabet. Binary digests and decoded bytes only inside byte consumers. TO_BINARY accepts HEX, BASE64 or UTF-8. DECOMPRESS_STRING and DECOMPRESS_BINARY read an empty raw Snappy block or one literal up to 60 bytes, or a direct COMPRESS of text with matching literal ZLIB, ZSTD or BZ2 methods, including ZLIB(1) read with ZLIB. COMPRESS writes a raw Snappy literal for binary input or literal text up to 32 bytes with no repeated four-byte sequence. Other patterns and unsupported dynamic methods raise.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
             snowflake: &[
@@ -1575,7 +1576,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: AVERAGE,
         constructs: &["fn:AVG"],
-        conditions: "For FLOAT without DISTINCT, divide the order-independent sum by the non-NULL count, returning NULL without values and raising float_sum_order when order can matter. A NUMBER of scale at most 6 and precision at most 26. Grouped AVG(DISTINCT) of NUMBER(38,0) returns NUMBER(38,3) when exact and raises if rounding would be required. Other grouped distinct numeric types refuse.",
+        conditions: "For FLOAT or text cast to FLOAT without DISTINCT, divide the order-independent sum by the non-NULL count, returning NULL without values and raising float_sum_order when order can matter. A NUMBER of scale at most 6 and precision at most 26. Grouped AVG(DISTINCT) of NUMBER(38,0) returns NUMBER(38,3) when exact and raises if rounding would be required. Other grouped distinct numeric types refuse.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -1740,7 +1741,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:PERIOD_IMMEDIATELY_PRECEDES",
             "fn:PERIOD_IMMEDIATELY_SUCCEEDS",
         ],
-        conditions: "Half-open periods constructed from like DATE or TIMESTAMP_NTZ endpoints or written as PERIOD(DATE) '[YYYY-MM-DD, YYYY-MM-DD)' with increasing dates, consumed by endpoint selectors or predicates. Canonical DATE text and whole-second TIMESTAMP_NTZ text support explicit VARCHAR reads. DATE text also supports ordering by the two bounds. A NULL endpoint yields a NULL period. Intersection and directional differences require overlap and return NULL for empty results.",
+        conditions: "Half-open periods constructed from like DATE or TIMESTAMP_NTZ endpoints or written as PERIOD(DATE) '[YYYY-MM-DD, YYYY-MM-DD)' with increasing dates, consumed by endpoint selectors or predicates. An identical DATE period literal in each UNION ALL branch can feed PERIOD_CONTAINS alone through a CTE. Canonical DATE text and whole-second TIMESTAMP_NTZ text support explicit VARCHAR reads. DATE text also supports ordering by the two bounds. A NULL endpoint yields a NULL period. Intersection and directional differences require overlap and return NULL for empty results.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
             snowflake: &[INVALID_PERIOD, INVALID_PERIOD_TEXT],
@@ -1764,7 +1765,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TEXT_SHA2,
         constructs: &["fn:SHA2"],
-        conditions: "SHA-256 of UTF-8 text, default or literal 256 bits. Other valid sizes refuse; invalid unsigned sizes raise.",
+        conditions: "SHA-256 of UTF-8 text, default or literal 256 bits. The Python runtime handles literal 224, 384 and 512 bits. Invalid unsigned sizes raise.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
             snowflake: &[INVALID_PARAMETER_VALUE],
@@ -1860,7 +1861,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: NAMED_AGGREGATES,
         constructs: NAMED_AGGREGATES_CONSTRUCTS,
-        conditions: "HLL, APPROX_COUNT_DISTINCT and HLL_ESTIMATE directly over HLL_ACCUMULATE require hll_estimate. DuckDB estimates distinct non-NULL inputs per group or unordered partition, skipping incomplete tuples. No sketch state crosses engines. ARRAY_UNIQUE_AGG collects distinct non-NULL text or whole numbers. ARRAY_UNION_AGG keeps the largest multiplicity of each string or integer across input arrays, ignoring nulls. Both allow unordered partitions and require an order-independent reader for multiple distinct values. ANY_VALUE over an unordered partition requires one distinct fixed-point or text value, counting NULL, and raises on ambiguity. As a group aggregate it returns a member of the group, relying on any_value_choice and refusing a VARIANT not proven free of DATEs and timestamps where one entered the statement, one read from a source table or schema relation relying on source_variant_json, or NULL beside a value; COUNT_IF of a BOOLEAN as NUMBER(13,0), NULL over no rows; The Boolean aggregates test BOOLEANs or nonzero NUMBERs without rounding. BOOLXOR_AGG requires exactly one true value. Bit aggregates round NUMBERs and FLOATs before combining them. They read non-literal VARCHAR as NUMBER(18,5) before rounding, with a NUMBER(13,0) result. FLOATs must have magnitude below ten and cannot be halfway between integers. BITXOR_AGG also accepts DISTINCT integers outside windows. Both families ignore NULLs, give NULL for no values and allow unordered partitions. OBJECT_AGG over an unordered partition or group (including DISTINCT pairs with wrapped integer values for groups) of VARCHAR keys and VARIANT or NUMBER values (a NUMBER as TO_VARIANT of it; a VARIANT built from a FLOAT keeps the FLOAT, a negative zero raising) skips NULL keys and values, is {} over no rows, and raises Snowflake's error for a repeated key. COUNT(a, b, ...) counts rows with no NULL arguments, retaining duplicates unless DISTINCT is specified.",
+        conditions: "ACCUMULATE with integer identity, addition for update and merge, and identity output counts NULL inputs as zero and returns NULL for no rows under numeric_range. HLL, APPROX_COUNT_DISTINCT and HLL_ESTIMATE directly over HLL_ACCUMULATE require hll_estimate. DuckDB estimates distinct non-NULL inputs per group or unordered partition, skipping incomplete tuples. No sketch state crosses engines. ARRAY_UNIQUE_AGG collects distinct non-NULL text or whole numbers. ARRAY_UNION_AGG keeps the largest multiplicity of each string or integer across input arrays, ignoring nulls. Both allow unordered partitions and require an order-independent reader for multiple distinct values. ANY_VALUE over an unordered partition requires one distinct fixed-point or text value, counting NULL, and raises on ambiguity. As a group aggregate it returns a member of the group, relying on any_value_choice and refusing a VARIANT not proven free of DATEs and timestamps where one entered the statement, one read from a source table or schema relation relying on source_variant_json, or NULL beside a value; COUNT_IF of a BOOLEAN as NUMBER(13,0), NULL over no rows; The Boolean aggregates test BOOLEANs or nonzero NUMBERs without rounding. BOOLXOR_AGG requires exactly one true value. Bit aggregates round NUMBERs and FLOATs before combining them. They read non-literal VARCHAR as NUMBER(18,5) before rounding, with a NUMBER(13,0) result. FLOATs must have magnitude below ten and cannot be halfway between integers. BITXOR_AGG also accepts DISTINCT integers outside windows. Both families ignore NULLs, give NULL for no values and allow unordered partitions. OBJECT_AGG over an unordered partition or group (including DISTINCT pairs with wrapped integer values for groups) of VARCHAR keys and VARIANT or NUMBER values (a NUMBER as TO_VARIANT of it; a VARIANT built from a FLOAT keeps the FLOAT, a negative zero raising) skips NULL keys and values, is {} over no rows, and raises Snowflake's error for a repeated key. COUNT(a, b, ...) counts rows with no NULL arguments, retaining duplicates unless DISTINCT is specified.",
         failures: KEY_EXISTS_FAILURES,
     },
     RuleSpec {

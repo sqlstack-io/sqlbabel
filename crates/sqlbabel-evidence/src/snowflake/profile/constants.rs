@@ -1,6 +1,7 @@
 //! A closed grammar for local effect fixtures. Names are unquoted and unqualified, and values are integers or NULL.
 
 pub const UNSET_COMMENT: &str = "UNSET COMMENT";
+pub const CURRENT_SCHEMA_QUERY: &str = "SELECT CURRENT_SCHEMA()";
 
 /// The schema's tables and views, independent of its generated name.
 pub const TABLES_PROBE: &str = "SELECT LOWER(table_name) AS name, LOWER(table_type) AS kind FROM information_schema.tables WHERE table_schema = CURRENT_SCHEMA() ORDER BY 1, 2";

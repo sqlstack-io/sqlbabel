@@ -131,6 +131,14 @@ pub(crate) fn positional_column(payload: &Value, site: Site<'_>) -> Result<Emitt
     let construct = node_construct("parameter");
     let _rule = site.context.log.rule(POSITIONAL_COLUMN);
     let payload = payload_object(payload, &construct)?;
+    if payload.get("name").is_some_and(|name| !name.is_null())
+        && payload.get("style").and_then(Value::as_str) == Some(DOLLAR_PARAMETER)
+    {
+        return Err(missing(
+            construct,
+            "a named $variable needs an active SET in the same script; reading it after UNSET is an error, not NULL".to_owned(),
+        ));
+    }
     require_understood(payload, &["index", "style"], &construct)?;
     let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
     if payload.get("style").and_then(Value::as_str) != Some(DOLLAR_PARAMETER) {

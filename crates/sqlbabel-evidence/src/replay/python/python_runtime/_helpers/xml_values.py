@@ -7,9 +7,14 @@ import re
 from decimal import Decimal
 from typing import Any
 from xml.parsers import expat
-from xml.sax.saxutils import escape, quoteattr
+from xml.sax.saxutils import escape
 
-from sqlbabel.python_runtime.constants import DECIMAL_POINT, EXPONENT_MARK, XML_BOOLEANS
+from sqlbabel.python_runtime.constants import (
+    DECIMAL_POINT,
+    EXPONENT_MARK,
+    XML_BOOLEANS,
+    XML_PRESERVE,
+)
 from sqlbabel.python_runtime.exceptions import XmlError
 
 
@@ -49,10 +54,12 @@ class _Document:
     def __init__(self, literal: bool) -> None:
         self.literal = literal
         self.stack: list[tuple[dict[str, Any], list[Any]]] = []
+        self.space: list[str] = ["default"]
         self.root: dict[str, Any] | None = None
 
     def start(self, *event: Any) -> None:
         tag, attrs = event
+        self.space.append(attrs.pop("xml:space", self.space[-1]))
         element: dict[str, Any] = {
             "@" + key: _atom(text=value, literal=self.literal) for key, value in attrs.items()
         }
@@ -68,11 +75,13 @@ class _Document:
 
     def end(self, tag: str) -> None:
         element, children = self.stack.pop()
+        preserve: bool = self.space.pop() == XML_PRESERVE
         content: list[Any] = []
         for child in children:
             if isinstance(child, str):
-                if child.strip():
-                    content.append(_atom(text=child.strip(), literal=self.literal))
+                text: str = child if preserve else child.strip()
+                if text:
+                    content.append(_atom(text=text, literal=self.literal))
                 continue
             name: str = child["@"]
             position: int = len(content)
@@ -168,6 +177,12 @@ def _content(value: Any) -> str:
     return value if isinstance(value, str) else _written(value=value, markup=True)
 
 
+def _attribute(value: Any) -> str:
+    return escape(
+        _content(value), {'"': "&quot;", "'": "&apos;", "\n": "&#10;", "\r": "&#13;", "\t": "&#9;"}
+    )
+
+
 def _markup(value: Any) -> str:
     if isinstance(value, list):
         return "".join(_markup(child) for child in value)
@@ -175,12 +190,50 @@ def _markup(value: Any) -> str:
         return escape(_content(value))
     tag: str = value["@"]
     attributes: str = "".join(
-        f" {key[1:]}={quoteattr(_content(item))}"
+        f' {key[1:]}="{_attribute(item)}"'
         for key, item in value.items()
         if key.startswith("@") and len(key) > 1
     )
+    parts: list[Any] = value["$"] if isinstance(value["$"], list) else [value["$"]]
+    if any(isinstance(part, str) and part.strip() != part for part in parts):
+        attributes += ' xml:space="preserve"'
     return f"<{tag}{attributes}>{_markup(value['$'])}</{tag}>"
 
 
 def xml_text(document: str) -> str:
     return _markup(json.loads(document, parse_float=_number))
+
+
+def _typed_tag(*, tag: str, value: Any) -> str:
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9.-]*", tag):
+        raise XmlError("TO_XML requires simple XML element names")
+    tag = tag.replace("_.", "__.2E.")
+    if value is None:
+        return f'<{tag} type="NULL_VALUE" xsi:nil="true"/>'
+    kind: str
+    content: str
+    space: str = ""
+    if isinstance(value, dict):
+        kind = "OBJECT"
+        content = "".join(_typed_tag(tag=k, value=value[k]) for k in sorted(value))
+    elif isinstance(value, list):
+        kind = "ARRAY"
+        content = "".join(_typed_tag(tag="e", value=item) for item in value)
+    elif isinstance(value, str):
+        kind = "VARCHAR"
+        if value.strip() != value:
+            space = ' xml:space="preserve"'
+        content = re.sub(r"[\x00-\x08\x0b-\x1f]", lambda char: f"&#{ord(char[0])};", escape(value))
+    elif isinstance(value, bool):
+        kind = "BOOLEAN"
+        content = json.dumps(value)
+    elif isinstance(value, int):
+        kind = "INTEGER"
+        content = str(value)
+    else:
+        raise XmlError("TO_XML requires integral JSON numbers")
+    return f'<{tag} type="{kind}"{space}>{content}</{tag}>'
+
+
+def xml_generate(document: str) -> str:
+    return _typed_tag(tag="SnowflakeData", value=json.loads(document))

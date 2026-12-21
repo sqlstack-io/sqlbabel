@@ -68,7 +68,10 @@ pub(crate) fn array_function(
             };
             (|| {
                 if super::temporal_functions::builtin(array, "PARSE_JSON", site).is_none() {
-                    return Err(refused(construct, "sort flags require a parsed JSON array"));
+                    return Err(refused(
+                        construct,
+                        "ARRAY_SORT flags require a parsed JSON array; SQL NULL slots in constructed arrays are undefined, distinct from JSON null",
+                    ));
                 }
                 diverge(site.context, ARRAY_SORT_ORDER, construct)?;
                 let sorted = json_array_sort(&variant(array, construct, site)?, log);

@@ -7,6 +7,14 @@ use crate::cases::tests::test_types::DialectLoadTestCase;
 fn given_an_effect_case_when_loading_then_the_warehouse_checks_its_scope() {
     let test_cases = [
         DialectLoadTestCase {
+            description: "a staged query must read the exact file created in setup",
+            dialect: "snowflake",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"",
+            with: r#"setup = ["CREATE STAGE inbox", "COPY INTO @inbox/units.sql FROM (SELECT 'SELECT 4 AS N') FILE_FORMAT = (TYPE = CSV COMPRESSION = NONE) SINGLE = TRUE"]
+query = "EXECUTE IMMEDIATE FROM @inbox/other.sql""#,
+            expected_problem: Some("create the inspected object in setup"),
+        },
+        DialectLoadTestCase {
             description: "a type probe cannot drop an unrelated type",
             dialect: "snowflake",
             replace: "query = \"SELECT a FROM input ORDER BY a\"",
