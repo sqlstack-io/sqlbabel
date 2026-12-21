@@ -286,7 +286,14 @@ fn variance(
         AGGREGATE_RULE
     });
     let (source, target) = variance_window(window, input)?;
-    let column = &window.map_or(count, |w| &w["this"])["function"]["args"][0]["column"];
+    let function = window.map_or(count, |w| &w["this"]);
+    let distinct = function.get("aggregate_function").is_some();
+    let call = if distinct {
+        &function["aggregate_function"]
+    } else {
+        &function["function"]
+    };
+    let column = &call["args"][0]["column"];
     let (key, kind) = bound_column(column, input)?;
     let (_, rows) = input
         .cast_values
@@ -311,10 +318,17 @@ fn variance(
         return Err(invalid());
     }
     let x = qualified(column)?;
-    let n = format!("count({x}){source}");
-    let total = format!("CAST(sum({x}){source} AS DECIMAL(38,0))");
-    let square = format!("CAST({x} AS DECIMAL(38,0))");
-    let squares = format!("CAST(sum({square} * {square}){source} AS DECIMAL(38,0))");
+    let argument = if distinct { format!("DISTINCT {x}") } else { x };
+    let n = format!("count({argument}){source}");
+    let total = format!("CAST(sum({argument}){source} AS DECIMAL(38,0))");
+    let squares = if distinct {
+        format!(
+            "CAST(list_sum(list_transform(list({argument}){source}, lambda __sqlbabel_squared: CAST(__sqlbabel_squared AS DECIMAL(38,0)) * CAST(__sqlbabel_squared AS DECIMAL(38,0)))) AS DECIMAL(38,0))"
+        )
+    } else {
+        let square = format!("CAST({argument} AS DECIMAL(38,0))");
+        format!("CAST(sum({square} * {square}){source} AS DECIMAL(38,0))")
+    };
     let pairs = if sample {
         format!("{n} * ({n} - 1)")
     } else {
@@ -332,10 +346,21 @@ fn variance(
     if !matches_formula(node, &expected)? {
         return Err(invalid());
     }
-    let n = format!("COUNT(`{key}`){target}");
     let x = format!("CAST(`{key}` AS DECIMAL(38,0))");
-    let total = format!("SUM({x}){target}");
-    let squares = format!("SUM({x} * {x}){target}");
+    let (n, total, squares) = if distinct {
+        let values = format!("COLLECT_SET({x}){target}");
+        (
+            format!("SIZE({values})"),
+            format!("AGGREGATE({values}, CAST(0 AS DECIMAL(38,0)), (s, v) -> s + v)"),
+            format!("AGGREGATE({values}, CAST(0 AS DECIMAL(38,0)), (s, v) -> s + v * v)"),
+        )
+    } else {
+        (
+            format!("COUNT(`{key}`){target}"),
+            format!("SUM({x}){target}"),
+            format!("SUM({x} * {x}){target}"),
+        )
+    };
     let d = if sample {
         format!("({n} - 1)")
     } else {

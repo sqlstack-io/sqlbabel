@@ -873,7 +873,24 @@ fn given_exact_variance_when_converting_then_validate_the_setup_and_formula_toge
     let frame = " OVER (PARTITION BY `g` ORDER BY `k` ASC NULLS FIRST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)";
     let actual = analyze_databricks(&ordered).expect("unique positions including one NULL");
     assert_eq!(actual.sql.matches(frame).count(), 7);
+    let distinct = query
+        .replace("AS x)", "AS x UNION ALL SELECT CAST(-4 AS DECIMAL(38,0)) UNION ALL SELECT CAST(4 AS DECIMAL(38,0)))")
+        .replace(r#"count("x")"#, r#"count(DISTINCT "x")"#)
+        .replace(r#"sum("x")"#, r#"sum(DISTINCT "x")"#)
+        .replace(
+            r#"sum(CAST("x" AS DECIMAL(38,0)) * CAST("x" AS DECIMAL(38,0)))"#,
+            r#"list_sum(list_transform(list(DISTINCT "x"), lambda __sqlbabel_squared: CAST(__sqlbabel_squared AS DECIMAL(38,0)) * CAST(__sqlbabel_squared AS DECIMAL(38,0))))"#,
+        );
+    let distinct = format!("{};{distinct}", setup.join(";"));
+    let actual = analyze_databricks(&distinct).expect("opposite values have equal squares");
+    assert!(actual.sql.contains("AGGREGATE(COLLECT_SET(CAST(`x` AS DECIMAL(38,0))), CAST(0 AS DECIMAL(38,0)), (s, v) -> s + v * v)"));
     let test_cases = [
+        MetricTestCase {
+            description: "the sum of squares must also deduplicate before squaring",
+            setup: None,
+            query: distinct.replace("list(DISTINCT ", "list("),
+            expected_sql: None,
+        },
         MetricTestCase {
             description: "two NULL positions make the moving frame ambiguous",
             setup: None,
