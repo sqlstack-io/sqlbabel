@@ -1717,3 +1717,18 @@ reason = "Read the name and count of bindings after assigning a policy that neve
 forms = ["sf.ddl.alter-table.drop-storage-lifecycle-policy"]
 constructs = ["node:select"]
 reason = "Read zero bindings and null names after removing the policy from an empty table. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.datametricfunctionaction"]
+constructs = ["node:show"]
+reason = "Read whether the new table still overrides the metric schedule after clearing it. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-view.datametricfunctionaction"]
+constructs = ["node:show"]
+reason = "Read whether the new view still overrides the metric schedule after clearing it. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-indexes-standard-tables"]
+constructs = ["node:show"]
+reason = "Count indexes on a new standard table with an informational primary key. The cited setup and read together identify this form."

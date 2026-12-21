@@ -1700,3 +1700,39 @@ reading = "Compare the count and both names after the change. The table is empty
 cases = ["cases/translation/ddl/alter-table.drop-storage-lifecycle-policy.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table.datametricfunctionaction.t001"
+form = "sf.ddl.alter-table.datametricfunctionaction"
+kind = "grammar_alternative"
+target = "ALTER TABLE ITEMS UNSET DATA_METRIC_SCHEDULE"
+note = "Read whether the new table still overrides the metric schedule after clearing it."
+catches = "reporting a local schedule override after clearing it"
+reading = "Compare the parameter name and the override flag. No metric is attached or run."
+cases = ["cases/translation/ddl/alter-table.datametricfunctionaction.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-view.datametricfunctionaction.t001"
+form = "sf.ddl.alter-view.datametricfunctionaction"
+kind = "grammar_alternative"
+target = "ALTER VIEW STOCK UNSET DATA_METRIC_SCHEDULE"
+note = "Read whether the new view still overrides the metric schedule after clearing it."
+catches = "reporting a local schedule override after clearing it"
+reading = "Compare the parameter name and the override flag. No metric is attached or run."
+cases = ["cases/translation/ddl/alter-view.datametricfunctionaction.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-indexes-standard-tables.t001"
+form = "sf.ddl.show-indexes-standard-tables"
+kind = "grammar_alternative"
+target = "SHOW INDEXES IN TABLE ITEMS"
+note = "Count indexes on a new standard table with an informational primary key."
+catches = "counting an informational primary key as an index"
+reading = "Compare the index count for the newly declared standard table."
+cases = ["cases/translation/ddl/show-indexes-standard-tables.toml#read001"]
+required = true
+expects = "rows"

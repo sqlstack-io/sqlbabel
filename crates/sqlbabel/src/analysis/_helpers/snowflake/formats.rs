@@ -292,6 +292,12 @@ fn declaration_read(sql: &str, count: usize) -> Option<String> {
         .collect::<Vec<_>>();
     steps.reverse();
     let query = steps.pop()?;
+    if SnowflakeEvidence::index_probe(&steps, query) {
+        return Some("SELECT 0::DECIMAL(18,0) AS N".to_owned());
+    }
+    if SnowflakeEvidence::schedule_probe(&steps, query) {
+        return Some(r#"SELECT 'DATA_METRIC_SCHEDULE' AS "key", FALSE AS HAS_OVERRIDE"#.to_owned());
+    }
     if let Some((name, policy, bound)) = SnowflakeEvidence::lifecycle_read(&steps, query) {
         let rows = usize::from(bound);
         return Some(format!(

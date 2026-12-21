@@ -102,6 +102,8 @@ impl SnowflakeEvidence {
                 |DESC STAGE (@) ->> SELECT "property", "property_value" FROM \$1 WHERE "parent_property" = 'STAGE_FILE_FORMAT' AND "property" IN \('FIELD_DELIMITER', 'TYPE'\) ORDER BY "property"
                 |SHOW STAGES IN SCHEMA ->> SELECT "name", "type", "comment" FROM \$1 WHERE "name" = '(@)'
                 |SHOW TABLES IN SCHEMA ->> SELECT "name" AS TABLE_NAME, "cluster_by" AS KEY_COLUMNS FROM \$1 WHERE "name" = '(@)'
+                |SHOW INDEXES IN TABLE (@) ->> SELECT COUNT\(\*\) AS N FROM \$1
+                |SHOW PARAMETERS LIKE 'DATA_METRIC_SCHEDULE' IN TABLE (@) ->> SELECT "key", "level" IN \('TABLE', 'VIEW'\) AS HAS_OVERRIDE FROM \$1 WHERE "key" = 'DATA_METRIC_SCHEDULE'
             )\z"#;
             let pattern = pattern.lines().map(str::trim).collect::<String>();
             Regex::new(&pattern.replace('@', "[A-Z][A-Z0-9_]*"))
@@ -116,9 +118,47 @@ impl SnowflakeEvidence {
             "FILE" => "FILE FORMAT",
             "STAGE" | "STAGES" => "STAGE",
             "TABLES" => "TABLE",
+            "PARAMETERS" => "SCHEDULE",
+            "INDEXES" => "INDEXES",
             _ => return None,
         };
         Some((kind, name))
+    }
+
+    /// A standard table has no physical index, even with an informational primary key.
+    pub fn index_probe(steps: &[&str], query: &str) -> bool {
+        let Some(("INDEXES", name)) = Self::object_read(query) else {
+            return false;
+        };
+        matches!(steps, [create] if *create == format!("CREATE TRANSIENT TABLE {name} (ID INT PRIMARY KEY)"))
+    }
+
+    /// Inspect the local override only. No metric is attached to the new table or view.
+    pub fn schedule_probe(steps: &[&str], query: &str) -> bool {
+        let Some(("SCHEDULE", name)) = Self::object_read(query) else {
+            return false;
+        };
+        let [create, rest @ ..] = steps else {
+            return false;
+        };
+        let Some(base) = create
+            .strip_prefix("CREATE TRANSIENT TABLE ")
+            .and_then(|s| s.strip_suffix(" (ID INT)"))
+        else {
+            return false;
+        };
+        match rest {
+            [reset] => {
+                name == base && *reset == format!("ALTER TABLE {name} UNSET DATA_METRIC_SCHEDULE")
+            }
+            [view, reset] => {
+                Self::local_name(base)
+                    && base != name
+                    && *view == format!("CREATE VIEW {name} AS SELECT ID FROM {base}")
+                    && *reset == format!("ALTER VIEW {name} UNSET DATA_METRIC_SCHEDULE")
+            }
+            _ => false,
+        }
     }
 
     /// Only a new empty relation and a policy whose condition is always false.
@@ -797,10 +837,14 @@ impl EvidenceProfile for SnowflakeEvidence {
         }
         if create.starts_with("CREATE MASKING POLICY ")
             || query.starts_with("SHOW TABLES IN SCHEMA ->>")
+            || query.starts_with("SHOW INDEXES IN TABLE ")
+            || query.starts_with("SHOW PARAMETERS LIKE 'DATA_METRIC_SCHEDULE'")
             || query.contains("INFORMATION_SCHEMA.POLICY_REFERENCES(")
         {
             let steps = case.setup.iter().map(String::as_str).collect::<Vec<_>>();
             return Self::policy_read(&steps, query).is_some()
+                || Self::index_probe(&steps, query)
+                || Self::schedule_probe(&steps, query)
                 || Self::lifecycle_read(&steps, query).is_some()
                 || Self::cluster_read(&steps, query).is_some();
         }
