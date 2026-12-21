@@ -3290,3 +3290,333 @@ anchor = "doc.functions.string-search-functions / multiSearchFirstPositionUTF8"
 sql = "SELECT multiSearchFirstPositionUTF8('abc', ['zz', 'bc')"
 context = "raw"
 expect = "reject"
+
+[[limit]]
+form = "ch.functions.json.dynamicelement"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.json-functions / dynamicElement"
+sql = "SELECT dynamicElement(CAST(1 AS Dynamic), 'UInt8')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.jsonmergepatch"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.json-functions / JSONMergePatch"
+sql = "SELECT jsonMergePatch('{\"x\":1}', '{\"x\":2}')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.simplejsonextractbool"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractBool"
+sql = "SELECT simpleJSONExtractBool('{\"x\":true}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.simplejsonextractfloat"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractFloat"
+sql = "SELECT simpleJSONExtractFloat('{\"x\":2.5}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.simplejsonextractint"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractInt"
+sql = "SELECT simpleJSONExtractInt('{\"x\":2}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.simplejsonextractraw"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractRaw"
+sql = "SELECT simpleJSONExtractRaw('{\"x\":2}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.simplejsonextractstring"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractString"
+sql = "SELECT simpleJSONExtractString('{\"x\":\"abc\"}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.simplejsonextractuint"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractUInt"
+sql = "SELECT simpleJSONExtractUInt('{\"x\":2}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.simplejsonhas"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONHas"
+sql = "SELECT simpleJSONHas('{\"x\":2}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.visitparamextractbool"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractBool"
+sql = "SELECT visitParamExtractBool('{\"x\":true}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.visitparamextractfloat"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractFloat"
+sql = "SELECT visitParamExtractFloat('{\"x\":2.5}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.visitparamextractint"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractInt"
+sql = "SELECT visitParamExtractInt('{\"x\":2}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.visitparamextractraw"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractRaw"
+sql = "SELECT visitParamExtractRaw('{\"x\":2}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.visitparamextractstring"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractString"
+sql = "SELECT visitParamExtractString('{\"x\":\"abc\"}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.visitparamextractuint"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractUInt"
+sql = "SELECT visitParamExtractUInt('{\"x\":2}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.visitparamhas"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONHas"
+sql = "SELECT visitParamHas('{\"x\":2}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.formatreadabletimedelta"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / formatReadableTimeDelta"
+sql = "SELECT formatReadableTimeDelta(125, 'minutes', 'seconds')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.getmergetreesetting"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / getMergeTreeSetting"
+sql = "SELECT getMergeTreeSetting('index_granularity')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.getserversetting"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / getServerSetting"
+sql = "SELECT getServerSetting('max_connections')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.getsetting"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / getSetting"
+sql = "SELECT getSetting('max_threads')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.getsettingordefault"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / getSettingOrDefault"
+sql = "SELECT getSettingOrDefault('max_threads', 2)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.initializeaggregation"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / initializeAggregation"
+sql = "SELECT initializeAggregation('sumState', toUInt64(4))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.lowcardinalityindices"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / lowCardinalityIndices"
+sql = "SELECT lowCardinalityIndices(toLowCardinality('a'))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.lowcardinalitykeys"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / lowCardinalityKeys"
+sql = "SELECT lowCardinalityKeys(toLowCardinality('a'))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.partitionid"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / partitionId"
+sql = "SELECT partitionId(1, 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.partitionid.partitionid"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / partitionId"
+sql = "SELECT partitionID(1, 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.variantelement"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / variantElement"
+sql = "SELECT variantElement(CAST(1 AS Variant(UInt8, String)), 'UInt8', 2)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.splitting-merging.tokens"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.splitting-merging-functions / tokens"
+sql = "SELECT tokens('abc def', 'splitByNonAlpha')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-replace.printf"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.string-replace-functions / printf"
+sql = "SELECT printf('%s:%s', 'abc', 'def')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.url.cuturlparameter"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.url-functions / cutURLParameter"
+sql = "SELECT cutURLParameter('https://example.com/?x=2&y=3', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.url.extracturlparameter"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.url-functions / extractURLParameter"
+sql = "SELECT extractURLParameter('https://example.com/?x=2&y=3', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.uuid.uuidstringtonum"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.uuid-functions / UUIDStringToNum"
+sql = "SELECT UUIDStringToNum('00000000-0000-4000-8000-000000000001', 2)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.uuid.uuidtonum"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.uuid-functions / UUIDToNum"
+sql = "SELECT UUIDToNum(toUUID('00000000-0000-4000-8000-000000000001'), 2)"
+context = "raw"
+expect = "accept"

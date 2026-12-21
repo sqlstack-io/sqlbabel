@@ -42068,6 +42068,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.dynamicelement.o011"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.json-functions / dynamicElement"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.json.dynamictype.o001"
 kind = "positive"
 required = true
@@ -43491,6 +43499,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.json.jsonmergepatch.o007"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.json-functions / JSONMergePatch"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.json.jsonshareddatapaths.o001"
 kind = "positive"
 required = true
@@ -43641,6 +43657,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.simplejsonextractbool.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractBool"
+note = "a literal field selector for a populated JSON object"
+
+[[obligation]]
 id = "ch.functions.json.simplejsonextractfloat.o001"
 kind = "positive"
 required = true
@@ -43701,6 +43725,14 @@ required = true
 target = "<field_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.json.simplejsonextractfloat.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractFloat"
+note = "a literal field selector for a populated JSON object"
 
 [[obligation]]
 id = "ch.functions.json.simplejsonextractint.o001"
@@ -43765,6 +43797,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.simplejsonextractint.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractInt"
+note = "a literal field selector for a populated JSON object"
+
+[[obligation]]
 id = "ch.functions.json.simplejsonextractraw.o001"
 kind = "positive"
 required = true
@@ -43825,6 +43865,14 @@ required = true
 target = "<field_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.json.simplejsonextractraw.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractRaw"
+note = "a literal field selector for a populated JSON object"
 
 [[obligation]]
 id = "ch.functions.json.simplejsonextractstring.o001"
@@ -43889,6 +43937,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.simplejsonextractstring.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractString"
+note = "a literal field selector for a populated JSON object"
+
+[[obligation]]
 id = "ch.functions.json.simplejsonextractuint.o001"
 kind = "positive"
 required = true
@@ -43951,6 +44007,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.simplejsonextractuint.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractUInt"
+note = "a literal field selector for a populated JSON object"
+
+[[obligation]]
 id = "ch.functions.json.simplejsonhas.o001"
 kind = "positive"
 required = true
@@ -44011,6 +44075,14 @@ required = true
 target = "<field_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.json.simplejsonhas.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONHas"
+note = "a literal field selector for a populated JSON object"
 
 [[obligation]]
 id = "ch.functions.json.tojsonstring.o001"
@@ -44100,6 +44172,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.visitparamextractbool.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractBool"
+note = "a literal field selector for a populated JSON object"
+
+[[obligation]]
 id = "ch.functions.json.visitparamextractfloat.o001"
 kind = "positive"
 required = true
@@ -44160,6 +44240,14 @@ required = true
 target = "<field_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.json.visitparamextractfloat.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractFloat"
+note = "a literal field selector for a populated JSON object"
 
 [[obligation]]
 id = "ch.functions.json.visitparamextractint.o001"
@@ -44224,6 +44312,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.visitparamextractint.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractInt"
+note = "a literal field selector for a populated JSON object"
+
+[[obligation]]
 id = "ch.functions.json.visitparamextractraw.o001"
 kind = "positive"
 required = true
@@ -44284,6 +44380,14 @@ required = true
 target = "<field_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.json.visitparamextractraw.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractRaw"
+note = "a literal field selector for a populated JSON object"
 
 [[obligation]]
 id = "ch.functions.json.visitparamextractstring.o001"
@@ -44348,6 +44452,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.visitparamextractstring.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractString"
+note = "a literal field selector for a populated JSON object"
+
+[[obligation]]
 id = "ch.functions.json.visitparamextractuint.o001"
 kind = "positive"
 required = true
@@ -44410,6 +44522,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.visitparamextractuint.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractUInt"
+note = "a literal field selector for a populated JSON object"
+
+[[obligation]]
 id = "ch.functions.json.visitparamhas.o001"
 kind = "positive"
 required = true
@@ -44470,6 +44590,14 @@ required = true
 target = "<field_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.json.visitparamhas.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONHas"
+note = "a literal field selector for a populated JSON object"
 
 [[obligation]]
 id = "ch.functions.logical.and.o001"
@@ -48405,6 +48533,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.other.formatreadabletimedelta.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / formatReadableTimeDelta"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.other.fqdn.o001"
 kind = "positive"
 required = true
@@ -48712,6 +48848,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.other.getmergetreesetting.o008"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / getMergeTreeSetting"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.other.getoskernelversion.o001"
 kind = "positive"
 required = true
@@ -48796,6 +48940,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.other.getserversetting.o008"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / getServerSetting"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.other.getsetting.o001"
 kind = "positive"
 required = true
@@ -48835,6 +48987,14 @@ required = true
 target = "<setting_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.other.getsetting.o008"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / getSetting"
+note = "literal arguments with the documented operand types"
 
 [[obligation]]
 id = "ch.functions.other.getsettingordefault.o001"
@@ -48897,6 +49057,14 @@ required = true
 target = "<setting_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.other.getsettingordefault.o011"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / getSettingOrDefault"
+note = "literal arguments with the documented operand types"
 
 [[obligation]]
 id = "ch.functions.other.getsizeofenumtype.o001"
@@ -49526,6 +49694,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.other.initializeaggregation.o009"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / initializeAggregation"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.other.initialqueryid.o001"
 kind = "positive"
 required = true
@@ -49863,6 +50039,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.other.lowcardinalityindices.o008"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / lowCardinalityIndices"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.other.lowcardinalitykeys.o001"
 kind = "positive"
 required = true
@@ -49902,6 +50086,14 @@ required = true
 target = "<col>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.other.lowcardinalitykeys.o008"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / lowCardinalityKeys"
+note = "literal arguments with the documented operand types"
 
 [[obligation]]
 id = "ch.functions.other.macnumtostring.o001"
@@ -50589,6 +50781,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.other.partitionid.o010"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / partitionId"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.other.partitionid.partitionid.o001"
 kind = "positive"
 required = true
@@ -50641,6 +50841,14 @@ required = true
 target = "<column1>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.other.partitionid.partitionid.o010"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / partitionId"
+note = "literal arguments with the documented operand types"
 
 [[obligation]]
 id = "ch.functions.other.query-id.o001"
@@ -51597,6 +51805,14 @@ required = true
 target = "<type_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.other.variantelement.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / variantElement"
+note = "literal arguments with the documented operand types"
 
 [[obligation]]
 id = "ch.functions.other.varianttype.o001"
@@ -53941,6 +54157,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.splitting-merging.tokens.o033"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.splitting-merging-functions / tokens"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.string-replace.format.o001"
 kind = "positive"
 required = true
@@ -54187,6 +54411,14 @@ id = "ch.functions.string-replace.printf.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-replace.printf.o007"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.string-replace-functions / printf"
+note = "literal arguments with the documented operand types"
 
 [[obligation]]
 id = "ch.functions.string-replace.regexp-replace.o001"
@@ -84240,6 +84472,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.url.cuturlparameter.o011"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.url-functions / cutURLParameter"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.url.cutwww.o001"
 kind = "positive"
 required = true
@@ -84525,6 +84765,14 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.url.extracturlparameter.o011"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.url-functions / extractURLParameter"
+note = "literal arguments with the documented operand types"
 
 [[obligation]]
 id = "ch.functions.url.extracturlparameternames.o001"
@@ -85646,6 +85894,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.uuid.uuidstringtonum.o009"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.uuid-functions / UUIDStringToNum"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.uuid.uuidtonum.o001"
 kind = "positive"
 required = true
@@ -85694,6 +85950,14 @@ id = "ch.functions.uuid.uuidtonum.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.uuid.uuidtonum.o009"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.uuid-functions / UUIDToNum"
+note = "literal arguments with the documented operand types"
 
 [[obligation]]
 id = "ch.functions.uuid.uuidv7todatetime.o001"
