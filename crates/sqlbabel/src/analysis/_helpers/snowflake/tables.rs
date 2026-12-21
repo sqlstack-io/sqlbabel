@@ -65,6 +65,25 @@ pub(crate) fn template_script(words: &[&str]) -> Option<Vec<String>> {
     ])
 }
 
+fn snapshot_metadata(step: &[&str], name: &str) -> Option<String> {
+    let fields =
+        step.strip_prefix(&["SHOW", "DYNAMIC", "TABLES", "IN", "SCHEMA", "->>", "SELECT"])?;
+    let [columns @ .., "FROM", "$1", "WHERE", "\"name\"", "=", target] = fields else {
+        return None;
+    };
+    if *target != format!("'{name}'") {
+        return None;
+    }
+    let projection = match columns {
+        ["\"name\"", ",", "\"comment\""] => "table_name AS \"name\", comment AS \"comment\"",
+        ["COUNT", "(", "*", ")", "AS", "N"] => "count(*)::DECIMAL(18,0) AS N",
+        _ => return None,
+    };
+    Some(format!(
+        "SELECT {projection} FROM duckdb_tables() WHERE database_name = current_database() AND schema_name = current_schema() AND table_name = {target}"
+    ))
+}
+
 /// The pipe exposes just the recorded fields of the named, downstream-only leaf.
 fn downstream_status(step: &[&str], leaf: &str, suspended: bool) -> Option<String> {
     let rest = step.strip_prefix(&["SHOW", "DYNAMIC", "TABLES"])?;
@@ -237,39 +256,9 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
     }
     while let Some(statement) = statements.next() {
         let next = match statement {
-            ["CREATE", "TAG", tag] => {
-                let tag = script_identifier(tag)?;
-                let id = leaf?;
-                let [text] = statements
-                    .next()?
-                    .strip_prefix(&["ALTER", "DYNAMIC", "TABLE", id, "SET", "TAG", tag, "="])?
-                else {
-                    return None;
-                };
-                let [
-                    "SELECT",
-                    "SYSTEM$GET_TAG",
-                    "(",
-                    label,
-                    ",",
-                    target,
-                    ",",
-                    "'TABLE'",
-                    ")",
-                ] = statements.next()?
-                else {
-                    return None;
-                };
-                if !script_comment(text)
-                    || *label != format!("'{tag}'")
-                    || *target != format!("'{id}'")
-                    || statements.next().is_some()
-                {
-                    return None;
-                }
-                format!("SELECT {text} AS tag_value")
-            }
-            ["SHOW", ..] => downstream_status(statement, leaf?, false)?,
+            ["CREATE", "TAG", tag] => snapshot_tag(leaf?, tag, &mut statements)?,
+            ["SHOW", ..] => downstream_status(statement, leaf?, false)
+                .or_else(|| snapshot_metadata(statement, leaf?))?,
             ["DESC", "DYNAMIC", "TABLE", id, pipe @ ..] if Some(*id) == leaf => {
                 describe_numbers(id, pipe)?
             }
@@ -324,7 +313,11 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
                     )
                 }
                 ["SUSPEND"] => {
-                    output.push(downstream_status(statements.next()?, id, true)?);
+                    let status = downstream_status(statements.next()?, id, true)?;
+                    output.push(status);
+                    if statements.clone().next().is_none() {
+                        break;
+                    }
                     if statements.next()? != ["ALTER", "DYNAMIC", "TABLE", *id, "RESUME"] {
                         return None;
                     }
@@ -387,7 +380,17 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
                 } else {
                     return None;
                 }
-                format!("DROP TABLE \"{id}\"")
+                if let Some(read) = statements
+                    .clone()
+                    .next()
+                    .and_then(|s| snapshot_metadata(s, id))
+                {
+                    statements.next()?;
+                    output.push(format!("DROP TABLE \"{id}\""));
+                    read
+                } else {
+                    format!("DROP TABLE \"{id}\"")
+                }
             }
             _ => return None,
         };
@@ -948,4 +951,39 @@ pub(crate) fn lifecycle_script(words: &[&str], count: usize) -> Option<(Vec<Stri
          The temporary table {policy} tracks references only; no rows expire or refresh automatically."
     );
     Some((output, vec![notice]))
+}
+fn snapshot_tag<'a>(
+    id: &str,
+    tag: &str,
+    mut statements: impl Iterator<Item = &'a [&'a str]>,
+) -> Option<String> {
+    let tag = script_identifier(tag)?;
+    let [text] = statements
+        .next()?
+        .strip_prefix(&["ALTER", "DYNAMIC", "TABLE", id, "SET", "TAG", tag, "="])?
+    else {
+        return None;
+    };
+    let [
+        "SELECT",
+        "SYSTEM$GET_TAG",
+        "(",
+        label,
+        ",",
+        target,
+        ",",
+        "'TABLE'",
+        ")",
+    ] = statements.next()?
+    else {
+        return None;
+    };
+    if !script_comment(text)
+        || *label != format!("'{tag}'")
+        || *target != format!("'{id}'")
+        || statements.next().is_some()
+    {
+        return None;
+    }
+    Some(format!("SELECT {text} AS tag_value"))
 }

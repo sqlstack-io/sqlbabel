@@ -1112,3 +1112,75 @@ reading = "Compare the type count and its nullable comment together."
 cases = ["cases/translation/ddl/drop-type.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.set-unset-comment.t001"
+form = "sf.ddl.alter-dynamic-table.set-unset-comment"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS SET COMMENT = 'DailyUnits'"
+note = "Read the mixed case comment on the snapshot."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/alter-dynamic-table.set-unset-comment.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.suspend-resume.t001"
+form = "sf.ddl.alter-dynamic-table.suspend-resume"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS SUSPEND"
+note = "Read the suspended scheduling state of the downstream snapshot."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/alter-dynamic-table.suspend-resume.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.swap-with.t001"
+form = "sf.ddl.alter-dynamic-table.swap-with"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS SWAP WITH BACKUP"
+note = "Read the refreshed three-row snapshot through the clone name after the swap."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/alter-dynamic-table.swap-with.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.unset.t001"
+form = "sf.ddl.alter-dynamic-table.unset"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS UNSET INITIALIZATION_WAREHOUSE"
+note = "Read the additional row after resetting the initialization warehouse and refreshing."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/alter-dynamic-table.unset.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.drop-dynamic-table.t001"
+form = "sf.ddl.drop-dynamic-table"
+kind = "grammar_alternative"
+target = "DROP DYNAMIC TABLE TOTALS"
+note = "Check that the dropped snapshot no longer appears in the current schema."
+catches = "leaving the dropped snapshot visible"
+reading = "Compare the count of matching names in the current schema after the drop."
+cases = ["cases/translation/ddl/drop-dynamic-table.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.undrop-dynamic-table.t001"
+form = "sf.ddl.undrop-dynamic-table"
+kind = "grammar_alternative"
+target = "UNDROP DYNAMIC TABLE TOTALS"
+note = "Restore the original two-row snapshot without reading a new base row."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/undrop-dynamic-table.toml#read001"]
+required = true
+expects = "rows"

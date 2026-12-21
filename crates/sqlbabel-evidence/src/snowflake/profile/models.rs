@@ -112,7 +112,7 @@ impl SnowflakeEvidence {
     fn dynamic_read(sql: &str) -> Option<&str> {
         static READ: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
             Regex::new(
-                r#"\A(?:DESC DYNAMIC TABLE ([A-Z][A-Z0-9_]*) ->> SELECT "name", "type", "comment" FROM \$1 ORDER BY "name"|SHOW DYNAMIC TABLES IN SCHEMA ->> SELECT "name", "target_lag", "refresh_mode", "scheduling_state" FROM \$1 WHERE "name" = '([A-Z][A-Z0-9_]*)')\z"#,
+                r#"\A(?:DESC DYNAMIC TABLE ([A-Z][A-Z0-9_]*) ->> SELECT "name", "type", "comment" FROM \$1 ORDER BY "name"|SHOW DYNAMIC TABLES IN SCHEMA ->> SELECT (?:"name", "target_lag", "refresh_mode", "scheduling_state"|"name", "comment"|COUNT\(\*\) AS N) FROM \$1 WHERE "name" = '([A-Z][A-Z0-9_]*)')\z"#,
             )
         });
         let Ok(pattern) = READ.as_ref() else {
@@ -135,7 +135,7 @@ impl SnowflakeEvidence {
         });
         static LEAF: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
             Regex::new(
-                r"\ACREATE TRANSIENT DYNAMIC TABLE ([A-Z][A-Z0-9_]*) TARGET_LAG = DOWNSTREAM WAREHOUSE = \$LOCAL_WH REFRESH_MODE = FULL INITIALIZE = ON_CREATE AS SELECT ID, UNITS \+ [0-9]+ AS UNITS FROM ([A-Z][A-Z0-9_]*)\z",
+                r"\ACREATE TRANSIENT DYNAMIC TABLE ([A-Z][A-Z0-9_]*) TARGET_LAG = DOWNSTREAM WAREHOUSE = \$LOCAL_WH REFRESH_MODE = FULL INITIALIZE = ON_CREATE (?:DATA_RETENTION_TIME_IN_DAYS = 1 )?AS SELECT ID, UNITS \+ [0-9]+ AS UNITS FROM ([A-Z][A-Z0-9_]*)\z",
             )
         });
         let (Ok(table), Ok(dynamic)) = (BASE.as_ref(), LEAF.as_ref()) else {
@@ -155,23 +155,39 @@ impl SnowflakeEvidence {
         }
         let mut name = leaf;
         let mut cloned = false;
-        for step in changes {
+        let mut steps = changes.iter();
+        while let Some(step) = steps.next() {
             if Self::integer_rows(step, source)
                 || (cloned && step == &format!("ALTER DYNAMIC TABLE {leaf} REFRESH"))
             {
                 continue;
             }
             if cloned {
-                return false;
+                return step == &format!("ALTER DYNAMIC TABLE {leaf} SWAP WITH {name}")
+                    && steps.next().is_none()
+                    && query == format!("SELECT ID, UNITS FROM {name} ORDER BY ID");
+            }
+            if step == &format!("DROP DYNAMIC TABLE {name}") {
+                return match steps.next() {
+                    None => Self::dynamic_read(query) == Some(name) && query.contains("COUNT(*)"),
+                    Some(restore) => {
+                        create.contains(" DATA_RETENTION_TIME_IN_DAYS = 1 ")
+                            && restore == &format!("UNDROP DYNAMIC TABLE {name}")
+                            && steps.next().is_none()
+                            && query == format!("SELECT ID, UNITS FROM {name} ORDER BY ID")
+                    }
+                };
             }
             if let Some(action) = step.strip_prefix(&format!("ALTER DYNAMIC TABLE {name} ")) {
                 match action {
                     "REFRESH"
+                    | "SUSPEND"
                     | "SET TARGET_LAG = DOWNSTREAM"
                     | "UNSET INITIALIZATION_WAREHOUSE" => continue,
                     _ if action.starts_with("RENAME TO ") => name = &action["RENAME TO ".len()..],
                     _ if action
                         .strip_prefix("ALTER COLUMN UNITS COMMENT '")
+                        .or_else(|| action.strip_prefix("SET COMMENT = '"))
                         .and_then(|s| s.strip_suffix('\''))
                         .is_some_and(|text| {
                             !text.is_empty() && text.bytes().all(|b| b.is_ascii_alphanumeric())

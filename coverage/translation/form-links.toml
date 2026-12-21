@@ -1458,3 +1458,33 @@ reason = "Keep the decimal type but clear its comment. Only the cited case check
 forms = ["sf.ddl.drop-type"]
 constructs = ["node:show"]
 reason = "Check that the removed decimal type has no remaining entry. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.set-unset-comment"]
+constructs = ["node:show"]
+reason = "Read the mixed case comment on the snapshot. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.suspend-resume"]
+constructs = ["node:show"]
+reason = "Read the suspended scheduling state of the downstream snapshot. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.swap-with"]
+constructs = ["node:select"]
+reason = "Read the refreshed three-row snapshot through the clone name after the swap. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.unset"]
+constructs = ["node:select"]
+reason = "Read the additional row after resetting the initialization warehouse and refreshing. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.drop-dynamic-table"]
+constructs = ["node:show"]
+reason = "Check that the dropped snapshot no longer appears in the current schema. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.undrop-dynamic-table"]
+constructs = ["node:select"]
+reason = "Restore the original two-row snapshot without reading a new base row. The cited setup and read together identify this form."
