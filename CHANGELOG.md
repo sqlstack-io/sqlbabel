@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.130.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.129.0...v0.130.0) (2026-12-21)
+
+
+### Features
+
+* bind typed VALUES columns in Databricks input CTEs ([#950](https://github.com/sqlstack-io/sqlbabel/issues/950)) ([66e0473](https://github.com/sqlstack-io/sqlbabel/commit/66e0473b513aac85208747e014b61d8f014d722c))
+* translate guarded decimal variance and standard deviation to Databricks ([#946](https://github.com/sqlstack-io/sqlbabel/issues/946)) ([9d8c3ca](https://github.com/sqlstack-io/sqlbabel/commit/9d8c3ca8affca600a2932928d419aba612662a41))
+* translate Snowflake namespace reads, qualified intervals and decimal expressions ([#949](https://github.com/sqlstack-io/sqlbabel/issues/949)) ([52c0164](https://github.com/sqlstack-io/sqlbabel/commit/52c0164d22c42ff9961fe20b7e6aa5e65149210b))
+
 ## [0.129.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.128.0...v0.129.0) (2026-12-21)
 
 
