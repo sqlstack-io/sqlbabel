@@ -25,6 +25,7 @@ use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
 use crate::duckdb::conversion::_helpers::databricks::moments::{paired, unique_choice};
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
+use crate::duckdb::conversion::_helpers::databricks::sketches::percentile;
 use crate::duckdb::conversion::_helpers::databricks::unions::union_projection;
 use crate::duckdb::conversion::_helpers::databricks::variants::variant_projection;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
@@ -395,6 +396,9 @@ pub(super) fn projection(
         && matches!(name.as_str(), "list_zip")
     {
         return zipped(args, input, log);
+    }
+    if let Some(sql) = percentile(node, input, log)? {
+        return Ok((sql, DuckdbType::Double));
     }
     if let Some(result) = bit_projection(node, input, log)? {
         return Ok(result);
