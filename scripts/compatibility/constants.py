@@ -221,3 +221,17 @@ CASE_REFUSALS: dict[str, str] = {
     "sf.functions.hll-export.hll-export-over": WINDOW_ERROR,
     "sf.functions.hll-import.hll-import-over": WINDOW_ERROR,
 }
+BIGQUERY: str = "bigquery"
+PASSED: str = "passed"
+GROUPED_PATH: str = "/grouped/"
+ERROR: str = "error"
+REFUSAL: str = "refusal"
+ALLOWED: str = "allowed"
+DATABRICKS: str = "databricks"
+REFERENCE: str = "reference"
+UNPROVED: str = "unproved"
+DIRECT_ONLY: str = "direct_only"
+OBSERVED: str = "observed"
+CONTRACT: str = "contract"
+METADATA_HASH: str = "metadata_sha256"
+ROUTE_MANIFEST: str = "d5fdc219341c4bb0d744bcd6d1a7e485ad5229ce05b16955c73bf88e34fb193e"

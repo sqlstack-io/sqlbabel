@@ -79,3 +79,12 @@ class ScriptTestCase:
     description: str
     strict: bool
     expected_partial: int
+
+
+@dataclass(frozen=True)
+class WriterTestCase:
+    description: str
+    target: str
+    other: str
+    expected_state: str = "direct_only"
+    expected_error: str = "invalid metadata"
