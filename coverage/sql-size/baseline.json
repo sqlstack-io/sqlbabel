@@ -8872,6 +8872,8 @@
     "translation/functions/abs.toml#t003_float": 320,
     "translation/functions/abs.toml#t004_null": 206,
     "translation/functions/abs.toml#t005_extremes": 441,
+    "translation/functions/accumulate.toml#t001_sum": 366,
+    "translation/functions/accumulate.toml#t003_null_input_expr": 251,
     "translation/functions/acos.toml#t001_float": 547,
     "translation/functions/acos.toml#t002_fixed": 458,
     "translation/functions/acos.toml#t003_null": 376,

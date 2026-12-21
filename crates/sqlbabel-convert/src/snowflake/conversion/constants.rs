@@ -30,6 +30,7 @@ pub(crate) const TOP_K_ACCUMULATE: &str = "APPROX_TOP_K_ACCUMULATE";
 pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
 /// The aggregates the parser keeps as named calls that convert.
 pub const NAMED_AGGREGATE_NAMES: &[&str] = &[
+    "ACCUMULATE",
     "HLL",
     "APPROX_COUNT_DISTINCT",
     DIGEST,
@@ -1920,6 +1921,7 @@ pub(crate) const UNALIASED_QUOTED_KINDS: &[&str] = &["j_s_o_n_extract", "literal
 /// The most digits of a whole NUMBER put into a VARIANT unchecked, as JSON reads it as one integer.
 pub const WHOLE_JSON_DIGITS: u8 = 18;
 pub(crate) const NAMED_AGGREGATES_CONSTRUCTS: &[&str] = &[
+    "fn:ACCUMULATE",
     "fn:HLL",
     "fn:APPROX_COUNT_DISTINCT",
     "fn:HLL_ESTIMATE",

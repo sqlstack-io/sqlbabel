@@ -27,6 +27,78 @@ use crate::snowflake::conversion::constants::{
     STRING_ARRAY_FUNCTION, TEXT_PARAMETER_TYPES,
 };
 
+/// Match the identity and addition steps by their own parameter names, not outer columns.
+fn additive_step(node: &Value, arity: usize) -> bool {
+    let Some((LAMBDA_KIND, lambda)) = node_kind(node) else {
+        return false;
+    };
+    let Some(params) = lambda["parameters"].as_array() else {
+        return false;
+    };
+    let Some(types) = lambda["parameter_types"].as_array() else {
+        return false;
+    };
+    if params.len() != arity
+        || types.len() != arity
+        || lambda["colon"].as_bool() == Some(true)
+        || !types
+            .iter()
+            .all(|ty| matches!(ty["data_type"].as_str(), Some("int")))
+    {
+        return false;
+    }
+    let body = &lambda["body"];
+    let Some(first) = identifier_name(&params[0]) else {
+        return false;
+    };
+    let [_, second] = params.as_slice() else {
+        return column(body) == Some(first);
+    };
+    let Some(second) = identifier_name(second) else {
+        return false;
+    };
+    first != second
+        && column(&body["add"]["left"]) == Some(first)
+        && column(&body["add"]["right"]) == Some(second)
+}
+
+/// An empty group has no initial state; a nonempty all-NULL group adds zeros.
+pub(super) fn integer_accumulation(
+    args: &[Value],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let refuse = || {
+        outside_conditions(construct.clone(), "ACCUMULATE needs integer identity, add, merge by addition and identity output. Array states can depend on the first row.".to_owned())
+    };
+    let [input, initial, update, merge, finish] = args else {
+        return Err(refuse());
+    };
+    if !additive_step(initial, 1)
+        || !additive_step(update, 2)
+        || !additive_step(merge, 2)
+        || !additive_step(finish, 1)
+    {
+        return Err(refuse());
+    }
+    let value = convert_expression(input, site)?;
+    if !matches!(value.data_type, SnowflakeType::Number { scale: 0, .. }) {
+        return Err(refuse());
+    }
+    diverge(
+        site.context,
+        sqlbabel_policy::policy::constants::NUMERIC_RANGE,
+        construct,
+    )?;
+    Ok(Emitted::new(
+        format!("CAST(sum(coalesce({}, 0)) AS DECIMAL(38,0))", value.sql),
+        SnowflakeType::Number {
+            precision: 38,
+            scale: 0,
+        },
+    ))
+}
+
 /// FILTER(array, x -> predicate) or TRANSFORM(array, x -> value), the parameter untyped.
 pub(crate) fn lambda_call(
     name: &str,
