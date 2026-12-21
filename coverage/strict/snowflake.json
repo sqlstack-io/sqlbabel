@@ -13443,6 +13443,7 @@
   "translation/transaction_session/set.set.syntax.toml#t001_pair": "translated",
   "translation/transaction_session/set.set.toml#t001_scalar": "translated",
   "translation/transaction_session/unset.unset.syntax.toml#read001": "translated",
+  "translation/transaction_session/unset.unset.toml#read001": "translated",
   "translation/transaction_session/unset.unset.toml#t001_removed": "SBL0002,SBL0002,SBL0002",
   "translation/transaction_session/use-database.toml#read001": "SBL0001",
   "translation/transaction_session/use-schema.toml#read001": "SBL0001",

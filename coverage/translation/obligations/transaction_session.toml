@@ -83,6 +83,18 @@ required = true
 expects = "rejection"
 
 [[obligation]]
+id = "sf.transaction_session.unset.unset.t002"
+form = "sf.transaction_session.unset.unset"
+kind = "grammar_alternative"
+target = "UNSET amount"
+note = "Remove the assigned amount without clearing a second variable."
+catches = "retaining the removed amount or resetting both variables"
+reading = "Compare the NULL lookup and the surviving signed integer."
+cases = ["cases/translation/transaction_session/unset.unset.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
 id = "sf.transaction_session.unset.unset.syntax.t001"
 form = "sf.transaction_session.unset.unset.syntax"
 kind = "grammar_alternative"
