@@ -25,20 +25,28 @@ _QUERY: str = "00000000-0000-0000-0000-000000000001"
     "test_case",
     (
         FlowReceiptTestCase(
+            description="scan the JSON result of a local result set once",
+            sql="EXECUTE IMMEDIATE $$DECLARE stmt VARCHAR DEFAULT 'SELECT 41'; res RESULTSET; "
+            "BEGIN res := (EXECUTE IMMEDIATE :stmt); RETURN TABLE(res); END;$$",
+            expected_rows={"41": [41]},
+        ),
+        FlowReceiptTestCase(
             description="restore the original order after a reversed scan",
-            sql="SELECT column1 AS id, column2 AS units FROM VALUES (1, NULL), (2, -9) ->> "
+            sql=_INPUT
+            + "SELECT column1 AS id, column2 AS units FROM VALUES (1, NULL), (2, -9) ->> "
             "SELECT id, units FROM $1 ORDER BY id",
             expected_rows={"ID": [1, 2], "UNITS": [None, -9]},
         ),
         FlowReceiptTestCase(
             description="preserve values from different segments",
-            sql="SELECT 17 AS n ->> SELECT n + 4 AS n FROM $1 ->> "
+            sql=_INPUT + "SELECT 17 AS n ->> SELECT n + 4 AS n FROM $1 ->> "
             "SELECT a.n AS first_n, b.n AS second_n FROM $2 AS a CROSS JOIN $1 AS b",
             expected_rows={"FIRST_N": [17], "SECOND_N": [21]},
         ),
         FlowReceiptTestCase(
             description="keep the final projection order",
-            sql="SELECT column1 AS id, column2 AS units FROM VALUES (1, 8), (2, -3) WHERE column1 = 2 "
+            sql=_INPUT
+            + "SELECT column1 AS id, column2 AS units FROM VALUES (1, 8), (2, -3) WHERE column1 = 2 "
             "->> SELECT $2 AS units, $1 AS id FROM $1",
             expected_rows={"UNITS": [-3], "ID": [2]},
         ),
@@ -62,7 +70,7 @@ def test_given_json_flow_when_recording_then_arrow_preserves_order(
     scan.fetch_arrow_all.return_value = pa.table({k: v[::-1] for k, v in rows.items()})
     connection: Mock = Mock()
     connection.cursor.side_effect = [Mock(), context_cursor(), context_cursor(), original, scan]
-    statement: str = _INPUT + test_case.sql
+    statement: str = test_case.sql
     summary, receipt = record_receipt(
         directory=tmp_path, connection=connection, statement=statement
     )

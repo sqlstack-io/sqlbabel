@@ -1163,3 +1163,75 @@ reason = "Check that the staged pairs disappear after removal. Only the cited sc
 [[no_form]]
 constructs = ["node:copy", "node:drop_object", "node:stage_command", "node:stage_reference"]
 reason = "A stage reference or command alone does not identify the affected object, direction of copying or resulting rows."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-function.rename-to"]
+constructs = ["node:alter_object"]
+reason = "Call the Java table function through its new name. Only the cited script checks this routine form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-function.create-function-returns-language"]
+constructs = ["node:create_function"]
+reason = "Check two calls to the inline Scala addition. Only the cited script checks this routine form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-function.create-function-returns-table.javascript-handler"]
+constructs = ["node:create_function"]
+reason = "Check the rows emitted by two calls to the inline table function. Only the cited script checks this routine form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-function.create-function-returns-table.python-handler"]
+constructs = ["node:create_function"]
+reason = "Check the rows emitted by two calls to the inline table function. Only the cited script checks this routine form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-function.create-function-returns-table.sql-handler"]
+constructs = ["node:create_function"]
+reason = "Check the rows emitted by two calls to the inline table function. Only the cited script checks this routine form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-function.create-function-returns-table"]
+constructs = ["node:create_function"]
+reason = "Check the rows emitted by two calls to the inline table function. Only the cited script checks this routine form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-function.create-function"]
+constructs = ["node:create_function"]
+reason = "Create a new function with OR ALTER and read two distinct results. Only the cited script checks this routine form."
+
+[[cited_forms]]
+forms = ["sf.ddl.drop-function"]
+constructs = ["node:drop_function"]
+reason = "Reuse the signature with a different offset after dropping the original function. Only the cited script checks this routine form."
+
+[[no_form]]
+constructs = ["node:create_function", "node:drop_function", "node:data_type"]
+reason = "A definition or argument type alone cannot identify a handler. The cited scripts call each routine and compare the inserted rows."
+
+[[no_form]]
+constructs = ["fn:CALC_EXTRA", "fn:CALC_JAVA_ROWS", "fn:CALC_PAIRS", "fn:CALC_PY_ROWS", "fn:CALC_RENAMED", "fn:CALC_SCALA_UNITS", "fn:CALC_UNIT_ROWS"]
+reason = "These calls name routines defined in the fixtures, not built-in functions."
+
+[[cited_forms]]
+forms = ["sf.transaction_session.unset.unset.syntax"]
+constructs = ["spelling:session_variable"]
+reason = "Remove two variables and keep a third. Only the cited case establishes this spelling."
+
+[[cited_forms]]
+forms = ["sf.utility.execute-immediate.immediate-2"]
+constructs = ["node:execute_immediate"]
+reason = "Execute the query assigned to a session variable. Only the cited case establishes this spelling."
+
+[[cited_forms]]
+forms = ["sf.utility.execute-immediate.immediate.syntax"]
+constructs = ["node:execute_immediate"]
+reason = "Return the rows read through a local statement variable. Only the cited case establishes this spelling."
+
+[[cited_forms]]
+forms = ["sf.utility.execute-immediate.immediate"]
+constructs = ["node:execute_immediate"]
+reason = "Execute a literal query returning a negative integer. Only the cited case establishes this spelling."
+
+[[no_form]]
+constructs = ["node:execute_immediate"]
+reason = "Only a cited example distinguishes literal, session and local statement sources."

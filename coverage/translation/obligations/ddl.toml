@@ -524,3 +524,99 @@ reading = "Compare both names, stage kind and comment, then check the pairs load
 cases = ["cases/translation/ddl/drop-stage.toml#rows002"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.rename-to.t001"
+form = "sf.ddl.alter-function.rename-to"
+kind = "effect"
+target = "ALTER FUNCTION calc_JAVA_ROWS(INT) RENAME TO calc_renamed"
+note = "Call the Java table function through its new name."
+catches = "ignoring the handler arithmetic, calling a stale definition or dropping emitted rows"
+reading = "Compare the empty destination, each insert count and the ordered integer pairs for arguments 4 and 17."
+cases = ["cases/translation/ddl/alter-function.rename-to.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-function.create-function-returns-language.t001"
+form = "sf.ddl.create-function.create-function-returns-language"
+kind = "effect"
+target = "CREATE FUNCTION calc_SCALA_UNITS(N INT) RETURNS INT LANGUAGE SCALA RUNTIME_VERSION = '2.12' HANDLER = 'Units.add' AS $$object Units {def add(n: Int): Int = n + 6}$$"
+note = "Check two calls to the inline Scala addition."
+catches = "ignoring the handler arithmetic, calling a stale definition or dropping emitted rows"
+reading = "Compare the empty destination, each insert count and the ordered integer pairs for arguments 4 and 17."
+cases = ["cases/translation/ddl/create-function.create-function-returns-language.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-function.create-function-returns-table.javascript-handler.t001"
+form = "sf.ddl.create-function.create-function-returns-table.javascript-handler"
+kind = "effect"
+target = "CREATE FUNCTION calc_UNIT_ROWS(N DOUBLE) RETURNS TABLE (UNITS DOUBLE) LANGUAGE JAVASCRIPT AS '({processRow: function(row, writer, context) {writer.writeRow({UNITS: row.N + 3});}})'"
+note = "Check the rows emitted by two calls to the inline table function."
+catches = "ignoring the handler arithmetic, calling a stale definition or dropping emitted rows"
+reading = "Compare the empty destination, each insert count and the ordered integer pairs for arguments 4 and 17."
+cases = ["cases/translation/ddl/create-function.create-function-returns-table.javascript-handler.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-function.create-function-returns-table.python-handler.t001"
+form = "sf.ddl.create-function.create-function-returns-table.python-handler"
+kind = "effect"
+target = "CREATE FUNCTION calc_PY_ROWS(N INT) RETURNS TABLE (UNITS INT) LANGUAGE PYTHON RUNTIME_VERSION = '3.11' HANDLER = 'Rows' AS $$class Rows: \n    def process(self, n): yield (n + 4,)$$"
+note = "Check the rows emitted by two calls to the inline table function."
+catches = "ignoring the handler arithmetic, calling a stale definition or dropping emitted rows"
+reading = "Compare the empty destination, each insert count and the ordered integer pairs for arguments 4 and 17."
+cases = ["cases/translation/ddl/create-function.create-function-returns-table.python-handler.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-function.create-function-returns-table.sql-handler.t001"
+form = "sf.ddl.create-function.create-function-returns-table.sql-handler"
+kind = "effect"
+target = "CREATE FUNCTION calc_pairs(N NUMBER) RETURNS TABLE (UNITS NUMBER) LANGUAGE SQL AS 'SELECT N UNION ALL SELECT N + 3'"
+note = "Check the rows emitted by two calls to the inline table function."
+catches = "ignoring the handler arithmetic, calling a stale definition or dropping emitted rows"
+reading = "Compare the empty destination, each insert count and the ordered integer pairs for arguments 4 and 17."
+cases = ["cases/translation/ddl/create-function.create-function-returns-table.sql-handler.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-function.create-function-returns-table.t001"
+form = "sf.ddl.create-function.create-function-returns-table"
+kind = "effect"
+target = "CREATE FUNCTION calc_JAVA_ROWS(N INT) RETURNS TABLE (UNITS INT) LANGUAGE JAVA HANDLER = 'Rows' AS $$class Rows {public static class Output {public int UNITS; public Output(int n) {UNITS=n;}} public static Class getOutputClass() {return Output.class;} public java.util.stream.Stream<Output> process(int n) {return java.util.stream.Stream.of(new Output(n+5));}}$$"
+note = "Check the rows emitted by two calls to the inline table function."
+catches = "ignoring the handler arithmetic, calling a stale definition or dropping emitted rows"
+reading = "Compare the empty destination, each insert count and the ordered integer pairs for arguments 4 and 17."
+cases = ["cases/translation/ddl/create-function.create-function-returns-table.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-function.create-function.t001"
+form = "sf.ddl.create-function.create-function"
+kind = "effect"
+target = "CREATE OR ALTER FUNCTION calc_extra(N NUMBER) RETURNS NUMBER LANGUAGE SQL AS 'N + 7'"
+note = "Create a new function with OR ALTER and read two distinct results."
+catches = "ignoring the handler arithmetic, calling a stale definition or dropping emitted rows"
+reading = "Compare the empty destination, each insert count and the ordered integer pairs for arguments 4 and 17."
+cases = ["cases/translation/ddl/create-function.create-function.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.drop-function.t001"
+form = "sf.ddl.drop-function"
+kind = "effect"
+target = "DROP FUNCTION calc_extra(NUMBER)"
+note = "Reuse the signature with a different offset after dropping the original function."
+catches = "ignoring the handler arithmetic, calling a stale definition or dropping emitted rows"
+reading = "Compare the empty destination, each insert count and the ordered integer pairs for arguments 4 and 17."
+cases = ["cases/translation/ddl/drop-function.toml#rows001"]
+required = true
+expects = "rows"

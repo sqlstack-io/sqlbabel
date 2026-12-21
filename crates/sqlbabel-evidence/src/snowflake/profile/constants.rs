@@ -25,6 +25,15 @@ pub const SOURCE_STATEMENTS: &str = r"(?i-u)\A(?:
     CREATE (?:OR ALTER )?SEQUENCE @ (?:START = -?[0-9]+ )?INCREMENT = -?[0-9]+(?: ORDER)?
     |ALTER SEQUENCE @ (?:RENAME TO @|SET INCREMENT = -?[0-9]+|SET COMMENT = '[a-z0-9_ ]+'|UNSET COMMENT)
     |DROP SEQUENCE @
+    |CREATE (?:OR ALTER )?FUNCTION calc_@\(N NUMBER\) RETURNS NUMBER LANGUAGE SQL AS 'N \+ [0-9]+'
+    |CREATE FUNCTION calc_@\(N NUMBER\) RETURNS TABLE \(UNITS NUMBER\) LANGUAGE SQL AS 'SELECT N UNION ALL SELECT N \+ [0-9]+'
+    |CREATE FUNCTION calc_@\(N DOUBLE\) RETURNS TABLE \(UNITS DOUBLE\) LANGUAGE JAVASCRIPT AS '\(\{processRow: function\(row, writer, context\) \{writer\.writeRow\(\{UNITS: row\.N \+ [0-9]+\}\);\}\}\)'
+    |CREATE FUNCTION calc_@\(N INT\) RETURNS TABLE \(UNITS INT\) LANGUAGE PYTHON RUNTIME_VERSION = '3\.11' HANDLER = 'Rows' AS \$\$class Rows: *\n    def process\(self, n\): yield \(n \+ [0-9]+,\)\$\$
+    |CREATE FUNCTION calc_@\(N INT\) RETURNS TABLE \(UNITS INT\) LANGUAGE JAVA HANDLER = 'Rows' AS \$\$class Rows \{public static class Output \{public int UNITS; public Output\(int n\) \{UNITS=n;\}\} public static Class getOutputClass\(\) \{return Output\.class;\} public java\.util\.stream\.Stream<Output> process\(int n\) \{return java\.util\.stream\.Stream\.of\(new Output\(n\+[0-9]+\)\);\}\}\$\$
+    |CREATE FUNCTION calc_@\(N INT\) RETURNS INT LANGUAGE SCALA RUNTIME_VERSION = '2\.12' HANDLER = 'Units\.add' AS \$\$object Units \{def add\(n: Int\): Int = n \+ [0-9]+\}\$\$
+    |ALTER FUNCTION calc_@\((?:NUMBER|INT)\) RENAME TO calc_@
+    |DROP FUNCTION calc_@\(NUMBER\)
+    |INSERT INTO @ SELECT (?:[0-9]+, |UNITS, )(?:calc_@\([0-9]+\)|UNITS FROM TABLE\(calc_@\([0-9]+(?:::DOUBLE)?\)\))
     |CREATE (?:OR ALTER )?FILE FORMAT @ TYPE = (?:CSV|JSON|PARQUET)
     |ALTER FILE FORMAT @ (?:RENAME TO @|SET FIELD_DELIMITER = '\|'|SET SKIP_HEADER = 1)
     |DROP FILE FORMAT @

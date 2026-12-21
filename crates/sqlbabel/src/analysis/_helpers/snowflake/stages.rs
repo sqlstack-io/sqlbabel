@@ -145,3 +145,10 @@ pub(crate) fn unload_pairs(
         ),
     ))
 }
+
+pub(crate) fn delimited_rows(name: &str, swap: bool, delimiter: &str) -> String {
+    let (first, second) = if swap { (2, 1) } else { (1, 2) };
+    format!(
+        "SELECT split_part(line, {delimiter}, {first})::DECIMAL(38,0) AS id, split_part(line, {delimiter}, {second})::DECIMAL(38,0) AS units FROM (SELECT unnest(string_split(rtrim(decode(content), chr(10)), chr(10))) AS line FROM {STAGE_SCHEMA}.{name})"
+    )
+}

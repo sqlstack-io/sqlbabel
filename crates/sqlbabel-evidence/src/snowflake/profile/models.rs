@@ -45,6 +45,20 @@ impl SnowflakeEvidence {
 }
 
 impl EvidenceProfile for SnowflakeEvidence {
+    fn standalone_query(&self, query: &str) -> bool {
+        static READ: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            Regex::new(
+                r"(?i-u)\AEXECUTE IMMEDIATE (?:'SELECT -?[0-9]+'|\$[a-z][a-z0-9_]*|\$\$DECLARE stmt VARCHAR DEFAULT 'SELECT -?[0-9]+'; res RESULTSET; BEGIN res := \(EXECUTE IMMEDIATE :stmt\); RETURN TABLE\(res\); END;\$\$)\z",
+            )
+        });
+        READ.as_ref().is_ok_and(|read| read.is_match(query))
+    }
+
+    /// Only the anchored inline handler bodies admit semicolons inside their literals.
+    fn one_statement_with_semicolons(&self, statement: &str) -> bool {
+        Self::source_statement(statement)
+    }
+
     fn compile_failure(&self, failure: &RecordedFailure) -> bool {
         let (Some("22023"), Some(message)) =
             (failure.sqlstate.as_deref(), failure.message.as_deref())
@@ -61,6 +75,33 @@ impl EvidenceProfile for SnowflakeEvidence {
 
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         let Some(effect) = &case.effect else {
+            if let Some(query) = case
+                .query
+                .as_deref()
+                .filter(|query| self.standalone_query(query))
+                && let Some(name) = query
+                    .to_ascii_uppercase()
+                    .strip_prefix("EXECUTE IMMEDIATE $")
+                && !name.starts_with('$')
+            {
+                let [assignment] = case.setup.as_slice() else {
+                    return vec![format!("{label}: assign the query variable once in setup")];
+                };
+                let upper = assignment.to_ascii_uppercase();
+                let Some(text) = upper
+                    .strip_prefix(&format!("SET {name} = 'SELECT "))
+                    .and_then(|value| value.strip_suffix('\''))
+                else {
+                    return vec![format!(
+                        "{label}: the assigned query must select a literal integer"
+                    )];
+                };
+                if text.parse::<i64>().is_err() {
+                    return vec![format!(
+                        "{label}: the assigned query must select a literal integer"
+                    )];
+                }
+            }
             return Vec::new();
         };
         let mut problems: Vec<String> = Vec::new();

@@ -164,7 +164,10 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
         .iter()
         .any(|probe| probe.table.is_some() || probe.catalogue == Some(CatalogueKind::Sequences))
     {
-        local_script(&source.join(";\n"), source.len())
+        let script = source.join(";\n");
+        local_script(&script, source.len()).or_else(|| {
+            crate::analysis::main::routine_script::routine_script(&script, source.len())
+        })
     } else {
         source
             .into_iter()
@@ -1651,14 +1654,7 @@ pub(crate) fn stage_head(sql: &str) -> Option<(String, Option<&str>)> {
 
 /// The only accepted file contains two non-null signed decimal integers per line.
 pub(crate) fn stage_rows(name: &str, swap: bool) -> String {
-    delimited_rows(name, swap, "','")
-}
-
-pub(crate) fn delimited_rows(name: &str, swap: bool, delimiter: &str) -> String {
-    let (first, second) = if swap { (2, 1) } else { (1, 2) };
-    format!(
-        "SELECT split_part(line, {delimiter}, {first})::DECIMAL(38,0) AS id, split_part(line, {delimiter}, {second})::DECIMAL(38,0) AS units FROM (SELECT unnest(string_split(rtrim(decode(content), chr(10)), chr(10))) AS line FROM {STAGE_SCHEMA}.{name})"
-    )
+    super::stages::delimited_rows(name, swap, "','")
 }
 
 /// Stage paths are case sensitive even though their unquoted stage names are not.

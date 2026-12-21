@@ -23,6 +23,9 @@ pub(crate) fn routine_script(sql: &str, count: usize) -> Option<Vec<String>> {
     if words.starts_with(&["CREATE", "TRANSIENT", "TABLE"]) {
         return metric_script(&words, count).or_else(|| semantic_script(&words, count));
     }
+    if words.starts_with(&["CREATE", "TABLE"]) {
+        return crate::analysis::_helpers::snowflake::calls::stored_calls(&words, count);
+    }
     single_definition(&words, count)
 }
 

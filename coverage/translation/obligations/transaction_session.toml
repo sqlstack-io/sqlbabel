@@ -81,3 +81,15 @@ reading = "Compare the direct Snowflake rejection."
 cases = ["cases/translation/transaction_session/unset.unset.toml#t001_removed"]
 required = true
 expects = "rejection"
+
+[[obligation]]
+id = "sf.transaction_session.unset.unset.syntax.t001"
+form = "sf.transaction_session.unset.unset.syntax"
+kind = "grammar_alternative"
+target = "UNSET (left_units, right_units)"
+note = "Remove two variables and keep a third."
+catches = "retaining a removed variable or clearing the surviving value"
+reading = "Check two NULLs and the retained integer."
+cases = ["cases/translation/transaction_session/unset.unset.syntax.toml#read001"]
+required = true
+expects = "rows"

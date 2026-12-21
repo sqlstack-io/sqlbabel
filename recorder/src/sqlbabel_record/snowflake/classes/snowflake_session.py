@@ -17,6 +17,7 @@ from sqlbabel_record.recording.constants import (
     EXACT_CALL_TYPES,
     EXPLAIN_PREFIX,
     FLOW_OPERATOR,
+    IMMEDIATE,
     MERGE,
     MERGE_COUNTS,
     MISSING_VARIABLE_ERROR,
@@ -70,6 +71,8 @@ class SnowflakeSession:
 
     def run_batch(self, statements: Sequence[str]) -> list[StatementResult] | None:
         """Run statements as one request; `None` asks for a rerun one statement at a time."""
+        if any(statement.upper().startswith(IMMEDIATE) for statement in statements):
+            return None
         cursor: Any = self._connection.cursor()
         try:
             cursor.execute(";\n".join(statements), num_statements=len(statements))
@@ -99,7 +102,8 @@ class SnowflakeSession:
             )
         except UnrecordableResultError as error:
             if isinstance(error.__cause__, NotSupportedError) and (
-                FLOW_OPERATOR in statement or statement.lstrip().upper().startswith("CALL ")
+                FLOW_OPERATOR in statement
+                or statement.lstrip().upper().startswith(("CALL ", IMMEDIATE))
             ):
                 return self._call_result(query_id=cursor.sfqid, rows=cursor.fetchall())
             return StatementResult(

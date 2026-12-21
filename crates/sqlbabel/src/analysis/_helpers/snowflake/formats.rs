@@ -5,9 +5,9 @@ use std::collections::BTreeMap;
 use sqlbabel_evidence::snowflake::profile::models::SnowflakeEvidence;
 
 use crate::analysis::_helpers::snowflake::conversion::{
-    delimited_rows, local_name, rows_file, script_identifier, stage_name, stage_preflight,
+    local_name, rows_file, script_identifier, stage_name, stage_preflight,
 };
-use crate::analysis::_helpers::snowflake::stages::{stage_step, unload_pairs};
+use crate::analysis::_helpers::snowflake::stages::{delimited_rows, stage_step, unload_pairs};
 use crate::analysis::constants::{STAGE_SCHEMA, TERMINATOR};
 use crate::analysis::models::{StageCatalog, StageTable};
 
