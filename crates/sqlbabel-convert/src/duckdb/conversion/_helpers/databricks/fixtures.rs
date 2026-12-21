@@ -1,9 +1,10 @@
 //! Normalise literal UNION ALL inputs before both rendering and collecting column facts.
 
 use serde_json::{Value, json};
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::name;
+use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, name};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
@@ -17,7 +18,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::constants::{
     MAX_FRACTION_DIGITS, MICROS_PER_DAY, NANOSECOND_DIGITS,
 };
-use crate::duckdb::conversion::models::DuckdbType;
+use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 fn calendar_part(op: &str) -> bool {
     matches!(
@@ -281,6 +282,18 @@ pub(super) fn exact_clock_inputs(node: &Value) -> Option<Payload> {
     let mut stack = result.values_mut().collect::<Vec<_>>();
     let mut changed = false;
     while let Some(value) = stack.pop() {
+        if matches!(value["function"]["name"].as_str(), Some("unhex"))
+            && matches!(
+                expression(
+                    value,
+                    &DatabricksInput::default(),
+                    &ProvenanceLog::default()
+                ),
+                Ok((_, DuckdbType::Blob))
+            )
+        {
+            continue;
+        }
         match value {
             Value::Array(items) => stack.extend(items),
             Value::Object(fields) => {

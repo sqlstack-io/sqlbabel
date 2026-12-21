@@ -51,7 +51,20 @@ fn given_guarded_readers_when_converting_then_require_complete_formulas() {
         "{rows} SELECT {} AS r FROM t",
         higher_moment("SKEW", "\"x\"", true).0
     );
+    let mixed = "WITH t AS (SELECT '12:34:56.123'::TIME_NS AS a, unhex('ABCD') AS b) SELECT CASE WHEN t.a IS NOT NULL THEN true END AS a, CASE WHEN t.b IS NOT NULL THEN false END AS b FROM t";
     let test_cases = [
+        MetricTestCase {
+            description: "a closed binary decoder does not observe the clock value",
+            setup: None,
+            query: mixed.to_owned(),
+            expected_sql: Some("TO_BINARY("),
+        },
+        MetricTestCase {
+            description: "a binary decoder does not permit reducing output precision",
+            setup: None,
+            query: mixed.replace("CASE WHEN t.a IS NOT NULL THEN true END", "t.a"),
+            expected_sql: None,
+        },
         MetricTestCase {
             description: "latitude starts on the second bit",
             setup: None,
@@ -672,10 +685,31 @@ fn given_ordered_statistics_when_converting_then_preserve_the_sample_and_roundin
     let error = measured(&format!(
         "SELECT 100 * avg(abs((actual - prediction) / nullif(actual, 0))) FROM {pair}"
     ));
+    let geometric = measured(&format!(
+        "SELECT exp(avg(ln(CASE WHEN v > 0 THEN v END))) FROM {source}"
+    ));
     let outliers = measured(&format!(
         "SELECT 100 * count(CASE WHEN n >= 100 AND (spread > 0 AND abs(v - center) > 4.5 * spread) THEN 1 END) / nullif(count(*), 0) FROM (SELECT v, count(v) OVER () AS n, avg(v) OVER () AS center, stddev_samp(v) OVER () AS spread FROM (SELECT CAST((v - min(v) OVER ()) * 100 AS DOUBLE) AS v FROM {source}) AS observations) AS measured_rows"
     ));
     let test_cases = [
+        MetricTestCase {
+            description: "geometric mean excludes zero before taking logarithms",
+            setup: None,
+            query: geometric.clone(),
+            expected_sql: Some("EXP(AVG(LN(CASE WHEN v > 0 THEN CAST(v AS DOUBLE) END)))"),
+        },
+        MetricTestCase {
+            description: "a nonintegral geometric mean can cross a rounding boundary",
+            setup: None,
+            query: geometric.replace("CAST(0 AS DECIMAL(12,2))", "CAST(3 AS DECIMAL(12,2))"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "the logarithm cannot include zero",
+            setup: None,
+            query: geometric.replace("v > 0", "v >= 0"),
+            expected_sql: None,
+        },
         MetricTestCase {
             description: "exclude zero actuals only from the relative error average",
             setup: None,

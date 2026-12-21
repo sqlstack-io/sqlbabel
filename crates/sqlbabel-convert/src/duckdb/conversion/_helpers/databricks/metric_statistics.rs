@@ -14,6 +14,8 @@ const CENTS: DuckdbType = DuckdbType::Decimal {
     scale: 2,
 };
 const MAX_ROWS: usize = 999;
+const MAX_FACTOR: i32 = 64;
+const MAX_FACTORS: i32 = 8;
 
 fn measured(query: &str) -> String {
     format!(
@@ -133,9 +135,41 @@ pub(super) fn statistical_metric(
             }
             Ok(None)
         }
+        Some(CENTS)
+            if matches_formula(
+                node,
+                &measured(&format!(
+                    "SELECT exp(avg(ln(CASE WHEN v > 0 THEN v END))) FROM {source}"
+                )),
+            )? =>
+        {
+            let Some((_, values)) = input.cast_values.iter().find(|(k, _)| k == &key) else {
+                return Ok(None);
+            };
+            if !integral_geometric_mean(values) {
+                return Ok(None);
+            }
+            Ok(Some(rounded(&format!(
+                "SELECT EXP(AVG(LN(CASE WHEN v > 0 THEN CAST(v AS DOUBLE) END))) FROM {target}"
+            ))))
+        }
         Some(CENTS) => numeric(node, &source, &target),
         _ => Ok(None),
     }
+}
+
+/// Keep the product exact in 48 bits and the mean away from half-grid rounding boundaries.
+fn integral_geometric_mean(values: &[Option<f64>]) -> bool {
+    let mut product = 1.0;
+    let mut count = 0;
+    for &value in values.iter().flatten().filter(|v| **v > DOUBLE_ZERO) {
+        if value > f64::from(MAX_FACTOR) || value.fract() != DOUBLE_ZERO || count == MAX_FACTORS {
+            return false;
+        }
+        product *= value;
+        count += 1;
+    }
+    count == 0 || (1..=MAX_FACTOR).any(|n| f64::from(n).powi(count) == product)
 }
 
 fn prediction(
