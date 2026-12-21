@@ -19604,3 +19604,377 @@ note = "Checked 377 required obligations against both recording orders and stric
 
 [review.definitions]
 "ch.functions.string-replace.translateutf8" = "59d106b01a37778926b20086aaec9da68b6cb53b2f657698799a96991c376d60"
+
+[[review]]
+id = "ch-functions-1154"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multifuzzymatchallindices",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multifuzzymatchallindices" = "68ab203572f23f9a5021cd1d4dc80d8dfac1902b3cc293f01406dd41c53d3e53"
+
+[review.definitions]
+"ch.functions.string-search.multifuzzymatchallindices" = "4cf8e844575e8581900c600257331e49507245f5f91ad845116e4faade819d68"
+
+[[review]]
+id = "ch-functions-1155"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multifuzzymatchany",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multifuzzymatchany" = "6c2a6d5705a0759a55382df410aab2f58f87383b12fc421f219b6566b73c8a1d"
+
+[review.definitions]
+"ch.functions.string-search.multifuzzymatchany" = "89ee949651203c8aecdefad28360f274e720f597af16ed76e5e473720f437d67"
+
+[[review]]
+id = "ch-functions-1156"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multifuzzymatchanyindex",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multifuzzymatchanyindex" = "0531e6a0888cf43f61e03bfbc267495a7e53b80103bfb30cd7e53ef44a5bf4bf"
+
+[review.definitions]
+"ch.functions.string-search.multifuzzymatchanyindex" = "ffb9bd8df316cc219d77f0c4f9fa0486fbe7348e04af578ce0d17624bc298c5f"
+
+[[review]]
+id = "ch-functions-1157"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multimatchallindices",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multimatchallindices" = "a040cb604236eefd19a21387e9797d1dd8ed81ea8bf8b5868582d1241f890b28"
+
+[review.definitions]
+"ch.functions.string-search.multimatchallindices" = "2b8902e9c4b9e83b9f474f130263976d3a046621669c62afb426185c058a65b9"
+
+[[review]]
+id = "ch-functions-1158"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multimatchany",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multimatchany" = "9a7321b6703b8d6bc93a4231aca83cdd31c72506896f90a30e7d5aaf62bdcd83"
+
+[review.definitions]
+"ch.functions.string-search.multimatchany" = "dda3f15767b13b49e168cb384cb366fd355a22174486c7aa16bf3f5516a013bf"
+
+[[review]]
+id = "ch-functions-1159"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multimatchanyindex",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multimatchanyindex" = "35941d2140503ec6504b8a8519d79856fd2a670faf0ed95d917a7f02ec65d46a"
+
+[review.definitions]
+"ch.functions.string-search.multimatchanyindex" = "8d2acacc2d9defb05776c9c089bfc0c318546dfe2ec3371821564715c3caf940"
+
+[[review]]
+id = "ch-functions-1160"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multisearchallpositions",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multisearchallpositions" = "f9e0d658068aa073d01c5d7f462368cdb3bddef171074a61447b589fb9e25b7e"
+
+[review.definitions]
+"ch.functions.string-search.multisearchallpositions" = "3672a80ef407ae5dcab7e9c189942e5fb1e9e4b710e37ed50c55e310d518ecfc"
+
+[[review]]
+id = "ch-functions-1161"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multisearchallpositionscaseinsensitive",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multisearchallpositionscaseinsensitive" = "5248b758b2632c3b7aba81c4bfe069e58e6482cba5520ffd8b3f2332899e825c"
+
+[review.definitions]
+"ch.functions.string-search.multisearchallpositionscaseinsensitive" = "bd890e46f39371fc98ca232acf0d44cb050659b3cebb7f250a42f488f3224870"
+
+[[review]]
+id = "ch-functions-1162"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multisearchallpositionscaseinsensitiveutf8",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multisearchallpositionscaseinsensitiveutf8" = "d31389ee57ba1ad14b40ceaa829129142211c2e10559e62033cecc34ab29d57f"
+
+[review.definitions]
+"ch.functions.string-search.multisearchallpositionscaseinsensitiveutf8" = "3bc8df6f8421c1e041873897c2ca101d1a61b43dc2065d2d6d19bdf704fd652b"
+
+[[review]]
+id = "ch-functions-1163"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multisearchallpositionsutf8",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multisearchallpositionsutf8" = "b79f084527b354645e9d520ea41445478d0cae7fddb939fbf40e1be616ec2ae1"
+
+[review.definitions]
+"ch.functions.string-search.multisearchallpositionsutf8" = "45f49773ba77761c5fff10e612379fd21b8b8315c6b5fc30fe831f8294af5089"
+
+[[review]]
+id = "ch-functions-1164"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multisearchany",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multisearchany" = "aa56a97cbd8dd029bece62e6e9373308c9e29215b99ae581feed3d2198f7d94d"
+
+[review.definitions]
+"ch.functions.string-search.multisearchany" = "f0468c3c0b1948135577fbdf0a8c09ab9a4690e83ecad9b5c9078f0d4d8a3999"
+
+[[review]]
+id = "ch-functions-1165"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multisearchanycaseinsensitive",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multisearchanycaseinsensitive" = "c37cf44a62db389e896b1a35191adc36f395f658d13b7e2a8ae9e2abdeed5722"
+
+[review.definitions]
+"ch.functions.string-search.multisearchanycaseinsensitive" = "a40c2c311e1e06e9802eeb6132e138e94c44830c547afb50d17f01f0f5bf6d86"
+
+[[review]]
+id = "ch-functions-1166"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multisearchanycaseinsensitiveutf8",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multisearchanycaseinsensitiveutf8" = "da350a5007ccc20809bceb69be042e307483355fa1eae390c78777dc2c792df8"
+
+[review.definitions]
+"ch.functions.string-search.multisearchanycaseinsensitiveutf8" = "e915b7ffd9d810a313cd8e0da19234d285d112e7073411299f187bf3d0742003"
+
+[[review]]
+id = "ch-functions-1167"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multisearchanyutf8",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multisearchanyutf8" = "17ae781015bcf0692c587b5030360d14dbb53882fda836ce496de8129f414ca0"
+
+[review.definitions]
+"ch.functions.string-search.multisearchanyutf8" = "2b574ec9e27bd209102f7f708cfd9d2f412590538f0e3bbf51c699182852927b"
+
+[[review]]
+id = "ch-functions-1168"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multisearchfirstindex",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multisearchfirstindex" = "c6170f7254c5812ef54adeb440f777f56e96e9f09ee9b1f9fc015bdb7b4e2d0a"
+
+[review.definitions]
+"ch.functions.string-search.multisearchfirstindex" = "d6bdaedb58bc58c2a9682488443be0d54543515e8ccad243314df91ebdbe1756"
+
+[[review]]
+id = "ch-functions-1169"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multisearchfirstindexcaseinsensitive",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multisearchfirstindexcaseinsensitive" = "bc1b534f64cc27cc2b9ca8e72b2e3fe886f6348c486a28979881ecca3c477845"
+
+[review.definitions]
+"ch.functions.string-search.multisearchfirstindexcaseinsensitive" = "401b9893dc4c93f0bab0d0a7d9fcb832e163b5c5f65146e18f4ce9adacab2027"
+
+[[review]]
+id = "ch-functions-1170"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multisearchfirstindexcaseinsensitiveutf8",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multisearchfirstindexcaseinsensitiveutf8" = "eaefd91fa51fd609cdf37e5aab3b8df481b5178a865629ef37b754fe0463adc4"
+
+[review.definitions]
+"ch.functions.string-search.multisearchfirstindexcaseinsensitiveutf8" = "ed0ea757f137973fb3a63300f57e224478086508d8cf4c516c13560026084c1b"
+
+[[review]]
+id = "ch-functions-1171"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multisearchfirstindexutf8",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multisearchfirstindexutf8" = "bb571005c08f60d5d49d4ad749b1417063e3b57bacf34544c7d65ef0ed4de595"
+
+[review.definitions]
+"ch.functions.string-search.multisearchfirstindexutf8" = "dc852df4d36b86b46afd05b88f23123d47ed567e04c57764fcc1ae707783eebb"
+
+[[review]]
+id = "ch-functions-1172"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multisearchfirstposition",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multisearchfirstposition" = "36dc2484d187721d8a26dae347507486bf4fc589cc85785bb7b878b9743ce3e3"
+
+[review.definitions]
+"ch.functions.string-search.multisearchfirstposition" = "42d0515a60d5855ae0531a9e7bb2907a69568c7bfd0a034d2f608a7c15350e28"
+
+[[review]]
+id = "ch-functions-1173"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multisearchfirstpositioncaseinsensitive",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multisearchfirstpositioncaseinsensitive" = "91ae86637ad99afba59a920de9070944c13ded144a585c69f4903e44311ab406"
+
+[review.definitions]
+"ch.functions.string-search.multisearchfirstpositioncaseinsensitive" = "96038118cb897b132acec2570e95ea2fef3d9cc13b106ecb56b29ca9915e0a47"
+
+[[review]]
+id = "ch-functions-1174"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multisearchfirstpositioncaseinsensitiveutf8",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multisearchfirstpositioncaseinsensitiveutf8" = "7f691e5067cf398935b41dda4581a7e6d4b0208c6fc1c9830b120350783fe829"
+
+[review.definitions]
+"ch.functions.string-search.multisearchfirstpositioncaseinsensitiveutf8" = "a5c81de4df82ec91ec994c63e6cb30e49d15aeb1d1517fecbd62a25199f57ddf"
+
+[[review]]
+id = "ch-functions-1175"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:00:40Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.multisearchfirstpositionutf8",
+]
+note = "Checked 197 required obligations against both recording orders. The 66 distinct accepted trees retain function names, pattern arrays and fuzzy distances. All 78 malformed calls are rejected, including the 22 missing closing brackets."
+
+[review.fingerprints]
+"ch.functions.string-search.multisearchfirstpositionutf8" = "4922d1fd1dfa75c6294968d7ce4d00ecb5128c19ea0b3075a0de7c955e7e505c"
+
+[review.definitions]
+"ch.functions.string-search.multisearchfirstpositionutf8" = "95840bf126cd1040261d361ac3dbd271e5288838769c62c715229e7edc163e55"
