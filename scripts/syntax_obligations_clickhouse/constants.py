@@ -503,6 +503,23 @@ FUNCTION_FILLS: dict[str, dict[str, str]] = {
     },
     "ch.functions.ip-address.toipv6": {"x": "'2001:db8::1'"},
     **dict.fromkeys(
+        ("ch.functions.json.dynamictype", "ch.functions.json.isdynamicelementinshareddata"),
+        {"dynamic": "CAST ( 1 AS Dynamic )"},
+    ),
+    "ch.functions.json.": {
+        "indices_or_keys": "'a'",
+        "return_type": "'UInt64'",
+        "value_type": "'UInt64'",
+        "path": "'$.a'",
+    },
+    **{
+        f"ch.functions.json.json{kind}paths{suffix}": {
+            "json": "CAST ( '{\"a\":1}' AS JSON )",
+        }
+        for kind in ("all", "dynamic", "shareddata")
+        for suffix in ("", "withtypes")
+    },
+    **dict.fromkeys(
         ("ch.functions.logical.and", "ch.functions.logical.or", "ch.functions.logical.xor"),
         {"val1": "1", "val2": "0"},
     ),
