@@ -132,7 +132,7 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 
 **FLOAT aggregates can change with the order of addition.** Refused by default.
 
-- **What differs:** DuckDB uses its own addition order for FLOAT sums and averages and its own calculation for variance, standard deviation and covariance. More than the last digit can change.
+- **What differs:** DuckDB uses its own addition order for FLOAT sums and averages and its own calculation for covariance. More than the last digit can change.
 - **Fine when:** The result does not depend on the order of addition.
 - **Wrong when:** A threshold comparison or HAVING filter flips, or grouping or joining on a FLOAT total changes row counts, with no error.
 
