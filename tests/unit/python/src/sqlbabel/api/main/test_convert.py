@@ -20,6 +20,7 @@ from tests.unit.python.src.sqlbabel.api.main._test_types import (
     ConfiguredAllowTestCase,
     DeepChainTestCase,
     DuckdbFixtureTestCase,
+    DuckdbGuardTestCase,
     DuckdbJoinTestCase,
     DuckdbPercentileTestCase,
     DuckdbScaleTestCase,
@@ -45,6 +46,66 @@ from tests.unit.python.src.sqlbabel.api.main.helpers import (
 CONFIG: str = str(Path(__file__).resolve().parents[7] / "sqlbabel.toml")
 HASHED: str = "SELECT HASH(order_id) AS h FROM orders"
 DATED: str = "SELECT CURRENT_DATE() AS d"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        DuckdbGuardTestCase(
+            description="signed overflow inside a cell validity null test",
+            query="""WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL",
+                CAST(9223372036854775808 AS DECIMAL(38,0)) AS "C")
+                SELECT (list_transform([list_transform(["INPUT"."C"], lambda n:
+                CASE WHEN n IS NOT NULL AND try_cast(n AS BIGINT) IS NULL THEN
+                CAST(CAST('{message}' AS INTEGER) AS "NULL") ELSE try_cast(n AS BIGINT) END)[1]],
+                lambda c: list_transform([right(printf('%o',c),15)], lambda d:
+                CASE WHEN c IS NULL THEN NULL ELSE (c >> 56) = 8 AND ((c >> 45) & 127) < 122
+                AND NOT contains(left(d,((c >> 52) & 15)),'7')
+                AND substr(d,((c >> 52) & 15)+1) = repeat('7',15-((c >> 52) & 15))
+                AND NOT (((c >> 45) & 127) IN (4,14,24,38,49,58,63,72,83,97,107,117)
+                AND regexp_matches(d,'^0*1')) END)[1])[1] IS NULL) AS "N" FROM "INPUT" """,
+            message="sqlbabel:100046#2562c770c9f8: H3 index outside signed 64-bit range",
+            expected_sql=(
+                "WITH `INPUT` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `ORDINAL`, "
+                "CAST('9223372036854775808' AS DECIMAL(38,0)) AS `C`) SELECT (TRANSFORM(ARRAY("
+                "CASE WHEN `C` IS NOT NULL AND TRY_CAST(`C` AS BIGINT) IS NULL THEN "
+                "RAISE_ERROR('{message}') ELSE TRY_CAST(`C` AS BIGINT) END), "
+                "c -> H3_ISVALID(c))[0] IS NULL) AS `N` FROM `INPUT`"
+            ),
+        ),
+        DuckdbGuardTestCase(
+            description="duplicate map keys with a null lookup key",
+            query="""WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL",
+                CAST(NULL AS VARCHAR) AS "K") SELECT map_contains(list_transform([list_filter([
+                ('a', CAST(CAST(1 AS DECIMAL(1,0)) AS DECIMAL(38,0))),
+                ('a', CAST(CAST(2 AS DECIMAL(1,0)) AS DECIMAL(38,0)))],
+                lambda pair: pair[1] IS NOT NULL)], lambda pairs: CASE WHEN
+                list_unique(list_transform(pairs, lambda pair: pair[1])) < len(pairs) THEN
+                CAST(CAST(CAST('{message}' AS INTEGER) AS "NULL") AS MAP(VARCHAR, DECIMAL(38,0)))
+                ELSE map_from_entries(pairs) END)[1], "INPUT"."K") AS "R" FROM "INPUT"
+                ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST""",
+            message="sqlbabel:100103#ea6ccf97a7f6: Duplicate field key",
+            expected_sql=(
+                "WITH `INPUT` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `ORDINAL`, "
+                "CAST(NULL AS STRING) AS `K`) SELECT CASE WHEN SIZE(ARRAY_DISTINCT(ARRAY('a', 'a'))) "
+                "< 2 THEN RAISE_ERROR('{message}') ELSE ARRAY_CONTAINS(ARRAY('a', 'a'), `INPUT`.`K`) "
+                "END AS `R` FROM `INPUT` ORDER BY `INPUT`.`ORDINAL` ASC NULLS LAST"
+            ),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_guarded_input_when_null_shortcuts_apply_then_preserve_databricks_error(
+    test_case: DuckdbGuardTestCase,
+) -> None:
+    query: str = test_case.query.format(message=test_case.message)
+    with duckdb.connect() as connection, pytest.raises(duckdb.ConversionException) as error:
+        connection.execute(query).fetchall()
+    assert test_case.message in str(error.value).splitlines()[0]
+    result: Conversion = sqlbabel.convert(
+        sql=query, options=ConvertOptions(dialect="duckdb", target="databricks", no_config=True)
+    )
+    assert result.sql == test_case.expected_sql.format(message=test_case.message)
 
 
 @pytest.mark.parametrize(
@@ -535,6 +596,25 @@ def test_given_duckdb_sources_when_summing_then_widen_before_aggregation(
             expected_converted=False,
         ),
         CommandLineTestCase(
+            description="a Snowflake projection through DuckDB to Databricks",
+            sql="SELECT 1 AS total",
+            arguments=("--no-config", "--target", "databricks"),
+            options=ConvertOptions(no_config=True, target="databricks"),
+            expected_converted=True,
+        ),
+        CommandLineTestCase(
+            description="both steps rely on a rounding difference",
+            sql="SELECT CBRT(8.0) AS v",
+            arguments=("--no-config", "--target", "bigquery", "--allow-differences"),
+            options=ConvertOptions(
+                no_config=True,
+                target="bigquery",
+                allow={"all": True},
+                allow_location="--allow-differences",
+            ),
+            expected_converted=True,
+        ),
+        CommandLineTestCase(
             description="a typed DuckDB projection for Snowflake",
             sql='SELECT abs(-7) AS "Magnitude"',
             arguments=("--no-config", "--dialect", "duckdb", "--target", "snowflake"),
@@ -592,6 +672,52 @@ def test_given_the_same_options_when_converting_then_the_report_is_the_command_l
     assert len(conversion.diagnostics) == len(conversion.report["refusals"])
     assert conversion.divergence_failures == conversion.report["divergence_failures"]
     assert conversion.setup == tuple(conversion.report["setup"])
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (BindCheckTestCase("unknown input", "SELECT * FROM unknown_table", False),),
+    ids=lambda case: case.description,
+)
+def test_given_a_reader_refusal_when_converting_then_the_writer_does_not_run(
+    test_case: BindCheckTestCase,
+) -> None:
+    route: Conversion = sqlbabel.convert(
+        sql=test_case.sql, options=ConvertOptions(no_config=True, target="bigquery")
+    )
+    assert len(route.report["steps"]) == 1
+    assert "snowflake -> duckdb" in route.rendered
+    assert route.converted is test_case.expected_converted and not route.sql
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        BindCheckTestCase("writer refusal", "SELECT HASH(1) AS h", False),
+        BindCheckTestCase("rounding notices on both steps", "SELECT CBRT(8.0) AS v", True),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_two_dialects_when_converting_then_steps_match_individual_calls(
+    test_case: BindCheckTestCase,
+) -> None:
+    options: ConvertOptions = ConvertOptions(no_config=True, allow={"all": True})
+    first: Conversion = sqlbabel.convert(sql=test_case.sql, options=options)
+    route: Conversion = sqlbabel.convert(
+        sql=test_case.sql, options=replace(options, target="bigquery")
+    )
+    assert route.converted is test_case.expected_converted
+    assert route.report["steps"][0] == {"step": "snowflake -> duckdb", "report": first.report}
+    assert first.converted
+    second: Conversion = sqlbabel.convert(
+        sql=first.sql, options=replace(options, dialect="duckdb", target="bigquery")
+    )
+    assert route.report["steps"][1] == {"step": "duckdb -> bigquery", "report": second.report}
+    assert route.sql == second.sql
+    assert len(route.report["known_differences"]) == len(first.report["known_differences"]) + len(
+        second.report["known_differences"]
+    )
+    assert ("duckdb -> bigquery" in route.rendered) == (not test_case.expected_converted)
 
 
 @pytest.mark.parametrize(

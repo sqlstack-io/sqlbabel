@@ -14,6 +14,7 @@ pub mod macros;
 pub mod merges;
 pub mod raises;
 pub mod semi_structured;
+pub mod spatial;
 pub mod temporal;
 pub mod text;
 pub mod times;

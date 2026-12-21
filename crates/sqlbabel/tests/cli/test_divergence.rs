@@ -79,3 +79,38 @@ fn given_convert_timezone_of_a_region_name_when_converting_then_it_relies_on_zon
         );
     }
 }
+
+#[test]
+fn given_a_route_when_verbose_then_each_step_keeps_its_difference_summary() {
+    let verbose_route = &[
+        "--target",
+        "bigquery",
+        "--no-config",
+        "--allow-differences",
+        "--verbose",
+    ];
+    let test_cases = [
+        ConvertTestCase {
+            description: "the reader warning retains its source label",
+            sql: "SELECT CBRT(8.0) AS v",
+            flags: verbose_route,
+            mention: "Snowflake returned 3.0000000000000004 for CBRT(27)",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "the writer warning retains its note",
+            sql: "SELECT CBRT(8.0) AS v",
+            flags: verbose_route,
+            mention: "BigQuery can round CBRT and LOG2 differently from DuckDB",
+            expected_outcome: convert_outcome(0, true),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+    }
+}
