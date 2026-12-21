@@ -23,7 +23,7 @@ from scripts.compatibility._helpers.receipts import (
 )
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
-from scripts.compatibility._helpers.route_rows import compare_rows
+from scripts.compatibility._helpers.route_rows import compare_rows, reviewed_warning
 from scripts.compatibility._helpers.writers import (
     attach_supplements,
     reader_rows,
@@ -310,12 +310,21 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                 previous=previous,
             )
             observed: str | None = None
+            warning: str | None = None
             if reason is None:
-                observed = compare_rows(
+                receipt: Row = supplemental or receipts[link["key"]]
+                observed, middle = compare_rows(
                     connection=connection,
                     row=replay,
-                    receipt=supplemental or receipts[link["key"]],
+                    receipt=receipt,
                     results=results,
+                )
+                warning = reviewed_warning(
+                    row=replay,
+                    link=link,
+                    receipt=receipt,
+                    middle=middle,
+                    observed=observed,
                 )
                 reason = (
                     _policy_gap(
@@ -331,6 +340,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                 )
             cases[row["mode"], row["ref"]] = {
                 "observation": observed,
+                "warning": warning,
                 "controls": link.get("controls", {}),
                 "public_input": not any(
                     (
@@ -392,10 +402,13 @@ def _mode_reports(
         candidates[mode] = {f for f, item in forms.items() if item["state"] == CANDIDATE}
         report[mode] = {
             "counts": Counter(r["reason"] for r in current.values()),
+            "known_differences": {
+                ref: item["warning"] for ref, item in current.items() if item["warning"]
+            },
             "mismatches": {
                 ref: item["observation"]
                 for ref, item in current.items()
-                if (item["observation"] or "").endswith("_mismatch")
+                if not item["warning"] and (item["observation"] or "").endswith("_mismatch")
             },
             "distinct_contracts": len({r["contract"] for r in current.values() if r["contract"]}),
             "historical_only_cases": sorted(
@@ -416,6 +429,8 @@ def _mode_reports(
             "forms": len(keys),
             "eligible": len(report[mode]["forms"]),
             "obligations": report[mode]["obligations"],
+            "nonempty_cases": report[mode]["counts"][ROWS] + len(report[mode]["known_differences"]),
+            "known_differences": len(report[mode]["known_differences"]),
             "mismatches": len(report[mode]["mismatches"]),
         }
         for mode, keys in candidates.items()
