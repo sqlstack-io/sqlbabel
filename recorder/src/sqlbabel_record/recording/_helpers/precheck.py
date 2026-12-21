@@ -9,6 +9,7 @@ from sqlbabel_record.recording.constants import (
     COMPILE_FAILURE_SQLSTATE_CLASSES,
     IMMEDIATE,
     IMMEDIATE_READ,
+    STAGED_READ,
 )
 from sqlbabel_record.recording.models import PendingCase, WarehouseFailure
 from sqlbabel_record.recording.types import SessionParameters, WarehouseSession
@@ -58,4 +59,11 @@ def _immediate_read(case: PendingCase) -> str | None:
     if len(case.setup) == 1 and (assignment := ASSIGNED_READ.fullmatch(case.setup[0])):
         if case.source_sql.upper() == IMMEDIATE + "$" + assignment[1].upper():
             return assignment[2]
+    match case.setup:
+        case [create, unload] if (
+            (copy := STAGED_READ.fullmatch(unload))
+            and create == f"CREATE STAGE {copy[1]}"
+            and case.source_sql == f"EXECUTE IMMEDIATE FROM @{copy[1]}/{copy[2]}"
+        ):
+            return copy[3]
     return None

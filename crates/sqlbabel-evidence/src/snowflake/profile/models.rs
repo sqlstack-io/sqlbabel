@@ -10,8 +10,8 @@ use crate::dialects::types::EvidenceProfile;
 use crate::results::models::RecordedFailure;
 use crate::reverse::types::ReverseTarget;
 use crate::snowflake::profile::constants::{
-    DATABASE, LOCAL_STATEMENTS, RETENTION, SESSION_SETTINGS, SOURCE_STATEMENTS, TABLES_PROBE,
-    UNSET_COMMENT,
+    CURRENT_SCHEMA_QUERY, DATABASE, LOCAL_STATEMENTS, RETENTION, SESSION_SETTINGS,
+    SOURCE_STATEMENTS, TABLES_PROBE, UNSET_COMMENT,
 };
 use sqlbabel_policy::policy::models::EvidenceDialect;
 /// Only the declared properties are observable; no access policy is applied.
@@ -207,6 +207,33 @@ impl SnowflakeEvidence {
 
     fn inference_read(query: &str) -> bool {
         query.starts_with("SELECT COLUMN_NAME, TYPE, NULLABLE, ORDER_ID FROM TABLE(INFER_SCHEMA(")
+    }
+
+    fn staged_read(query: &str) -> bool {
+        query.starts_with("EXECUTE IMMEDIATE FROM @")
+    }
+
+    /// Only a fresh internal stage and a single uncompressed integer SELECT from this script.
+    pub fn staged_select<'a>(steps: &[&'a str], query: &str) -> Option<(i64, &'a str)> {
+        let [create, copy] = steps else { return None };
+        let stage = create.strip_prefix("CREATE STAGE ")?;
+        let path = query.strip_prefix("EXECUTE IMMEDIATE FROM @")?;
+        let file = path
+            .strip_prefix(stage)?
+            .strip_prefix('/')?
+            .strip_suffix(".sql")?;
+        let valid = |name: &str| name.is_ascii() && Self::local_name(&name.to_ascii_uppercase());
+        if !valid(stage) || !valid(file) {
+            return None;
+        }
+        let (value, alias) = copy
+            .strip_prefix(&format!("COPY INTO @{path} FROM (SELECT 'SELECT "))?
+            .strip_suffix("') FILE_FORMAT = (TYPE = CSV COMPRESSION = NONE) SINGLE = TRUE")?
+            .split_once(" AS ")?;
+        let Ok(integer) = value.parse::<i64>() else {
+            return None;
+        };
+        (integer.to_string() == value && Self::local_name(alias)).then_some((integer, alias))
     }
 
     /// A single CSV row of integer literals fixes both column precisions without sampling.
@@ -760,7 +787,16 @@ impl SnowflakeEvidence {
             }
             _ => (None, rest),
         };
-        if matches!(query, "SELECT CURRENT_SCHEMA()") {
+        if query == CURRENT_SCHEMA_QUERY
+            || query
+                == format!(
+                    "SELECT CURRENT_DATABASE() = '{db}' AS ACTIVE_DB, CURRENT_DATABASE() = 'OTHER' AS OTHER_DB"
+                )
+            || query
+                == format!(
+                    r#"SELECT CURRENT_SCHEMAS() = '["{db}.ORDERS", "{db}.PUBLIC"]' AS ACTIVE_PATH, CURRENT_SCHEMAS() = '["{db}.PUBLIC"]' AS DEFAULT_PATH"#
+                )
+        {
             let Some(name) = schema else {
                 return false;
             };
@@ -879,12 +915,17 @@ impl EvidenceProfile for SnowflakeEvidence {
             || Self::object_read(query).is_some()
             || Self::listed_stage(query).is_some()
             || Self::inference_read(query)
+            || Self::staged_read(query)
             || Self::dynamic_read(query).is_some()
             || Self::routine_read(query).is_some()
             || Self::type_read(query).is_some()
     }
 
     fn metadata_setup(&self, case: &CaseDefinition) -> bool {
+        if let Some(query) = case.query.as_deref().filter(|q| Self::staged_read(q)) {
+            let steps = case.setup.iter().map(String::as_str).collect::<Vec<_>>();
+            return Self::staged_select(&steps, query).is_some();
+        }
         if Self::dynamic_setup(case) || Self::tag_setup(case) {
             return true;
         }
@@ -1028,6 +1069,7 @@ impl EvidenceProfile for SnowflakeEvidence {
             if (case.query.as_deref().and_then(Self::object_read).is_some()
                 || case.query.as_deref().and_then(Self::listed_stage).is_some()
                 || case.query.as_deref().is_some_and(Self::inference_read)
+                || case.query.as_deref().is_some_and(Self::staged_read)
                 || case.query.as_deref().and_then(Self::type_read).is_some()
                 || case.query.as_deref().and_then(Self::dynamic_read).is_some())
                 && !self.metadata_setup(case)

@@ -345,6 +345,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
                 None => temporal_text((value, format), &construct, site),
             }
         }
+        ("COMPRESS", parts) => super::encodings::compress(parts, &construct, site),
         ("DECOMPRESS_BINARY" | "DECOMPRESS_STRING", parts) => {
             super::encodings::decompress(&name, parts, &construct, site)
         }
@@ -509,7 +510,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             date_add((unit, amount, value), &construct, site)
         }
         ("CONVERT_TIMEZONE", parts) => convert_timezone(parts, &construct, site),
-        ("PARSE_XML" | "CHECK_XML" | "XMLGET", parts) => {
+        ("PARSE_XML" | "CHECK_XML" | "XMLGET" | "TO_XML", parts) => {
             super::xml::xml_call(parts, &construct, site)
         }
         ("PARSE_JSON" | "TRY_PARSE_JSON", parts) => parse_json(parts, &construct, site),
@@ -599,6 +600,22 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ("MINHASH", _) => Err(outside_conditions(
             construct,
             "MINHASH requires a supported similarity reader and non-null inputs; nullable tuples need Snowflake's hash functions".to_owned(),
+        )),
+        ("CURRENT_DATABASE" | "CURRENT_SCHEMA" | "CURRENT_SCHEMAS", _) => Err(missing(
+            construct,
+            format!("{name} needs the active Snowflake namespace or search path; an unknown session does not imply an empty one"),
+        )),
+        ("GETVARIABLE", _) => Err(missing(
+            construct,
+            "GETVARIABLE needs a known session binding; a name missing from the script may still be set in Snowflake".to_owned(),
+        )),
+        ("ARRAY_SUM", _) => Err(missing(
+            construct,
+            "ARRAY_SUM needs equal-length structured arrays and preserves undefined slots where every input element is NULL".to_owned(),
+        )),
+        ("NORMAL" | "RANDOM" | "RANDSTR" | "UNIFORM" | "ZIPF", _) => Err(missing(
+            construct,
+            format!("{name} needs Snowflake's generator semantics; DuckDB cannot reproduce the same sequence"),
         )),
         ("ENCRYPT_RAW" | "DECRYPT_RAW" | "TRY_DECRYPT_RAW", _) => Err(missing(
             construct,
@@ -882,28 +899,25 @@ impl AggregateCall<'_> {
         ))
     }
 
+    fn numeric_argument(&self, kind: &str) -> Result<Emitted, Refusal> {
+        let argument = self.argument(kind)?;
+        if argument.data_type != SnowflakeType::Varchar {
+            return Ok(argument);
+        }
+        let construct = node_construct(kind);
+        let sql = cast_to(&argument, "FLOAT", false, (self.site.context, &construct))
+            .map_err(|reason| outside_conditions(construct, reason))?;
+        Ok(Emitted::new(sql, SnowflakeType::Float))
+    }
+
     fn sum(&self) -> Result<Emitted, Refusal> {
         let log = self.site.context.log;
         let refuse = |reason: String| outside_conditions(node_construct("sum"), reason);
-        let argument = self.argument("sum")?;
-        if matches!(
-            argument.data_type,
-            SnowflakeType::Float | SnowflakeType::Varchar
-        ) {
+        let argument = self.numeric_argument("sum")?;
+        if argument.data_type == SnowflakeType::Float {
             let _float = log.rule(SUM_FLOAT);
-            let value = if argument.data_type == SnowflakeType::Varchar {
-                cast_to(
-                    &argument,
-                    "FLOAT",
-                    false,
-                    (self.site.context, &node_construct("sum")),
-                )
-                .map_err(refuse)?
-            } else {
-                argument.sql
-            };
             return Ok(Emitted::new(
-                self.float_aggregate(&value, "SUM")?,
+                self.float_aggregate(&argument.sql, "SUM")?,
                 SnowflakeType::Float,
             ));
         }
@@ -923,7 +937,7 @@ impl AggregateCall<'_> {
         let log = self.site.context.log;
         let _rule = log.rule(AVERAGE);
         let refuse = |reason: String| outside_conditions(node_construct("avg"), reason);
-        let argument = self.argument("avg")?;
+        let argument = self.numeric_argument("avg")?;
         let distinct_integer = self.over.is_empty()
             && flag(self.payload, "distinct")
             && matches!(

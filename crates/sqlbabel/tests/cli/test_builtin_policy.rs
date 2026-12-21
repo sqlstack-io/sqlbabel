@@ -347,6 +347,8 @@ fn given_a_table_with_semi_structured_columns_when_converting_then_only_reading_
 fn given_arithmetic_that_only_raises_at_its_range_when_converting_then_the_built_in_policy_warns() {
     const BUILTIN: &[&str] = &["--no-config", "--project", ORDERS_PROJECT];
     const STRICT: &[&str] = &["--no-config", "--strict", "--project", ORDERS_PROJECT];
+    const TOTAL: &str = "SELECT ACCUMULATE(quantity, (a INT) -> a, (s INT, b INT) -> s + b, \
+                         (l INT, r INT) -> l + r, (t INT) -> t) AS total FROM orders";
     let overflow = "(1 known difference allowed: numeric_range —";
     let out_of_range = "(1 known difference allowed: timestamp_range —";
     let test_cases = [
@@ -363,6 +365,28 @@ fn given_arithmetic_that_only_raises_at_its_range_when_converting_then_the_built
             flags: BUILTIN,
             mention: overflow,
             expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "integer accumulation by addition has the same range as SUM",
+            sql: TOTAL,
+            flags: BUILTIN,
+            mention: overflow,
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "strict mode refuses an unbounded integer accumulation",
+            sql: TOTAL,
+            flags: STRICT,
+            mention: "strict mode refuses every known difference",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "a merge that doubles its first state is not a sum",
+            sql: "SELECT ACCUMULATE(quantity, (a INT) -> a, (s INT, b INT) -> s + b, \
+                  (l INT, r INT) -> l + l, (t INT) -> t) AS total FROM orders",
+            flags: BUILTIN,
+            mention: "ACCUMULATE needs",
+            expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
             description: "DATEADD of a TIMESTAMP_NTZ(9) converts, warning that it raises out of range",

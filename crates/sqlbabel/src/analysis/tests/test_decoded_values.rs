@@ -5,6 +5,21 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_decoded_or_parsed_values_when_converting_then_they_read_as_recorded() {
     let test_cases = [
         FirstValueTestCase {
+            description: "Snappy writes the UTF-8 byte length before the literal tag",
+            sql: "SELECT HEX_ENCODE(COMPRESS('é', 'snappy')) AS v",
+            expected_outcome: Ok("0204C3A9"),
+        },
+        FirstValueTestCase {
+            description: "a repeated window can be stored literally instead of copied",
+            sql: "SELECT HEX_ENCODE(COMPRESS('PlPlPl', 'SNAPPY')) AS v",
+            expected_outcome: Err("without repeated four-byte windows"),
+        },
+        FirstValueTestCase {
+            description: "a repeated window can also become a copy instead of a literal",
+            sql: "SELECT HEX_ENCODE(COMPRESS('aaaaa', 'SNAPPY')) AS v",
+            expected_outcome: Err("without repeated four-byte windows"),
+        },
+        FirstValueTestCase {
             description: "decoded bytes written by HEX_ENCODE, line feeds ignored",
             sql: "SELECT HEX_ENCODE(TRY_BASE64_DECODE_BINARY('b3Jk' || CHR(10) || 'ZXI=')) AS v",
             expected_outcome: Ok("6F72646572"),
