@@ -478,11 +478,7 @@ pub(crate) fn stage_tags(sql: &str) -> Option<Vec<String>> {
                 ")",
                 tail @ ..,
             ] if *key == format!("'{tag}'") && *stage == format!("'{raw}'") => {
-                let alias = match tail {
-                    [] => String::new(),
-                    ["AS", column] => format!(" AS \"{}\"", script_identifier(column)?),
-                    _ => return None,
-                };
+                let alias = tag_alias(tail)?;
                 read = true;
                 format!(
                     "SELECT (SELECT tag_value FROM {table} WHERE object_name = '{name}'){alias}"
@@ -1538,4 +1534,12 @@ pub(crate) fn stage_probe(names: &[String]) -> String {
     format!(
         "SELECT substr(table_name, 7) AS name, 'Internal Named' AS stage_type, comment FROM duckdb_tables() WHERE database_name = current_database() AND schema_name = '{STAGE_SCHEMA}' AND table_name IN ({stores}) ORDER BY 1"
     )
+}
+
+pub(crate) fn tag_alias(tail: &[&str]) -> Option<String> {
+    match tail {
+        [] => Some(String::new()),
+        ["AS", column] => Some(format!(" AS \"{}\"", script_identifier(column)?)),
+        _ => None,
+    }
 }

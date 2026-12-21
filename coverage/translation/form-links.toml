@@ -1398,3 +1398,38 @@ reason = "Read both column types and their initial comments. The cited setup and
 forms = ["sf.ddl.show-dynamic-tables"]
 constructs = ["node:show"]
 reason = "Read the downstream lag, refresh mode and scheduling state. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-function.set-tag"]
+constructs = ["fn:SYSTEM$GET_TAG"]
+reason = "Read the direct tag value on the local function. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-function.unset-tag"]
+constructs = ["fn:SYSTEM$GET_TAG"]
+reason = "Read a null tag value after removing the direct function assignment. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-stage.set-tag"]
+constructs = ["fn:SYSTEM$GET_TAG"]
+reason = "Read the direct tag value on the local stage. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-stage.unset-tag"]
+constructs = ["fn:SYSTEM$GET_TAG"]
+reason = "Read a null tag value after removing the direct stage assignment. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table-column.datagovnpolicytagaction"]
+constructs = ["fn:SYSTEM$GET_TAG"]
+reason = "Read the direct tag value on the local table column. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.datagovnpolicytagaction"]
+constructs = ["fn:SYSTEM$GET_TAG"]
+reason = "Read the direct tag value on the local table. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-view.datagovnpolicytagaction"]
+constructs = ["fn:SYSTEM$GET_TAG"]
+reason = "Read the direct tag value on the local view. The cited setup and read together identify this form."

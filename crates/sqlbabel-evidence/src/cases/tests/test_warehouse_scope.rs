@@ -7,6 +7,13 @@ use crate::cases::tests::test_types::DialectLoadTestCase;
 fn given_an_effect_case_when_loading_then_the_warehouse_checks_its_scope() {
     let test_cases = [
         DialectLoadTestCase {
+            description: "a direct tag lookup must use the stage created in the case",
+            dialect: "snowflake",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"",
+            with: "setup = [\"CREATE STAGE INBOX\", \"CREATE TAG LABEL\", \"ALTER STAGE INBOX SET TAG LABEL = 'daily'\"]\nquery = \"SELECT SYSTEM$GET_TAG('LABEL', 'OTHER', 'STAGE') AS TAG_VALUE\"",
+            expected_problem: Some("is not CREATE TABLE"),
+        },
+        DialectLoadTestCase {
             description: "a downstream snapshot cannot select from an unrelated base",
             dialect: "snowflake",
             replace: "query = \"SELECT a FROM input ORDER BY a\"",

@@ -968,3 +968,87 @@ reading = "Compare the exact object name and projected attributes."
 cases = ["cases/translation/ddl/show-dynamic-tables.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.set-tag.t001"
+form = "sf.ddl.alter-function.set-tag"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_ADD(NUMBER) SET TAG LABEL = 'units'"
+note = "Read the direct tag value on the local function."
+catches = "reading another object’s tag or retaining a removed assignment"
+reading = "Compare the one projected tag value, including null after UNSET."
+cases = ["cases/translation/ddl/alter-function.set-tag.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.unset-tag.t001"
+form = "sf.ddl.alter-function.unset-tag"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_ADD(NUMBER) UNSET TAG LABEL"
+note = "Read a null tag value after removing the direct function assignment."
+catches = "reading another object’s tag or retaining a removed assignment"
+reading = "Compare the one projected tag value, including null after UNSET."
+cases = ["cases/translation/ddl/alter-function.unset-tag.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-stage.set-tag.t001"
+form = "sf.ddl.alter-stage.set-tag"
+kind = "grammar_alternative"
+target = "ALTER STAGE INBOX SET TAG LABEL = 'daily'"
+note = "Read the direct tag value on the local stage."
+catches = "reading another object’s tag or retaining a removed assignment"
+reading = "Compare the one projected tag value, including null after UNSET."
+cases = ["cases/translation/ddl/alter-stage.set-tag.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-stage.unset-tag.t001"
+form = "sf.ddl.alter-stage.unset-tag"
+kind = "grammar_alternative"
+target = "ALTER STAGE INBOX UNSET TAG LABEL"
+note = "Read a null tag value after removing the direct stage assignment."
+catches = "reading another object’s tag or retaining a removed assignment"
+reading = "Compare the one projected tag value, including null after UNSET."
+cases = ["cases/translation/ddl/alter-stage.unset-tag.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table-column.datagovnpolicytagaction.t001"
+form = "sf.ddl.alter-table-column.datagovnpolicytagaction"
+kind = "grammar_alternative"
+target = "ALTER TABLE ITEMS MODIFY COLUMN ID SET TAG LABEL = 'identifier'"
+note = "Read the direct tag value on the local table column."
+catches = "reading another object’s tag or retaining a removed assignment"
+reading = "Compare the one projected tag value, including null after UNSET."
+cases = ["cases/translation/ddl/alter-table-column.datagovnpolicytagaction.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table.datagovnpolicytagaction.t001"
+form = "sf.ddl.alter-table.datagovnpolicytagaction"
+kind = "grammar_alternative"
+target = "ALTER TABLE ITEMS SET TAG LABEL = 'inventory'"
+note = "Read the direct tag value on the local table."
+catches = "reading another object’s tag or retaining a removed assignment"
+reading = "Compare the one projected tag value, including null after UNSET."
+cases = ["cases/translation/ddl/alter-table.datagovnpolicytagaction.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-view.datagovnpolicytagaction.t001"
+form = "sf.ddl.alter-view.datagovnpolicytagaction"
+kind = "grammar_alternative"
+target = "ALTER VIEW STOCK SET TAG LABEL = 'available'"
+note = "Read the direct tag value on the local view."
+catches = "reading another object’s tag or retaining a removed assignment"
+reading = "Compare the one projected tag value, including null after UNSET."
+cases = ["cases/translation/ddl/alter-view.datagovnpolicytagaction.toml#read001"]
+required = true
+expects = "rows"

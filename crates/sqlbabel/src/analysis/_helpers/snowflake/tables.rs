@@ -2,6 +2,7 @@
 use crate::analysis::_helpers::snowflake::conversion::{
     literal_rows, script_comment, script_identifier, script_integer,
 };
+use crate::analysis::_helpers::snowflake::objects::tag_alias;
 use crate::analysis::constants::{NUMBER_SIGNATURE, TERMINATOR};
 use crate::analysis::models::TemplateColumn;
 
@@ -730,6 +731,7 @@ pub(crate) fn relation_script(words: &[&str], count: usize) -> Option<(Vec<Strin
                 ",",
                 kind,
                 ")",
+                tail @ ..,
             ] if *label == format!("'{tag}'") => {
                 let id = target.strip_prefix('\'')?.strip_suffix('\'')?;
                 let expected = if id.contains('.') {
@@ -740,8 +742,9 @@ pub(crate) fn relation_script(words: &[&str], count: usize) -> Option<(Vec<Strin
                 if !assigned.contains(id) || *kind != expected {
                     return None;
                 }
+                let alias = tag_alias(tail)?;
                 output.push(format!(
-                    "SELECT tag_value FROM {storage} WHERE object_name = {target}"
+                    "SELECT tag_value{alias} FROM {storage} WHERE object_name = {target}"
                 ));
                 read = true;
                 continue;

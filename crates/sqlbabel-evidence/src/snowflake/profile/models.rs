@@ -197,12 +197,7 @@ impl SnowflakeEvidence {
             } else {
                 return false;
             }
-            if !name.starts_with(|c: char| c.is_ascii_uppercase())
-                || !name
-                    .bytes()
-                    .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
-                || name == source
-            {
+            if !Self::local_name(name) || name == source {
                 return false;
             }
         }
@@ -221,6 +216,101 @@ impl SnowflakeEvidence {
         };
         let fields = pattern.captures(sql)?;
         Some(fields.get(1).or_else(|| fields.get(2))?.as_str())
+    }
+
+    /// Require both the tag and the object it labels to be created in this case.
+    fn tag_setup(case: &CaseDefinition) -> bool {
+        let Some(query) = case.query.as_deref() else {
+            return false;
+        };
+        let Some(index) = case.setup.iter().position(|s| s.starts_with("CREATE TAG ")) else {
+            return false;
+        };
+        let (definitions, rest) = case.setup.split_at(index);
+        let [create, set, changes @ ..] = rest else {
+            return false;
+        };
+        let Some(tag) = create.strip_prefix("CREATE TAG ") else {
+            return false;
+        };
+        if !Self::local_name(tag) {
+            return false;
+        }
+        let (object, kind, target) = match definitions {
+            [stage] if stage.starts_with("CREATE STAGE ") => {
+                let name = &stage["CREATE STAGE ".len()..];
+                if !Self::local_name(name) {
+                    return false;
+                }
+                (format!("STAGE {name}"), "STAGE", name.to_owned())
+            }
+            [function] if Self::source_statement(function) => {
+                let Some((name, _)) = function
+                    .strip_prefix("CREATE FUNCTION ")
+                    .and_then(|s| s.split_once("(N NUMBER) RETURNS NUMBER LANGUAGE SQL AS "))
+                else {
+                    return false;
+                };
+                (
+                    format!("FUNCTION {name}(NUMBER)"),
+                    "FUNCTION",
+                    format!("{name}(NUMBER)"),
+                )
+            }
+            [table, rows, view] if changes.is_empty() => {
+                static TABLE: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+                    Regex::new(
+                        r"\ACREATE TRANSIENT TABLE ([A-Z][A-Z0-9_]*) \(ID INT NOT NULL PRIMARY KEY, UNITS INT COMMENT '[a-zA-Z0-9]+'\)\z",
+                    )
+                });
+                let Ok(pattern) = TABLE.as_ref() else {
+                    return false;
+                };
+                let Some(fields) = pattern.captures(table) else {
+                    return false;
+                };
+                let (_, [base]) = fields.extract();
+                let Some(id) = view
+                    .strip_prefix("CREATE VIEW ")
+                    .and_then(|s| s.strip_suffix(&format!(" AS SELECT ID, UNITS FROM {base}")))
+                else {
+                    return false;
+                };
+                if !Self::integer_rows(rows, base) || !Self::local_name(id) || id == base {
+                    return false;
+                }
+                if set.starts_with("ALTER VIEW ") {
+                    (format!("VIEW {id}"), "TABLE", id.to_owned())
+                } else if set.starts_with(&format!("ALTER TABLE {base} MODIFY COLUMN ID ")) {
+                    (
+                        format!("TABLE {base} MODIFY COLUMN ID"),
+                        "COLUMN",
+                        format!("{base}.ID"),
+                    )
+                } else {
+                    (format!("TABLE {base}"), "TABLE", base.to_owned())
+                }
+            }
+            _ => return false,
+        };
+        let Some(text) = set
+            .strip_prefix(&format!("ALTER {object} SET TAG {tag} = '"))
+            .and_then(|s| s.strip_suffix('\''))
+        else {
+            return false;
+        };
+        !text.is_empty()
+            && text.bytes().all(|b| b.is_ascii_alphanumeric())
+            && (changes.is_empty()
+                || matches!(changes,[unset] if unset == &format!("ALTER {object} UNSET TAG {tag}")))
+            && query == format!("SELECT SYSTEM$GET_TAG('{tag}', '{target}', '{kind}') AS TAG_VALUE")
+    }
+
+    fn local_name(name: &str) -> bool {
+        name.starts_with(|c: char| c.is_ascii_uppercase())
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
     }
 
     fn integer_rows(sql: &str, table: &str) -> bool {
@@ -246,7 +336,7 @@ impl EvidenceProfile for SnowflakeEvidence {
     }
 
     fn metadata_setup(&self, case: &CaseDefinition) -> bool {
-        if Self::dynamic_setup(case) {
+        if Self::dynamic_setup(case) || Self::tag_setup(case) {
             return true;
         }
         if let ([create], Some(query)) = (case.setup.as_slice(), case.query.as_deref())

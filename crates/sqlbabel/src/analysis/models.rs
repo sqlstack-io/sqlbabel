@@ -284,6 +284,7 @@ impl CaseConverter for PipelineConverter {
             .any(|step| step.starts_with("CREATE TRANSIENT DYNAMIC TABLE "));
         if !case.setup.is_empty()
             && (snapshot
+                || case.query_sql.starts_with("SELECT SYSTEM$GET_TAG(")
                 || case.source_sql.starts_with("SHOW ")
                 || case.source_sql.starts_with("DESC "))
         {
@@ -293,6 +294,7 @@ impl CaseConverter for PipelineConverter {
                 == Some(&SessionValue::Boolean(true));
             let converted =
                 crate::analysis::main::routine_script::routine_script(&script, count, ignore_case)
+                    .or_else(|| crate::analysis::main::stage_script::stage_script(&script, count))
                     .or_else(|| {
                         crate::analysis::main::managed_script::managed_script(
                             &script,

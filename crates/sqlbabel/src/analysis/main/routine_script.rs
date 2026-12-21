@@ -5,7 +5,7 @@ use crate::analysis::_helpers::snowflake::conversion::{
     routine_name, script_comment, script_identifier, script_integer, script_words,
 };
 use crate::analysis::_helpers::snowflake::objects::{
-    inline_addition, semantic_script, snapshot_script,
+    inline_addition, semantic_script, snapshot_script, tag_alias,
 };
 use crate::analysis::constants::{
     MACRO_KIND, NUMBER_SIGNATURE, TERMINATOR, TEXT_SIGNATURE, TYPE_KIND,
@@ -107,13 +107,17 @@ fn single_definition(words: &[&str], count: usize) -> Option<Vec<String>> {
                 ",",
                 "'FUNCTION'",
                 ")",
+                tail @ ..,
             ] => {
                 let label = tag?;
                 if *key != format!("'{label}'") || *object != format!("'{name}({signature})'") {
                     return None;
                 }
                 read_tag = true;
-                format!("SELECT (SELECT tag_value FROM \"tag_{label}\")")
+                format!(
+                    "SELECT (SELECT tag_value FROM \"tag_{label}\"){}",
+                    tag_alias(tail)?
+                )
             }
             [
                 "SELECT",
