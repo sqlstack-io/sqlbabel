@@ -182,17 +182,15 @@ fn statement_refusal(kind: &str, payload: &Value) -> Refusal {
 
 /// DuckDB seeds the grand total on empty input; Spark expands only existing rows.
 fn nonempty_input(select: &Payload) -> bool {
-    let Some([source]) = field(select, "from")["expressions"]
-        .as_array()
-        .map(Vec::as_slice)
-    else {
-        return false;
-    };
+    let sources = field(select, "from")["expressions"].as_array();
     field(select, "where_clause").is_null()
-        && (source.get("table").is_some() || source["subquery"]["this"]["values"].is_object())
+        && matches!(sources.map(Vec::as_slice), Some([source]) if source.get("table").is_some() || source["subquery"]["this"]["values"].is_object())
 }
 
-fn bind_input(select: &Payload, log: &ProvenanceLog) -> Result<(String, String, Input), Refusal> {
+pub(super) fn bind_input(
+    select: &Payload,
+    log: &ProvenanceLog,
+) -> Result<(String, String, Input), Refusal> {
     let mut sql = String::new();
     let mut fixture = None;
     if !field(select, "with").is_null() {
@@ -841,7 +839,7 @@ fn set_operation(
     ))
 }
 
-fn order_and_limit(
+pub(super) fn order_and_limit(
     select: &Payload,
     input: &Input,
     columns: &Columns,

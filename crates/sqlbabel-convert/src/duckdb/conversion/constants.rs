@@ -2,6 +2,11 @@
 
 /// The deepest tree conversion walks.
 pub const MAX_TREE_DEPTH: usize = 128;
+/// At this row bound with 32-bit values, n²·max(|x|)² stays below 10^25 before rounding.
+#[cfg(feature = "databricks")]
+pub(crate) const VARIANCE_ROWS: usize = 1000;
+#[cfg(feature = "databricks")]
+pub(crate) const QUOTIENT_SITE_DIGITS: usize = 12;
 /// Bounds on closed metric patterns. Two counted levels must stay under RE2's limit of 1000.
 pub(crate) const METRIC_PATTERN_BYTES: usize = 512;
 pub(crate) const METRIC_REPEAT_LIMIT: u8 = 31;
