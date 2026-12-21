@@ -281,6 +281,7 @@ impl CaseConverter for PipelineConverter {
         let snapshot = case.setup.iter().any(|step| {
             step.starts_with("CREATE TRANSIENT DYNAMIC TABLE ")
                 || step.starts_with("CREATE OR ALTER TRANSIENT DYNAMIC TABLE ")
+                || step.starts_with("CREATE MATERIALIZED VIEW ")
         });
         let namespace = case
             .setup

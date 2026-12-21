@@ -60,6 +60,12 @@ pub(crate) fn managed_script(
 
 fn dynamic_notes(words: &[&str]) -> Vec<String> {
     let mut notes: Vec<String> = Vec::new();
+    if words
+        .windows(3)
+        .any(|w| w == ["CREATE", "MATERIALIZED", "VIEW"])
+    {
+        notes.push("Run in a fresh database. DuckDB uses an ordinary view for the immediate read. It does not store or refresh the result.".to_owned());
+    }
     if words.contains(&"CURRENT_WAREHOUSE") {
         notes.push("Run in a fresh database. DuckDB creates a snapshot with no background refresh. The warehouse variable is local to the source script and is not set in DuckDB.".to_owned());
     }

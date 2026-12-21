@@ -276,9 +276,9 @@ impl SnowflakeEvidence {
         Some(fields.get(1).or_else(|| fields.get(2))?.as_str())
     }
 
-    /// A fresh transient base and a downstream-only leaf. Never schedule a timed refresh.
+    /// A fresh transient base and either an immediate view read or a downstream-only leaf.
     fn dynamic_setup(case: &CaseDefinition) -> bool {
-        let [base, rows, binding, create, changes @ ..] = case.setup.as_slice() else {
+        let [base, rows, rest @ ..] = case.setup.as_slice() else {
             return false;
         };
         let Some(query) = case.query.as_deref() else {
@@ -287,24 +287,43 @@ impl SnowflakeEvidence {
         static BASE: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
             Regex::new(r"\ACREATE TRANSIENT TABLE ([A-Z][A-Z0-9_]*) \(ID INT, UNITS INT\)\z")
         });
+        let Ok(Some(table)) = BASE.as_ref().map(|re| re.captures(base)) else {
+            return false;
+        };
+        let (_, [source]) = table.extract();
+        if !Self::integer_rows(rows, source) {
+            return false;
+        }
+        if let [view] = rest {
+            static VIEW: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+                Regex::new(
+                    r"\ACREATE MATERIALIZED VIEW ([A-Z][A-Z0-9_]*) AS SELECT ID, UNITS \+ [0-9]+ AS UNITS FROM ([A-Z][A-Z0-9_]*)\z",
+                )
+            });
+            let Ok(Some(fields)) = VIEW.as_ref().map(|re| re.captures(view)) else {
+                return false;
+            };
+            let (_, [name, base]) = fields.extract();
+            return base == source
+                && name != base
+                && query == format!("SELECT ID, UNITS FROM {name} ORDER BY ID");
+        }
+        let [binding, create, changes @ ..] = rest else {
+            return false;
+        };
         static LEAF: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
             Regex::new(
                 r"\ACREATE (OR ALTER )?TRANSIENT DYNAMIC TABLE ([A-Z][A-Z0-9_]*) (\(ID INT, UNITS INT\) )?TARGET_LAG = DOWNSTREAM WAREHOUSE = \$LOCAL_WH REFRESH_MODE = FULL INITIALIZE = ON_CREATE (?:DATA_RETENTION_TIME_IN_DAYS = 1 )?AS SELECT ID, UNITS \+ [0-9]+ AS UNITS FROM ([A-Z][A-Z0-9_]*)\z",
             )
         });
-        let (Ok(table), Ok(dynamic)) = (BASE.as_ref(), LEAF.as_ref()) else {
+        let Ok(Some(dynamic)) = LEAF.as_ref().map(|re| re.captures(create)) else {
             return false;
         };
-        let (Some(table), Some(dynamic)) = (table.captures(base), dynamic.captures(create)) else {
-            return false;
-        };
-        let (_, [source]) = table.extract();
         let leaf = &dynamic[2];
         if dynamic.get(1).is_some() != dynamic.get(3).is_some()
             || source != &dynamic[4]
             || source == leaf
             || !matches!(binding.as_str(), "SET LOCAL_WH = CURRENT_WAREHOUSE()")
-            || !Self::integer_rows(rows, source)
         {
             return false;
         }

@@ -8920,6 +8920,7 @@
   "translation/ddl/create-function.create-function-returns-table.sql-handler.toml#rows001": "translated",
   "translation/ddl/create-function.create-function-returns-table.toml#rows001": "translated",
   "translation/ddl/create-function.create-function.toml#rows001": "translated",
+  "translation/ddl/create-materialized-view.toml#read001": "SBL0002,SBL0002,SBL0002,SBL0004",
   "translation/ddl/create-schema.create-or-alter-schema.toml#read001": "SBL0001",
   "translation/ddl/create-schema.create-schema-clone.toml#read001": "SBL0001",
   "translation/ddl/create-schema.create-schema.toml#read001": "SBL0001",

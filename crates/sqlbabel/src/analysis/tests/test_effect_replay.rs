@@ -115,6 +115,38 @@ fn given_a_staged_pair_when_loading_by_name_then_the_current_delimiter_must_matc
 }
 
 #[test]
+fn given_a_materialized_view_when_read_then_only_an_immediate_local_projection_converts() {
+    let setup = "CREATE TRANSIENT TABLE pairs (id INT, n INT); INSERT INTO pairs VALUES (1, 7); CREATE MATERIALIZED VIEW adjusted AS SELECT id, n + 3 AS n FROM pairs";
+    let test_cases = [
+        LocalScriptTestCase {
+            description: "read the projected values",
+            steps: "SELECT id, n FROM adjusted ORDER BY id",
+            expected_converted: true,
+        },
+        LocalScriptTestCase {
+            description: "the view cannot capture an existing relation",
+            steps: "SELECT id, n FROM prior ORDER BY id",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a later write requires refresh semantics",
+            steps: "INSERT INTO pairs VALUES (2, 9); SELECT id, n FROM adjusted ORDER BY id",
+            expected_converted: false,
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!("{setup}; {}", test_case.steps);
+        let converted = managed_script(&sql, sql.split(';').count(), false);
+        assert_eq!(
+            converted.is_some(),
+            test_case.expected_converted,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_local_script_when_a_relation_changes_then_only_its_current_shape_is_writable() {
     let test_cases = [
         LocalScriptTestCase {

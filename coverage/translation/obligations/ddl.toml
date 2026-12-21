@@ -1616,3 +1616,15 @@ reading = "Compare the ordered item identifiers in the selected table."
 cases = ["cases/translation/ddl/create-database.create-database-clone.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-materialized-view.t001"
+form = "sf.ddl.create-materialized-view"
+kind = "grammar_alternative"
+target = "CREATE MATERIALIZED VIEW TOTALS AS SELECT ID, UNITS + 2 AS UNITS FROM BASE_UNITS"
+note = "Read both adjusted quantities in key order from a new materialized view."
+catches = "reading the base quantities without applying the projected increment"
+reading = "Compare both adjusted quantities by identifier on the immediate read. This does not test background refresh."
+cases = ["cases/translation/ddl/create-materialized-view.toml#read001"]
+required = true
+expects = "rows"

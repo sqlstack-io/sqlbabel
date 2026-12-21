@@ -1682,3 +1682,8 @@ reason = "Read the expanded clone through the original name after swapping datab
 forms = ["sf.ddl.create-database.create-database-clone"]
 constructs = ["node:select"]
 reason = "Read the cloned items after adding an item only to the original database. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-materialized-view"]
+constructs = ["node:select"]
+reason = "Read both adjusted quantities in key order from a new materialized view. The cited setup and read together identify this form."
