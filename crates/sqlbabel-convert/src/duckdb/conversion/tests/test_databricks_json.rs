@@ -25,6 +25,18 @@ fn given_mixed_array_when_reversing_then_keep_json_null_and_nested_arrays() {
             ),
         },
         MetricTestCase {
+            description: "nested exponent triggers the checked JSON error",
+            setup: None,
+            query: program.replace("[2,3]", r#"{"x":[1e-7]}"#),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "large exponent survives canonical serialization",
+            setup: None,
+            query: program.replace("[1,null,[2,3]]", "[1e+30]"),
+            expected_sql: None,
+        },
+        MetricTestCase {
             description: "different outer cast",
             setup: None,
             query: program.replace("AS JSON) AS \"r\"", "AS VARCHAR) AS \"r\""),
@@ -62,6 +74,14 @@ fn given_checked_boolean_when_converting_then_verify_the_whole_program() {
             query: program.clone(),
             expected_sql: Some(
                 r#"WITH `t` AS (SELECT 'true' AS `doc` UNION ALL SELECT '"true"' AS `doc` UNION ALL SELECT 'null' AS `doc`) SELECT CASE WHEN `t`.`doc` IN ('true','false') THEN CAST(`t`.`doc` AS BOOLEAN) END AS `flag` FROM `t`"#,
+            ),
+        },
+        MetricTestCase {
+            description: "quoted exponent markers are ordinary text",
+            setup: None,
+            query: program.replace("SELECT 'true'", r#"SELECT '["eE"]'"#),
+            expected_sql: Some(
+                r#"WITH `t` AS (SELECT '["eE"]' AS `doc` UNION ALL SELECT '"true"' AS `doc` UNION ALL SELECT 'null' AS `doc`) SELECT CASE WHEN `t`.`doc` IN ('true','false') THEN CAST(`t`.`doc` AS BOOLEAN) END AS `flag` FROM `t`"#,
             ),
         },
         MetricTestCase {

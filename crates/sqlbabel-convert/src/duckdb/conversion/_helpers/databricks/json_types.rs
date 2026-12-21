@@ -40,6 +40,16 @@ fn site(node: &Value) -> Option<&str> {
     }
 }
 
+/// Exponents can round-trip verbatim even when the checked reader rejects them.
+fn integer_numbers_only(value: &Value) -> bool {
+    match value {
+        Value::Number(n) => n.is_i64() || n.is_u64(),
+        Value::Array(items) => items.iter().all(integer_numbers_only),
+        Value::Object(fields) => fields.values().all(integer_numbers_only),
+        _ => true,
+    }
+}
+
 /// Canonical containers rule out duplicate keys and lossy numeric reformatting.
 fn supported(text: &str, exponent: bool) -> bool {
     const INTEGER_DIGITS: usize = 18;
@@ -53,7 +63,8 @@ fn supported(text: &str, exponent: bool) -> bool {
     }
     match value {
         Value::Array(_) | Value::Object(_) => {
-            value.to_string() == text
+            integer_numbers_only(&value)
+                && value.to_string() == text
                 && !text.contains(['\\', '.', '\u{7f}'])
                 && text
                     .split(|c: char| !c.is_ascii_digit())
