@@ -5,6 +5,7 @@ import json
 import subprocess
 import tempfile
 import tomllib
+from functools import cache
 from pathlib import Path
 
 from scripts.compatibility.constants import (
@@ -21,6 +22,7 @@ from scripts.compatibility.constants import (
     MANAGED_RECEIPT,
     MANAGED_REFUSALS,
     MANAGED_SCRIPTS,
+    MATCH,
     METRIC_ASSOCIATIONS,
     MODEL_DIGEST,
     MODEL_RECEIPT,
@@ -37,6 +39,7 @@ from scripts.compatibility.constants import (
     ROUTINE_RECEIPT,
     ROUTINE_REFUSALS,
     ROUTINE_SCRIPTS,
+    ROWS,
     SCOPED_DIGEST,
     SCOPED_RECEIPT,
     SESSION_DIGEST,
@@ -58,6 +61,23 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+@cache
+def row_forms() -> frozenset[str]:
+    """The reviewed session reads are separate from the standalone command receipts."""
+    forms: set[str] = set()
+    for path in Path("coverage/translation/obligations").glob("*.toml"):
+        for item in tomllib.loads(path.read_text())["obligation"]:
+            if item["required"] and item.get("expects") == ROWS:
+                forms.add(item["form"])
+    return frozenset(forms)
+
+
+def expected_state(form: str) -> str:
+    if form in METRIC_ASSOCIATIONS.values():
+        return EXCLUDED
+    return MATCH if form in row_forms() else UNMEASURED
+
+
 def external_assessments(*, snapshot: Path, forms: dict[str, str]) -> dict[str, Row]:
     """Keep partial reads and named refusals outside the strict translation score."""
     path: Path = snapshot / EXTERNAL_RECEIPT
@@ -68,7 +88,7 @@ def external_assessments(*, snapshot: Path, forms: dict[str, str]) -> dict[str, 
         form: str | None = step.get("form")
         if form is None:
             continue
-        if forms.get(form) != UNMEASURED:
+        if forms.get(form) != expected_state(form):
             raise InputMismatch(
                 f"review external evidence after the strict outcome changed: {form}"
             )
@@ -108,7 +128,7 @@ def namespace_assessments(*, snapshot: Path, forms: dict[str, str]) -> dict[str,
             ),
         }
     for form in assessments:
-        if forms.get(form) != UNMEASURED:
+        if forms.get(form) != expected_state(form):
             raise InputMismatch(
                 f"review namespace evidence after the strict outcome changed: {form}"
             )
@@ -144,7 +164,7 @@ def script_assessments(*, snapshot: Path, forms: dict[str, str], managed: bool) 
             ),
         }
     for form in assessments:
-        if forms.get(form) != UNMEASURED:
+        if forms.get(form) != expected_state(form):
             raise InputMismatch(f"review script evidence after the strict outcome changed: {form}")
     return assessments
 
@@ -298,8 +318,7 @@ def standalone_refusals(*, snapshot: Path, forms: dict[str, str]) -> dict[str, R
         "reason": "The driver supplies the parameter. Standalone SQL has no bound value.",
     }
     for form in assessments:
-        expected_state: str = EXCLUDED if form in METRIC_ASSOCIATIONS.values() else UNMEASURED
-        if forms.get(form) != expected_state:
+        if forms.get(form) != expected_state(form):
             raise InputMismatch(
                 f"review standalone evidence after the strict outcome changed: {form}"
             )

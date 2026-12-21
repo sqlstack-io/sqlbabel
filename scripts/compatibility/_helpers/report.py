@@ -6,6 +6,7 @@ from collections import Counter
 from pathlib import Path
 
 from scripts.compatibility._helpers.counts import (
+    assessed_states,
     case_refusals,
     fraction,
     query_counts,
@@ -84,10 +85,10 @@ def report(dialect: str) -> Row:
             if form not in refusals or refusals[form]["outcome"] != REFUSED:
                 raise InputMismatch(f"review lifecycle evidence after conversion changed: {form}")
             refusals[form].update(link)
-    assessed: Counter[str] = states.copy()
-    for assessments in (external, namespaces, routines, managed, standalone, recorded):
-        assessed.subtract(baseline["forms"][form] for form in assessments)
-        assessed.update(item["outcome"] for item in assessments.values())
+    assessed: Counter[str] = assessed_states(
+        forms=baseline["forms"],
+        receipts=external | namespaces | routines | managed | standalone | recorded,
+    )
     limits: dict[str, str] = TRIAL_LIMITS if dialect == SNOWFLAKE else {}
     if limits:
         for form in limits:
