@@ -4086,3 +4086,15 @@ anchor = "doc.functions.array-functions / reverse"
 sql = "SELECT ( [ 1 , 2 ]"
 context = "raw"
 expect = "reject"
+
+[[reading]]
+form = "ch.functions.geo.h3.h3unidirectionaledgeisvalid"
+grammar_sha256 = "a3fe8720298e834dae7934431c475f5d34c8efcf05af88710c27c12446579042"
+grammar = ["h3UnidirectionalEdgeIsValid ( <index> )"]
+reason = "ClickHouse 26.1 registers h3UnidirectionalEdgeIsValid in system.functions. The spelling h3UnidirectionalEdgeisValid in the syntax block returns UNKNOWN_FUNCTION (46)."
+
+[[reading]]
+form = "ch.functions.geo.svg"
+grammar_sha256 = "44795d02f47cdf962265bf524023ee05702a9d4ad3285a1747e74278a9019c59"
+grammar = ["svg ( <geometry> , [ <style> ] )", "SVG ( <geometry> , [ <style> ] )"]
+reason = "ClickHouse 26.1 registers svg and SVG in system.functions. The spelling Svg in the syntax block returns UNKNOWN_FUNCTION (46)."

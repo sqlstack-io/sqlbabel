@@ -38145,6 +38145,32 @@ target = "<style> in [ <style> ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "ch.functions.geo.svg.o008"
+kind = "operand_type_class"
+required = true
+target = "<geometry> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.svg.o009"
+kind = "option_present"
+required = true
+target = "[ <style> ] #2"
+
+[[obligation]]
+id = "ch.functions.geo.svg.o010"
+kind = "option_absent"
+required = true
+target = "[ <style> ] #2"
+
+[[obligation]]
+id = "ch.functions.geo.svg.o011"
+kind = "operand_type_class"
+required = true
+target = "<style> in [ <style> ] #2"
+note = "a valid operand"
+
+[[obligation]]
 id = "ch.functions.geo.svg.o006"
 kind = "negative_neighbour"
 required = true

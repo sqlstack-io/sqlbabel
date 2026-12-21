@@ -456,7 +456,112 @@ DATE_TIME_FILLS: dict[str, dict[str, str]] = {
         {"datetime": "now64 ( 9 )"},
     ),
 }
+# Adjacent resolution-five cells and the directed edge from the first to the second.
+H3_CELL: str = "601044364495421439"
+H3_NEIGHBOUR: str = "601044370937872383"
+H3_EDGE: str = "1609850681026412543"
+S2_LOW: str = "geoToS2 ( 1.0 , 2.0 )"
+S2_HIGH: str = "geoToS2 ( 3.0 , 4.0 )"
+S2_MID: str = "geoToS2 ( 2.0 , 3.0 )"
+GEO_POLYGON: str = "readWKTPolygon ( 'POLYGON ((0 0, 1 0, 1 1, 0 0))' )"
+GEO_FILLS: dict[str, dict[str, str]] = {
+    "ch.functions.geo.coordinates.": {
+        "lon1_deg": "1.0",
+        "lat1_deg": "2.0",
+        "lon2_deg": "3.0",
+        "lat2_deg": "4.0",
+    },
+    "ch.functions.geo.flipcoordinates": {"coordinates": "( 1.0 , 2.0 )"},
+    "ch.functions.other.flipcoordinates": {"geometry": GEO_POLYGON},
+    "ch.functions.geo.geohash.": {
+        "hash_str": "'s02'",
+        "longitude": "1.0",
+        "latitude": "2.0",
+        "longitude_min": "1.0",
+        "latitude_min": "2.0",
+        "longitude_max": "3.0",
+        "latitude_max": "4.0",
+    },
+    "ch.functions.geo.geometry.": {"geom": "readWKT ( 'POLYGON ((0 0, 1 0, 1 1, 0 0))' )"},
+    "ch.functions.geo.h3.": {
+        "index": H3_CELL,
+        "h3index": H3_CELL,
+        "h3_index": H3_CELL,
+        "index_str": "'85756aa3fffffff'",
+        "index1": H3_CELL,
+        "index2": H3_NEIGHBOUR,
+        "edge": H3_EDGE,
+        "origin_index": H3_CELL,
+        "destination_index": H3_NEIGHBOUR,
+        "start": H3_CELL,
+        "end": H3_NEIGHBOUR,
+        "resolution": "6",
+        "k": "1",
+        "lat": "1.0",
+        "lon": "2.0",
+        "lat1": "1.0",
+        "lon1": "2.0",
+        "lat2": "3.0",
+        "lon2": "4.0",
+        "geometry": GEO_POLYGON,
+    },
+    "ch.functions.geo.h3.h3toparent": {"index": H3_CELL, "resolution": "4"},
+    "ch.functions.geo.h3.h3hexring": {"index": H3_CELL, "k": "toUInt16 ( 1 )"},
+    **dict.fromkeys(
+        (
+            "ch.functions.geo.h3.h3exactedgelength*",
+            "ch.functions.geo.h3.h3getunidirectionaledgeboundary",
+            "ch.functions.geo.h3.h3unidirectionaledgeisvalid",
+        ),
+        {"index": H3_EDGE},
+    ),
+    **{
+        f"ch.functions.geo.polygon.readwkt{shape}": {"wkt_string": wkt}
+        for shape, wkt in (
+            ("point", "'POINT (1 2)'"),
+            ("linestring", "'LINESTRING (1 2, 3 4)'"),
+            ("multilinestring", "'MULTILINESTRING ((1 2, 3 4))'"),
+            ("ring", "'POLYGON ((0 0, 1 0, 1 1, 0 0))'"),
+        )
+    },
+    **{
+        f"ch.functions.geo.polygon.readwkb{shape.lower()}": {
+            "wkb_string": f"WKB ( readWKT{shape} ( '{wkt}' ) )"
+        }
+        for shape, wkt in (
+            ("Point", "POINT (1 2)"),
+            ("LineString", "LINESTRING (1 2, 3 4)"),
+            ("MultiLineString", "MULTILINESTRING ((1 2, 3 4))"),
+        )
+    },
+    "ch.functions.geo.polygon.wkt": {"geo_data": GEO_POLYGON},
+    "ch.functions.geo.s2.": {
+        "lon": "1.0",
+        "lat": "2.0",
+        "center": S2_LOW,
+        "point": S2_MID,
+        "degrees": "3.0",
+        "center1": S2_LOW,
+        "center2": S2_HIGH,
+        "radius1": "2.0",
+        "radius2": "3.0",
+        "s2index": S2_LOW,
+        "s2index1": S2_LOW,
+        "s2index2": S2_HIGH,
+        "s2point_low": S2_LOW,
+        "s2point_high": S2_HIGH,
+        "s2_point": S2_MID,
+        "s2_point_low": S2_LOW,
+        "s2_point_hi": S2_HIGH,
+        "s2_rect1_point_low": S2_LOW,
+        "s2_rect1_point_hi": S2_HIGH,
+        "s2_rect2_point_low": S2_MID,
+        "s2_rect2_point_hi": "geoToS2 ( 4.0 , 5.0 )",
+    },
+    "ch.functions.geo.svg": {"geometry": GEO_POLYGON, "style": "'fill:blue'"},
+}
 FUNCTION_FILLS: dict[str, dict[str, str]] = {
+    **GEO_FILLS,
     **{f"ch.functions.date-time.{name}": fills for name, fills in DATE_TIME_FILLS.items()},
     "ch.functions.time-window.": {
         "time_attr": "now ( )",
