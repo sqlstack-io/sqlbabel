@@ -1,6 +1,8 @@
 //! INSERT, UPDATE, DELETE, MERGE and TRUNCATE TABLE of a table the case made, each as DuckDB SQL.
 
 use serde_json::{Value, json};
+use sqlbabel_blocks::merges::main::counted_matches::counted_matches;
+use sqlbabel_blocks::merges::main::merge_match_guard::merge_match_guard;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -14,7 +16,9 @@ use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site
 use crate::bigquery::conversion::_helpers::support::tree::{
     Payload, field, identifier, list, node_kind, outside, quoted, refused, understood,
 };
-use crate::bigquery::conversion::constants::{DML_RULE, DOUBLE_ZERO, NUMERIC_COLUMN_SCALE};
+use crate::bigquery::conversion::constants::{
+    DML_RULE, DOUBLE_ZERO, MATCHED_HEAD, NUMERIC_COLUMN_SCALE, UPDATE_KEYWORD,
+};
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
 /// The DuckDB SQL of an INSERT, UPDATE, DELETE, MERGE or TRUNCATE TABLE statement.
@@ -357,13 +361,18 @@ fn update(payload: &Value, catalog: &Catalog, log: &ProvenanceLog) -> Result<Str
                 scope: &scope,
                 outputs: false,
             };
+            let target = format!("{} AS {}", written(&name), quoted(&qualifier));
+            let source = format!("{} AS {}", written(&source_name), quoted(&source_qualifier));
+            let on = condition(filter, site)?;
+            let guard = merge_match_guard(
+                (&target, &quoted(&qualifier), names(table)),
+                &source,
+                (&on, None),
+                log,
+            )
+            .map_err(|reason| refused("update", reason.to_owned()))?;
             Ok(format!(
-                "MERGE INTO {} AS {} USING {} AS {} ON {} WHEN MATCHED THEN UPDATE SET {}",
-                written(&name),
-                quoted(&qualifier),
-                written(&source_name),
-                quoted(&source_qualifier),
-                condition(filter, site)?,
+                "MERGE INTO {target} USING {source} ON ({on}) AND {guard} WHEN MATCHED THEN UPDATE SET {}",
                 set(site)?
             ))
         }
@@ -406,7 +415,7 @@ fn truncate(payload: &Value, catalog: &Catalog) -> Result<String, Refusal> {
     Ok(format!("TRUNCATE {}", written(&name)))
 }
 
-/// `MERGE [INTO] t [alias] USING source [alias] ON condition WHEN ...`, the source a table the case made.
+/// `MERGE [INTO] t [alias] USING source [alias] ON condition WHEN ...`, the source a table the case made. BigQuery raises where a MERGE with a MATCHED clause that updates would update or delete a target row that several source rows match; DuckDB 2.0.1 applies every match, so a guard in the ON condition raises there instead.
 fn merge(payload: &Value, catalog: &Catalog, log: &ProvenanceLog) -> Result<String, Refusal> {
     let merge = understood(
         payload,
@@ -447,26 +456,50 @@ fn merge(payload: &Value, catalog: &Catalog, log: &ProvenanceLog) -> Result<Stri
     if whens.is_empty() {
         return Err(refused("merge", "the MERGE has no WHEN clause".to_owned()));
     }
-    let clauses = whens
+    let (clauses, matched): (Vec<String>, Vec<Option<Matched>>) = whens
         .iter()
         .map(|when| when_clause(when, (table, (source, &source_qualifier)), site))
-        .collect::<Result<Vec<String>, Refusal>>()?;
+        .collect::<Result<Vec<_>, Refusal>>()?
+        .into_iter()
+        .unzip();
+    let matched: Vec<Matched> = matched.into_iter().flatten().collect();
+    let target = format!("{} AS {}", written(&name), quoted(&qualifier));
+    let source = format!("{} AS {}", written(&source_name), quoted(&source_qualifier));
+    let on = match matched.iter().any(|(_, updates)| *updates) {
+        true => {
+            let counted =
+                counted_matches(matched.iter().map(|(condition, _)| condition.as_deref()));
+            let guard = merge_match_guard(
+                (&target, &quoted(&qualifier), names(table)),
+                &source,
+                (&on, counted.as_deref()),
+                site.log,
+            )
+            .map_err(|reason| refused("merge", reason.to_owned()))?;
+            format!("({on}) AND {guard}")
+        }
+        false => on,
+    };
     Ok(format!(
-        "MERGE INTO {} AS {} USING {} AS {} ON {on} {}",
-        written(&name),
-        quoted(&qualifier),
-        written(&source_name),
-        quoted(&source_qualifier),
+        "MERGE INTO {target} USING {source} ON {on} {}",
         clauses.join(" ")
     ))
 }
 
-/// One `WHEN [NOT] MATCHED [BY SOURCE] [AND condition] THEN action` clause: UPDATE or DELETE of a matched or unmatched target row, INSERT of an unmatched source row.
+/// A `MATCHED` clause's condition, `None` for none, and whether it updates rather than deletes.
+type Matched = (Option<String>, bool);
+
+/// The names of `table`'s columns.
+fn names(table: &Relation) -> impl Iterator<Item = &str> {
+    table.columns.iter().map(|column| column.name.as_str())
+}
+
+/// One `WHEN [NOT] MATCHED [BY SOURCE] [AND condition] THEN action` clause: UPDATE or DELETE of a matched or unmatched target row, INSERT of an unmatched source row. With it, for a `MATCHED` clause, its condition and whether it updates.
 fn when_clause(
     node: &Value,
     (table, (source, source_name)): (&Relation, (&Relation, &str)),
     site: Site<'_>,
-) -> Result<String, Refusal> {
+) -> Result<(String, Option<Matched>), Refusal> {
     let Some(("when", when)) = node_kind(node) else {
         return Err(refused(
             "merge",
@@ -477,7 +510,7 @@ fn when_clause(
     let holds =
         |name: &str| field(when, name).pointer("/boolean/value") == Some(&Value::Bool(true));
     let (head, inserts) = match (holds("matched"), holds("source")) {
-        (true, false) => ("WHEN MATCHED", false),
+        (true, false) => (MATCHED_HEAD, false),
         (false, false) => ("WHEN NOT MATCHED", true),
         (false, true) => ("WHEN NOT MATCHED BY SOURCE", false),
         (true, true) => {
@@ -487,10 +520,14 @@ fn when_clause(
             ));
         }
     };
-    let and = match field(when, "condition") {
-        Value::Null => String::new(),
-        node => format!(" AND {}", condition(node, site)?),
+    let test = match field(when, "condition") {
+        Value::Null => None,
+        node => Some(condition(node, site)?),
     };
+    let and = test
+        .as_ref()
+        .map(|test| format!(" AND {test}"))
+        .unwrap_or_default();
     let then = field(when, "then");
     let mut parts = tuple(then).unwrap_or_default().iter();
     let verb = word(then).or_else(|| parts.next().and_then(word));
@@ -560,7 +597,8 @@ fn when_clause(
             ));
         }
     };
-    Ok(format!("{head}{and} THEN {action}"))
+    let matched = (head == MATCHED_HEAD).then(|| (test, action.starts_with(UPDATE_KEYWORD)));
+    Ok((format!("{head}{and} THEN {action}"), matched))
 }
 
 /// `INSERT (columns) VALUES (values)` of a MERGE, each value stored as BigQuery assigns it to its column.

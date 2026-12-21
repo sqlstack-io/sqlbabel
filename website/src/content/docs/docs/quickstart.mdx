@@ -39,7 +39,7 @@ cargo run --release -p sqlbabel -- check query.sql
 To run `target/release/sqlbabel` directly, point the library path at that directory:
 
 ```bash
-LD_LIBRARY_PATH=target/duckdb-download/x86_64-unknown-linux-gnu/v2.0.0 target/release/sqlbabel check query.sql
+LD_LIBRARY_PATH=target/duckdb-download/x86_64-unknown-linux-gnu/v2.0.1 target/release/sqlbabel check query.sql
 ```
 
 Use `DYLD_LIBRARY_PATH` on macOS and `PATH` on Windows.

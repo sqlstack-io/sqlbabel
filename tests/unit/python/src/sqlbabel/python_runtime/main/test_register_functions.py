@@ -237,7 +237,7 @@ def test_given_a_function_s_volatility_when_registered_then_duckdb_may_fold_only
             abi="scalar-v1",
             duckdb_version="1.4.0",
             handler_names=("F", "G"),
-            expected_message="duckdb 1.4.0 is installed; SQLBabel's runtime needs 2.0.0",
+            expected_message="duckdb 1.4.0 is installed; SQLBabel's runtime needs 2.0.1",
         ),
         RegistrationTestCase(
             description="a function without a handler is refused by name",

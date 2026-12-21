@@ -23,8 +23,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, field as member, flag, list, node_kind, refused, understood,
 };
 use crate::databricks::conversion::constants::{
-    BIGINT_WHOLE_DIGITS, DATE_FUNCTION_RULE, DATE_ONLY_FORMAT, DATE_PART_DAYS, DATE_PART_FIELDS,
-    DATE_PART_SECONDS, DATE_READING_ERROR, DATE_SENTINEL_DAYS, DATE_TRUNC_UNITS, DATE_YEARS,
+    BIGINT_WHOLE_DIGITS, DATE_DAY_LIMIT, DATE_FUNCTION_RULE, DATE_ONLY_FORMAT, DATE_PART_DAYS,
+    DATE_PART_FIELDS, DATE_PART_SECONDS, DATE_READING_ERROR, DATE_TRUNC_UNITS, DATE_YEARS,
     DAY_RANGE_ERROR, DEFAULT_FORMAT_TIMESTAMP_TEXT, DEFAULT_TIMESTAMP_FORMAT,
     DIGITLESS_TIMESTAMP_ERROR, EPOCH_DATE, EPOCH_DECIMAL_SCALE, EPOCH_RANGE_ERROR,
     EPOCH_SECONDS_BOUND, EXTRACT_KIND, FIELD_BOUNDS_ERROR, FUNCTION_KIND, INT_RANGE, INT_SPAN,
@@ -677,7 +677,7 @@ fn made_time(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `DATE_FROM_UNIX_DATE(n)` of an integer, or of text cast to INT as Databricks casts it; DuckDB keeps days 2^31-1 and -(2^31-1) for its infinite dates, so those raise, relying on EPOCH_RANGE.
+/// `DATE_FROM_UNIX_DATE(n)` of an integer, or of text cast to INT as Databricks casts it; the INT day counts beyond DuckDB's dates, 2^31-1, -(2^31-1) and -2^31, raise, relying on EPOCH_RANGE.
 fn date_from_unix_date(values: &[Emitted]) -> Option<Emitted> {
     let [days] = values else { return None };
     if matches!(
@@ -698,7 +698,7 @@ fn date_from_unix_date(values: &[Emitted]) -> Option<Emitted> {
     let days = cast_value(days, DatabricksType::Int)?;
     Some(typed(
         format!(
-            "(CASE WHEN {d} IN ({DATE_SENTINEL_DAYS}, -{DATE_SENTINEL_DAYS}) THEN {} ELSE DATE '{EPOCH_DATE}' + {d} END)",
+            "(CASE WHEN {d} NOT BETWEEN -{DATE_DAY_LIMIT} AND {DATE_DAY_LIMIT} THEN {} ELSE DATE '{EPOCH_DATE}' + {d} END)",
             raised(DAY_RANGE_ERROR),
             d = days.sql
         ),

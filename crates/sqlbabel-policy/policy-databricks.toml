@@ -674,7 +674,7 @@ constructs = ["fn:TIMESTAMP_SECONDS", "fn:TIMESTAMP_MILLIS", "fn:TIMESTAMP_MICRO
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "Databricks reads an epoch count to the end of its own timestamps and saturates DOUBLE seconds beyond them: TIMESTAMP_SECONDS(1e13) was recorded as its last microsecond, +294247-01-10T04:00:54.775807Z. DuckDB's timestamps end sooner, at 290309-12-22 BC and 294247-01-10, so the converted SQL raises for a count beyond about 292,000 years from 1970. DATE_FROM_UNIX_DATE reads an INT day count to its ends, and DuckDB keeps days 2^31-1 and -(2^31-1) for its infinite dates, so the converted SQL raises for those two counts. The failure is loud, never a wrong value."
+reason = "Databricks reads an epoch count to the end of its own timestamps and saturates DOUBLE seconds beyond them: TIMESTAMP_SECONDS(1e13) was recorded as its last microsecond, +294247-01-10T04:00:54.775807Z. DuckDB's timestamps end sooner, at 290309-12-22 BC and 294247-01-10, so the converted SQL raises for a count beyond about 292,000 years from 1970. DATE_FROM_UNIX_DATE reads an INT day count to its ends, and DuckDB keeps days 2^31-1 and -(2^31-1) for its infinite dates and holds no day -2^31, so the converted SQL raises for those three counts. The failure is loud, never a wrong value."
 
 # LPAD near the JVM's array limit was recorded failing with no message for some texts and pads and returning the
 # string for others: lpad('Spark SQL', n) returned 2^31-8 bytes, lpad('x', n, 'é') returned 2^31-17 bytes and
@@ -829,6 +829,7 @@ reason = "RAND, RANDOM, RANDN, RANDSTR and UNIFORM without a seed draw from Duck
 "translation/functions/collect-set.toml#t003_types_3" = "collect_list_order"
 "translation/functions/conv.double.pa.hand.toml#p001" = "java_double_digits"
 "translation/functions/date-from-unix-date.toml#t005_boundary_1" = "epoch_count_range"
+"translation/functions/date-from-unix-date.toml#t006_boundary_2" = "epoch_count_range"
 "translation/functions/format-number.double-digits.pa.hand.toml#p001" = "java_double_digits"
 "translation/functions/from-json.more.np.hand.toml#p006" = "json_fidelity"
 "translation/functions/vector-sum.precision.pa.hand.toml#p001" = "float_sum_order"

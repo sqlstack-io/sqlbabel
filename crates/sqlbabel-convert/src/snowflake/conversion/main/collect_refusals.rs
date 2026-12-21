@@ -95,6 +95,7 @@ fn collected_conversion(
         free_projections: false,
         fixture_body: false,
         sequence_input: None,
+        result_order: true,
     };
     let (result, found) = collected(|| convert_query(&tree, None, &context, true));
     let refusal = typed

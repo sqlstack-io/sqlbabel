@@ -1,46 +1,59 @@
 use crate::macros::tests::helpers::{Outcome, helpers, read, shown};
 use crate::macros::tests::test_types::{
-    CollectionReadTestCase, JacksonReadTestCase, JsonReadTestCase,
+    CollectionReadTestCase, JacksonReadTestCase, JsonReadTestCase, VersionedJsonReadTestCase,
 };
 
 #[test]
 fn given_text_when_trying_to_read_it_as_json_then_version_2_reads_what_version_1_reads() {
     let fidelity = "json_fidelity#s: text DuckDB does not read as JSON, which Snowflake may read";
     let test_cases = [
-        JsonReadTestCase {
+        VersionedJsonReadTestCase {
             description: "JSON",
             text: r#"{"a":[1,"x"]}"#,
             expected_outcome: Ok(Some(r#"{"a":[1,"x"]}"#)),
+            expected_v1_outcome: None,
         },
-        JsonReadTestCase {
+        VersionedJsonReadTestCase {
             description: "blank text",
             text: "  ",
             expected_outcome: Ok(None),
+            expected_v1_outcome: None,
         },
-        JsonReadTestCase {
+        VersionedJsonReadTestCase {
             description: "an unfinished object",
             text: "{bad",
             expected_outcome: Ok(None),
+            expected_v1_outcome: None,
         },
-        JsonReadTestCase {
+        VersionedJsonReadTestCase {
             description: "an unfinished array",
             text: "[1,",
             expected_outcome: Ok(None),
+            expected_v1_outcome: None,
         },
-        JsonReadTestCase {
+        VersionedJsonReadTestCase {
             description: "a word without brackets, which Snowflake may read",
             text: "abc",
             expected_outcome: Err(fidelity),
+            // DuckDB 2.0.1 splits an empty string by an empty delimiter into no characters
+            // (DuckDB 3838f6bfc0), so v1's bracket count, which starts from the first bracket,
+            // reduces an empty list for text holding none. Its released body stays as it is;
+            // v2 counts from an initial value and raises the fidelity message.
+            expected_v1_outcome: Some(Err(
+                "Parameter Not Allowed Error: Cannot perform list_reduce on an empty input list",
+            )),
         },
-        JsonReadTestCase {
+        VersionedJsonReadTestCase {
             description: "a closed array followed by an open one",
             text: "[][",
             expected_outcome: Err(fidelity),
+            expected_v1_outcome: None,
         },
-        JsonReadTestCase {
+        VersionedJsonReadTestCase {
             description: "markup",
             text: "<p>",
             expected_outcome: Ok(None),
+            expected_v1_outcome: None,
         },
     ];
     let connection = helpers();
@@ -54,9 +67,12 @@ fn given_text_when_trying_to_read_it_as_json_then_version_2_reads_what_version_1
         .map(|call| read(&connection, (call, test_case.text)))
         .collect();
 
+        let v1 = test_case
+            .expected_v1_outcome
+            .unwrap_or(test_case.expected_outcome);
         assert_eq!(
             shown(&outcomes),
-            [test_case.expected_outcome; 3],
+            [v1, test_case.expected_outcome, test_case.expected_outcome],
             "{}",
             test_case.description
         );

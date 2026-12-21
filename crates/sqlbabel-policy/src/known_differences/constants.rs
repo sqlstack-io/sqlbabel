@@ -454,6 +454,23 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "flatten_tie_order",
+        title: "Window functions over FLATTEN rows raise an error on ties",
+        differs: "A window function that depends on row order picks among FLATTEN rows tied on \
+                  its ORDER BY, such as object keys, whose INDEX is NULL, in an order Snowflake \
+                  leaves undefined.",
+        details: Some(
+            "It covers ROW_NUMBER, NTILE, LAG, LEAD, FIRST_VALUE, LAST_VALUE, NTH_VALUE and \
+                       ROWS frames short of the whole partition. ROW_NUMBER and NTILE raise on a \
+                       row with a peer; the others raise wherever the partition holds a tie. RANK, DENSE_RANK and RANGE frames treat tied rows alike, so \
+                       they convert as usual.",
+        ),
+        fine_when: "No row shares its PARTITION BY and ORDER BY values with another row.",
+        wrong_when: "Rows tie: DuckDB raises an error where Snowflake returns a value, never a \
+                     different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "mode_ties",
         title: "MODE raises an error when several values tie",
         differs: "MODE returns one of the values tied for most frequent, and DuckDB may choose \

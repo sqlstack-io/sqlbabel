@@ -10,6 +10,7 @@ use crate::duckdb::conversion::_helpers::databricks::effects::{
 };
 use crate::duckdb::conversion::_helpers::databricks::expressions::name;
 use crate::duckdb::conversion::_helpers::support::tree::{list, node_kind, understood};
+use crate::duckdb::conversion::constants::MERGE_SOURCE_NOT_UNIQUE;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 type Relation<'a> = (&'a str, &'a Input);
@@ -70,10 +71,9 @@ fn assignment(set: &[Value], target: &Input, source: Relation<'_>) -> Result<Str
     ))
 }
 
-fn clauses(node: &Value, target: &Input, source: Relation<'_>) -> Result<(String, bool), Refusal> {
+fn clauses(node: &Value, target: &Input, source: Relation<'_>) -> Result<String, Refusal> {
     let fields = understood(&node["whens"], "whens", &["expressions"])?;
     let mut result: Vec<String> = Vec::new();
-    let mut update = false;
     for clause in list(fields, "expressions") {
         let when = &clause["when"];
         understood(when, "when", &["matched", "then"])?;
@@ -86,7 +86,6 @@ fn clauses(node: &Value, target: &Input, source: Relation<'_>) -> Result<(String
             }
             (Some(true), Some("UPDATE")) => {
                 let fields = understood(action, "merge_action", &["kind", "set"])?;
-                update = true;
                 assignment(list(fields, "set"), target, source)?
             }
             (Some(false), Some("INSERT")) => {
@@ -118,7 +117,7 @@ fn clauses(node: &Value, target: &Input, source: Relation<'_>) -> Result<(String
         };
         result.push(sql);
     }
-    Ok((result.join(" "), update && result.len() == 1))
+    Ok(result.join(" "))
 }
 
 pub(crate) fn joined_mutation(
@@ -129,7 +128,7 @@ pub(crate) fn joined_mutation(
 ) -> Result<String, Refusal> {
     let (kind, node) =
         node_kind(statement).ok_or_else(|| unsupported("expected a joined mutation"))?;
-    let (left, right, predicate, (actions, native_update)) = match kind {
+    let (left, right, predicate, actions) = match kind {
         "merge" => {
             understood(node, kind, &["this", "using", "on", "using_cond", "whens"])?;
             (
@@ -163,7 +162,7 @@ pub(crate) fn joined_mutation(
                 &node["table"],
                 other,
                 &node["where_clause"]["this"],
-                (actions, false),
+                actions,
             )
         }
         _ => return Err(unsupported("expected MERGE, UPDATE FROM or DELETE USING")),
@@ -195,9 +194,10 @@ pub(crate) fn joined_mutation(
     if ty != other || ty != (DuckdbType::Signed { bits: 32 }) {
         return Err(unsupported("expected INTEGER join keys"));
     }
-    if !native_update {
-        unique_key(seed, source.1, &rhs)?;
-    }
+    unique_key(seed, source.1, &rhs).map_err(|refusal| match kind {
+        "merge" => unsupported(MERGE_SOURCE_NOT_UNIQUE),
+        _ => refusal,
+    })?;
     let (t, s) = (target.0, source.0);
     checked(format!(
         "MERGE INTO `{t}` USING `{s}` ON `{t}`.`{lhs}` = `{s}`.`{rhs}` {actions}"

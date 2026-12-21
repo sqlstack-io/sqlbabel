@@ -391,6 +391,14 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 - **Fine when:** Every row tied on the key holds the same value.
 - **Wrong when:** Tied rows hold different values.
 
+#### `flatten_tie_order`
+
+**Window functions over FLATTEN rows raise an error on ties.** Allowed by default.
+
+- **What differs:** A window function that depends on row order picks among FLATTEN rows tied on its ORDER BY, such as object keys, whose INDEX is NULL, in an order Snowflake leaves undefined.
+- **Fine when:** No row shares its PARTITION BY and ORDER BY values with another row.
+- **Wrong when:** Rows tie.
+
 #### `mode_ties`
 
 **MODE raises an error when several values tie.** Allowed by default.

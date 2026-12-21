@@ -157,3 +157,9 @@ reason = "dd.utility.prepare.deallocate: SBL0002 node:utility_statement: DEALLOC
 syntax_case = "dd.utility.update-extensions.k093d630f1bf0"
 hash = "093d630f1bf031f51e593f5a4257f8c53204566a2ae4fb9fd4b67c0fba3735e6"
 reason = "dd.utility.update-extensions: SBL0002 node:update_extensions: UPDATE EXTENSIONS manages DuckDB extensions"
+
+[[signoff]]
+subject = "declared-convert-refusal:merge-repeated-source-key"
+sha256 = "a20ba271636d2cc9a3866944c2ac9e74097939e7c486857e20bf164e44446b98"
+scope = "full"
+reviewed_utc = "2026-12-21T06:40:00Z"
