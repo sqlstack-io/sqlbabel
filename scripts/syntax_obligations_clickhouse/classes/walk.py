@@ -9,6 +9,7 @@ from scripts.grammar_obligations.classes.walk import Walk
 from scripts.grammar_obligations.constants import IDENTIFIER_CLASS
 from scripts.grammar_obligations.models import DialectConfig
 from scripts.syntax_obligations_clickhouse.constants import (
+    AGGREGATE_NAME,
     FORM_CLASSES,
     NAME_WRONG,
     NAME_WRONG_FILL,
@@ -28,10 +29,15 @@ class ClickHouseWalk(Walk):
     ) -> None:
         wrong: DialectConfig = dataclasses.replace(
             config,
-            lexical_wrong={**config.lexical_wrong, IDENTIFIER_CLASS: NAME_WRONG},
+            lexical_wrong={
+                **config.lexical_wrong,
+                IDENTIFIER_CLASS: NAME_WRONG,
+                AGGREGATE_NAME: NAME_WRONG,
+            },
             lexically_distinct_wrong_fill={
                 **config.lexically_distinct_wrong_fill,
                 IDENTIFIER_CLASS: NAME_WRONG_FILL,
+                AGGREGATE_NAME: NAME_WRONG_FILL,
             },
         )
         super().__init__(form, config=wrong, unpacked=unpacked, definitions=definitions)

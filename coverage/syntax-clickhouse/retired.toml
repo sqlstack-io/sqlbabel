@@ -2873,10 +2873,9 @@ ids = [
 
 [[retired]]
 retired_in = "5d766eb7517c06bec6ae37d807f9de7c2e2ed2e0"
-reason = "withdrawn: SimpleAggregateFunction's first argument is an aggregate function's name, which the page spells as a call name, as it does for AggregateFunction; the identifier obligations (a valid, quoted, keyword or numeric name) gave names no aggregate function has, which ClickHouse refuses as UNKNOWN_AGGREGATE_FUNCTION"
+reason = "SimpleAggregateFunction requires a supported aggregate name. The generic identifier examples used v1 as the argument type and failed with UNKNOWN_TYPE (50). Test sum with UInt64 and keep the numeric name rejection."
 ids = [
   "ch.expressions.type.simpleaggregatefunction.o003",
   "ch.expressions.type.simpleaggregatefunction.o009",
-  "ch.expressions.type.simpleaggregatefunction.o011",
   "ch.expressions.type.simpleaggregatefunction.o012",
 ]

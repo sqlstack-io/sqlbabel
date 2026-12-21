@@ -719,6 +719,7 @@ KEYWORD_NOTE: str = (
 )
 NAME_WRONG: str = "a numeric literal"
 NAME_WRONG_FILL: str = "1"
+AGGREGATE_NAME: str = "aggregate function name"
 WORD_CLASS: str = "word"
 QUOTA_WORDS: dict[str, str] = {
     name: WORD_CLASS
@@ -780,7 +781,7 @@ FORM_CLASSES: dict[str, dict[str, str]] = {
     "ch.functions.table.remote.": {"table": "expression", "db": "expression"},
     "ch.functions.table.cluster": {"table": "expression", "db": "expression"},
     "ch.expressions.type.aggregatefunction": {"aggregate_function_name": "expression"},
-    "ch.expressions.type.simpleaggregatefunction": {"aggregate_function_name": "expression"},
+    "ch.expressions.type.simpleaggregatefunction": {"aggregate_function_name": AGGREGATE_NAME},
     "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip": {
         "path": "identifier",
         "type_name": "data_type",

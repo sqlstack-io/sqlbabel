@@ -3996,7 +3996,14 @@ id = "ch.expressions.type.simpleaggregatefunction.o013"
 kind = "operand_type_class"
 required = true
 target = "<aggregate_function_name>"
-note = "a valid expression"
+note = "a valid aggregate function name"
+
+[[obligation]]
+id = "ch.expressions.type.simpleaggregatefunction.o011"
+kind = "negative_neighbour"
+required = true
+target = "<aggregate_function_name>"
+note = "a numeric literal in place of <aggregate_function_name>"
 
 [[obligation]]
 id = "ch.expressions.type.simpleaggregatefunction.o006"
