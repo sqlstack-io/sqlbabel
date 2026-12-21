@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.128.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.127.0...v0.128.0) (2026-12-21)
+
+
+### Features
+
+* convert between supported dialects in one call through DuckDB ([#939](https://github.com/sqlstack-io/sqlbabel/issues/939)) ([a4bd379](https://github.com/sqlstack-io/sqlbabel/commit/a4bd37937ad5085f7859b9f45b1d247bc312e66c))
+* **databricks:** translate guarded cell indexes, clocks and sample statistics ([#928](https://github.com/sqlstack-io/sqlbabel/issues/928)) ([3ee65ae](https://github.com/sqlstack-io/sqlbabel/commit/3ee65ae422ec8764f1434eda95ef4190d3ea9e71))
+
+
+### Bug Fixes
+
+* **bigquery:** preserve shadowed inputs in sort and window expressions ([#934](https://github.com/sqlstack-io/sqlbabel/issues/934)) ([730dad9](https://github.com/sqlstack-io/sqlbabel/commit/730dad9b3a228d7e0c57a34c31a95535cba4590f))
+* link DuckDB 2.0.1 ([#911](https://github.com/sqlstack-io/sqlbabel/issues/911)) ([2806bb7](https://github.com/sqlstack-io/sqlbabel/commit/2806bb7cbb28de37e22e4bcffffca2d1602a25fc))
+* **snowflake:** preserve variance cancellation with all differences allowed ([#933](https://github.com/sqlstack-io/sqlbabel/issues/933)) ([66affd3](https://github.com/sqlstack-io/sqlbabel/commit/66affd336d2718185f4d797eb389a46c34dbca75))
+
 ## [0.127.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.126.0...v0.127.0) (2026-12-21)
 
 

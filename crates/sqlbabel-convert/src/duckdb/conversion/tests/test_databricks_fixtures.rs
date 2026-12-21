@@ -1,18 +1,338 @@
 //! Databricks conversion of positional DuckDB rows.
 
 use sqlbabel_blocks::aggregates::main::guarded_percentile::guarded_percentile;
+use sqlbabel_blocks::aggregates::main::higher_moment::higher_moment;
+use sqlbabel_blocks::aggregates::main::list_median::list_median;
+use sqlbabel_blocks::blocks::main::text_to_number::text_to_number;
+use sqlbabel_blocks::blocks::models::{NumberText, TextFailure};
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::spatial::main::cell_index::cell_index;
+use sqlbabel_blocks::spatial::main::decoded::decoded;
+use sqlbabel_blocks::spatial::main::geohash::geohash;
+use sqlbabel_blocks::spatial::main::geohash_axis::geohash_axis;
+use sqlbabel_blocks::spatial::main::valid::valid;
 use sqlbabel_blocks::text::main::character_edit_distance::character_edit_distance;
 use sqlbabel_blocks::text::main::character_similarity::character_similarity;
 use sqlbabel_blocks::text::main::soundex::soundex;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
 use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, MetricTestCase, PairMomentTestCase, RefuseTestCase, ReturningTestCase,
 };
+
+#[test]
+fn given_guarded_readers_when_converting_then_require_complete_formulas() {
+    let guard = raised("Outside the supported derived shape domain");
+    let lat = geohash("\"g\"", 20, &geohash_axis(2, 180, "0.5"), ("NULL", &guard));
+    let hash = format!("WITH t AS (SELECT 'ezs42' AS g) SELECT {lat} AS r FROM t");
+    let rows =
+        "WITH t AS (SELECT 'a' AS g, 1::DECIMAL(38,0) AS x UNION ALL SELECT 'a', 4::DECIMAL(38,0))";
+    let median = list_median(
+        "\"x\"",
+        (
+            "DECIMAL(38,3)",
+            Some("20000000000000000000000000000000000"),
+            Some(3),
+        ),
+        " OVER (PARTITION BY \"g\")",
+        &ProvenanceLog::default(),
+    );
+    let median = format!("{rows} SELECT {median} AS r FROM t");
+    let fourth = format!(
+        "{rows} SELECT {} AS r FROM t",
+        higher_moment("KURTOSIS", "\"x\"", true).0
+    );
+    let skew = format!(
+        "{rows} SELECT {} AS r FROM t",
+        higher_moment("SKEW", "\"x\"", true).0
+    );
+    let test_cases = [
+        MetricTestCase {
+            description: "latitude starts on the second bit",
+            setup: None,
+            query: hash.clone(),
+            expected_sql: Some("SEQUENCE(2, LENGTH(bits), 2)"),
+        },
+        MetricTestCase {
+            description: "a different offset is not a midpoint",
+            setup: None,
+            query: hash.replace("0.5 /", "0.25 /"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "integer midpoints stay exact",
+            setup: None,
+            query: median.clone(),
+            expected_sql: Some("MEDIAN(CAST(`x` AS DOUBLE)) OVER (PARTITION BY `g`)"),
+        },
+        MetricTestCase {
+            description: "a filtered partition cannot use the full median",
+            setup: None,
+            query: median.replace("IS NOT NULL", "IS NULL"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "fixed kurtosis keeps twelve fractional digits",
+            setup: None,
+            query: fourth.clone(),
+            expected_sql: Some("AS DECIMAL(38,12)"),
+        },
+        MetricTestCase {
+            description: "a different variance grid must refuse",
+            setup: None,
+            query: fourth.replace("250000", "250001"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "skew uses the signed third moment",
+            setup: None,
+            query: skew,
+            expected_sql: Some("s + z * z * z)"),
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_tolerant_decimals_when_converting_then_keep_rounding_and_failure_policy() {
+    let target = SnowflakeType::Number {
+        precision: 6,
+        scale: 2,
+    };
+    let parse = text_to_number(
+        "\"v\"",
+        NumberText::Typed(target, TextFailure::Null),
+        &ProvenanceLog::default(),
+    )
+    .expect("a six-digit decimal with two fractional digits is a valid target");
+    let query = format!(
+        "WITH t AS (SELECT '-1.235' AS v UNION ALL SELECT 'abc') SELECT {parse} AS r FROM t"
+    );
+    let test_cases = [
+        MetricTestCase {
+            description: "invalid text becomes null and a negative tie rounds away from zero",
+            setup: None,
+            query: query.clone(),
+            expected_sql: Some("TRY_CAST(`v` AS DECIMAL(6,2))"),
+        },
+        MetricTestCase {
+            description: "an exponent without a mantissa is not a shared spelling",
+            setup: None,
+            query: query.replace("abc", "e2"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a non-null failure branch is not a tolerant cast",
+            setup: None,
+            query: query.replace("ELSE NULL END", "ELSE 1 END"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_exponent_text_when_converting_then_require_room_for_the_mantissa() {
+    let query = |precision, text: &str| {
+        let target = SnowflakeType::Number {
+            precision,
+            scale: 2,
+        };
+        let parse = text_to_number(
+            "\"v\"",
+            NumberText::Typed(target, TextFailure::Null),
+            &ProvenanceLog::default(),
+        )
+        .expect("scale fits the target precision");
+        format!("WITH t AS (SELECT '{text}' AS v) SELECT {parse} AS r FROM t")
+    };
+    let test_cases = [
+        MetricTestCase {
+            description: "the whole mantissa overflows before scaling",
+            setup: None,
+            query: query(2, "1e-1"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "negative mantissas need the same space",
+            setup: None,
+            query: query(2, "-1E-1"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a plain fraction needs no whole digits",
+            setup: None,
+            query: query(2, "0.1"),
+            expected_sql: Some("TRY_CAST(`v` AS DECIMAL(2,2))"),
+        },
+        MetricTestCase {
+            description: "one whole digit fits the mantissa",
+            setup: None,
+            query: query(3, "1e-1"),
+            expected_sql: Some("TRY_CAST(`v` AS DECIMAL(3,2))"),
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_event_counts_when_converting_then_require_unique_partition_positions() {
+    let rows = "WITH t AS (SELECT 'a' AS p, 1::DECIMAL(38,0) AS o, NULL::DECIMAL(38,0) AS x UNION ALL SELECT 'b', 1::DECIMAL(38,0), 3::DECIMAL(38,0))";
+    let frame = "OVER (PARTITION BY \"p\" ORDER BY \"o\" ASC NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)";
+    let changes = format!(
+        "{rows} SELECT CAST(list_transform([list(\"x\") {frame}], lambda events: len(list_filter(range(2, len(events)+1), lambda i: events[i] <> events[i-1])))[1] AS DECIMAL(18,0)) AS r FROM t"
+    );
+    let test_cases = [
+        MetricTestCase {
+            description: "a null event occupies a position even when its value is absent",
+            setup: None,
+            query: changes.clone(),
+            expected_sql: Some("COLLECT_LIST(NAMED_STRUCT('pos', `o`, 'v', `x`))"),
+        },
+        MetricTestCase {
+            description: "equal positions in one partition do not determine the preceding event",
+            setup: None,
+            query: changes.replace("'b'", "'a'"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a filtered count keeps the cumulative frame",
+            setup: None,
+            query: format!(
+                "{rows} SELECT CAST(count(*) FILTER (WHERE (\"x\" > CAST(2 AS DECIMAL(1,0)))) {frame} AS DECIMAL(18,0)) AS r FROM t"
+            ),
+            expected_sql: Some(
+                "COUNT_IF(`x` > 2) OVER (PARTITION BY `p` ORDER BY `o` ASC NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)",
+            ),
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_wide_shifts_when_converting_then_preserve_the_sign_and_width() {
+    let shift = "WITH t AS (SELECT CAST(-2 AS DECIMAL(38,0)) AS x) SELECT CAST(((CAST(\"x\" AS HUGEINT) >> CAST(CAST(127 AS DECIMAL(3,0)) AS HUGEINT)) & 1) AS DECIMAL(38,0)) AS r FROM t";
+    let bytes = "WITH t AS (SELECT unhex('0FF0') AS x) SELECT list_transform([\"x\"], lambda b: CASE WHEN octet_length(b) = 0 THEN b ELSE (b::BIT >> 4)::BLOB END)[1] AS r FROM t";
+    let test_cases = [
+        MetricTestCase {
+            description: "position 127 is the sign bit, not a wrapped shift count",
+            setup: None,
+            query: shift.to_owned(),
+            expected_sql: Some("WHEN 127 >= 63 THEN SHIFTRIGHT(CAST(`x` AS BIGINT), 63)"),
+        },
+        MetricTestCase {
+            description: "a value wider than BIGINT cannot use sign extension from bit 63",
+            setup: None,
+            query: shift.replace("-2", "9223372036854775808"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "pad the high nibble instead of discarding leading zeros",
+            setup: None,
+            query: bytes.to_owned(),
+            expected_sql: Some("UNHEX(LPAD(LEFT(HEX(`x`), GREATEST(0, LENGTH(HEX(`x`)) - 1))"),
+        },
+        MetricTestCase {
+            description: "a partial nibble cannot move as a hex digit",
+            setup: None,
+            query: bytes.replace(">> 4", ">> 3"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_cell_validation_when_converting_then_require_the_pentagon_check() {
+    let check = decoded(&cell_index("\"id\"", None), &valid());
+    let query = format!("WITH t AS (SELECT '89283082803ffff' AS id) SELECT {check} AS ok FROM t");
+    let test_cases = [
+        MetricTestCase {
+            description: "check the entire index including unused digits",
+            setup: None,
+            query: query.clone(),
+            expected_sql: Some("TRANSFORM(ARRAY(CASE WHEN `id` IS NULL THEN NULL"),
+        },
+        MetricTestCase {
+            description: "a different deleted direction changes which cells are valid",
+            setup: None,
+            query: query.replace("^0*1", "^0*2"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_decimal_ranks_when_converting_then_select_an_existing_value() {
@@ -806,6 +1126,11 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
             expected_sql: "SELECT TRANSFORM(CAST(ARRAY('0a', 'b') AS ARRAY<STRING>), x -> CASE WHEN x IS NOT NULL THEN COALESCE(CASE WHEN LENGTH(x) % 2 = 0 AND NOT (x RLIKE '[^0-9A-Fa-f]') THEN UPPER(x) END, CAST(RAISE_ERROR('invalid hex') AS STRING)) END) AS `r`",
         },
         ConvertTestCase {
+            description: "a tie on all qualified output values is unobservable",
+            query: "WITH t AS (SELECT 1 AS n UNION ALL SELECT 1 AS n) SELECT t.n AS x FROM t ORDER BY t.n LIMIT 1",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `n` UNION ALL SELECT CAST('1' AS INT) AS `n`) SELECT `t`.`n` AS `x` FROM `t` ORDER BY `t`.`n` ASC NULLS LAST LIMIT 1",
+        },
+        ConvertTestCase {
             description: "full partitions preserve signed bits, nullable boolean sums and conditional counts",
             query: "WITH t AS (SELECT 1::DECIMAL(1,0) AS g, 3::DECIMAL(38,0) AS x, TRUE AS b) SELECT CAST(bit_xor(x::HUGEINT) OVER (PARTITION BY g) AS DECIMAL(38,0)) AS m, (sum(b::BOOLEAN) OVER () = 1) AS s, CAST(count(CASE WHEN x IS NOT NULL THEN 1 END) OVER () AS DECIMAL(2,0)) AS n FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `g`, CAST(CAST('3' AS INT) AS DECIMAL(38,0)) AS `x`, true AS `b`) SELECT CAST(BIT_XOR(CAST(`x` AS BIGINT)) OVER (PARTITION BY `g`) AS DECIMAL(38,0)) AS `m`, (SUM(CAST(`b` AS BIGINT)) OVER () = 1L) AS `s`, CAST(COUNT(CASE WHEN (`x` IS NOT NULL) THEN CAST('1' AS INT) END) OVER () AS DECIMAL(2,0)) AS `n` FROM `t`",
@@ -946,6 +1271,21 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
             expected_sql: "SELECT TRANSFORM(CAST(ARRAY('41', 'ff', '3', '') AS ARRAY<STRING>), x -> CASE WHEN LENGTH(x) % 2 = 0 AND NOT (x RLIKE '[^0-9A-Fa-f]') THEN UPPER(x) END) AS `r`",
         },
         ConvertTestCase {
+            description: "distinct ordering resolves the projected alias after deduplication",
+            query: "WITH t AS (SELECT 'b' AS g UNION ALL SELECT 'a') SELECT DISTINCT t.g AS label FROM t ORDER BY t.g ASC NULLS LAST LIMIT 1",
+            expected_sql: "WITH `t` AS (SELECT 'b' AS `g` UNION ALL SELECT 'a' AS `g`) SELECT DISTINCT `t`.`g` AS `label` FROM `t` ORDER BY `label` ASC NULLS LAST LIMIT 1",
+        },
+        ConvertTestCase {
+            description: "the epoch comparison preserves millisecond truncation at midnight",
+            query: "WITH t AS (SELECT CAST('2024-01-01' AS DATE) AS d) SELECT epoch_ns(CAST(\"d\" AS TIMESTAMP_NS)) < epoch_us(date_trunc('ms', now()))::HUGEINT*1000 AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT DATE '2024-01-01' AS `d`) SELECT (CAST(`d` AS TIMESTAMP_NTZ) < CAST(DATE_TRUNC('MILLISECOND', CURRENT_TIMESTAMP()) AS TIMESTAMP_NTZ)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "midnight and the UTC statement clock both fit microseconds",
+            query: "WITH t AS (SELECT CAST('2024-01-01' AS DATE) AS d) SELECT CAST(\"d\" AS TIMESTAMP_NS) < CAST(timezone('UTC', get_current_timestamp()) AS TIMESTAMP_NS) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT DATE '2024-01-01' AS `d`) SELECT (CAST(`d` AS TIMESTAMP_NTZ) < CAST(CURRENT_TIMESTAMP() AS TIMESTAMP_NTZ)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a count consumes an exact clock without returning its reduced precision",
             query: "WITH t AS (SELECT 1::DECIMAL(1,0) AS i, '1970-01-01'::TIMESTAMP_NS AS d UNION ALL SELECT 2::DECIMAL(1,0), NULL::TIMESTAMP_NS) SELECT CAST(count(t.d) OVER () AS DECIMAL(2,0)) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i`, CAST(TIMESTAMP_MICROS(0) AS TIMESTAMP_NTZ) AS `d` UNION ALL SELECT CAST(CAST('2' AS INT) AS DECIMAL(1,0)) AS `i`, CAST(NULL AS TIMESTAMP_NTZ) AS `d`) SELECT CAST(COUNT(`d`) OVER () AS DECIMAL(2,0)) AS `r` FROM `t`",
@@ -1053,6 +1393,11 @@ fn given_incompatible_rows_when_converting_then_refuse_the_union() {
             description: "a numeric prefix cannot justify ignoring the rest of a string",
             query: "SELECT CAST(CAST(('0x' || right('1g', 16)) AS UBIGINT) AS DECIMAL(38,0)) AS r",
             expected_reason: "no Databricks cast from Varchar to Unsigned",
+        },
+        RefuseTestCase {
+            description: "an alias matching the sort key does not order the underlying value",
+            query: "WITH t AS (SELECT 1 AS n, 2 AS v UNION ALL SELECT 1, 3) SELECT t.v AS n FROM t ORDER BY t.n LIMIT 1",
+            expected_reason: "deterministic row selection",
         },
         RefuseTestCase {
             description: "a later row can require more than 64 bits in a partition",
@@ -1168,6 +1513,11 @@ fn given_incompatible_rows_when_converting_then_refuse_the_union() {
             description: "trailing zeros do not authorize changing the declared type",
             query: "SELECT TIMESTAMP_NS '2024-01-01 10:00:00.123456000' AS r",
             expected_reason: "nanosecond_truncation",
+        },
+        RefuseTestCase {
+            description: "a midnight outside the nanosecond range must not become a valid timestamp",
+            query: "WITH t AS (SELECT CAST('2300-01-01' AS DATE) AS d) SELECT CAST(\"d\" AS TIMESTAMP_NS) < CAST(timezone('UTC', get_current_timestamp()) AS TIMESTAMP_NS) AS r FROM t",
+            expected_reason: "custom cast",
         },
         RefuseTestCase {
             description: "a count must not change the clock type in another output",
