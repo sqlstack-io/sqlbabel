@@ -28,6 +28,34 @@ from scripts.constructs.constants import (
 )
 
 
+def eligible_count(*, row: Row, program: Row) -> bool:
+    query: Row = row["conversion"]
+    expected: Row = row["expected"]
+    return not (
+        len(row["inputs"]) != 1
+        or len(query.get("setup", [])) != 1
+        or program["setup"]
+        or expected["outcome"] != ROWS
+        or expected["row_count"] != 1
+        or expected["duckdb_version"] != REPLAY_ENGINES[0]
+        or len(expected["columns"]) != 1
+        or row["baseline_statement"]["outcome"] != MATCH
+        or row["order"] != ORDERED
+        or not row["values"]
+        or row["bindings"]
+        or row["effect"]
+        or row["clock"]
+        or row["overrides"]
+        or row["expected_divergence"]
+        or row["fixture_schema"]
+        or query["python"]
+        or query["raises"]
+        or query["provenance"]["divergences"]
+        or program["provenance"]["divergences"]
+        or fingerprint({k: row[k] for k in ("profile", "parameters", "pinned")}) != COUNT_PROFILE
+    )
+
+
 def _cell(*, kind: str, value: str) -> tuple[str, str] | None:
     if kind == COUNT_TEXT:
         if value == COUNT_NULL:
@@ -110,29 +138,7 @@ def count_contract(*, row: Row, program: Row) -> str | None:
     """Compare both whole programs independently of their case names, tags and recorded answers."""
     query: Row = row["conversion"]
     expected: Row = row["expected"]
-    if (
-        len(row["inputs"]) != 1
-        or len(query.get("setup", [])) != 1
-        or program["setup"]
-        or expected["outcome"] != ROWS
-        or expected["row_count"] != 1
-        or expected["duckdb_version"] != REPLAY_ENGINES[0]
-        or len(expected["columns"]) != 1
-        or row["baseline_statement"]["outcome"] != MATCH
-        or row["order"] != ORDERED
-        or not row["values"]
-        or row["bindings"]
-        or row["effect"]
-        or row["clock"]
-        or row["overrides"]
-        or row["expected_divergence"]
-        or row["fixture_schema"]
-        or query["python"]
-        or query["raises"]
-        or query["provenance"]["divergences"]
-        or program["provenance"]["divergences"]
-        or fingerprint({k: row[k] for k in ("profile", "parameters", "pinned")}) != COUNT_PROFILE
-    ):
+    if not eligible_count(row=row, program=program):
         return None
     result: Row = expected["columns"][0]
     if (result["name"], result["type_name"], result["precision"], result["scale"]) != (
