@@ -1,15 +1,27 @@
 """Bind one writer invocation to an exact reader emission, independently per mode."""
 
 import json
+import subprocess
 from collections.abc import Iterator
 from itertools import product
 from pathlib import Path
 
 from scripts.compatibility._helpers.receipts import digest, direct_key, fingerprint
-from scripts.compatibility.constants import ALLOWED, REFUSAL, SNOWFLAKE
+from scripts.compatibility._helpers.route_rows import reader_control
+from scripts.compatibility.constants import (
+    ALLOWED,
+    DIRECT_ONLY,
+    OBSERVED,
+    REFERENCE,
+    REFUSAL,
+    ROUTE_SAMPLE,
+    ROWS,
+    SNOWFLAKE,
+    UNPROVED,
+)
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
-from sqlbabel import ConvertOptions, convert
+from sqlbabel import Conversion, ConvertOptions, convert
 
 
 def reader_rows(*, contracts: Path, links: Path) -> Iterator[Row]:
@@ -107,3 +119,113 @@ def writer_link(*, row: Row, writer: Row, receipts: dict[str, str]) -> Row:
             "metadata_sha256": receipts[key],
         }
     return {**link, "state": "unproved", "reference": reference, "key": key}
+
+
+def attach_supplements(*, link: Row, extra: dict[tuple[str, str, str], list[Row]]) -> Row:
+    if REFERENCE not in link:
+        return link
+    key: str = link["reference"].split("#")[1]
+    matches: list[Row] = extra.get((link["mode"], link["ref"], key), [])
+    if not matches:
+        return link
+    state: str = link["state"]
+    if state == UNPROVED:
+        states: set[str] = {item["state"] for item in matches}
+        state = DIRECT_ONLY if states == {OBSERVED} else "held_or_failed"
+    return {**link, "state": state, "supplements": matches}
+
+
+def setup_programs(contracts: Path) -> dict[tuple[str, str], Row]:
+    binary: Path = Path("target/gate/examples/route_setup")
+    with contracts.open("rb") as stream:
+        data: bytes = subprocess.check_output([binary], stdin=stream)
+    identity: str = digest(binary.read_bytes())
+    return {
+        (r["mode"], r["ref"]): {**r, "binary_sha256": identity}
+        for r in map(json.loads, data.splitlines())
+    }
+
+
+def setup_link(*, link: Row, program: Row) -> Row:
+    bound: Row = {**link, "program": program}
+    return {**bound, "invocation": fingerprint(bound), "state": DIRECT_ONLY}
+
+
+def _selection(*, report: Row, index: Row, seed: str) -> dict[str, str]:
+    selected: dict[str, str] = {}
+    for group, refs in ROUTE_SAMPLE.items():
+        selected.update(dict.fromkeys(refs, group))
+    for group in ROUTE_SAMPLE:
+        pool: list[str] = []
+        for ref in index["forms"]:
+            if group not in ref or ref in selected:
+                continue
+            if all(
+                report[m]["cases"][ref]["public_input"]
+                and report[m]["cases"][ref]["observation"] == ROWS
+                for m in ("default", ALLOWED)
+            ):
+                pool.append(ref)
+        if not pool:
+            raise InputMismatch(f"no rotation for {group}")
+        chosen: str = min(
+            pool, key=lambda ref: (-len(index["forms"][ref]), digest((seed + ref).encode()))
+        )
+        selected[chosen] = group
+    return selected
+
+
+def _repeat(*, row: Row, target: str, link: Row) -> Row:
+    allow: dict[str, bool] = {"all": True} if row["mode"] == ALLOWED else {}
+    reader: Conversion = convert(
+        sql=row["source_sql"], options=ConvertOptions(no_config=True, compact=True, allow=allow)
+    )
+    if (
+        not reader.converted
+        or reader.sql != row["conversion"]["sql"]
+        or reader.setup
+        or reader.macros
+        or reader.report["divergences"] != row["conversion"]["provenance"]["divergences"]
+    ):
+        raise InputMismatch(f"public reader changed: {row['ref']}")
+    writer: Conversion = convert(
+        sql=reader.sql,
+        options=ConvertOptions(dialect="duckdb", target=target, no_config=True, allow=allow),
+    )
+    if writer.report != link["program"]:
+        raise InputMismatch(f"public writer changed: {row['ref']}")
+    return {
+        "reader": fingerprint(dict(reader.report)),
+        "writer": fingerprint(dict(writer.report)),
+        "converted": writer.converted,
+    }
+
+
+def route_sample(*, report: Row, index: Row, directory: Path, source_results: Path) -> Row:
+    target: str = report["writer"]["target"]
+    seed: str = target + ":" + report["reader_links_sha256"]
+    selected: dict[str, str] = _selection(report=report, index=index, seed=seed)
+    results: Row = {
+        ref: {"group": group, "fixed": ref in ROUTE_SAMPLE[group]}
+        for ref, group in selected.items()
+    }
+    with (
+        (directory / "reader-contracts.jsonl").open() as rows,
+        (directory / f"writer-{target}.jsonl").open() as links,
+    ):
+        for line, record in zip(rows, links, strict=True):
+            row: Row = json.loads(line)
+            ref: str = row["ref"]
+            if ref not in selected:
+                continue
+            mode: str = row["mode"]
+            case: Row = report[mode]["cases"][ref]
+            if not case["public_input"] or fingerprint(row) != case["reader_sha256"]:
+                raise InputMismatch(f"unsupported sample context: {ref}")
+            results[ref][mode] = {
+                **_repeat(row=row, target=target, link=json.loads(record)),
+                "reader_control": reader_control(row=row, results=source_results),
+                "observation": case["observation"],
+                "reason": case["reason"],
+            }
+    return {"seed": seed, "cases": results, "unavailable": ["setup", "effects"]}

@@ -714,7 +714,7 @@ translation-results: gate-build
 reader-build: | .venv/bin/python
 	mkdir -p $(dir $(PYTHON_BUILD_JSON))
 	cargo build --locked --profile $(GATE_PROFILE) -p sqlbabel-python -p sqlbabel -p sqlbabel-coverage-check \
-	  --lib --bin sqlbabel --bin syntax-coverage --example reader_contracts --features $(GATE_FEATURES) \
+	  --lib --bin sqlbabel --bin syntax-coverage --example reader_contracts --example route_setup --features $(GATE_FEATURES) \
 	  --message-format=json-render-diagnostics > $(PYTHON_BUILD_JSON)
 
 reader-contracts:

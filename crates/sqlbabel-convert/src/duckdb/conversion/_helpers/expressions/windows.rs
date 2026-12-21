@@ -10,7 +10,6 @@ use crate::duckdb::conversion::_helpers::expressions::strings::known_integer;
 use crate::duckdb::conversion::_helpers::expressions::text::arity;
 use crate::duckdb::conversion::_helpers::queries::query::{grouping_key, ordering};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
-use crate::duckdb::conversion::_helpers::support::text::quoted;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, outside_function, refused, refused_function,
     understood,
@@ -410,7 +409,7 @@ fn ranged(
         .scope
         .never_null
         .iter()
-        .any(|name| quoted(name) == key.sql);
+        .any(|name| site.scope.column_sql(name) == key.sql);
     if key.data_type.integer_range().is_none() {
         return Err(outside(
             "frame",
@@ -441,7 +440,7 @@ fn distinct_column(key: &Emitted, site: Site<'_>) -> bool {
     site.scope
         .distinct
         .iter()
-        .any(|column| quoted(column) == key.sql)
+        .any(|column| site.scope.column_sql(column) == key.sql)
 }
 
 /// A refusal of `name` where ties among the window's rows would change its result.

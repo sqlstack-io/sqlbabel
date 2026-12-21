@@ -95,3 +95,52 @@ class WriterTestCase:
     other: str
     expected_state: str = "direct_only"
     expected_error: str = "invalid metadata"
+
+
+@dataclass(frozen=True)
+class RouteFormTestCase:
+    description: str
+    first: str
+    second: str
+    expects: str
+    expected_state: str
+
+
+@dataclass(frozen=True)
+class RouteOrderTestCase:
+    description: str
+    order: str
+    last: bool | None
+    expected_match: bool
+
+
+@dataclass(frozen=True)
+class RoutePolicyTestCase:
+    description: str
+    observation: str
+    notices: tuple[str, ...]
+    expected_gap: str | None
+
+
+@dataclass(frozen=True)
+class RouteGuardTestCase:
+    description: str
+    second_message: str
+    observed: tuple[str, ...]
+    expected_gap: str | None
+
+
+@dataclass(frozen=True)
+class RouteReplayTestCase:
+    description: str
+    setup: tuple[str, ...]
+    column_type: str
+    expected_match: bool
+
+
+@dataclass(frozen=True)
+class RouteObservationTestCase:
+    description: str
+    sql: str
+    target: str
+    expected_observation: str

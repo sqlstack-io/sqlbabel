@@ -11,7 +11,7 @@ use sqlbabel_blocks::macros::main::explain_helper::explain_helper;
 use sqlbabel_convert::snowflake::conversion::models::ConversionOptions;
 use sqlbabel_diagnostics::diagnostics::constants::{
     CODES, DIALECT_FUNCTION_OPERAND_HELP, DIALECT_TYPE_CONDITION_HELP, FUNCTION_OPERAND_HELP,
-    SESSION_PARAMETERS, TYPE_CONDITION_HELP,
+    MISSING_RULE, SESSION_PARAMETERS, TYPE_CONDITION_HELP,
 };
 use sqlbabel_diagnostics::diagnostics::main::diagnose::diagnose;
 use sqlbabel_diagnostics::diagnostics::main::explain_code::explain_code;
@@ -59,10 +59,10 @@ use crate::cli::_helpers::project::{
     unconfirmed_assumptions,
 };
 use crate::cli::models::{
-    CheckArguments, CheckDialect, CheckReport, ColorArguments, ConvertArguments, ConvertRefusal,
-    ConvertReport, DialectChoices, DialectReporting, ExplainArguments, KnownDifferenceUse,
-    OutputArguments, OutputFormat, OverrideListing, RunArguments, RunPrinted, SourceDialect,
-    TargetDialect,
+    CheckArguments, CheckDialect, CheckReport, ColorArguments, ConversionStep, ConvertArguments,
+    ConvertRefusal, ConvertReport, DialectChoices, DialectReporting, ExplainArguments,
+    KnownDifferenceUse, OutputArguments, OutputFormat, OverrideListing, RunArguments, RunPrinted,
+    SourceDialect, TargetDialect,
 };
 use crate::run::main::run_query::run_query;
 use crate::run::models::RunInputs;
@@ -529,11 +529,11 @@ fn difference_warning(used: &KnownDifferenceUse, sql: &str) -> Diagnostic {
         (ALLOWED_BY_DEFAULT, _) | (_, None) => format!("allowed by {}", used.allowed_by),
         (file, Some(reason)) => format!("allowed by {file}: {reason}"),
     };
-    warning_at(
-        sql,
-        used.location,
-        (used.title.clone(), label.to_owned(), vec![allowed]),
-    )
+    let title = match &used.step {
+        Some(step) => format!("{step}: {}", used.title),
+        None => used.title.clone(),
+    };
+    warning_at(sql, used.location, (title, label.to_owned(), vec![allowed]))
 }
 
 /// The known differences a converted report allows, as the end of its summary line.
@@ -814,6 +814,7 @@ pub(crate) fn refused_session(reason: String) -> ConvertReport {
 /// A report converting nothing and refusing nothing, which the other reports fill in.
 fn empty_report() -> ConvertReport {
     ConvertReport {
+        steps: Vec::new(),
         converted: false,
         profile: String::new(),
         sql: String::new(),
@@ -965,6 +966,7 @@ pub(crate) fn analysis_report(
     })
     .collect();
     Ok(ConvertReport {
+        steps: Vec::new(),
         converted,
         profile,
         known_differences: known_difference_uses(analysis, choices),
@@ -1037,6 +1039,7 @@ fn difference_use(
     (allowed_by, reason): (String, Option<String>),
 ) -> KnownDifferenceUse {
     KnownDifferenceUse {
+        step: None,
         name: name.to_owned(),
         title: entry.map_or_else(|| name.to_owned(), |entry| entry.title.to_owned()),
         fails_with: entry.map_or("", |entry| entry.fails_with()).to_owned(),
@@ -1569,4 +1572,129 @@ pub(crate) fn integer_binding<'a>(
         return Err(format!("--bind {marker} needs a signed 32-bit integer"));
     };
     Ok((format!("SELECT {number} AS \"{marker}\"").into(), &[]))
+}
+fn dialect_name(dialect: impl ValueEnum) -> String {
+    dialect
+        .to_possible_value()
+        .map_or_else(String::new, |value| value.get_name().to_owned())
+}
+
+/// Compose the reports, keeping locations in the generated SQL local to the writer step.
+pub(crate) fn through_duckdb(
+    arguments: &ConvertArguments,
+    sql: &str,
+) -> Result<ConvertReport, String> {
+    let source = dialect_name(arguments.dialect);
+    let target = dialect_name(arguments.target);
+    if source == target {
+        return Err("--target must differ from --dialect".to_owned());
+    }
+    let reader = ConversionStep {
+        step: format!("{source} -> duckdb"),
+        report: convert_report(
+            &ConvertArguments {
+                target: TargetDialect::Duckdb,
+                ..arguments.clone()
+            },
+            sql,
+        )?,
+    };
+    let mut result = if reader.report.converted {
+        let writer = ConversionStep {
+            step: format!("duckdb -> {target}"),
+            report: write_intermediate(arguments, &reader.report)?,
+        };
+        ConvertReport {
+            converted: writer.report.converted,
+            profile: writer.report.profile.clone(),
+            sql: writer.report.sql.clone(),
+            setup: writer.report.setup.clone(),
+            macros: writer.report.macros.clone(),
+            steps: vec![reader, writer],
+            ..empty_report()
+        }
+    } else {
+        ConvertReport {
+            profile: reader.report.profile.clone(),
+            steps: vec![reader],
+            ..empty_report()
+        }
+    };
+    for (index, step) in result.steps.iter().enumerate() {
+        let report = &step.report;
+        let label = |text: &String| format!("{}: {text}", step.step);
+        result.warnings.extend(report.warnings.iter().map(label));
+        result.notes.extend(report.notes.iter().map(label));
+        result
+            .session_notes
+            .extend(report.session_notes.iter().map(label));
+        result
+            .assumptions
+            .extend(report.assumptions.iter().map(label));
+        for (name, uses) in &report.divergences {
+            result.divergences.insert(label(name), uses.clone());
+        }
+        for (name, failure) in &report.divergence_failures {
+            result.divergence_failures.insert(label(name), *failure);
+        }
+        for mut used in report.known_differences.clone() {
+            used.step = Some(step.step.clone());
+            if index != 0 {
+                used.location = None;
+                used.line = None;
+                used.column = None;
+            }
+            result.known_differences.push(used);
+        }
+        for mut refusal in report.refusals.clone() {
+            refusal.reason = label(&refusal.reason);
+            if let Some(diagnostic) = &mut refusal.diagnostic {
+                diagnostic.message = label(&diagnostic.message);
+                if index != 0 {
+                    diagnostic.span = None;
+                    refusal.line = None;
+                    refusal.column = None;
+                }
+            }
+            result.refusals.push(refusal);
+        }
+    }
+    Ok(result)
+}
+
+fn write_intermediate(
+    arguments: &ConvertArguments,
+    reader: &ConvertReport,
+) -> Result<ConvertReport, String> {
+    if !reader.python_functions.is_empty() || !reader.python_table_functions.is_empty() {
+        let reason = "the DuckDB program requires a Python runtime".to_owned();
+        return Ok(ConvertReport {
+            refusals: vec![ConvertRefusal {
+                category: "missing rule".to_owned(),
+                construct: "statement".to_owned(),
+                line: None,
+                column: None,
+                diagnostic: unplaced_diagnostic(MISSING_RULE, reason.clone()),
+                reason,
+            }],
+            ..empty_report()
+        });
+    }
+    let mut writer = arguments.clone();
+    writer.dialect = SourceDialect::Duckdb;
+    writer.bindings.clear();
+    writer.session.clear();
+    writer.overrides = None;
+    writer.verified_overrides.clear();
+    writer.schema = None;
+    writer.conversion.python_runtime = false;
+    let program = reader
+        .setup
+        .iter()
+        .chain(&reader.macros)
+        .chain([&reader.sql])
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .join(";\n");
+    duckdb_report(&writer, &program)
 }

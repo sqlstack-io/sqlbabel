@@ -59,13 +59,23 @@ default and at most `512`. It returns a `CheckResult`:
 
 ## Converting
 
-`convert(*, sql, options=None, path="<string>")` converts `sql` or refuses it, as
-`sqlbabel convert` does. It returns a `Conversion`:
+Set `dialect` and `target` to convert in one call. For example:
+
+```python
+from sqlbabel import ConvertOptions, convert
+
+options = ConvertOptions(dialect="snowflake", target="databricks")
+result = convert(sql="SELECT 1 AS total", options=options)
+print(result.sql if result.converted else result.rendered)
+```
+
+For conversions through DuckDB, `result.report["steps"]` contains each step's name and report.
+`convert(*, sql, options=None, path="<string>")` returns a `Conversion`:
 
 | Field | Type | Meaning |
 |-------|------|---------|
 | `converted` | `bool` | Whether every statement converted. |
-| `sql` | `str` | The DuckDB SQL. |
+| `sql` | `str` | The target SQL, empty on refusal. |
 | `macros` | `tuple[str, ...]` | Statements creating the DuckDB macros the SQL needs, [helper macros](/docs/helper-macros/) first, to run in order first. |
 | `setup` | `tuple[str, ...]` | With `target="bigquery"`, the temporary functions the SQL calls, each defined once, to run first in the same script. Empty otherwise. |
 | `profile` | `str` | The session profile it converted under. |
