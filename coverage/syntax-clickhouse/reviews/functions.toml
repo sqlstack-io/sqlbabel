@@ -21389,3 +21389,513 @@ note = "Checked 420 required obligations against both recording orders. All 80 d
 
 [review.definitions]
 "ch.functions.date-time.tostartofyear" = "b3fd21f49404bbd4f31f5538b1304fa53012df7a4be83ff5d8dba14da466cac2"
+
+[[review]]
+id = "ch-functions-1259"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.age",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.age" = "a1b92f7545a5a775bf45570e88d483b87658085eaed16b391fbba0c4da2e7331"
+
+[review.definitions]
+"ch.functions.date-time.age" = "e1d40d1b78a15bd32f9b4da74f8af2ce97140a54d25b85eb9208790a30544e03"
+
+[[review]]
+id = "ch-functions-1260"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.date-bin",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.date-bin" = "c1885fce03330f291a3244d53394773389415e5bc18dbdc8661324248dbe1116"
+
+[review.definitions]
+"ch.functions.date-time.date-bin" = "be56d518f4be987ac3ff00b12e6e3adf2d339a85e0cd85c9fd1cb54c2ec18ab8"
+
+[[review]]
+id = "ch-functions-1261"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.dayofweek",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.dayofweek" = "d8aa9267d224cc2eb8baaa601b296c74c8a081c59f82c726dde15d538b2fc0aa"
+
+[review.definitions]
+"ch.functions.date-time.dayofweek" = "535c69b9b715e72d0ce0ae89dc2245966dad6af8fb606e085ccb7b097f3ef525"
+
+[[review]]
+id = "ch-functions-1262"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.now64",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.now64" = "a1359d5a3080b3f752caf89adbd3f425970018a236b172b3b786d0c2e538b904"
+
+[review.definitions]
+"ch.functions.date-time.now64" = "e742a37511cfee950a3edaf31289ea695a33b8b5b0eac20e2e249ce5d7e0d021"
+
+[[review]]
+id = "ch-functions-1263"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.time-bucket",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.time-bucket" = "ee4e639312493957dab14115ab934a3238c4a3e0fb218f38e1f7eb1e7438a659"
+
+[review.definitions]
+"ch.functions.date-time.time-bucket" = "f3ad643048f1300b5855099fe7729028918ef2772e218f273b339da97038f675"
+
+[[review]]
+id = "ch-functions-1264"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.timeslots",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.timeslots" = "18c40d83a823951be13305d13d5672896eeffcd24356788e3f556f5d14927556"
+
+[review.definitions]
+"ch.functions.date-time.timeslots" = "9d5f169c5ead5eb5fb8b03ba08ed5a397e8a0641868c37076e205863fca8b04f"
+
+[[review]]
+id = "ch-functions-1265"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.todayofweek",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.todayofweek" = "e5444d5dc2156ea44bd84f67787850e45e25e01c197450760ded1beae00b6c41"
+
+[review.definitions]
+"ch.functions.date-time.todayofweek" = "31bf10e0698849b48d1905f05d0251763dd9972c945cba1aea577073e338c61c"
+
+[[review]]
+id = "ch-functions-1266"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.tolastdayofweek",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.tolastdayofweek" = "70028742bf4d966ea3b5ccec7c695e5c645698f1fa24451aee3574ed5da5bb85"
+
+[review.definitions]
+"ch.functions.date-time.tolastdayofweek" = "85bdf75a860cc01bdcd288822248a13144583f969518625bf1d845fe9f6ae75f"
+
+[[review]]
+id = "ch-functions-1267"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.tostartofinterval",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.tostartofinterval" = "8751f6be8d00144d45a93be46c26c777bd3b2420b1e7d96b58aecc629bbbd510"
+
+[review.definitions]
+"ch.functions.date-time.tostartofinterval" = "689b63b0aab256ad04b0de18dc8fcd9eb00fa2ec4894523d7077d44ac0a48863"
+
+[[review]]
+id = "ch-functions-1268"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.tostartofweek",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.tostartofweek" = "ae1868db387910877c34570366e98611aa3d876bf655c7c217b2437e17e43455"
+
+[review.definitions]
+"ch.functions.date-time.tostartofweek" = "c546d621c02978a5dd40defbe895f4107ee578d9873897838215c095ffc944ae"
+
+[[review]]
+id = "ch-functions-1269"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.totime",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.totime" = "3960d054e45b09e2d08996cc500e95ca96481e38da79f20458b13b4073052dd0"
+
+[review.definitions]
+"ch.functions.date-time.totime" = "21621e727fbbd71aad253114376a3c5ac89b0c5f17ce35b83fdad4b7ce1396f5"
+
+[[review]]
+id = "ch-functions-1270"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.toweek",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.toweek" = "117c9163f693c94ad9d734dd689a5695a426930782e34a119d367dbaff173679"
+
+[review.definitions]
+"ch.functions.date-time.toweek" = "4e77c3007ace8bd7e80d4ab521bec396318409cd6a8de7d6b02e11dc33d8cbe2"
+
+[[review]]
+id = "ch-functions-1271"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.toyearweek",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.toyearweek" = "6d0b8e1541f5bdfb7f3d9a7c6070c0d8a990e083cf82b95a831e8cb9393c60b4"
+
+[review.definitions]
+"ch.functions.date-time.toyearweek" = "f9bf2cc01dd086e8da998b1c5459623d705ebe5b8778c68ee563cb2fd3a17583"
+
+[[review]]
+id = "ch-functions-1272"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.week",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.week" = "997cb65d8f7e9dbf3800ce9f670adbfd2df962d7e6c152acb42744b973050d72"
+
+[review.definitions]
+"ch.functions.date-time.week" = "e32bb65e3d15853c6642e16c623319765f6af9993d9460bece08fb9406532401"
+
+[[review]]
+id = "ch-functions-1273"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.yearweek",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.yearweek" = "7fb9368e98ee7c4312056f4e69a31302e02a417a09c4573d7d86ceb02793b01e"
+
+[review.definitions]
+"ch.functions.date-time.yearweek" = "2a89e79d93d3ab0ca6564f42a7a9362731209adf0a978417e17629b419b7a7ba"
+
+[[review]]
+id = "ch-functions-1274"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.yyyymmddhhmmsstodatetime",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.yyyymmddhhmmsstodatetime" = "2a1d052d75d781e6a7405bc27818213f1dbd4aa55503be4b2033bdcc67e4083d"
+
+[review.definitions]
+"ch.functions.date-time.yyyymmddhhmmsstodatetime" = "360e089ddcd62485b34125dd7389d03c4f450af90be8c02af00302220c1d67de"
+
+[[review]]
+id = "ch-functions-1275"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.yyyymmddhhmmsstodatetime64",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.yyyymmddhhmmsstodatetime64" = "fa9ee3eae1e4ca34a8c3988b12f6627a55cea6b8e37e30802c9a6ce9b356a819"
+
+[review.definitions]
+"ch.functions.date-time.yyyymmddhhmmsstodatetime64" = "67c9d0d1d7c5b623ed28b0a579b427d57f56707b6cc1f18fe45618c6311cba0d"
+
+[[review]]
+id = "ch-functions-1276"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.yyyymmddtodate",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.yyyymmddtodate" = "13bd7cf9a0c50d8c9763defc344d74ca4de4b93f9ff4fec56a88a3ebe98fa42b"
+
+[review.definitions]
+"ch.functions.date-time.yyyymmddtodate" = "55cda4ae1612cee4853b0ac76f2a1f5d0ac8c587892f8b6c8f65b3fc3ad87469"
+
+[[review]]
+id = "ch-functions-1277"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.yyyymmddtodate32",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.yyyymmddtodate32" = "11b7713df7847b08d6bab1067ca03bf6c6cde1fdbbd742f8bbd6c4474c9a210e"
+
+[review.definitions]
+"ch.functions.date-time.yyyymmddtodate32" = "1c6d0eabe41ca7840e8b64329143af91c3e5f739475054b5a4e446adc4eb9147"
+
+[[review]]
+id = "ch-functions-1278"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.seriesdecomposestl",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.time-series.seriesdecomposestl" = "0952a85406d08ca6228ba6dbb80e3a843ea2108bb9fdb51ec558ddb0bb27a289"
+
+[review.definitions]
+"ch.functions.time-series.seriesdecomposestl" = "69a7a93b2cd8147428cf9aadaecd401c7f1764976931865e50bd64358286400f"
+
+[[review]]
+id = "ch-functions-1279"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.seriesoutliersdetecttukey",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.time-series.seriesoutliersdetecttukey" = "d9df4d19abaedbea75ca02e55da49b5f5033713a2d093c2de10932a97b4f4ddc"
+
+[review.definitions]
+"ch.functions.time-series.seriesoutliersdetecttukey" = "eec97cc678e2c8f60b1c9ccca6c7da81fcb6814ab4718960ce0f84ae1cd89b6d"
+
+[[review]]
+id = "ch-functions-1280"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.seriesperioddetectfft",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.time-series.seriesperioddetectfft" = "8e21ad879a23fc3e18be7b5c88d5d129dc4dd079ce685a6359476d93bcaeb468"
+
+[review.definitions]
+"ch.functions.time-series.seriesperioddetectfft" = "c92ca3d32bf5aa77a69949bec2e5ae71373ff0aecfd142665a5d362b2375ab92"
+
+[[review]]
+id = "ch-functions-1281"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriesfromgrid",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriesfromgrid" = "69289a21b89d95650e4f3a50c8eb48a2d54795757f2628470f7564bdfa1d6db4"
+
+[review.definitions]
+"ch.functions.time-series.timeseriesfromgrid" = "26463c95e2a42934b3055880c1eaf30065938ab6850c68d0999f44979b294e1c"
+
+[[review]]
+id = "ch-functions-1282"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriesrange",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriesrange" = "4336270757af147ab97118d0b05b365a26fa623082c377de8abb98195263ceb9"
+
+[review.definitions]
+"ch.functions.time-series.timeseriesrange" = "8b6bd87895e7ba4e2720b5ab4877bd12a5e665eaefa8b170643862497c422abd"
+
+[[review]]
+id = "ch-functions-1283"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-window.hop",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.time-window.hop" = "2e242a082a21f8034923f04072f480b03b995d77d81e46d2bc26cb1dd88b0012"
+
+[review.definitions]
+"ch.functions.time-window.hop" = "d81d67d3b6fe604020c603240e7887d60767ef9352bc18fc2c3d1e71a7ad930d"
+
+[[review]]
+id = "ch-functions-1284"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-window.hopend",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.time-window.hopend" = "0d9b079c5b7cb76f3fafb9542d502cc362b0c1fd075f6a0a16eeae32fb8eb8f1"
+
+[review.definitions]
+"ch.functions.time-window.hopend" = "cf7cfa8cd32a869cc3643fdb3e0566d737d66a312de96bf2b4f967e8b5651ebb"
+
+[[review]]
+id = "ch-functions-1285"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-window.hopstart",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.time-window.hopstart" = "01b908222726f3653e6d4fd2aafbc6eee068a40aa60b8a4e02adc497b747fbcb"
+
+[review.definitions]
+"ch.functions.time-window.hopstart" = "a4b5b5a12b21358c922b3c7ea9da74e6bb5d42e76c947631c5b4f21ca150a9a2"
+
+[[review]]
+id = "ch-functions-1286"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-window.tumble",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.time-window.tumble" = "e7c87beebbbf61143f6ccdf07eec4159c3614a4f9fb5013233cbe7145062dea6"
+
+[review.definitions]
+"ch.functions.time-window.tumble" = "9463c1bd2bc2687b469bbb39418322eb63b354932c8efbd23378ae54f906a121"
+
+[[review]]
+id = "ch-functions-1287"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-window.tumbleend",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.time-window.tumbleend" = "9afe351d0efe569ab3da7f753ca5d07dd84dae4a8533946a6cc6d91c376cb373"
+
+[review.definitions]
+"ch.functions.time-window.tumbleend" = "7b8d43e24c5bc3f58ac98a99d3047ca9dc4565491e1d6f68d7e0826b6776097f"
+
+[[review]]
+id = "ch-functions-1288"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:15:45Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-window.tumblestart",
+]
+note = "Checked 357 required obligations against both recording orders. The 76 distinct strict trees retain calendar and time-window arguments including modes, origins and units. All 130 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.time-window.tumblestart" = "f6800f2a0c16e5e8116bf774165e45adc03c438db9bdfdb1292adeba9f44f85a"
+
+[review.definitions]
+"ch.functions.time-window.tumblestart" = "c9a75121685101ce96af954fa63947d2475cf9e82fc358bfeb7e45ea1f26c7f6"
