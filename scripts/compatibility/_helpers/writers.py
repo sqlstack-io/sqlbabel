@@ -24,7 +24,7 @@ from scripts.compatibility.types import Row
 from sqlbabel import Conversion, ConvertOptions, convert
 
 
-def reader_rows(*, contracts: Path, links: Path) -> Iterator[Row]:
+def reader_rows(*, contracts: Path, links: Path, source: str = SNOWFLAKE) -> Iterator[Row]:
     data: bytes = links.read_bytes()
     scope: str = digest(data)
     index: Row = json.loads(data)
@@ -38,7 +38,7 @@ def reader_rows(*, contracts: Path, links: Path) -> Iterator[Row]:
             revisions.add(row["revision"])
             if (
                 key not in expected
-                or row["source"] != SNOWFLAKE
+                or row["source"] != source
                 or row["version"] != 1
                 or row["links_sha256"] != scope
                 or row["hash"] != hashes[row["ref"]]
