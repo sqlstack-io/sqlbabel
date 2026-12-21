@@ -4,14 +4,43 @@ import pytest
 
 from scripts.compatibility._helpers.compose import _guard_gap, _policy_gap
 from scripts.compatibility._helpers.route_forms import route_forms
-from scripts.compatibility._helpers.route_rows import same_rows
+from scripts.compatibility._helpers.route_rows import _same_engine_or_replayed, same_rows
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
     RouteFormTestCase,
     RouteGuardTestCase,
     RouteOrderTestCase,
     RoutePolicyTestCase,
+    RouteReplayTestCase,
 )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteReplayTestCase("paired program", (), "VARCHAR", True),
+        RouteReplayTestCase("changed type", (), "BLOB", False),
+        RouteReplayTestCase("changed setup", ("SET TimeZone='UTC'",), "VARCHAR", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_paired_replay_when_engines_differ_then_require_the_reviewed_program(
+    test_case: RouteReplayTestCase,
+) -> None:
+    row: Row = {
+        "hash": "75696a91cbe5cf112ec9d741f714f36ea8937d70fbaab2f2a29358487046c8f9",
+        "order": "Ordered",
+        "expected": {
+            "duckdb_version": "v2.0.0",
+            "arrow_sha256": "4ac44d8afc2f9d35ca65ea599fea3c6309ad1dfa46bc87c501d7c8a25c8da836",
+        },
+        "conversion": {
+            "sql": 'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", CAST(1 AS DECIMAL(38,0)) AS "X") SELECT \'VARCHAR(9)[LOB]\' AS "R" FROM "INPUT"',
+            "setup": list(test_case.setup),
+        },
+    }
+    matched: bool = _same_engine_or_replayed(row=row, columns=[("R", test_case.column_type)])
+    assert matched == test_case.expected_match
 
 
 @pytest.mark.parametrize(

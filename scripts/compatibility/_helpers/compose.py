@@ -1,4 +1,4 @@
-"""Join exact reader and writer inputs to immutable observations, outside strict scoring."""
+"""Report each route from exact reader and writer inputs and immutable observations."""
 
 import json
 import re
@@ -240,7 +240,8 @@ def _replay_inputs(
         return row, link, supplemental
     proof: Row = replay_controls(connection=connection, row=row, program=program, controls=probes)
     if ordinary := probes[0]["ordinary"]:
-        supplemental = control_receipt(result=ordinary, source=row["hash"])
+        supplemental = control_receipt(result=ordinary, source=ordinary.get("source", row["hash"]))
+        supplemental["rechecked"] = bool(ordinary.get("source"))
         link = {**link, "state": DIRECT_ONLY}
     if clock := proof.get("clock"):
         row = {**row, "conversion": {**row["conversion"], "sql": clock["sql"]}}
@@ -278,9 +279,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         setup_programs(directory / "reader-contracts.jsonl") if target == DATABRICKS else {}
     )
     observations_by_sql: dict[tuple[str, str, str], Row] = backfill(root=root, target=target)
-    controls: dict[tuple[str, str, str], list[Row]] = (
-        route_controls() if target == DATABRICKS else {}
-    )
+    controls: dict[tuple[str, str, str], list[Row]] = route_controls(target)
     rows: Iterator[Row] = reader_rows(contracts=directory / "reader-contracts.jsonl", links=links)
     with (
         duckdb.connect(config={"enable_external_access": False}) as connection,
@@ -322,7 +321,9 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                     _policy_gap(
                         row=row,
                         link=link,
-                        previous=None if supplemental else previous,
+                        previous=previous
+                        if not supplemental or (previous and supplemental.get("rechecked"))
+                        else None,
                         observed=observed,
                         rules=rules,
                     )
@@ -359,7 +360,8 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                 "refusals": link.get("program", {}).get("refusals", []),
             }
     report: Row = {
-        "shadow_only": True,
+        "method": "composed",
+        "engine": duckdb.__version__,
         "failed": any((item["observation"] or "").endswith("_mismatch") for item in cases.values()),
         "reader_links_sha256": digest(links.read_bytes()),
         "historical_writer_policy_sha256": digest(payload(root=root, name=f"{target}/policy.toml")),
@@ -388,6 +390,14 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         }
     report["allowed_only"] = sorted(candidates[ALLOWED] - candidates["default"])
     report["default_lost"] = sorted(candidates["default"] - candidates[ALLOWED])
+    report["summary"] = {
+        mode: {
+            "forms": len(keys),
+            "eligible": len(report[mode]["forms"]),
+            "obligations": report[mode]["obligations"],
+        }
+        for mode, keys in candidates.items()
+    }
     report["sample"] = route_sample(
         report=report, index=index, directory=directory, source_results=results
     )

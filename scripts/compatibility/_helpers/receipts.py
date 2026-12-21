@@ -17,6 +17,7 @@ from scripts.compatibility.constants import (
     GROUPED_PATH,
     ROUTE_CONTROLS,
     ROUTE_MANIFEST,
+    ROUTE_OBSERVATIONS,
     ROWS,
     SQL,
     SUPPLEMENT,
@@ -164,14 +165,23 @@ def backfill(*, root: Path, target: str) -> dict[tuple[str, str, str], Row]:
     return records
 
 
-def route_controls() -> dict[tuple[str, str, str], list[Row]]:
+def route_controls(target: str) -> dict[tuple[str, str, str], list[Row]]:
+    pairs: dict[tuple[str, str, str], list[Row]] = defaultdict(list)
+    data: bytes = Path("coverage/translation-duckdb/route-observations.jsonl").read_bytes()
+    if digest(data) != ROUTE_OBSERVATIONS:
+        raise InputMismatch("changed route observations")
+    profile: str = "dbx-default-v1" if target == DATABRICKS else "bigquery-default-v1"
+    for record in map(json.loads, data.splitlines()):
+        if record["target"] == target:
+            pairs[profile, record["reader"], record["writer"]].append({"ordinary": record})
+    if target != DATABRICKS:
+        return pairs
     data: bytes = Path("coverage/translation-duckdb/databricks/route-controls.json").read_bytes()
     if digest(data) != ROUTE_CONTROLS:
         raise InputMismatch("changed Databricks controls")
     fixture: Row = json.loads(data)
-    pairs: dict[tuple[str, str, str], list[Row]] = defaultdict(list)
     if fixture["engine"] != duckdb.__version__:
-        return {}
+        return pairs
     observations: Row = fixture["observations"]
     for item in fixture["controls"]:
         key: tuple[str, str, str] = fixture["profile"], item["reader"], item["writer"]

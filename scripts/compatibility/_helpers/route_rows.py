@@ -5,6 +5,7 @@ import json
 import struct
 from collections import Counter
 from decimal import Decimal
+from functools import cache
 from pathlib import Path
 
 import duckdb
@@ -21,6 +22,8 @@ from scripts.compatibility.constants import (
     NUMERIC,
     ORDERED,
     REAL,
+    REPLAY_ENGINES,
+    ROUTE_REPLAY,
     ROWS,
     SUPPLEMENT,
 )
@@ -114,6 +117,32 @@ def reader_control(*, row: Row, results: Path) -> Row:
     return {"state": "reader_mismatch", "changed_columns": changed}
 
 
+@cache
+def _paired_replays() -> frozenset[str]:
+    data: bytes = Path("coverage/translation-duckdb/route-replay-2.0.1.sha256").read_bytes()
+    if digest(data) != ROUTE_REPLAY:
+        raise InputMismatch("changed paired DuckDB replay")
+    return frozenset(data.decode().splitlines())
+
+
+def _same_engine_or_replayed(*, row: Row, columns: list[tuple]) -> bool:
+    """Cross versions only for identical source bytes, setup, SQL, order and replay types."""
+    source: Row = row["expected"]
+    if source["duckdb_version"] == "v" + duckdb.__version__:
+        return True
+    if (source["duckdb_version"], duckdb.__version__) != REPLAY_ENGINES:
+        return False
+    identity: list = [
+        row["hash"],
+        source["arrow_sha256"],
+        row["conversion"]["sql"],
+        row["conversion"]["setup"],
+        row["order"],
+        [(c[0], str(c[1])) for c in columns],
+    ]
+    return digest(json.dumps(identity, separators=(",", ":")).encode()) in _paired_replays()
+
+
 def compare_rows(
     *, connection: duckdb.DuckDBPyConnection, row: Row, receipt: Row, results: Path
 ) -> str:
@@ -136,9 +165,7 @@ def _compare(
     target: Row = json.loads(receipt["metadata"])
     if source["outcome"] != ROWS or target["outcome"] != ROWS:
         return f"review_{source['outcome']}_vs_{target['outcome']}"
-    if (
-        SUPPLEMENT not in receipt and source["duckdb_version"] != target["duckdb_version"]
-    ) or source["duckdb_version"] != "v" + duckdb.__version__:
+    if SUPPLEMENT not in receipt and source["duckdb_version"] != target["duckdb_version"]:
         return "engine_changed"
     sql: str = row["conversion"]["sql"]
     statements: list[duckdb.Statement] = connection.extract_statements(sql)
@@ -147,6 +174,8 @@ def _compare(
     try:
         result: duckdb.DuckDBPyConnection = connection.execute(sql)
         columns: list[tuple] = result.description
+        if not _same_engine_or_replayed(row=row, columns=columns):
+            return "engine_changed"
         if len(columns) != len(source["columns"]) or len(columns) != len(target["columns"]):
             return "review_schema"
         different_decimal: bool = False
