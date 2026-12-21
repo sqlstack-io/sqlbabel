@@ -601,6 +601,22 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             construct,
             "MINHASH requires a supported similarity reader and non-null inputs; nullable tuples need Snowflake's hash functions".to_owned(),
         )),
+        ("CURRENT_DATABASE" | "CURRENT_SCHEMA" | "CURRENT_SCHEMAS", _) => Err(missing(
+            construct,
+            format!("{name} needs the active Snowflake namespace or search path; an unknown session does not imply an empty one"),
+        )),
+        ("GETVARIABLE", _) => Err(missing(
+            construct,
+            "GETVARIABLE needs a known session binding; a name missing from the script may still be set in Snowflake".to_owned(),
+        )),
+        ("ARRAY_SUM", _) => Err(missing(
+            construct,
+            "ARRAY_SUM needs equal-length structured arrays and preserves undefined slots where every input element is NULL".to_owned(),
+        )),
+        ("NORMAL" | "RANDOM" | "RANDSTR" | "UNIFORM" | "ZIPF", _) => Err(missing(
+            construct,
+            format!("{name} needs Snowflake's generator semantics; DuckDB cannot reproduce the same sequence"),
+        )),
         ("ENCRYPT_RAW" | "DECRYPT_RAW" | "TRY_DECRYPT_RAW", _) => Err(missing(
             construct,
             format!("{name} needs compatible encryption and authentication tags, which DuckDB does not provide as scalar functions"),
