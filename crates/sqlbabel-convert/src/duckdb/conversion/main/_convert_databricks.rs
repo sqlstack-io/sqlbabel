@@ -1,10 +1,12 @@
 //! Convert a self-contained DuckDB query to Databricks SQL.
 
+use sqlbabel_blocks::macros::constants::DECIMAL_QUOTIENT_V2;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_parse::databricks::parse_strict;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
+use crate::duckdb::conversion::_helpers::databricks::json_types::json_query;
 use crate::duckdb::conversion::_helpers::databricks::query::query;
 use crate::duckdb::conversion::_helpers::databricks::session::session;
 use crate::duckdb::conversion::_helpers::databricks::variance::quotient_query;
@@ -18,7 +20,7 @@ use sqlbabel_syntax::tokens::models::Dialect;
 pub(in crate::duckdb) fn convert_databricks(
     tree: &Expression,
     tables: Option<&serde_json::Map<String, serde_json::Value>>,
-    quotient: bool,
+    helper: Option<&str>,
 ) -> Result<Converted, Refusal> {
     if tree.tree_depth() > MAX_TREE_DEPTH {
         return Err(refused(
@@ -29,8 +31,10 @@ pub(in crate::duckdb) fn convert_databricks(
     let node =
         serde_json::to_value(tree).map_err(|error| refused("statement", error.to_string()))?;
     let log = ProvenanceLog::default();
-    let (sql, columns) = if quotient {
+    let (sql, columns) = if helper == Some(DECIMAL_QUOTIENT_V2) {
         quotient_query(&node, &log)?
+    } else if let Some(helper) = helper {
+        json_query(&node, helper, &log)?
     } else {
         match session(&node)? {
             Some(sql) => (sql, Vec::new()),
