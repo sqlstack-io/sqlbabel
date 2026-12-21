@@ -55952,6 +55952,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multifuzzymatchallindices.o010"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAllIndices"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multifuzzymatchallindices.o011"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAllIndices"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multifuzzymatchany.o001"
 kind = "positive"
 required = true
@@ -56009,6 +56025,22 @@ id = "ch.functions.string-search.multifuzzymatchany.o009"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multifuzzymatchany.o010"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAny"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multifuzzymatchany.o011"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAny"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multifuzzymatchanyindex.o001"
@@ -56070,6 +56102,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multifuzzymatchanyindex.o010"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAnyIndex"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multifuzzymatchanyindex.o011"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAnyIndex"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multimatchallindices.o001"
 kind = "positive"
 required = true
@@ -56106,6 +56154,22 @@ id = "ch.functions.string-search.multimatchallindices.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multimatchallindices.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiMatchAllIndices"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multimatchallindices.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiMatchAllIndices"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multimatchany.o001"
@@ -56160,6 +56224,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multimatchany.o009"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiMatchAny"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multimatchany.o010"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiMatchAny"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multimatchanyindex.o001"
 kind = "positive"
 required = true
@@ -56196,6 +56276,22 @@ id = "ch.functions.string-search.multimatchanyindex.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multimatchanyindex.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiMatchAnyIndex"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multimatchanyindex.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiMatchAnyIndex"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multisearchallpositions.o001"
@@ -56250,6 +56346,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchallpositions.o009"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositions"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchallpositions.o010"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositions"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchallpositionscaseinsensitive.o001"
 kind = "positive"
 required = true
@@ -56302,6 +56414,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchallpositionscaseinsensitive.o009"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsCaseInsensitive"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchallpositionscaseinsensitive.o010"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsCaseInsensitive"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchallpositionscaseinsensitiveutf8.o001"
 kind = "positive"
 required = true
@@ -56338,6 +56466,22 @@ id = "ch.functions.string-search.multisearchallpositionscaseinsensitiveutf8.o006
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchallpositionscaseinsensitiveutf8.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsCaseInsensitiveUTF8"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchallpositionscaseinsensitiveutf8.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsCaseInsensitiveUTF8"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multisearchallpositionsutf8.o001"
@@ -56392,6 +56536,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchallpositionsutf8.o009"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsUTF8"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchallpositionsutf8.o010"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsUTF8"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchany.o001"
 kind = "positive"
 required = true
@@ -56444,6 +56604,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchany.o009"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAny"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchany.o010"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAny"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchanycaseinsensitive.o001"
 kind = "positive"
 required = true
@@ -56480,6 +56656,22 @@ id = "ch.functions.string-search.multisearchanycaseinsensitive.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchanycaseinsensitive.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyCaseInsensitive"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchanycaseinsensitive.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyCaseInsensitive"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multisearchanycaseinsensitiveutf8.o001"
@@ -56520,6 +56712,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchanycaseinsensitiveutf8.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyCaseInsensitiveUTF8"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchanycaseinsensitiveutf8.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyCaseInsensitiveUTF8"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchanyutf8.o001"
 kind = "positive"
 required = true
@@ -56556,6 +56764,22 @@ id = "ch.functions.string-search.multisearchanyutf8.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchanyutf8.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyUTF8"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchanyutf8.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyUTF8"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multisearchfirstindex.o001"
@@ -56596,6 +56820,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchfirstindex.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndex"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstindex.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndex"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchfirstindexcaseinsensitive.o001"
 kind = "positive"
 required = true
@@ -56632,6 +56872,22 @@ id = "ch.functions.string-search.multisearchfirstindexcaseinsensitive.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstindexcaseinsensitive.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexCaseInsensitive"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstindexcaseinsensitive.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexCaseInsensitive"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multisearchfirstindexcaseinsensitiveutf8.o001"
@@ -56672,6 +56928,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchfirstindexcaseinsensitiveutf8.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexCaseInsensitiveUTF8"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstindexcaseinsensitiveutf8.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexCaseInsensitiveUTF8"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchfirstindexutf8.o001"
 kind = "positive"
 required = true
@@ -56708,6 +56980,22 @@ id = "ch.functions.string-search.multisearchfirstindexutf8.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstindexutf8.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexUTF8"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstindexutf8.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexUTF8"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multisearchfirstposition.o001"
@@ -56762,6 +57050,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchfirstposition.o009"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPosition"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstposition.o010"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPosition"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchfirstpositioncaseinsensitive.o001"
 kind = "positive"
 required = true
@@ -56798,6 +57102,22 @@ id = "ch.functions.string-search.multisearchfirstpositioncaseinsensitive.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstpositioncaseinsensitive.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionCaseInsensitive"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstpositioncaseinsensitive.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionCaseInsensitive"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multisearchfirstpositioncaseinsensitiveutf8.o001"
@@ -56838,6 +57158,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchfirstpositioncaseinsensitiveutf8.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionCaseInsensitiveUTF8"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstpositioncaseinsensitiveutf8.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionCaseInsensitiveUTF8"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchfirstpositionutf8.o001"
 kind = "positive"
 required = true
@@ -56874,6 +57210,22 @@ id = "ch.functions.string-search.multisearchfirstpositionutf8.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstpositionutf8.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionUTF8"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstpositionutf8.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionUTF8"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.ngramdistance.o001"

@@ -2850,3 +2850,443 @@ kind = "negative_neighbour"
 target = ""
 note = "the form without its required VARYING after NCHAR"
 reason = "ClickHouse accepts NCHAR alone in Nullable(NCHAR), even though the String page lists only the longer spelling."
+
+[[limit]]
+form = "ch.functions.string-search.multifuzzymatchallindices"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAllIndices"
+sql = "SELECT multiFuzzyMatchAllIndices('abc', 1, ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multifuzzymatchallindices"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAllIndices"
+sql = "SELECT multiFuzzyMatchAllIndices('abc', 1, ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multifuzzymatchany"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAny"
+sql = "SELECT multiFuzzyMatchAny('abc', 1, ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multifuzzymatchany"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAny"
+sql = "SELECT multiFuzzyMatchAny('abc', 1, ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multifuzzymatchanyindex"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAnyIndex"
+sql = "SELECT multiFuzzyMatchAnyIndex('abc', 1, ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multifuzzymatchanyindex"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAnyIndex"
+sql = "SELECT multiFuzzyMatchAnyIndex('abc', 1, ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multimatchallindices"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiMatchAllIndices"
+sql = "SELECT multiMatchAllIndices('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multimatchallindices"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiMatchAllIndices"
+sql = "SELECT multiMatchAllIndices('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multimatchany"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiMatchAny"
+sql = "SELECT multiMatchAny('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multimatchany"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiMatchAny"
+sql = "SELECT multiMatchAny('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multimatchanyindex"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiMatchAnyIndex"
+sql = "SELECT multiMatchAnyIndex('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multimatchanyindex"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiMatchAnyIndex"
+sql = "SELECT multiMatchAnyIndex('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchallpositions"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositions"
+sql = "SELECT multiSearchAllPositions('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchallpositions"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositions"
+sql = "SELECT multiSearchAllPositions('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchallpositionscaseinsensitive"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsCaseInsensitive"
+sql = "SELECT multiSearchAllPositionsCaseInsensitive('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchallpositionscaseinsensitive"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsCaseInsensitive"
+sql = "SELECT multiSearchAllPositionsCaseInsensitive('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchallpositionscaseinsensitiveutf8"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsCaseInsensitiveUTF8"
+sql = "SELECT multiSearchAllPositionsCaseInsensitiveUTF8('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchallpositionscaseinsensitiveutf8"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsCaseInsensitiveUTF8"
+sql = "SELECT multiSearchAllPositionsCaseInsensitiveUTF8('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchallpositionsutf8"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsUTF8"
+sql = "SELECT multiSearchAllPositionsUTF8('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchallpositionsutf8"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsUTF8"
+sql = "SELECT multiSearchAllPositionsUTF8('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchany"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchAny"
+sql = "SELECT multiSearchAny('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchany"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchAny"
+sql = "SELECT multiSearchAny('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchanycaseinsensitive"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyCaseInsensitive"
+sql = "SELECT multiSearchAnyCaseInsensitive('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchanycaseinsensitive"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchAnyCaseInsensitive"
+sql = "SELECT multiSearchAnyCaseInsensitive('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchanycaseinsensitiveutf8"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyCaseInsensitiveUTF8"
+sql = "SELECT multiSearchAnyCaseInsensitiveUTF8('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchanycaseinsensitiveutf8"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchAnyCaseInsensitiveUTF8"
+sql = "SELECT multiSearchAnyCaseInsensitiveUTF8('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchanyutf8"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyUTF8"
+sql = "SELECT multiSearchAnyUTF8('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchanyutf8"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchAnyUTF8"
+sql = "SELECT multiSearchAnyUTF8('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstindex"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndex"
+sql = "SELECT multiSearchFirstIndex('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstindex"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndex"
+sql = "SELECT multiSearchFirstIndex('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstindexcaseinsensitive"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexCaseInsensitive"
+sql = "SELECT multiSearchFirstIndexCaseInsensitive('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstindexcaseinsensitive"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexCaseInsensitive"
+sql = "SELECT multiSearchFirstIndexCaseInsensitive('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstindexcaseinsensitiveutf8"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexCaseInsensitiveUTF8"
+sql = "SELECT multiSearchFirstIndexCaseInsensitiveUTF8('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstindexcaseinsensitiveutf8"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexCaseInsensitiveUTF8"
+sql = "SELECT multiSearchFirstIndexCaseInsensitiveUTF8('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstindexutf8"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexUTF8"
+sql = "SELECT multiSearchFirstIndexUTF8('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstindexutf8"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexUTF8"
+sql = "SELECT multiSearchFirstIndexUTF8('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstposition"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPosition"
+sql = "SELECT multiSearchFirstPosition('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstposition"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPosition"
+sql = "SELECT multiSearchFirstPosition('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstpositioncaseinsensitive"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionCaseInsensitive"
+sql = "SELECT multiSearchFirstPositionCaseInsensitive('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstpositioncaseinsensitive"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionCaseInsensitive"
+sql = "SELECT multiSearchFirstPositionCaseInsensitive('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstpositioncaseinsensitiveutf8"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionCaseInsensitiveUTF8"
+sql = "SELECT multiSearchFirstPositionCaseInsensitiveUTF8('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstpositioncaseinsensitiveutf8"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionCaseInsensitiveUTF8"
+sql = "SELECT multiSearchFirstPositionCaseInsensitiveUTF8('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstpositionutf8"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionUTF8"
+sql = "SELECT multiSearchFirstPositionUTF8('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstpositionutf8"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionUTF8"
+sql = "SELECT multiSearchFirstPositionUTF8('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
