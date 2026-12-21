@@ -25,7 +25,8 @@ use crate::snowflake::conversion::_helpers::expressions::predicates::paired_not_
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_held;
 use crate::snowflake::conversion::_helpers::expressions::windows::canonical_variant;
 use crate::snowflake::conversion::_helpers::queries::clauses::{
-    clause_condition, condition_sql, group_by, group_positions, order_and_limit, variant_group_keys,
+    check_having_names, clause_condition, condition_sql, group_by, group_positions,
+    order_and_limit, variant_group_keys,
 };
 use crate::snowflake::conversion::_helpers::queries::group_all::group_all_positions;
 use crate::snowflake::conversion::_helpers::queries::hierarchy::hierarchy;
@@ -71,7 +72,7 @@ const CLAUSE_REPEAT: &str = "where ORDER BY, GROUP BY, HAVING or QUALIFY could r
 /// Why a repeated name is refused where the converted SQL wraps the result.
 const WRAPPED_REPEAT: &str = "where the converted SQL wraps the result to write VARIANT or NULL columns, and DuckDB renames the second column";
 /// The SELECT clauses that could read a repeated result name.
-const NAME_READING_CLAUSES: [&str; 4] = ["order_by", "group_by", "having", "qualify"];
+const NAME_READING_CLAUSES: [&str; 3] = ["group_by", "having", "qualify"];
 /// The SELECT clauses this rule converts; anything else set on the node is refused.
 const SELECT_FIELDS: &[&str] = &[
     "expressions",
@@ -674,7 +675,8 @@ fn select_body(
             false => Some(NESTED_REPEAT),
             true if NAME_READING_CLAUSES
                 .iter()
-                .any(|clause| select.get(*clause).is_some_and(|value| !value.is_null())) =>
+                .any(|clause| select.get(*clause).is_some_and(|value| !value.is_null()))
+                || order_reads_output(select, &columns) =>
             {
                 Some(CLAUSE_REPEAT)
             }
@@ -884,6 +886,7 @@ fn select_tail(
     if let Some(condition) = clause_condition(select, "having") {
         let _rule = context.log.rule(HAVING);
         let site = site.placed(Placement::GROUPED);
+        check_having_names(select, condition, site, outputs)?;
         sql.push_str(&format!(
             " HAVING {}",
             regrouped(condition_sql(condition, site)?)
@@ -1597,6 +1600,28 @@ fn require_distinct_items(
         }),
         None => Ok(()),
     }
+}
+
+/// Bare sort keys unrelated to the projection cannot select between repeated labels.
+fn order_reads_output(select: &Payload, columns: &[ColumnSpec]) -> bool {
+    let Some(order) = select.get("order_by").and_then(Value::as_object) else {
+        return false;
+    };
+    let keys = list(order, "expressions");
+    keys.is_empty()
+        || keys.iter().any(|key| {
+            let Some(("column", column)) = key.get("this").and_then(node_kind) else {
+                return true;
+            };
+            column
+                .get("name")
+                .and_then(identifier_name)
+                .is_none_or(|name| {
+                    columns
+                        .iter()
+                        .any(|output| output.name.eq_ignore_ascii_case(&name))
+                })
+        })
 }
 
 /// The first column whose name `require_distinct_names` refuses, by index, with the refusal.

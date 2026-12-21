@@ -222,6 +222,12 @@ fn given_unaliased_expressions_from_the_receipts_when_run_on_duckdb_then_they_ta
             expected_names: names(&["''", "$2", "PAYLOAD:PAGE"]),
         },
         ColumnNameTestCase {
+            description: "an unrelated sort column leaves both labels intact",
+            sql: "SELECT x, x FROM (SELECT 1 AS x, 2 AS y) AS input ORDER BY y",
+            flags: &[],
+            expected_names: names(&["X", "X"]),
+        },
+        ColumnNameTestCase {
             description: "a name repeated in the outermost query is kept twice, as Snowflake keeps it",
             sql: "SELECT x, x FROM (SELECT 1 AS x) AS input UNION ALL SELECT 2, 3",
             flags: &[],

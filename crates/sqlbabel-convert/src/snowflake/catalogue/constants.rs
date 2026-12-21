@@ -85,7 +85,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: SELECT,
         constructs: &["node:select", "clause:with"],
-        conditions: "Every result column has a name: a column, or an alias. Names differing only in case refuse unless a direct projection can isolate a trailing subquery alias until the final output.",
+        conditions: "Every result column has a name: a column, or an alias. An outer scalar projection can repeat a label when no clause reads it, including when ORDER BY names only input columns absent from the output names. Names differing only in case refuse unless a direct projection can isolate a trailing subquery alias until the final output.",
         failures: &[],
     },
     RuleSpec {
@@ -201,7 +201,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: HAVING,
         constructs: &["clause:having"],
-        conditions: "A BOOLEAN condition.",
+        conditions: "A BOOLEAN condition. With plain column grouping keys, a comparison that directly names an ungrouped input shadowed by a select alias is rejected: Snowflake reads the input first, even on empty input.",
         failures: &[],
     },
     RuleSpec {
@@ -213,7 +213,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ORDER_BY,
         constructs: &["clause:order_by"],
-        conditions: "ORDER BY ALL sorts ungrouped scalar outputs in projection order. NULL placement is spelled out as Snowflake's default: last ascending, first descending. An unqualified name that is both a select alias and a FROM column means the alias, bare or in an expression (recorded); in a grouped query or beside an aggregate, window or subquery it is refused. HAVING and QUALIFY read the FROM column (recorded).",
+        conditions: "ORDER BY ALL sorts ungrouped scalar outputs in projection order. NULL placement is spelled out as Snowflake's default: last ascending, first descending. An unqualified name that is both a select alias and a FROM column means the alias, bare or in an expression (recorded). Grouped aliases include direct aggregates and negated grouping columns. Unresolved grouping conflicts and references inside aggregates, windows or subqueries refuse. HAVING and QUALIFY read the FROM column (recorded).",
         failures: &[],
     },
     RuleSpec {
