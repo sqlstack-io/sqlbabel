@@ -882,28 +882,25 @@ impl AggregateCall<'_> {
         ))
     }
 
+    fn numeric_argument(&self, kind: &str) -> Result<Emitted, Refusal> {
+        let argument = self.argument(kind)?;
+        if argument.data_type != SnowflakeType::Varchar {
+            return Ok(argument);
+        }
+        let construct = node_construct(kind);
+        let sql = cast_to(&argument, "FLOAT", false, (self.site.context, &construct))
+            .map_err(|reason| outside_conditions(construct, reason))?;
+        Ok(Emitted::new(sql, SnowflakeType::Float))
+    }
+
     fn sum(&self) -> Result<Emitted, Refusal> {
         let log = self.site.context.log;
         let refuse = |reason: String| outside_conditions(node_construct("sum"), reason);
-        let argument = self.argument("sum")?;
-        if matches!(
-            argument.data_type,
-            SnowflakeType::Float | SnowflakeType::Varchar
-        ) {
+        let argument = self.numeric_argument("sum")?;
+        if argument.data_type == SnowflakeType::Float {
             let _float = log.rule(SUM_FLOAT);
-            let value = if argument.data_type == SnowflakeType::Varchar {
-                cast_to(
-                    &argument,
-                    "FLOAT",
-                    false,
-                    (self.site.context, &node_construct("sum")),
-                )
-                .map_err(refuse)?
-            } else {
-                argument.sql
-            };
             return Ok(Emitted::new(
-                self.float_aggregate(&value, "SUM")?,
+                self.float_aggregate(&argument.sql, "SUM")?,
                 SnowflakeType::Float,
             ));
         }
@@ -923,7 +920,7 @@ impl AggregateCall<'_> {
         let log = self.site.context.log;
         let _rule = log.rule(AVERAGE);
         let refuse = |reason: String| outside_conditions(node_construct("avg"), reason);
-        let argument = self.argument("avg")?;
+        let argument = self.numeric_argument("avg")?;
         let distinct_integer = self.over.is_empty()
             && flag(self.payload, "distinct")
             && matches!(

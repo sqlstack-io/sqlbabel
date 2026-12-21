@@ -1575,7 +1575,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: AVERAGE,
         constructs: &["fn:AVG"],
-        conditions: "For FLOAT without DISTINCT, divide the order-independent sum by the non-NULL count, returning NULL without values and raising float_sum_order when order can matter. A NUMBER of scale at most 6 and precision at most 26. Grouped AVG(DISTINCT) of NUMBER(38,0) returns NUMBER(38,3) when exact and raises if rounding would be required. Other grouped distinct numeric types refuse.",
+        conditions: "For FLOAT or text cast to FLOAT without DISTINCT, divide the order-independent sum by the non-NULL count, returning NULL without values and raising float_sum_order when order can matter. A NUMBER of scale at most 6 and precision at most 26. Grouped AVG(DISTINCT) of NUMBER(38,0) returns NUMBER(38,3) when exact and raises if rounding would be required. Other grouped distinct numeric types refuse.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],

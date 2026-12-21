@@ -9685,7 +9685,7 @@
   "translation/functions/avg.avg.toml#t001_number": "SBL0008",
   "translation/functions/avg.avg.toml#t002_decimal": "translated",
   "translation/functions/avg.avg.toml#t003_float": "SBL0008",
-  "translation/functions/avg.avg.toml#t004_varchar": "SBL0003",
+  "translation/functions/avg.avg.toml#t004_varchar": "SBL0008",
   "translation/functions/avg.avg.toml#t005_distinct": "SBL0008",
   "translation/functions/avg.avg.toml#t006_null_expr1": "SBL0008",
   "translation/functions/avg.avg.toml#t007_empty_input": "SBL0008",

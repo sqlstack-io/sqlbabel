@@ -9182,6 +9182,7 @@
     "translation/functions/avg.avg.toml#t001_number": 761,
     "translation/functions/avg.avg.toml#t002_decimal": 597,
     "translation/functions/avg.avg.toml#t003_float": 1327,
+    "translation/functions/avg.avg.toml#t004_varchar": 2575,
     "translation/functions/avg.avg.toml#t005_distinct": 925,
     "translation/functions/avg.avg.toml#t006_null_expr1": 820,
     "translation/functions/avg.avg.toml#t007_empty_input": 525,
