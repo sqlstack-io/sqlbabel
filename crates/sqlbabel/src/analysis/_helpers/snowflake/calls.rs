@@ -141,10 +141,48 @@ fn stored_definition<'a>(step: &[&'a str]) -> Option<StoredRoutine<'a>> {
     })
 }
 
-/// Read a single local scalar declaration after optional comment changes.
+/// Read a single local type or scalar function after the validated setup.
 pub(crate) fn routine_metadata(setup: &[&str], read: &[&str]) -> Option<String> {
     let mut steps = setup.split(|word| *word == TERMINATOR);
     let first = steps.next()?;
+    if let ["CREATE", "TYPE", name, ..] = first {
+        let [
+            "SHOW",
+            "TYPES",
+            "IN",
+            "SCHEMA",
+            "->>",
+            "SELECT",
+            "COUNT",
+            "(",
+            "*",
+            ")",
+            "AS",
+            "N",
+            ",",
+            "MAX",
+            "(",
+            "\"comment\"",
+            ")",
+            "AS",
+            "NOTE",
+            "FROM",
+            "$1",
+            "WHERE",
+            "\"name\"",
+            "=",
+            id,
+        ] = read
+        else {
+            return None;
+        };
+        if *id != format!("'{name}'") {
+            return None;
+        }
+        return Some(format!(
+            "SELECT count(*)::DECIMAL(18,0) AS N, max(comment) AS NOTE FROM duckdb_types() WHERE database_name = current_database() AND schema_name = current_schema() AND NOT internal AND type_name = {id}"
+        ));
+    }
     let [
         "CREATE",
         "FUNCTION",

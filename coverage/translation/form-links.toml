@@ -1287,8 +1287,8 @@ constructs = ["node:copy"]
 reason = "Rename a file through a directory subquery and check the copied values. Only the cited case checks this form."
 
 [[no_form]]
-constructs = ["node:show", "node:describe"]
-reason = "The command alone does not distinguish the object kind or fields read by the pipe. Only the cited cases check those results."
+constructs = ["node:show", "node:describe", "node:undrop"]
+reason = "The command alone does not distinguish the object kind or the state read after the operation. Only the cited cases check those results."
 
 [[no_form]]
 constructs = ["fn:DIRECTORY", "node:property_e_q"]
@@ -1433,3 +1433,28 @@ reason = "Read the direct tag value on the local table. The cited setup and read
 forms = ["sf.ddl.alter-view.datagovnpolicytagaction"]
 constructs = ["fn:SYSTEM$GET_TAG"]
 reason = "Read the direct tag value on the local view. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-stage.unset-stage-undrop-retention-time-in-days"]
+constructs = ["node:alter_object"]
+reason = "Reset retention without losing the current staged file. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.undrop-stage"]
+constructs = ["node:undrop"]
+reason = "Restore the dropped stage and read both original rows. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-type.set-comment"]
+constructs = ["node:show"]
+reason = "Read the mixed case comment on the new decimal type. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-type.unset-comment"]
+constructs = ["node:show"]
+reason = "Keep the decimal type but clear its comment. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.drop-type"]
+constructs = ["node:show"]
+reason = "Check that the removed decimal type has no remaining entry. Only the cited case checks this form."

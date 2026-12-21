@@ -7,6 +7,14 @@ use crate::cases::tests::test_types::DialectLoadTestCase;
 fn given_an_effect_case_when_loading_then_the_warehouse_checks_its_scope() {
     let test_cases = [
         DialectLoadTestCase {
+            description: "a type probe cannot drop an unrelated type",
+            dialect: "snowflake",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"",
+            with: r#"setup = ['CREATE TYPE UNITS_TYPE AS NUMBER(10,0)', 'DROP TYPE OTHER_TYPE']
+query = """SHOW TYPES IN SCHEMA ->> SELECT COUNT(*) AS N, MAX("comment") AS NOTE FROM $1 WHERE "name" = 'UNITS_TYPE'""""#,
+            expected_problem: Some("create the inspected object in setup"),
+        },
+        DialectLoadTestCase {
             description: "a direct tag lookup must use the stage created in the case",
             dialect: "snowflake",
             replace: "query = \"SELECT a FROM input ORDER BY a\"",

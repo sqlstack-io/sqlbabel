@@ -205,6 +205,18 @@ impl SnowflakeEvidence {
             || query == format!("SELECT ID, UNITS FROM {name} ORDER BY ID")
     }
 
+    fn type_read(sql: &str) -> Option<&str> {
+        static READ: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            Regex::new(
+                r#"\ASHOW TYPES IN SCHEMA ->> SELECT COUNT\(\*\) AS N, MAX\("comment"\) AS NOTE FROM \$1 WHERE "name" = '([A-Z][A-Z0-9_]*_TYPE)'\z"#,
+            )
+        });
+        let Ok(pattern) = READ.as_ref() else {
+            return None;
+        };
+        Some(pattern.captures(sql)?.get(1)?.as_str())
+    }
+
     fn routine_read(sql: &str) -> Option<&str> {
         static READ: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
             Regex::new(
@@ -333,6 +345,7 @@ impl EvidenceProfile for SnowflakeEvidence {
             || Self::object_read(query).is_some()
             || Self::dynamic_read(query).is_some()
             || Self::routine_read(query).is_some()
+            || Self::type_read(query).is_some()
     }
 
     fn metadata_setup(&self, case: &CaseDefinition) -> bool {
@@ -344,29 +357,44 @@ impl EvidenceProfile for SnowflakeEvidence {
         {
             return true;
         }
-        let Some(name) = case.query.as_deref().and_then(Self::routine_read) else {
-            return false;
-        };
         let [create, changes @ ..] = case.setup.as_slice() else {
             return false;
         };
-        let signature = if create.starts_with(&format!(
-            "CREATE FUNCTION {name}(N NUMBER) RETURNS NUMBER LANGUAGE SQL AS "
-        )) {
-            "NUMBER"
-        } else if case
-            .query
-            .as_deref()
-            .is_some_and(|sql| sql.starts_with("SHOW "))
-            && create.starts_with(&format!(
-                "CREATE FUNCTION {name}(N DOUBLE) RETURNS DOUBLE LANGUAGE JAVASCRIPT AS "
-            ))
-        {
-            "DOUBLE"
-        } else {
+        let Some(query) = case.query.as_deref() else {
             return false;
         };
-        let prefix = format!("ALTER FUNCTION {name}({signature}) ");
+        let prefix = if let Some(name) = Self::type_read(query) {
+            if *create != format!("CREATE TYPE {name} AS NUMBER(10,0)") {
+                return false;
+            }
+            if let [drop] = changes
+                && *drop == format!("DROP TYPE {name}")
+            {
+                return true;
+            }
+            format!("ALTER TYPE {name} ")
+        } else {
+            let Some(name) = Self::routine_read(query) else {
+                return false;
+            };
+            if !Self::source_statement(create) {
+                return false;
+            }
+            let signature = if create.starts_with(&format!(
+                "CREATE FUNCTION {name}(N NUMBER) RETURNS NUMBER LANGUAGE SQL AS "
+            )) {
+                "NUMBER"
+            } else if query.starts_with("SHOW ")
+                && create.starts_with(&format!(
+                    "CREATE FUNCTION {name}(N DOUBLE) RETURNS DOUBLE LANGUAGE JAVASCRIPT AS "
+                ))
+            {
+                "DOUBLE"
+            } else {
+                return false;
+            };
+            format!("ALTER FUNCTION {name}({signature}) ")
+        };
         for sql in changes {
             let Some(action) = sql.strip_prefix(&prefix) else {
                 return false;
@@ -384,7 +412,7 @@ impl EvidenceProfile for SnowflakeEvidence {
                 return false;
             }
         }
-        Self::source_statement(create)
+        true
     }
 
     /// Only the anchored inline handler bodies admit semicolons inside their literals.
@@ -409,6 +437,7 @@ impl EvidenceProfile for SnowflakeEvidence {
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         let Some(effect) = &case.effect else {
             if (case.query.as_deref().and_then(Self::object_read).is_some()
+                || case.query.as_deref().and_then(Self::type_read).is_some()
                 || case.query.as_deref().and_then(Self::dynamic_read).is_some())
                 && !self.metadata_setup(case)
             {

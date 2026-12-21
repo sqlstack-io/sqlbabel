@@ -1052,3 +1052,63 @@ reading = "Compare the one projected tag value, including null after UNSET."
 cases = ["cases/translation/ddl/alter-view.datagovnpolicytagaction.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-stage.unset-stage-undrop-retention-time-in-days.t001"
+form = "sf.ddl.alter-stage.unset-stage-undrop-retention-time-in-days"
+kind = "effect"
+target = "ALTER STAGE inbox UNSET STAGE_UNDROP_RETENTION_TIME_IN_DAYS"
+note = "Reset retention without losing the current staged file."
+catches = "losing files or swapping columns during the stage change"
+reading = "Compare both signed pairs loaded into the empty table after the stage change."
+cases = ["cases/translation/ddl/alter-stage.unset-stage-undrop-retention-time-in-days.toml#rows002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.undrop-stage.t001"
+form = "sf.ddl.undrop-stage"
+kind = "effect"
+target = "UNDROP STAGE inbox"
+note = "Restore the dropped stage and read both original rows."
+catches = "losing files or swapping columns during the stage change"
+reading = "Compare both signed pairs loaded into the empty table after the stage change."
+cases = ["cases/translation/ddl/undrop-stage.toml#rows002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-type.set-comment.t001"
+form = "sf.ddl.alter-type.set-comment"
+kind = "grammar_alternative"
+target = "ALTER TYPE UNITS_TYPE SET COMMENT = 'ItemCount'"
+note = "Read the mixed case comment on the new decimal type."
+catches = "confusing a cleared comment with a missing type or retaining stale text"
+reading = "Compare the type count and its nullable comment together."
+cases = ["cases/translation/ddl/alter-type.set-comment.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-type.unset-comment.t001"
+form = "sf.ddl.alter-type.unset-comment"
+kind = "grammar_alternative"
+target = "ALTER TYPE UNITS_TYPE UNSET COMMENT"
+note = "Keep the decimal type but clear its comment."
+catches = "confusing a cleared comment with a missing type or retaining stale text"
+reading = "Compare the type count and its nullable comment together."
+cases = ["cases/translation/ddl/alter-type.unset-comment.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.drop-type.t001"
+form = "sf.ddl.drop-type"
+kind = "grammar_alternative"
+target = "DROP TYPE UNITS_TYPE"
+note = "Check that the removed decimal type has no remaining entry."
+catches = "confusing a cleared comment with a missing type or retaining stale text"
+reading = "Compare the type count and its nullable comment together."
+cases = ["cases/translation/ddl/drop-type.toml#read001"]
+required = true
+expects = "rows"
