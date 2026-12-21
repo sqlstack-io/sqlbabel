@@ -689,6 +689,9 @@ pub struct ConvertReport {
 /// One use of a known difference, as `convert --json` reports it.
 #[derive(Clone, Debug, Serialize)]
 pub struct KnownDifferenceUse {
+    /// The conversion step in a combined report.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub step: Option<String>,
     /// The known difference, such as `hash`.
     pub name: String,
     /// Its title, such as "HASH gives a different value in DuckDB".

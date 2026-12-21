@@ -528,11 +528,11 @@ fn difference_warning(used: &KnownDifferenceUse, sql: &str) -> Diagnostic {
         (ALLOWED_BY_DEFAULT, _) | (_, None) => format!("allowed by {}", used.allowed_by),
         (file, Some(reason)) => format!("allowed by {file}: {reason}"),
     };
-    warning_at(
-        sql,
-        used.location,
-        (used.title.clone(), label.to_owned(), vec![allowed]),
-    )
+    let title = match &used.step {
+        Some(step) => format!("{step}: {}", used.title),
+        None => used.title.clone(),
+    };
+    warning_at(sql, used.location, (title, label.to_owned(), vec![allowed]))
 }
 
 /// The known differences a converted report allows, as the end of its summary line.
@@ -1032,6 +1032,7 @@ fn difference_use(
     (allowed_by, reason): (String, Option<String>),
 ) -> KnownDifferenceUse {
     KnownDifferenceUse {
+        step: None,
         name: name.to_owned(),
         title: entry.map_or_else(|| name.to_owned(), |entry| entry.title.to_owned()),
         fails_with: entry.map_or("", |entry| entry.fails_with()).to_owned(),
@@ -1630,7 +1631,7 @@ pub(crate) fn through_duckdb(
             result.divergence_failures.insert(label(name), *failure);
         }
         for mut used in report.known_differences.clone() {
-            used.title = label(&used.title);
+            used.step = Some(step.step.clone());
             if index != 0 {
                 used.location = None;
                 used.line = None;
