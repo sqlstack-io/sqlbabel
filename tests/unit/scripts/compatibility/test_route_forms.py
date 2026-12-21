@@ -1,18 +1,69 @@
 """A row observation, a rejection and an empty result are different witnesses."""
 
+import json
+from pathlib import Path
+
+import duckdb
+import pyarrow as pa
 import pytest
 
 from scripts.compatibility._helpers.compose import _guard_gap, _policy_gap
+from scripts.compatibility._helpers.receipts import digest
 from scripts.compatibility._helpers.route_forms import route_forms
-from scripts.compatibility._helpers.route_rows import _same_engine_or_replayed, same_rows
+from scripts.compatibility._helpers.route_rows import (
+    _same_engine_or_replayed,
+    compare_rows,
+    same_rows,
+)
+from scripts.compatibility.constants import SUPPLEMENT
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
     RouteFormTestCase,
     RouteGuardTestCase,
+    RouteObservationTestCase,
     RouteOrderTestCase,
     RoutePolicyTestCase,
     RouteReplayTestCase,
 )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteObservationTestCase("reader", "SELECT 'b' AS R", "b", "reader_mismatch"),
+        RouteObservationTestCase("writer", "SELECT 'a' AS R", "b", "target_mismatch"),
+        RouteObservationTestCase("no replay", "SELECT 'a' AS R", "a", "engine_changed"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_unpaired_engine_when_rows_differ_then_report_the_mismatch_without_credit(
+    test_case: RouteObservationTestCase, tmp_path: Path
+) -> None:
+    table: pa.Table = pa.table({"R": ["a"]})
+    with pa.ipc.new_file(str(tmp_path / "case.arrow"), table.schema) as writer:
+        writer.write_table(table)
+    source: Row = {
+        "outcome": "rows",
+        "error": None,
+        "duckdb_version": "v2.0.0",
+        "arrow_sha256": digest((tmp_path / "case.arrow").read_bytes()),
+        "row_count": 1,
+        "columns": [{"name": "R", "type_name": "TEXT"}],
+    }
+    (tmp_path / "case.json").write_text(json.dumps(source))
+    row: Row = {
+        "hash": "case",
+        "order": "Ordered",
+        "expected": source,
+        "conversion": {"sql": test_case.sql, "setup": []},
+    }
+    target: Row = {"outcome": "rows", "columns": [{"name": "R", "type_name": "STRING"}]}
+    receipt: Row = {"metadata": json.dumps(target), SUPPLEMENT: {"rows": [(test_case.target,)]}}
+    with duckdb.connect() as connection:
+        observed: str = compare_rows(
+            connection=connection, row=row, receipt=receipt, results=tmp_path
+        )
+    assert observed == test_case.expected_observation
 
 
 @pytest.mark.parametrize(

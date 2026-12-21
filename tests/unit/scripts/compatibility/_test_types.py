@@ -129,3 +129,11 @@ class RouteReplayTestCase:
     setup: tuple[str, ...]
     column_type: str
     expected_match: bool
+
+
+@dataclass(frozen=True)
+class RouteObservationTestCase:
+    description: str
+    sql: str
+    target: str
+    expected_observation: str

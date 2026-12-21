@@ -362,14 +362,29 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
     report: Row = {
         "method": "composed",
         "engine": duckdb.__version__,
-        "failed": any((item["observation"] or "").endswith("_mismatch") for item in cases.values()),
         "reader_links_sha256": digest(links.read_bytes()),
         "historical_writer_policy_sha256": digest(payload(root=root, name=f"{target}/policy.toml")),
         "writer": writer,
         "pin": pin,
         "required_obligations": obligation_diff(root=root, index=index),
         "history": history_diff(root=root, target=target, keys=set(receipts), cases=cases),
+        **_mode_reports(root=root, target=target, index=index, cases=cases, programs=programs),
     }
+    report["sample"] = route_sample(
+        report=report, index=index, directory=directory, source_results=results
+    )
+    return report
+
+
+def _mode_reports(
+    *,
+    root: Path,
+    target: str,
+    index: Row,
+    cases: dict[tuple[str, str], Row],
+    programs: dict[tuple[str, str], Row],
+) -> Row:
+    report: Row = {}
     candidates: dict[str, set[str]] = {}
     for mode in ("default", ALLOWED):
         current: dict[str, Row] = {ref: r for (m, ref), r in cases.items() if m == mode}
@@ -377,6 +392,11 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         candidates[mode] = {f for f, item in forms.items() if item["state"] == CANDIDATE}
         report[mode] = {
             "counts": Counter(r["reason"] for r in current.values()),
+            "mismatches": {
+                ref: item["observation"]
+                for ref, item in current.items()
+                if (item["observation"] or "").endswith("_mismatch")
+            },
             "distinct_contracts": len({r["contract"] for r in current.values() if r["contract"]}),
             "historical_only_cases": sorted(
                 ref for m, ref in programs if m == mode and ref not in current
@@ -388,6 +408,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
             "candidates": sorted(candidates[mode]),
             "obligations": sum(forms[f]["obligations"] for f in candidates[mode]),
         }
+    report["failed"] = any(report[mode]["mismatches"] for mode in candidates)
     report["allowed_only"] = sorted(candidates[ALLOWED] - candidates["default"])
     report["default_lost"] = sorted(candidates["default"] - candidates[ALLOWED])
     report["summary"] = {
@@ -395,10 +416,8 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
             "forms": len(keys),
             "eligible": len(report[mode]["forms"]),
             "obligations": report[mode]["obligations"],
+            "mismatches": len(report[mode]["mismatches"]),
         }
         for mode, keys in candidates.items()
     }
-    report["sample"] = route_sample(
-        report=report, index=index, directory=directory, source_results=results
-    )
     return report

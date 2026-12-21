@@ -174,8 +174,6 @@ def _compare(
     try:
         result: duckdb.DuckDBPyConnection = connection.execute(sql)
         columns: list[tuple] = result.description
-        if not _same_engine_or_replayed(row=row, columns=columns):
-            return "engine_changed"
         if len(columns) != len(source["columns"]) or len(columns) != len(target["columns"]):
             return "review_schema"
         different_decimal: bool = False
@@ -222,4 +220,6 @@ def _compare(
         return "target_mismatch"
     if different_decimal:
         return "values_equal_different_precision_scale"
+    if not _same_engine_or_replayed(row=row, columns=columns):
+        return "engine_changed"
     return ROWS if expected else EMPTY
