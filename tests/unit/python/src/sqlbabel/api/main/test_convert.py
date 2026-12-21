@@ -535,6 +535,25 @@ def test_given_duckdb_sources_when_summing_then_widen_before_aggregation(
             expected_converted=False,
         ),
         CommandLineTestCase(
+            description="a Snowflake projection through DuckDB to Databricks",
+            sql="SELECT 1 AS total",
+            arguments=("--no-config", "--target", "databricks"),
+            options=ConvertOptions(no_config=True, target="databricks"),
+            expected_converted=True,
+        ),
+        CommandLineTestCase(
+            description="both steps rely on a rounding difference",
+            sql="SELECT CBRT(8.0) AS v",
+            arguments=("--no-config", "--target", "bigquery", "--allow-differences"),
+            options=ConvertOptions(
+                no_config=True,
+                target="bigquery",
+                allow={"all": True},
+                allow_location="--allow-differences",
+            ),
+            expected_converted=True,
+        ),
+        CommandLineTestCase(
             description="a typed DuckDB projection for Snowflake",
             sql='SELECT abs(-7) AS "Magnitude"',
             arguments=("--no-config", "--dialect", "duckdb", "--target", "snowflake"),
@@ -592,6 +611,52 @@ def test_given_the_same_options_when_converting_then_the_report_is_the_command_l
     assert len(conversion.diagnostics) == len(conversion.report["refusals"])
     assert conversion.divergence_failures == conversion.report["divergence_failures"]
     assert conversion.setup == tuple(conversion.report["setup"])
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (BindCheckTestCase("unknown input", "SELECT * FROM unknown_table", False),),
+    ids=lambda case: case.description,
+)
+def test_given_a_reader_refusal_when_converting_then_the_writer_does_not_run(
+    test_case: BindCheckTestCase,
+) -> None:
+    route: Conversion = sqlbabel.convert(
+        sql=test_case.sql, options=ConvertOptions(no_config=True, target="bigquery")
+    )
+    assert len(route.report["steps"]) == 1
+    assert "snowflake -> duckdb" in route.rendered
+    assert route.converted is test_case.expected_converted and not route.sql
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        BindCheckTestCase("writer refusal", "SELECT HASH(1) AS h", False),
+        BindCheckTestCase("rounding notices on both steps", "SELECT CBRT(8.0) AS v", True),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_two_dialects_when_converting_then_steps_match_individual_calls(
+    test_case: BindCheckTestCase,
+) -> None:
+    options: ConvertOptions = ConvertOptions(no_config=True, allow={"all": True})
+    first: Conversion = sqlbabel.convert(sql=test_case.sql, options=options)
+    route: Conversion = sqlbabel.convert(
+        sql=test_case.sql, options=replace(options, target="bigquery")
+    )
+    assert route.converted is test_case.expected_converted
+    assert route.report["steps"][0] == {"step": "snowflake -> duckdb", "report": first.report}
+    assert first.converted
+    second: Conversion = sqlbabel.convert(
+        sql=first.sql, options=replace(options, dialect="duckdb", target="bigquery")
+    )
+    assert route.report["steps"][1] == {"step": "duckdb -> bigquery", "report": second.report}
+    assert route.sql == second.sql
+    assert len(route.report["known_differences"]) == len(first.report["known_differences"]) + len(
+        second.report["known_differences"]
+    )
+    assert ("duckdb -> bigquery" in route.rendered) == (not test_case.expected_converted)
 
 
 @pytest.mark.parametrize(

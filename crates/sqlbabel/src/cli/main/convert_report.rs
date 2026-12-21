@@ -9,6 +9,7 @@ use sqlbabel_convert::snowflake::conversion::constants::{
 use crate::cli::_helpers::convert_command::{
     analysis_report, apply_external_view, bigquery_report, chosen_options, databricks_report,
     duckdb_report, integer_binding, postgres_report, refused_session, sqlite_report,
+    through_duckdb,
 };
 use crate::cli::_helpers::project::project_choices;
 use crate::cli::constants::{BIND_DIALECT_ERROR, TARGET_ERROR, VIEW_DIALECT_ERROR};
@@ -33,14 +34,11 @@ pub fn convert_report(arguments: &ConvertArguments, sql: &str) -> Result<Convert
     {
         return Err(VIEW_DIALECT_ERROR.to_owned());
     }
-    if (arguments.dialect == SourceDialect::Duckdb) == (arguments.target == TargetDialect::Duckdb) {
-        return Err(match arguments.target {
-            TargetDialect::Duckdb => TARGET_ERROR,
-            TargetDialect::Bigquery => "--target bigquery takes --dialect duckdb",
-            TargetDialect::Databricks => "--target databricks takes --dialect duckdb",
-            TargetDialect::Snowflake => "--target snowflake takes --dialect duckdb",
-        }
-        .to_owned());
+    if arguments.dialect == SourceDialect::Duckdb && arguments.target == TargetDialect::Duckdb {
+        return Err(TARGET_ERROR.to_owned());
+    }
+    if arguments.dialect != SourceDialect::Duckdb && arguments.target != TargetDialect::Duckdb {
+        return through_duckdb(arguments, sql);
     }
     match arguments.dialect {
         SourceDialect::Bigquery => bigquery_report(arguments, sql),

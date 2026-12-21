@@ -1005,11 +1005,11 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
-            description: "Databricks requires a DuckDB source",
+            description: "SQLite converts through DuckDB to Databricks",
             sql: "SELECT 1 AS r",
             flags: &["--dialect", "sqlite", "--target", "databricks"],
-            mention: "--target databricks takes --dialect duckdb",
-            expected_outcome: convert_outcome(2, false),
+            mention: "sqlbabel convert: done, converted\n",
+            expected_outcome: convert_outcome(0, true),
         },
         ConvertTestCase {
             description: "Databricks cannot use BigQuery view mode",
@@ -1026,10 +1026,10 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             expected_outcome: convert_outcome(2, false),
         },
         ConvertTestCase {
-            description: "only DuckDB converts to BigQuery",
+            description: "the source and target must differ",
             sql: "SELECT 1 AS r",
             flags: &["--dialect", "bigquery", "--target", "bigquery"],
-            mention: "--target bigquery takes --dialect duckdb",
+            mention: "--target must differ from --dialect",
             expected_outcome: convert_outcome(2, false),
         },
         ConvertTestCase {
