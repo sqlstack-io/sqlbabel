@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::{arithmetic, guarded_quotient};
 use crate::duckdb::conversion::_helpers::databricks::buckets::timezone;
 use crate::duckdb::conversion::_helpers::databricks::casts::hex_decimal;
+use crate::duckdb::conversion::_helpers::databricks::cells::cell_reader;
 use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::date_pairs::date_pair;
@@ -362,21 +363,7 @@ pub(super) fn expression(
         }
         "comprehension" => comprehension(payload, columns, log),
         "array" => array(payload, None, columns, log),
-        "subscript" => {
-            if let Some(sql) = phonetic_key(node, columns, log)? {
-                return Ok((sql, DuckdbType::Varchar));
-            }
-            if let Some(result) = folded_similarity(node, columns, log)? {
-                return Ok(result);
-            }
-            if let Some(sql) = positions::slice(node, columns, log)? {
-                return Ok((sql, DuckdbType::Varchar));
-            }
-            if let Some(sql) = positions::tokens(node, columns, log)? {
-                return Ok((sql, DuckdbType::list_of(DuckdbType::Varchar)));
-            }
-            subscript(payload, columns, log)
-        }
+        "subscript" => subscript(node, columns, log),
         "interval" => {
             let _rule = log.rule(TEMPORAL_RULE);
             interval(payload)
@@ -1289,10 +1276,26 @@ fn literal(kind: &str, payload: &Value) -> Result<(String, DuckdbType), Refusal>
 }
 
 fn subscript(
-    payload: &Value,
+    node: &Value,
     columns: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
+    if let Some(result) = cell_reader(node, columns, log)? {
+        return Ok(result);
+    }
+    if let Some(sql) = phonetic_key(node, columns, log)? {
+        return Ok((sql, DuckdbType::Varchar));
+    }
+    if let Some(result) = folded_similarity(node, columns, log)? {
+        return Ok(result);
+    }
+    if let Some(sql) = positions::slice(node, columns, log)? {
+        return Ok((sql, DuckdbType::Varchar));
+    }
+    if let Some(sql) = positions::tokens(node, columns, log)? {
+        return Ok((sql, DuckdbType::list_of(DuckdbType::Varchar)));
+    }
+    let payload = &node["subscript"];
     let fields = understood(payload, "subscript", &["this", "index"])?;
     if let Some(value) = date_pair(payload, columns, log)? {
         return Ok(value);
