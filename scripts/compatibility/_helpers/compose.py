@@ -1,6 +1,7 @@
 """Join exact reader and writer inputs to immutable observations, outside strict scoring."""
 
 import json
+import re
 import tomllib
 from collections import Counter
 from collections.abc import Iterator
@@ -33,6 +34,7 @@ from scripts.compatibility.constants import (
     DATABRICKS,
     DIRECT_ONLY,
     MATCH,
+    ROWS,
     SNOWFLAKE,
 )
 from scripts.compatibility.exceptions import InputMismatch
@@ -72,36 +74,93 @@ def _gap(
     return None
 
 
-def _policy_gap(*, row: Row, link: Row, previous: Row, supplemental: Row | None) -> str | None:
-    if row["conversion"]["raises"]:
-        return "guard_trigger_unproved"
-    if row["conversion"]["provenance"]["divergences"]:
-        return "reader_notice_unproved"
-    if row["baseline_statement"]["outcome"] != MATCH:
+def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
+    current: Row = tomllib.loads(path.read_text())["divergences"]
+    historical: Row = tomllib.loads(frozen.decode())["divergences"]
+    return {k: rule for k, rule in current.items() if historical.get(k) == rule}
+
+
+def _guard_gap(*, conversion: Row, program: Row) -> str | None:
+    if not conversion["raises"]:
+        return None
+    for tag in conversion["raises"]:
+        pattern: str = rf"CAST\('([^']*#{re.escape(tag)}:[^']*)' AS INTEGER\)"
+        messages: list[str] = re.findall(pattern, conversion["sql"])
+        if not messages or any(
+            f"RAISE_ERROR('{message}')" not in program["sql"] for message in messages
+        ):
+            return "guard_transfer_unproved"
+    return "guard_trigger_unproved"
+
+
+def _policy_gap(
+    *,
+    row: Row,
+    program: Row,
+    previous: Row | None,
+    observed: str,
+    reader_rules: Row,
+    writer_rules: Row,
+) -> str | None:
+    conversion: Row = row["conversion"]
+    guard: str | None = _guard_gap(conversion=conversion, program=program)
+    if guard:
+        return guard
+    outcome: str = row["baseline_statement"]["outcome"]
+    if outcome != MATCH and not (outcome == "shape_only" and observed == ROWS):
         return "reader_not_exact"
+    first: Row = conversion["provenance"]["divergences"]
+    second: Row = program.get("divergences", {})
     if (
         row["overrides"]
-        or (
-            not supplemental
-            and (previous["warnings"] or previous["notes"] or previous["assumptions"])
-        )
-        or link["program"].get("provenance", {}).get("divergences")
         or row["expected_divergence"]
-        or any(
-            link["program"].get(field)
-            for field in (
-                "warnings",
-                "assumptions",
-                "notes",
-                "divergences",
-                "known_differences",
-                "overrides",
-                "divergence_failures",
-            )
-        )
+        or any(program.get(field) for field in ("warnings", "assumptions", "overrides"))
+        or program.get("provenance", {}).get("divergences")
     ):
         return "combined_policy_unproved"
-    return None
+    if first and second:
+        return "combined_policy_unproved"
+    if any(
+        reader_rules.get(name, {}).get("failure") != "loud"
+        or reader_rules[name]["default"] != "allow"
+        for name in first
+    ):
+        return "reader_notice_unproved"
+    if previous is not None and (
+        previous["warnings"] != second
+        or previous["notes"] != program.get("notes", [])
+        or previous["assumptions"]
+    ):
+        return "changed_writer_notice"
+    if not second:
+        return (
+            "combined_policy_unproved"
+            if any(program.get(k) for k in ("notes", "known_differences", "divergence_failures"))
+            else None
+        )
+    if previous is None or len(second) != 1:
+        return "combined_policy_unproved"
+    name: str = next(iter(second))
+    rule: Row = writer_rules.get(name, {})
+    if (
+        not rule
+        or program["divergence_failures"] != {name: rule["failure"]}
+        or rule["reason"] not in program["notes"]
+    ):
+        return "changed_writer_notice"
+    if {(use["name"], use["construct"]) for use in program["known_differences"]} != {
+        (name, use) for use in second[name]
+    }:
+        return "changed_writer_notice"
+    if rule["failure"] == "loud" and rule["default"] == "allow":
+        return None
+    if (
+        name == "case_mapping"
+        and row["mode"] == ALLOWED
+        and all(use["allowed_by"] == "the allow option" for use in program["known_differences"])
+    ):
+        return None
+    return "combined_policy_unproved"
 
 
 def compose(*, directory: Path, root: Path, target: str) -> Row:
@@ -120,6 +179,14 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         or writer["module_sha256"] != digest(Path(_native.__file__).read_bytes())
     ):
         raise InputMismatch("stale writer")
+    reader_rules: Row = _unchanged_rules(
+        path=Path("crates/sqlbabel-policy/policy.toml"),
+        frozen=payload(root=root, name="reader/policy.toml"),
+    )
+    writer_rules: Row = _unchanged_rules(
+        path=Path(f"crates/sqlbabel-policy/policy-duckdb{suffix}.toml"),
+        frozen=payload(root=root, name=f"{target}/policy.toml"),
+    )
     receipts: dict[str, Row] = {r["key"]: r for r in observations(root=root, target=target)}
     programs: dict[tuple[str, str], Row] = {}
     for record in payload(root=root, name=f"{target}/programs.jsonl").splitlines():
@@ -168,7 +235,14 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                     results=results,
                 )
                 reason = (
-                    _policy_gap(row=row, link=link, previous=previous, supplemental=supplemental)
+                    _policy_gap(
+                        row=row,
+                        program=link["program"],
+                        previous=None if supplemental else previous,
+                        observed=observed,
+                        reader_rules=reader_rules,
+                        writer_rules=writer_rules,
+                    )
                     or observed
                 )
             cases[row["mode"], row["ref"]] = {
