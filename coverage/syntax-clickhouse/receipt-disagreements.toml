@@ -698,15 +698,11 @@ other_receipts_contradicted = [
   "k06a8a275ca5e",
   "k07529eab7f4d",
   "k1f37407524b3",
-  "k21d8f232047f",
   "k58a4f3fc1694",
-  "k7bee38ecb444",
   "kda6a84eb9af9",
 ]
 "ch.ddl.create.table.codec" = [
   "k05f2ddd3612a",
-  "k2c1e7e36f2ff",
-  "k704f5eca22d3",
   "kfd371edeb788",
 ]
 "ch.ddl.create.table.create-replace-table" = [
@@ -735,47 +731,25 @@ other_receipts_contradicted = [
   "k4ea523213f5f",
   "k56077b98ef27",
   "kd9ce7c8caa97",
-  "kf2f7926433fb",
-  "kfc291cac70d7",
 ]
 "ch.ddl.create.table.create-table-engine" = [
-  "k0bf7b4424985",
-  "k0daf76a4a324",
-  "k0ef9c1498135",
   "kd11c62b515ca",
-  "kd423baa0354a",
 ]
 "ch.ddl.create.table.create-table-engine-as" = [
   "k76e8730284b1",
 ]
 "ch.ddl.create.table.create-table-engine-comment" = [
-  "k31e80c2aecda",
   "k971f5998a5ee",
-  "k9e163bebe5fd",
-  "kc1428a6549bf",
-  "kc9adb6e1b5db",
 ]
 "ch.ddl.create.table.create-table-engine-primary" = [
   "k6f8b8c84aea4",
-  "k9e3ae5c4d3d1",
-  "kab3ce7b4e492",
-  "kd4da54045872",
-  "kd8db81058fe3",
 ]
 "ch.ddl.create.table.create-table-primary-key" = [
-  "k13d0e844c59e",
-  "k55e3a78c1a7c",
   "k76f0705f53b6",
-  "kc67fad842f9a",
-  "kf9b74c85625b",
 ]
 "ch.ddl.create.table.create-temporary-table" = [
-  "k1b6477621790",
   "k2cb15b288b5a",
   "k992c127048c8",
-  "kaae99fb805ba",
-  "kc581141bee0e",
-  "kca757e35bf30",
   "kd4b2e2d31048",
 ]
 "ch.ddl.create.view.alter-table-modify-refresh" = [

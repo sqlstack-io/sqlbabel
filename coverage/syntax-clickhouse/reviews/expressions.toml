@@ -1904,3 +1904,703 @@ note = "Checked the typed operands against the catalogued syntax and both ClickH
 
 [review.definitions]
 "ch.expressions.type.variant" = "d4cd0933d3361173c8bdb426d8947dca924dc5e88e23b66d1e0df7cac992b4df"
+
+[[review]]
+id = "ch-expressions-113"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.bang",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.operator.bang" = "dfa4a9cb544970287debcefd94216baa427d5749ba0686e4adf572fa3cf7d16f"
+
+[review.definitions]
+"ch.expressions.operator.bang" = "00dae8dad6df963c38d8f43ffded523b54adca5e42a74f7416075102fb7f3896"
+
+[[review]]
+id = "ch-expressions-114"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.colon",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.operator.colon" = "7b484371f41bcfd74c0f8e48b13319746f8f857dca5d8af50f147b49f6e3fd94"
+
+[review.definitions]
+"ch.expressions.operator.colon" = "980d345128b7e5e973642e013b58251fa299211f81e885525453762deff4dd52"
+
+[[review]]
+id = "ch-expressions-115"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.dot",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.operator.dot" = "c5c0a8f46ecfaabef4108003b64dbeb0c31bb06571fc9f03b8f9b2d96e1a307d"
+
+[review.definitions]
+"ch.expressions.operator.dot" = "1a36466fbacbcd2f2c17f9b2827c9c3c732bb25042c5acb50abf4d3f19e8bc3d"
+
+[[review]]
+id = "ch-expressions-116"
+resolves = ["ch-expressions-009"]
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.equals-function",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.operator.equals-function" = "fbe442fd88cd221401588ea9372f4123b1309eec14f62b767e1f6c233f17c18f"
+
+[review.definitions]
+"ch.expressions.operator.equals-function" = "b84c1c295193af1cffc56eed0953b27f0f233c65768e9205ba551010635f3ad5"
+
+[[review]]
+id = "ch-expressions-117"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.equals-function.equals-function",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.operator.equals-function.equals-function" = "cd2fa1ef268c217179541783585c3763552a842de3b1ff743ca580bb54bd4bd5"
+
+[review.definitions]
+"ch.expressions.operator.equals-function.equals-function" = "375ceb7fd9378c8018d38938c0b5396a85dbabf57e97e132f528fdf400ab5f04"
+
+[[review]]
+id = "ch-expressions-118"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.is-not-distinct-from",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.operator.is-not-distinct-from" = "94744526d471518924bdbe811c5233a791f8a3d4a09355a00616c649f04e3d4a"
+
+[review.definitions]
+"ch.expressions.operator.is-not-distinct-from" = "4835f328535f426ca244604c1f9ffeaeae1c52a4dd034ca7720d5f51488c2ff1"
+
+[[review]]
+id = "ch-expressions-119"
+resolves = ["ch-expressions-031"]
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.notequals-function",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.operator.notequals-function" = "547190bcdd8417cff96830567a8cfef056de125925951e25231a2877799f719d"
+
+[review.definitions]
+"ch.expressions.operator.notequals-function" = "13e180953f8503afff5ad3b554c78c04d35d7ac26c6cebfcf5566131f2e72118"
+
+[[review]]
+id = "ch-expressions-120"
+resolves = ["ch-expressions-032"]
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.null-safe-equals",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.operator.null-safe-equals" = "57a991aa77c62d1b26cbcdc46d5114e5bd1ac8478c1ad780cbcffea9adc87e59"
+
+[review.definitions]
+"ch.expressions.operator.null-safe-equals" = "0f7174808cdfc6bec66ed9f56f9d676bcc3d104d0c89f6ac78274739b49f2d91"
+
+[[review]]
+id = "ch-expressions-121"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.syntax.heredoc",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.syntax.heredoc" = "d480dcd9b442673db055b6e08b80be02dda51d58da6c61ceb8a8457672875bcc"
+
+[review.definitions]
+"ch.expressions.syntax.heredoc" = "7ebf3334cdc2614a57e9e9034abc7b42c2271f991b5de8d9206db11c2ffbd1a8"
+
+[[review]]
+id = "ch-expressions-122"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.syntax.query-parameter",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.syntax.query-parameter" = "e31f452ae8cbdc9b34b832f9e945be05c6c6a6c2ef71e93ef9966bea3ef87d8a"
+
+[review.definitions]
+"ch.expressions.syntax.query-parameter" = "b7b1908f9aff2154e3558d7af210d8576dc3e78ba77ac4d804257df3c6aadc54"
+
+[[review]]
+id = "ch-expressions-123"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.aggregatefunction",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.aggregatefunction" = "583c5c0234739c4affcce365ec6a0c9940e5da4b6e9ffdf7100236d893d04f65"
+
+[review.definitions]
+"ch.expressions.type.aggregatefunction" = "b4d504144af7bd55a10af0381b86dc71fe8a82acbdc40a0b1595f8c8b506bf91"
+
+[[review]]
+id = "ch-expressions-124"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.array.array-type",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.array.array-type" = "cd862c64aa477d94f9d5845d707c78dc314235be884fb60dc805cae8af0f9875"
+
+[review.definitions]
+"ch.expressions.type.array.array-type" = "08966c0a2957cdd6a681c17708af6c62da6c5d7edd4ca945f0e31b59728af960"
+
+[[review]]
+id = "ch-expressions-125"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.boolean",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.boolean" = "cd246745379d9994b2ca694651dd984d9aab4c6c23d9633596cc418accaed88d"
+
+[review.definitions]
+"ch.expressions.type.boolean" = "e1da709eaee8938e76f33a52a6d5bdae94512ca16f3960af238430ada8d6590f"
+
+[[review]]
+id = "ch-expressions-126"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.date",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.date" = "50d1e6a132aa4632f5ca6908187d3987e496faa31e47ce8ca90d2d9adb7c362c"
+
+[review.definitions]
+"ch.expressions.type.date" = "f3161c0f677cbbb8c4dd0332f5bd26e31a49389def4dce27b2e6488fcd0d0a84"
+
+[[review]]
+id = "ch-expressions-127"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.date32",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.date32" = "cc8813688373aba5a2b85e0a856d5e58e569402f34237828eca6a8ec987bc8e3"
+
+[review.definitions]
+"ch.expressions.type.date32" = "b01f885a86bb7611f13467944eb9af485ebe539f9d5c4c781c49830a6470875d"
+
+[[review]]
+id = "ch-expressions-128"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.datetime",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.datetime" = "0cf118164eae58979007d9db5392a02db47c767419169293aeff151ecbda1fa4"
+
+[review.definitions]
+"ch.expressions.type.datetime" = "eaab8d01f4af5cd8215a3b79f4332dc1bcc1b3ceb7aba2af0e5bd718921e2225"
+
+[[review]]
+id = "ch-expressions-129"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.datetime64",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.datetime64" = "dcf5c8763db9d90203b7373df1d82e218fd3402ae87cb14aa06bf3cac35bba8d"
+
+[review.definitions]
+"ch.expressions.type.datetime64" = "84fe5741a0f4de4929ec1980f28a724c1161e090a36e3d9a034756143ace0012"
+
+[[review]]
+id = "ch-expressions-130"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.decimal",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.decimal" = "0a137bd35d0b04f8a4d9a1dc4dc2f90d501e1618ac5404e20e952b4fce4f6d66"
+
+[review.definitions]
+"ch.expressions.type.decimal" = "f1e6d291030aafa1c1135465aa2525cdac8e3726760428578c53c76e0a0b00f1"
+
+[[review]]
+id = "ch-expressions-131"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.dynamic",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.dynamic" = "7878c639c78094678b1b11218c9c9fe194347356667a8be1738306260e866585"
+
+[review.definitions]
+"ch.expressions.type.dynamic" = "201f38263024912722e08c8088fbe930ec0105950147c34819072251219e62d6"
+
+[[review]]
+id = "ch-expressions-132"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.enum",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.enum" = "ebfee22ef9729bd98558ae4ea028ce2d12ac191bdfb9e7b6bbc92871142079c5"
+
+[review.definitions]
+"ch.expressions.type.enum" = "de8b47c143931d8430bf9232d98fb21feb287e13cfd513efe55e71e848cfe29d"
+
+[[review]]
+id = "ch-expressions-133"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.fixedstring",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.fixedstring" = "987ff41616c298fa519ddfb57cf4477c90e5bc8fe80a3b32df9e96476e124ba7"
+
+[review.definitions]
+"ch.expressions.type.fixedstring" = "d7495667cc94ca561ae6b8e4688b69e691a8f9abd24e00a263a1a8d64326fff4"
+
+[[review]]
+id = "ch-expressions-134"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.float",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.float" = "8e0dc565a57c2596d96568940eceef131c737ea7ee21fac4d883a61b1f78cd67"
+
+[review.definitions]
+"ch.expressions.type.float" = "1688434b58b0347929129a77eba605c2ad5982b9f7b2d4cb74ec220d4c8ff0e4"
+
+[[review]]
+id = "ch-expressions-135"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.geo",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.geo" = "5c644579228eafbe2770ccc21e1dc81df8954166a13a577e8bd4c0252e37f7df"
+
+[review.definitions]
+"ch.expressions.type.geo" = "0e2e988f915fbc32a159b676036ec658d55e7a76cf432eb415280a9bc5a476d0"
+
+[[review]]
+id = "ch-expressions-136"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.int-uint",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.int-uint" = "f98175ce57f3d35318fc70cdb44ee53278ecfdc5b41616496a2a7a5d5f9b2fe6"
+
+[review.definitions]
+"ch.expressions.type.int-uint" = "9366bec224dd67132b2793e7c5e83becfefe38fd4cc98ca9722ac4b913e21f9f"
+
+[[review]]
+id = "ch-expressions-137"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.int-uint.integer-aliases",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.int-uint.integer-aliases" = "daa20c8451e11d9362d63d38d3507fdb5a76044f1e12b6366c1afb024781f24b"
+
+[review.definitions]
+"ch.expressions.type.int-uint.integer-aliases" = "f9d833116ccb5918f9e99bb825ccfaf20dd8871ef0c66218f83887222f083e70"
+
+[[review]]
+id = "ch-expressions-138"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.ipv4",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.ipv4" = "7a5a61662471f3fb2ed6458c4b87a3aeae4526a5cc88cf6d692f4e90e85a7ad8"
+
+[review.definitions]
+"ch.expressions.type.ipv4" = "00da67491d22742c249d9fb0179779eeed1b6e286ff777b689026c710a2496f4"
+
+[[review]]
+id = "ch-expressions-139"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.ipv6",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.ipv6" = "6866699c64df5fd84e5afd7873bf2c051f8c6a9a150a8aef4c9a30793f04f443"
+
+[review.definitions]
+"ch.expressions.type.ipv6" = "4f1bae6bc2b82f5647fc45f768859748d13a91f37e02051fcb45404e35e8add8"
+
+[[review]]
+id = "ch-expressions-140"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.lowcardinality",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.lowcardinality" = "d9a678ca289cc727657e8886629fe7467772d03722be518b55f63468bd70addf"
+
+[review.definitions]
+"ch.expressions.type.lowcardinality" = "eb7438f4fb2245cbd6078be2e9430a1968c83cd57fe00a9a8151e1f18665b022"
+
+[[review]]
+id = "ch-expressions-141"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.map.map",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.map.map" = "4d2e9612175c0c70e192485d3113722ebe82c64e150f9da5d1b32fc5e4bd33bb"
+
+[review.definitions]
+"ch.expressions.type.map.map" = "6ffacff289e86af616617049876cc385a6afe5755834d86bd5c3e534c69d0300"
+
+[[review]]
+id = "ch-expressions-142"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.nested-data-structures",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.nested-data-structures" = "f2fda97b7298329960533bfe7fd27af97caf4f9c727968617c762bd60cdd3845"
+
+[review.definitions]
+"ch.expressions.type.nested-data-structures" = "74535b79539e68e32407dfc3eb81e8087ef5be0b86ec6f7f929087e54e49dd3e"
+
+[[review]]
+id = "ch-expressions-143"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip" = "cdac29276513165a0c3474f95ca1222b5120294350bdba3589a47396f78a65e5"
+
+[review.definitions]
+"ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip" = "dd57419a06786ccbbc32f96db661258496238603376dbe36f49a439a0a7888ad"
+
+[[review]]
+id = "ch-expressions-144"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.nullable",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.nullable" = "a9779b5dc5750dc1e1e5fac5891971befeb1b95a3d705fcc7ca0901897c6ebd4"
+
+[review.definitions]
+"ch.expressions.type.nullable" = "0f9d824e94a26ee8f347d0938c1be0fd62d4b39dc958ec85452411ee285d524e"
+
+[[review]]
+id = "ch-expressions-145"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.qbit",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.qbit" = "bf9890c4879251ca7ece12ed876ba7b52f6e6170a45997e2e1e17c2003146421"
+
+[review.definitions]
+"ch.expressions.type.qbit" = "abb37075d3f6496d0a634108fbaa6c203b2bcc18bc6fcf9f59d641039f3dcf8a"
+
+[[review]]
+id = "ch-expressions-146"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.simpleaggregatefunction",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.simpleaggregatefunction" = "d077f8d2eb1591f222a1babf28e63ad333b821730f8f1eb904548af66505b440"
+
+[review.definitions]
+"ch.expressions.type.simpleaggregatefunction" = "e52a76cc06f61ed0651e962386b69c500623493637e096a50cc4cdf558bda835"
+
+[[review]]
+id = "ch-expressions-147"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.special-data-types.nothing",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.special-data-types.nothing" = "e473575f6c4c874cab5d29db9e3e4987dc39bc3706fbf097c5a96d6223ed6537"
+
+[review.definitions]
+"ch.expressions.type.special-data-types.nothing" = "efdc9a2f088123a80799f591c63edabfb8ae7c7f2ec4d81d20e77384cb29ec42"
+
+[[review]]
+id = "ch-expressions-148"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.string.string",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.string.string" = "2f9314d739a7c614e69f6d30328a8e1040c6c8ed87bd48dc0f798cc25a17a700"
+
+[review.definitions]
+"ch.expressions.type.string.string" = "ce2b3d189e2b1faab623a610bea5cdf1da518188ab2708df01df621e606ce27b"
+
+[[review]]
+id = "ch-expressions-149"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.string.string-aliases",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.string.string-aliases" = "e5f84a7261be6fb826a58871f0df9c0fcee4dab248099344c3152490b7c48169"
+
+[review.definitions]
+"ch.expressions.type.string.string-aliases" = "6b15aec728685a04546aba2b015302d5dc9bb9e41a8a0b203b283bb2c86d7abc"
+
+[[review]]
+id = "ch-expressions-150"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.time",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.time" = "58737898aa1b0140f7793b8b0433b71eb58da245a47cd1392528f1fa8b803328"
+
+[review.definitions]
+"ch.expressions.type.time" = "1e6e284ff12dcb478e7ac5f99092d33fc28dcf1c73e4373d897e0576367fe713"
+
+[[review]]
+id = "ch-expressions-151"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.time64",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.time64" = "7f6ffd0cb6beca70b1a75e755b72fcaa43af77ef8f26a757d5d013dcf7db05ba"
+
+[review.definitions]
+"ch.expressions.type.time64" = "c0640390474a3cf41e68f34226e85282f7eae75d6b939d90e554144b85846f5c"
+
+[[review]]
+id = "ch-expressions-152"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.uuid",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.uuid" = "de425ce82ba87f4897119ae9174c60cf748cf5be2e31846815c51e4a5bea4666"
+
+[review.definitions]
+"ch.expressions.type.uuid" = "4fad87a4d63edef2d1ebe6978c5e6a15ad450d482d97531cf6ab517feaf85e49"
+
+[[review]]
+id = "ch-expressions-153"
+family = "expressions"
+parser_tree = "afa052bbf4dc42c4ef3275e9afc12edae53d7293"
+reviewed_utc = "2026-12-21T21:28:15Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.variant",
+]
+note = "Checked the catalogued forms against their receipts and strict trees. All required obligations pass. Structured type arguments preserve wrappers, settings, paths and parameters. The parser distinguishes operator spellings, ternary and if, tuple access and tupleElement, heredoc tags, CAST string and AS targets, and double-colon casts."
+
+[review.fingerprints]
+"ch.expressions.type.variant" = "9e5b8e33dd3c851742637f4fb1abfc08e3982ffde2221fd5d7e5193820a10295"
+
+[review.definitions]
+"ch.expressions.type.variant" = "d4cd0933d3361173c8bdb426d8947dca924dc5e88e23b66d1e0df7cac992b4df"
