@@ -92,12 +92,13 @@ pub(crate) fn number(text: &str, negative: bool) -> Result<Emitted, Refusal> {
     decimal(unscaled, data_type)
 }
 
-/// An integer literal: INTEGER when it fits 32 bits, BIGINT when 64, HUGEINT when 128.
+/// An integer literal: INTEGER when it fits 32 bits, BIGINT when 64, HUGEINT when 128. DuckDB types -2147483648 as BIGINT, as the magnitude of INTEGER's minimum does not fit an INTEGER.
 fn integer(text: &str, digits: &str, negative: bool) -> Result<Emitted, Refusal> {
     let magnitude: i128 = digits.parse().map_err(|_| unread(text))?;
     let value = if negative { -magnitude } else { magnitude };
     let data_type = [DuckdbType::INTEGER, DuckdbType::BIGINT]
         .into_iter()
+        .filter(|candidate| value != i128::from(i32::MIN) || *candidate != DuckdbType::INTEGER)
         .find(|candidate| fits(value, *candidate))
         .unwrap_or(DuckdbType::Hugeint);
     let mut emitted = integer_value(value, data_type)?;

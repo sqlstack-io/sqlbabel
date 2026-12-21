@@ -1,4 +1,4 @@
-//! Compute DuckDB's byte distances and Unicode mappings over closed text inputs.
+//! Compute DuckDB's character distances and Unicode mappings over closed text inputs.
 
 use std::collections::BTreeSet;
 
@@ -398,7 +398,7 @@ fn cutoffs(node: &Value, input: &DatabricksInput) -> Option<Vec<f64>> {
 }
 
 /// Require fused and separate boosts to agree, and check DuckDB's pre-boost cutoff.
-fn winkler(a: &[u8], b: &[u8], cutoffs: &[f64]) -> Option<f64> {
+fn winkler(a: &[char], b: &[char], cutoffs: &[f64]) -> Option<f64> {
     let base = strsim::generic_jaro(&a.to_vec(), &b.to_vec());
     if base <= WINKLER_THRESHOLD {
         return Some(base);
@@ -439,7 +439,8 @@ fn folded_score(a: &str, b: &str) -> Option<String> {
     Some(format!("CAST({percent} AS DECIMAL(4,0))"))
 }
 
-fn distance(name: &str, a: &[u8], b: &[u8], cutoffs: &[f64]) -> Option<String> {
+/// DuckDB's distance or similarity `name` of two texts, compared by code point as DuckDB 2.0.1 compares them.
+fn distance(name: &str, a: &[char], b: &[char], cutoffs: &[f64]) -> Option<String> {
     if a.len().max(b.len()) > MAX_DISTANCE_BYTES {
         return None;
     }
@@ -508,7 +509,9 @@ pub(super) fn similarity(
     if lhs.is_empty() || rhs.is_empty() {
         return Some((null, ty));
     }
-    let compatible = |a: &&str| !a.is_empty() && rhs.iter().any(|b| a.len() == b.len());
+    let characters = |text: &str| text.chars().collect::<Vec<char>>();
+    let compatible =
+        |a: &&str| !a.is_empty() && rhs.iter().any(|b| a.chars().count() == b.chars().count());
     let mixed_lengths = matches!(name, "hamming" | "mismatches") && lhs.iter().any(compatible);
     let mut sql = format!("CASE {left}");
     for a in lhs {
@@ -516,10 +519,10 @@ pub(super) fn similarity(
         for b in &rhs {
             let score = if name == CHARACTER_SIMILARITY {
                 folded_score(a, b)?
-            } else if mixed_lengths && (a.is_empty() || a.len() != b.len()) {
-                "RAISE_ERROR('Expected equal nonempty byte lengths')".to_owned()
+            } else if mixed_lengths && (a.is_empty() || a.chars().count() != b.chars().count()) {
+                "RAISE_ERROR('Expected equal nonempty character lengths')".to_owned()
             } else {
-                distance(name, a.as_bytes(), b.as_bytes(), &thresholds)?
+                distance(name, &characters(a), &characters(b), &thresholds)?
             };
             sql.push_str(&format!(" WHEN {} THEN {score}", string_literal(b)));
         }

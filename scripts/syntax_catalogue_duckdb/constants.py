@@ -5,13 +5,13 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-DUCKDB_VERSION: str = "2.0.0"
+DUCKDB_VERSION: str = "2.0.1"
 DOCS_VERSION: str = "2.0"
 WEB_REPOSITORY: str = "https://github.com/duckdb/duckdb-web.git"
 WEB_COMMIT: str = "b68c2955a464bac75ffca9e679e28e36956e14f1"
 ENGINE_REPOSITORY: str = "https://github.com/duckdb/duckdb.git"
-ENGINE_TAG: str = "v2.0.0"
-ENGINE_COMMIT: str = "d54cbbe3df17e8e5ce68312f483b4155836112aa"
+ENGINE_TAG: str = "v2.0.1"
+ENGINE_COMMIT: str = "8d78114e90a53823803660bf821f6073ac87da8c"
 DOCS_ROOT: str = f"docs/{DOCS_VERSION}"
 RAILROAD_ROOT: str = f"js/{DOCS_VERSION}"
 GRAMMAR_ROOT: str = "src/parser/peg/grammar"

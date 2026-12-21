@@ -30,7 +30,7 @@ exclude = ["fuzz"]
 resolver = "2"
 
 [workspace.package]
-version = "0.126.0"
+version = "0.127.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/sqlstack-io/sqlbabel"
@@ -44,7 +44,7 @@ anstream = "1.0"
 arrow = { version = "60", default-features = false, features = ["ipc"] }
 base64 = "0.23"
 clap = { version = "4.5", features = ["derive"] }
-duckdb = "=1.20000.0"
+duckdb = "=1.20001.0"
 libm = "0.2.16"
 num-bigint = "0.5.1"
 percent-encoding = "2"
@@ -121,9 +121,9 @@ debug-assertions = true
 overflow-checks = true
 strip = "none"
 
-# DuckDB from the duckdb-rs commit that crates.io's 1.20000.0 was published from, with its DuckDB
+# DuckDB from the duckdb-rs commit that crates.io's 1.20001.0 was published from, with its DuckDB
 # sources checkout: compiling ICU in (sqlbabel-blocks' `bundled`) needs those sources, which the
 # crates.io package does not ship. Published manifests keep the crates.io versions.
 [patch.crates-io]
-duckdb = { git = "https://github.com/duckdb/duckdb-rs", rev = "1b8f7cca6e28c5ea8c4185aaa266424f25c3dfdc" }
-libduckdb-sys = { git = "https://github.com/duckdb/duckdb-rs", rev = "1b8f7cca6e28c5ea8c4185aaa266424f25c3dfdc" }
+duckdb = { git = "https://github.com/duckdb/duckdb-rs", rev = "e3b2d244c90e9074db5e4af635bad58ab469b672" }
+libduckdb-sys = { git = "https://github.com/duckdb/duckdb-rs", rev = "e3b2d244c90e9074db5e4af635bad58ab469b672" }

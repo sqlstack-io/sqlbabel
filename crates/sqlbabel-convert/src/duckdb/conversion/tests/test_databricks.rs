@@ -573,9 +573,9 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT CASE 'a\r\n' WHEN 'a\r\n' THEN '\n\ra' END AS `a`, CASE 'é\r\n' WHEN 'é\r\n' THEN '\r\né' END AS `b`",
         },
         ConvertTestCase {
-            description: "reverse keeps the combining accent attached and edit distance counts bytes",
-            query: "SELECT reverse('e\u{301}x') AS r, levenshtein('🐦', 'a') AS d, upper('ß') AS s",
-            expected_sql: "SELECT CASE 'e\u{301}x' WHEN 'e\u{301}x' THEN 'xe\u{301}' END AS `r`, CASE '🐦' WHEN '🐦' THEN CASE 'a' WHEN 'a' THEN 4L ELSE CAST(NULL AS BIGINT) END END AS `d`, CASE 'ß' WHEN 'ß' THEN 'ẞ' END AS `s`",
+            description: "reverse keeps the combining accent attached and edit distances count characters",
+            query: "SELECT reverse('e\u{301}x') AS r, levenshtein('🐦', 'a') AS d, upper('ß') AS s, hamming('é', 'a') AS h",
+            expected_sql: "SELECT CASE 'e\u{301}x' WHEN 'e\u{301}x' THEN 'xe\u{301}' END AS `r`, CASE '🐦' WHEN '🐦' THEN CASE 'a' WHEN 'a' THEN 1L ELSE CAST(NULL AS BIGINT) END END AS `d`, CASE 'ß' WHEN 'ß' THEN 'ẞ' END AS `s`, CASE 'é' WHEN 'é' THEN CASE 'a' WHEN 'a' THEN 1L ELSE CAST(NULL AS BIGINT) END END AS `h`",
         },
         ConvertTestCase {
             description: "a closed decimal cast checks its input before using the source cosine",
@@ -1907,8 +1907,8 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks rule for these arguments to jaro_winkler_similarity",
         },
         RefuseTestCase {
-            description: "hamming compares byte lengths, even for one character on each side",
-            query: "SELECT hamming('é', 'a') AS r",
+            description: "hamming raises for texts of different lengths in characters",
+            query: "SELECT hamming('é', 'ab') AS r",
             expected_reason: "no Databricks rule for these arguments to hamming",
         },
         RefuseTestCase {

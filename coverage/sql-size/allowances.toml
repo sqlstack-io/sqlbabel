@@ -20,41 +20,406 @@
 # ruling = "the review that accepted the growth"
 
 [[case]]
-case = "translation/functions/try-to-timestamp.toml#t001_strings"
-from = 1499
-to = 1887
-reason = "Format epoch text outside the nanosecond range without evaluating the input twice."
-ruling = "Independent review accepted 388 bytes for the immediate FF9 formatter to preserve the released timestamp helper."
+case = "generated/json_composed/composed.toml#composed_unpacking"
+from = 4586
+to = 4916
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
 
 [[case]]
-case = "translation/functions/try-to-timestamp.toml#t004_invalid"
-from = 303
-to = 691
-reason = "Format epoch text outside the nanosecond range without evaluating the input twice."
-ruling = "Independent review accepted 388 bytes for the immediate FF9 formatter to preserve the released timestamp helper."
+case = "semi-structured/flatten.toml#flatten_after_two_sources"
+from = 1652
+to = 1994
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
 
 [[case]]
-case = "translation/functions/try-to-timestamp.toml#t005_null_string_expr"
-from = 255
-to = 643
-reason = "Format epoch text outside the nanosecond range without evaluating the input twice."
-ruling = "Independent review accepted 388 bytes for the immediate FF9 formatter to preserve the released timestamp helper."
+case = "semi-structured/flatten.toml#flatten_array"
+from = 2418
+to = 2744
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
 
 [[case]]
-case = "fidelity/variant_from_float.toml#variant_from_float_read_back"
-from = 3659
-to = 3661
-reason = "the recorded negative zero row is the text '-0.0' cast to FLOAT, as a -0.0 literal is a NUMBER whose sign Snowflake drops"
-ruling = "independent review of the typed VARIANT set operation evidence, which accepted the quoted negative zero rows"
+case = "semi-structured/flatten.toml#flatten_filtered"
+from = 1713
+to = 2039
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten.toml#flatten_key_paths"
+from = 1378
+to = 1704
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten.toml#flatten_nested"
+from = 2571
+to = 3207
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten.toml#flatten_nested_arrays"
+from = 1958
+to = 2284
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten.toml#flatten_object"
+from = 1413
+to = 1739
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten.toml#flatten_outer"
+from = 2210
+to = 2536
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten.toml#flatten_outer_scalar"
+from = 1990
+to = 2316
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten.toml#flatten_parsed_text"
+from = 1671
+to = 1997
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten.toml#flatten_parsed_text_invalid"
+from = 1523
+to = 1849
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten.toml#flatten_plain_key_paths"
+from = 1355
+to = 1681
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten.toml#flatten_positional_input"
+from = 1538
+to = 1864
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten.toml#flatten_scalar"
+from = 1234
+to = 1568
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten.toml#flatten_typeof_array_filter"
+from = 2117
+to = 2443
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_joins.toml#join_then_flatten"
+from = 3229
+to = 3571
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_joins.toml#join_then_flatten_array_construct"
+from = 4326
+to = 4978
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_joins.toml#join_then_flatten_array_unordered"
+from = 1532
+to = 1882
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_joins.toml#join_then_flatten_joined_side"
+from = 2889
+to = 3231
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_joins.toml#join_then_flatten_object"
+from = 3001
+to = 3343
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_joins.toml#join_then_flatten_object_unordered"
+from = 1552
+to = 1902
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_joins.toml#join_then_flatten_qualify"
+from = 3025
+to = 3629
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_joins.toml#join_then_flatten_then_join"
+from = 3123
+to = 3481
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_joins.toml#join_then_two_flattens"
+from = 4001
+to = 4653
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_joins.toml#left_join_then_flatten_outer"
+from = 3577
+to = 3919
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_joins.toml#two_joins_then_flatten"
+from = 2981
+to = 3339
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_columns_inner_plain_array"
+from = 1788
+to = 2114
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_columns_inner_plain_both"
+from = 1798
+to = 2124
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_columns_inner_plain_default"
+from = 1798
+to = 2124
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_columns_inner_plain_object"
+from = 1789
+to = 2115
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_columns_outer_plain_array"
+from = 2301
+to = 2627
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_columns_outer_plain_both"
+from = 2341
+to = 2667
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_columns_outer_plain_default"
+from = 2341
+to = 2667
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_columns_outer_plain_object"
+from = 2305
+to = 2631
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_scalar_boolean_inner_plain"
+from = 1441
+to = 1767
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_scalar_boolean_outer_plain"
+from = 1984
+to = 2310
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_scalar_number_inner_plain"
+from = 1438
+to = 1764
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_scalar_number_outer_plain"
+from = 1981
+to = 2307
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_scalar_text_inner_plain"
+from = 1440
+to = 1766
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_scalar_text_outer_plain"
+from = 1983
+to = 2309
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_seq_inner_plain"
+from = 1709
+to = 2035
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_seq_outer_plain"
+from = 2252
+to = 2578
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_top_level_inner_plain"
+from = 1626
+to = 1952
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_outer.toml#flatten_top_level_outer_plain"
+from = 2142
+to = 2468
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/flatten_recursive.toml#flatten_path_option"
+from = 1900
+to = 2226
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/table_flatten.toml#table_flatten_named_variant_path"
+from = 1683
+to = 2009
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/table_flatten.toml#table_flatten_positional_array"
+from = 2640
+to = 2966
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/variant_doubles.toml#flatten_float_array"
+from = 3709
+to = 4035
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "semi-structured/xml_functions.toml#xml_values_read_back"
+from = 4051
+to = 4381
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "string/text_functions_batch3.toml#flattened_split_values_as_text"
+from = 1832
+to = 2162
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "translation/functions/flatten.path.toml#t001_object_under_path"
+from = 1693
+to = 2019
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "translation/functions/flatten.path.toml#t003_scalar_and_null_at_path"
+from = 1792
+to = 2118
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "translation/functions/flatten.toml#t001_default"
+from = 1577
+to = 1903
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "translation/functions/flatten.toml#t002_path"
+from = 1684
+to = 2010
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "translation/functions/flatten.toml#t003_outer"
+from = 2264
+to = 2590
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
+
+[[case]]
+case = "translation/functions/flatten.toml#t006_null_input"
+from = 1568
+to = 1894
+reason = "The outermost FLATTEN query orders its rows as Snowflake does (the other sources' columns, the path order, then VALUE IS NULL), so tied FLATTEN rows keep Snowflake's order."
+ruling = "The independent review of the DuckDB 2.0.1 FLATTEN tie-order change, which accepted the added order keys and the flatten_tie_order divergence."
 
 [[total]]
-from = 9102359
-bytes = 10920
-reason = "each exact FLOAT sum passes its value count to the lambda inside a struct with its top values, 91 bytes more per sum, so DuckDB 2.0 no longer raises an internal error on an aggregate inside a lambda body (duckdb/duckdb#27720)"
-ruling = "the review of the DuckDB 2.0 internal-error workaround, which accepted the longer float sums over the raised error"
-
-[[total]]
-from = 3840314
-bytes = 1456
-reason = "PostgreSQL's exact FLOAT sums take the same struct as Snowflake's, 91 bytes more per sum, so DuckDB 2.0 no longer raises an internal error on an aggregate inside a lambda body (duckdb/duckdb#27720)"
-ruling = "the review of the DuckDB 2.0 internal-error workaround, which accepted the longer float sums over the raised error"
+from = 3841254
+bytes = 2499
+reason = "Every INT4 -2147483648 the PostgreSQL conversion writes is cast to INTEGER, as DuckDB 2.0.1 types the bare literal BIGINT: 17 bytes for each such value, in 145 cases with one and one case with two."
+ruling = "The fixes-only review of the DuckDB 2.0.1 INT overflow change, which accepted casting every INT4 -2147483648 the conversions write to INTEGER."

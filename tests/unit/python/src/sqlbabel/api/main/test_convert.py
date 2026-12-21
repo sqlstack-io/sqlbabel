@@ -255,10 +255,10 @@ def test_given_joined_sources_when_converting_then_bind_each_scope(
     ),
     ids=lambda case: case.description,
 )
-def test_given_duckdb_2_0_0_when_interpolation_is_unproven_then_refuse_decimal_percentiles(
+def test_given_duckdb_2_0_1_when_interpolation_is_unproven_then_refuse_decimal_percentiles(
     test_case: DuckdbPercentileTestCase, tmp_path: Path
 ) -> None:
-    assert duckdb.__version__ == "2.0.0"
+    assert duckdb.__version__ == "2.0.1"
     declared: str = f"DECIMAL({test_case.precision},2)"
     query: str = f"SELECT PERCENTILE_CONT({test_case.fraction}) WITHIN GROUP (ORDER BY amount) AS p FROM orders"
     with duckdb.connect() as connection:

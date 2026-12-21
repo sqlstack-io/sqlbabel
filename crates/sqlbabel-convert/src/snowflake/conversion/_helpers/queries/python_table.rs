@@ -235,6 +235,7 @@ impl Partitioned<'_> {
                 .map(|c| ColumnSpec::new(c.name.to_ascii_uppercase(), c.data_type))
                 .collect(),
             merged: Vec::new(),
+            flatten: false,
         });
         Ok((sql, relations))
     }

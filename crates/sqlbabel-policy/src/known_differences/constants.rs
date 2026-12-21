@@ -408,7 +408,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     KnownDifference {
         name: "float_sum_any_order",
         title: "FLOAT aggregates can change with the order of addition",
-        differs: "DuckDB uses its own addition order for FLOAT sums and averages and its own calculation for variance, standard deviation and covariance. More than the last digit can change.",
+        differs: "DuckDB uses its own addition order for FLOAT sums and averages and its own calculation for covariance. More than the last digit can change.",
         details: Some(
             "The average of 0.1, 0.2 and 0.3 can fall on either side of 0.2. Adding 1 between 1e16 and -1e16 can lose the 1 entirely.",
         ),
@@ -451,6 +451,23 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         fine_when: "Every row tied on the key holds the same value.",
         wrong_when: "Tied rows hold different values: DuckDB raises an error where Snowflake \
                      returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "flatten_tie_order",
+        title: "Window functions over FLATTEN rows raise an error on ties",
+        differs: "A window function that depends on row order picks among FLATTEN rows tied on \
+                  its ORDER BY, such as object keys, whose INDEX is NULL, in an order Snowflake \
+                  leaves undefined.",
+        details: Some(
+            "It covers ROW_NUMBER, NTILE, LAG, LEAD, FIRST_VALUE, LAST_VALUE, NTH_VALUE and \
+                       ROWS frames short of the whole partition. ROW_NUMBER and NTILE raise on a \
+                       row with a peer; the others raise wherever the partition holds a tie. RANK, DENSE_RANK and RANGE frames treat tied rows alike, so \
+                       they convert as usual.",
+        ),
+        fine_when: "No row shares its PARTITION BY and ORDER BY values with another row.",
+        wrong_when: "Rows tie: DuckDB raises an error where Snowflake returns a value, never a \
+                     different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {

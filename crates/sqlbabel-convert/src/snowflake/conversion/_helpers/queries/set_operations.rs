@@ -234,6 +234,7 @@ pub(crate) fn convert_set_operation(
             alias: SET_RESULT.to_owned(),
             columns: columns.clone(),
             merged: Vec::new(),
+            flatten: false,
         }],
         outer,
     );
@@ -254,7 +255,7 @@ pub(crate) fn convert_set_operation(
         context: &context,
         placement: Placement::PROJECTION,
     };
-    let tail = order_and_limit(operation, site, &outputs)?;
+    let tail = order_and_limit(operation, site, (&outputs, &[]))?;
     Ok((
         format!(
             "SELECT * FROM ({sql}) AS {}{tail}",
@@ -721,6 +722,7 @@ pub(super) fn key_source(
             alias,
             columns,
             merged: Vec::new(),
+            flatten: false,
         }],
     )))
 }

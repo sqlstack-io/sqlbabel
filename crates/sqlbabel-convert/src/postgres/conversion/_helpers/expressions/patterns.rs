@@ -498,17 +498,19 @@ fn pattern_call(name: &str, function: &str, args: &[Emitted]) -> Result<Emitted,
         }
         ("regexp_split_to_array", [_, pattern]) => {
             let (p, test) = regex(name, pattern, (Reading::Split, "", false))?;
+            let split = match literal_text(pattern) {
+                Some("") => format!(
+                    "(CASE WHEN {0} = '' THEN [''] ELSE string_split_regex({0}, {p}) END)",
+                    sqls[0]
+                ),
+                _ => format!("string_split_regex({}, {p})", sqls[0]),
+            };
             let checks: Vec<(String, String)> = test
                 .into_iter()
                 .map(|test| (test, quoted_text(UNREAD_PATTERN_ERROR)))
                 .collect();
             Ok(typed(
-                guarded(
-                    args,
-                    &checks,
-                    &format!("string_split_regex({}, {p})", sqls[0]),
-                    "VARCHAR[]",
-                ),
+                guarded(args, &checks, &split, "VARCHAR[]"),
                 PostgresType::TextArray,
             ))
         }

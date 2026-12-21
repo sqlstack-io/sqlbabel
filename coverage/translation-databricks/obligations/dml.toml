@@ -280,6 +280,50 @@ cases = ["cases/translation/dml/load.toml#e001"]
 required = true
 
 [[obligation]]
+id = "db.dml.merge-into.t004"
+form = "db.dml.merge-into"
+kind = "effect"
+target = "no input"
+note = "MERGE whose source matches one target row twice, with an unconditional UPDATE: Delta rejects the second match."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge-into.double-match.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "db.dml.merge-into.t005"
+form = "db.dml.merge-into"
+kind = "effect"
+target = "no input"
+note = "MERGE whose source matches one target row twice, with a lone unconditional DELETE: Delta deletes the row once."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge-into.double-match.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "db.dml.merge-into.t006"
+form = "db.dml.merge-into"
+kind = "effect"
+target = "no input"
+note = "MERGE whose source matches one target row twice, with a conditional DELETE: Delta rejects the second match."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge-into.double-match.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "db.dml.merge-into.t007"
+form = "db.dml.merge-into"
+kind = "effect"
+target = "no input"
+note = "MERGE whose source matches one target row twice, with an UPDATE whose condition holds for one match: Delta updates the row from that match."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge-into.double-match.hand.toml#h004"]
+required = true
+
+[[obligation]]
 id = "db.dml.merge-into.t001"
 form = "db.dml.merge-into"
 kind = "effect"

@@ -7,7 +7,7 @@ use crate::semi_structured::_helpers::paths::{joined_path, key_step};
 use crate::semi_structured::constants::{ELEMENT_STEP, JSON_FLATTEN_RECURSIVE, KEY_STEP};
 use crate::semi_structured::models::FlattenMode;
 
-/// INDEX, KEY, PATH, VALUE and THIS at every depth. OUTER adds a placeholder alongside each empty container the mode descends into.
+/// INDEX, KEY, PATH, VALUE and THIS at every depth, in no defined order: the converter sorts the result by PATH. OUTER adds a placeholder alongside each empty container the mode descends into.
 pub fn json_flatten_recursive(
     sql: &str,
     (mode, outer): (FlattenMode, bool),
@@ -53,13 +53,7 @@ pub fn json_flatten_recursive(
          FROM (SELECT {source} AS j) AS _FLATTEN_INPUT, json_tree({input}) AS {row} \
          WHERE CASE WHEN {row}.parent IS NULL \
          THEN CASE WHEN json_type({input}) IN ('ARRAY', 'OBJECT') THEN FALSE ELSE {scalar_root} END \
-         ELSE {descended} END \
-         ORDER BY list_transform(regexp_extract_all({row}.fullkey, '{KEY_STEP}|{ELEMENT_STEP}'), \
-         lambda step: CASE WHEN step[1] = '[' THEN '1' || lpad(step[2:-2], 20, '0') \
-         WHEN step[2] <> '\"' THEN '0' || step[2:] \
-         WHEN NOT contains({decoded}, '\\') THEN '0' || {decoded} \
-         ELSE CAST({unordered} AS VARCHAR) END)",
-        unordered = fidelity_error("a recursive FLATTEN through a key holding an escape"),
+         ELSE {descended} END",
         unread =
             fidelity_error("a FLATTEN path through a key holding a character no recording shows"),
     );

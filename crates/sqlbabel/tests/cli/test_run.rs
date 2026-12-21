@@ -344,6 +344,17 @@ fn given_fixtures_when_running_a_query_then_it_prints_the_rows_and_checks_them_a
             expected_stderr_mention: "listagg_any_order: DuckDB can concatenate",
         },
         RunTestCase {
+            description: "allowing all differences keeps Snowflake cancellation around a large FLOAT mean",
+            files: &[],
+            sql: "SELECT VARIANCE(x) AS v, VAR_POP(x) AS p, STDDEV(x) AS s, VARIANCE(-x) AS n \
+                  FROM (SELECT column1::FLOAT AS x FROM VALUES \
+                  (1000000001),(1000000002),(1000000003),(1000000004))",
+            flags: &["--no-config", "--allow-differences"],
+            expected_exit: Some(0),
+            expected_stdout: "V    P    S    N\n0.0  0.0  0.0  0.0\n",
+            expected_stderr_mention: "float_sum_order",
+        },
+        RunTestCase {
             description: "allowing FLOAT order keeps only complete covariance pairs",
             files: &[],
             sql: "SELECT COVAR_POP(column1::FLOAT, column2::FLOAT) AS c \

@@ -186,6 +186,7 @@ pub(super) fn source(
             alias,
             columns: vec![ColumnSpec::new(name, SnowflakeType::Varchar)],
             merged: Vec::new(),
+            flatten: false,
         }],
     )))
 }

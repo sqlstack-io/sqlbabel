@@ -53,6 +53,86 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "a MERGE into a table with a column named rowid, which hides the row identity the check for a second match reads",
+            setup: &[
+                "CREATE TABLE t (rowid integer, a integer, b text)",
+                "CREATE TABLE s (a integer, b text)",
+            ],
+            statements: &["MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN UPDATE SET b = s.b"],
+            expected_statements: &[],
+            expected_refusal: "a MERGE target with a column named rowid",
+        },
+        EffectTestCase {
+            description: "a MERGE whose source advances a sequence, which checking for a second match would advance again",
+            setup: &[
+                "CREATE TABLE t (a bigint, b text)",
+                "CREATE TABLE s (a bigint)",
+                "CREATE SEQUENCE q",
+            ],
+            statements: &[
+                "MERGE INTO t USING (SELECT a, nextval('q') AS n FROM s) AS u ON t.a = u.a \
+                 WHEN MATCHED THEN UPDATE SET b = CAST(u.n AS text)",
+            ],
+            expected_statements: &[],
+            expected_refusal: "advance a sequence",
+        },
+        EffectTestCase {
+            description: "a MERGE whose ON condition advances a sequence, which checking for a second match would advance again",
+            setup: &[
+                "CREATE TABLE t (a bigint, b text)",
+                "CREATE TABLE s (a bigint)",
+                "CREATE SEQUENCE q",
+            ],
+            statements: &[
+                "MERGE INTO t USING s ON t.a = s.a AND nextval('q') > 0 WHEN MATCHED THEN UPDATE SET b = 'u'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "advance a sequence",
+        },
+        EffectTestCase {
+            description: "a MERGE whose MATCHED condition advances a sequence, which checking for a second match would advance again",
+            setup: &[
+                "CREATE TABLE t (a bigint, b text)",
+                "CREATE TABLE s (a bigint)",
+                "CREATE SEQUENCE q",
+            ],
+            statements: &[
+                "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED AND nextval('q') > 0 THEN UPDATE SET b = 'u'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "advance a sequence",
+        },
+        EffectTestCase {
+            description: "a MERGE from a view that advances a sequence, which checking for a second match would read again",
+            setup: &[
+                "CREATE TABLE t (a bigint, b text)",
+                "CREATE TABLE s (a bigint)",
+                "CREATE SEQUENCE q",
+                "CREATE VIEW v AS SELECT a, nextval('q') AS n FROM s",
+            ],
+            statements: &[
+                "MERGE INTO t USING v ON t.a = v.a WHEN MATCHED THEN UPDATE SET b = CAST(v.n AS text)",
+            ],
+            expected_statements: &[],
+            expected_refusal: "advance a sequence",
+        },
+        EffectTestCase {
+            description: "a MERGE whose source advances a sequence but whose matches only insert or do nothing needs no check",
+            setup: &[
+                "CREATE TABLE t (a bigint, b text)",
+                "CREATE TABLE s (a bigint)",
+                "CREATE SEQUENCE q",
+            ],
+            statements: &[
+                "MERGE INTO t USING (SELECT a, nextval('q') AS n FROM s) AS u ON t.a = u.a \
+                 WHEN MATCHED THEN DO NOTHING WHEN NOT MATCHED THEN INSERT VALUES (u.a, 'n')",
+            ],
+            expected_statements: &[
+                "MERGE INTO \"t\" USING (SELECT \"a\" AS \"a\", nextval('q') AS \"n\" FROM \"s\") AS \"u\" ON (\"t\".\"a\" = \"u\".\"a\") WHEN MATCHED THEN DO NOTHING WHEN NOT MATCHED THEN INSERT VALUES (\"u\".\"a\", 'n')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
             description: "jsonb_populate_record_valid of a literal that is no object and that PostgreSQL's jsonb input rejects",
             setup: &[
                 "CREATE TABLE t (a integer, b text)",
@@ -328,7 +408,7 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
                 "MERGE INTO t AS d USING s ON d.a = s.a WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT VALUES (s.a, s.b) RETURNING merge_action(), d.a",
             ],
             expected_statements: &[
-                "MERGE INTO \"t\" AS \"d\" USING \"s\" ON (\"d\".\"a\" = \"s\".\"a\") WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT VALUES (\"s\".\"a\", \"s\".\"b\") RETURNING merge_action, \"d\".\"a\"",
+                "MERGE INTO \"t\" AS \"d\" USING \"s\" ON ((\"d\".\"a\" = \"s\".\"a\")) AND (SELECT CASE WHEN EXISTS (SELECT 1 FROM \"t\" AS \"d\" JOIN \"s\" ON ((\"d\".\"a\" = \"s\".\"a\")) GROUP BY \"d\".rowid HAVING count(*) > 1) THEN CAST(error('MERGE INTO command cannot affect the same target row more than once') AS BOOLEAN) ELSE true END) WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT VALUES (\"s\".\"a\", \"s\".\"b\") RETURNING merge_action, \"d\".\"a\"",
             ],
             expected_refusal: "",
         },
