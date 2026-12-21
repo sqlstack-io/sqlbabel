@@ -115,6 +115,40 @@ fn given_a_staged_pair_when_loading_by_name_then_the_current_delimiter_must_matc
 }
 
 #[test]
+fn given_a_masked_table_when_read_then_only_visible_rows_reach_the_target() {
+    let setup = "CREATE MASKING POLICY HIDE AS (N NUMBER) RETURNS NUMBER -> 8; CREATE ROW ACCESS POLICY LIMIT_ROWS AS (N NUMBER) RETURNS BOOLEAN -> N = 3; CREATE TRANSIENT TABLE STOCK (ID NUMBER, UNITS NUMBER MASKING POLICY HIDE) ROW ACCESS POLICY LIMIT_ROWS ON (ID) AS SELECT COLUMN1, COLUMN2 FROM VALUES (3, 91), (5, 92), (3, 93)";
+    let test_cases = [
+        LocalScriptTestCase {
+            description: "both matching rows are masked",
+            steps: "SELECT ID, UNITS FROM STOCK ORDER BY ID",
+            expected_converted: true,
+        },
+        LocalScriptTestCase {
+            description: "the policies cannot be applied to an unrelated table",
+            steps: "SELECT ID, UNITS FROM ARCHIVE ORDER BY ID",
+            expected_converted: false,
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!("{setup}; {}", test_case.steps);
+        let result = managed_script(&sql, sql.split(';').count(), false);
+        assert_eq!(
+            result.is_some(),
+            test_case.expected_converted,
+            "{}",
+            test_case.description
+        );
+        let read = "SELECT 3::DECIMAL(38,0) AS ID, 8::DECIMAL(38,0) AS UNITS FROM range(2)";
+        assert_eq!(
+            result.map(|(sql, _)| sql),
+            test_case
+                .expected_converted
+                .then_some(vec![read.to_owned()])
+        );
+    }
+}
+
+#[test]
 fn given_a_materialized_view_when_read_then_only_an_immediate_local_projection_converts() {
     let setup = "CREATE TRANSIENT TABLE pairs (id INT, n INT); INSERT INTO pairs VALUES (1, 7); CREATE MATERIALIZED VIEW adjusted AS SELECT id, n + 3 AS n FROM pairs";
     let test_cases = [

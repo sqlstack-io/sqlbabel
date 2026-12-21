@@ -1628,3 +1628,27 @@ reading = "Compare both adjusted quantities by identifier on the immediate read.
 cases = ["cases/translation/ddl/create-materialized-view.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table.clusteringaction.t001"
+form = "sf.ddl.alter-table.clusteringaction"
+kind = "grammar_alternative"
+target = "ALTER TABLE EMPTY_KEYS DROP CLUSTERING KEY"
+note = "Read the empty clustering key after dropping it from a new empty table."
+catches = "reporting the original key after removal"
+reading = "Compare the table name and the empty key field. No rows are clustered."
+cases = ["cases/translation/ddl/alter-table.clusteringaction.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-table.create-table-masking-policy.t001"
+form = "sf.ddl.create-table.create-table-masking-policy"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT TABLE ITEMS (ID NUMBER, UNITS NUMBER MASKING POLICY MASK_UNITS) ROW ACCESS POLICY VISIBLE ON (ID) AS SELECT COLUMN1, COLUMN2 FROM VALUES (1, 9), (2, 7)"
+note = "Read the visible identifier and masked quantity after filtering a new table."
+catches = "returning the hidden row or the original quantity"
+reading = "Compare the visible identifier and the constant mask on the final read. This does not install policies in DuckDB."
+cases = ["cases/translation/ddl/create-table.create-table-masking-policy.toml#read001"]
+required = true
+expects = "rows"

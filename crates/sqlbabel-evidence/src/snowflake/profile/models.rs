@@ -101,6 +101,7 @@ impl SnowflakeEvidence {
                 |SHOW FILE FORMATS IN SCHEMA ->> SELECT "name", "type" FROM \$1 WHERE "name" = '(@)'
                 |DESC STAGE (@) ->> SELECT "property", "property_value" FROM \$1 WHERE "parent_property" = 'STAGE_FILE_FORMAT' AND "property" IN \('FIELD_DELIMITER', 'TYPE'\) ORDER BY "property"
                 |SHOW STAGES IN SCHEMA ->> SELECT "name", "type", "comment" FROM \$1 WHERE "name" = '(@)'
+                |SHOW TABLES IN SCHEMA ->> SELECT "name" AS TABLE_NAME, "cluster_by" AS KEY_COLUMNS FROM \$1 WHERE "name" = '(@)'
             )\z"#;
             let pattern = pattern.lines().map(str::trim).collect::<String>();
             Regex::new(&pattern.replace('@', "[A-Z][A-Z0-9_]*"))
@@ -114,9 +115,60 @@ impl SnowflakeEvidence {
             "SEQUENCE" | "SEQUENCES" => "SEQUENCE",
             "FILE" => "FILE FORMAT",
             "STAGE" | "STAGES" => "STAGE",
+            "TABLES" => "TABLE",
             _ => return None,
         };
         Some((kind, name))
+    }
+
+    /// An empty local table can expose its declared key without clustering any data.
+    pub fn cluster_read<'a>(steps: &[&str], query: &'a str) -> Option<(&'a str, &'static str)> {
+        let ("TABLE", name) = Self::object_read(query)? else {
+            return None;
+        };
+        let (create, changes) = steps.split_first()?;
+        if *create != format!("CREATE TRANSIENT TABLE {name} (ID INT) CLUSTER BY (ID)") {
+            return None;
+        }
+        match changes {
+            [] => Some((name, "LINEAR(ID)")),
+            [drop] if *drop == format!("ALTER TABLE {name} DROP CLUSTERING KEY") => {
+                Some((name, ""))
+            }
+            _ => None,
+        }
+    }
+
+    /// Return only the visible identifiers and the constant mask, never the protected values.
+    pub fn policy_read(steps: &[&str], query: &str) -> Option<(u64, u64, usize)> {
+        let [mask, filter, create] = steps else {
+            return None;
+        };
+        let mask = mask.strip_prefix("CREATE MASKING POLICY ")?;
+        let (policy, value) = mask.split_once(" AS (N NUMBER) RETURNS NUMBER -> ")?;
+        let filter = filter.strip_prefix("CREATE ROW ACCESS POLICY ")?;
+        let (access, visible) = filter.split_once(" AS (N NUMBER) RETURNS BOOLEAN -> N = ")?;
+        let table = query
+            .strip_prefix("SELECT ID, UNITS FROM ")?
+            .strip_suffix(" ORDER BY ID")?;
+        if ![policy, access, table].into_iter().all(Self::local_name) || policy == access {
+            return None;
+        }
+        let rows = create.strip_prefix(&format!("CREATE TRANSIENT TABLE {table} (ID NUMBER, UNITS NUMBER MASKING POLICY {policy}) ROW ACCESS POLICY {access} ON (ID) AS SELECT COLUMN1, COLUMN2 FROM VALUES "))?;
+        let (Ok(visible), Ok(value)) = (visible.parse::<u64>(), value.parse::<u64>()) else {
+            return None;
+        };
+        let mut count = 0;
+        for row in rows.strip_prefix('(')?.strip_suffix(')')?.split("), (") {
+            let (id, units) = row.split_once(", ")?;
+            let (Ok(id), Ok(_)) = (id.parse::<u64>(), units.parse::<u64>()) else {
+                return None;
+            };
+            if id == visible {
+                count += 1;
+            }
+        }
+        Some((visible, value, count))
     }
 
     /// Bind a projection to its sole local declaration before recording or conversion.
@@ -699,6 +751,13 @@ impl EvidenceProfile for SnowflakeEvidence {
         };
         if create.starts_with("CREATE TRANSIENT DATABASE ") {
             return Self::namespace_setup(&case.setup, query);
+        }
+        if create.starts_with("CREATE MASKING POLICY ")
+            || query.starts_with("SHOW TABLES IN SCHEMA ->>")
+        {
+            let steps = case.setup.iter().map(String::as_str).collect::<Vec<_>>();
+            return Self::policy_read(&steps, query).is_some()
+                || Self::cluster_read(&steps, query).is_some();
         }
         if (query.contains("\"is_secure\"") || query.starts_with("SHOW PARAMETERS "))
             && Self::routine_read(query).is_some()

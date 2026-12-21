@@ -287,9 +287,14 @@ impl CaseConverter for PipelineConverter {
             .setup
             .first()
             .is_some_and(|step| step.starts_with("CREATE TRANSIENT DATABASE {{run_database}} "));
+        let masked = case
+            .setup
+            .first()
+            .is_some_and(|step| step.starts_with("CREATE MASKING POLICY "));
         if !case.setup.is_empty()
             && (snapshot
                 || namespace
+                || masked
                 || case.query_sql.starts_with("SELECT SYSTEM$GET_TAG(")
                 || case.query_sql.starts_with("SELECT * FROM SEMANTIC_VIEW(")
                 || case.source_sql.starts_with("SHOW ")
@@ -319,6 +324,7 @@ impl CaseConverter for PipelineConverter {
             if let Some(mut setup) = converted
                 && (snapshot
                     || namespace
+                    || masked
                     || setup.len() == count
                     || (setup.len() == 1 && case.query_sql.starts_with("SHOW ")))
                 && let Some(sql) = setup.pop()

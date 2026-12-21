@@ -1,4 +1,6 @@
 //! Closed semantic views and directory-backed stage models.
+use sqlbabel_evidence::snowflake::profile::models::SnowflakeEvidence;
+
 use crate::analysis::_helpers::snowflake::conversion::{
     create_or_drop_namespace, create_stage, literal_rows, script_comment, script_identifier,
     script_integer, script_words, stage_name, stage_preflight, stage_rows, stage_transfer,
@@ -8,6 +10,24 @@ use crate::analysis::constants::{
     TERMINATOR, TEXT_SIGNATURE,
 };
 use crate::analysis::models::{SemanticView, StageCatalog, StageFile};
+
+pub(crate) fn filtered_read(sql: &str, count: usize) -> Option<(Vec<String>, Vec<String>)> {
+    let steps = sql
+        .trim()
+        .trim_end_matches(';')
+        .split(';')
+        .map(str::trim)
+        .collect::<Vec<_>>();
+    if steps.len() != count {
+        return None;
+    }
+    let (query, setup) = steps.split_last()?;
+    let (id, mask, rows) = SnowflakeEvidence::policy_read(setup, query)?;
+    let read = format!(
+        "SELECT {id}::DECIMAL(38,0) AS ID, {mask}::DECIMAL(38,0) AS UNITS FROM range({rows})"
+    );
+    Some((vec![read], vec!["Only the final filtered and masked rows are returned. DuckDB creates no table and enforces no policies.".to_owned()]))
+}
 
 /// Emit only the visible result. Never copy the protected input into the target SQL.
 pub(crate) fn masked_read(words: &[&str], count: usize) -> Option<(Vec<String>, Vec<String>)> {

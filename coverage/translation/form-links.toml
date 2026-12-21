@@ -1687,3 +1687,13 @@ reason = "Read the cloned items after adding an item only to the original databa
 forms = ["sf.ddl.create-materialized-view"]
 constructs = ["node:select"]
 reason = "Read both adjusted quantities in key order from a new materialized view. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.clusteringaction"]
+constructs = ["node:show"]
+reason = "Read the empty clustering key after dropping it from a new empty table. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-table.create-table-masking-policy"]
+constructs = ["node:select"]
+reason = "Read the visible identifier and masked quantity after filtering a new table. The cited setup and read together identify this form."

@@ -292,6 +292,11 @@ fn declaration_read(sql: &str, count: usize) -> Option<String> {
         .collect::<Vec<_>>();
     steps.reverse();
     let query = steps.pop()?;
+    if let Some((name, key)) = SnowflakeEvidence::cluster_read(&steps, query) {
+        return Some(format!(
+            "SELECT '{name}' AS TABLE_NAME, '{key}' AS KEY_COLUMNS"
+        ));
+    }
     let read = if let Some((name, comment)) = SnowflakeEvidence::external_stage_read(&steps, query)
     {
         format!(r#"SELECT '{name}' AS "name", 'EXTERNAL' AS "type", '{comment}' AS "comment""#)
