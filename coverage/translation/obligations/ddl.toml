@@ -1184,3 +1184,27 @@ reading = "Compare the ordered keys, adjusted units and row count."
 cases = ["cases/translation/ddl/undrop-dynamic-table.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.datagovnpolicytagaction.t001"
+form = "sf.ddl.alter-dynamic-table.datagovnpolicytagaction"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS SET TAG LABEL = 'Weekly'"
+note = "Read the direct tag on the downstream snapshot."
+catches = "reading the tag on another table or losing its case"
+reading = "Compare the mixed-case tag value assigned to the snapshot."
+cases = ["cases/translation/ddl/alter-dynamic-table.datagovnpolicytagaction.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-dynamic-table.create-or-alter-dynamic.t001"
+form = "sf.ddl.create-dynamic-table.create-or-alter-dynamic"
+kind = "grammar_alternative"
+target = "CREATE OR ALTER TRANSIENT DYNAMIC TABLE TOTALS (ID INT, UNITS INT) TARGET_LAG = DOWNSTREAM WAREHOUSE = $LOCAL_WH REFRESH_MODE = FULL INITIALIZE = ON_CREATE AS SELECT ID, UNITS + 2 AS UNITS FROM BASE_UNITS"
+note = "Read the two initialized rows of a typed snapshot after another base insert."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/create-dynamic-table.create-or-alter-dynamic.toml#read001"]
+required = true
+expects = "rows"

@@ -216,7 +216,9 @@ fn bind_warehouse<'a>(words: &[&'a str]) -> Option<Vec<&'a str>> {
             warehouse = Some(script_identifier(variable)?);
             continue;
         }
-        if step.starts_with(&["CREATE", "TRANSIENT", "DYNAMIC", "TABLE"]) {
+        if step.starts_with(&["CREATE", "TRANSIENT", "DYNAMIC", "TABLE"])
+            || step.starts_with(&["CREATE", "OR", "ALTER", "TRANSIENT", "DYNAMIC", "TABLE"])
+        {
             let variable = warehouse?;
             let pos = step
                 .windows(4)
@@ -974,6 +976,7 @@ fn snapshot_tag<'a>(
         ",",
         "'TABLE'",
         ")",
+        tail @ ..,
     ] = statements.next()?
     else {
         return None;
@@ -985,5 +988,10 @@ fn snapshot_tag<'a>(
     {
         return None;
     }
-    Some(format!("SELECT {text} AS tag_value"))
+    let alias = if tail.is_empty() {
+        " AS tag_value".to_owned()
+    } else {
+        tag_alias(tail)?
+    };
+    Some(format!("SELECT {text}{alias}"))
 }

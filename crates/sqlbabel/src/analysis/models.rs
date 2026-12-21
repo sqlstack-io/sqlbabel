@@ -278,10 +278,10 @@ impl CaseConverter for PipelineConverter {
         if !case.source_dialect.is_snowflake() {
             return databricks_conversion(case);
         }
-        let snapshot = case
-            .setup
-            .iter()
-            .any(|step| step.starts_with("CREATE TRANSIENT DYNAMIC TABLE "));
+        let snapshot = case.setup.iter().any(|step| {
+            step.starts_with("CREATE TRANSIENT DYNAMIC TABLE ")
+                || step.starts_with("CREATE OR ALTER TRANSIENT DYNAMIC TABLE ")
+        });
         if !case.setup.is_empty()
             && (snapshot
                 || case.query_sql.starts_with("SELECT SYSTEM$GET_TAG(")

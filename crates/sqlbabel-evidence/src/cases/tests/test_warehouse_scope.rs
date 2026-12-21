@@ -22,6 +22,14 @@ query = """SHOW TYPES IN SCHEMA ->> SELECT COUNT(*) AS N, MAX("comment") AS NOTE
             expected_problem: Some("is not CREATE TABLE"),
         },
         DialectLoadTestCase {
+            description: "a typed snapshot cannot set a tag on another table",
+            dialect: "snowflake",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"",
+            with: r#"setup = ['CREATE TRANSIENT TABLE ITEMS (ID INT, UNITS INT)', 'INSERT INTO ITEMS VALUES (1, 2)', 'SET LOCAL_WH = CURRENT_WAREHOUSE()', 'CREATE OR ALTER TRANSIENT DYNAMIC TABLE TOTALS (ID INT, UNITS INT) TARGET_LAG = DOWNSTREAM WAREHOUSE = $LOCAL_WH REFRESH_MODE = FULL INITIALIZE = ON_CREATE AS SELECT ID, UNITS + 1 AS UNITS FROM ITEMS', 'CREATE TAG LABEL', "ALTER DYNAMIC TABLE OTHER SET TAG LABEL = 'daily'"]
+query = "SELECT SYSTEM$GET_TAG('LABEL', 'TOTALS', 'TABLE') AS TAG_VALUE""#,
+            expected_problem: Some("is not CREATE TABLE"),
+        },
+        DialectLoadTestCase {
             description: "a downstream snapshot cannot select from an unrelated base",
             dialect: "snowflake",
             replace: "query = \"SELECT a FROM input ORDER BY a\"",

@@ -135,7 +135,7 @@ impl SnowflakeEvidence {
         });
         static LEAF: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
             Regex::new(
-                r"\ACREATE TRANSIENT DYNAMIC TABLE ([A-Z][A-Z0-9_]*) TARGET_LAG = DOWNSTREAM WAREHOUSE = \$LOCAL_WH REFRESH_MODE = FULL INITIALIZE = ON_CREATE (?:DATA_RETENTION_TIME_IN_DAYS = 1 )?AS SELECT ID, UNITS \+ [0-9]+ AS UNITS FROM ([A-Z][A-Z0-9_]*)\z",
+                r"\ACREATE (OR ALTER )?TRANSIENT DYNAMIC TABLE ([A-Z][A-Z0-9_]*) (\(ID INT, UNITS INT\) )?TARGET_LAG = DOWNSTREAM WAREHOUSE = \$LOCAL_WH REFRESH_MODE = FULL INITIALIZE = ON_CREATE (?:DATA_RETENTION_TIME_IN_DAYS = 1 )?AS SELECT ID, UNITS \+ [0-9]+ AS UNITS FROM ([A-Z][A-Z0-9_]*)\z",
             )
         });
         let (Ok(table), Ok(dynamic)) = (BASE.as_ref(), LEAF.as_ref()) else {
@@ -145,13 +145,27 @@ impl SnowflakeEvidence {
             return false;
         };
         let (_, [source]) = table.extract();
-        let (_, [leaf, from]) = dynamic.extract();
-        if source != from
+        let leaf = &dynamic[2];
+        if dynamic.get(1).is_some() != dynamic.get(3).is_some()
+            || source != &dynamic[4]
             || source == leaf
             || !matches!(binding.as_str(), "SET LOCAL_WH = CURRENT_WAREHOUSE()")
             || !Self::integer_rows(rows, source)
         {
             return false;
+        }
+        if let [label, assignment] = changes
+            && let Some(tag) = label.strip_prefix("CREATE TAG ")
+        {
+            return Self::local_name(tag)
+                && assignment
+                    .strip_prefix(&format!("ALTER DYNAMIC TABLE {leaf} SET TAG {tag} = '"))
+                    .and_then(|s| s.strip_suffix('\''))
+                    .is_some_and(|s| {
+                        !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric())
+                    })
+                && query
+                    == format!("SELECT SYSTEM$GET_TAG('{tag}', '{leaf}', 'TABLE') AS TAG_VALUE");
         }
         let mut name = leaf;
         let mut cloned = false;

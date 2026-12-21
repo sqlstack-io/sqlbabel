@@ -1492,3 +1492,13 @@ reason = "Restore the original two-row snapshot without reading a new base row. 
 [[link]]
 constructs = ["node:semantic_view"]
 forms = ["sf.query.semantic-view"]
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.datagovnpolicytagaction"]
+constructs = ["node:select"]
+reason = "Read the direct tag on the downstream snapshot. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-dynamic-table.create-or-alter-dynamic"]
+constructs = ["node:select"]
+reason = "Read the two initialized rows of a typed snapshot after another base insert. The cited setup and read together identify this form."
