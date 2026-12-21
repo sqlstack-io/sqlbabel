@@ -23106,3 +23106,105 @@ note = "Checked 577 required obligations against both recording orders. Every fo
 
 [review.definitions]
 "ch.functions.tuple.vectorsum" = "e918c8dfebe456940710768207b839b9659ab84c6f2af7879a4233d6305aaeeb"
+
+[[review]]
+id = "ch-functions-1360"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:26:31Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.nowinblock",
+]
+note = "Checked 48 required obligations against both recording orders. All 16 distinct strict trees execute, preserving time zone spellings, block precision and tuple list lengths. All 19 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.nowinblock" = "5705157809a7c31156c5560b26496442ea0d06b80ca9cbee06c14c79dc197de5"
+
+[review.definitions]
+"ch.functions.date-time.nowinblock" = "16bc010742dcc4e1dd4ebf672385e8c285d4abd0ae46cf716099bdc9b8da6520"
+
+[[review]]
+id = "ch-functions-1361"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:26:31Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.servertimezone",
+]
+note = "Checked 48 required obligations against both recording orders. All 16 distinct strict trees execute, preserving time zone spellings, block precision and tuple list lengths. All 19 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.servertimezone" = "2fc85fcc4da28bad66474f0409b5cad9acfca44eb66d49bca3cf9160ed243ee5"
+
+[review.definitions]
+"ch.functions.date-time.servertimezone" = "53265b6b38ae18f68a85f110d615dc266cbb9ac2a720d57ab9391005717efa45"
+
+[[review]]
+id = "ch-functions-1362"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:26:31Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.timezoneof",
+]
+note = "Checked 48 required obligations against both recording orders. All 16 distinct strict trees execute, preserving time zone spellings, block precision and tuple list lengths. All 19 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.timezoneof" = "768dfdf2fea52866d1bdc57b8477edcfec1255df8f845ce3487961b66072528d"
+
+[review.definitions]
+"ch.functions.date-time.timezoneof" = "03cf6511e1c5107638e1f11e20c087ebfb1855ee409e8844671fe3d1bfc63784"
+
+[[review]]
+id = "ch-functions-1363"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:26:31Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.timezoneoffset",
+]
+note = "Checked 48 required obligations against both recording orders. All 16 distinct strict trees execute, preserving time zone spellings, block precision and tuple list lengths. All 19 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.timezoneoffset" = "c8ded1d14d5fc4e9979ca8000a4d68eab17c2fada706c7b6b687f9ab9b92ec06"
+
+[review.definitions]
+"ch.functions.date-time.timezoneoffset" = "6d24f7314412414ee652587d3af9dfac478f946b049a76d295b1dab8059da438"
+
+[[review]]
+id = "ch-functions-1364"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:26:31Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.totimezone",
+]
+note = "Checked 48 required obligations against both recording orders. All 16 distinct strict trees execute, preserving time zone spellings, block precision and tuple list lengths. All 19 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.totimezone" = "803281e59c220d7a4315276d8d5b45d3a015b6ba8ec2b0e33688ada30b280872"
+
+[review.definitions]
+"ch.functions.date-time.totimezone" = "ebd51acc0a44716abc28650418110beab1ecfc382a00156a778b58a585f4b655"
+
+[[review]]
+id = "ch-functions-1365"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:26:31Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.tupleconcat",
+]
+note = "Checked 48 required obligations against both recording orders. All 16 distinct strict trees execute, preserving time zone spellings, block precision and tuple list lengths. All 19 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.tupleconcat" = "4c7dd9f194ecc95acd9d7d2474bed0af39553a60fde7dc0deb2a82fef72b9050"
+
+[review.definitions]
+"ch.functions.tuple.tupleconcat" = "d4c025415361dfc36605e08b301a36865965aaa46dfb5e8561bad2f42477ac5e"
