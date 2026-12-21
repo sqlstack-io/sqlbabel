@@ -205,6 +205,38 @@ impl SnowflakeEvidence {
         }
     }
 
+    fn inference_read(query: &str) -> bool {
+        query.starts_with("SELECT COLUMN_NAME, TYPE, NULLABLE, ORDER_ID FROM TABLE(INFER_SCHEMA(")
+    }
+
+    /// A single CSV row of integer literals fixes both column precisions without sampling.
+    pub fn inferred_pair(steps: &[&str], query: &str) -> Option<(usize, usize)> {
+        let [create, format, copy] = steps else {
+            return None;
+        };
+        let stage = create.strip_prefix("CREATE STAGE ")?;
+        let csv = format
+            .strip_prefix("CREATE FILE FORMAT ")?
+            .strip_suffix(" TYPE = CSV")?;
+        if !steps.iter().all(|step| Self::source_statement(step))
+            || query
+                != format!(
+                    "SELECT COLUMN_NAME, TYPE, NULLABLE, ORDER_ID FROM TABLE(INFER_SCHEMA(LOCATION => '@{stage}', FILE_FORMAT => '{csv}')) ORDER BY ORDER_ID"
+                )
+        {
+            return None;
+        }
+        let (_, values) = copy
+            .strip_prefix(&format!("COPY INTO @{stage}/"))?
+            .split_once(".csv FROM (SELECT ")?;
+        let (left, right) = values.split_once(')')?.0.split_once(", ")?;
+        let (Ok(left), Ok(right)) = (left.parse::<i32>(), right.parse::<i32>()) else {
+            return None;
+        };
+        let precision = |value: i32| value.unsigned_abs().to_string().len();
+        Some((precision(left), precision(right)))
+    }
+
     /// Only the file names are stable across recordings, not file metadata or timestamps.
     pub fn listed_stage(query: &str) -> Option<&str> {
         let name = query
@@ -846,6 +878,7 @@ impl EvidenceProfile for SnowflakeEvidence {
             || Self::metadata_read(query).is_some()
             || Self::object_read(query).is_some()
             || Self::listed_stage(query).is_some()
+            || Self::inference_read(query)
             || Self::dynamic_read(query).is_some()
             || Self::routine_read(query).is_some()
             || Self::type_read(query).is_some()
@@ -863,6 +896,10 @@ impl EvidenceProfile for SnowflakeEvidence {
         };
         if create.starts_with("CREATE TRANSIENT DATABASE ") {
             return Self::namespace_setup(&case.setup, query);
+        }
+        if Self::inference_read(query) {
+            let steps = case.setup.iter().map(String::as_str).collect::<Vec<_>>();
+            return Self::inferred_pair(&steps, query).is_some();
         }
         if let Some(name) = Self::listed_stage(query) {
             return *create == format!("CREATE STAGE {name}")
@@ -990,6 +1027,7 @@ impl EvidenceProfile for SnowflakeEvidence {
             }
             if (case.query.as_deref().and_then(Self::object_read).is_some()
                 || case.query.as_deref().and_then(Self::listed_stage).is_some()
+                || case.query.as_deref().is_some_and(Self::inference_read)
                 || case.query.as_deref().and_then(Self::type_read).is_some()
                 || case.query.as_deref().and_then(Self::dynamic_read).is_some())
                 && !self.metadata_setup(case)

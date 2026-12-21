@@ -10634,6 +10634,7 @@
     "translation/functions/in.in.toml#t003_varchar": 216,
     "translation/functions/in.in.toml#t004_null_value": 282,
     "translation/functions/in.in.toml#t005_null_value_1": 340,
+    "translation/functions/infer-schema.toml#read001": 184,
     "translation/functions/initcap.toml#t001_varchar": 1149,
     "translation/functions/initcap.toml#t002_delimiters": 1869,
     "translation/functions/initcap.toml#t003_null_expr": 1082,

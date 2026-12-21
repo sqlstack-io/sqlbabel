@@ -294,9 +294,11 @@ impl CaseConverter for PipelineConverter {
                 .setup
                 .first()
                 .is_some_and(|step| step.starts_with("CREATE MASKING POLICY "));
+        let inference = case.query_sql.contains("INFER_SCHEMA(");
         if !case.setup.is_empty()
             && (snapshot
                 || namespace
+                || inference
                 || policy_read
                 || case.setup[0].contains(" USING TEMPLATE ")
                 || case.query_sql.starts_with("SELECT SYSTEM$GET_TAG(")
@@ -329,6 +331,7 @@ impl CaseConverter for PipelineConverter {
             if let Some(mut setup) = converted
                 && (snapshot
                     || namespace
+                    || inference
                     || policy_read
                     || setup.len() == count
                     || (setup.len() == 1 && case.query_sql.starts_with("SHOW ")))

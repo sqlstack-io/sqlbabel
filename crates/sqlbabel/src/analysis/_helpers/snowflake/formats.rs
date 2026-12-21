@@ -292,6 +292,11 @@ fn declaration_read(sql: &str, count: usize) -> Option<String> {
         .collect::<Vec<_>>();
     steps.reverse();
     let query = steps.pop()?;
+    if let Some((left, right)) = SnowflakeEvidence::inferred_pair(&steps, query) {
+        return Some(format!(
+            "SELECT * FROM (VALUES ('c1', 'NUMBER({left}, 0)', TRUE, 0::DECIMAL(4,0)), ('c2', 'NUMBER({right}, 0)', TRUE, 1::DECIMAL(4,0))) AS inferred(COLUMN_NAME, TYPE, NULLABLE, ORDER_ID) ORDER BY ORDER_ID"
+        ));
+    }
     if SnowflakeEvidence::index_probe(&steps, query) {
         return Some("SELECT 0::DECIMAL(18,0) AS N".to_owned());
     }

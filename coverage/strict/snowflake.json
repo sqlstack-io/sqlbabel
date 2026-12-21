@@ -11285,6 +11285,7 @@
   "translation/functions/in.in.toml#t003_varchar": "translated",
   "translation/functions/in.in.toml#t004_null_value": "translated",
   "translation/functions/in.in.toml#t005_null_value_1": "translated",
+  "translation/functions/infer-schema.toml#read001": "translated",
   "translation/functions/initcap.toml#t001_varchar": "SBL0008",
   "translation/functions/initcap.toml#t002_delimiters": "SBL0008",
   "translation/functions/initcap.toml#t003_null_expr": "SBL0008",
