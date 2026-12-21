@@ -16,6 +16,14 @@ class DuckdbFixtureTestCase:
 
 
 @dataclass(frozen=True)
+class DuckdbGuardTestCase:
+    description: str
+    query: str
+    message: str
+    expected_sql: str
+
+
+@dataclass(frozen=True)
 class DuckdbJoinTestCase:
     description: str
     target: str
