@@ -329,6 +329,12 @@ fn declaration_read(sql: &str, count: usize) -> Option<String> {
 
 fn namespace_rows(read: NamespaceRead<'_>) -> String {
     match read {
+        NamespaceRead::FeaturePolicy(Some(name)) => {
+            format!("SELECT 1::DECIMAL(18,0) AS N, '{name}' AS RULE_NAME")
+        }
+        NamespaceRead::FeaturePolicy(None) => {
+            "SELECT 0::DECIMAL(18,0) AS N, NULL::VARCHAR AS RULE_NAME".to_owned()
+        }
         NamespaceRead::Database(comment) => format!(
             r#"SELECT 'TRANSIENT' AS "options", '0' AS "retention_time", '{comment}' AS "comment""#
         ),

@@ -1732,3 +1732,13 @@ reason = "Read whether the new view still overrides the metric schedule after cl
 forms = ["sf.ddl.show-indexes-standard-tables"]
 constructs = ["node:show"]
 reason = "Count indexes on a new standard table with an informational primary key. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-database.set-feature-policy"]
+constructs = ["node:select"]
+reason = "Read the name and count of feature policy bindings on the new database. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-database.unset-feature-policy"]
+constructs = ["node:select"]
+reason = "Read the count and null policy name after clearing the database binding. The cited setup and read together identify this form."

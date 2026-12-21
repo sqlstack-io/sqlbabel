@@ -72,6 +72,28 @@ pub fn namespace_read<'a>(steps: &[&'a str], query: &str) -> Option<NamespaceRea
     let [schema, changes @ ..] = rest else {
         return None;
     };
+    if let Some(policy) = schema.strip_prefix(&format!("CREATE FEATURE POLICY {db}.PUBLIC.")) {
+        let policy = policy.strip_suffix(" BLOCKED_OBJECT_TYPES_FOR_CREATION = (TASKS)")?;
+        let [set, after @ ..] = changes else {
+            return None;
+        };
+        if !SnowflakeEvidence::local_name(policy)
+            || *set != format!("ALTER DATABASE {db} SET FEATURE POLICY {db}.PUBLIC.{policy}")
+            || query
+                != format!(
+                    "SELECT COUNT(*) AS N, MAX(POLICY_NAME) AS RULE_NAME FROM TABLE({db}.INFORMATION_SCHEMA.POLICY_REFERENCES(POLICY_NAME => '{db}.PUBLIC.{policy}'))"
+                )
+        {
+            return None;
+        }
+        return match after {
+            [] => Some(NamespaceRead::FeaturePolicy(Some(policy))),
+            [unset] if *unset == format!("ALTER DATABASE {db} UNSET FEATURE POLICY") => {
+                Some(NamespaceRead::FeaturePolicy(None))
+            }
+            _ => None,
+        };
+    }
     if !schema.starts_with("CREATE TRANSIENT SCHEMA ") {
         return extension("DATABASE", db, rest, query);
     }

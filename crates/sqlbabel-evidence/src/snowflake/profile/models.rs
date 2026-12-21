@@ -17,6 +17,7 @@ use sqlbabel_policy::policy::models::EvidenceDialect;
 /// Only the declared properties are observable; no access policy is applied.
 pub enum NamespaceRead<'a> {
     Database(&'a str),
+    FeaturePolicy(Option<&'a str>),
     Schema {
         name: &'a str,
         comment: &'a str,
@@ -668,7 +669,7 @@ impl SnowflakeEvidence {
         if *create != format!("CREATE TRANSIENT DATABASE {db}{RETENTION}") {
             return false;
         }
-        if Self::namespace_probe(query) {
+        if Self::namespace_probe(query) || query.contains("INFORMATION_SCHEMA.POLICY_REFERENCES(") {
             let setup = steps.iter().map(String::as_str).collect::<Vec<_>>();
             return crate::snowflake::profile::main::namespace_read::namespace_read(&setup, query)
                 .is_some();

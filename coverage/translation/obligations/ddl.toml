@@ -1736,3 +1736,27 @@ reading = "Compare the index count for the newly declared standard table."
 cases = ["cases/translation/ddl/show-indexes-standard-tables.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-database.set-feature-policy.t001"
+form = "sf.ddl.alter-database.set-feature-policy"
+kind = "grammar_alternative"
+target = "ALTER DATABASE {{run_database}} SET FEATURE POLICY {{run_database}}.PUBLIC.BLOCK_TASKS"
+note = "Read the name and count of feature policy bindings on the new database."
+catches = "missing the binding or naming a different policy"
+reading = "Compare the count and policy name. No task is created and no policy is enforced in DuckDB."
+cases = ["cases/translation/ddl/alter-database.set-feature-policy.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-database.unset-feature-policy.t001"
+form = "sf.ddl.alter-database.unset-feature-policy"
+kind = "grammar_alternative"
+target = "ALTER DATABASE {{run_database}} UNSET FEATURE POLICY"
+note = "Read the count and null policy name after clearing the database binding."
+catches = "keeping a binding after removal"
+reading = "Compare the count and policy name. No task is created and no policy is enforced in DuckDB."
+cases = ["cases/translation/ddl/alter-database.unset-feature-policy.toml#read001"]
+required = true
+expects = "rows"
