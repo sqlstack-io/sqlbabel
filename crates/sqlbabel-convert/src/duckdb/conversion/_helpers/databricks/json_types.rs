@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::name;
 use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
+use crate::duckdb::conversion::_helpers::databricks::json_arrays::array_projection;
 use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
 use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit};
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
@@ -15,7 +16,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{field, list, outside, u
 use crate::duckdb::conversion::constants::{
     JSON_NEGATIVE_ZERO, JSON_RULE, QUERY_RULE, QUOTIENT_SITE_DIGITS,
 };
-use crate::duckdb::conversion::models::DuckdbType;
+use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 fn invalid() -> Refusal {
     outside(
@@ -73,7 +74,7 @@ fn supported(text: &str, exponent: bool) -> bool {
                     },
                 )
         }
-        Value::String(s) => !s.contains('\0'),
+        Value::String(s) => !s.contains('\0') && !text.contains("\\u"),
         _ => true,
     }
 }
@@ -100,7 +101,12 @@ fn wrapped_query(node: &Value) -> Result<&Value, Refusal> {
     Ok(inner)
 }
 
-fn container(expr: &Value, checked: &str, x: &str) -> Result<(String, DuckdbType), Refusal> {
+fn container(
+    expr: &Value,
+    checked: &str,
+    (x, values): (&str, &[String]),
+    input: &DatabricksInput,
+) -> Result<(String, DuckdbType), Refusal> {
     for (kind, prefix) in [("ARRAY", '['), ("OBJECT", '{')] {
         let expected = format!(
             "list_transform([CAST({checked} AS JSON)], lambda v: CASE WHEN json_type(v) IN ('{kind}') THEN v END)[1]"
@@ -112,7 +118,7 @@ fn container(expr: &Value, checked: &str, x: &str) -> Result<(String, DuckdbType
             ));
         }
     }
-    Err(invalid())
+    array_projection(expr, checked, (x, values), input)
 }
 
 pub(crate) fn json_query(
@@ -195,7 +201,7 @@ pub(crate) fn json_query(
     } else if exponent {
         inspect(expr, &source, &checked, &target)?
     } else if helper == VARIANT_JSON_TEXT_V2 {
-        container(expr, &checked, &target)?
+        container(expr, &checked, (&target, values), &input)?
     } else {
         read(expr, &checked, &target)?
     };
@@ -315,6 +321,19 @@ fn decimal_reader(
 }
 
 fn read(expr: &Value, checked: &str, x: &str) -> Result<(String, DuckdbType), Refusal> {
+    let size = sqlbabel_blocks::variants::main::json_array_size::json_array_size(
+        checked,
+        &ProvenanceLog::default(),
+    );
+    if matches_formula(expr, &size)? {
+        return Ok((
+            format!("CAST(JSON_ARRAY_LENGTH({x}) AS DECIMAL(9,0))"),
+            DuckdbType::Decimal {
+                precision: 9,
+                scale: 0,
+            },
+        ));
+    }
     for (kind, result, sql, ty) in [
         (
             "BOOLEAN",

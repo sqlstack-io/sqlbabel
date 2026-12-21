@@ -1,9 +1,52 @@
 //! Checked JSON programs must retain their helpers and distinguish typed literals.
 
+use sqlbabel_blocks::arrays::main::json_array_reverse::json_array_reverse;
 use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::conversion::tests::test_types::MetricTestCase;
+
+#[test]
+fn given_mixed_array_when_reversing_then_keep_json_null_and_nested_arrays() {
+    let checked = r#"sqlbabel.json_checked_v7('#0123456789ab', CAST("t"."doc" AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$'])"#;
+    let reverse = json_array_reverse(checked, &ProvenanceLog::default());
+    let query = format!(
+        r#"SELECT * REPLACE (CAST(sqlbabel.variant_json_text_v2('#123456789abc', "r") AS JSON) AS "r") FROM (WITH t AS (SELECT '[1,null,[2,3]]' AS doc) SELECT {reverse} AS r FROM t) AS result"#
+    );
+    let program = format!("{};{query}", helper_statements(&[&query]).join(";"));
+    let test_cases = [
+        MetricTestCase {
+            description: "reverse the outer array only",
+            setup: None,
+            query: program.clone(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT '[1,null,[2,3]]' AS `doc`) SELECT CASE `t`.`doc` WHEN '[1,null,[2,3]]' THEN CONCAT('[', ARRAY_JOIN(REVERSE(CAST(ARRAY('1', 'null', '[2,3]') AS ARRAY<STRING>)), ','), ']') ELSE CAST(NULL AS STRING) END AS `r` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "different outer cast",
+            setup: None,
+            query: program.replace("AS JSON) AS \"r\"", "AS VARCHAR) AS \"r\""),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "changed array index",
+            setup: None,
+            query: program.replace("'$[*]'", "'$[0]'"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query);
+        assert_eq!(
+            actual.ok().map(|result| result.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_checked_boolean_when_converting_then_verify_the_whole_program() {
@@ -43,6 +86,12 @@ fn given_checked_boolean_when_converting_then_verify_the_whole_program() {
             description: "malformed input",
             setup: None,
             query: program.replace("SELECT 'true'", "SELECT 'tru'"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "surrogate escape rejected by the checked reader",
+            setup: None,
+            query: program.replace("SELECT 'true'", r#"SELECT '"\ud83d\ude00"'"#),
             expected_sql: None,
         },
         MetricTestCase {
