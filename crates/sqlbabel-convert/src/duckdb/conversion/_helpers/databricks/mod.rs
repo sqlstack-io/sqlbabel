@@ -3,6 +3,7 @@ pub(crate) mod alterations;
 pub(crate) mod arithmetic;
 pub(crate) mod bits;
 pub(crate) mod buckets;
+pub(crate) mod calendar_quotient;
 pub(crate) mod casts;
 pub(crate) mod cells;
 pub(crate) mod centered;

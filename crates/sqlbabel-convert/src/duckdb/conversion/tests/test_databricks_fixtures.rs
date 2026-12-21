@@ -972,6 +972,49 @@ fn given_exact_variance_when_converting_then_validate_the_setup_and_formula_toge
 }
 
 #[test]
+fn given_calendar_quotients_when_converting_then_require_both_month_ends() {
+    let query = r#"WITH t AS (SELECT CAST('2024-03-31' AS DATE) AS a, CAST('2024-02-29' AS DATE) AS b)
+        SELECT (CASE WHEN (day("a") = day("b") OR (last_day("a") = "a" AND last_day("b") = "b"))
+        THEN CAST(((year("a") - year("b")) * 12 + month("a") - month("b")) AS DECIMAL(27,6))
+        ELSE CAST(CAST(sqlbabel.decimal_quotient_v2('#0123456789ab',
+        CAST((CAST(((year("a") - year("b")) * 12 + month("a") - month("b")) AS HUGEINT) * 2678400000000000
+        + CAST(day("a") - day("b") AS HUGEINT) * 86400000000000 + CAST(0 AS HUGEINT) - CAST(0 AS HUGEINT)) AS HUGEINT),
+        2678400000000000, 6, true) AS DECIMAL(38,0)) * 0.000001 AS DECIMAL(27,6)) END) AS r FROM t"#;
+    let program = format!("{};{query}", helper_statements(&[query]).join(";"));
+    let test_cases = [
+        MetricTestCase {
+            description: "both leap year endpoints are month ends",
+            setup: None,
+            query: program.clone(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT DATE '2024-03-31' AS `a`, DATE '2024-02-29' AS `b`) SELECT CAST(CASE WHEN DAY(`a`) = DAY(`b`) OR (LAST_DAY(`a`) = `a` AND LAST_DAY(`b`) = `b`) THEN ((YEAR(`a`) - YEAR(`b`)) * 12 + MONTH(`a`) - MONTH(`b`)) ELSE CAST((((YEAR(`a`) - YEAR(`b`)) * 12 + MONTH(`a`) - MONTH(`b`)) * 2678400L + (DAY(`a`) - DAY(`b`)) * 86400L + 0 - 0) AS DECIMAL(38,0)) / CAST(2678400 AS DECIMAL(38,0)) END AS DECIMAL(27,6)) AS `r` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "one month end cannot suppress a fraction",
+            setup: None,
+            query: program.replace("AND last_day", "OR last_day"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "the signed numerator must use the same month as the denominator",
+            setup: None,
+            query: program.replacen("2678400000000000", "2678400000000001", 1),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result.ok().map(|r| r.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_integer_quotients_when_converting_then_preserve_zero_and_null_guards() {
     let query = r#"WITH t AS (SELECT CAST(NULL AS DECIMAL(38,0)) AS a, CAST(0 AS DECIMAL(38,0)) AS b)
         SELECT CAST(CAST(sqlbabel.decimal_quotient_v2('#0123456789ab', CAST("a" AS HUGEINT), CAST("b" AS HUGEINT), 6, true) AS DECIMAL(38,0)) * 0.000001 AS DECIMAL(38,6)) AS r FROM t"#;

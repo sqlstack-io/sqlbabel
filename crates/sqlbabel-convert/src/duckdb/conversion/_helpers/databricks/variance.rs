@@ -6,6 +6,9 @@ use serde_json::{Value, json};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::calendar_quotient::{
+    calendar_input, calendar_quotient,
+};
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     bound_column, expression, name,
 };
@@ -155,8 +158,14 @@ pub(crate) fn quotient_query(
         }
         select
     };
-    let (mut sql, from, input) = bind_input(select, log)?;
     let items = list(select, "expressions");
+    let (last, prefix) = items.split_last().ok_or_else(invalid)?;
+    let whens = &last["alias"]["this"]["paren"]["this"]["case"]["whens"];
+    let calendar = whens[0][0]["paren"]["this"].get("or").is_some();
+    let dates = calendar
+        .then(|| calendar_input(select.clone()))
+        .transpose()?;
+    let (mut sql, from, input) = bind_input(dates.as_ref().unwrap_or(select), log)?;
     if !input.grouped
         && field(select, "where_clause").is_null()
         && let [item, label] = items
@@ -166,12 +175,13 @@ pub(crate) fn quotient_query(
         let (projection, columns) = labeled_statistic(item, label, &input, log)?;
         return Ok((format!("{sql}SELECT {projection}{from}"), columns));
     }
-    let (last, prefix) = items.split_last().ok_or_else(invalid)?;
     let alias = understood(&last["alias"], "alias", &["this", "alias"])?;
     let key = name(field(alias, "alias"))?;
     let node = field(alias, "this");
-    let scalar = node.get("cast").is_some() || node["paren"]["this"]["case"]["whens"][1].is_array();
-    let (value, ty) = if scalar {
+    let scalar = calendar || node.get("cast").is_some() || whens[1].is_array();
+    let (value, ty) = if calendar {
+        calendar_quotient(node, &input, log)?
+    } else if scalar {
         integer_quotient(node, &input, log)?
     } else {
         variance(node, &input, log)?
