@@ -79,6 +79,45 @@ fn literal_block(name: &str, bytes: &str, method: &str) -> Emitted {
     }
 }
 
+/// Encode one raw Snappy literal only where the encoder cannot choose a copy.
+pub(super) fn compress(
+    arguments: &[Value],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(ENCODING_RULE);
+    let unsupported = "COMPRESS requires SNAPPY and binary data or literal text of at most 32 bytes without repeated four-byte windows";
+    let refuse = || outside_conditions(construct.clone(), unsupported.to_owned());
+    let [input, method] = arguments else {
+        return Err(refuse());
+    };
+    let value = convert_expression(input, site)?;
+    let codec = convert_expression(method, site)?;
+    if !(matches!(value.data_type, SnowflakeType::Binary | SnowflakeType::Null)
+        || matches!(value.literal, Some(Literal::Text(_))))
+        || !matches!(
+            codec.data_type,
+            SnowflakeType::Varchar | SnowflakeType::Null
+        )
+        || matches!(codec.literal, Some(Literal::Text(ref text)) if !text.eq_ignore_ascii_case("SNAPPY"))
+    {
+        return Err(refuse());
+    }
+    let error = raised(unsupported);
+    let sql = format!(
+        "unhex(list_transform([row(hex({}), upper({}))], lambda p: CASE \
+         WHEN p[1] IS NULL OR p[2] IS NULL THEN NULL \
+         WHEN p[2] <> 'SNAPPY' OR length(p[1]) > 64 THEN {error} \
+         WHEN p[1] = '' THEN '00' ELSE \
+         list_transform([length(p[1]) // 2], lambda n: printf('%02X', n) || \
+         list_transform([list_transform(range(0, n - 3), lambda i: substr(p[1], 2 * i + 1, 8))], lambda w: \
+         CASE WHEN list_unique(w) = len(w) THEN printf('%02X', (n - 1) * 4) || p[1] \
+         ELSE {error} END)[1])[1] END)[1])",
+        value.sql, codec.sql
+    );
+    Ok(Emitted::new(sql, SnowflakeType::Binary))
+}
+
 /// Eliminate a matching codec pair only when no compressed bytes are observable.
 pub(super) fn decompress(
     name: &str,

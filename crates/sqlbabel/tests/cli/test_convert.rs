@@ -134,7 +134,7 @@ fn given_snowflake_sql_when_converting_then_duckdb_sql_or_named_refusals_are_pri
             description: "a refusal names the function plainly, never by its construct key",
             sql: "SELECT RANDOM() AS r",
             flags: &[],
-            mention: "SQLBabel can't convert RANDOM yet\n --> <stdin>:1:8\n  |\n1 | SELECT RANDOM() AS r\n  |        ^^^^^^^^ no rule converts RANDOM\n",
+            mention: "SQLBabel can't convert RANDOM yet\n --> <stdin>:1:8\n  |\n1 | SELECT RANDOM() AS r\n  |        ^^^^^^^^ RANDOM needs Snowflake's generator semantics; DuckDB cannot reproduce the same sequence\n",
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {

@@ -1,6 +1,7 @@
 """Recognize complete typed COUNT interactions, including the temporary input and its consumer."""
 
 import re
+from collections.abc import Iterator
 from datetime import date
 
 from scripts.compatibility._helpers.receipts import fingerprint
@@ -8,6 +9,7 @@ from scripts.compatibility.constants import (
     FIXED,
     MATCH,
     ORDERED,
+    REAL,
     REPLAY_ENGINES,
     ROWS,
 )
@@ -17,15 +19,49 @@ from scripts.constructs.constants import (
     COUNT_DATE,
     COUNT_DAYS,
     COUNT_DECIMAL,
+    COUNT_EMPTY,
+    COUNT_ENDPOINTS,
     COUNT_FRACTION,
     COUNT_INLINE_ROWS,
     COUNT_INPUTS,
     COUNT_MAX_ROWS,
     COUNT_NULL,
+    COUNT_PERCENT_PRECISIONS,
+    COUNT_PERCENT_SCALE,
     COUNT_PRECISION,
     COUNT_PROFILE,
+    COUNT_RANGE_PROBES,
+    COUNT_RANGES,
     COUNT_TEXT,
 )
+
+
+def eligible_count(*, row: Row, program: Row) -> bool:
+    query: Row = row["conversion"]
+    expected: Row = row["expected"]
+    return not (
+        len(row["inputs"]) != 1
+        or len(query.get("setup", [])) != 1
+        or program["setup"]
+        or expected["outcome"] != ROWS
+        or expected["row_count"] != 1
+        or expected["duckdb_version"] != REPLAY_ENGINES[0]
+        or len(expected["columns"]) != 1
+        or row["baseline_statement"]["outcome"] != MATCH
+        or row["order"] != ORDERED
+        or not row["values"]
+        or row["bindings"]
+        or row["effect"]
+        or row["clock"]
+        or row["overrides"]
+        or row["expected_divergence"]
+        or row["fixture_schema"]
+        or query["python"]
+        or query["raises"]
+        or query["provenance"]["divergences"]
+        or program["provenance"]["divergences"]
+        or fingerprint({k: row[k] for k in ("profile", "parameters", "pinned")}) != COUNT_PROFILE
+    )
 
 
 def _cell(*, kind: str, value: str) -> tuple[str, str] | None:
@@ -106,46 +142,77 @@ def _expressions(kind: str) -> dict[str, tuple[str, str]]:
     return expressions
 
 
-def count_contract(*, row: Row, program: Row) -> str | None:
+def _metrics(*, kind: str, result: Row) -> Iterator[tuple[str, bool, str, str]]:
+    metadata: tuple[str, int | None, int | None] = (
+        result["type_name"],
+        result["precision"],
+        result["scale"],
+    )
+    if kind == COUNT_DECIMAL:
+        for low, high in COUNT_RANGES:
+            arg: str = f"CASE WHEN v NOT BETWEEN {low} AND {high} THEN 1 END"
+            dst: str = arg.replace("v", "`X`")
+            probe: bool = high in COUNT_RANGE_PROBES
+            if metadata == (FIXED, COUNT_PRECISION, 0):
+                yield (
+                    "range.count",
+                    probe,
+                    f"CAST(COUNT({arg}) AS DECIMAL(18,0))",
+                    f"CAST(COUNT({dst}) AS DECIMAL(18,0))",
+                )
+            elif metadata == (REAL, None, None):
+                yield (
+                    "range.ratio",
+                    probe,
+                    f"CAST(COUNT({arg}) / NULLIF(COUNT(*), 0) * 100 AS DOUBLE)",
+                    f"CAST(COUNT({dst}) AS DOUBLE) / NULLIF(COUNT(*), 0) * 100",
+                )
+    for name, (before, after) in _expressions(kind).items():
+        day: bool = name.startswith("DATE.except_")
+        eligible: bool = not day or name in COUNT_ENDPOINTS
+        operation: str = "DATE.except_weekday" if day else name
+        if metadata == (FIXED, COUNT_PRECISION, 0):
+            yield (
+                operation,
+                eligible,
+                f"CAST(COUNT({before}) AS DECIMAL(18,0))",
+                f"CAST(COUNT({after}) AS DECIMAL(18,0))",
+            )
+            continue
+        if day or name == COUNT_EMPTY:
+            if metadata != (REAL, None, None):
+                continue
+            scale, unit, cast = "100000000000", "0.000000001", "DOUBLE"
+        elif name in COUNT_PERCENT_PRECISIONS:
+            precision: int = COUNT_PERCENT_PRECISIONS[name]
+            if metadata != (FIXED, precision, COUNT_PERCENT_SCALE):
+                continue
+            scale, unit, cast = "1000000", "0.0001", f"DECIMAL({precision},{COUNT_PERCENT_SCALE})"
+        else:
+            continue
+        yield (
+            f"{operation}.percent",
+            eligible,
+            f"CAST(CAST(((CAST(COUNT({before}) AS HUGEINT) * {scale} + COUNT(*) // 2) "
+            f"// NULLIF(COUNT(*), 0)) AS DECIMAL(12,0)) * {unit} AS {cast})",
+            f"CAST(CAST((CAST(COUNT({after}) AS DECIMAL(20,0)) * {scale} + (COUNT(*) DIV 2)) "
+            f"DIV NULLIF(COUNT(*), 0) AS DECIMAL(12,0)) * {unit} AS {cast})",
+        )
+
+
+def count_contract(*, row: Row, program: Row) -> tuple[str, bool] | None:
     """Compare both whole programs independently of their case names, tags and recorded answers."""
     query: Row = row["conversion"]
     expected: Row = row["expected"]
-    if (
-        len(row["inputs"]) != 1
-        or len(query.get("setup", [])) != 1
-        or program["setup"]
-        or expected["outcome"] != ROWS
-        or expected["row_count"] != 1
-        or expected["duckdb_version"] != REPLAY_ENGINES[0]
-        or len(expected["columns"]) != 1
-        or row["baseline_statement"]["outcome"] != MATCH
-        or row["order"] != ORDERED
-        or not row["values"]
-        or row["bindings"]
-        or row["effect"]
-        or row["clock"]
-        or row["overrides"]
-        or row["expected_divergence"]
-        or row["fixture_schema"]
-        or query["python"]
-        or query["raises"]
-        or query["provenance"]["divergences"]
-        or program["provenance"]["divergences"]
-        or fingerprint({k: row[k] for k in ("profile", "parameters", "pinned")}) != COUNT_PROFILE
-    ):
+    if not eligible_count(row=row, program=program):
         return None
     result: Row = expected["columns"][0]
-    if (result["name"], result["type_name"], result["precision"], result["scale"]) != (
-        COUNT_ALIAS,
-        FIXED,
-        COUNT_PRECISION,
-        0,
-    ):
+    if result["name"] != COUNT_ALIAS:
         return None
-    return count_program(column=row["inputs"][0], query=query, program=program)
+    return count_program(column=row["inputs"][0], query=query, program=program, result=result)
 
 
-def count_program(*, column: Row, query: Row, program: Row) -> str | None:
+def count_program(*, column: Row, query: Row, program: Row, result: Row) -> tuple[str, bool] | None:
     """Bind DuckDB setup and its consumer to one Databricks query without using source tags."""
     kind: str = column["type"]
     if kind not in COUNT_INPUTS:
@@ -159,15 +226,12 @@ def count_program(*, column: Row, query: Row, program: Row) -> str | None:
     )
     if not table or table[2] != source:
         return None
-    for name, (before, after) in _expressions(kind).items():
+    for name, eligible, before, after in _metrics(kind=kind, result=result):
         reader: str = (
-            f'WITH "INPUT" AS ({source}) SELECT (SELECT CAST(COUNT({before}) AS DECIMAL(18,0)) '
+            f'WITH "INPUT" AS ({source}) SELECT (SELECT {before} '
             f'FROM (SELECT {table[1]}."X" AS "X" FROM {table[1]}) AS metric_input(v)) AS "R"'
         )
-        writer: str = (
-            f"WITH `INPUT` AS ({target}) SELECT CAST(COUNT({after}) AS DECIMAL(18,0)) "
-            "AS `R` FROM `INPUT`"
-        )
+        writer: str = f"WITH `INPUT` AS ({target}) SELECT {after} AS `R` FROM `INPUT`"
         if query["sql"] == reader and program["sql"] == writer:
-            return name
+            return name, eligible
     return None

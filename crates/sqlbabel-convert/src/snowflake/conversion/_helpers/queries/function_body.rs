@@ -16,7 +16,8 @@ use crate::snowflake::conversion::_helpers::queries::query::convert_query;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Scope};
 use crate::snowflake::conversion::_helpers::support::tree::node_construct;
 use crate::snowflake::conversion::constants::{
-    BODY_ALIAS, NO_PARAMETERS_COLUMN, PARAMETERS_RELATION, VARIANT_HELD_UNREAD,
+    BODY_ALIAS, DIGEST_SIGNATURE, NO_PARAMETERS_COLUMN, PARAMETERS_RELATION, VARIANT_HELD_UNREAD,
+    XML_SIGNATURES,
 };
 use crate::snowflake::conversion::main::override_macro_name::override_macro_name;
 use crate::snowflake::conversion::models::ConversionOptions;
@@ -123,8 +124,9 @@ pub(crate) fn check_body(
 
 /// The stub DuckDB's check binds a call to the project function `name` with, matched ignoring case.
 pub(crate) fn function_stub(schema: &Schema, name: &str) -> Option<FunctionStub> {
-    if let Some((_, args)) = crate::snowflake::conversion::constants::XML_SIGNATURES
+    if let Some((_, args)) = XML_SIGNATURES
         .iter()
+        .chain([&DIGEST_SIGNATURE])
         .find(|(key, _)| key.eq_ignore_ascii_case(name))
         && !schema.functions.contains_key(name)
     {

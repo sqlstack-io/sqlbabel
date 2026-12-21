@@ -3,6 +3,11 @@
 COUNT_ALIAS: str = "R"
 COUNT_FRACTION: str = "0.5"
 COUNT_ENDPOINTS: tuple[str, str] = ("DATE.except_1", "DATE.except_7")
+COUNT_RANGES: tuple[tuple[int, int], ...] = ((-180, 180), (-90, 90), (0, 1), (0, 100))
+COUNT_RANGE_PROBES: tuple[int, int] = (180, 1)
+COUNT_PERCENT_PRECISIONS: dict[str, int] = {"VARCHAR.blank": 22, "NUMBER(12,2).null": 27}
+COUNT_PERCENT_SCALE: int = 6
+COUNT_EMPTY: str = "VARCHAR.empty"
 VALUES_EQUAL: str = "values_equal"
 WRITER_REFUSED: str = "writer_refused"
 COUNT_PROFILE: str = "ebe71fecd4972c8f350c56497d777e5b702bb236dcea2a470c3663a9fde76ec2"
@@ -25,7 +30,7 @@ COUNT_PROBES: tuple[str, ...] = ("ordinary", "boundary", "null")
 COUNT_MODES: tuple[str, ...] = ("default", "allowed")
 COUNT_WRITER_POLICY: str = "f673b6070088b78dd2c33749ffaac2701ac5678141babb5b426eae9346a02043"
 COUNT_METRICS: str = "02d153d94407e52273c2cb7929e97076129c38f2fd7a0a7b3b3e2119d7b34c0a"
-COUNT_PANEL: str = "ba594bd6db4c3057155f60787e5e71e5849945ae10abea31123602f45e2e40ac"
+COUNT_PANEL: str = "208c0a313788ce8a1d2f5b9200aa6ba680e603bf2e2e091bc22dfb772608e29b"
 COUNT_PRECISION: int = 18
 COUNT_DAYS: tuple[int, ...] = (1, 2, 3, 4, 5, 6, 7)
 COUNT_WITNESSES: dict[str, str] = {
@@ -39,3 +44,6 @@ COUNT_WITNESSES: dict[str, str] = {
     "2b24f8a1a88ab81afdef76e0ea0e4b6f829cceaede42284f5583c7c132e977fb": "boundary",
     "d91ea3e6ac9d39ea74ca9a492ddfab9914dad7be9fe9354216468f6360dac577": "null",
 }
+TEXT_PANEL: str = "41c59a27218625cc17bb001b087d924d06db2d9fc6b815f947c6da082a559d4f"
+TEXT_MIN_WITNESSES: int = 3
+TEXT_SUBJECTS: dict[str, str] = {"v": "?", "upper(v)": "upper(?)", "lower(v)": "lower(?)"}
