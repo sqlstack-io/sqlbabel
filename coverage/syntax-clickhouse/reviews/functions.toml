@@ -20539,3 +20539,853 @@ note = "Checked 331 required obligations against both recording orders. All 33 n
 
 [review.definitions]
 "ch.functions.uuid.uuidtonum" = "b7085cf753b87b43833ce1c8b4b133bd0b92d334b9e9d0d51baf0fde0e7f3fb4"
+
+[[review]]
+id = "ch-functions-1209"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.addinterval",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.addinterval" = "814505ae0beab03a492d3b9516ce99ddc475eff339af01778d6bf9aea16a3027"
+
+[review.definitions]
+"ch.functions.date-time.addinterval" = "ce55b3bf982b3e38f1a602ad4f6613274726aa844fa65aaa4bae9bf69f6846e0"
+
+[[review]]
+id = "ch-functions-1210"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.addtupleofintervals",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.addtupleofintervals" = "a605e85bbe134086ac206cf3419efeaf06c3c2ee8cd72d8b289cdf86a0e45707"
+
+[review.definitions]
+"ch.functions.date-time.addtupleofintervals" = "f93cf5bec78d4fa71d38564acc0adbe866db881b28932700b992d2664268288e"
+
+[[review]]
+id = "ch-functions-1211"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.changeday",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.changeday" = "71e5ce303523b1758c886a0bb359c18dc6606f5b46e85e0d4b93fff1210036d4"
+
+[review.definitions]
+"ch.functions.date-time.changeday" = "7abe8f01bceccacaf6b9eda876abeb9c893cac118bab62d97f7d5fffddaf1375"
+
+[[review]]
+id = "ch-functions-1212"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.changehour",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.changehour" = "08e6b89ca5bfc774bff6ee15c53aaa9f015f990ed8c5825c88649386a77d6ed8"
+
+[review.definitions]
+"ch.functions.date-time.changehour" = "5acc43e101d0033bafcaffb6208dde753365cf892a369c9edde06d333d6d0daf"
+
+[[review]]
+id = "ch-functions-1213"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.changeminute",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.changeminute" = "fedc86fc7042b740a74005464206d9c51aab8a3623c9b4008a49931697d46a82"
+
+[review.definitions]
+"ch.functions.date-time.changeminute" = "0ea49eaef8e249741fa956ef12ac113df596e1bf7b8b953f8f564a0954da3c9d"
+
+[[review]]
+id = "ch-functions-1214"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.changemonth",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.changemonth" = "cb8a1776c145044b9671b585236162d10d121b1020da5c3bb61c46f70b845e0e"
+
+[review.definitions]
+"ch.functions.date-time.changemonth" = "b2f8a8ec9f5829770eaf0eee5d747bd5845ac4eae8211d5b0ee82f2552baa758"
+
+[[review]]
+id = "ch-functions-1215"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.changesecond",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.changesecond" = "03eac2c4d87fc06107fb9fb24a5f4dcbd04c39f961d67a97988242e9aef277a2"
+
+[review.definitions]
+"ch.functions.date-time.changesecond" = "40912c1c51936f6421bd49abefd2f5b6b214fcfcf1cba9de1fc87fca5b90ec64"
+
+[[review]]
+id = "ch-functions-1216"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.changeyear",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.changeyear" = "54ff412c7e9c58106470b5e60c09f9965878de8d9b24d7873ca0696a71af1430"
+
+[review.definitions]
+"ch.functions.date-time.changeyear" = "b7ee65504f59cf40f762c6d00ef9385ce2155547ef88e1cf16aaa8aa54f41044"
+
+[[review]]
+id = "ch-functions-1217"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.date-diff",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.date-diff" = "fa2cf4caa16a28863785146af331196cc698c8dec068c46c5988ff9294fc10bb"
+
+[review.definitions]
+"ch.functions.date-time.date-diff" = "50194765f5a6dac7a2e4ac49a9803683b104d23724319842c4febfedd16c4b31"
+
+[[review]]
+id = "ch-functions-1218"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.date-diff.datediff",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.date-diff.datediff" = "950b254812102c4e5e27612356da43bab1fc3b92d9abb605efb7d19e9fd02517"
+
+[review.definitions]
+"ch.functions.date-time.date-diff.datediff" = "9f887877198f41c0a1ee9ac97ba4ec30634486ef969194d70357108126ef9784"
+
+[[review]]
+id = "ch-functions-1219"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.date-format",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.date-format" = "98062070e5503ef2c1433116986b612d4fff2803d14851569dd23d504692a9e8"
+
+[review.definitions]
+"ch.functions.date-time.date-format" = "9c6f61f6b9c9349c08ce6f4b68a6dd0e27adec7cb70979af6a0eb1625ad1d596"
+
+[[review]]
+id = "ch-functions-1220"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.date-trunc",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.date-trunc" = "cc35b7aa620afafb7d91c1b3741c8b6e745afccd4aaf3e71262c87820b1a7f6f"
+
+[review.definitions]
+"ch.functions.date-time.date-trunc" = "fdbe74cc425bc5e7065ea4054194ef499fb0ec03f64683df74940e5b5768c82b"
+
+[[review]]
+id = "ch-functions-1221"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.datediff",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.datediff" = "540645e82a065cbb6529fd67706500cced70c0ced4fbe84aef0e37b8cfc5acd4"
+
+[review.definitions]
+"ch.functions.date-time.datediff" = "568aecd53c744b1db36868cd41580e2cb425840bc33bc10d1684cb5ef37d5fd1"
+
+[[review]]
+id = "ch-functions-1222"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.datename",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.datename" = "b327352de061423b6b7fd3979c780e6f9953ec6b5a559ab094338d0f5777bdea"
+
+[review.definitions]
+"ch.functions.date-time.datename" = "e96edb35db9f386ed02a88c115853c15aae0f57598d85fd1d240ccfdf9d76acc"
+
+[[review]]
+id = "ch-functions-1223"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.datetrunc",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.datetrunc" = "ac2c86378116f7c10da85ed9772613bddd168b6ffda5de6fa5b606d48877ea02"
+
+[review.definitions]
+"ch.functions.date-time.datetrunc" = "b37770c7acfc6ead06339b0cbd4539501bc6c42272bceefd9290dbf3558d7bc7"
+
+[[review]]
+id = "ch-functions-1224"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.formatdatetime",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.formatdatetime" = "16e1c9d7d7028b66051b71385931c9f5b04d70a3cd8f5de4ba12b002557c833b"
+
+[review.definitions]
+"ch.functions.date-time.formatdatetime" = "7c258059351f2ae117b563e7750ec70744840e2cc1a939fe1ef26ef675efc321"
+
+[[review]]
+id = "ch-functions-1225"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.formatdatetimeinjodasyntax",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.formatdatetimeinjodasyntax" = "f2c834fceb431f2824dcc2f5b8b7d05a3b2434a858f0cfdf910b76c1db133c1c"
+
+[review.definitions]
+"ch.functions.date-time.formatdatetimeinjodasyntax" = "82f5d30df1129e0041207cff1beb4921af569dfb2678985318aebcabbae2ca3a"
+
+[[review]]
+id = "ch-functions-1226"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.from-days",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.from-days" = "aa477cf63fb8cd9d7cc835496df672b8ffe0b133c50e297da52b8492cb633c1f"
+
+[review.definitions]
+"ch.functions.date-time.from-days" = "58410131ecd153fd317c9cf83945aa761aefc6553a7ca87305ecfec4a0028797"
+
+[[review]]
+id = "ch-functions-1227"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.from-unixtime",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.from-unixtime" = "ec7cb47a57d0a52f65d1c903f6b59d31b997557a3dac58ad68fbc3ab2c43449b"
+
+[review.definitions]
+"ch.functions.date-time.from-unixtime" = "c83bdbf66703f6c669d4279cb49a2c618b17586d8b5dec1a7c48090211e0a571"
+
+[[review]]
+id = "ch-functions-1228"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.fromdayssinceyearzero",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.fromdayssinceyearzero" = "df8197c8b13f5eee72b42fb538becd984753d983ae4bfcb2cce75597bbecea52"
+
+[review.definitions]
+"ch.functions.date-time.fromdayssinceyearzero" = "540bf3503d2a0169c57d64152563910c5d4c552799b52b010d8c08847438b9cf"
+
+[[review]]
+id = "ch-functions-1229"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.fromdayssinceyearzero32",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.fromdayssinceyearzero32" = "dc07c2083fd07343d8de81464d363f7da217912d5ac670968f867fcbe081a9d1"
+
+[review.definitions]
+"ch.functions.date-time.fromdayssinceyearzero32" = "1d7d83a9c63f02ae43a5048c0b2fd67da467b5113e7c56251a4c705a9481f73c"
+
+[[review]]
+id = "ch-functions-1230"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.frommodifiedjulianday",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.frommodifiedjulianday" = "4699de8acc3556feefa9a42ccae703d1a547b336a39da41c71076e7d7af0ddcb"
+
+[review.definitions]
+"ch.functions.date-time.frommodifiedjulianday" = "38498c5585374aaf76b8f373ecf354125d050734a1d01dac64b321d55324de82"
+
+[[review]]
+id = "ch-functions-1231"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.frommodifiedjuliandayornull",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.frommodifiedjuliandayornull" = "ec32eab282747936b470c0e53e812ff77db75dc8f4d566ecd5125752cb9863f5"
+
+[review.definitions]
+"ch.functions.date-time.frommodifiedjuliandayornull" = "1acb6e0f2be1e74cb0c86cd649cc12d9c98217b0e4377b24e6867339ebf02c60"
+
+[[review]]
+id = "ch-functions-1232"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.fromunixtimestamp",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.fromunixtimestamp" = "c0adfb6391ab877909c04fe0d5cfaefe537c365ab9e601cb2ead2b71fd498919"
+
+[review.definitions]
+"ch.functions.date-time.fromunixtimestamp" = "8537678e680a8775d5d363abcb426f355ef9a9dbafff5bab630cadf31ae15363"
+
+[[review]]
+id = "ch-functions-1233"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.fromunixtimestampinjodasyntax",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.fromunixtimestampinjodasyntax" = "cae4585de37419fdaf2237a10a25d050ea8ee0a204a9257dab0850d6a8751832"
+
+[review.definitions]
+"ch.functions.date-time.fromunixtimestampinjodasyntax" = "e677689ee6ad4e5a1a53fc452ca14360b64c694eecc69ff47f720e912e685aff"
+
+[[review]]
+id = "ch-functions-1234"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.last-day",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.last-day" = "39f990a9040f62aedda4d2f5d05bba482b48602980b8959fd933281ed59c090c"
+
+[review.definitions]
+"ch.functions.date-time.last-day" = "73d80abbc900b2397bf668e4afcc58d543380f281a5091bbea7671021a860119"
+
+[[review]]
+id = "ch-functions-1235"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.makedate",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.makedate" = "95ef2c8c4961a58f839379328f51a83affa2db8bc977f1441fc802b39162dbeb"
+
+[review.definitions]
+"ch.functions.date-time.makedate" = "34f65bfbcac7e2d752de412a1c6474e001af667f0fdfe9e77415a8f43dbf2c4d"
+
+[[review]]
+id = "ch-functions-1236"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.makedate32",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.makedate32" = "780d6450cbfb1e0c8fe22f125cc020213ac2b99c1637cc1d463b2c97f10bdbb6"
+
+[review.definitions]
+"ch.functions.date-time.makedate32" = "366bb9e8674c1a328fd1b552e906530d60733450c87b3061789a7e48658f0475"
+
+[[review]]
+id = "ch-functions-1237"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.makedatetime",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.makedatetime" = "5ac41bc274773b5fccb66116a78b71b17d0f10b82c192d20343ead4ec495e16c"
+
+[review.definitions]
+"ch.functions.date-time.makedatetime" = "86c5f33129ba50cb2168cb96a14c60665e4fa9f1588a13b4dd72da835d14697b"
+
+[[review]]
+id = "ch-functions-1238"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.makedatetime64",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.makedatetime64" = "017a3f281bb9ca31601d1434addd03d6fbc2664ada41d78f2ecdd812580c375c"
+
+[review.definitions]
+"ch.functions.date-time.makedatetime64" = "453d4e2b1ccf2fbf586e8f967af1b8abfbe59bbb06c317aa878c64604bb4bf96"
+
+[[review]]
+id = "ch-functions-1239"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.subtractinterval",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.subtractinterval" = "684fa62c453e1a99320f0af6b81f1894439ae3e53cb357f7abad2829c76c26db"
+
+[review.definitions]
+"ch.functions.date-time.subtractinterval" = "4b6ecffb48572e78968d840d4f4c01613a6c305f525633f2d4bc15bd54ee19b1"
+
+[[review]]
+id = "ch-functions-1240"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.subtracttupleofintervals",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.subtracttupleofintervals" = "880d6a1a2f046c5a7d6987c7513aa21ed5b43d26b4861eb608a54c961de6a654"
+
+[review.definitions]
+"ch.functions.date-time.subtracttupleofintervals" = "613ea18b51a4a05ec1fc098efbe28094851468f590cb1c778d46cc347d1ec5b0"
+
+[[review]]
+id = "ch-functions-1241"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.timediff",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.timediff" = "055118b156a3d6c4b3cdb25af825b0a6bbc1539156d0fbc1c6f3fe2aa06afb63"
+
+[review.definitions]
+"ch.functions.date-time.timediff" = "3b0e90e73206311514ad9bb6e62a7e1071aa58ce99b205d4b1f7a2670064d615"
+
+[[review]]
+id = "ch-functions-1242"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.timeslot",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.timeslot" = "9e5ae64d6cb876e13e25c4392b78b0618c83b2c042720065cbf0034a90050935"
+
+[review.definitions]
+"ch.functions.date-time.timeslot" = "d249f55caeb486ac20825d4995e57778e173bda3a4b50648ae640b29d184ae1d"
+
+[[review]]
+id = "ch-functions-1243"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.timestamp",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.timestamp" = "796e7d6851356a5f2cbda5897151c039bcc336264de3875f32dfb72a94bea454"
+
+[review.definitions]
+"ch.functions.date-time.timestamp" = "ef1a137dc133f4c6095224fef2dab4eb6d50561df02be538768f87281baaf7ff"
+
+[[review]]
+id = "ch-functions-1244"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.timestamp-diff",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.timestamp-diff" = "d851e959eced9752f345c022a3a8d4e646fab48b30425b635b1459bcf3fb57c6"
+
+[review.definitions]
+"ch.functions.date-time.timestamp-diff" = "042fedd5c4ce6ceb6de8a829272f9444ac8f058e275246e97c94bd7853d188b8"
+
+[[review]]
+id = "ch-functions-1245"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.timestamp-diff.datediff",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.timestamp-diff.datediff" = "5cdf8093e6b9bb983120964fb90cf9af60d569dd1ce3470e795920bb378b9483"
+
+[review.definitions]
+"ch.functions.date-time.timestamp-diff.datediff" = "ea4cb7f1f0760c4429d0b2237c43adb115efa1ff886954561e665e7cc9029033"
+
+[[review]]
+id = "ch-functions-1246"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.timestampdiff",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.timestampdiff" = "d7e7d19a254eed99ef4213b9c46a11b227958da2d1bb948e68f024c3386fd150"
+
+[review.definitions]
+"ch.functions.date-time.timestampdiff" = "15f958b0c587e2f2fb6019be79bb40a08979b0e611b7c858a3ed4f6829697a91"
+
+[[review]]
+id = "ch-functions-1247"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.tolastdayofmonth",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.tolastdayofmonth" = "eeefa3104df139b914801681724daa50a2010be3d214ac5188e67cea17ad243c"
+
+[review.definitions]
+"ch.functions.date-time.tolastdayofmonth" = "15d9f08e6873c275129209c8a1bcf7b4b00a385e5a03403e42978853a817aa31"
+
+[[review]]
+id = "ch-functions-1248"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.tomodifiedjulianday",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.tomodifiedjulianday" = "caf80c7c78929030387db02be74888926bbdac74c39ffccc504174500c95c86b"
+
+[review.definitions]
+"ch.functions.date-time.tomodifiedjulianday" = "96627d0414a364433a016cd9aa1f79f09046ac0e67065689318d844726042e31"
+
+[[review]]
+id = "ch-functions-1249"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.tomodifiedjuliandayornull",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.tomodifiedjuliandayornull" = "2cdd5c83bb394d6348dc7880eba8f24dfbae21f5b6e46d51365fc53e2f4c60b4"
+
+[review.definitions]
+"ch.functions.date-time.tomodifiedjuliandayornull" = "2918677a4055bfff25d1b565e307f489ecfc81fb61da7ee7ffd1a672af6f462b"
+
+[[review]]
+id = "ch-functions-1250"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.tomonday",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.tomonday" = "8709262c612a36784900cd8540e32edae9ce5cd7da178cd503ed45056c52c4b4"
+
+[review.definitions]
+"ch.functions.date-time.tomonday" = "ebd2755bb1f19ad161f1c7ffd154dcf6e14b1339cfa917df819e1917b4bce8ee"
+
+[[review]]
+id = "ch-functions-1251"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.tostartofisoyear",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.tostartofisoyear" = "c4d38dec0e9849151a1d418fc6d4787b8f7c071e2f77e6b2d7401f11ebac9c04"
+
+[review.definitions]
+"ch.functions.date-time.tostartofisoyear" = "ec234f0224401f7dc29bb26fa917fca66134eb1d9727031013ba033ddfe65e05"
+
+[[review]]
+id = "ch-functions-1252"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.tostartofmicrosecond",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.tostartofmicrosecond" = "4a5997be193ea507b862fca9ddb82ce2f7ecc068a4c8256385b69314f135b136"
+
+[review.definitions]
+"ch.functions.date-time.tostartofmicrosecond" = "7ce03ceba76527ea1903f547d0a894e6a2d325979c07c9babf6d2e0ed3a11220"
+
+[[review]]
+id = "ch-functions-1253"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.tostartofmillisecond",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.tostartofmillisecond" = "36ee8ef7a9a94f17f1fb7c6f669c25b80743f84fb423861c98e83c8a1ed9fa36"
+
+[review.definitions]
+"ch.functions.date-time.tostartofmillisecond" = "1b4ae18df9cb35e59fed371b5ca55cd9c1bc600d18746c73b7ec220325fc3d00"
+
+[[review]]
+id = "ch-functions-1254"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.tostartofmonth",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.tostartofmonth" = "3091d60fb964fd6dbf502a1ead61d974be864f25796fb8e064085ef8803acf59"
+
+[review.definitions]
+"ch.functions.date-time.tostartofmonth" = "e319c5ba1282245659c78b4236f04fb96b1a88bab61b034ad21cb778b6d1b230"
+
+[[review]]
+id = "ch-functions-1255"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.tostartofnanosecond",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.tostartofnanosecond" = "778b609dd2d18f8d609465699e13c2c5f3cab834ae706dac2fef0af6becd9329"
+
+[review.definitions]
+"ch.functions.date-time.tostartofnanosecond" = "8f8cdd100b84e98044152aaffadd77e3badcc0c0fb1638bfd33efd49bb3df858"
+
+[[review]]
+id = "ch-functions-1256"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.tostartofquarter",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.tostartofquarter" = "ee20f5ca9fa7e023de57cece44f83c5d3f43643e095feb838f34503f8baa7921"
+
+[review.definitions]
+"ch.functions.date-time.tostartofquarter" = "b4da0b6c8bf552401df99ef63389e60979ad5f30e9c47808e7f994809e2a2c16"
+
+[[review]]
+id = "ch-functions-1257"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.tostartofsecond",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.tostartofsecond" = "edcd257cd8eec3397304321a361066128194cd49724f794de30e5fd8646aba76"
+
+[review.definitions]
+"ch.functions.date-time.tostartofsecond" = "dc3019ffeaddc3d62c297a49f64588611ac91da6186b8650ec710d0251443438"
+
+[[review]]
+id = "ch-functions-1258"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:09:29Z"
+verdict = "approved"
+forms = [
+  "ch.functions.date-time.tostartofyear",
+]
+note = "Checked 420 required obligations against both recording orders. All 80 date and interval calls now execute and have distinct strict trees. All 188 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.date-time.tostartofyear" = "4365eeb3f8fab631375100e6c4e04ac687434b5bc623ac3004c0e419b8a48276"
+
+[review.definitions]
+"ch.functions.date-time.tostartofyear" = "b3fd21f49404bbd4f31f5538b1304fa53012df7a4be83ff5d8dba14da466cac2"
