@@ -62,7 +62,13 @@ pub(crate) fn xml_call(
     let text =
         |arg: &Emitted| matches!(arg.data_type, SnowflakeType::Varchar | SnowflakeType::Null);
     let (name, inputs) = match (construct.name.as_str(), args.as_slice()) {
-        ("TO_XML", [doc]) if doc.held == Holding::Xml => {
+        // XML paths can hold scalars or mixed arrays, not just elements.
+        ("TO_XML", [doc])
+            if doc.held == Holding::Xml
+                && ["PARSE_XML", "XMLGET"].iter().any(|name| {
+                    super::temporal_functions::builtin(&arguments[0], name, site).is_some()
+                }) =>
+        {
             (XML_TEXT, format!("CAST({} AS VARCHAR)", doc.sql))
         }
         ("TO_XML", [doc])

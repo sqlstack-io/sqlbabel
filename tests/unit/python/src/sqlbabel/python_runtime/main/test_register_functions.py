@@ -352,7 +352,7 @@ def test_given_a_function_the_runtime_cannot_honour_when_registered_then_it_refu
         QualifiedCallTestCase(
             description="TO_XML distinguishes typed JSON children from XML markup",
             sql="""SELECT TO_XML(PARSE_JSON('{"z":null,"a":[true," <&>"]}')) AS generated,
-                          TO_XML(PARSE_XML('<r><a/></r>')) AS markup""",
+                          TO_XML(PARSE_XML('<r xml:space="preserve"><a> x </a><b/></r>')) AS markup""",
             session={},
             bind_check=True,
             expected_rows=(
@@ -360,7 +360,7 @@ def test_given_a_function_the_runtime_cannot_honour_when_registered_then_it_refu
                     '<SnowflakeData type="OBJECT"><a type="ARRAY"><e type="BOOLEAN">true</e>'
                     '<e type="VARCHAR" xml:space="preserve"> &lt;&amp;&gt;</e></a>'
                     '<z type="NULL_VALUE" xsi:nil="true"/></SnowflakeData>',
-                    "<r><a></a></r>",
+                    '<r><a xml:space="preserve"> x </a><b></b></r>',
                 ),
             ),
         ),
@@ -399,6 +399,11 @@ def test_given_a_qualified_call_to_a_project_function_when_converted_and_registe
 @pytest.mark.parametrize(
     "test_case",
     (
+        QualifiedRefusalTestCase(
+            description="an XML content path may contain a scalar instead of an element",
+            sql="SELECT TO_XML(GET(PARSE_XML('<r>hello</r>'), '$')) AS child",
+            expected_refusal="unsupported XML arguments",
+        ),
         QualifiedRefusalTestCase(
             description="a call to a function the schema does not declare refuses, naming it",
             sql="SELECT analytics.staging.shout(status) AS loud FROM orders",
