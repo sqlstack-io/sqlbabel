@@ -1,12 +1,17 @@
 //! Databricks conversion of positional DuckDB rows.
 
 use sqlbabel_blocks::aggregates::main::guarded_percentile::guarded_percentile;
+use sqlbabel_blocks::aggregates::main::higher_moment::higher_moment;
+use sqlbabel_blocks::aggregates::main::list_median::list_median;
 use sqlbabel_blocks::blocks::main::text_to_number::text_to_number;
 use sqlbabel_blocks::blocks::models::{NumberText, TextFailure};
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::spatial::main::cell_index::cell_index;
 use sqlbabel_blocks::spatial::main::decoded::decoded;
+use sqlbabel_blocks::spatial::main::geohash::geohash;
+use sqlbabel_blocks::spatial::main::geohash_axis::geohash_axis;
 use sqlbabel_blocks::spatial::main::valid::valid;
 use sqlbabel_blocks::text::main::character_edit_distance::character_edit_distance;
 use sqlbabel_blocks::text::main::character_similarity::character_similarity;
@@ -19,6 +24,90 @@ use crate::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_
 use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, MetricTestCase, PairMomentTestCase, RefuseTestCase, ReturningTestCase,
 };
+
+#[test]
+fn given_guarded_readers_when_converting_then_require_complete_formulas() {
+    let guard = raised("Outside the supported derived shape domain");
+    let lat = geohash("\"g\"", 20, &geohash_axis(2, 180, "0.5"), ("NULL", &guard));
+    let hash = format!("WITH t AS (SELECT 'ezs42' AS g) SELECT {lat} AS r FROM t");
+    let rows =
+        "WITH t AS (SELECT 'a' AS g, 1::DECIMAL(38,0) AS x UNION ALL SELECT 'a', 4::DECIMAL(38,0))";
+    let median = list_median(
+        "\"x\"",
+        (
+            "DECIMAL(38,3)",
+            Some("20000000000000000000000000000000000"),
+            Some(3),
+        ),
+        " OVER (PARTITION BY \"g\")",
+        &ProvenanceLog::default(),
+    );
+    let median = format!("{rows} SELECT {median} AS r FROM t");
+    let fourth = format!(
+        "{rows} SELECT {} AS r FROM t",
+        higher_moment("KURTOSIS", "\"x\"", true).0
+    );
+    let skew = format!(
+        "{rows} SELECT {} AS r FROM t",
+        higher_moment("SKEW", "\"x\"", true).0
+    );
+    let test_cases = [
+        MetricTestCase {
+            description: "latitude starts on the second bit",
+            setup: None,
+            query: hash.clone(),
+            expected_sql: Some("SEQUENCE(2, LENGTH(bits), 2)"),
+        },
+        MetricTestCase {
+            description: "a different offset is not a midpoint",
+            setup: None,
+            query: hash.replace("0.5 /", "0.25 /"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "integer midpoints stay exact",
+            setup: None,
+            query: median.clone(),
+            expected_sql: Some("MEDIAN(CAST(`x` AS DOUBLE)) OVER (PARTITION BY `g`)"),
+        },
+        MetricTestCase {
+            description: "a filtered partition cannot use the full median",
+            setup: None,
+            query: median.replace("IS NOT NULL", "IS NULL"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "fixed kurtosis keeps twelve fractional digits",
+            setup: None,
+            query: fourth.clone(),
+            expected_sql: Some("AS DECIMAL(38,12)"),
+        },
+        MetricTestCase {
+            description: "a different variance grid must refuse",
+            setup: None,
+            query: fourth.replace("250000", "250001"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "skew uses the signed third moment",
+            setup: None,
+            query: skew,
+            expected_sql: Some("s + z * z * z)"),
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_tolerant_decimals_when_converting_then_keep_rounding_and_failure_policy() {

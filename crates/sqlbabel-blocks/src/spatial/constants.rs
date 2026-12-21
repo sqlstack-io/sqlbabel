@@ -1,4 +1,7 @@
-//! Bit fields of the current H3 cell.
+//! Spatial index encodings.
+
+/// Base-32 alphabet in geohash bit order.
+pub const GEOHASH_DIGITS: &str = "0123456789bcdefghjkmnpqrstuvwxyz";
 
 /// Four bits encode the resolution.
 pub const LEVEL: &str = "((c >> 52) & 15)";

@@ -28,7 +28,7 @@ use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stabl
 use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
 use crate::duckdb::conversion::_helpers::databricks::metrics::metric;
 use crate::duckdb::conversion::_helpers::databricks::ordering::ordered_projection;
-use crate::duckdb::conversion::_helpers::databricks::pivots::rotated;
+use crate::duckdb::conversion::_helpers::databricks::pivots::{rotated, rotation};
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::series::{integer, source};
 use crate::duckdb::conversion::_helpers::databricks::sketches::sketch_query;
@@ -1383,13 +1383,7 @@ fn relation(
                     },
                 )
             }
-            [node]
-                if node.get("pivot").is_some()
-                    || node.get("unpivot").is_some()
-                    || node["subquery"]["this"]["pivot"].is_object() =>
-            {
-                rotated(node, fixture)?
-            }
+            [node] if rotation(node) => rotated(node, fixture)?,
             [derived] if matches!(node_kind(&derived["subquery"]["this"]), Some(("describe" | "show", payload)) if payload["target"]["select"].is_object()) => {
                 describe_projection(&derived["subquery"], fixture, log)?
             }

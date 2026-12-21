@@ -12,7 +12,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::duckdb::conversion::_helpers::databricks::clock_precision::{reading, time_sort_key};
 use crate::duckdb::conversion::_helpers::databricks::collections::list_set;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    bound_column, cast_type, expression, string_literal, typed_text,
+    bound_column, cast_type, expression, guard_failure, string_literal, typed_text,
 };
 use crate::duckdb::conversion::_helpers::databricks::formatting::{doubles, parsed_size};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
@@ -44,6 +44,97 @@ fn shared_decimal(s: &str, scale: u8) -> bool {
     }
     decimal_text_value(s, scale).is_some() && s.trim_ascii() == s
         || !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphabetic())
+}
+
+/// Both strict casts must succeed on every input before removing duplicate checks.
+pub(super) fn mixed_extreme(
+    node: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Ok((op, [left, right])) = scalar(&node["function"]) else {
+        return Ok(None);
+    };
+    if !matches!(op.as_str(), "greatest" | "least") {
+        return Ok(None);
+    }
+    let parse = &left["paren"]["this"]["case"]["whens"][0][1]["cast"]["this"];
+    let case = &parse["paren"]["this"]["case"];
+    let text = &case["whens"][0][0]["is_null"]["this"]["column"];
+    let other = &right["paren"]["this"]["case"]["whens"][0][1]["cast"]["this"];
+    let Some(number) = other.get("column").filter(|_| !text.is_null()) else {
+        return Ok(None);
+    };
+    let (a, DuckdbType::Varchar) = bound_column(text, input)? else {
+        return Ok(None);
+    };
+    let (b, DuckdbType::Decimal { scale: 0, .. }) = bound_column(number, input)? else {
+        return Ok(None);
+    };
+    let Some((_, values)) = input.text_values.iter().find(|(key, _)| key == &a) else {
+        return Ok(None);
+    };
+    if !input.small_decimals.contains(&b)
+        || !values.iter().all(|s| {
+            s.trim_ascii() == s
+                && decimal_text_value(s, 5).is_some_and(|v| v.unsigned_abs() < 10_u128.pow(18))
+        })
+    {
+        return Ok(None);
+    }
+    let steps =
+        &case["else_"]["subscript"]["this"]["function"]["args"][1]["lambda"]["body"]["case"];
+    let mut expected = text_to_number(
+        &qualified(text)?,
+        NumberText::Typed(
+            SnowflakeType::Number {
+                precision: 18,
+                scale: 5,
+            },
+            TextFailure::Text,
+        ),
+        &ProvenanceLog::default(),
+    )
+    .map_err(|reason| outside("cast", reason))?;
+    let (Some(range), Some(invalid)) = (
+        guard_failure(&steps["whens"][0][1])?,
+        guard_failure(&steps["else_"])?,
+    ) else {
+        return Ok(None);
+    };
+    let (range, invalid) = (literal(range)?, literal(invalid)?);
+    expected = expected
+        .replace(
+            &raised("sqlbabel:100039: Numeric value out of range"),
+            &raised(range),
+        )
+        .replace(
+            &raised("sqlbabel:100038: Numeric value is not recognized"),
+            &raised(invalid),
+        );
+    let guarded = |arg: &str| {
+        format!(
+            "(CASE WHEN length(concat_ws('', CAST({expected} AS VARCHAR))) >= 0 THEN CAST({arg} AS DECIMAL(38,5)) END)"
+        )
+    };
+    if !matches_formula(left, &guarded(&expected))?
+        || !matches_formula(right, &guarded(&qualified(number)?))?
+    {
+        return Ok(None);
+    }
+    let _rule = log.rule(CAST_RULE);
+    Ok(Some((
+        format!(
+            "{}(CAST(CASE WHEN `{a}` IS NULL THEN NULL WHEN `{a}` RLIKE '^[+-]?([0-9]+[.]?[0-9]*|[.][0-9]+)$' THEN COALESCE(TRY_CAST(`{a}` AS DECIMAL(18,5)), RAISE_ERROR({})) ELSE RAISE_ERROR({}) END AS DECIMAL(38,5)), CAST(`{b}` AS DECIMAL(38,5)))",
+            op.to_ascii_uppercase(),
+            string_literal(range),
+            string_literal(invalid)
+        ),
+        DuckdbType::Decimal {
+            precision: 38,
+            scale: 5,
+        },
+    )))
 }
 
 /// Recognize the whole tolerant parser, including its failure policy and optional mask.

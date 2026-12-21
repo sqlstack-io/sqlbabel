@@ -10,7 +10,8 @@ use sqlbabel_policy::policy::constants::{
 };
 
 use crate::duckdb::conversion::_helpers::databricks::bits::bit_projection;
-use crate::duckdb::conversion::_helpers::databricks::casts::text_projection;
+use crate::duckdb::conversion::_helpers::databricks::casts::{mixed_extreme, text_projection};
+use crate::duckdb::conversion::_helpers::databricks::centered::centered;
 use crate::duckdb::conversion::_helpers::databricks::collections::zipped;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     bound_column, expression, name as identifier,
@@ -24,8 +25,12 @@ use crate::duckdb::conversion::_helpers::databricks::grouped::{
 use crate::duckdb::conversion::_helpers::databricks::inline_text::enum_projection;
 use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
-use crate::duckdb::conversion::_helpers::databricks::moments::{paired, unique_choice};
-use crate::duckdb::conversion::_helpers::databricks::ordering::event_count;
+use crate::duckdb::conversion::_helpers::databricks::moments::{
+    matches_formula, paired, unique_choice,
+};
+use crate::duckdb::conversion::_helpers::databricks::ordering::{
+    event_count, guarded_median, guarded_mode,
+};
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
 use crate::duckdb::conversion::_helpers::databricks::sketches::percentile;
 use crate::duckdb::conversion::_helpers::databricks::unions::union_projection;
@@ -442,7 +447,14 @@ pub(super) fn projection(
             }
         }
     }
-    for project in [union_projection, point_projection] {
+    for project in [
+        union_projection,
+        point_projection,
+        mixed_extreme,
+        guarded_median,
+        guarded_mode,
+        centered,
+    ] {
         if let Some(result) = project(node, input, log)? {
             return Ok(result);
         }
@@ -570,6 +582,19 @@ fn aggregate_projection(
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     use DuckdbType::{Boolean, Double, Interval, Signed};
+    if let Some(value) = node["paren"]["this"]["case"]["whens"][0][1]["literal"]["value"].as_str()
+        && matches_formula(
+            node,
+            &format!(
+                "(CASE WHEN count(*) >= 0 THEN '{}' END)",
+                value.replace('\'', "''")
+            ),
+        )?
+    {
+        let _rule = log.rule(AGGREGATE_RULE);
+        let (literal, ty) = expression(&node["paren"]["this"]["case"]["whens"][0][1], input, log)?;
+        return Ok((format!("CASE WHEN COUNT(*) >= 0 THEN {literal} END"), ty));
+    }
     if let Some(call) = node.get("within_group") {
         let _rule = log.rule(AGGREGATE_RULE);
         return within_group(call, input);

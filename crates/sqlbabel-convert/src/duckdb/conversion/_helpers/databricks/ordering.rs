@@ -3,16 +3,123 @@
 use std::collections::BTreeSet;
 
 use serde_json::Value;
+use sqlbabel_blocks::aggregates::main::list_median::list_median;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::bound_column;
-use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified, same};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    bound_column, guard_failure, string_literal,
+};
+use crate::duckdb::conversion::_helpers::databricks::moments::{
+    matches_formula, partition, qualified, same,
+};
 use crate::duckdb::conversion::_helpers::databricks::query::set_key;
+use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{Payload, list};
 use crate::duckdb::conversion::constants::{DOUBLE_ZERO, WINDOW_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+
+/// INT midpoints remain exact even after scaling by 1000.
+pub(super) fn guarded_median(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let args = &node["subscript"]["this"]["function"]["args"];
+    let Some(window) =
+        args[0]["array"]["expressions"][0]["function"]["args"][0].get("window_function")
+    else {
+        return Ok(None);
+    };
+    let guard = &args[1]["lambda"]["body"]["case"]["whens"][1][1]["cast"]["this"];
+    let Some(message) = guard_failure(guard)? else {
+        return Ok(None);
+    };
+    let column = &window["this"]["aggregate_function"]["args"][0]["column"];
+    let (key, DuckdbType::Decimal { scale: 0, .. }) = bound_column(column, input)? else {
+        return Ok(None);
+    };
+    if !input.int_decimals.contains(&key) {
+        return Ok(None);
+    }
+    let (over, target) = partition(Some(window), input)?;
+    let expected = list_median(
+        &qualified(column)?,
+        (
+            "DECIMAL(38,3)",
+            Some("20000000000000000000000000000000000"),
+            Some(3),
+        ),
+        &over,
+        &ProvenanceLog::default(),
+    )
+    .replace(
+        &raised("percentile_interpolation: MEDIAN outside the verified range"),
+        &raised(literal(message)?),
+    );
+    if !matches_formula(node, &expected)? {
+        return Ok(None);
+    }
+    let _rule = log.rule(WINDOW_RULE);
+    Ok(Some((
+        format!(
+            "CASE WHEN MAX(ABS(`{key}`)){target} >= 20000000000000000000000000000000000 THEN RAISE_ERROR({}) ELSE CAST(MEDIAN(CAST(`{key}` AS DOUBLE)){target} AS DECIMAL(38,3)) END",
+            string_literal(literal(message)?)
+        ),
+        DuckdbType::Decimal {
+            precision: 38,
+            scale: 3,
+        },
+    )))
+}
+
+/// Compare the two largest frequencies before returning a winner.
+pub(super) fn guarded_mode(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let case = &node["paren"]["this"]["case"];
+    let Some(window) = case["else_"].get("window_function") else {
+        return Ok(None);
+    };
+    let Some(message) = guard_failure(&case["whens"][0][1]["cast"]["this"])? else {
+        return Ok(None);
+    };
+    let column = &window["this"]["function"]["args"][0]["column"];
+    let (
+        key,
+        ty @ DuckdbType::Decimal {
+            precision: 38,
+            scale: 0,
+        },
+    ) = bound_column(column, input)?
+    else {
+        return Ok(None);
+    };
+    let (over, target) = partition(Some(window), input)?;
+    let source = qualified(column)?;
+    let counts = format!("list_sort(map_values(histogram({source}){over}), 'DESC')");
+    let text = literal(message)?;
+    let guard = raised(text);
+    let expected = format!(
+        "(CASE WHEN {counts}[1] = {counts}[2] THEN CAST({guard} AS DECIMAL(38,0)) ELSE mode({source}){over} END)"
+    );
+    if !matches_formula(node, &expected)? {
+        return Ok(None);
+    }
+    let _rule = log.rule(WINDOW_RULE);
+    let ranks = "SORT_ARRAY(TRANSFORM(ARRAY_DISTINCT(xs), x -> NAMED_STRUCT('n', SIZE(FILTER(xs, y -> y = x)), 'v', x)), FALSE)";
+    Ok(Some((
+        format!(
+            "TRANSFORM(ARRAY(COLLECT_LIST(`{key}`){target}), xs -> TRANSFORM(ARRAY({ranks}), ranks -> CASE WHEN SIZE(ranks) = 0 THEN NULL WHEN SIZE(ranks) > 1 AND ranks[0].n = TRY_ELEMENT_AT(ranks, 2).n THEN RAISE_ERROR({}) ELSE ranks[0].v END)[0])[0]",
+            string_literal(text)
+        ),
+        ty,
+    )))
+}
 
 /// Ties cannot change the selected rows if they agree on every projected value.
 pub(super) fn ordered_projection(select: &Payload, order: &Payload, columns: &Columns) -> bool {

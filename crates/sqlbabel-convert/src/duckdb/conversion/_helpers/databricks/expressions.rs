@@ -7,7 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::{arithmetic, guarded_quotient};
 use crate::duckdb::conversion::_helpers::databricks::buckets::timezone;
 use crate::duckdb::conversion::_helpers::databricks::casts::{hex_decimal, parsed_decimal};
-use crate::duckdb::conversion::_helpers::databricks::cells::cell_reader;
+use crate::duckdb::conversion::_helpers::databricks::cells::{cell_reader, geohash_point};
 use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::date_pairs::date_pair;
@@ -1282,7 +1282,7 @@ fn subscript(
     columns: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
-    for convert in [cell_reader, parsed_decimal] {
+    for convert in [cell_reader, geohash_point, parsed_decimal] {
         if let Some(result) = convert(node, columns, log)? {
             return Ok(result);
         }

@@ -1,10 +1,12 @@
-//! Recognize the complete octal H3 check before using a native cell reader.
+//! Validate H3 and geohash encodings before reading cell properties.
 
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::spatial::constants::{LEVEL, PENTAGON_BASE};
+use sqlbabel_blocks::spatial::constants::{GEOHASH_DIGITS, LEVEL, PENTAGON_BASE};
 use sqlbabel_blocks::spatial::main::cell_index::cell_index;
 use sqlbabel_blocks::spatial::main::decoded::decoded;
+use sqlbabel_blocks::spatial::main::geohash::geohash;
+use sqlbabel_blocks::spatial::main::geohash_axis::geohash_axis;
 use sqlbabel_blocks::spatial::main::valid::valid;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -16,6 +18,64 @@ use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, 
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::constants::LIST_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+
+/// The two axes have at most 50 bits each, so their midpoints fit exactly in DOUBLE.
+pub(super) fn geohash_point(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let args = &node["subscript"]["this"]["function"]["args"];
+    let Some(column) = args[0]["array"]["expressions"][0].get("column") else {
+        return Ok(None);
+    };
+    let message = "Outside the supported derived shape domain";
+    let guard = raised(message);
+    let body = &args[1]["lambda"]["body"]["case"];
+    if !matches_formula(&body["else_"], &guard)? {
+        return Ok(None);
+    }
+    let (key, DuckdbType::Varchar) = bound_column(column, input)? else {
+        return Ok(None);
+    };
+    let source = qualified(column)?;
+    let error = format!("RAISE_ERROR('{message}')");
+    for (start, span) in [(1, 360), (2, 180), (0, 0)] {
+        let (value, missing, target) = if start == 0 {
+            (
+                "1.0::DOUBLE".to_owned(),
+                "1",
+                "CAST(1 AS DOUBLE)".to_owned(),
+            )
+        } else {
+            let bits = format!(
+                "CONCAT_WS('', TRANSFORM(SEQUENCE(1, LENGTH(h)), i -> LPAD(BIN(INSTR('{GEOHASH_DIGITS}', SUBSTR(h, i, 1)) - 1), 5, '0')))"
+            );
+            let axis = format!(
+                "CONCAT_WS('', TRANSFORM(SEQUENCE({start}, LENGTH(bits), 2), j -> SUBSTR(bits, j, 1)))"
+            );
+            let target = format!(
+                "TRANSFORM(ARRAY({bits}), bits -> TRANSFORM(ARRAY({axis}), axis -> {span} * ((CAST(CONV(axis, 2, 10) AS DOUBLE) + 0.5) / POW(2, LENGTH(axis)) - 0.5))[0])[0]"
+            );
+            (geohash_axis(start, span, "0.5"), guard.as_str(), target)
+        };
+        for (null, absent) in [
+            ("NULL", "NULL"),
+            (missing, if start == 0 { "1" } else { &error }),
+        ] {
+            if matches_formula(node, &geohash(&source, 20, &value, (null, &guard)))? {
+                let _rule = log.rule(LIST_RULE);
+                return Ok(Some((
+                    format!(
+                        "TRANSFORM(ARRAY(`{key}`), h -> CASE WHEN h IS NULL THEN {absent} WHEN LENGTH(h) BETWEEN 1 AND 20 AND NOT (h RLIKE '[^0-9bcdefghjkmnpqrstuvwxyz]') THEN {target} ELSE {error} END)[0]"
+                    ),
+                    DuckdbType::Double,
+                )));
+            }
+        }
+    }
+    Ok(None)
+}
 
 pub(super) fn cell_reader(
     node: &Value,
