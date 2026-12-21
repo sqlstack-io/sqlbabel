@@ -6,6 +6,7 @@ use sqlbabel_blocks::aggregates::main::list_median::list_median;
 use sqlbabel_blocks::blocks::main::text_to_number::text_to_number;
 use sqlbabel_blocks::blocks::models::{NumberText, TextFailure};
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
+use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::spatial::main::cell_index::cell_index;
@@ -847,6 +848,78 @@ fn given_phonetic_keys_when_converting_then_preserve_the_initial_run() {
         );
         assert!(
             analyze_databricks(&query.replace("i > 1", "i > 2")).is_err(),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_exact_variance_when_converting_then_validate_the_setup_and_formula_together() {
+    let query = r#"WITH t AS (SELECT CAST(4 AS DECIMAL(38,0)) AS x)
+        SELECT (CASE WHEN count("x") < 1 THEN NULL ELSE CAST(CAST(sqlbabel.decimal_quotient_v2('#0123456789ab',
+        CAST(CAST(CAST(count("x") AS DECIMAL(38,0)) * CAST(sum(CAST("x" AS DECIMAL(38,0)) * CAST("x" AS DECIMAL(38,0))) AS DECIMAL(38,0))
+        - CAST(sum("x") AS DECIMAL(38,0)) * CAST(sum("x") AS DECIMAL(38,0)) AS DECIMAL(38,0)) AS HUGEINT),
+        CAST(CAST(count("x") * count("x") AS DECIMAL(38,0)) AS HUGEINT), 6, true) AS DECIMAL(38,0)) * 0.000001 AS DECIMAL(38,6)) END) AS r FROM t"#;
+    let setup = helper_statements(&[query]);
+    let program = format!("{};{query}", setup.join(";"));
+    let test_cases = [
+        MetricTestCase {
+            description: "verified quotient keeps the count guard and six-place rounding",
+            setup: None,
+            query: program.clone(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT CAST(CAST('4' AS INT) AS DECIMAL(38,0)) AS `x`) SELECT CASE WHEN COUNT(`x`) < 1 THEN NULL ELSE CAST((CAST(COUNT(`x`) AS DECIMAL(38,0)) * SUM(CAST(`x` AS DECIMAL(38,0)) * CAST(`x` AS DECIMAL(38,0))) - SUM(CAST(`x` AS DECIMAL(38,0))) * SUM(CAST(`x` AS DECIMAL(38,0)))) / CAST((COUNT(`x`) * COUNT(`x`)) AS DECIMAL(38,0)) AS DECIMAL(38,6)) END AS `r` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "missing schema",
+            setup: None,
+            query: format!("{};{query}", setup[1]),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "reversed definitions",
+            setup: None,
+            query: format!("{};{};{query}", setup[1], setup[0]),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "changed definition",
+            setup: None,
+            query: program.replace("babel_shift + 1", "babel_shift + 2"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "truncation",
+            setup: None,
+            query: program.replace("6, true", "6, false"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "changed guard",
+            setup: None,
+            query: program.replace("< 1 THEN NULL", "< 2 THEN NULL"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "overflow",
+            setup: None,
+            query: program.replace("CAST(4 AS", "CAST(99999999999999999999 AS"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "extra command",
+            setup: None,
+            query: format!("{program};SELECT 1"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query);
+        assert_eq!(
+            actual.ok().map(|result| result.sql).as_deref(),
+            test_case.expected_sql,
             "{}",
             test_case.description
         );

@@ -723,6 +723,48 @@ def test_given_two_dialects_when_converting_then_steps_match_individual_calls(
 @pytest.mark.parametrize(
     "test_case",
     (
+        BindCheckTestCase("population", "SELECT VAR_POP(x) AS v FROM (VALUES (1),(4)) t(x)", True),
+        BindCheckTestCase(
+            "null", "SELECT VAR_SAMP(x) AS v FROM (VALUES (1),(NULL),(4)) t(x)", True
+        ),
+        BindCheckTestCase(
+            "empty", "SELECT STDDEV(x) AS v FROM (VALUES (1),(4)) t(x) WHERE x < 0", True
+        ),
+        BindCheckTestCase(
+            "overflow",
+            "SELECT VAR_POP(x) AS v FROM (VALUES (99999999999999999999),(4)) t(x)",
+            False,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_exact_variance_when_converting_then_require_the_complete_quotient_program(
+    test_case: BindCheckTestCase,
+) -> None:
+    options: ConvertOptions = ConvertOptions(no_config=True)
+    first: Conversion = sqlbabel.convert(sql=test_case.sql, options=options)
+    route: Conversion = sqlbabel.convert(
+        sql=test_case.sql, options=replace(options, target="databricks")
+    )
+    writer: ConvertOptions = replace(options, dialect="duckdb", target="databricks")
+    program: str = ";\n".join([*first.macros, first.sql])
+    second: Conversion = sqlbabel.convert(sql=program, options=writer)
+    assert first.converted and len(first.macros) == 2
+    assert route.converted is second.converted is test_case.expected_converted
+    assert route.sql == second.sql
+    assert route.report["known_differences"] == [
+        {"step": "snowflake -> duckdb", **difference}
+        for difference in first.report["known_differences"]
+    ]
+    assert not sqlbabel.convert(sql=first.sql, options=writer).converted
+    assert not sqlbabel.convert(
+        sql=program.replace("babel_shift + 1", "babel_shift + 2"), options=writer
+    ).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         BindCheckTestCase(
             description="two calls need one temporary function",
             sql="SELECT gcd(12, 18) AS r, gcd(4, 6) AS s",

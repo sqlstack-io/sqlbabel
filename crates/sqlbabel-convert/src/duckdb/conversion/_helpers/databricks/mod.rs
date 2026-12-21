@@ -56,5 +56,6 @@ pub(crate) mod text;
 pub(crate) mod typed_updates;
 pub(crate) mod unions;
 pub(crate) mod variables;
+pub(crate) mod variance;
 pub(crate) mod variants;
 pub(crate) mod views;
