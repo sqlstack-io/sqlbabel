@@ -519,6 +519,15 @@ impl SnowflakeEvidence {
                 .is_some();
         }
         if query.starts_with("SELECT ") && query.contains(" ORDER BY ") {
+            let drop_database = format!("DROP DATABASE {db}");
+            if let Some(index) = rest.iter().position(|step| step == &drop_database) {
+                let Some((recreate, after)) = rest[index + 1..].split_first() else {
+                    return false;
+                };
+                return recreate == create
+                    && Self::namespace_rows(&rest[..index], query)
+                    && Self::namespace_rows(after, query);
+            }
             return Self::namespace_rows(rest, query);
         }
         let prefix = format!("CREATE TRANSIENT SCHEMA {db}.");

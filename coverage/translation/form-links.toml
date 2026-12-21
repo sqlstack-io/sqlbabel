@@ -1662,3 +1662,8 @@ reason = "Read the transient option and zero retention on the newly created data
 forms = ["sf.ddl.show-schemas"]
 constructs = ["node:show"]
 reason = "Inspect a transient schema with an explicit comment. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.drop-database"]
+constructs = ["node:select"]
+reason = "Read only the replacement item after dropping and recreating a transient database. The cited setup and read together identify this form."

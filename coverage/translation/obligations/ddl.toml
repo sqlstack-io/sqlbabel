@@ -1568,3 +1568,15 @@ reading = "Compare the projected metadata of the newly created object."
 cases = ["cases/translation/ddl/show-schemas.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.drop-database.t001"
+form = "sf.ddl.drop-database"
+kind = "grammar_alternative"
+target = "DROP DATABASE {{run_database}}"
+note = "Read only the replacement item after dropping and recreating a transient database."
+catches = "carrying old rows into a replacement database"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/drop-database.toml#read001"]
+required = true
+expects = "rows"

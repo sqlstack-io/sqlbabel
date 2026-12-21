@@ -8563,6 +8563,7 @@
     "translation/ddl/desc-stage.toml#read001": 117,
     "translation/ddl/desc-table.toml#read001": 220,
     "translation/ddl/desc-view.toml#read001": 220,
+    "translation/ddl/drop-database.toml#read001": 62,
     "translation/ddl/drop-dynamic-table.toml#read001": 158,
     "translation/ddl/drop-schema.toml#read001": 62,
     "translation/ddl/drop-type.toml#read001": 199,
