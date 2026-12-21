@@ -8962,6 +8962,7 @@
   "translation/ddl/create-table.create-table-like.toml#rows002": "translated",
   "translation/ddl/create-table.create-table-like.toml#rows003": "translated",
   "translation/ddl/create-table.create-table-masking-policy.toml#read001": "SBL0002,SBL0002,SBL0002,SBL0004",
+  "translation/ddl/create-table.create-table-using-template.toml#read001": "SBL0002,SBL0002,SBL0004",
   "translation/ddl/create-table.create-table.toml#e001": "translated",
   "translation/ddl/create-table.create-table.toml#e002": "translated",
   "translation/ddl/create-table.create-table.toml#e003": "translated",

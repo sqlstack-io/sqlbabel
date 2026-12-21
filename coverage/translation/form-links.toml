@@ -1697,3 +1697,8 @@ reason = "Read the empty clustering key after dropping it from a new empty table
 forms = ["sf.ddl.create-table.create-table-masking-policy"]
 constructs = ["node:select"]
 reason = "Read the visible identifier and masked quantity after filtering a new table. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-table.create-table-using-template"]
+constructs = ["node:select"]
+reason = "Read ordered numeric pairs from a table declared by a literal template. The cited setup and read together identify this form."

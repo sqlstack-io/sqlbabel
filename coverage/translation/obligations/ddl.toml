@@ -1652,3 +1652,15 @@ reading = "Compare the visible identifier and the constant mask on the final rea
 cases = ["cases/translation/ddl/create-table.create-table-masking-policy.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-table.create-table-using-template.t001"
+form = "sf.ddl.create-table.create-table-using-template"
+kind = "grammar_alternative"
+target = "CREATE TABLE STOCK USING TEMPLATE '[{\"COLUMN_NAME\":\"SKU\",\"TYPE\":\"NUMBER(38, 0)\",\"NULLABLE\":false},{\"COLUMN_NAME\":\"AMOUNT\",\"TYPE\":\"NUMBER(38, 0)\",\"NULLABLE\":true}]'"
+note = "Read ordered numeric pairs from a table declared by a literal template."
+catches = "swapping the two numeric columns or losing the second row for a repeated key"
+reading = "Compare both columns ordered by identifier and quantity. The declaration supplies the schema without reading stage files."
+cases = ["cases/translation/ddl/create-table.create-table-using-template.toml#read001"]
+required = true
+expects = "rows"

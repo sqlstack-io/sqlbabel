@@ -8559,6 +8559,7 @@
     "translation/ddl/create-stage.create-stage-clone.toml#read001": 75,
     "translation/ddl/create-stage.create-stage-externalstageparams-directorytableparams.toml#read001": 77,
     "translation/ddl/create-table.create-table-masking-policy.toml#read001": 70,
+    "translation/ddl/create-table.create-table-using-template.toml#read001": 49,
     "translation/ddl/create-type.toml#t001_cost": 876,
     "translation/ddl/desc-database.toml#read001": 103,
     "translation/ddl/desc-dynamic-table.toml#read001": 221,
