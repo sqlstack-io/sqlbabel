@@ -453,10 +453,6 @@ fn float_variance(
 ) -> Result<String, Refusal> {
     let log = context.log;
     let _rule = log.rule(VARIANCE_FLOAT_RULE);
-    if allows(context, FLOAT_SUM_ANY_ORDER, construct) {
-        let kind = if shape.population { "pop" } else { "samp" };
-        return Ok(format!("var_{kind}({value}){}", shape.over));
-    }
     diverge(context, FLOAT_SUM_ORDER, construct)?;
     let over = shape.over;
     let variance = |count: &str, total: &str, squares: &str| {
