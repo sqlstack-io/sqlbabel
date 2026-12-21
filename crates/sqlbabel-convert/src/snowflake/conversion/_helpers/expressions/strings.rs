@@ -978,7 +978,7 @@ fn strict_hex_decoded(text: &str, decoded: &str) -> String {
     )
 }
 
-/// SHA2 of text with 256 bits, the default: 64 lower-case hex digits of its UTF-8 bytes' digest.
+/// SHA2 over UTF-8 text. DuckDB supplies the default digest without a runtime.
 pub(crate) fn text_sha2(
     arguments: &[Value],
     construct: &Construct,
@@ -1002,10 +1002,26 @@ pub(crate) fn text_sha2(
     let sql = match bits {
         SHA2_DEFAULT_BITS => format!("sha256({text})"),
         224 | 384 | 512 => {
-            return Err(refuse(&format!(
-                "{} requests {bits} bits; DuckDB supports SHA2-256 and SHA1",
-                construct.name
-            )));
+            let name = crate::snowflake::conversion::constants::SHA2_HANDLER;
+            let context = site.context;
+            if context
+                .schema
+                .functions
+                .keys()
+                .chain(context.options.overrides.keys())
+                .any(|key| key.eq_ignore_ascii_case(name))
+            {
+                return Err(refuse(&format!("a project function shadows {name}")));
+            }
+            super::project_functions::rely_on_python(name, construct, context).map_err(
+                |error| {
+                    refuse(&format!(
+                        "{} requests {bits} bits; DuckDB supports SHA2-256 and SHA1; {}",
+                        construct.name, error.reason
+                    ))
+                },
+            )?;
+            format!("\"{name}\"({text}, {bits})")
         }
         _ => format!(
             "CAST({} AS VARCHAR)",

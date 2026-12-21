@@ -631,6 +631,8 @@ pub const XML_GET: &str = "__SQLBABEL_XMLGET";
 pub const XML_TEXT: &str = "__SQLBABEL_XML_TEXT";
 pub const XML_GENERATE: &str = "__SQLBABEL_XML_GENERATE";
 pub const XML_JSON: &str = "__SQLBABEL_XML_JSON";
+pub const SHA2_HANDLER: &str = "__SQLBABEL_SHA2";
+pub const DIGEST_SIGNATURE: (&str, &[&str]) = (SHA2_HANDLER, &["VARCHAR", "BIGINT"]);
 pub const XML_SIGNATURES: &[(&str, &[&str])] = &[
     (XML_CHECK, &["VARCHAR"]),
     (XML_PARSE, &["VARCHAR", "BOOLEAN"]),

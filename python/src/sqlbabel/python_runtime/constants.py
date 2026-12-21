@@ -7,6 +7,8 @@ import decimal
 
 SCALAR_ABI: str = "scalar-v1"
 XML_ABI: str = "xml-v1"
+DIGEST_ABI: str = "digest-v1"
+SHA2_HANDLER: str = "__SQLBABEL_SHA2"
 VARIANT_ABI: str = "variant-json-v1"
 CROSSING_DIVERGENCE: str = "python_value_crossing"
 VARCHAR_TYPE: str = "VARCHAR"
