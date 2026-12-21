@@ -523,6 +523,13 @@ fn predicate(
         let (right, _) = emit(field(fields, "right"))?;
         return Ok((format!("(RAND() {operator} {right})"), DuckdbType::Boolean));
     }
+    if matches!(kind, "lt")
+        && let Some(sql) =
+            clocks::midnight_before_clock(field(fields, "left"), field(fields, "right"), columns)?
+    {
+        let _rule = log.rule(TEMPORAL_RULE);
+        return Ok((sql, DuckdbType::Boolean));
+    }
     let (mut left, a) = clocks::operand(field(fields, "left"), columns, log)?;
     let (mut right, b) = clocks::operand(field(fields, "right"), columns, log)?;
     if logic && (a != DuckdbType::Boolean || b != DuckdbType::Boolean) {

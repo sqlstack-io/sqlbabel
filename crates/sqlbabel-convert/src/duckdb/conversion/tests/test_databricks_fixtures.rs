@@ -1254,6 +1254,11 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
             expected_sql: "SELECT TRANSFORM(CAST(ARRAY('41', 'ff', '3', '') AS ARRAY<STRING>), x -> CASE WHEN LENGTH(x) % 2 = 0 AND NOT (x RLIKE '[^0-9A-Fa-f]') THEN UPPER(x) END) AS `r`",
         },
         ConvertTestCase {
+            description: "the epoch comparison preserves millisecond truncation at midnight",
+            query: "WITH t AS (SELECT CAST('2024-01-01' AS DATE) AS d) SELECT epoch_ns(CAST(\"d\" AS TIMESTAMP_NS)) < epoch_us(date_trunc('ms', now()))::HUGEINT*1000 AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT DATE '2024-01-01' AS `d`) SELECT (CAST(`d` AS TIMESTAMP_NTZ) < CAST(DATE_TRUNC('MILLISECOND', CURRENT_TIMESTAMP()) AS TIMESTAMP_NTZ)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "midnight and the UTC statement clock both fit microseconds",
             query: "WITH t AS (SELECT CAST('2024-01-01' AS DATE) AS d) SELECT CAST(\"d\" AS TIMESTAMP_NS) < CAST(timezone('UTC', get_current_timestamp()) AS TIMESTAMP_NS) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT DATE '2024-01-01' AS `d`) SELECT (CAST(`d` AS TIMESTAMP_NTZ) < CAST(CURRENT_TIMESTAMP() AS TIMESTAMP_NTZ)) AS `r` FROM `t`",

@@ -17,13 +17,21 @@ const UTC_STAMP: &str = "CAST(timezone('UTC', get_current_timestamp()) AS TIMEST
 const UTC_TIME: &str =
     "CAST(CAST(get_current_timestamp() AT TIME ZONE 'UTC' AS TIMESTAMP_NS) AS TIME_NS)";
 
-/// Both spellings read the same UTC query-start instant at microsecond precision.
+/// Millisecond truncation does not change whole seconds.
+fn seconds_formula(node: &Value, sql: String) -> Result<Option<String>, Refusal> {
+    if matches_formula(node, &sql)? {
+        return Ok(Some(sql));
+    }
+    let millis = sql.replace("get_current_timestamp()", "date_trunc('ms', now())");
+    Ok(matches_formula(node, &millis)?.then_some(millis))
+}
+
 fn clock_seconds(node: &Value, time: bool) -> Result<Option<(String, String)>, Refusal> {
     if time {
         let wrapped = "CAST(make_timestamp_ns(((epoch_us(timezone('UTC', get_current_timestamp())) % 86400000000 + 86400000000) % 86400000000 * 1000)) AS TIME_NS)";
         for clock in [UTC_TIME, wrapped] {
             let seconds = format!("epoch_ns({clock}) // 1000000000");
-            if matches_formula(node, &seconds)? {
+            if let Some(seconds) = seconds_formula(node, seconds)? {
                 return Ok(Some((
                     seconds,
                     format!(
@@ -38,7 +46,7 @@ fn clock_seconds(node: &Value, time: bool) -> Result<Option<(String, String)>, R
             let seconds = format!(
                 "({ns} // 1000000000 - (CASE WHEN {ns} % 1000000000 < 0 THEN 1 ELSE 0 END))"
             );
-            if matches_formula(node, &seconds)? {
+            if let Some(seconds) = seconds_formula(node, seconds)? {
                 return Ok(Some((
                     seconds,
                     "UNIX_SECONDS(CURRENT_TIMESTAMP())".to_owned(),
@@ -92,15 +100,26 @@ fn nano_operand(
         Some("TIMESTAMP_NS") => false,
         _ => return clock_distance(node),
     };
-    if matches_formula(node, if time { UTC_TIME } else { UTC_STAMP })? {
+    let clock = if time { UTC_TIME } else { UTC_STAMP };
+    let instant = if matches_formula(node, clock)? {
+        Some("CURRENT_TIMESTAMP()")
+    } else if matches_formula(
+        node,
+        &clock.replace("get_current_timestamp()", "date_trunc('ms', now())"),
+    )? {
+        Some("DATE_TRUNC('MILLISECOND', CURRENT_TIMESTAMP())")
+    } else {
+        None
+    };
+    if let Some(instant) = instant {
         return Ok(Some(if time {
             (
-                format!("PMOD(UNIX_MICROS(CURRENT_TIMESTAMP()), {MICROS_PER_DAY}L)"),
+                format!("PMOD(UNIX_MICROS({instant}), {MICROS_PER_DAY}L)"),
                 DuckdbType::Time,
             )
         } else {
             (
-                "CAST(CURRENT_TIMESTAMP() AS TIMESTAMP_NTZ)".to_owned(),
+                format!("CAST({instant} AS TIMESTAMP_NTZ)"),
                 DuckdbType::Timestamp,
             )
         }));
@@ -147,12 +166,41 @@ fn nano_operand(
     Ok(matches_formula(node, &expected)?.then_some((sql, ty)))
 }
 
+/// Compare instants directly only when the nanosecond multiplier and midnight cast agree.
+pub(super) fn midnight_before_clock(
+    left: &Value,
+    right: &Value,
+    input: &DatabricksInput,
+) -> Result<Option<String>, Refusal> {
+    let Ok((name, [stamp])) = scalar(&left["function"]) else {
+        return Ok(None);
+    };
+    if !matches!(name.as_str(), "epoch_ns")
+        || !matches_formula(right, "epoch_us(date_trunc('ms', now()))::HUGEINT*1000")?
+    {
+        return Ok(None);
+    }
+    let Some((day, DuckdbType::Timestamp)) = nano_operand(stamp, input)? else {
+        return Ok(None);
+    };
+    Ok(Some(format!(
+        "({day} < CAST(DATE_TRUNC('MILLISECOND', CURRENT_TIMESTAMP()) AS TIMESTAMP_NTZ))"
+    )))
+}
+
 pub(super) fn operand(
     node: &Value,
     input: &DatabricksInput,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     use DuckdbType::{Date, Time, Timestamp, TimestampTz};
+    if node.get("function").is_some() && matches_formula(node, "date_trunc('ms', now())")? {
+        let _rule = log.rule(TEMPORAL_RULE);
+        return Ok((
+            "DATE_TRUNC('MILLISECOND', CURRENT_TIMESTAMP())".to_owned(),
+            TimestampTz,
+        ));
+    }
     if node.get("cast").is_some()
         && let Some(result) = nano_operand(node, input)?
     {
