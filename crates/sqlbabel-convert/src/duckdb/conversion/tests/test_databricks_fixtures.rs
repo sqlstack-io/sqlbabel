@@ -18,6 +18,50 @@ use crate::duckdb::conversion::tests::test_types::{
 };
 
 #[test]
+fn given_wide_shifts_when_converting_then_preserve_the_sign_and_width() {
+    let shift = "WITH t AS (SELECT CAST(-2 AS DECIMAL(38,0)) AS x) SELECT CAST(((CAST(\"x\" AS HUGEINT) >> CAST(CAST(127 AS DECIMAL(3,0)) AS HUGEINT)) & 1) AS DECIMAL(38,0)) AS r FROM t";
+    let bytes = "WITH t AS (SELECT unhex('0FF0') AS x) SELECT list_transform([\"x\"], lambda b: CASE WHEN octet_length(b) = 0 THEN b ELSE (b::BIT >> 4)::BLOB END)[1] AS r FROM t";
+    let test_cases = [
+        MetricTestCase {
+            description: "position 127 is the sign bit, not a wrapped shift count",
+            setup: None,
+            query: shift.to_owned(),
+            expected_sql: Some("WHEN 127 >= 63 THEN SHIFTRIGHT(CAST(`x` AS BIGINT), 63)"),
+        },
+        MetricTestCase {
+            description: "a value wider than BIGINT cannot use sign extension from bit 63",
+            setup: None,
+            query: shift.replace("-2", "9223372036854775808"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "pad the high nibble instead of discarding leading zeros",
+            setup: None,
+            query: bytes.to_owned(),
+            expected_sql: Some("UNHEX(LPAD(LEFT(HEX(`x`), GREATEST(0, LENGTH(HEX(`x`)) - 1))"),
+        },
+        MetricTestCase {
+            description: "a partial nibble cannot move as a hex digit",
+            setup: None,
+            query: bytes.replace(">> 4", ">> 3"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_cell_validation_when_converting_then_require_the_pentagon_check() {
     let check = decoded(&cell_index("\"id\"", None), &valid());
     let query = format!("WITH t AS (SELECT '89283082803ffff' AS id) SELECT {check} AS ok FROM t");
