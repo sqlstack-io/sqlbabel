@@ -1532,3 +1532,43 @@ reason = "Check that the clone keeps its original comment after the source chang
 forms = ["sf.ddl.create-stage.create-stage-externalstageparams-directorytableparams"]
 constructs = ["node:show"]
 reason = "Read the external stage type and original comment with directory listing disabled. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.transaction_session.alter-session.set-sessionparams"]
+constructs = ["node:show"]
+reason = "Read two opposite settings for repeated matches in the current session. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.transaction_session.alter-session.unset"]
+constructs = ["node:show"]
+reason = "Read the remaining explicit setting after removing only the update override. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-database.set-tag"]
+constructs = ["node:select"]
+reason = "Read the direct database tag after assignment. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-database.unset-tag"]
+constructs = ["node:select"]
+reason = "Read the direct database tag after removal. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-schema.set-tag"]
+constructs = ["node:select"]
+reason = "Read the direct schema tag after assignment. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-schema.unset-tag"]
+constructs = ["node:select"]
+reason = "Read the direct schema tag after removal. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.transaction_session.use-database"]
+constructs = ["node:select"]
+reason = "Return to the public schema after creating an orders schema. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.transaction_session.use-schema"]
+constructs = ["node:select"]
+reason = "Select the orders schema after resetting to the public schema. The cited setup and read together identify this form."

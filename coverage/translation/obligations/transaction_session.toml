@@ -93,3 +93,51 @@ reading = "Check two NULLs and the retained integer."
 cases = ["cases/translation/transaction_session/unset.unset.syntax.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.transaction_session.alter-session.set-sessionparams.t001"
+form = "sf.transaction_session.alter-session.set-sessionparams"
+kind = "grammar_alternative"
+target = "ALTER SESSION SET ERROR_ON_NONDETERMINISTIC_MERGE = FALSE"
+note = "Read two opposite settings for repeated matches in the current session."
+catches = "keeping an unset override or using the wrong boolean value"
+reading = "Compare explicit session parameter names and values in key order."
+cases = ["cases/translation/transaction_session/alter-session.set-sessionparams.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.transaction_session.alter-session.unset.t001"
+form = "sf.transaction_session.alter-session.unset"
+kind = "grammar_alternative"
+target = "ALTER SESSION UNSET ERROR_ON_NONDETERMINISTIC_UPDATE"
+note = "Read the remaining explicit setting after removing only the update override."
+catches = "keeping an unset override or using the wrong boolean value"
+reading = "Compare explicit session parameter names and values in key order."
+cases = ["cases/translation/transaction_session/alter-session.unset.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.transaction_session.use-database.t001"
+form = "sf.transaction_session.use-database"
+kind = "grammar_alternative"
+target = "USE DATABASE {{run_database}}"
+note = "Return to the public schema after creating an orders schema."
+catches = "keeping the previously selected schema"
+reading = "Compare the current schema name after switching namespaces."
+cases = ["cases/translation/transaction_session/use-database.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.transaction_session.use-schema.t001"
+form = "sf.transaction_session.use-schema"
+kind = "grammar_alternative"
+target = "USE SCHEMA {{run_database}}.ORDERS"
+note = "Select the orders schema after resetting to the public schema."
+catches = "keeping the previously selected schema"
+reading = "Compare the current schema name after switching namespaces."
+cases = ["cases/translation/transaction_session/use-schema.toml#read001"]
+required = true
+expects = "rows"

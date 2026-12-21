@@ -10,7 +10,7 @@ use crate::dialects::types::EvidenceProfile;
 use crate::results::models::RecordedFailure;
 use crate::reverse::types::ReverseTarget;
 use crate::snowflake::profile::constants::{
-    LOCAL_STATEMENTS, SOURCE_STATEMENTS, TABLES_PROBE, UNSET_COMMENT,
+    LOCAL_STATEMENTS, SESSION_SETTINGS, SOURCE_STATEMENTS, TABLES_PROBE, UNSET_COMMENT,
 };
 use sqlbabel_policy::policy::models::EvidenceDialect;
 
@@ -198,6 +198,42 @@ impl SnowflakeEvidence {
             }
         }
         Some((name, settings))
+    }
+
+    /// Both settings must be explicit so no account defaults enter the result.
+    pub fn session_settings<'a>(
+        steps: &[&'a str],
+        query: &str,
+    ) -> Option<std::collections::BTreeMap<&'a str, &'static str>> {
+        if query != SESSION_SETTINGS {
+            return None;
+        }
+        let keys = [
+            "ERROR_ON_NONDETERMINISTIC_MERGE",
+            "ERROR_ON_NONDETERMINISTIC_UPDATE",
+        ];
+        let mut values: std::collections::BTreeMap<&str, &str> = Default::default();
+        let mut assigned: std::collections::BTreeSet<&str> = Default::default();
+        for step in steps {
+            if let Some(key) = step.strip_prefix("ALTER SESSION UNSET ") {
+                values.remove(key)?;
+            } else {
+                let (key, value) = step.strip_prefix("ALTER SESSION SET ")?.split_once(" = ")?;
+                if !keys.contains(&key) {
+                    return None;
+                }
+                assigned.insert(key);
+                values.insert(
+                    key,
+                    match value {
+                        "TRUE" => "true",
+                        "FALSE" => "false",
+                        _ => return None,
+                    },
+                );
+            }
+        }
+        (assigned.len() == keys.len()).then_some(values)
     }
 
     fn dynamic_read(sql: &str) -> Option<&str> {
@@ -442,6 +478,61 @@ impl SnowflakeEvidence {
             && query == format!("SELECT SYSTEM$GET_TAG('{tag}', '{target}', '{kind}') AS TAG_VALUE")
     }
 
+    /// Namespace cases must create their own transient database before using it.
+    fn namespace_setup(steps: &[String], query: &str) -> bool {
+        let db = "{{run_database}}";
+        let [create, rest @ ..] = steps else {
+            return false;
+        };
+        if *create != format!("CREATE TRANSIENT DATABASE {db} DATA_RETENTION_TIME_IN_DAYS = 0") {
+            return false;
+        }
+        let prefix = format!("CREATE TRANSIENT SCHEMA {db}.");
+        let (schema, rest) = match rest {
+            [step, others @ ..] if step.starts_with(&prefix) => {
+                let Some(name) =
+                    step[prefix.len()..].strip_suffix(" DATA_RETENTION_TIME_IN_DAYS = 0")
+                else {
+                    return false;
+                };
+                if !Self::local_name(name) || matches!(name, "PUBLIC" | "INFORMATION_SCHEMA") {
+                    return false;
+                }
+                (Some(name), others)
+            }
+            _ => (None, rest),
+        };
+        if matches!(query, "SELECT CURRENT_SCHEMA()") {
+            let Some(name) = schema else {
+                return false;
+            };
+            let reset = format!("USE DATABASE {db}");
+            return match rest {
+                [use_db] => *use_db == reset,
+                [use_db, select] => {
+                    *use_db == reset && *select == format!("USE SCHEMA {db}.{name}")
+                }
+                _ => false,
+            };
+        }
+        let [label, assign, changes @ ..] = rest else {
+            return false;
+        };
+        let tag = format!("{db}.PUBLIC.LABEL");
+        let (kind, target) = match schema {
+            Some(name) => ("SCHEMA", format!("{db}.{name}")),
+            None => ("DATABASE", db.to_owned()),
+        };
+        *label == format!("CREATE TAG {tag}")
+            && assign
+                .strip_prefix(&format!("ALTER {kind} {target} SET TAG {tag} = '"))
+                .and_then(|s| s.strip_suffix('\''))
+                .is_some_and(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_alphanumeric()))
+            && (changes.is_empty()
+                || matches!(changes, [unset] if *unset == format!("ALTER {kind} {target} UNSET TAG {tag}")))
+            && query == format!("SELECT SYSTEM$GET_TAG('{tag}', '{target}', '{kind}') AS TAG_VALUE")
+    }
+
     fn local_name(name: &str) -> bool {
         name.starts_with(|c: char| c.is_ascii_uppercase())
             && name
@@ -465,6 +556,7 @@ impl EvidenceProfile for SnowflakeEvidence {
             )
         });
         READ.as_ref().is_ok_and(|read| read.is_match(query))
+            || query == SESSION_SETTINGS
             || Self::metadata_read(query).is_some()
             || Self::object_read(query).is_some()
             || Self::dynamic_read(query).is_some()
@@ -482,6 +574,9 @@ impl EvidenceProfile for SnowflakeEvidence {
         let Some(query) = case.query.as_deref() else {
             return false;
         };
+        if create.starts_with("CREATE TRANSIENT DATABASE ") {
+            return Self::namespace_setup(&case.setup, query);
+        }
         if (query.contains("\"is_secure\"") || query.starts_with("SHOW PARAMETERS "))
             && Self::routine_read(query).is_some()
         {
@@ -571,6 +666,14 @@ impl EvidenceProfile for SnowflakeEvidence {
 
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         let Some(effect) = &case.effect else {
+            if let Some(query) = case.query.as_deref().filter(|q| *q == SESSION_SETTINGS) {
+                let steps = case.setup.iter().map(String::as_str).collect::<Vec<_>>();
+                if Self::session_settings(&steps, query).is_none() {
+                    return vec![format!(
+                        "{label}: set both inspected session parameters in setup"
+                    )];
+                }
+            }
             if (case.query.as_deref().and_then(Self::object_read).is_some()
                 || case.query.as_deref().and_then(Self::type_read).is_some()
                 || case.query.as_deref().and_then(Self::dynamic_read).is_some())

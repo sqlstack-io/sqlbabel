@@ -13,14 +13,14 @@ pub(crate) fn managed_script(
     count: usize,
     ignore_case: bool,
 ) -> Option<(Vec<String>, Vec<String>)> {
-    let tokens = script_words(sql)?;
-    let words = tokens.iter().map(String::as_str).collect::<Vec<_>>();
     if !ignore_case
-        && words.contains(&"->>")
+        && sql.contains("->>")
         && let Some(result) = object_read(sql, count)
     {
         return Some(result);
     }
+    let tokens = script_words(sql)?;
+    let words = tokens.iter().map(String::as_str).collect::<Vec<_>>();
     if words.contains(&"CONSTRAINT") || words.windows(2).any(|step| step == ["FILE", "FORMAT"]) {
         return declarations(sql, &words, count);
     }

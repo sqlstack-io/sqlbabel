@@ -208,7 +208,7 @@ pub(crate) fn format_script(source: &str, words: &[&str], count: usize) -> Optio
 
 pub(crate) fn object_read(sql: &str, count: usize) -> Option<(Vec<String>, Vec<String>)> {
     if let Some(read) = declaration_read(sql, count) {
-        return Some((vec![read], vec!["Only the final metadata row is returned. DuckDB creates no stage or function, accesses no files and enforces no security policy.".to_owned()]));
+        return Some((vec![read], vec!["Only the final metadata is returned. DuckDB changes no session settings, creates no stage or function, accesses no files and enforces no security policy.".to_owned()]));
     }
     let statements = local_object_read(sql)?;
     (statements.len() == count).then(|| (statements, vec!["Use a fresh database. The metadata describes only the object created by this script.".to_owned()]))
@@ -294,20 +294,28 @@ fn declaration_read(sql: &str, count: usize) -> Option<String> {
     let read = if let Some((name, comment)) = SnowflakeEvidence::external_stage_read(&steps, query)
     {
         format!(r#"SELECT '{name}' AS "name", 'EXTERNAL' AS "type", '{comment}' AS "comment""#)
+    } else if let Some(settings) = SnowflakeEvidence::session_settings(&steps, query) {
+        parameter_rows(&settings)
     } else {
         let (name, settings) = SnowflakeEvidence::java_function_read(&steps, query)?;
         if let Some(flag) = settings.get("SECURE") {
             format!(r#"SELECT '{name}' AS "name", '{flag}' AS "is_secure", 'JAVA' AS "language""#)
-        } else if settings.is_empty() {
-            r#"SELECT NULL::VARCHAR AS "key", NULL::VARCHAR AS "value" WHERE false"#.to_owned()
         } else {
-            let rows = settings
-                .iter()
-                .map(|(key, value)| format!("('{key}', '{value}')"))
-                .collect::<Vec<_>>()
-                .join(", ");
-            format!(r#"SELECT * FROM (VALUES {rows}) AS settings("key", "value") ORDER BY 1"#)
+            parameter_rows(&settings)
         }
     };
     Some(read)
+}
+
+fn parameter_rows(settings: &BTreeMap<&str, &str>) -> String {
+    if settings.is_empty() {
+        r#"SELECT NULL::VARCHAR AS "key", NULL::VARCHAR AS "value" WHERE false"#.to_owned()
+    } else {
+        let rows = settings
+            .iter()
+            .map(|(key, value)| format!("('{key}', '{value}')"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!(r#"SELECT * FROM (VALUES {rows}) AS settings("key", "value") ORDER BY 1"#)
+    }
 }

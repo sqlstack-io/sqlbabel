@@ -919,6 +919,7 @@ pub(crate) fn namespace_tags(sql: &str) -> Option<Vec<String>> {
             ",",
             kind,
             ")",
+            tail @ ..,
         ] = statement
         {
             if *label != format!("'{db}.PUBLIC.{tag}'") {
@@ -934,8 +935,9 @@ pub(crate) fn namespace_tags(sql: &str) -> Option<Vec<String>> {
                             .contains_key(target.strip_prefix(&format!("{db}."))?) => {}
                 _ => return None,
             }
+            let alias = tag_alias(tail)?;
             output.push(format!(
-                "SELECT (SELECT tag_value FROM {table} WHERE object_name = {object})"
+                "SELECT (SELECT tag_value FROM {table} WHERE object_name = {object}){alias}"
             ));
             read = true;
             continue;

@@ -282,8 +282,13 @@ impl CaseConverter for PipelineConverter {
             step.starts_with("CREATE TRANSIENT DYNAMIC TABLE ")
                 || step.starts_with("CREATE OR ALTER TRANSIENT DYNAMIC TABLE ")
         });
+        let namespace = case
+            .setup
+            .first()
+            .is_some_and(|step| step.starts_with("CREATE TRANSIENT DATABASE {{run_database}} "));
         if !case.setup.is_empty()
             && (snapshot
+                || namespace
                 || case.query_sql.starts_with("SELECT SYSTEM$GET_TAG(")
                 || case.query_sql.starts_with("SELECT * FROM SEMANTIC_VIEW(")
                 || case.source_sql.starts_with("SHOW ")
@@ -293,7 +298,12 @@ impl CaseConverter for PipelineConverter {
             let count = case.setup.len() + 1;
             let ignore_case = case.session_parameters.get(QUOTED_IDENTIFIERS_IGNORE_CASE)
                 == Some(&SessionValue::Boolean(true));
-            let converted =
+            let converted = if namespace {
+                crate::analysis::main::namespace_script::namespace_script(
+                    &script.replace("{{run_database}}", "RUN_DATABASE"),
+                    &ConversionOptions::default(),
+                )
+            } else {
                 crate::analysis::main::routine_script::routine_script(&script, count, ignore_case)
                     .or_else(|| crate::analysis::main::stage_script::stage_script(&script, count))
                     .or_else(|| {
@@ -303,9 +313,11 @@ impl CaseConverter for PipelineConverter {
                             ignore_case,
                         )
                         .map(|(sql, _)| sql)
-                    });
+                    })
+            };
             if let Some(mut setup) = converted
                 && (snapshot
+                    || namespace
                     || setup.len() == count
                     || (setup.len() == 1 && case.query_sql.starts_with("SHOW ")))
                 && let Some(sql) = setup.pop()

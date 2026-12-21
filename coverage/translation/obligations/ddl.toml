@@ -1304,3 +1304,51 @@ reading = "Compare the exact object name and projected attributes."
 cases = ["cases/translation/ddl/create-stage.create-stage-externalstageparams-directorytableparams.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-database.set-tag.t001"
+form = "sf.ddl.alter-database.set-tag"
+kind = "grammar_alternative"
+target = "ALTER DATABASE {{run_database}} SET TAG {{run_database}}.PUBLIC.LABEL = 'local'"
+note = "Read the direct database tag after assignment."
+catches = "losing a direct tag or retaining a removed value"
+reading = "Compare the named tag value including NULL on removal."
+cases = ["cases/translation/ddl/alter-database.set-tag.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-database.unset-tag.t001"
+form = "sf.ddl.alter-database.unset-tag"
+kind = "grammar_alternative"
+target = "ALTER DATABASE {{run_database}} UNSET TAG {{run_database}}.PUBLIC.LABEL"
+note = "Read the direct database tag after removal."
+catches = "losing a direct tag or retaining a removed value"
+reading = "Compare the named tag value including NULL on removal."
+cases = ["cases/translation/ddl/alter-database.unset-tag.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-schema.set-tag.t001"
+form = "sf.ddl.alter-schema.set-tag"
+kind = "grammar_alternative"
+target = "ALTER SCHEMA {{run_database}}.ORDERS SET TAG {{run_database}}.PUBLIC.LABEL = 'local'"
+note = "Read the direct schema tag after assignment."
+catches = "losing a direct tag or retaining a removed value"
+reading = "Compare the named tag value including NULL on removal."
+cases = ["cases/translation/ddl/alter-schema.set-tag.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-schema.unset-tag.t001"
+form = "sf.ddl.alter-schema.unset-tag"
+kind = "grammar_alternative"
+target = "ALTER SCHEMA {{run_database}}.ORDERS UNSET TAG {{run_database}}.PUBLIC.LABEL"
+note = "Read the direct schema tag after removal."
+catches = "losing a direct tag or retaining a removed value"
+reading = "Compare the named tag value including NULL on removal."
+cases = ["cases/translation/ddl/alter-schema.unset-tag.toml#read001"]
+required = true
+expects = "rows"

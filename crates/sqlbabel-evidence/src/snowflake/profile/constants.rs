@@ -62,3 +62,4 @@ pub const SOURCE_STATEMENTS: &str = r"(?i-u)\A(?:
     |INSERT FIRST WHEN @ = -?[0-9]+ THEN INTO @ VALUES \(@, @\) WHEN @ > -?[0-9]+ THEN INTO @ VALUES \(@, @\) SELECT @, @ FROM @
     |MERGE INTO @ USING @ ON @\.@ = @\.@ WHEN MATCHED THEN UPDATE SET @ = @\.@ WHEN NOT MATCHED THEN INSERT \(@, @\) VALUES \(@\.@, @\.@\)
 )\z";
+pub const SESSION_SETTINGS: &str = r#"SHOW PARAMETERS IN SESSION ->> SELECT "key", "value" FROM $1 WHERE "level" = 'SESSION' AND "key" IN ('ERROR_ON_NONDETERMINISTIC_MERGE', 'ERROR_ON_NONDETERMINISTIC_UPDATE') ORDER BY "key""#;
