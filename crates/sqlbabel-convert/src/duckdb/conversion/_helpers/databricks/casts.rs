@@ -1,9 +1,13 @@
 //! Cast text from a closed set of inline rows. A computed row invalidates the proof.
 
 use serde_json::Value;
+use sqlbabel_blocks::blocks::main::text_to_number::text_to_number;
+use sqlbabel_blocks::blocks::models::{NumberText, TextFailure};
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_policy::policy::constants::{DIGEST_DIGITS, SIGNED_INTEGER_RESULT};
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::databricks::clock_precision::{reading, time_sort_key};
 use crate::duckdb::conversion::_helpers::databricks::collections::list_set;
@@ -15,6 +19,7 @@ use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::enum_projection;
 use crate::duckdb::conversion::_helpers::databricks::json::{json_call, numeric_path};
 use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
+use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::databricks::variants::variant_projection;
@@ -28,6 +33,89 @@ use crate::duckdb::conversion::constants::{
     UINT64_DECIMAL_DIGITS,
 };
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+
+/// Limit scientific notation to powers of ten and reject bare exponents, which DuckDB repairs.
+fn shared_decimal(s: &str, scale: u8) -> bool {
+    if let Some((mantissa, exponent)) = s.split_once(['e', 'E']) {
+        return matches!(mantissa, "1" | "-1")
+            && exponent
+                .parse::<i8>()
+                .is_ok_and(|n| n <= 0 && n.unsigned_abs() <= scale + 1);
+    }
+    decimal_text_value(s, scale).is_some() && s.trim_ascii() == s
+        || !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphabetic())
+}
+
+/// Recognize the whole tolerant parser, including its failure policy and optional mask.
+pub(super) fn parsed_decimal(
+    node: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let outer = &node["subscript"]["this"]["function"]["args"];
+    let grouped = !outer.is_null();
+    let body = if grouped {
+        &outer[1]["lambda"]["body"]
+    } else {
+        node
+    };
+    let case = &body["paren"]["this"]["case"];
+    let steps =
+        &case["else_"]["subscript"]["this"]["function"]["args"][1]["lambda"]["body"]["case"];
+    let to = &steps["whens"][0][0]["and"]["right"]["gt"]["right"]["cast"]["to"];
+    if to.is_null() {
+        return Ok(None);
+    }
+    let Ok(ty @ DuckdbType::Decimal { precision, scale }) = target_type(to) else {
+        return Ok(None);
+    };
+    let arg = if grouped {
+        &outer[0]["array"]["expressions"][0]["subscript"]["this"]["function"]["args"][0]["array"]["expressions"]
+            [0]
+    } else {
+        &case["whens"][0][0]["is_null"]["this"]
+    };
+    let Some(column) = arg.get("column") else {
+        return Ok(None);
+    };
+    let (key, DuckdbType::Varchar) = bound_column(column, input)? else {
+        return Ok(None);
+    };
+    let _rule = log.rule(CAST_RULE);
+    let source = qualified(column)?;
+    let (source, value) = if grouped {
+        let error = raised("Number text outside the recorded grouped format");
+        let pattern = "[$][0-9],[0-9]{3}[.][0-9]{2}";
+        (
+            format!(
+                "list_transform([{source}], lambda s: CASE WHEN s IS NULL THEN NULL WHEN regexp_full_match(s, '{pattern}') THEN replace(substr(s, 2), ',', '') ELSE CAST({error} AS VARCHAR) END)[1]"
+            ),
+            format!(
+                "CASE WHEN `{key}` IS NULL THEN NULL WHEN LENGTH(`{key}`) = 9 AND `{key}` RLIKE '^{pattern}$' THEN REPLACE(SUBSTR(`{key}`, 2), ',', '') ELSE RAISE_ERROR('Number text outside the recorded grouped format') END"
+            ),
+        )
+    } else {
+        let Some((_, values)) = input.text_values.iter().find(|(k, _)| *k == key) else {
+            return Ok(None);
+        };
+        if !values.iter().all(|s| shared_decimal(s, scale)) {
+            return Ok(None);
+        }
+        (source, format!("`{key}`"))
+    };
+    let target = NumberText::Typed(
+        SnowflakeType::Number { precision, scale },
+        TextFailure::Null,
+    );
+    let expected = text_to_number(&source, target, &ProvenanceLog::default())
+        .map_err(|reason| outside("cast", reason))?;
+    Ok(matches_formula(node, &expected)?.then(|| {
+        (
+            format!("TRY_CAST({value} AS DECIMAL({precision},{scale}))"),
+            ty,
+        )
+    }))
+}
 
 /// Only a final result can change representation. Never feed the new type to another operation.
 pub(super) fn signed_result(

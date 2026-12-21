@@ -1,6 +1,8 @@
 //! Databricks conversion of positional DuckDB rows.
 
 use sqlbabel_blocks::aggregates::main::guarded_percentile::guarded_percentile;
+use sqlbabel_blocks::blocks::main::text_to_number::text_to_number;
+use sqlbabel_blocks::blocks::models::{NumberText, TextFailure};
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
 use sqlbabel_blocks::spatial::main::cell_index::cell_index;
@@ -10,12 +12,62 @@ use sqlbabel_blocks::text::main::character_edit_distance::character_edit_distanc
 use sqlbabel_blocks::text::main::character_similarity::character_similarity;
 use sqlbabel_blocks::text::main::soundex::soundex;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
 use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, MetricTestCase, PairMomentTestCase, RefuseTestCase, ReturningTestCase,
 };
+
+#[test]
+fn given_tolerant_decimals_when_converting_then_keep_rounding_and_failure_policy() {
+    let target = SnowflakeType::Number {
+        precision: 6,
+        scale: 2,
+    };
+    let parse = text_to_number(
+        "\"v\"",
+        NumberText::Typed(target, TextFailure::Null),
+        &ProvenanceLog::default(),
+    )
+    .expect("a six-digit decimal with two fractional digits is a valid target");
+    let query = format!(
+        "WITH t AS (SELECT '-1.235' AS v UNION ALL SELECT 'abc') SELECT {parse} AS r FROM t"
+    );
+    let test_cases = [
+        MetricTestCase {
+            description: "invalid text becomes null and a negative tie rounds away from zero",
+            setup: None,
+            query: query.clone(),
+            expected_sql: Some("TRY_CAST(`v` AS DECIMAL(6,2))"),
+        },
+        MetricTestCase {
+            description: "an exponent without a mantissa is not a shared spelling",
+            setup: None,
+            query: query.replace("abc", "e2"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a non-null failure branch is not a tolerant cast",
+            setup: None,
+            query: query.replace("ELSE NULL END", "ELSE 1 END"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_event_counts_when_converting_then_require_unique_partition_positions() {
@@ -1058,6 +1110,11 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
             expected_sql: "SELECT TRANSFORM(CAST(ARRAY('41', 'ff', '3', '') AS ARRAY<STRING>), x -> CASE WHEN LENGTH(x) % 2 = 0 AND NOT (x RLIKE '[^0-9A-Fa-f]') THEN UPPER(x) END) AS `r`",
         },
         ConvertTestCase {
+            description: "midnight and the UTC statement clock both fit microseconds",
+            query: "WITH t AS (SELECT CAST('2024-01-01' AS DATE) AS d) SELECT CAST(\"d\" AS TIMESTAMP_NS) < CAST(timezone('UTC', get_current_timestamp()) AS TIMESTAMP_NS) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT DATE '2024-01-01' AS `d`) SELECT (CAST(`d` AS TIMESTAMP_NTZ) < CAST(CURRENT_TIMESTAMP() AS TIMESTAMP_NTZ)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a count consumes an exact clock without returning its reduced precision",
             query: "WITH t AS (SELECT 1::DECIMAL(1,0) AS i, '1970-01-01'::TIMESTAMP_NS AS d UNION ALL SELECT 2::DECIMAL(1,0), NULL::TIMESTAMP_NS) SELECT CAST(count(t.d) OVER () AS DECIMAL(2,0)) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i`, CAST(TIMESTAMP_MICROS(0) AS TIMESTAMP_NTZ) AS `d` UNION ALL SELECT CAST(CAST('2' AS INT) AS DECIMAL(1,0)) AS `i`, CAST(NULL AS TIMESTAMP_NTZ) AS `d`) SELECT CAST(COUNT(`d`) OVER () AS DECIMAL(2,0)) AS `r` FROM `t`",
@@ -1285,6 +1342,11 @@ fn given_incompatible_rows_when_converting_then_refuse_the_union() {
             description: "trailing zeros do not authorize changing the declared type",
             query: "SELECT TIMESTAMP_NS '2024-01-01 10:00:00.123456000' AS r",
             expected_reason: "nanosecond_truncation",
+        },
+        RefuseTestCase {
+            description: "a midnight outside the nanosecond range must not become a valid timestamp",
+            query: "WITH t AS (SELECT CAST('2300-01-01' AS DATE) AS d) SELECT CAST(\"d\" AS TIMESTAMP_NS) < CAST(timezone('UTC', get_current_timestamp()) AS TIMESTAMP_NS) AS r FROM t",
+            expected_reason: "custom cast",
         },
         RefuseTestCase {
             description: "a count must not change the clock type in another output",

@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::{arithmetic, guarded_quotient};
 use crate::duckdb::conversion::_helpers::databricks::buckets::timezone;
-use crate::duckdb::conversion::_helpers::databricks::casts::hex_decimal;
+use crate::duckdb::conversion::_helpers::databricks::casts::{hex_decimal, parsed_decimal};
 use crate::duckdb::conversion::_helpers::databricks::cells::cell_reader;
 use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
@@ -370,10 +370,12 @@ pub(super) fn expression(
         }
         "paren" => {
             let value = field(understood(payload, kind, &["this"])?, "this");
-            if value.get("case").is_some()
-                && let Some(result) = guarded_quotient(node, columns, log)?
-            {
-                return Ok(result);
+            if value.get("case").is_some() {
+                for convert in [guarded_quotient, parsed_decimal] {
+                    if let Some(result) = convert(node, columns, log)? {
+                        return Ok(result);
+                    }
+                }
             }
             emit(value)
         }
@@ -416,7 +418,7 @@ pub(super) fn expression(
         "is_null" | "not" => {
             let _rule = log.rule(LOGIC_RULE);
             let fields = understood(payload, kind, &["this", "not", "postfix_form"])?;
-            let (sql, ty) = emit(field(fields, "this"))?;
+            let (sql, ty) = clocks::operand(field(fields, "this"), columns, log)?;
             let text = match kind {
                 "not" if ty == DuckdbType::Boolean => format!("(NOT {sql})"),
                 "not" => return Err(outside(kind, "NOT needs a boolean".to_owned())),
@@ -1280,8 +1282,10 @@ fn subscript(
     columns: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
-    if let Some(result) = cell_reader(node, columns, log)? {
-        return Ok(result);
+    for convert in [cell_reader, parsed_decimal] {
+        if let Some(result) = convert(node, columns, log)? {
+            return Ok(result);
+        }
     }
     if let Some(sql) = phonetic_key(node, columns, log)? {
         return Ok((sql, DuckdbType::Varchar));
