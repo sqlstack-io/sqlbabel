@@ -4,6 +4,43 @@ use crate::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_
 use crate::duckdb::conversion::tests::test_types::MetricTestCase;
 
 #[test]
+fn given_invalid_catalogue_setup_when_reading_metadata_then_refuse() {
+    let local = "database_name = current_database() AND schema_name = current_schema()";
+    let test_cases = [
+        MetricTestCase {
+            description: "macro shadows a zero-argument catalogue lookup",
+            setup: Some(r#"CREATE MACRO "CURRENT_DATABASE"(x DOUBLE) AS x * 2"#.to_owned()),
+            query: format!(r#"SELECT function_name AS "name", coalesce(comment, 'user-defined function') AS "description", 'SQL' AS "language" FROM duckdb_functions() WHERE {local} AND function_type = 'macro' AND function_name = 'CURRENT_DATABASE'"#),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "type name is already registered",
+            setup: Some(r#"CREATE TYPE "INTEGER" AS DECIMAL(10,0)"#.to_owned()),
+            query: format!("SELECT count(*)::DECIMAL(18,0) AS N, max(comment) AS NOTE FROM duckdb_types() WHERE {local} AND NOT internal AND type_name = 'INTEGER'"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "insert must target the qualified table",
+            setup: Some("SELECT error('Stage scripts require a fresh database') WHERE EXISTS (SELECT 1 FROM duckdb_databases() WHERE lower(database_name) = '_sqlbabel'); CREATE SCHEMA _sqlbabel; CREATE TABLE _sqlbabel.file_formats (file_format_name VARCHAR PRIMARY KEY, file_format_type VARCHAR, field_delimiter VARCHAR, skip_header DECIMAL(38,0), comment VARCHAR); BEGIN TRANSACTION; INSERT INTO _sqlbabelXfile_formats VALUES ('FILES', 'CSV', ',', 0, NULL); COMMIT".to_owned()),
+            query: r#"SELECT file_format_name AS "name", file_format_type AS "type" FROM _sqlbabel.file_formats WHERE file_format_name = 'FILES'"#.to_owned(),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks_setup(
+            test_case.setup.as_deref().expect("catalogue setup"),
+            &test_case.query,
+        );
+        assert_eq!(
+            actual.ok().map(|result| result.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_refresh_when_reading_a_clone_then_keep_the_rows_at_copy_time() {
     let setup = r#"CREATE TABLE "BASE" ("K" DECIMAL(38,0), "V" DECIMAL(38,0));
         INSERT INTO "BASE" VALUES (7, 9);

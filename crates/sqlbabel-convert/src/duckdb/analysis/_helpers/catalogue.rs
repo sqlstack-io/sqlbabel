@@ -147,6 +147,9 @@ fn function(create: &str, steps: &[&str], sql: &str) -> Option<String> {
         };
         return Some(format!("SELECT {result} AS \"TAG_VALUE\""));
     }
+    if matches!(name, "CURRENT_DATABASE" | "CURRENT_SCHEMA") {
+        return None;
+    }
     let note = comment(steps, &format!("MACRO \"{name}\""))?.unwrap_or("'user-defined function'");
     for language in ["SQL", "JAVASCRIPT"] {
         let suffix = format!("'{language}' AS \"language\"");
@@ -176,7 +179,7 @@ fn stage(steps: &[&str], sql: &str) -> Option<String> {
     {
         let [name, kind, delimiter] = fields(
             insert,
-            r"INSERT INTO _sqlbabel.file_formats VALUES \(('[A-Z_]+'), ('[A-Z]+'), (NULL|'[,|]'), (?:0|NULL), NULL\)",
+            r"INSERT INTO _sqlbabel\.file_formats VALUES \(('[A-Z_]+'), ('[A-Z]+'), (NULL|'[,|]'), (?:0|NULL), NULL\)",
         )?;
         let filter = format!("FROM _sqlbabel.file_formats WHERE file_format_name = {name}");
         if sql
@@ -248,7 +251,7 @@ pub(crate) fn catalogue_query(setup: &str, sql: &str) -> Option<String> {
         return stage(rest, sql);
     }
     if first.starts_with("CREATE TYPE ") {
-        let [name] = fields(first, r#"CREATE TYPE "([A-Z_]+)" AS DECIMAL\(10,0\)"#)?;
+        let [name] = fields(first, r#"CREATE TYPE "([A-Z_]+_TYPE)" AS DECIMAL\(10,0\)"#)?;
         if sql
             != format!(
                 "SELECT count(*)::DECIMAL(18,0) AS N, max(comment) AS NOTE FROM duckdb_types() WHERE {LOCAL} AND NOT internal AND type_name = '{name}'"
