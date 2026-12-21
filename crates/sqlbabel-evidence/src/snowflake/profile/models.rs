@@ -13,6 +13,18 @@ use crate::snowflake::profile::constants::{
     LOCAL_STATEMENTS, SESSION_SETTINGS, SOURCE_STATEMENTS, TABLES_PROBE, UNSET_COMMENT,
 };
 use sqlbabel_policy::policy::models::EvidenceDialect;
+/// Only the declared properties are observable; no access policy is applied.
+pub enum NamespaceRead<'a> {
+    Database(&'a str),
+    Schema {
+        name: &'a str,
+        comment: &'a str,
+        managed: bool,
+    },
+    Schemas(&'a str),
+    Table(&'a str),
+    Extension(Option<u8>),
+}
 
 /// Typed Arrow results, including both readings of each local state probe.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -29,6 +41,20 @@ impl ReverseTarget for SnowflakeEvidence {
 }
 
 impl SnowflakeEvidence {
+    fn namespace_probe(query: &str) -> bool {
+        [
+            "SHOW SCHEMAS IN DATABASE ",
+            "SHOW DATABASES LIKE '",
+            "DESC DATABASE ",
+            "DESC SCHEMA ",
+            "SHOW PARAMETERS LIKE 'MAX_DATA_EXTENSION_TIME_IN_DAYS' IN ",
+        ]
+        .iter()
+        .any(|prefix| query.starts_with(prefix))
+            && query.contains(crate::snowflake::profile::constants::DATABASE)
+            && query.contains(" ->> ")
+    }
+
     /// Whether a fixture statement belongs to the local grammar shared with replay.
     pub fn local_statement(sql: &str) -> bool {
         static LOCAL: LazyLock<Result<Regex, regex::Error>> =
@@ -487,6 +513,11 @@ impl SnowflakeEvidence {
         if *create != format!("CREATE TRANSIENT DATABASE {db} DATA_RETENTION_TIME_IN_DAYS = 0") {
             return false;
         }
+        if Self::namespace_probe(query) {
+            let setup = steps.iter().map(String::as_str).collect::<Vec<_>>();
+            return crate::snowflake::profile::main::namespace_read::namespace_read(&setup, query)
+                .is_some();
+        }
         if query.starts_with("SELECT ") && query.contains(" ORDER BY ") {
             return Self::namespace_rows(rest, query);
         }
@@ -566,7 +597,7 @@ impl SnowflakeEvidence {
                 .is_ok_and(|re| steps.iter().all(|s| re.is_match(s)))
     }
 
-    fn local_name(name: &str) -> bool {
+    pub(super) fn local_name(name: &str) -> bool {
         name.starts_with(|c: char| c.is_ascii_uppercase())
             && name
                 .bytes()
@@ -590,6 +621,7 @@ impl EvidenceProfile for SnowflakeEvidence {
         });
         READ.as_ref().is_ok_and(|read| read.is_match(query))
             || query == SESSION_SETTINGS
+            || Self::namespace_probe(query)
             || Self::metadata_read(query).is_some()
             || Self::object_read(query).is_some()
             || Self::dynamic_read(query).is_some()
@@ -699,6 +731,11 @@ impl EvidenceProfile for SnowflakeEvidence {
 
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         let Some(effect) = &case.effect else {
+            if case.query.as_deref().is_some_and(Self::namespace_probe)
+                && !self.metadata_setup(case)
+            {
+                return vec![format!("{label}: declare the inspected namespace in setup")];
+            }
             if let Some(query) = case.query.as_deref().filter(|q| *q == SESSION_SETTINGS) {
                 let steps = case.setup.iter().map(String::as_str).collect::<Vec<_>>();
                 if Self::session_settings(&steps, query).is_none() {

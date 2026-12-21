@@ -1607,3 +1607,58 @@ reason = "Read both item identifiers from a new transient schema. The cited setu
 forms = ["sf.ddl.drop-schema"]
 constructs = ["node:select"]
 reason = "Recreate a dropped schema and table and read only the replacement item. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-database.set"]
+constructs = ["node:show"]
+reason = "Read a local data extension limit of zero. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-database.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days"]
+constructs = ["node:show"]
+reason = "Check that removing the explicit database limit leaves no local override. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-schema.enable-disable-managed-access"]
+constructs = ["node:show"]
+reason = "Read the managed access option on a transient schema. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-schema.set"]
+constructs = ["node:show"]
+reason = "Read the new schema comment instead of the original one. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-schema.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days"]
+constructs = ["node:show"]
+reason = "Check that removing the explicit schema limit leaves no local override. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-database.create-or-alter-database"]
+constructs = ["node:show"]
+reason = "Update an existing transient database with a comment and read its options. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-schema.create-or-alter-schema"]
+constructs = ["node:show"]
+reason = "Replace the schema comment through a new declaration. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.desc-database"]
+constructs = ["node:describe"]
+reason = "List the created schema alongside the public schema. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.desc-schema"]
+constructs = ["node:describe"]
+reason = "Inspect the table under the newly created schema. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-databases"]
+constructs = ["node:show"]
+reason = "Read the transient option and zero retention on the newly created database. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-schemas"]
+constructs = ["node:show"]
+reason = "Inspect a transient schema with an explicit comment. The cited setup and read together identify this form."

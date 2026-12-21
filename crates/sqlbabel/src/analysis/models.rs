@@ -298,7 +298,7 @@ impl CaseConverter for PipelineConverter {
             let count = case.setup.len() + 1;
             let ignore_case = case.session_parameters.get(QUOTED_IDENTIFIERS_IGNORE_CASE)
                 == Some(&SessionValue::Boolean(true));
-            let converted = if namespace {
+            let converted = if namespace && !case.query_sql.contains("->>") {
                 crate::analysis::main::namespace_script::namespace_script(
                     &script.replace("{{run_database}}", "RUN_DATABASE"),
                     &ConversionOptions::default(),

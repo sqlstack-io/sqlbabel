@@ -2,7 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use sqlbabel_evidence::snowflake::profile::models::SnowflakeEvidence;
+use sqlbabel_evidence::snowflake::profile::main::namespace_read::namespace_read;
+use sqlbabel_evidence::snowflake::profile::models::{NamespaceRead, SnowflakeEvidence};
 
 use crate::analysis::_helpers::snowflake::conversion::{
     create_stage, local_name, rows_file, script_identifier, sequence_statement, stage_head,
@@ -208,7 +209,7 @@ pub(crate) fn format_script(source: &str, words: &[&str], count: usize) -> Optio
 
 pub(crate) fn object_read(sql: &str, count: usize) -> Option<(Vec<String>, Vec<String>)> {
     if let Some(read) = declaration_read(sql, count) {
-        return Some((vec![read], vec!["Only the final metadata is returned. DuckDB changes no session settings, creates no stage or function, accesses no files and enforces no security policy.".to_owned()]));
+        return Some((vec![read], vec!["Only the final metadata is returned. DuckDB creates no objects, changes no session settings, accesses no files and enforces no security policy.".to_owned()]));
     }
     let statements = local_object_read(sql)?;
     (statements.len() == count).then(|| (statements, vec!["Use a fresh database. The metadata describes only the object created by this script.".to_owned()]))
@@ -296,6 +297,8 @@ fn declaration_read(sql: &str, count: usize) -> Option<String> {
         format!(r#"SELECT '{name}' AS "name", 'EXTERNAL' AS "type", '{comment}' AS "comment""#)
     } else if let Some(settings) = SnowflakeEvidence::session_settings(&steps, query) {
         parameter_rows(&settings)
+    } else if let Some(namespace) = namespace_read(&steps, query) {
+        namespace_rows(namespace)
     } else {
         let (name, settings) = SnowflakeEvidence::java_function_read(&steps, query)?;
         if let Some(flag) = settings.get("SECURE") {
@@ -305,6 +308,36 @@ fn declaration_read(sql: &str, count: usize) -> Option<String> {
         }
     };
     Some(read)
+}
+
+fn namespace_rows(read: NamespaceRead<'_>) -> String {
+    match read {
+        NamespaceRead::Database(comment) => format!(
+            r#"SELECT 'TRANSIENT' AS "options", '0' AS "retention_time", '{comment}' AS "comment""#
+        ),
+        NamespaceRead::Schema {
+            name,
+            comment,
+            managed,
+        } => {
+            let options = if managed {
+                "TRANSIENT, MANAGED ACCESS"
+            } else {
+                "TRANSIENT"
+            };
+            format!(
+                r#"SELECT '{name}' AS "name", '{options}' AS "options", '{comment}' AS "comment""#
+            )
+        }
+        NamespaceRead::Schemas(name) => format!(
+            r#"SELECT * FROM (VALUES ('{name}', 'SCHEMA'), ('PUBLIC', 'SCHEMA')) AS schemas("name", "kind") ORDER BY 1"#
+        ),
+        NamespaceRead::Table(name) => format!(r#"SELECT '{name}' AS "name", 'TABLE' AS "kind""#),
+        NamespaceRead::Extension(days) => {
+            let value = days.map_or_else(|| "NULL::VARCHAR".to_owned(), |n| format!("'{n}'"));
+            format!(r#"SELECT 'MAX_DATA_EXTENSION_TIME_IN_DAYS' AS "key", {value} AS "override""#)
+        }
+    }
 }
 
 fn parameter_rows(settings: &BTreeMap<&str, &str>) -> String {

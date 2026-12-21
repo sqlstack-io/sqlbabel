@@ -1436,3 +1436,135 @@ reading = "Compare the ordered item identifiers in the selected table."
 cases = ["cases/translation/ddl/drop-schema.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-database.set.t001"
+form = "sf.ddl.alter-database.set"
+kind = "grammar_alternative"
+target = "ALTER DATABASE {{run_database}} SET MAX_DATA_EXTENSION_TIME_IN_DAYS = 0"
+note = "Read a local data extension limit of zero."
+catches = "confusing a local limit with an inherited default"
+reading = "Compare the parameter name and explicit override, including NULL when removed."
+cases = ["cases/translation/ddl/alter-database.set.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-database.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days.t001"
+form = "sf.ddl.alter-database.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days"
+kind = "grammar_alternative"
+target = "ALTER DATABASE {{run_database}} UNSET MAX_DATA_EXTENSION_TIME_IN_DAYS"
+note = "Check that removing the explicit database limit leaves no local override."
+catches = "confusing a local limit with an inherited default"
+reading = "Compare the parameter name and explicit override, including NULL when removed."
+cases = ["cases/translation/ddl/alter-database.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-schema.enable-disable-managed-access.t001"
+form = "sf.ddl.alter-schema.enable-disable-managed-access"
+kind = "grammar_alternative"
+target = "ALTER SCHEMA {{run_database}}.ORDERS ENABLE MANAGED ACCESS"
+note = "Read the managed access option on a transient schema."
+catches = "reading a different namespace or ignoring a declared change"
+reading = "Compare the projected metadata of the newly created object."
+cases = ["cases/translation/ddl/alter-schema.enable-disable-managed-access.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-schema.set.t001"
+form = "sf.ddl.alter-schema.set"
+kind = "grammar_alternative"
+target = "ALTER SCHEMA {{run_database}}.ORDERS SET COMMENT = 'current'"
+note = "Read the new schema comment instead of the original one."
+catches = "reading a different namespace or ignoring a declared change"
+reading = "Compare the projected metadata of the newly created object."
+cases = ["cases/translation/ddl/alter-schema.set.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-schema.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days.t001"
+form = "sf.ddl.alter-schema.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days"
+kind = "grammar_alternative"
+target = "ALTER SCHEMA {{run_database}}.ORDERS UNSET MAX_DATA_EXTENSION_TIME_IN_DAYS"
+note = "Check that removing the explicit schema limit leaves no local override."
+catches = "confusing a local limit with an inherited default"
+reading = "Compare the parameter name and explicit override, including NULL when removed."
+cases = ["cases/translation/ddl/alter-schema.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-database.create-or-alter-database.t001"
+form = "sf.ddl.create-database.create-or-alter-database"
+kind = "grammar_alternative"
+target = "CREATE OR ALTER TRANSIENT DATABASE {{run_database}} DATA_RETENTION_TIME_IN_DAYS = 0 COMMENT = 'inventory'"
+note = "Update an existing transient database with a comment and read its options."
+catches = "reading a different namespace or ignoring a declared change"
+reading = "Compare the projected metadata of the newly created object."
+cases = ["cases/translation/ddl/create-database.create-or-alter-database.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-schema.create-or-alter-schema.t001"
+form = "sf.ddl.create-schema.create-or-alter-schema"
+kind = "grammar_alternative"
+target = "CREATE OR ALTER TRANSIENT SCHEMA {{run_database}}.ORDERS DATA_RETENTION_TIME_IN_DAYS = 0 COMMENT = 'products'"
+note = "Replace the schema comment through a new declaration."
+catches = "reading a different namespace or ignoring a declared change"
+reading = "Compare the projected metadata of the newly created object."
+cases = ["cases/translation/ddl/create-schema.create-or-alter-schema.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-database.t001"
+form = "sf.ddl.desc-database"
+kind = "grammar_alternative"
+target = "DESC DATABASE {{run_database}}"
+note = "List the created schema alongside the public schema."
+catches = "omitting an object or listing it under the wrong parent"
+reading = "Compare the ordered object names and kinds."
+cases = ["cases/translation/ddl/desc-database.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-schema.t001"
+form = "sf.ddl.desc-schema"
+kind = "grammar_alternative"
+target = "DESC SCHEMA {{run_database}}.ORDERS"
+note = "Inspect the table under the newly created schema."
+catches = "omitting an object or listing it under the wrong parent"
+reading = "Compare the ordered object names and kinds."
+cases = ["cases/translation/ddl/desc-schema.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-databases.t001"
+form = "sf.ddl.show-databases"
+kind = "grammar_alternative"
+target = "SHOW DATABASES LIKE '{{run_database}}'"
+note = "Read the transient option and zero retention on the newly created database."
+catches = "reading a different namespace or ignoring a declared change"
+reading = "Compare the projected metadata of the newly created object."
+cases = ["cases/translation/ddl/show-databases.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-schemas.t001"
+form = "sf.ddl.show-schemas"
+kind = "grammar_alternative"
+target = "SHOW SCHEMAS IN DATABASE {{run_database}}"
+note = "Inspect a transient schema with an explicit comment."
+catches = "reading a different namespace or ignoring a declared change"
+reading = "Compare the projected metadata of the newly created object."
+cases = ["cases/translation/ddl/show-schemas.toml#read001"]
+required = true
+expects = "rows"
