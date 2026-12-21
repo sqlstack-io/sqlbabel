@@ -19978,3 +19978,564 @@ note = "Checked 197 required obligations against both recording orders. The 66 d
 
 [review.definitions]
 "ch.functions.string-search.multisearchfirstpositionutf8" = "95840bf126cd1040261d361ac3dbd271e5288838769c62c715229e7edc163e55"
+
+[[review]]
+id = "ch-functions-1176"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.json.dynamicelement",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.json.dynamicelement" = "41b75491874e5670b708b1eda946473faf0d3275f0db6273c87fd19989b4b615"
+
+[review.definitions]
+"ch.functions.json.dynamicelement" = "4223bc3ece9c5de357af97b805c3c24772254d8058a8bfadc252dfaf54e6ceea"
+
+[[review]]
+id = "ch-functions-1177"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.json.jsonmergepatch",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.json.jsonmergepatch" = "a9ae2e98821a79d9d3f01f919e14566ded99793813a74dcf546babce921dd121"
+
+[review.definitions]
+"ch.functions.json.jsonmergepatch" = "7716196d46560d08c232d3d0935e93f1f252825fc2be9d8fb3386216cfd8fd9b"
+
+[[review]]
+id = "ch-functions-1178"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.json.simplejsonextractbool",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.json.simplejsonextractbool" = "50b4c51b1962654781abbafe46c956783e91c29654c7a0a7e5ea70ced89fe30e"
+
+[review.definitions]
+"ch.functions.json.simplejsonextractbool" = "6f5c342282e897bd99682f37482415fe4f3c9ec348a3af9ab302cf53239ba1a0"
+
+[[review]]
+id = "ch-functions-1179"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.json.simplejsonextractfloat",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.json.simplejsonextractfloat" = "f1748af09403d680073043f5dd5ce55860f0566435f0302d3409f58d486317a5"
+
+[review.definitions]
+"ch.functions.json.simplejsonextractfloat" = "8f8ac83d7cecf67e127fa706de62c3d24f95d123095ed696d6a7f14b5d752d0b"
+
+[[review]]
+id = "ch-functions-1180"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.json.simplejsonextractint",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.json.simplejsonextractint" = "a7f6011bf551096d3c85d83cd112e6c3af3fcb7fd405baa34bac01d3bbd0124a"
+
+[review.definitions]
+"ch.functions.json.simplejsonextractint" = "057b31fcec28e45da5706858df8f461a207099a77ba9e9d10bfa2098b1a7fe4b"
+
+[[review]]
+id = "ch-functions-1181"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.json.simplejsonextractraw",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.json.simplejsonextractraw" = "49ca6275462f4a583ff3009b2410ef92695fc7eeb0bfa0b43ba7fd7c10b892fd"
+
+[review.definitions]
+"ch.functions.json.simplejsonextractraw" = "32bcd6396475000428370f1af48903fc24a0711b5578671ff7078b91049701d6"
+
+[[review]]
+id = "ch-functions-1182"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.json.simplejsonextractstring",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.json.simplejsonextractstring" = "38d27a263c9b118f063cbf9b1977f917c2426ca9db5812e4dd49af88aab021a2"
+
+[review.definitions]
+"ch.functions.json.simplejsonextractstring" = "146e881aa6de0a22cf3b3ffe77685e7a4c5e57c135ad86abb0c70b6a25575d04"
+
+[[review]]
+id = "ch-functions-1183"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.json.simplejsonextractuint",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.json.simplejsonextractuint" = "30c4fbb133da14b1ab85520fe90e9593f94592240e353a926fe0f665f40ee27c"
+
+[review.definitions]
+"ch.functions.json.simplejsonextractuint" = "9cc4b3435c230962edddebd9a3e8d7b2f93da047a2eb2662a19d077910c9b9a0"
+
+[[review]]
+id = "ch-functions-1184"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.json.simplejsonhas",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.json.simplejsonhas" = "c11f5edb381dc4622cbec7544b4c52ef1cacfe315863d47c34862ec67e12e465"
+
+[review.definitions]
+"ch.functions.json.simplejsonhas" = "2b2e4c30d8830f9dd55ea9f10b1e1cf0b90b7699d48aab32d37ce8449628836a"
+
+[[review]]
+id = "ch-functions-1185"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.json.visitparamextractbool",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.json.visitparamextractbool" = "684a5a802cb6d8f6148fee6d06b72956a67229a1b35f5bd0d8c151e3e460a78c"
+
+[review.definitions]
+"ch.functions.json.visitparamextractbool" = "cecc0688b70d489c36606f40d1af05631a6cf0003381ef3c97fcbdd5f49400c7"
+
+[[review]]
+id = "ch-functions-1186"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.json.visitparamextractfloat",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.json.visitparamextractfloat" = "20930ce7ff403e2ef43691c9f1a0b44e85c02bf152ac8e6e8e47c94b6f97c0a5"
+
+[review.definitions]
+"ch.functions.json.visitparamextractfloat" = "b1069111dca968ea5f23aa2289f39f2b5ea640521fa68a6faa4d2db48c7ecad4"
+
+[[review]]
+id = "ch-functions-1187"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.json.visitparamextractint",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.json.visitparamextractint" = "9ff980fbffb84abdee29b2a5ca8d66cbe25bb4d8362b7617fe7cbd703a8026e7"
+
+[review.definitions]
+"ch.functions.json.visitparamextractint" = "b2dbbd7c541bd6aa7a89f5e6cb72fa174314a1c4da717408dfd78dfbecba9d38"
+
+[[review]]
+id = "ch-functions-1188"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.json.visitparamextractraw",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.json.visitparamextractraw" = "ffc97dd929018ecea9b2ac5470a6ee56f33f5d1d7b84710ff3895a855a748676"
+
+[review.definitions]
+"ch.functions.json.visitparamextractraw" = "251c581c6a22cafadc78300b7089f989bc6d8072d7c12e45fba72cf6cf9370aa"
+
+[[review]]
+id = "ch-functions-1189"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.json.visitparamextractstring",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.json.visitparamextractstring" = "6ca21d724518cbff056962cd7c42f34a8378fb904e0d476ddeb009d376095d40"
+
+[review.definitions]
+"ch.functions.json.visitparamextractstring" = "6045fd7c6099bb2f8010cfc9d75bf69a0a1648551b4146c32401bcd2d7875ef0"
+
+[[review]]
+id = "ch-functions-1190"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.json.visitparamextractuint",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.json.visitparamextractuint" = "0f4f4f2c54435346cad67271aa45f536db6016d926cd5791c9fc12f23f472b4e"
+
+[review.definitions]
+"ch.functions.json.visitparamextractuint" = "5da714a4bc57fc591ec7230c3bd79a35e03597f1ade427c3c86d7280d846c0cf"
+
+[[review]]
+id = "ch-functions-1191"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.json.visitparamhas",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.json.visitparamhas" = "23d8b0697e6f7d5e037995b8dca702b5e6a4cdb72e89148ff94232cc95f064e1"
+
+[review.definitions]
+"ch.functions.json.visitparamhas" = "a4c68d8e095157d3b647a4eebaa82c0062ad612fe8a39a966f8d1b2bd505bb37"
+
+[[review]]
+id = "ch-functions-1192"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.formatreadabletimedelta",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.other.formatreadabletimedelta" = "2e5154beb03cca324d82f63609a5195ffb33f469d71a6855a08f74782b2ded0d"
+
+[review.definitions]
+"ch.functions.other.formatreadabletimedelta" = "a5fdce8f5f851d51cfd7bc5ff56f7b31a080b78190f91d25ef3df2a31fabf11d"
+
+[[review]]
+id = "ch-functions-1193"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.getmergetreesetting",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.other.getmergetreesetting" = "3ce6e90d80bf293663755678da94bb4e7bbb5a1fc8d3daafe42b356de8f32a48"
+
+[review.definitions]
+"ch.functions.other.getmergetreesetting" = "3990bd4fb76a4bfc70b69fe51a16085c4a5dcd39ae41dc6dbfb1ebe0a9184722"
+
+[[review]]
+id = "ch-functions-1194"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.getserversetting",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.other.getserversetting" = "8bae7195f07149fc29f6a8016e8fde85188ba0f9a9545846ea7d103fd77f30ee"
+
+[review.definitions]
+"ch.functions.other.getserversetting" = "8f3e89f17b52e8ca5bb8bb6bc69df03be7589498b60a8c0960108f963f9872f6"
+
+[[review]]
+id = "ch-functions-1195"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.getsetting",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.other.getsetting" = "d3d4b3e337b6db8f15d07e6b8ff16740a4c9de7a763fdec2de21db75404ecca9"
+
+[review.definitions]
+"ch.functions.other.getsetting" = "031c5fe264a6f1e3c2ce106e43eeb78f2e4f1fac24c83385cb4cb20baeb4530b"
+
+[[review]]
+id = "ch-functions-1196"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.getsettingordefault",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.other.getsettingordefault" = "9164a4f6b330fe4d7458c8b96121e6daf68463613171cad0a12f25a334f36383"
+
+[review.definitions]
+"ch.functions.other.getsettingordefault" = "c93713e942a7a23278c613c17195236e9f14bb43de2e91884e9c91396d051a3f"
+
+[[review]]
+id = "ch-functions-1197"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.initializeaggregation",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.other.initializeaggregation" = "0dbcbf2db3e8af0f8a04075348fd696650973f7df228256d301b25128568e111"
+
+[review.definitions]
+"ch.functions.other.initializeaggregation" = "649c1b0f45fa09d38013076743ed3090414bd72211fd5b30a9cd3bd3b5b6466c"
+
+[[review]]
+id = "ch-functions-1198"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.lowcardinalityindices",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.other.lowcardinalityindices" = "61a51545ce434d2ca51d49a60c3ebe4a1b579d20776a15e4cb7a95cd4071ebf3"
+
+[review.definitions]
+"ch.functions.other.lowcardinalityindices" = "9e3409046046e760a910e418784730da4685a81441f6fc07b66f730742ae0b12"
+
+[[review]]
+id = "ch-functions-1199"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.lowcardinalitykeys",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.other.lowcardinalitykeys" = "b5d1ae638307614a77191fb6927f897741a43f08defa6e0d4df376e639ba70b7"
+
+[review.definitions]
+"ch.functions.other.lowcardinalitykeys" = "f5bf77a131c7e570b471c2aa84f27b01dd33dc2aea52b60247566a39036155bc"
+
+[[review]]
+id = "ch-functions-1200"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.partitionid",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.other.partitionid" = "5f646fae20d16f33d4c9bbfeeb9a4cbbdaea8e4c187d55d82cb80d7c7eba28ae"
+
+[review.definitions]
+"ch.functions.other.partitionid" = "3d28a57b2590bb2a4169d646a872c3d8dd8d7c9c6f8584ef08799722daa359a3"
+
+[[review]]
+id = "ch-functions-1201"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.partitionid.partitionid",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.other.partitionid.partitionid" = "869c1055cfc904f0b2e8a22901f5774dd7ac12253e40aa99e5be4c31c09f5c65"
+
+[review.definitions]
+"ch.functions.other.partitionid.partitionid" = "e98a9e4941ac71ee48524c67cb439edd8a4e4c98ea810d2e731c77f94b16229e"
+
+[[review]]
+id = "ch-functions-1202"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.variantelement",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.other.variantelement" = "ee070469a3a65791eae267aaf07384874c75bd71df8552e6355c7d572e87d278"
+
+[review.definitions]
+"ch.functions.other.variantelement" = "a88f748cd1431d98a2618aebdcca9a618c6399fad66ade1fd63ce4f990fa5de5"
+
+[[review]]
+id = "ch-functions-1203"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.splitting-merging.tokens",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.splitting-merging.tokens" = "e9bed33277cb83bfb9b74774247cff2e47d4284227a39d925d0bda4a705dd3c0"
+
+[review.definitions]
+"ch.functions.splitting-merging.tokens" = "de4a3ae2392f45b2f71389f0f6a92607fac90b37a25cce0935d0ce68ed10ea0a"
+
+[[review]]
+id = "ch-functions-1204"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-replace.printf",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.string-replace.printf" = "53b4d5a67054f91316446bc132cb7172de51bedc6b9a95eef80662a64bac8965"
+
+[review.definitions]
+"ch.functions.string-replace.printf" = "f40f94ce4db8813a7a85abf467cc45fbf9165a1531b3d8b6b9ce908047fe11de"
+
+[[review]]
+id = "ch-functions-1205"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.url.cuturlparameter",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.url.cuturlparameter" = "c543ccd4b0bbbf2079ab5343527ebaded9fb0628cc05061b8c7f262417b2055d"
+
+[review.definitions]
+"ch.functions.url.cuturlparameter" = "61c4ddd12198ef4236e0919e347a69e077302ea8057230649283a3a43ed1c4c1"
+
+[[review]]
+id = "ch-functions-1206"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.url.extracturlparameter",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.url.extracturlparameter" = "8c5f46c7e049115833592311dd41d7a2198275ff2461d2d140bf15a64e6003fe"
+
+[review.definitions]
+"ch.functions.url.extracturlparameter" = "0a2e89e8762fb80f1b6d2907b03bab3c4a32718f99623a9dea114d8a3b96ccb2"
+
+[[review]]
+id = "ch-functions-1207"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.uuid.uuidstringtonum",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.uuid.uuidstringtonum" = "983d6404779323466416c002afb87e17a06b9e141be5cd03cade1cffb0a38534"
+
+[review.definitions]
+"ch.functions.uuid.uuidstringtonum" = "44bdea11f7c6fed667fbe5f1365afbc0b1ea0a52ffaf45643926e6137489e76e"
+
+[[review]]
+id = "ch-functions-1208"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:04:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.uuid.uuidtonum",
+]
+note = "Checked 331 required obligations against both recording orders. All 33 new typed calls execute. The 162 distinct strict trees preserve literals, call arguments and alias spellings. All 119 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.uuid.uuidtonum" = "0e8f8c4bdce3479eaca5462c0107ff6befb23e43ed5d4aacdf3a6bcc1003aa71"
+
+[review.definitions]
+"ch.functions.uuid.uuidtonum" = "b7085cf753b87b43833ce1c8b4b133bd0b92d334b9e9d0d51baf0fde0e7f3fb4"
