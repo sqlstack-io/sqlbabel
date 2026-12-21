@@ -408,7 +408,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     KnownDifference {
         name: "float_sum_any_order",
         title: "FLOAT aggregates can change with the order of addition",
-        differs: "DuckDB uses its own addition order for FLOAT sums and averages and its own calculation for variance, standard deviation and covariance. More than the last digit can change.",
+        differs: "DuckDB uses its own addition order for FLOAT sums and averages and its own calculation for covariance. More than the last digit can change.",
         details: Some(
             "The average of 0.1, 0.2 and 0.3 can fall on either side of 0.2. Adding 1 between 1e16 and -1e16 can lose the 1 entirely.",
         ),

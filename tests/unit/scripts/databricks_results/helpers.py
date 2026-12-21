@@ -11,9 +11,10 @@ from scripts.databricks_receipts.types import Row
 from tests.unit.scripts.databricks_results._test_types import RecordTestCase
 
 VERSION: Row = {"result": {"data_array": [["2026.49", "UTC", EXPECTED_COLLATION]]}}
-SETTINGS: Row = {
-    "result": {"data_array": [["ANSI_MODE", "true"], ["LEGACY_TIME_PARSER_POLICY", "CORRECTED"]]}
-}
+SETTINGS: list[Row] = [
+    {"result": {"data_array": [["ANSI_MODE", "true"]]}},
+    {"result": {"data_array": [["LEGACY_TIME_PARSER_POLICY", "CORRECTED"]]}},
+]
 CASE: Row = {
     "source_dialect": "databricks",
     "pinned_parameters": {
@@ -32,7 +33,7 @@ def inline(test_case: RecordTestCase, tmp_path: Path, monkeypatch: pytest.Monkey
     monkeypatch.setattr(
         "scripts.databricks_results.main.run.JournalClient", Mock(return_value=client)
     )
-    client.require.side_effect = [VERSION, SETTINGS]
+    client.require.side_effect = [VERSION, *SETTINGS]
     column: Row = {
         "name": "x",
         "type_name": test_case.kind,

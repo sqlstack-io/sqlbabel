@@ -95,8 +95,12 @@ options off if you read an array by position or compare concatenated strings.
 **FLOAT aggregates can change which rows you get.** By default, SQLBabel raises an
 error when it can't guarantee the same total in every order. `float_sum_any_order = true`
 lets DuckDB add the values in its own order for `SUM` and `AVG` and use its own calculation
-for variance, standard deviation and covariance. SQLBabel warns when a query uses this option.
+for covariance. SQLBabel warns when a query uses this option.
 Set `float_sum_any_order = false` to keep the guard even with `all = true`.
+
+Variance and standard deviation always keep the guard. For example, on four consecutive
+`FLOAT` values from 1,000,000,001 to 1,000,000,004, Snowflake returns zero for `VARIANCE`
+while DuckDB's native calculation returns about 1.67.
 
 More than the last digit can change. These two examples use synthetic data. The results show
 one run of each query. Neither engine guarantees that order of addition.

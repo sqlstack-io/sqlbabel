@@ -1819,7 +1819,6 @@ forms = [
   "sf.functions.system-get-snowflake-platform-info",
   "sf.functions.system-get-stage-privatelink-authorized-endpoints",
   "sf.functions.system-get-table-archive-metadata",
-  "sf.functions.system-get-tag",
   "sf.functions.system-get-tag-allowed-values",
   "sf.functions.system-get-tag-on-current-column",
   "sf.functions.system-get-tag-on-current-table",

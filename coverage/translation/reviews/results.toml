@@ -33,9 +33,9 @@ reviewed_utc = "2026-11-06T06:50:00Z"
 
 [[signoff]]
 subject = "not-translatable:system-functions"
-sha256 = "f50ae0ed35995d60b459e5dd072c53917e2a267c7d0c21a27a131f6723cd69c1"
+sha256 = "d83ea9227479888690ee24a25e342cb7daeef82c01a27d8d446bd9b801d032c3"
 scope = "full"
-reviewed_utc = "2026-11-05T14:58:16Z"
+reviewed_utc = "2026-12-21T06:20:46Z"
 
 [[signoff]]
 subject = "not-translatable:ai-and-ml-functions"

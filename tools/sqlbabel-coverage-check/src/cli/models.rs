@@ -203,6 +203,9 @@ pub enum Command {
         /// Write the full report, with the worklist and capture queue, as JSON to this file.
         #[arg(long)]
         report: Option<PathBuf>,
+        /// Write resolved case links and obligation citations for offline route checks.
+        #[arg(long, requires = "statements")]
+        route_links: Option<PathBuf>,
         /// The target branch's baseline: print the diff against it and fail on any regression.
         #[arg(long)]
         against: Option<PathBuf>,

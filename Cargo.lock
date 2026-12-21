@@ -1355,7 +1355,7 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "sqlbabel"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "anstream",
  "arrow",
@@ -1385,7 +1385,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-blocks"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "duckdb",
  "serde_json",
@@ -1396,7 +1396,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-compare"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "arrow",
  "sqlbabel-policy",
@@ -1404,7 +1404,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-convert"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "num-bigint",
  "percent-encoding",
@@ -1427,7 +1427,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-coverage-check"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "clap",
  "serde",
@@ -1450,7 +1450,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-derive"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1459,7 +1459,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-diagnostics"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1471,7 +1471,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-evidence"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "arrow",
  "base64",
@@ -1499,7 +1499,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-fingerprint"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "sha2",
  "sqlbabel-fingerprint",
@@ -1510,7 +1510,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-format"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "serde_json",
  "sqlbabel-format",
@@ -1521,7 +1521,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-format-check"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "duckdb",
  "serde_json",
@@ -1531,7 +1531,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-parse"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "sqlbabel-syntax",
  "sqlbabel-syntax-bigquery",
@@ -1546,7 +1546,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-policy"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "serde",
  "sqlbabel-policy",
@@ -1555,7 +1555,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-python"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "pyo3",
  "serde",
@@ -1569,7 +1569,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-semantics"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "regex",
  "rustc-hash",
@@ -1592,7 +1592,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-syntax"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1604,7 +1604,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-syntax-bigquery"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "serde_json",
  "sqlbabel-syntax",
@@ -1613,7 +1613,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-syntax-clickhouse"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "serde_json",
  "sqlbabel-syntax",
@@ -1622,7 +1622,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-syntax-databricks"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "serde_json",
  "sqlbabel-syntax",
@@ -1631,7 +1631,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-syntax-duckdb"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "serde_json",
  "sqlbabel-syntax",
@@ -1640,7 +1640,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-syntax-postgres"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "serde_json",
  "sqlbabel-syntax",
@@ -1649,7 +1649,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-syntax-snowflake"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1662,7 +1662,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-syntax-sqlite"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "serde_json",
  "sqlbabel-syntax",
@@ -1671,7 +1671,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-syntax-sqlserver"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "serde_json",
  "sqlbabel-syntax",
@@ -1681,7 +1681,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-tokenize"
-version = "0.125.0"
+version = "0.127.0"
 dependencies = [
  "sqlbabel-syntax",
  "thiserror 1.0.69",

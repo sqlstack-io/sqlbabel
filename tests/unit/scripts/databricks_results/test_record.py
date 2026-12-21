@@ -65,6 +65,10 @@ def test_given_an_inline_result_when_recording_then_the_answer_is_written_once(
     assert "position" not in journal.read_text()
     with pytest.raises(FileExistsError):
         main(args)
+    assert [call.kwargs["sql"] for call in client.require.call_args_list[1:]] == [
+        "SET ANSI_MODE",
+        "SET LEGACY_TIME_PARSER_POLICY",
+    ]
     client.execute.assert_called_once_with(sql=CASE["source_sql"], schema=None)
 
 
@@ -102,7 +106,7 @@ def test_given_an_effect_when_recording_then_both_probes_share_one_disposable_sc
             "total_row_count": 0,
         }
     }
-    client.require.side_effect = [VERSION, SETTINGS, {}, {}, probe, probe, {}]
+    client.require.side_effect = [VERSION, *SETTINGS, {}, {}, probe, probe, {}]
     client.execute.return_value = {
         "statement_id": "statement-two",
         "status": {
@@ -128,7 +132,7 @@ def test_given_an_effect_when_recording_then_both_probes_share_one_disposable_sc
     assert effect["before"] == effect["after"]
     assert effect["statements"] == [test_case.expected]
     schema: str = client.execute.call_args.kwargs["schema"]
-    assert all(call.kwargs["schema"] == schema for call in client.require.call_args_list[3:6])
+    assert all(call.kwargs["schema"] == schema for call in client.require.call_args_list[4:7])
     assert client.require.call_args.kwargs["sql"].endswith(f".{schema} CASCADE")
 
 

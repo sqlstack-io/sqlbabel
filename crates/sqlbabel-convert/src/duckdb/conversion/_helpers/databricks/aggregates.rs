@@ -18,13 +18,15 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::geometry::point_projection;
 use crate::duckdb::conversion::_helpers::databricks::grouped::{
-    exact_integer_sum, filtered_sum, group_median, ordered_list, reduction, within_group,
+    exact_integer_sum, filtered_sum, group_median, ordered_list, reduction, render_quantile,
+    within_group,
 };
 use crate::duckdb::conversion::_helpers::databricks::inline_text::enum_projection;
 use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
 use crate::duckdb::conversion::_helpers::databricks::moments::{paired, unique_choice};
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
+use crate::duckdb::conversion::_helpers::databricks::sketches::percentile;
 use crate::duckdb::conversion::_helpers::databricks::unions::union_projection;
 use crate::duckdb::conversion::_helpers::databricks::variants::variant_projection;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
@@ -396,6 +398,9 @@ pub(super) fn projection(
     {
         return zipped(args, input, log);
     }
+    if let Some(sql) = percentile(node, input, log)? {
+        return Ok((sql, DuckdbType::Double));
+    }
     if let Some(result) = bit_projection(node, input, log)? {
         return Ok(result);
     }
@@ -457,6 +462,20 @@ pub(super) fn projection(
     if let Some(window) = node.get("window_function") {
         let _rule = log.rule(WINDOW_RULE);
         return analytic(window, input, log);
+    }
+    if let Some(cast) = node.get("cast")
+        && let Some(call) = cast["this"].get("function")
+        && call["name"]
+            .as_str()
+            .is_some_and(|op| op.eq_ignore_ascii_case("quantile_disc"))
+        && let Ok(target @ DuckdbType::Decimal { .. }) = target_type(&cast["to"])
+    {
+        let _cast = log.rule(CAST_RULE);
+        understood(cast, "cast", &["this", "to"])?;
+        let result = aggregate_projection(&cast["this"], input, log)?;
+        if result.1 == target {
+            return Ok(result);
+        }
     }
     if node["cast"]["this"].get("window_function").is_some() {
         return decimal_window(&node["cast"], input, log);
@@ -732,6 +751,16 @@ fn decimal_window(
     understood(cast, "cast", &["this", "to"])?;
     let target = target_type(&cast["to"])?;
     let window = &cast["this"]["window_function"];
+    if let Ok((op, [arg, fraction])) = scalar(&window["this"]["function"])
+        && matches!(op.as_str(), "quantile_disc")
+        && fraction.get("literal").is_some()
+        && !input.grouped
+        && let (item, ty @ DuckdbType::Decimal { .. }) = bound_column(&arg["column"], input)?
+        && ty == target
+    {
+        let over = full_partition(window, input)?;
+        return render_quantile("QUANTILE_DISC", (&item, ty), fraction, &format!(" {over}"));
+    }
     if let Ok((op, [arg])) = scalar(&window["this"]["function"])
         && matches!(op.as_str(), "bit_and" | "bit_or" | "bit_xor")
         && let Some(inner) = arg.get("cast")

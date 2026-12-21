@@ -632,13 +632,14 @@ fn given_obligations_when_running_the_results_command_then_the_json_reports_each
         write(directory.path(), "statements.json", &statements.to_string());
         write(directory.path(), "policy.toml", "");
         let report_path = directory.path().join("report.json");
+        let links_path = directory.path().join("links.json");
         let exit = results(
             (
                 Some(&directory.path().join("statements.json")),
                 Some(&directory.path().join("policy.toml")),
                 &directory.path().join("cases"),
             ),
-            ((true, false), Some(&report_path), None),
+            ((true, false), [Some(&report_path), Some(&links_path), None]),
             &Common {
                 root,
                 evidence: None,
@@ -648,6 +649,15 @@ fn given_obligations_when_running_the_results_command_then_the_json_reports_each
         .unwrap_or_else(|exit| exit);
         let buckets = std::fs::read_to_string(&report_path).ok().map(|text| {
             let report: serde_json::Value = serde_json::from_str(&text).expect("report JSON");
+            let links: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(&links_path).expect("route links"))
+                    .expect("links JSON");
+            assert!(report.get("case_forms").is_none());
+            assert_eq!(
+                links["forms"][COUNT_IF_CASE],
+                serde_json::json!(["sf.functions.count-if"])
+            );
+            assert_eq!(links["states"], report["obligation_states"]);
             let baseline: ResultsBaseline = serde_json::from_str(
                 &std::fs::read_to_string(translation.join("results-baseline.json"))
                     .expect("baseline"),
@@ -801,7 +811,7 @@ fn given_stale_local_cases_when_the_named_roots_lack_them_then_the_results_comma
         std::fs::create_dir_all(pinned.join("convert/empty")).expect("empty root");
         let exit = results(
             (None, None, &directory.path().join(test_case.cases)),
-            ((false, false), None, None),
+            ((false, false), [None; 3]),
             &Common {
                 root,
                 evidence: Some(directory.path().join(test_case.evidence)),
