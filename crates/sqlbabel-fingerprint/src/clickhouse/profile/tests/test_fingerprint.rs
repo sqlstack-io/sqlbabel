@@ -30,6 +30,27 @@ fn given_two_queries_when_fingerprinted_then_only_meaningful_edits_change_the_di
             expected_same: false,
         },
         StabilityTestCase {
+            description: "a selected column named like a keyword keeps its case, so the outer query picks a different column",
+            dialect: FingerprintDialect::ClickHouse,
+            first: "SELECT To FROM (SELECT 1 AS To, 2 AS to)",
+            second: "SELECT to FROM (SELECT 1 AS To, 2 AS to)",
+            expected_same: false,
+        },
+        StabilityTestCase {
+            description: "ClickHouse compares function names by case, so a call keeps its case",
+            dialect: FingerprintDialect::ClickHouse,
+            first: "SELECT toString(1)",
+            second: "SELECT tostring(1)",
+            expected_same: false,
+        },
+        StabilityTestCase {
+            description: "a keyword before a parenthesis still folds where the parser reads it as one",
+            dialect: FingerprintDialect::ClickHouse,
+            first: "SELECT a FROM t WHERE b NOT IN (1) AND exists(SELECT 1)",
+            second: "select a from t where b not in (1) and EXISTS(select 1)",
+            expected_same: true,
+        },
+        StabilityTestCase {
             description: "a heredoc's body is significant",
             dialect: FingerprintDialect::ClickHouse,
             first: "SELECT $t$a$t$",

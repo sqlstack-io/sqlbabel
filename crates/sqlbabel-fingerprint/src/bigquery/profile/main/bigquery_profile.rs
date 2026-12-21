@@ -11,5 +11,6 @@ pub(crate) fn bigquery_profile() -> FingerprintProfile {
         texts: bigquery_texts,
         is_reserved,
         folds_in_context: |_, _| false,
+        parse: None,
     }
 }
