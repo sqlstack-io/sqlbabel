@@ -10,8 +10,8 @@ use crate::dialects::types::EvidenceProfile;
 use crate::results::models::RecordedFailure;
 use crate::reverse::types::ReverseTarget;
 use crate::snowflake::profile::constants::{
-    DATABASE, LOCAL_STATEMENTS, RETENTION, SESSION_SETTINGS, SOURCE_STATEMENTS, TABLES_PROBE,
-    UNSET_COMMENT,
+    CURRENT_SCHEMA_QUERY, DATABASE, LOCAL_STATEMENTS, RETENTION, SESSION_SETTINGS,
+    SOURCE_STATEMENTS, TABLES_PROBE, UNSET_COMMENT,
 };
 use sqlbabel_policy::policy::models::EvidenceDialect;
 /// Only the declared properties are observable; no access policy is applied.
@@ -787,7 +787,7 @@ impl SnowflakeEvidence {
             }
             _ => (None, rest),
         };
-        if query == "SELECT CURRENT_SCHEMA()"
+        if query == CURRENT_SCHEMA_QUERY
             || query
                 == format!(
                     "SELECT CURRENT_DATABASE() = '{db}' AS ACTIVE_DB, CURRENT_DATABASE() = 'OTHER' AS OTHER_DB"

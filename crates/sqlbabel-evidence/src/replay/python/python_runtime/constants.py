@@ -24,4 +24,5 @@ LARGEST_EXACT_FLOAT_INTEGER: int = 2**53
 TEXT_ENCODING: str = "utf-8"
 
 XML_BOOLEANS: dict[str, bool] = {"true": True, "false": False}
+XML_PRESERVE: str = "preserve"
 DECIMAL_POINT: str = "."

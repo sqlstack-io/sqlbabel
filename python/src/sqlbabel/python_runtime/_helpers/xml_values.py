@@ -9,7 +9,12 @@ from typing import Any
 from xml.parsers import expat
 from xml.sax.saxutils import escape
 
-from sqlbabel.python_runtime.constants import DECIMAL_POINT, EXPONENT_MARK, XML_BOOLEANS
+from sqlbabel.python_runtime.constants import (
+    DECIMAL_POINT,
+    EXPONENT_MARK,
+    XML_BOOLEANS,
+    XML_PRESERVE,
+)
 from sqlbabel.python_runtime.exceptions import XmlError
 
 
@@ -70,7 +75,7 @@ class _Document:
 
     def end(self, tag: str) -> None:
         element, children = self.stack.pop()
-        preserve: bool = self.space.pop() == "preserve"
+        preserve: bool = self.space.pop() == XML_PRESERVE
         content: list[Any] = []
         for child in children:
             if isinstance(child, str):
@@ -202,7 +207,6 @@ def xml_text(document: str) -> str:
 def _typed_tag(*, tag: str, value: Any) -> str:
     if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9.-]*", tag):
         raise XmlError("TO_XML requires simple XML element names")
-    # Snowflake reserves _. for escaped name characters, including the dot itself.
     tag = tag.replace("_.", "__.2E.")
     if value is None:
         return f'<{tag} type="NULL_VALUE" xsi:nil="true"/>'
