@@ -1208,3 +1208,15 @@ reading = "Compare the ordered keys, adjusted units and row count."
 cases = ["cases/translation/ddl/create-dynamic-table.create-or-alter-dynamic.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-stage.set.syntax.t001"
+form = "sf.ddl.alter-stage.set.syntax"
+kind = "grammar_alternative"
+target = "ALTER STAGE INBOX SET COMMENT = 'Weekly files'"
+note = "Read the new comment after replacing the original stage description."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/alter-stage.set.syntax.toml#read001"]
+required = true
+expects = "rows"

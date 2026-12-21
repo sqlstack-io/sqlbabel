@@ -1502,3 +1502,8 @@ reason = "Read the direct tag on the downstream snapshot. The cited setup and re
 forms = ["sf.ddl.create-dynamic-table.create-or-alter-dynamic"]
 constructs = ["node:select"]
 reason = "Read the two initialized rows of a typed snapshot after another base insert. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-stage.set.syntax"]
+constructs = ["node:show"]
+reason = "Read the new comment after replacing the original stage description. The cited setup and read together identify this form."

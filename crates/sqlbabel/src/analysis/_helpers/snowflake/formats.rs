@@ -207,7 +207,12 @@ pub(crate) fn format_script(source: &str, words: &[&str], count: usize) -> Optio
 }
 
 pub(crate) fn object_read(sql: &str) -> Option<Vec<String>> {
-    let (create, query) = sql.trim().trim_end_matches(';').split_once(';')?;
+    let (setup, query) = sql.trim().trim_end_matches(';').rsplit_once(';')?;
+    let (create, change) = setup
+        .split_once(';')
+        .map_or((setup, None), |(first, second)| {
+            (first, Some(second.trim()))
+        });
     let (create, query) = (create.trim(), query.trim());
     let (kind, name) = SnowflakeEvidence::object_metadata(create, query)?;
     let describe = query.starts_with("DESC ");
@@ -253,5 +258,18 @@ pub(crate) fn object_read(sql: &str) -> Option<Vec<String>> {
         }
         _ => return None,
     };
-    Some(vec![setup, read])
+    let mut output = vec![setup];
+    if let Some(change) = change {
+        let (head, value) = stage_head(change)?;
+        if kind != "STAGE" || head != format!("ALTER STAGE {name} SET COMMENT = ") {
+            return None;
+        }
+        output.push(format!(
+            "COMMENT ON TABLE {STAGE_SCHEMA}.{} IS '{}'",
+            stage_name(name)?,
+            value?
+        ));
+    }
+    output.push(read);
+    Some(output)
 }

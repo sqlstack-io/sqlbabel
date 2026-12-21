@@ -382,17 +382,18 @@ impl EvidenceProfile for SnowflakeEvidence {
         if Self::dynamic_setup(case) || Self::tag_setup(case) {
             return true;
         }
-        if let ([create], Some(query)) = (case.setup.as_slice(), case.query.as_deref())
-            && Self::object_metadata(create, query).is_some()
-        {
-            return true;
-        }
         let [create, changes @ ..] = case.setup.as_slice() else {
             return false;
         };
         let Some(query) = case.query.as_deref() else {
             return false;
         };
+        if let Some((kind, name)) = Self::object_metadata(create, query) {
+            return changes.is_empty()
+                || matches!(changes, [change] if kind == "STAGE"
+                    && change.starts_with(&format!("ALTER STAGE {name} SET COMMENT = '"))
+                    && Self::source_statement(change));
+        }
         let prefix = if let Some(name) = Self::type_read(query) {
             if *create != format!("CREATE TYPE {name} AS NUMBER(10,0)") {
                 return false;

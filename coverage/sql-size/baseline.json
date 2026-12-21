@@ -8518,6 +8518,7 @@
     "translation/ddl/alter-function.unset-comment-headers-context-headers.toml#read001": 273,
     "translation/ddl/alter-function.unset-tag.toml#read001": 57,
     "translation/ddl/alter-stage.set-tag.toml#read001": 99,
+    "translation/ddl/alter-stage.set.syntax.toml#read001": 226,
     "translation/ddl/alter-stage.unset-tag.toml#read001": 99,
     "translation/ddl/alter-table-column.datagovnpolicytagaction.toml#read001": 87,
     "translation/ddl/alter-table.datagovnpolicytagaction.toml#read001": 84,
