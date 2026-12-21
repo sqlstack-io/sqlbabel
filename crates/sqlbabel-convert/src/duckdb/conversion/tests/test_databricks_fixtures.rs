@@ -494,6 +494,11 @@ fn given_guarded_decimal_division_when_converting_then_require_the_rounding_digi
 fn given_guarded_scalar_inputs_when_converting_then_keep_the_transformed_values() {
     let test_cases = [
         ConvertTestCase {
+            description: "an integer digit preserves the leading zero in decimal text",
+            query: "SELECT CAST(0.10 AS VARCHAR) AS x",
+            expected_sql: "CAST(CAST('0.10' AS DECIMAL(3,2)) AS STRING)",
+        },
+        ConvertTestCase {
             description: "decimal text retains the declared scale without a floating-point conversion",
             query: "WITH t AS (SELECT CAST(-0.0000000001 AS DECIMAL(38,10)) AS x UNION ALL SELECT CAST(1.50 AS DECIMAL(38,10))) SELECT CAST(x AS VARCHAR) AS r FROM t",
             expected_sql: "CAST(`x` AS STRING)",
@@ -920,6 +925,11 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
 #[test]
 fn given_incompatible_rows_when_converting_then_refuse_the_union() {
     let test_cases = [
+        RefuseTestCase {
+            description: "Databricks would add a zero before the decimal point",
+            query: "SELECT CAST(.10 AS VARCHAR) AS x",
+            expected_reason: "no Databricks cast",
+        },
         RefuseTestCase {
             description: "a narrowed position sum must reserve a carry digit",
             query: "SELECT CAST((CAST(9 AS DECIMAL(38,0)) + CAST(1 AS DECIMAL(38,0))) AS DECIMAL(1,0)) AS r",
