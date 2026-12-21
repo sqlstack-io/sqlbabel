@@ -11,8 +11,11 @@ import pyarrow as pa
 import pytest
 from snowflake.connector.errors import NotSupportedError, ProgrammingError
 
+from sqlbabel_record.recording.models import WarehouseFailure
+from sqlbabel_record.snowflake.classes.snowflake_session import SnowflakeSession
 from tests.unit.recorder.src.sqlbabel_record.snowflake._test_types import (
     FlowReceiptTestCase,
+    MetadataPipeTestCase,
     UnsetReceiptTestCase,
 )
 from tests.unit.recorder.src.sqlbabel_record.snowflake.helpers import context_cursor, record_receipt
@@ -24,21 +27,60 @@ _QUERY: str = "00000000-0000-0000-0000-000000000001"
 @pytest.mark.parametrize(
     "test_case",
     (
+        MetadataPipeTestCase(
+            description="describe the pipe instead of explaining its result reference",
+            sql='SHOW PRIMARY KEYS IN TABLE items ->> SELECT "column_name" FROM $1',
+            error=None,
+            expected_errno=None,
+        ),
+        MetadataPipeTestCase(
+            description="preserve a compilation failure from the connector",
+            sql='DESC TABLE items ->> SELECT "missing" FROM $1',
+            error=ProgrammingError(errno=904, sqlstate="42000"),
+            expected_errno=904,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_metadata_pipe_when_compiling_then_describe_without_execution(
+    test_case: MetadataPipeTestCase,
+) -> None:
+    connection: Mock = Mock()
+    cursor: Mock = connection.cursor.return_value
+    cursor.describe.return_value = ()
+    cursor.describe.side_effect = test_case.error
+    failure: WarehouseFailure | None = SnowflakeSession(connection).compile_failure(test_case.sql)
+    assert getattr(failure, "errno", None) == test_case.expected_errno
+    cursor.describe.assert_called_once_with(test_case.sql)
+    cursor.execute.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FlowReceiptTestCase(
+            description="scan the JSON result of a local result set once",
+            sql="EXECUTE IMMEDIATE $$DECLARE stmt VARCHAR DEFAULT 'SELECT 41'; res RESULTSET; "
+            "BEGIN res := (EXECUTE IMMEDIATE :stmt); RETURN TABLE(res); END;$$",
+            expected_rows={"41": [41]},
+        ),
         FlowReceiptTestCase(
             description="restore the original order after a reversed scan",
-            sql="SELECT column1 AS id, column2 AS units FROM VALUES (1, NULL), (2, -9) ->> "
+            sql=_INPUT
+            + "SELECT column1 AS id, column2 AS units FROM VALUES (1, NULL), (2, -9) ->> "
             "SELECT id, units FROM $1 ORDER BY id",
             expected_rows={"ID": [1, 2], "UNITS": [None, -9]},
         ),
         FlowReceiptTestCase(
             description="preserve values from different segments",
-            sql="SELECT 17 AS n ->> SELECT n + 4 AS n FROM $1 ->> "
+            sql=_INPUT + "SELECT 17 AS n ->> SELECT n + 4 AS n FROM $1 ->> "
             "SELECT a.n AS first_n, b.n AS second_n FROM $2 AS a CROSS JOIN $1 AS b",
             expected_rows={"FIRST_N": [17], "SECOND_N": [21]},
         ),
         FlowReceiptTestCase(
             description="keep the final projection order",
-            sql="SELECT column1 AS id, column2 AS units FROM VALUES (1, 8), (2, -3) WHERE column1 = 2 "
+            sql=_INPUT
+            + "SELECT column1 AS id, column2 AS units FROM VALUES (1, 8), (2, -3) WHERE column1 = 2 "
             "->> SELECT $2 AS units, $1 AS id FROM $1",
             expected_rows={"UNITS": [-3], "ID": [2]},
         ),
@@ -62,7 +104,7 @@ def test_given_json_flow_when_recording_then_arrow_preserves_order(
     scan.fetch_arrow_all.return_value = pa.table({k: v[::-1] for k, v in rows.items()})
     connection: Mock = Mock()
     connection.cursor.side_effect = [Mock(), context_cursor(), context_cursor(), original, scan]
-    statement: str = _INPUT + test_case.sql
+    statement: str = test_case.sql
     summary, receipt = record_receipt(
         directory=tmp_path, connection=connection, statement=statement
     )

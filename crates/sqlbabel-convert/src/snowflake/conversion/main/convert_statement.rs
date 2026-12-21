@@ -123,6 +123,31 @@ fn output_variants(
             context,
         )?;
     }
+    if columns
+        .iter()
+        .any(|column| column.data_type == SnowflakeType::Null)
+    {
+        let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::new();
+        if columns.iter().any(|column| !seen.insert(&column.name)) {
+            let _rule = log.rule(NULL_BRANCHES);
+            let mut aliases: Vec<String> = Vec::new();
+            let mut items: Vec<String> = Vec::new();
+            for (index, column) in columns.iter().enumerate() {
+                let source = format!("c{index}");
+                let name = quoted_identifier(&column.name, log);
+                items.push(match column.data_type {
+                    SnowflakeType::Null => format!("CAST({source} AS VARCHAR) AS {name}"),
+                    _ => format!("{source} AS {name}"),
+                });
+                aliases.push(source);
+            }
+            return Ok(format!(
+                "SELECT {} FROM ({sql}) AS {OUTPUT_ALIAS}({})",
+                items.join(", "),
+                aliases.join(", ")
+            ));
+        }
+    }
     let replaced: Vec<String> = columns
         .iter()
         .filter_map(|column| {

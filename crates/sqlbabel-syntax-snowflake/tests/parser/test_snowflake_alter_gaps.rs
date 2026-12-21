@@ -439,6 +439,12 @@ fn given_snowflake_scopes_and_constraints_without_their_names_or_columns_when_pa
 ) {
     let test_cases = [
         AcceptanceTestCase {
+            description: "function parameters identify the overload by signature",
+            sql: "SHOW PARAMETERS IN FUNCTION calc_rows(INT) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
             description: "parameters are shown for a named table (recorded semantic error)",
             sql: "SHOW PARAMETERS IN TABLE v1 ;",
             dialect: Dialect::Snowflake,

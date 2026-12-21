@@ -1113,7 +1113,7 @@ reason = "Read the created file format and its default delimiter. Only the cited
 [[cited_forms]]
 forms = ["sf.ddl.create-file-format.create-or-alter-file"]
 constructs = ["node:create_object"]
-reason = "Check the newly defined JSON format. Only the cited script establishes this effect."
+reason = "Read signed pairs through the newly defined CSV format. Only the cited script establishes this effect."
 
 [[cited_forms]]
 forms = ["sf.ddl.create-stage.create-or-alter-stage"]
@@ -1128,12 +1128,12 @@ reason = "Read the kind and name of an internal stage. Only the cited script est
 [[cited_forms]]
 forms = ["sf.ddl.drop-file-format"]
 constructs = ["node:drop_object"]
-reason = "Check that the named format disappears. Only the cited script establishes this effect."
+reason = "Check that reusing the name resets the delimiter. Only the cited script establishes this effect."
 
 [[cited_forms]]
 forms = ["sf.ddl.drop-stage"]
 constructs = ["node:drop_object"]
-reason = "Check that the named stage disappears. Only the cited script establishes this effect."
+reason = "Check that the replacement stage contains only the new file. Only the cited script establishes this effect."
 
 [[cited_forms]]
 forms = ["sf.dml.copy-files.from"]
@@ -1163,3 +1163,447 @@ reason = "Check that the staged pairs disappear after removal. Only the cited sc
 [[no_form]]
 constructs = ["node:copy", "node:drop_object", "node:stage_command", "node:stage_reference"]
 reason = "A stage reference or command alone does not identify the affected object, direction of copying or resulting rows."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-function.rename-to"]
+constructs = ["node:alter_object"]
+reason = "Call the Java table function through its new name. Only the cited script checks this routine form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-function.create-function-returns-language"]
+constructs = ["node:create_function"]
+reason = "Check two calls to the inline Scala addition. Only the cited script checks this routine form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-function.create-function-returns-table.javascript-handler"]
+constructs = ["node:create_function"]
+reason = "Check the rows emitted by two calls to the inline table function. Only the cited script checks this routine form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-function.create-function-returns-table.python-handler"]
+constructs = ["node:create_function"]
+reason = "Check the rows emitted by two calls to the inline table function. Only the cited script checks this routine form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-function.create-function-returns-table.sql-handler"]
+constructs = ["node:create_function"]
+reason = "Check the rows emitted by two calls to the inline table function. Only the cited script checks this routine form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-function.create-function-returns-table"]
+constructs = ["node:create_function"]
+reason = "Check the rows emitted by two calls to the inline table function. Only the cited script checks this routine form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-function.create-function"]
+constructs = ["node:create_function"]
+reason = "Create a new function with OR ALTER and read two distinct results. Only the cited script checks this routine form."
+
+[[cited_forms]]
+forms = ["sf.ddl.drop-function"]
+constructs = ["node:drop_function"]
+reason = "Reuse the signature with a different offset after dropping the original function. Only the cited script checks this routine form."
+
+[[no_form]]
+constructs = ["node:create_function", "node:drop_function", "node:data_type"]
+reason = "A definition or argument type alone cannot identify a handler. The cited scripts call each routine and compare the inserted rows."
+
+[[no_form]]
+constructs = ["fn:CALC_EXTRA", "fn:CALC_JAVA_ROWS", "fn:CALC_PAIRS", "fn:CALC_PY_ROWS", "fn:CALC_RENAMED", "fn:CALC_SCALA_UNITS", "fn:CALC_UNIT_ROWS"]
+reason = "These calls name routines defined in the fixtures, not built-in functions."
+
+[[cited_forms]]
+forms = ["sf.transaction_session.unset.unset.syntax"]
+constructs = ["spelling:session_variable"]
+reason = "Remove two variables and keep a third. Only the cited case establishes this spelling."
+
+[[cited_forms]]
+forms = ["sf.utility.execute-immediate.immediate-2"]
+constructs = ["node:execute_immediate"]
+reason = "Execute the query assigned to a session variable. Only the cited case establishes this spelling."
+
+[[cited_forms]]
+forms = ["sf.utility.execute-immediate.immediate.syntax"]
+constructs = ["node:execute_immediate"]
+reason = "Return the rows read through a local statement variable. Only the cited case establishes this spelling."
+
+[[cited_forms]]
+forms = ["sf.utility.execute-immediate.immediate"]
+constructs = ["node:execute_immediate"]
+reason = "Execute a literal query returning a negative integer. Only the cited case establishes this spelling."
+
+[[no_form]]
+constructs = ["node:execute_immediate"]
+reason = "Only a cited example distinguishes literal, session and local statement sources."
+
+[[cited_forms]]
+forms = ["sf.ddl.desc-table"]
+constructs = ["node:describe"]
+reason = "Read DESC TABLE fields for the local inventory definitions. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.desc-view"]
+constructs = ["node:describe"]
+reason = "Read DESC VIEW fields for the local inventory definitions. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-columns"]
+constructs = ["node:show"]
+reason = "Read SHOW COLUMNS fields for the local inventory definitions. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-objects"]
+constructs = ["node:show"]
+reason = "Read SHOW OBJECTS fields for the local inventory definitions. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-primary-keys"]
+constructs = ["node:show"]
+reason = "Read SHOW PRIMARY KEYS fields for the local inventory definitions. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-tables"]
+constructs = ["node:show"]
+reason = "Read SHOW TABLES fields for the local inventory definitions. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-views"]
+constructs = ["node:show"]
+reason = "Read SHOW VIEWS fields for the local inventory definitions. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-stage.refresh"]
+constructs = ["node:alter_object"]
+reason = "Find the staged file through the refreshed directory and copy its pair. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-stage.set-directory-enable-true"]
+constructs = ["node:alter_object"]
+reason = "Enable the directory before storing and copying a signed pair. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.dml.copy-files.from-select-from"]
+constructs = ["node:copy"]
+reason = "Rename a file through a directory subquery and check the copied values. Only the cited case checks this form."
+
+[[no_form]]
+constructs = ["node:show", "node:describe", "node:undrop"]
+reason = "The command alone does not distinguish the object kind or the state read after the operation. Only the cited cases check those results."
+
+[[no_form]]
+constructs = ["fn:DIRECTORY", "node:property_e_q"]
+reason = "A directory reference or option assignment alone does not establish which stage operation produced the copied file."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-function.set.javascript-handler"]
+constructs = ["node:show"]
+reason = "Read the new description on a JavaScript scalar function. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-function.set"]
+constructs = ["node:show"]
+reason = "Check that the function description changes to the supplied comment. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-function.unset-comment-headers-context-headers"]
+constructs = ["node:show"]
+reason = "Check the default description after removing a user comment. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.desc-function"]
+constructs = ["node:describe"]
+reason = "Read the stored SQL body, language, result type and signature. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-functions"]
+constructs = ["node:show"]
+reason = "Find the scalar SQL function by its local name. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.security_admin.show-user-functions"]
+constructs = ["node:show"]
+reason = "Read the name, description and language of the local scaling function. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.desc-file-format"]
+constructs = ["node:describe"]
+reason = "Read the type and default delimiter of a CSV format. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.desc-sequence"]
+constructs = ["node:describe"]
+reason = "Read the initial value and interval without advancing the sequence. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.desc-stage"]
+constructs = ["node:describe"]
+reason = "Read the default file type and delimiter of an internal stage. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-file-formats"]
+constructs = ["node:show"]
+reason = "Find the named JSON format in the current schema. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-sequences"]
+constructs = ["node:show"]
+reason = "Find the ordered sequence and read its first value and step. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-stages"]
+constructs = ["node:show"]
+reason = "Find the internal stage and its mixed case comment. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.refresh"]
+constructs = ["node:select"]
+reason = "Read the additional row after explicitly refreshing the snapshot. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.rename-to"]
+constructs = ["node:select"]
+reason = "Read both rows through the new name. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.set"]
+constructs = ["node:show"]
+reason = "Check the scheduling state and lag after setting downstream refresh. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.tablecolumncommentaction"]
+constructs = ["node:describe"]
+reason = "Read the comment on the changed column and the untouched key. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-clone.dynamic-table-clone"]
+constructs = ["node:select"]
+reason = "Clone the refreshed snapshot and read all three rows. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-dynamic-table.create-dynamic-table-clone"]
+constructs = ["node:select"]
+reason = "Read the clone after refreshing only the original snapshot. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-dynamic-table.create-dynamic-table-target-lag"]
+constructs = ["node:select"]
+reason = "Read the initial snapshot before a refresh incorporates a third row. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.desc-dynamic-table"]
+constructs = ["node:describe"]
+reason = "Read both column types and their initial comments. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-dynamic-tables"]
+constructs = ["node:show"]
+reason = "Read the downstream lag, refresh mode and scheduling state. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-function.set-tag"]
+constructs = ["fn:SYSTEM$GET_TAG"]
+reason = "Read the direct tag value on the local function. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-function.unset-tag"]
+constructs = ["fn:SYSTEM$GET_TAG"]
+reason = "Read a null tag value after removing the direct function assignment. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-stage.set-tag"]
+constructs = ["fn:SYSTEM$GET_TAG"]
+reason = "Read the direct tag value on the local stage. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-stage.unset-tag"]
+constructs = ["fn:SYSTEM$GET_TAG"]
+reason = "Read a null tag value after removing the direct stage assignment. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table-column.datagovnpolicytagaction"]
+constructs = ["fn:SYSTEM$GET_TAG"]
+reason = "Read the direct tag value on the local table column. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.datagovnpolicytagaction"]
+constructs = ["fn:SYSTEM$GET_TAG"]
+reason = "Read the direct tag value on the local table. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-view.datagovnpolicytagaction"]
+constructs = ["fn:SYSTEM$GET_TAG"]
+reason = "Read the direct tag value on the local view. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-stage.unset-stage-undrop-retention-time-in-days"]
+constructs = ["node:alter_object"]
+reason = "Reset retention without losing the current staged file. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.undrop-stage"]
+constructs = ["node:undrop"]
+reason = "Restore the dropped stage and read both original rows. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-type.set-comment"]
+constructs = ["node:show"]
+reason = "Read the mixed case comment on the new decimal type. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-type.unset-comment"]
+constructs = ["node:show"]
+reason = "Keep the decimal type but clear its comment. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.drop-type"]
+constructs = ["node:show"]
+reason = "Check that the removed decimal type has no remaining entry. Only the cited case checks this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.set-unset-comment"]
+constructs = ["node:show"]
+reason = "Read the mixed case comment on the snapshot. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.suspend-resume"]
+constructs = ["node:show"]
+reason = "Read the suspended scheduling state of the downstream snapshot. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.swap-with"]
+constructs = ["node:select"]
+reason = "Read the refreshed three-row snapshot through the clone name after the swap. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.unset"]
+constructs = ["node:select"]
+reason = "Read the additional row after resetting the initialization warehouse and refreshing. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.drop-dynamic-table"]
+constructs = ["node:show"]
+reason = "Check that the dropped snapshot no longer appears in the current schema. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.undrop-dynamic-table"]
+constructs = ["node:select"]
+reason = "Restore the original two-row snapshot without reading a new base row. The cited setup and read together identify this form."
+
+[[link]]
+constructs = ["node:semantic_view"]
+forms = ["sf.query.semantic-view"]
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.datagovnpolicytagaction"]
+constructs = ["node:select"]
+reason = "Read the direct tag on the downstream snapshot. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-dynamic-table.create-or-alter-dynamic"]
+constructs = ["node:select"]
+reason = "Read the two initialized rows of a typed snapshot after another base insert. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-stage.set.syntax"]
+constructs = ["node:show"]
+reason = "Read the new comment after replacing the original stage description. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-function.set-secure"]
+constructs = ["node:show"]
+reason = "Read the secure flag after setting it on the inline Java function. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-function.unset-secure-log-level-trace-level"]
+constructs = ["node:show"]
+reason = "Read the cleared secure flag on the same Java function. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-stage.create-or-alter-stage.create-or-alter-stage"]
+constructs = ["node:show"]
+reason = "Read the changed comment after updating the external stage declaration. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-stage.create-stage-clone"]
+constructs = ["node:show"]
+reason = "Check that the clone keeps its original comment after the source changes. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-stage.create-stage-externalstageparams-directorytableparams"]
+constructs = ["node:show"]
+reason = "Read the external stage type and original comment with directory listing disabled. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.transaction_session.alter-session.set-sessionparams"]
+constructs = ["node:show"]
+reason = "Read two opposite settings for repeated matches in the current session. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.transaction_session.alter-session.unset"]
+constructs = ["node:show"]
+reason = "Read the remaining explicit setting after removing only the update override. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-database.set-tag"]
+constructs = ["node:select"]
+reason = "Read the direct database tag after assignment. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-database.unset-tag"]
+constructs = ["node:select"]
+reason = "Read the direct database tag after removal. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-schema.set-tag"]
+constructs = ["node:select"]
+reason = "Read the direct schema tag after assignment. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-schema.unset-tag"]
+constructs = ["node:select"]
+reason = "Read the direct schema tag after removal. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.transaction_session.use-database"]
+constructs = ["node:select"]
+reason = "Return to the public schema after creating an orders schema. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.transaction_session.use-schema"]
+constructs = ["node:select"]
+reason = "Select the orders schema after resetting to the public schema. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-schema.rename-to"]
+constructs = ["node:select"]
+reason = "Read the original rows through the new schema name. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-schema.swap-with"]
+constructs = ["node:select"]
+reason = "Read the expanded clone through the source name after swapping the schemas. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-clone.database-schema-clone"]
+constructs = ["node:select"]
+reason = "Read the source schema after inserting a distinct row into the clone. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-database.create-database"]
+constructs = ["node:select"]
+reason = "Read two sorted item identifiers from the default public schema of a new transient database. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-schema.create-schema-clone"]
+constructs = ["node:select"]
+reason = "Read a cloned schema after adding a third row only to its source. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-schema.create-schema"]
+constructs = ["node:select"]
+reason = "Read both item identifiers from a new transient schema. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.drop-schema"]
+constructs = ["node:select"]
+reason = "Recreate a dropped schema and table and read only the replacement item. The cited setup and read together identify this form."

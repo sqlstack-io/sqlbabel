@@ -483,6 +483,37 @@ fn fixture_ordering(order: &Value, site: Site<'_>) -> bool {
         })
 }
 
+/// HAVING reads the input before a same-named alias, even when the input is not grouped.
+pub(crate) fn check_having_names(
+    select: &Payload,
+    condition: &Value,
+    site: Site<'_>,
+    outputs: &[(String, Emitted)],
+) -> Result<(), Refusal> {
+    let Some(group) = select.get("group_by").and_then(Value::as_object) else {
+        return Ok(());
+    };
+    let keys = list(group, "expressions");
+    if keys.is_empty() || keys.iter().any(|key| column(key).is_none()) {
+        return Ok(());
+    }
+    let Some(("eq" | "neq" | "gt" | "gte" | "lt" | "lte", comparison)) = node_kind(condition)
+    else {
+        return Ok(());
+    };
+    for side in ["left", "right"] {
+        if let Some(("column", input)) = comparison.get(side).and_then(node_kind)
+            && let Some(name) = shadowing_column(input, (site, outputs))
+            && !keys.iter().any(|key| column(key).as_ref() == Some(&name))
+        {
+            return Err(unresolved(format!(
+                "HAVING reads the ungrouped input column `{name}` before the select alias"
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// Input keys whose ORDER BY alias might still read an ungrouped column, as in YEAR(ts) AS c GROUP BY c.
 fn unchecked_group_names(query: &Payload) -> Vec<String> {
     let group = query.get("group_by").and_then(Value::as_object);

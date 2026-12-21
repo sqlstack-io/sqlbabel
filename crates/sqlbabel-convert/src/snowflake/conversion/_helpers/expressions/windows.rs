@@ -114,6 +114,47 @@ impl Over<'_> {
     }
 }
 
+/// Only an immediately consumed accumulator can be replaced by a count over its partition.
+pub(super) fn hll_estimate(state: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    use crate::snowflake::conversion::constants::HLL_ACCUMULATE;
+    let construct = function_construct("HLL_ESTIMATE");
+    let refuse = || {
+        outside_conditions(
+            construct.clone(),
+            "expected HLL_ACCUMULATE directly, grouped or over an unordered partition".to_owned(),
+        )
+    };
+    let (input, clause) = match node_kind(state) {
+        Some(("window_function", window)) if site.placement.windows => {
+            let window = payload_object(window, &construct)?;
+            require_understood(window, &["this", "over"], &construct)?;
+            let over = payload_object(field(window, "over", &construct)?, &construct)?;
+            let grouped = site.placed(Placement::GROUPED);
+            let over = convert_over(over, grouped)?;
+            if !over.order.is_empty() || over.frame.is_some() {
+                return Err(refuse());
+            }
+            (
+                field(window, "this", &construct)?,
+                Some(over.clause(None, grouped)),
+            )
+        }
+        _ if site.placement.aggregates => (state, None),
+        _ => return Err(refuse()),
+    };
+    let Some(("function" | "aggregate_function", call)) = node_kind(input) else {
+        return Err(refuse());
+    };
+    let name = call_name(call);
+    if name != HLL_ACCUMULATE
+        || site.context.schema.functions.contains_key(&name)
+        || site.context.options.overrides.contains_key(&name)
+    {
+        return Err(refuse());
+    }
+    named_aggregate("HLL_ESTIMATE", call, site, clause.as_deref())
+}
+
 /// A window function call with its OVER clause.
 pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let construct = node_construct("window_function");

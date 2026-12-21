@@ -115,18 +115,7 @@ impl Parser {
             return Ok(Expression::Identifier(Identifier::new(text)));
         }
         if self.check(TokenType::Dollar) {
-            let variable = self.peek_nth(1).filter(|token| {
-                token.span.start == self.peek().span.end
-                    && (matches!(token.token_type, TokenType::Var | TokenType::Identifier)
-                        || token.token_type.is_keyword())
-            });
-            let Some(variable) = variable else {
-                return Err(self.parse_error("Expected a variable after $"));
-            };
-            let text = format!("${}", variable.text);
-            self.skip();
-            self.skip();
-            return Ok(Expression::Identifier(Identifier::new(text)));
+            return self.parse_object_variable();
         }
         self.expect_token(TokenType::LParen)?;
         if !self.check(TokenType::Select) && !self.check(TokenType::With) {
@@ -135,6 +124,21 @@ impl Parser {
         let query = self.parse_statement()?;
         self.expect_token(TokenType::RParen)?;
         Ok(query)
+    }
+
+    pub(super) fn parse_object_variable(&mut self) -> Result<Expression> {
+        let variable = self.peek_nth(1).filter(|token| {
+            token.span.start == self.peek().span.end
+                && (matches!(token.token_type, TokenType::Var | TokenType::Identifier)
+                    || token.token_type.is_keyword())
+        });
+        let Some(variable) = variable else {
+            return Err(self.parse_error("Expected a variable after $"));
+        };
+        let text = format!("${}", variable.text);
+        self.skip();
+        self.skip();
+        Ok(Expression::Identifier(Identifier::new(text)))
     }
 
     /// `( <name> [<type>] AS <expr> [<constraint>] [ , ... ] )`, and the bare `<name>`, `<name> REFERENCES ...` and `REFERENCES ...` Snowflake parses before refusing.

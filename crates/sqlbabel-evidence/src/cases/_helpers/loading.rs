@@ -97,11 +97,16 @@ pub(crate) fn load_file(
             .iter()
             .flat_map(|case| function_problems(&format!("{relative}#{}", case.id), case)),
     );
-    problems.extend(
-        file.cases.iter().flat_map(|case| {
-            setup_problems(&format!("{relative}#{}", case.id), case, &one_statement)
-        }),
-    );
+    problems.extend(file.cases.iter().flat_map(|case| {
+        setup_problems(
+            &format!("{relative}#{}", case.id),
+            case,
+            &one_statement,
+            warehouse
+                .as_ref()
+                .is_ok_and(|profile| profile.metadata_setup(case)),
+        )
+    }));
     let Some(profile) = policy.session_profiles.get(&file.session_profile) else {
         return Err(problems);
     };

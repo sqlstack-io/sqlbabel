@@ -4,10 +4,24 @@ import base64
 import gzip
 import hashlib
 import json
+from collections import defaultdict
 from collections.abc import Iterator
 from pathlib import Path
 
-from scripts.compatibility.constants import ERROR, GROUPED_PATH, ROUTE_MANIFEST, ROWS
+import duckdb
+
+from scripts.compatibility.constants import (
+    CHANGES,
+    DATABRICKS,
+    ERROR,
+    GROUPED_PATH,
+    ROUTE_CONTROLS,
+    ROUTE_MANIFEST,
+    ROUTE_OBSERVATIONS,
+    ROWS,
+    SQL,
+    SUPPLEMENT,
+)
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 
@@ -96,3 +110,154 @@ def supplements(*, root: Path, target: str) -> dict[tuple[str, str, str], list[R
                     {"file": name, "line": number, "sha256": digest(line), "state": state}
                 )
     return index
+
+
+def backfill(*, root: Path, target: str) -> dict[tuple[str, str, str], Row]:
+    sources: dict[tuple[str, str], str] = {}
+    for line in payload(root=root, name="reader/snowflake.jsonl").splitlines():
+        item: Row = json.loads(line)
+        sources[item["mode"], item["ref"]] = item["hash"]
+    reused: Row = {}
+    if target == DATABRICKS:
+        reused = json.loads(
+            payload(root=root, name="databricks/supplements/distribution/plan.json")
+        )
+    records: dict[tuple[str, str, str], Row] = {}
+    for name in frozen_files(root):
+        if not name.startswith(target + "/") or not name.endswith("/observations.jsonl"):
+            continue
+        plan: Row = {}
+        if GROUPED_PATH in name:
+            plan = json.loads(
+                payload(root=root, name=name.replace("observations.jsonl", "plan.json"))
+            )
+        for line in payload(root=root, name=name).splitlines():
+            raw: Row = json.loads(line)
+            if ERROR in raw:
+                continue
+            key: str = raw["sql_sha256"] if plan else raw["digest"]
+            program: Row = plan[key] if plan else raw
+            if SQL in program and digest(program[SQL].encode()) != key:
+                raise InputMismatch(f"stale supplemental SQL: {key}")
+            columns: list[Row] = [
+                {
+                    "name": c["name"],
+                    "type_name": c["type_text"] if target == DATABRICKS else c["type"],
+                    "precision": c.get("type_precision"),
+                    "scale": c.get("type_scale"),
+                }
+                for c in raw["columns"]
+            ]
+            links: list[list[str]] = list(program["links"])
+            if key in reused and reused[key]["reuse"]:
+                links.extend(reused[key]["links"])
+            for mode, ref in links:
+                identity: tuple[str, str, str] = mode, ref, key
+                if identity in records:
+                    raise InputMismatch(f"ambiguous observation: {identity}")
+                records[identity] = {
+                    SUPPLEMENT: raw,
+                    "metadata": json.dumps({"columns": columns, "outcome": ROWS}),
+                    "file": name,
+                    "sha256": digest(line),
+                    "hash": sources[mode, ref],
+                }
+    return records
+
+
+def route_controls(target: str) -> dict[tuple[str, str, str], list[Row]]:
+    pairs: dict[tuple[str, str, str], list[Row]] = defaultdict(list)
+    data: bytes = Path("coverage/translation-duckdb/route-observations.jsonl").read_bytes()
+    if digest(data) != ROUTE_OBSERVATIONS:
+        raise InputMismatch("changed route observations")
+    profile: str = "dbx-default-v1" if target == DATABRICKS else "bigquery-default-v1"
+    for record in map(json.loads, data.splitlines()):
+        if record["target"] == target:
+            pairs[profile, record["reader"], record["writer"]].append({"ordinary": record})
+    if target != DATABRICKS:
+        return pairs
+    data: bytes = Path("coverage/translation-duckdb/databricks/route-controls.json").read_bytes()
+    if digest(data) != ROUTE_CONTROLS:
+        raise InputMismatch("changed Databricks controls")
+    fixture: Row = json.loads(data)
+    if fixture["engine"] != duckdb.__version__:
+        return pairs
+    observations: Row = fixture["observations"]
+    for item in fixture["controls"]:
+        key: tuple[str, str, str] = fixture["profile"], item["reader"], item["writer"]
+        pairs[key].append(
+            {
+                **item,
+                "result": observations.get(item.get("databricks")),
+                "ordinary": observations.get(item["writer"]),
+            }
+        )
+    return pairs
+
+
+def _substitute(*, sql: str, edit: list) -> str:
+    """Apply offsets right to left. A slice isolates one projection with its own raise ID."""
+    positions, width, value = edit
+    for start in reversed(positions):
+        replacement: str = (
+            value if isinstance(value, str) else sql[start + value[0] : start + value[0] + value[1]]
+        )
+        sql = sql[:start] + replacement + sql[start + width :]
+    return sql
+
+
+def control_receipt(*, result: Row, source: str) -> Row:
+    columns: list[Row] = [
+        {
+            "name": c["name"],
+            "type_name": c["type_text"],
+            "precision": c.get("type_precision"),
+            "scale": c.get("type_scale"),
+        }
+        for c in result["columns"]
+    ]
+    return {
+        SUPPLEMENT: result,
+        "metadata": json.dumps({"columns": columns, "outcome": ROWS}),
+        "sha256": fingerprint(result),
+        "hash": source,
+    }
+
+
+def replay_controls(
+    *, connection: duckdb.DuckDBPyConnection, row: Row, program: Row, controls: list[Row]
+) -> Row:
+    proof: Row = {}
+    for item in controls:
+        if CHANGES not in item:
+            continue
+        reader: str = row["conversion"]["sql"]
+        writer: str = program["sql"]
+        for left, right in item["changes"]:
+            reader = _substitute(sql=reader, edit=left)
+            writer = _substitute(sql=writer, edit=right)
+        if (
+            digest(reader.encode()) != item["duckdb"]
+            or digest(writer.encode()) != item["databricks"]
+        ):
+            raise InputMismatch("changed route control")
+        result: Row = item["result"]
+        if ERROR not in result:
+            proof["clock"] = {"sql": reader, "result": result, "key": item["databricks"]}
+            continue
+        try:
+            connection.execute(reader).fetchall()
+        except duckdb.ConversionException as exc:
+            message: str = (
+                result["error"]
+                .removeprefix("[USER_RAISED_EXCEPTION] ")
+                .removesuffix(" SQLSTATE: P0001")
+            )
+            if (
+                result["error"] == f"[USER_RAISED_EXCEPTION] {message} SQLSTATE: P0001"
+                and f"'{message}'" in str(exc).splitlines()[0]
+            ):
+                proof[message] = item["databricks"]
+                continue
+        raise InputMismatch(f"guard result changed: {row['ref']}")
+    return proof

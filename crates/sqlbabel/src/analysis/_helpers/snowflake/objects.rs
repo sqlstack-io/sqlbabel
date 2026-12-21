@@ -478,11 +478,7 @@ pub(crate) fn stage_tags(sql: &str) -> Option<Vec<String>> {
                 ")",
                 tail @ ..,
             ] if *key == format!("'{tag}'") && *stage == format!("'{raw}'") => {
-                let alias = match tail {
-                    [] => String::new(),
-                    ["AS", column] => format!(" AS \"{}\"", script_identifier(column)?),
-                    _ => return None,
-                };
+                let alias = tag_alias(tail)?;
                 read = true;
                 format!(
                     "SELECT (SELECT tag_value FROM {table} WHERE object_name = '{name}'){alias}"
@@ -923,6 +919,7 @@ pub(crate) fn namespace_tags(sql: &str) -> Option<Vec<String>> {
             ",",
             kind,
             ")",
+            tail @ ..,
         ] = statement
         {
             if *label != format!("'{db}.PUBLIC.{tag}'") {
@@ -938,8 +935,9 @@ pub(crate) fn namespace_tags(sql: &str) -> Option<Vec<String>> {
                             .contains_key(target.strip_prefix(&format!("{db}."))?) => {}
                 _ => return None,
             }
+            let alias = tag_alias(tail)?;
             output.push(format!(
-                "SELECT (SELECT tag_value FROM {table} WHERE object_name = {object})"
+                "SELECT (SELECT tag_value FROM {table} WHERE object_name = {object}){alias}"
             ));
             read = true;
             continue;
@@ -1063,13 +1061,7 @@ pub(crate) fn semantic_script(words: &[&str], count: usize) -> Option<Vec<String
         .unwrap_or(words)
         .split(|w| *w == TERMINATOR);
     let [
-        "CREATE",
-        "TRANSIENT",
-        "TABLE",
-        db,
-        ".",
-        schema,
-        ".",
+        prefix @ ..,
         table,
         "(",
         key,
@@ -1088,7 +1080,13 @@ pub(crate) fn semantic_script(words: &[&str], count: usize) -> Option<Vec<String
     else {
         return None;
     };
-    let scope = [script_identifier(db)?, ".", script_identifier(schema)?, "."];
+    let scope: &[&str] = match prefix {
+        ["CREATE", "TABLE"] => &[],
+        ["CREATE", "TRANSIENT", "TABLE", db, ".", schema, "."] => {
+            &[script_identifier(db)?, ".", script_identifier(schema)?, "."]
+        }
+        _ => return None,
+    };
     let columns = [
         script_identifier(key)?,
         script_identifier(label)?,
@@ -1101,13 +1099,13 @@ pub(crate) fn semantic_script(words: &[&str], count: usize) -> Option<Vec<String
     let values = statements
         .next()?
         .strip_prefix(&["INSERT", "INTO"])?
-        .strip_prefix(&scope)?
+        .strip_prefix(scope)?
         .strip_prefix(&[table, "VALUES"])?;
     let rows = literal_rows(
         values,
         &[NUMBER_SIGNATURE, TEXT_SIGNATURE, NUMBER_SIGNATURE],
     )?;
-    let (view, definition) = semantic_definition(statements.next()?, &scope, table, columns)?;
+    let (view, definition) = semantic_definition(statements.next()?, scope, table, columns)?;
     let mut output = vec![
         format!(
             "CREATE TABLE \"{table}\" (\"{key}\" DECIMAL(38,0), \"{label}\" VARCHAR, \"{amount}\" DECIMAL(38,0)); COMMENT ON TABLE \"{table}\" IS {comment}"
@@ -1119,7 +1117,7 @@ pub(crate) fn semantic_script(words: &[&str], count: usize) -> Option<Vec<String
     for statement in statements {
         let query = statement
             .strip_prefix(&["SELECT", "*", "FROM", "SEMANTIC_VIEW", "("])?
-            .strip_prefix(&scope)?
+            .strip_prefix(scope)?
             .strip_prefix(&[view.name])?;
         output.push(semantic_read(query, &view)?);
     }
@@ -1326,7 +1324,7 @@ fn named_csv(
                 return None;
             }
             format!(
-                "INSERT INTO {STAGE_SCHEMA}.{name} (path, content) VALUES ('{path}', encode('{a},{b}' || chr(10)))"
+                "BEGIN TRANSACTION; INSERT INTO {STAGE_SCHEMA}.{name} (path, content) VALUES ('{path}', encode('{a},{b}' || chr(10))); COMMIT"
             )
         }
         ["SELECT", "$1::INT,", "$2::INT", "FROM", _] | ["REMOVE", _] => {
@@ -1409,7 +1407,7 @@ pub(crate) fn directory_copy(
         .stages
         .insert(to.clone(), StageFile::Named([path.to_owned()].into()));
     let copy = format!(
-        "INSERT INTO {STAGE_SCHEMA}.{to} (path, content) SELECT '{path}', content FROM {STAGE_SCHEMA}.{from}"
+        "BEGIN TRANSACTION; INSERT INTO {STAGE_SCHEMA}.{to} (path, content) SELECT '{path}', content FROM {STAGE_SCHEMA}.{from}; COMMIT"
     );
     Some((catalog, copy))
 }
@@ -1538,4 +1536,12 @@ pub(crate) fn stage_probe(names: &[String]) -> String {
     format!(
         "SELECT substr(table_name, 7) AS name, 'Internal Named' AS stage_type, comment FROM duckdb_tables() WHERE database_name = current_database() AND schema_name = '{STAGE_SCHEMA}' AND table_name IN ({stores}) ORDER BY 1"
     )
+}
+
+pub(crate) fn tag_alias(tail: &[&str]) -> Option<String> {
+    match tail {
+        [] => Some(String::new()),
+        ["AS", column] => Some(format!(" AS \"{}\"", script_identifier(column)?)),
+        _ => None,
+    }
 }

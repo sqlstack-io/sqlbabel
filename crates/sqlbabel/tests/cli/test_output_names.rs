@@ -222,6 +222,24 @@ fn given_unaliased_expressions_from_the_receipts_when_run_on_duckdb_then_they_ta
             expected_names: names(&["''", "$2", "PAYLOAD:PAGE"]),
         },
         ColumnNameTestCase {
+            description: "unaliased string labels keep doubled quotes and uppercase accented letters",
+            sql: "SELECT 'it''s', 'café'",
+            flags: &[],
+            expected_names: names(&["'IT''S'", "'CAFÉ'"]),
+        },
+        ColumnNameTestCase {
+            description: "the NULL cast wrapper preserves duplicate literal labels",
+            sql: "SELECT NULL, null, DATE '2024-01-01', date '2024-01-01'",
+            flags: &[],
+            expected_names: names(&["NULL", "NULL", "DATE '2024-01-01'", "DATE '2024-01-01'"]),
+        },
+        ColumnNameTestCase {
+            description: "an unrelated sort column leaves both labels intact",
+            sql: "SELECT x, x FROM (SELECT 1 AS x, 2 AS y) AS input ORDER BY y",
+            flags: &[],
+            expected_names: names(&["X", "X"]),
+        },
+        ColumnNameTestCase {
             description: "a name repeated in the outermost query is kept twice, as Snowflake keeps it",
             sql: "SELECT x, x FROM (SELECT 1 AS x) AS input UNION ALL SELECT 2, 3",
             flags: &[],
@@ -415,15 +433,15 @@ fn given_unaliased_items_no_receipt_names_when_converting_then_each_refuses_with
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
-            description: "non-ASCII text, which Snowflake upper-cases beyond ASCII, refuses with SBL0009",
-            sql: "SELECT 'café' FROM input",
+            description: "a letter that expands when upper-cased refuses with SBL0009",
+            sql: "SELECT 'straße' FROM input",
             flags: &["--project", UNALIASED_PROJECT],
             mention: UNVERIFIED_NAME,
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
-            description: "text with a doubled quote, which has another spelling, refuses with SBL0009",
-            sql: "SELECT 'it''s' FROM input",
+            description: "an escaped quote with a different spelling refuses with SBL0009",
+            sql: "SELECT 'it\\'s' FROM input",
             flags: &["--project", UNALIASED_PROJECT],
             mention: UNVERIFIED_NAME,
             expected_outcome: convert_outcome(1, false),
@@ -481,7 +499,7 @@ fn given_unaliased_items_no_receipt_names_when_converting_then_each_refuses_with
             description: "a star join repeating names beside a VARIANT, which the converted SQL wraps, refuses",
             sql: "SELECT * FROM input JOIN input AS t2 ON input.n = t2.n",
             flags: &["--project", UNALIASED_PROJECT],
-            mention: "wraps the result to write VARIANT or NULL columns",
+            mention: "wraps the result to write VARIANT columns",
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
@@ -507,10 +525,10 @@ fn given_a_refused_result_name_when_converting_then_the_diagnostic_underlines_th
     let test_cases = [
         PlacedNameTestCase {
             description: "an unaliased string the parser keeps no range for is placed at the string",
-            sql: "SELECT order_id, 'it''s' FROM orders",
+            sql: "SELECT order_id, 'grüße' FROM orders",
             expected_text: concat!(
                 "error[SBL0009]: This column needs an alias, because SQLBabel can't be sure of the name ",
-                "Snowflake gives it\n --> <stdin>:1:18\n  |\n1 | SELECT order_id, 'it''s' FROM orders\n",
+                "Snowflake gives it\n --> <stdin>:1:18\n  |\n1 | SELECT order_id, 'grüße' FROM orders\n",
                 "  |                  ^^^^^^^ Snowflake names this column after its full text, quotes and ",
                 "path included\n  |\n  = help: add an alias, which names the column in both engines\n",
                 "sqlbabel convert: refused, 1 refusal\n",

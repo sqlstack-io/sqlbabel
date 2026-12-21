@@ -85,7 +85,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: SELECT,
         constructs: &["node:select", "clause:with"],
-        conditions: "Every result column has a name: a column, or an alias. Names differing only in case refuse unless a direct projection can isolate a trailing subquery alias until the final output.",
+        conditions: "Every result column has a name: a column, or an alias. An outer scalar projection can repeat a label when no clause reads it, including when ORDER BY names only input columns absent from the output names. Names differing only in case refuse unless a direct projection can isolate a trailing subquery alias until the final output.",
         failures: &[],
     },
     RuleSpec {
@@ -201,7 +201,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: HAVING,
         constructs: &["clause:having"],
-        conditions: "A BOOLEAN condition.",
+        conditions: "A BOOLEAN condition. With plain column grouping keys, a comparison that directly names an ungrouped input shadowed by a select alias is rejected: Snowflake reads the input first, even on empty input.",
         failures: &[],
     },
     RuleSpec {
@@ -213,7 +213,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ORDER_BY,
         constructs: &["clause:order_by"],
-        conditions: "ORDER BY ALL sorts ungrouped scalar outputs in projection order. NULL placement is spelled out as Snowflake's default: last ascending, first descending. An unqualified name that is both a select alias and a FROM column means the alias, bare or in an expression (recorded); in a grouped query or beside an aggregate, window or subquery it is refused. HAVING and QUALIFY read the FROM column (recorded).",
+        conditions: "ORDER BY ALL sorts ungrouped scalar outputs in projection order. NULL placement is spelled out as Snowflake's default: last ascending, first descending. An unqualified name that is both a select alias and a FROM column means the alias, bare or in an expression (recorded). Grouped aliases include direct aggregates and negated grouping columns. Unresolved grouping conflicts and references inside aggregates, windows or subqueries refuse. HAVING and QUALIFY read the FROM column (recorded).",
         failures: &[],
     },
     RuleSpec {
@@ -237,7 +237,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ALIAS,
         constructs: &["node:alias"],
-        conditions: "A single name. An unaliased select item that is not a column takes Snowflake's name for it: its text upper-cased as written, spacing, line breaks and quotes kept, as recorded; text outside ASCII or holding a comment is refused with SBL0009.",
+        conditions: "A single name. An unaliased select item that is not a column takes Snowflake's name for it: its text upper-cased as written, spacing, line breaks and quotes kept, as recorded. Single-quoted literals can include doubled quotes and Latin-1 accents with a one-letter uppercase spelling. Unsupported spellings refuse with SBL0009.",
         failures: &[],
     },
     RuleSpec {
@@ -613,7 +613,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: PARSE_JSON_RULE,
         constructs: &["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "fn:CHECK_JSON"],
-        conditions: "CHECK_JSON under IS NULL or IS NOT NULL tests for a diagnostic, accepting trailing commas in integer arrays and rejecting missing object values. One VARCHAR argument. With the literal second argument 'd', PARSE_JSON and TRY_PARSE_JSON keep the last value of a repeated key in flat objects with simple keys and unescaped strings, booleans, NULLs or integers of up to 15 digits. Empty or blank text is NULL; text DuckDB does not read as JSON, numbers with an exponent, -0 with an all-zero fraction, six leading fraction zeros, more than 15 decimal digits or 39 integer digits, NaN, Infinity, undefined, trailing commas, surrogate escapes and repeated keys raise, relying on json_fidelity; for TRY_PARSE_JSON too, except that TRY_PARSE_JSON reads a single unquoted identifier key with an integer of up to 18 digits, reads simple single-quoted strings as text and TRY_PARSE_JSON of malformed tokens such as bad text, truex, 123abc, 2025-01-01, {a:}, undefined and broken, of markup, and of a document cut off before its first value closes with only double-quoted strings, is NULL, as recorded. A number whose fraction is all zeros, such as 2.0, is read as the integer Snowflake reads it as, as recorded. A VARIANT column of a base table is guarded the same way.",
+        conditions: "CHECK_JSON under IS NULL or IS NOT NULL tests for a diagnostic, accepting trailing commas in integer arrays and rejecting missing object values. One VARCHAR argument. With the literal second argument 'd', PARSE_JSON and TRY_PARSE_JSON keep the last value of a repeated key in flat objects with simple keys and unescaped strings, booleans, NULLs or integers of up to 15 digits. Whole leading-zero integers through 18 digits and 0x integers through 14 hex digits convert. A one-member object with a quoted identifier key can use undefined for JSON null or end an integer with a trailing comma. Incomplete exponents and adjacent simple values raise a JSON parse error (NULL when trying). Empty or blank text is NULL; other text DuckDB does not read as JSON, numbers with an exponent, -0 with an all-zero fraction, six leading fraction zeros, more than 15 decimal digits or 39 integer digits, NaN, Infinity, undefined, trailing commas, surrogate escapes and repeated keys raise, relying on json_fidelity; for TRY_PARSE_JSON too, except that TRY_PARSE_JSON reads a single unquoted identifier key with an integer of up to 18 digits, reads simple single-quoted strings as text and TRY_PARSE_JSON of malformed tokens such as bad text, truex, 123abc, 2025-01-01, {a:}, undefined and broken, of markup, and of a document cut off before its first value closes with only double-quoted strings, is NULL, as recorded. A number whose fraction is all zeros, such as 2.0, is read as the integer Snowflake reads it as, as recorded. A VARIANT column of a base table is guarded the same way.",
         failures: &[FailureMode {
             kind: ErrorKind::JsonParse,
             snowflake: &[JSON_NOT_PARSED],
@@ -1857,7 +1857,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: NAMED_AGGREGATES,
         constructs: NAMED_AGGREGATES_CONSTRUCTS,
-        conditions: "ARRAY_UNIQUE_AGG collects distinct non-NULL text or whole numbers. ARRAY_UNION_AGG keeps the largest multiplicity of each string or integer across input arrays, ignoring nulls. Both allow unordered partitions and require an order-independent reader for multiple distinct values. ANY_VALUE over an unordered partition requires one distinct fixed-point or text value, counting NULL, and raises on ambiguity. As a group aggregate it returns a member of the group, relying on any_value_choice and refusing a VARIANT not proven free of DATEs and timestamps where one entered the statement, one read from a source table or schema relation relying on source_variant_json, or NULL beside a value; COUNT_IF of a BOOLEAN as NUMBER(13,0), NULL over no rows; The Boolean aggregates test BOOLEANs or nonzero NUMBERs without rounding. BOOLXOR_AGG requires exactly one true value. Bit aggregates round NUMBERs and FLOATs before combining them. They read non-literal VARCHAR as NUMBER(18,5) before rounding, with a NUMBER(13,0) result. FLOATs must have magnitude below ten and cannot be halfway between integers. BITXOR_AGG also accepts DISTINCT integers outside windows. Both families ignore NULLs, give NULL for no values and allow unordered partitions. OBJECT_AGG over an unordered partition or group (including DISTINCT pairs with wrapped integer values for groups) of VARCHAR keys and VARIANT or NUMBER values (a NUMBER as TO_VARIANT of it; a VARIANT built from a FLOAT keeps the FLOAT, a negative zero raising) skips NULL keys and values, is {} over no rows, and raises Snowflake's error for a repeated key. COUNT(a, b, ...) counts rows with no NULL arguments, retaining duplicates unless DISTINCT is specified.",
+        conditions: "HLL, APPROX_COUNT_DISTINCT and HLL_ESTIMATE directly over HLL_ACCUMULATE require hll_estimate. DuckDB estimates distinct non-NULL inputs per group or unordered partition, skipping incomplete tuples. No sketch state crosses engines. ARRAY_UNIQUE_AGG collects distinct non-NULL text or whole numbers. ARRAY_UNION_AGG keeps the largest multiplicity of each string or integer across input arrays, ignoring nulls. Both allow unordered partitions and require an order-independent reader for multiple distinct values. ANY_VALUE over an unordered partition requires one distinct fixed-point or text value, counting NULL, and raises on ambiguity. As a group aggregate it returns a member of the group, relying on any_value_choice and refusing a VARIANT not proven free of DATEs and timestamps where one entered the statement, one read from a source table or schema relation relying on source_variant_json, or NULL beside a value; COUNT_IF of a BOOLEAN as NUMBER(13,0), NULL over no rows; The Boolean aggregates test BOOLEANs or nonzero NUMBERs without rounding. BOOLXOR_AGG requires exactly one true value. Bit aggregates round NUMBERs and FLOATs before combining them. They read non-literal VARCHAR as NUMBER(18,5) before rounding, with a NUMBER(13,0) result. FLOATs must have magnitude below ten and cannot be halfway between integers. BITXOR_AGG also accepts DISTINCT integers outside windows. Both families ignore NULLs, give NULL for no values and allow unordered partitions. OBJECT_AGG over an unordered partition or group (including DISTINCT pairs with wrapped integer values for groups) of VARCHAR keys and VARIANT or NUMBER values (a NUMBER as TO_VARIANT of it; a VARIANT built from a FLOAT keeps the FLOAT, a negative zero raising) skips NULL keys and values, is {} over no rows, and raises Snowflake's error for a repeated key. COUNT(a, b, ...) counts rows with no NULL arguments, retaining duplicates unless DISTINCT is specified.",
         failures: KEY_EXISTS_FAILURES,
     },
     RuleSpec {

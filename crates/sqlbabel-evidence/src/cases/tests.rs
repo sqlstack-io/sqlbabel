@@ -12,3 +12,5 @@ mod test_load_cases;
 mod test_load_effect_cases;
 #[path = "tests/test_types.rs"]
 mod test_types;
+#[path = "tests/test_warehouse_scope.rs"]
+mod test_warehouse_scope;

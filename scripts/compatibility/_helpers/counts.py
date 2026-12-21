@@ -21,6 +21,15 @@ from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 
 
+def assessed_states(*, forms: dict[str, str], receipts: dict[str, Row]) -> Counter[str]:
+    """A standalone refusal cannot replace a matching session read."""
+    outcomes: dict[str, str] = forms.copy()
+    for form, item in receipts.items():
+        if forms[form] != MATCH:
+            outcomes[form] = item["outcome"]
+    return Counter(outcomes.values())
+
+
 def fraction(*, numerator: int, denominator: int) -> Row:
     return {
         "count": numerator,

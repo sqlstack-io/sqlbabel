@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
-use sqlbabel_blocks::text::constants::CHARACTER_SIMILARITY;
+use sqlbabel_blocks::text::constants::{CHARACTER_SIMILARITY, SIMILARITY_ALPHABET};
 use sqlbabel_blocks::text::main::character_edit_distance::character_edit_distance;
 use sqlbabel_blocks::text::main::character_similarity::character_similarity;
 use sqlbabel_blocks::text::main::soundex::soundex;
@@ -244,7 +244,14 @@ pub(super) fn folded_similarity(
     };
     Ok(Some((
         format!(
-            "CASE WHEN {x} IS NOT NULL AND {y} IS NOT NULL THEN COALESCE({score}, RAISE_ERROR('text_similarity#{id}: pair outside the recorded alphabet')) END"
+            "CASE WHEN {x} IS NOT NULL AND {y} IS NOT NULL THEN COALESCE({score}, CASE \
+             WHEN {x} = '' OR {y} = '' THEN CAST(0 AS DECIMAL(4,0)) \
+             WHEN EXISTS(SPLIT(CONCAT({x}, {y}), ''), c -> OCTET_LENGTH(c) > 1 AND \
+             INSTR('ÇçÉéËëÑñØøÚúÜüĘęŚśŽžß', c) = 0 AND (LOWER(c) <> c OR UPPER(c) <> c)) \
+             THEN RAISE_ERROR('text_similarity#{id}: a cased letter outside the recorded alphabet') \
+             WHEN SIZE(ARRAY_DISTINCT(SPLIT(LOWER(CONCAT({x}, {y})), ''))) > {SIMILARITY_ALPHABET} \
+             THEN RAISE_ERROR('text_similarity#{id}: texts with more than {SIMILARITY_ALPHABET} distinct characters') \
+             ELSE RAISE_ERROR('text_similarity#{id}: pair outside the recorded alphabet') END) END"
         ),
         ty,
     )))

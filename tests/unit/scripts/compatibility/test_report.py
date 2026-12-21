@@ -5,15 +5,38 @@ from pathlib import Path
 
 import pytest
 
-from scripts.compatibility._helpers.counts import query_counts, read_cases, witnesses
+from scripts.compatibility._helpers.counts import (
+    assessed_states,
+    query_counts,
+    read_cases,
+    witnesses,
+)
 from scripts.compatibility._helpers.inputs import exclusions
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
+    AssessmentTestCase,
     OutcomeTestCase,
     ReviewTestCase,
     StaleTestCase,
 )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        AssessmentTestCase("session read", "matching", "matching"),
+        AssessmentTestCase("standalone only", "unmeasured", "refused"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_standalone_refusal_when_assessing_then_a_session_match_still_counts(
+    test_case: AssessmentTestCase,
+) -> None:
+    forms: dict[str, str] = {"command": test_case.outcome}
+    receipts: dict[str, Row] = {"command": {"outcome": "refused"}}
+    assert assessed_states(forms=forms, receipts=receipts) == {test_case.expected_state: 1}
+    assert forms["command"] == test_case.outcome
 
 
 @pytest.mark.parametrize(

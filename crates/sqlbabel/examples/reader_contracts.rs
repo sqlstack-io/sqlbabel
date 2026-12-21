@@ -1,4 +1,4 @@
-//! Export both Snowflake conversions, including refusals, without executing emitted SQL.
+//! Export both conversion modes, including refusals, without executing emitted SQL.
 
 use std::collections::BTreeMap;
 use std::error::Error;
@@ -55,30 +55,37 @@ fn conversion(reader: &PipelineConverter, case: &LoadedCase) -> Value {
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let [links, revision, interpreter] = args.as_slice() else {
-        return Err("expected route links, reader revision and Python interpreter".into());
+    let [links, revision, interpreter, rest @ ..] = args.as_slice() else {
+        return Err(
+            "expected route links, reader revision, Python interpreter and optional source".into(),
+        );
+    };
+    let (source, policy) = match rest {
+        [] => ("snowflake", "policy.toml"),
+        [name] if name == "bigquery" => ("bigquery", "policy-bigquery.toml"),
+        _ => return Err("expected no extra argument for Snowflake or bigquery".into()),
     };
     let evidence: toml::Value = toml::from_str(&fs::read_to_string("evidence.toml")?)?;
-    let pin = &evidence["pins"]["snowflake"];
+    let pin = &evidence["pins"][source];
     let snapshot =
-        Path::new(".evidence/pinned").join(pin["commit"].as_str().ok_or("missing Snowflake pin")?);
+        Path::new(".evidence/pinned").join(pin["commit"].as_str().ok_or("missing reader pin")?);
     if fs::read_to_string(snapshot.with_extension("verified"))?.trim()
         != pin["content_sha256"]
             .as_str()
             .ok_or("missing content hash")?
     {
-        return Err("unverified Snowflake pin".into());
+        return Err("unverified reader pin".into());
     }
-    let root = snapshot.join("convert/snowflake");
-    let policy = Path::new("crates/sqlbabel-policy/policy.toml");
-    let digest = format!("{:x}", Sha256::digest(fs::read(policy)?));
+    let root = snapshot.join("convert").join(source);
+    let policy = Path::new("crates/sqlbabel-policy").join(policy);
+    let digest = format!("{:x}", Sha256::digest(fs::read(&policy)?));
     let bytes = fs::read(links)?;
     let scope = format!("{:x}", Sha256::digest(&bytes));
     let index: Value = serde_json::from_slice(&bytes)?;
     if index["policy_sha256"] != digest {
         return Err("route policy mismatch".into());
     }
-    let mut cases = load_cases(&root.join("cases"), &load_policy(policy)?)?;
+    let mut cases = load_cases(&root.join("cases"), &load_policy(&policy)?)?;
     cases.retain(|case| !matches!(case.role, CaseRole::EquivalenceCanonical { .. }));
     let mut statements = BTreeMap::new();
     for item in index["statements"].as_array().ok_or("missing statements")? {
@@ -148,7 +155,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 .collect();
             let source_setup: Vec<_> = case.setup_sql.iter().chain(&case.setup).collect();
             let row = json!({
-                "version": 1, "source": "snowflake", "pin": pin, "revision": revision, "policy_sha256": digest,
+                "version": 1, "source": source, "pin": pin, "revision": revision, "policy_sha256": digest,
                 "links_sha256": scope, "mode": mode, "ref": key, "hash": case.hash, "forms": forms[key],
                 "required": required.get(key).map_or(&[][..], Vec::as_slice), "baseline_statement": statements[key],
                 "family": case.family, "values": case.values, "expected_divergence": case.expected_divergence,

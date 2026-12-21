@@ -147,11 +147,12 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
             provenance: Box::default(),
         };
     }
-    let converted = if effect
-        .state
-        .iter()
-        .any(|probe| probe.catalogue == Some(CatalogueKind::Constraints))
-    {
+    let converted = if effect.state.iter().any(|probe| {
+        matches!(
+            probe.catalogue,
+            Some(CatalogueKind::Constraints | CatalogueKind::FileFormats)
+        )
+    }) {
         crate::analysis::main::managed_script::managed_script(
             &source.join(";\n"),
             source.len(),
@@ -163,7 +164,10 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
         .iter()
         .any(|probe| probe.table.is_some() || probe.catalogue == Some(CatalogueKind::Sequences))
     {
-        local_script(&source.join(";\n"), source.len())
+        let script = source.join(";\n");
+        local_script(&script, source.len()).or_else(|| {
+            crate::analysis::main::routine_script::routine_script(&script, source.len(), false)
+        })
     } else {
         source
             .into_iter()
@@ -195,6 +199,9 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
             }
             (Some(CatalogueKind::Constraints), Some(table)) => {
                 Ok(super::constraints::constraint_probe(table, &probe.names))
+            }
+            (Some(CatalogueKind::FileFormats), None) => {
+                Ok(super::formats::format_probe(&probe.names))
             }
             (Some(CatalogueKind::Comments), Some(table)) => {
                 let name = table.replace('\'', "''").to_ascii_lowercase();
@@ -1624,7 +1631,7 @@ fn simple_name(name: &str) -> Option<&str> {
     .then_some(name)
 }
 
-fn local_name(name: &str) -> Option<String> {
+pub(crate) fn local_name(name: &str) -> Option<String> {
     Some(format!("\"{}\"", simple_name(name)?.to_ascii_uppercase()))
 }
 
@@ -1647,14 +1654,11 @@ pub(crate) fn stage_head(sql: &str) -> Option<(String, Option<&str>)> {
 
 /// The only accepted file contains two non-null signed decimal integers per line.
 pub(crate) fn stage_rows(name: &str, swap: bool) -> String {
-    let (first, second) = if swap { (2, 1) } else { (1, 2) };
-    format!(
-        "SELECT split_part(line, ',', {first})::DECIMAL(38,0) AS id, split_part(line, ',', {second})::DECIMAL(38,0) AS units FROM (SELECT unnest(string_split(rtrim(decode(content), chr(10)), chr(10))) AS line FROM {STAGE_SCHEMA}.{name})"
-    )
+    super::stages::delimited_rows(name, swap, "','")
 }
 
 /// Stage paths are case sensitive even though their unquoted stage names are not.
-fn rows_file(statement: &str, path: &str) -> Option<String> {
+pub(crate) fn rows_file(statement: &str, path: &str) -> Option<String> {
     if !statement.contains("/rows") {
         return None;
     }
@@ -1755,15 +1759,9 @@ pub(crate) fn stage_transfer(
             "TRUE",
         ] => {
             let name = rows_file(statement, path)?;
-            let table = local_name(table)?;
-            if catalog.tables.get(&table)? != &StageTable::Populated
-                || catalog.stages.insert(name.clone(), StageFile::Written) != Some(StageFile::Empty)
-            {
-                return None;
-            }
-            format!(
-                "INSERT INTO {STAGE_SCHEMA}.{name} (path, content) SELECT 'rows', encode(string_agg(a::VARCHAR || ',' || b::VARCHAR || chr(10), '')) FROM {table} AS source(a, b)"
-            )
+            let (next, change) = super::stages::unload_pairs(catalog, &name, table, "','")?;
+            catalog = next;
+            change
         }
         ["COPY", "FILES", "INTO", target, "FROM", source] => {
             let from = stage_name(source.strip_prefix('@')?)?;
