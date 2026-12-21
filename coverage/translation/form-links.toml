@@ -1323,3 +1323,33 @@ reason = "Find the scalar SQL function by its local name. The cited setup and re
 forms = ["sf.security_admin.show-user-functions"]
 constructs = ["node:show"]
 reason = "Read the name, description and language of the local scaling function. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.desc-file-format"]
+constructs = ["node:describe"]
+reason = "Read the type and default delimiter of a CSV format. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.desc-sequence"]
+constructs = ["node:describe"]
+reason = "Read the initial value and interval without advancing the sequence. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.desc-stage"]
+constructs = ["node:describe"]
+reason = "Read the default file type and delimiter of an internal stage. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-file-formats"]
+constructs = ["node:show"]
+reason = "Find the named JSON format in the current schema. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-sequences"]
+constructs = ["node:show"]
+reason = "Find the ordered sequence and read its first value and step. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-stages"]
+constructs = ["node:show"]
+reason = "Find the internal stage and its mixed case comment. The cited setup and read together identify this form."

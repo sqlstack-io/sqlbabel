@@ -5,7 +5,8 @@ use std::collections::BTreeMap;
 use sqlbabel_evidence::snowflake::profile::models::SnowflakeEvidence;
 
 use crate::analysis::_helpers::snowflake::conversion::{
-    local_name, rows_file, script_identifier, stage_name, stage_preflight,
+    create_stage, local_name, rows_file, script_identifier, sequence_statement, stage_head,
+    stage_name, stage_preflight,
 };
 use crate::analysis::_helpers::snowflake::stages::{delimited_rows, stage_step, unload_pairs};
 use crate::analysis::constants::{STAGE_SCHEMA, TERMINATOR};
@@ -203,4 +204,54 @@ pub(crate) fn format_script(source: &str, words: &[&str], count: usize) -> Optio
         stage_preflight(&catalog)
     );
     (statements.len() == count).then_some(statements)
+}
+
+pub(crate) fn object_read(sql: &str) -> Option<Vec<String>> {
+    let (create, query) = sql.trim().trim_end_matches(';').split_once(';')?;
+    let (create, query) = (create.trim(), query.trim());
+    let (kind, name) = SnowflakeEvidence::object_metadata(create, query)?;
+    let describe = query.starts_with("DESC ");
+    let words = create.split_ascii_whitespace().collect::<Vec<_>>();
+    let (setup, read) = match kind {
+        "SEQUENCE" => {
+            let (_, setup) = sequence_statement(Default::default(), create, &words)?;
+            let read = format!(
+                r#"SELECT sequence_name AS "name", start_value::DECIMAL(38,0) AS "next_value", increment_by::DECIMAL(38,0) AS "interval", 'Y' AS "ordered" FROM duckdb_sequences() WHERE database_name = current_database() AND schema_name = current_schema() AND sequence_name = '{name}'"#
+            );
+            (setup, read)
+        }
+        "FILE FORMAT" => {
+            let setup = format_script(create, &words, 1)?.pop()?;
+            let source = format!("{STAGE_SCHEMA}.file_formats WHERE file_format_name = '{name}'");
+            let read = if describe {
+                format!(
+                    r#"SELECT 'FIELD_DELIMITER' AS "property", field_delimiter AS "property_value" FROM {source} UNION ALL SELECT 'TYPE', file_format_type FROM {source} ORDER BY 1"#
+                )
+            } else {
+                format!(
+                    r#"SELECT file_format_name AS "name", file_format_type AS "type" FROM {source}"#
+                )
+            };
+            (setup, read)
+        }
+        "STAGE" => {
+            let store = stage_name(name)?;
+            let (_, comment) = stage_head(create)?;
+            let setup = format!(
+                "{}; {}",
+                stage_preflight(&Default::default()),
+                create_stage(&store, false, comment)
+            );
+            let read = if describe {
+                r#"SELECT * FROM (VALUES ('FIELD_DELIMITER', ','), ('TYPE', 'CSV')) AS defaults("property", "property_value") ORDER BY 1"#.to_owned()
+            } else {
+                format!(
+                    r#"SELECT upper(substr(table_name, 7)) AS "name", 'INTERNAL' AS "type", coalesce(comment, '') AS "comment" FROM duckdb_tables() WHERE database_name = current_database() AND schema_name = '{STAGE_SCHEMA}' AND table_name = '{store}'"#
+                )
+            };
+            (setup, read)
+        }
+        _ => return None,
+    };
+    Some(vec![setup, read])
 }

@@ -65,6 +65,50 @@ impl SnowflakeEvidence {
         pattern.captures(sql)
     }
 
+    fn object_read(sql: &str) -> Option<(&str, &str)> {
+        static READ: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            let pattern = r#"\A(?:
+                DESC SEQUENCE (@) ->> SELECT "name", "next_value", "interval", "ordered" FROM \$1
+                |SHOW SEQUENCES IN SCHEMA ->> SELECT "name", "next_value", "interval", "ordered" FROM \$1 WHERE "name" = '(@)'
+                |DESC FILE FORMAT (@) ->> SELECT "property", "property_value" FROM \$1 WHERE "property" IN \('FIELD_DELIMITER', 'TYPE'\) ORDER BY "property"
+                |SHOW FILE FORMATS IN SCHEMA ->> SELECT "name", "type" FROM \$1 WHERE "name" = '(@)'
+                |DESC STAGE (@) ->> SELECT "property", "property_value" FROM \$1 WHERE "parent_property" = 'STAGE_FILE_FORMAT' AND "property" IN \('FIELD_DELIMITER', 'TYPE'\) ORDER BY "property"
+                |SHOW STAGES IN SCHEMA ->> SELECT "name", "type", "comment" FROM \$1 WHERE "name" = '(@)'
+            )\z"#;
+            let pattern = pattern.lines().map(str::trim).collect::<String>();
+            Regex::new(&pattern.replace('@', "[A-Z][A-Z0-9_]*"))
+        });
+        let Ok(pattern) = READ.as_ref() else {
+            return None;
+        };
+        let fields = pattern.captures(sql)?;
+        let name = fields.iter().skip(1).flatten().next()?.as_str();
+        let kind = match sql.split_ascii_whitespace().nth(1)? {
+            "SEQUENCE" | "SEQUENCES" => "SEQUENCE",
+            "FILE" => "FILE FORMAT",
+            "STAGE" | "STAGES" => "STAGE",
+            _ => return None,
+        };
+        Some((kind, name))
+    }
+
+    /// Bind a projection to its sole local declaration before recording or conversion.
+    pub fn object_metadata<'a>(create: &str, query: &'a str) -> Option<(&'a str, &'a str)> {
+        let (kind, name) = Self::object_read(query)?;
+        let options = create.strip_prefix(&format!("CREATE {kind} {name} "))?;
+        let allowed = match kind {
+            "SEQUENCE" => options.starts_with("START = ") && options.ends_with(" ORDER"),
+            "FILE FORMAT" => match options {
+                "TYPE = CSV" => true,
+                "TYPE = JSON" => query.starts_with("SHOW "),
+                _ => false,
+            },
+            "STAGE" => options.starts_with("COMMENT = '"),
+            _ => false,
+        };
+        (allowed && Self::source_statement(create)).then_some((kind, name))
+    }
+
     fn routine_read(sql: &str) -> Option<&str> {
         static READ: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
             Regex::new(
@@ -88,10 +132,16 @@ impl EvidenceProfile for SnowflakeEvidence {
         });
         READ.as_ref().is_ok_and(|read| read.is_match(query))
             || Self::metadata_read(query).is_some()
+            || Self::object_read(query).is_some()
             || Self::routine_read(query).is_some()
     }
 
     fn metadata_setup(&self, case: &CaseDefinition) -> bool {
+        if let ([create], Some(query)) = (case.setup.as_slice(), case.query.as_deref())
+            && Self::object_metadata(create, query).is_some()
+        {
+            return true;
+        }
         let Some(name) = case.query.as_deref().and_then(Self::routine_read) else {
             return false;
         };
@@ -156,6 +206,11 @@ impl EvidenceProfile for SnowflakeEvidence {
 
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         let Some(effect) = &case.effect else {
+            if case.query.as_deref().and_then(Self::object_read).is_some()
+                && !self.metadata_setup(case)
+            {
+                return vec![format!("{label}: create the inspected object in setup")];
+            }
             if case.query.as_deref().and_then(Self::routine_read).is_some()
                 && !self.metadata_setup(case)
             {

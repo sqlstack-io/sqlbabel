@@ -7,6 +7,13 @@ use crate::cases::tests::test_types::DialectLoadTestCase;
 fn given_an_effect_case_when_loading_then_the_warehouse_checks_its_scope() {
     let test_cases = [
         DialectLoadTestCase {
+            description: "a sequence metadata pipe cannot inspect a different sequence",
+            dialect: "snowflake",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"",
+            with: "setup = [\"CREATE SEQUENCE IDS START = 7 INCREMENT = 2 ORDER\"]\nquery = 'DESC SEQUENCE OTHER ->> SELECT \"name\", \"next_value\", \"interval\", \"ordered\" FROM $1'",
+            expected_problem: Some("create the inspected object in setup"),
+        },
+        DialectLoadTestCase {
             description: "a function metadata setup may change only its own comment",
             dialect: "snowflake",
             replace: "query = \"SELECT a FROM input ORDER BY a\"",

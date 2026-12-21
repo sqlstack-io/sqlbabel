@@ -2,6 +2,7 @@
 
 use crate::analysis::_helpers::snowflake::constraints::constraint_script;
 use crate::analysis::_helpers::snowflake::conversion::script_words;
+use crate::analysis::_helpers::snowflake::formats::object_read;
 use crate::analysis::_helpers::snowflake::objects::{masked_read, projection_snapshots};
 use crate::analysis::_helpers::snowflake::tables::{
     dynamic_script, lifecycle_script, relation_script, template_script,
@@ -14,6 +15,13 @@ pub(crate) fn managed_script(
 ) -> Option<(Vec<String>, Vec<String>)> {
     let tokens = script_words(sql)?;
     let words = tokens.iter().map(String::as_str).collect::<Vec<_>>();
+    if !ignore_case
+        && words.contains(&"->>")
+        && let Some(statements) = object_read(sql)
+        && statements.len() == count
+    {
+        return Some((statements, vec!["Use a fresh database. The metadata describes only the object created by this script.".to_owned()]));
+    }
     if words.contains(&"CONSTRAINT") || words.windows(2).any(|step| step == ["FILE", "FORMAT"]) {
         return declarations(sql, &words, count);
     }
@@ -47,6 +55,11 @@ pub(crate) fn managed_script(
     if words.contains(&"POLICY_REFERENCES") {
         return lifecycle_script(&words, count);
     }
+    let statements = dynamic_script(&words, count)?;
+    Some((statements, dynamic_notes(&words)))
+}
+
+fn dynamic_notes(words: &[&str]) -> Vec<String> {
     let mut notes: Vec<String> = Vec::new();
     if words.contains(&"INITIALIZATION_WAREHOUSE")
         || words.contains(&"DATA_RETENTION_TIME_IN_DAYS")
@@ -66,7 +79,7 @@ pub(crate) fn managed_script(
     if words.contains(&"->>") {
         notes.push("Run the whole script in a fresh database. Metadata reads describe the isolated downstream table. No background scheduler runs in DuckDB.".to_owned());
     }
-    dynamic_script(&words, count).map(|sql| (sql, notes))
+    notes
 }
 
 fn declarations(sql: &str, words: &[&str], count: usize) -> Option<(Vec<String>, Vec<String>)> {

@@ -788,3 +788,75 @@ reading = "Compare the exact name, description and handler language."
 cases = ["cases/translation/ddl/show-functions.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-file-format.t001"
+form = "sf.ddl.desc-file-format"
+kind = "grammar_alternative"
+target = "DESC FILE FORMAT PAIRS ->> SELECT \"property\", \"property_value\" FROM $1 WHERE \"property\" IN ('FIELD_DELIMITER', 'TYPE') ORDER BY \"property\""
+note = "Read the type and default delimiter of a CSV format."
+catches = "using unrelated defaults or changing the declared values"
+reading = "Compare the projected properties and values in order."
+cases = ["cases/translation/ddl/desc-file-format.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-sequence.t001"
+form = "sf.ddl.desc-sequence"
+kind = "grammar_alternative"
+target = "DESC SEQUENCE CODES ->> SELECT \"name\", \"next_value\", \"interval\", \"ordered\" FROM $1"
+note = "Read the initial value and interval without advancing the sequence."
+catches = "using unrelated defaults or changing the declared values"
+reading = "Compare the projected properties and values in order."
+cases = ["cases/translation/ddl/desc-sequence.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-stage.t001"
+form = "sf.ddl.desc-stage"
+kind = "grammar_alternative"
+target = "DESC STAGE EXPORTS ->> SELECT \"property\", \"property_value\" FROM $1 WHERE \"parent_property\" = 'STAGE_FILE_FORMAT' AND \"property\" IN ('FIELD_DELIMITER', 'TYPE') ORDER BY \"property\""
+note = "Read the default file type and delimiter of an internal stage."
+catches = "using unrelated defaults or changing the declared values"
+reading = "Compare the projected properties and values in order."
+cases = ["cases/translation/ddl/desc-stage.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-file-formats.t001"
+form = "sf.ddl.show-file-formats"
+kind = "grammar_alternative"
+target = "SHOW FILE FORMATS IN SCHEMA ->> SELECT \"name\", \"type\" FROM $1 WHERE \"name\" = 'LINES'"
+note = "Find the named JSON format in the current schema."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/show-file-formats.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-sequences.t001"
+form = "sf.ddl.show-sequences"
+kind = "grammar_alternative"
+target = "SHOW SEQUENCES IN SCHEMA ->> SELECT \"name\", \"next_value\", \"interval\", \"ordered\" FROM $1 WHERE \"name\" = 'IDS'"
+note = "Find the ordered sequence and read its first value and step."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/show-sequences.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-stages.t001"
+form = "sf.ddl.show-stages"
+kind = "grammar_alternative"
+target = "SHOW STAGES IN SCHEMA ->> SELECT \"name\", \"type\", \"comment\" FROM $1 WHERE \"name\" = 'INBOX'"
+note = "Find the internal stage and its mixed case comment."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/show-stages.toml#read001"]
+required = true
+expects = "rows"
