@@ -451,6 +451,7 @@ fn direct_text(node: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal>
         uuid_text,
         ip_text,
         decfloat_text,
+        decimal_projection,
         super::intervals::qualified_text,
         super::periods::period_text,
     ] {
@@ -459,6 +460,61 @@ fn direct_text(node: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal>
         }
     }
     Ok(None)
+}
+
+/// Keep the exponent separate from the significand so even an extreme exponent needs only 38 digits.
+fn decimal_projection(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
+    let expr = node.pointer("/paren/this").unwrap_or(node);
+    let add = expr.get("add");
+    let Some((input, target)) = super::structured::plain_cast(add.map_or(expr, |a| &a["left"]))
+    else {
+        return Ok(None);
+    };
+    if !matches!(data_type_name(target).as_deref(), Some("DECFLOAT")) {
+        return Ok(None);
+    }
+    let _rule = cast_rule(CAST_PARSED_TEXT, site.context.log);
+    let value = convert_expression(input, site)?;
+    if value.data_type != SnowflakeType::Varchar {
+        return Ok(None);
+    }
+    let invalid = raised(&tagged_message(
+        sqlbabel_diagnostics::failures::constants::NUMBER_NOT_RECOGNIZED,
+        "Invalid decimal text",
+    ));
+    let unsupported = raised("DECFLOAT outside exact decimal text bounds");
+    let rendered = format!(
+        "list_transform([lower(trim({}))], lambda s: CASE WHEN s IS NULL THEN NULL \
+         WHEN s IN ('nan', 'inf', '-inf') THEN {invalid} \
+         WHEN regexp_full_match(s, '[+-]?[0-9]+([.][0-9]+)?(e[+-]?[0-9]{{1,4}})?') THEN \
+         list_transform([split_part(ltrim(s, '+-'), 'e', 1)], lambda m: \
+         list_transform([ltrim(replace(m, '.', ''), '0')], lambda d: CASE WHEN d = '' THEN '0' ELSE \
+         list_transform([(left(d, 38)::HUGEINT + if(substr(d, 39, 1) >= '5', 1, 0))::VARCHAR], lambda r: \
+         list_transform([len(d) - len(split_part(m, '.', 2)) + coalesce(nullif(split_part(s, 'e', 2), '')::INT, 0) \
+                         + if(len(r) > 38, 1, 0)], lambda p: \
+         list_transform([rtrim(r, '0')], lambda digits: if(starts_with(s, '-'), '-', '') || CASE \
+         WHEN abs(p - 1) > 9999 THEN {unsupported} \
+         WHEN p > 38 OR len(digits) - p > 37 THEN \
+           left(digits, 1) || if(len(digits) > 1, '.' || substr(digits, 2), '') || 'e' || (p - 1)::VARCHAR \
+         WHEN p <= 0 THEN '0.' || repeat('0', -p) || digits \
+         WHEN p >= len(digits) THEN digits || repeat('0', p - len(digits)) \
+         ELSE left(digits, p) || '.' || substr(digits, p + 1) END)[1])[1])[1] END)[1])[1] \
+         ELSE {unsupported} END)[1]",
+        value.sql
+    );
+    let Some(add) = add else {
+        return Ok(Some(rendered));
+    };
+    let integer = convert_expression(&add["right"], site)?;
+    if !matches!(integer.data_type, SnowflakeType::Number { scale: 0, .. }) {
+        return Ok(None);
+    }
+    Ok(Some(format!(
+        "rtrim(rtrim((list_transform([{rendered}], lambda v: CASE WHEN v IS NULL THEN NULL \
+         WHEN regexp_full_match(v, '-?[0-9]{{1,8}}([.][0-9]{{1,30}})?') THEN v::DECIMAL(38,30) \
+         ELSE {unsupported} END)[1] + ({})::DECIMAL(38,30))::VARCHAR, '0'), '.')",
+        integer.sql
+    )))
 }
 
 /// Keep decimal digits as text until the immediate VARCHAR cast or NULL test.
