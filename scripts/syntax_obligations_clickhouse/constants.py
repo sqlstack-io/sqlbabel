@@ -450,6 +450,58 @@ FUNCTION_FILLS: dict[str, dict[str, str]] = {
         "daycount": "'ACT_365F'",
     },
     "ch.functions.functions-for-nulls.ifnull": {"alt": "2"},
+    "ch.functions.hash.": {
+        "arg": "'abc'",
+        "arg1": "'abc'",
+        "arg2": "'def'",
+        "arg_n": "'ghi'",
+        "s": "'abc'",
+        "k0": "toUInt64 ( 1 )",
+        "k1": "toUInt64 ( 2 )",
+        "key": "42",
+        "buckets": "4",
+        "input": "42",
+        "int": "42",
+        "ngramsize": "2",
+        "shinglesize": "2",
+        "hashnum": "3",
+    },
+    "ch.functions.hash.inthash32": {"arg": "42"},
+    "ch.functions.hash.javahashutf16le": {"arg": "'ab'"},
+    "ch.functions.ip-address.cutipv6": {
+        "x": "IPv6StringToNum ( '2001:db8::1' )",
+        "bytes_to_cut_for_ipv6": "2",
+        "bytes_to_cut_for_ipv4": "1",
+    },
+    **dict.fromkeys(
+        ("ch.functions.ip-address.inet6-ntoa", "ch.functions.ip-address.ipv6numtostring"),
+        {"x": "IPv6StringToNum ( '2001:db8::1' )"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.ip-address.inet-aton", "ch.functions.ip-address.ipv4stringtonum"),
+        {"string": "'192.0.2.1'"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.ip-address.inet6-aton", "ch.functions.ip-address.ipv6stringtonum"),
+        {"string": "'2001:db8::1'"},
+    ),
+    "ch.functions.ip-address.ipv4cidrtorange": {"ipv4": "toIPv4 ( '192.0.2.1' )", "cidr": "24"},
+    "ch.functions.ip-address.ipv6cidrtorange": {"ipv6": "toIPv6 ( '2001:db8::1' )", "cidr": "64"},
+    "ch.functions.ip-address.ipv4toipv6": {"x": "toIPv4 ( '192.0.2.1' )"},
+    "ch.functions.ip-address.isipaddressinrange": {
+        "address": "'192.0.2.1'",
+        "prefix": "'192.0.2.0/24'",
+    },
+    **{
+        f"ch.functions.ip-address.toipv{version}{suffix}": {
+            "x": address,
+            "string": address,
+            "default": f"toIPv{version} ( {address} )",
+        }
+        for version, address in ((4, "'192.0.2.1'"), (6, "'2001:db8::1'"))
+        for suffix in ("ordefault", "ornull", "orzero")
+    },
+    "ch.functions.ip-address.toipv6": {"x": "'2001:db8::1'"},
     **dict.fromkeys(
         ("ch.functions.logical.and", "ch.functions.logical.or", "ch.functions.logical.xor"),
         {"val1": "1", "val2": "0"},
