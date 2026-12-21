@@ -10431,6 +10431,7 @@
     "translation/functions/getdate.toml#t001_type": 676,
     "translation/functions/getdate.toml#t002_precision_arg": 253,
     "translation/functions/getdate.toml#t003_null_none": 354,
+    "translation/functions/getvariable.toml#t002_null_name": 133,
     "translation/functions/greatest-ignore-nulls.toml#t001_number": 443,
     "translation/functions/greatest-ignore-nulls.toml#t002_first_type": 3075,
     "translation/functions/greatest-ignore-nulls.toml#t003_varchar": 284,

@@ -401,8 +401,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: IS_NULL,
-        constructs: &["node:is_null"],
-        conditions: "None.",
+        constructs: &["node:is_null", "fn:GETVARIABLE"],
+        conditions: "IS NULL and IS NOT NULL can test GETVARIABLE with a NULL name cast to VARCHAR. Named variables require session state and refuse.",
         failures: &[],
     },
     RuleSpec {
