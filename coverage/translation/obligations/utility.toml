@@ -1,0 +1,35 @@
+[[obligation]]
+id = "sf.utility.execute-immediate.immediate-2.t001"
+form = "sf.utility.execute-immediate.immediate-2"
+kind = "grammar_alternative"
+target = "EXECUTE IMMEDIATE $local_query"
+note = "Execute the query assigned to a session variable."
+catches = "returning SQL text instead of the result or changing the numeric label"
+reading = "Compare the value, column label and precision of the returned integer."
+cases = ["cases/translation/utility/execute-immediate.immediate-2.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.utility.execute-immediate.immediate.syntax.t001"
+form = "sf.utility.execute-immediate.immediate.syntax"
+kind = "grammar_alternative"
+target = "EXECUTE IMMEDIATE $$DECLARE stmt VARCHAR DEFAULT 'SELECT 41'; res RESULTSET; BEGIN res := (EXECUTE IMMEDIATE :stmt); RETURN TABLE(res); END;$$"
+note = "Return the rows read through a local statement variable."
+catches = "returning SQL text instead of the result or changing the numeric label"
+reading = "Compare the value, column label and precision of the returned integer."
+cases = ["cases/translation/utility/execute-immediate.immediate.syntax.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.utility.execute-immediate.immediate.t001"
+form = "sf.utility.execute-immediate.immediate"
+kind = "grammar_alternative"
+target = "EXECUTE IMMEDIATE 'SELECT -23'"
+note = "Execute a literal query returning a negative integer."
+catches = "returning SQL text instead of the result or changing the numeric label"
+reading = "Compare the value, column label and precision of the returned integer."
+cases = ["cases/translation/utility/execute-immediate.immediate.toml#read001"]
+required = true
+expects = "rows"

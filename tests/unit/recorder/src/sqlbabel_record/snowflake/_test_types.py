@@ -23,6 +23,14 @@ class UnsetReceiptTestCase:
 
 
 @dataclass(frozen=True)
+class MetadataPipeTestCase:
+    description: str
+    sql: str
+    error: Exception | None
+    expected_errno: int | None
+
+
+@dataclass(frozen=True)
 class FlowReceiptTestCase:
     description: str
     sql: str

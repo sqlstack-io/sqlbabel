@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from sqlbabel_record.recording.constants import COMPILE_FAILURE_SQLSTATE_CLASSES
+from sqlbabel_record.recording.constants import (
+    ASSIGNED_READ,
+    COMPILE_FAILURE_SQLSTATE_CLASSES,
+    IMMEDIATE,
+    IMMEDIATE_READ,
+)
 from sqlbabel_record.recording.models import PendingCase, WarehouseFailure
 from sqlbabel_record.recording.types import SessionParameters, WarehouseSession
 
@@ -28,9 +33,15 @@ def compile_failures(
 
 def compile_failure(*, session: WarehouseSession, case: PendingCase) -> str | None:
     """Why Snowflake will not compile the case's query, unless the case declares it does not."""
-    if case.compile_error:
+    statement: str = case.source_sql
+    if statement.upper().startswith(IMMEDIATE):
+        query: str | None = _immediate_read(case)
+        if query is None:
+            return f"{case.case_reference}: expected a literal integer query"
+        statement = query
+    elif case.compile_error:
         return None
-    failure: WarehouseFailure | None = session.compile_failure(case.source_sql)
+    failure: WarehouseFailure | None = session.compile_failure(statement)
     sqlstate: str = "" if failure is None else str(failure.sqlstate or "")
     if failure is None or sqlstate[:2] not in COMPILE_FAILURE_SQLSTATE_CLASSES:
         return None
@@ -38,3 +49,13 @@ def compile_failure(*, session: WarehouseSession, case: PendingCase) -> str | No
         f"{case.case_reference} (pending file {case.case_hash}.json): Snowflake "
         f"error {failure.errno} (SQLSTATE {sqlstate}): {failure.message or ''}"
     )
+
+
+def _immediate_read(case: PendingCase) -> str | None:
+    """EXPLAIN accepts the inner SELECT, never its EXECUTE IMMEDIATE wrapper."""
+    if not case.setup and (read := IMMEDIATE_READ.fullmatch(case.source_sql)):
+        return read[1] or read[2]
+    if len(case.setup) == 1 and (assignment := ASSIGNED_READ.fullmatch(case.setup[0])):
+        if case.source_sql.upper() == IMMEDIATE + "$" + assignment[1].upper():
+            return assignment[2]
+    return None

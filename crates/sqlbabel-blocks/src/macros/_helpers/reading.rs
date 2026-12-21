@@ -6,7 +6,7 @@ use crate::macros::_helpers::guards::{
 };
 use crate::macros::constants::{
     DATABRICKS_JSON_READ_V1, DATABRICKS_JSON_READ_V2, JSON_CHECKED_V2, JSON_CHECKED_V4,
-    JSON_READ_V1, JSON_READ_V2, OBJECTS_PARAMETER, SITE_PARAMETER, TEXT_PARAMETER,
+    JSON_CHECKED_V6, JSON_READ_V1, JSON_READ_V2, OBJECTS_PARAMETER, SITE_PARAMETER, TEXT_PARAMETER,
     TRYING_PARAMETER, VALUES_PARAMETER,
 };
 use crate::macros::main::helper_call::helper_call;
@@ -131,6 +131,43 @@ pub(crate) fn checked_body_v6() -> String {
         ),
     );
     checked_token(&text)
+}
+
+/// Match complete documents only: undefined is null in an object but a missing slot in an array.
+pub(crate) fn checked_body_v7() -> String {
+    use sqlbabel_diagnostics::failures::constants::JSON_NOT_PARSED;
+    use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
+    let failure = crate::raises::main::site_raised::site_raised(
+        &tagged_message(JSON_NOT_PARSED, "Error parsing JSON"),
+        SITE_PARAMETER,
+        None,
+    );
+    let key = r#""[A-Za-z_][A-Za-z_0-9]*""#;
+    let atom = r#"(?:"[A-Za-z0-9 ]*"|-?[0-9]+|true|false|null|\{\}|\[\])"#;
+    let invalid = format!(
+        r#"-?\d+[eE][+-]?|-|--\d+|\{{,\}}|{atom}\s+{atom}|\["[A-Za-z0-9 ]*"\s*"[A-Za-z0-9 ]*"\]|\{{{key}\s+{atom}\}}|\{{{key}:{atom}\s+{key}:{atom}\}}"#
+    );
+    let text = bound(
+        TEXT_PARAMETER,
+        "doc",
+        &format!(
+            r#"CASE WHEN regexp_full_match(doc, '0[0-9]{{1,17}}|0x[0-9A-Fa-f]{{1,14}}') THEN CAST(CAST(doc AS BIGINT) AS VARCHAR)
+        WHEN regexp_full_match(doc, '\{{{key}:undefined\}}') THEN doc[:-11] || 'null}}'
+        WHEN regexp_full_match(doc, '\{{{key}:(0|-?[1-9][0-9]{{0,17}}),\}}') THEN doc[:-3] || '}}'
+        WHEN regexp_full_match(doc, '{invalid}') THEN CASE WHEN {TRYING_PARAMETER} THEN NULL ELSE CAST({failure} AS VARCHAR) END
+        ELSE doc END"#
+        ),
+    );
+    helper_call(
+        JSON_CHECKED_V6,
+        &[
+            SITE_PARAMETER,
+            &text,
+            TRYING_PARAMETER,
+            OBJECTS_PARAMETER,
+            VALUES_PARAMETER,
+        ],
+    )
 }
 
 fn checked_token(text: &str) -> String {

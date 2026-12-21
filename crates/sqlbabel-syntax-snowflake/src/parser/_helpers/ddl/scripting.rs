@@ -9,6 +9,7 @@ use crate::parser::constants::SECOND_PREVIOUS_OFFSET;
 use crate::parser::constants::SNOWFLAKE_SHOW_PARAMETERS_SCOPES;
 use crate::parser::constants::STATUS;
 use crate::parser::models::Parser;
+use sqlbabel_syntax::expressions::functions::models::Function;
 use sqlbabel_syntax::expressions::names::models::BooleanLiteral;
 use sqlbabel_syntax::expressions::names::models::Column;
 use sqlbabel_syntax::expressions::names::models::Identifier;
@@ -762,6 +763,17 @@ impl Parser {
                     None
                 };
                 (Some(kind), scope_obj)
+            } else if self.is_snowflake()
+                && matches!(this, "PARAMETERS")
+                && self.match_keyword("FUNCTION")
+            {
+                let name = self.parse_simple_name()?;
+                let mut function = Function::new(name.name, self.parse_routine_signature()?);
+                function.quoted = name.quoted;
+                (
+                    Some("FUNCTION".to_owned()),
+                    Some(Expression::Function(Box::new(function))),
+                )
             } else if let Some((kind, named)) = self.match_show_parameters_scope(this) {
                 let scope_obj = match named
                     && !self.is_at_end()

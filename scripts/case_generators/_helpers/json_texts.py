@@ -55,6 +55,7 @@ from scripts.case_generators.constants import (
     NULL_CELL,
     NUMBER_PROJECTIONS,
     NUMBER_TOKENS,
+    REJECTED_JSON_TOKENS,
     ROUND_TRIP_PROJECTIONS,
     ROUND_TRIP_TOKENS,
     SNOWFLAKE_REJECTED_JSON_TEXTS,
@@ -123,6 +124,10 @@ def lenient_guard_cases() -> list[Case]:
     matched: dict[str, str] = {
         BARE_UNDEFINED: "TRY_PARSE_JSON of bare undefined returns SQL NULL.",
         BARE_KEY_OBJECT: "TRY_PARSE_JSON of a single bare key and integer returns an object.",
+        **{
+            token: f"TRY_PARSE_JSON returns SQL NULL for malformed text {text_literal(token)}."
+            for token in REJECTED_JSON_TOKENS
+        },
         **{
             token: f"TRY_PARSE_JSON reads the complete text {text_literal(token)}."
             for token in NORMALIZED_JSON_TEXTS - {BARE_UNDEFINED, BARE_KEY_OBJECT}

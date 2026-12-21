@@ -15,6 +15,11 @@ pub trait EvidenceProfile: std::fmt::Debug + Sync {
         false
     }
 
+    /// Whether the whole setup is a closed fixture for a warehouse-specific metadata read.
+    fn metadata_setup(&self, _case: &CaseDefinition) -> bool {
+        false
+    }
+
     /// The SQL a case runs on the warehouse when written its own way; `None` for the shared form.
     fn source_sql(&self, _case: &CaseDefinition, _spelling: Spelling) -> Option<String> {
         None

@@ -608,6 +608,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             construct,
             format!("{name} needs a decimal floating-point type; DuckDB DOUBLE loses significant digits"),
         )),
+        ("HLL_ESTIMATE", [state]) => super::windows::hll_estimate(state, site),
         ("HLL_ESTIMATE" | "HLL_ACCUMULATE" | "HLL_COMBINE" | "HLL_EXPORT" | "HLL_IMPORT", _) => Err(missing(
             construct,
             format!("{name} needs Snowflake's sketch format and estimator; a distinct count cannot reproduce them"),

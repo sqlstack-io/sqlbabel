@@ -6,10 +6,113 @@ use sqlbabel_evidence::replay::models::{ReplaySettings, ReplayedStatement};
 use crate::analysis::_helpers::snowflake::conversion::local_sql;
 use crate::analysis::constants::STAGE_SCHEMA;
 use crate::analysis::main::local_script::local_script;
+use crate::analysis::main::managed_script::managed_script;
 use crate::analysis::main::stage_script::stage_script;
 use crate::analysis::tests::test_types::{
     LocalScriptTestCase, ReplaceReplayTestCase, SnowflakeReplayTestCase, StageReplayTestCase,
 };
+
+#[test]
+fn given_named_formats_when_renamed_then_the_delimiter_follows_the_csv_name() {
+    let test_cases = [
+        StageReplayTestCase {
+            description: "renamed CSV keeps its delimiter and header count",
+            probe: "SELECT FIELD_DELIMITER || ':' || SKIP_HEADER FROM ({read}) WHERE FILE_FORMAT_NAME='ARCHIVE'",
+            expected_value: "|:0",
+        },
+        StageReplayTestCase {
+            description: "the previous name now describes JSON without CSV settings",
+            probe: "SELECT FILE_FORMAT_TYPE FROM ({read}) WHERE FILE_FORMAT_NAME='INCOMING' AND FIELD_DELIMITER IS NULL AND SKIP_HEADER IS NULL",
+            expected_value: "JSON",
+        },
+    ];
+    let sql = "CREATE FILE FORMAT incoming TYPE=CSV; ALTER FILE FORMAT incoming SET FIELD_DELIMITER='|'; ALTER FILE FORMAT incoming RENAME TO archive; CREATE OR ALTER FILE FORMAT incoming TYPE=JSON; SELECT file_format_name, file_format_type, field_delimiter, skip_header, comment FROM information_schema.file_formats WHERE file_format_schema=current_schema() ORDER BY 1";
+    let (script, _) = managed_script(sql, 5, false).expect("format declarations");
+    let db = duckdb::Connection::open_in_memory().expect("fresh database");
+    let (read, changes) = script.split_last().expect("catalogue read");
+    db.execute_batch(&changes.join(";"))
+        .expect("change formats");
+    for test_case in test_cases {
+        let actual: String = db
+            .query_row(&test_case.probe.replace("{read}", read), [], |row| {
+                row.get(0)
+            })
+            .expect("format settings");
+        assert_eq!(
+            actual, test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_format_script_when_changing_a_format_then_only_local_options_are_writable() {
+    let test_cases = [
+        LocalScriptTestCase {
+            description: "existing formats are not replaced",
+            steps: "CREATE OR ALTER FILE FORMAT incoming TYPE=CSV",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "only CSV has a delimiter",
+            steps: "ALTER FILE FORMAT incoming SET FIELD_DELIMITER='|'",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "unknown formats are not dropped",
+            steps: "DROP FILE FORMAT missing",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "the name cannot leave this schema",
+            steps: "ALTER FILE FORMAT incoming RENAME TO other.incoming",
+            expected_converted: false,
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!("CREATE FILE FORMAT incoming TYPE=JSON; {}", test_case.steps);
+        assert_eq!(
+            managed_script(&sql, 2, false).is_some(),
+            test_case.expected_converted,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_staged_pair_when_loading_by_name_then_the_current_delimiter_must_match() {
+    let setup = "CREATE TABLE items (id INT, units INT); INSERT INTO items VALUES (7, -3); CREATE TABLE received (id INT, units INT); CREATE STAGE inbox; COPY INTO @inbox/rows FROM items FILE_FORMAT = (TYPE = CSV FIELD_DELIMITER = '|' COMPRESSION = NONE) SINGLE = TRUE; CREATE FILE FORMAT incoming TYPE = CSV";
+    let load = "COPY INTO received FROM @inbox FILE_FORMAT = (FORMAT_NAME = 'incoming')";
+    let test_cases = [
+        LocalScriptTestCase {
+            description: "the default comma cannot read pipes",
+            steps: "ALTER FILE FORMAT incoming SET FIELD_DELIMITER = ','",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "the reader uses the new delimiter",
+            steps: "ALTER FILE FORMAT incoming SET FIELD_DELIMITER = '|'",
+            expected_converted: true,
+        },
+        LocalScriptTestCase {
+            description: "a renamed format cannot be read through the old name",
+            steps: "ALTER FILE FORMAT incoming SET FIELD_DELIMITER = '|'; ALTER FILE FORMAT incoming RENAME TO renamed",
+            expected_converted: false,
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!("{setup}; {}; {load}", test_case.steps);
+        let converted = managed_script(&sql, sql.split(';').count(), false);
+        assert_eq!(
+            converted.is_some(),
+            test_case.expected_converted,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_a_local_script_when_a_relation_changes_then_only_its_current_shape_is_writable() {

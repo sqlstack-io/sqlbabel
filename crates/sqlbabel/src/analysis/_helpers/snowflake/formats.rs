@@ -1,0 +1,321 @@
+//! Named file format declarations in closed scripts. No external file is read.
+
+use std::collections::BTreeMap;
+
+use sqlbabel_evidence::snowflake::profile::models::SnowflakeEvidence;
+
+use crate::analysis::_helpers::snowflake::conversion::{
+    create_stage, local_name, rows_file, script_identifier, sequence_statement, stage_head,
+    stage_name, stage_preflight,
+};
+use crate::analysis::_helpers::snowflake::stages::{delimited_rows, stage_step, unload_pairs};
+use crate::analysis::constants::{STAGE_SCHEMA, TERMINATOR};
+use crate::analysis::models::{StageCatalog, StageTable};
+
+pub(crate) fn format_probe(names: &[String]) -> String {
+    let selected = names
+        .iter()
+        .map(|n| format!("'{}'", n.to_ascii_lowercase().replace('\'', "''")))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!(
+        "SELECT lower(file_format_name) AS name, file_format_type, field_delimiter, skip_header, comment FROM {STAGE_SCHEMA}.file_formats WHERE lower(file_format_name) IN ({selected}) ORDER BY 1"
+    )
+}
+
+/// CREATE OR ALTER only creates a new format, never discarding an existing format's options.
+pub(crate) fn format_script(source: &str, words: &[&str], count: usize) -> Option<Vec<String>> {
+    let mut formats: BTreeMap<&str, Option<&str>> = BTreeMap::new();
+    let mut files: BTreeMap<String, &str> = BTreeMap::new();
+    let raw = source
+        .trim()
+        .trim_end_matches(';')
+        .split(';')
+        .map(str::trim);
+    if raw.clone().count() != count {
+        return None;
+    }
+    let mut catalog = StageCatalog::default();
+    let mut statements: Vec<String> = Vec::new();
+    let store = format!("{STAGE_SCHEMA}.file_formats");
+    for (step, statement) in words
+        .strip_suffix(&[TERMINATOR])
+        .unwrap_or(words)
+        .split(|w| *w == TERMINATOR)
+        .zip(raw)
+    {
+        let sql = match step {
+            ["CREATE", "TABLE" | "STAGE", ..] | ["INSERT", "INTO", ..] => {
+                let (next, sql, _) = stage_step(statement, catalog)?;
+                catalog = next;
+                sql
+            }
+            ["COPY", "INTO", ..] if SnowflakeEvidence::source_statement(statement) => {
+                let upper = statement.to_ascii_uppercase();
+                let parts = upper.split_ascii_whitespace().collect::<Vec<_>>();
+                let change = match parts.as_slice() {
+                    [
+                        "COPY",
+                        "INTO",
+                        path,
+                        "FROM",
+                        table,
+                        "FILE_FORMAT",
+                        "=",
+                        "(TYPE",
+                        ..,
+                    ] => {
+                        let name = rows_file(statement, path)?;
+                        let separator = if parts.contains(&"FIELD_DELIMITER") {
+                            "'|'"
+                        } else {
+                            "','"
+                        };
+                        let (next, unload) = unload_pairs(catalog, &name, table, separator)?;
+                        catalog = next;
+                        files.insert(name, separator);
+                        unload
+                    }
+                    [
+                        "COPY",
+                        "INTO",
+                        table,
+                        "FROM",
+                        stage,
+                        "FILE_FORMAT",
+                        "=",
+                        "(FORMAT_NAME",
+                        "=",
+                        literal,
+                    ] => {
+                        let name = stage_name(stage.strip_prefix('@')?)?;
+                        let format = literal.strip_prefix('\'')?.strip_suffix("')")?;
+                        let table = local_name(table)?;
+                        if formats.get(format)?.as_ref()? != files.get(&name)?
+                            || catalog.tables.insert(table.clone(), StageTable::Loaded)
+                                != Some(StageTable::Empty)
+                        {
+                            return None;
+                        }
+                        let delimiter = format!(
+                            "(SELECT field_delimiter FROM {store} WHERE file_format_name = '{format}')"
+                        );
+                        format!(
+                            "INSERT INTO {table} {}",
+                            delimited_rows(&name, false, &delimiter)
+                        )
+                    }
+                    _ => return None,
+                };
+                format!("BEGIN TRANSACTION; {change}; COMMIT")
+            }
+            ["CREATE", "FILE", "FORMAT", name, "TYPE", "=", kind]
+            | [
+                "CREATE",
+                "OR",
+                "ALTER",
+                "FILE",
+                "FORMAT",
+                name,
+                "TYPE",
+                "=",
+                kind,
+            ] => {
+                let name = script_identifier(name)?;
+                let (defaults, delimiter) = match *kind {
+                    "CSV" => ("',', 0", Some("','")),
+                    "JSON" => ("NULL, NULL", None),
+                    _ => return None,
+                };
+                if formats.insert(name, delimiter).is_some() {
+                    return None;
+                }
+                format!("INSERT INTO {store} VALUES ('{name}', '{kind}', {defaults}, NULL)")
+            }
+            [
+                "ALTER",
+                "FILE",
+                "FORMAT",
+                name,
+                "SET",
+                "FIELD_DELIMITER",
+                "=",
+                delimiter,
+            ] if matches!(*delimiter, "'|'" | "','") => {
+                *formats.get_mut(name)?.as_mut()? = delimiter;
+                format!(
+                    "UPDATE {store} SET field_delimiter = {delimiter} WHERE file_format_name = '{name}'"
+                )
+            }
+            ["ALTER", "FILE", "FORMAT", name, "RENAME", "TO", new] => {
+                let new = script_identifier(new)?;
+                let kind = formats.remove(name)?;
+                if *name == new || formats.insert(new, kind).is_some() {
+                    return None;
+                }
+                format!(
+                    "UPDATE {store} SET file_format_name = '{new}' WHERE file_format_name = '{name}'"
+                )
+            }
+            ["DROP", "FILE", "FORMAT", name] => {
+                formats.remove(name)?;
+                format!("DELETE FROM {store} WHERE file_format_name = '{name}'")
+            }
+            [
+                "SELECT",
+                "FILE_FORMAT_NAME",
+                ",",
+                "FILE_FORMAT_TYPE",
+                ",",
+                "FIELD_DELIMITER",
+                ",",
+                "SKIP_HEADER",
+                ",",
+                "COMMENT",
+                "FROM",
+                "INFORMATION_SCHEMA",
+                ".",
+                "FILE_FORMATS",
+                "WHERE",
+                "FILE_FORMAT_SCHEMA",
+                "=",
+                "CURRENT_SCHEMA",
+                "(",
+                ")",
+                "ORDER",
+                "BY",
+                "1",
+            ] => {
+                format!(
+                    "SELECT file_format_name AS FILE_FORMAT_NAME, file_format_type AS FILE_FORMAT_TYPE, field_delimiter AS FIELD_DELIMITER, skip_header AS SKIP_HEADER, comment AS COMMENT FROM {store} ORDER BY 1"
+                )
+            }
+            _ => return None,
+        };
+        if step.windows(2).any(|pair| pair == ["FILE", "FORMAT"]) {
+            statements.push(format!("BEGIN TRANSACTION; {sql}; COMMIT"));
+        } else {
+            statements.push(sql);
+        }
+    }
+    let first = statements.first_mut()?;
+    *first = format!(
+        "{}; CREATE TABLE {store} (file_format_name VARCHAR PRIMARY KEY, file_format_type VARCHAR, field_delimiter VARCHAR, skip_header DECIMAL(38,0), comment VARCHAR); {first}",
+        stage_preflight(&catalog)
+    );
+    (statements.len() == count).then_some(statements)
+}
+
+pub(crate) fn object_read(sql: &str, count: usize) -> Option<(Vec<String>, Vec<String>)> {
+    if let Some(read) = declaration_read(sql, count) {
+        return Some((vec![read], vec!["Only the final metadata is returned. DuckDB changes no session settings, creates no stage or function, accesses no files and enforces no security policy.".to_owned()]));
+    }
+    let statements = local_object_read(sql)?;
+    (statements.len() == count).then(|| (statements, vec!["Use a fresh database. The metadata describes only the object created by this script.".to_owned()]))
+}
+
+fn local_object_read(sql: &str) -> Option<Vec<String>> {
+    let (setup, query) = sql.trim().trim_end_matches(';').rsplit_once(';')?;
+    let (create, change) = setup
+        .split_once(';')
+        .map_or((setup, None), |(first, second)| {
+            (first, Some(second.trim()))
+        });
+    let (create, query) = (create.trim(), query.trim());
+    let (kind, name) = SnowflakeEvidence::object_metadata(create, query)?;
+    let describe = query.starts_with("DESC ");
+    let words = create.split_ascii_whitespace().collect::<Vec<_>>();
+    let (setup, read) = match kind {
+        "SEQUENCE" => {
+            let (_, setup) = sequence_statement(Default::default(), create, &words)?;
+            let read = format!(
+                r#"SELECT sequence_name AS "name", start_value::DECIMAL(38,0) AS "next_value", increment_by::DECIMAL(38,0) AS "interval", 'Y' AS "ordered" FROM duckdb_sequences() WHERE database_name = current_database() AND schema_name = current_schema() AND sequence_name = '{name}'"#
+            );
+            (setup, read)
+        }
+        "FILE FORMAT" => {
+            let setup = format_script(create, &words, 1)?.pop()?;
+            let source = format!("{STAGE_SCHEMA}.file_formats WHERE file_format_name = '{name}'");
+            let read = if describe {
+                format!(
+                    r#"SELECT 'FIELD_DELIMITER' AS "property", field_delimiter AS "property_value" FROM {source} UNION ALL SELECT 'TYPE', file_format_type FROM {source} ORDER BY 1"#
+                )
+            } else {
+                format!(
+                    r#"SELECT file_format_name AS "name", file_format_type AS "type" FROM {source}"#
+                )
+            };
+            (setup, read)
+        }
+        "STAGE" => {
+            let store = stage_name(name)?;
+            let (_, comment) = stage_head(create)?;
+            let setup = format!(
+                "{}; {}",
+                stage_preflight(&Default::default()),
+                create_stage(&store, false, comment)
+            );
+            let read = if describe {
+                r#"SELECT * FROM (VALUES ('FIELD_DELIMITER', ','), ('TYPE', 'CSV')) AS defaults("property", "property_value") ORDER BY 1"#.to_owned()
+            } else {
+                format!(
+                    r#"SELECT upper(substr(table_name, 7)) AS "name", 'INTERNAL' AS "type", coalesce(comment, '') AS "comment" FROM duckdb_tables() WHERE database_name = current_database() AND schema_name = '{STAGE_SCHEMA}' AND table_name = '{store}'"#
+                )
+            };
+            (setup, read)
+        }
+        _ => return None,
+    };
+    let mut output = vec![setup];
+    if let Some(change) = change {
+        let (head, value) = stage_head(change)?;
+        if !matches!(kind, "STAGE") || head != format!("ALTER STAGE {name} SET COMMENT = ") {
+            return None;
+        }
+        output.push(format!(
+            "COMMENT ON TABLE {STAGE_SCHEMA}.{} IS '{}'",
+            stage_name(name)?,
+            value?
+        ));
+    }
+    output.push(read);
+    Some(output)
+}
+/// Split from the right to keep semicolons inside the first statement’s Java body.
+fn declaration_read(sql: &str, count: usize) -> Option<String> {
+    let mut steps = sql
+        .trim()
+        .trim_end_matches(';')
+        .rsplitn(count, ';')
+        .map(str::trim)
+        .collect::<Vec<_>>();
+    steps.reverse();
+    let query = steps.pop()?;
+    let read = if let Some((name, comment)) = SnowflakeEvidence::external_stage_read(&steps, query)
+    {
+        format!(r#"SELECT '{name}' AS "name", 'EXTERNAL' AS "type", '{comment}' AS "comment""#)
+    } else if let Some(settings) = SnowflakeEvidence::session_settings(&steps, query) {
+        parameter_rows(&settings)
+    } else {
+        let (name, settings) = SnowflakeEvidence::java_function_read(&steps, query)?;
+        if let Some(flag) = settings.get("SECURE") {
+            format!(r#"SELECT '{name}' AS "name", '{flag}' AS "is_secure", 'JAVA' AS "language""#)
+        } else {
+            parameter_rows(&settings)
+        }
+    };
+    Some(read)
+}
+
+fn parameter_rows(settings: &BTreeMap<&str, &str>) -> String {
+    if settings.is_empty() {
+        r#"SELECT NULL::VARCHAR AS "key", NULL::VARCHAR AS "value" WHERE false"#.to_owned()
+    } else {
+        let rows = settings
+            .iter()
+            .map(|(key, value)| format!("('{key}', '{value}')"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!(r#"SELECT * FROM (VALUES {rows}) AS settings("key", "value") ORDER BY 1"#)
+    }
+}

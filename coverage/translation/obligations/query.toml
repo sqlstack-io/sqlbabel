@@ -1875,3 +1875,51 @@ reading = "Check the recorded result directly, including its type and NULL value
 cases = ["cases/translation/query/constructs.toml#t001_rank"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.query.semantic-view.t001"
+form = "sf.query.semantic-view"
+kind = "grammar_alternative"
+target = "SELECT * FROM SEMANTIC_VIEW(STOCK DIMENSIONS I.GROUP_NAME METRICS I.TOTAL) ORDER BY 1"
+note = "Group three item facts by category and sum units."
+catches = "summing across groups"
+reading = "Read Books with 11 units before Tools with 5."
+cases = ["cases/translation/query/semantic-view.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.query.semantic-view.t002"
+form = "sf.query.semantic-view"
+kind = "grammar_alternative"
+target = "SELECT * FROM SEMANTIC_VIEW(STOCK FACTS I.QTY) ORDER BY 1"
+note = "Read each fact without aggregation."
+catches = "aggregating raw facts"
+reading = "Read three individual quantities in ascending order."
+cases = ["cases/translation/query/semantic-view.toml#read002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.query.semantic-view.t003"
+form = "sf.query.semantic-view"
+kind = "grammar_alternative"
+target = "SELECT * FROM SEMANTIC_VIEW(STOCK DIMENSIONS I.GROUP_NAME) ORDER BY 1"
+note = "Read the two distinct categories."
+catches = "repeating categories for multiple items"
+reading = "Read Books only once, then Tools."
+cases = ["cases/translation/query/semantic-view.toml#read003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.query.semantic-view.t004"
+form = "sf.query.semantic-view"
+kind = "grammar_alternative"
+target = "SELECT * FROM SEMANTIC_VIEW(STOCK METRICS I.TOTAL)"
+note = "Sum all units without a dimension."
+catches = "grouping the overall total by category"
+reading = "Read one row with 16 units."
+cases = ["cases/translation/query/semantic-view.toml#read004"]
+required = true
+expects = "rows"

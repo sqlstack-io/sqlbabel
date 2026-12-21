@@ -412,8 +412,8 @@ kind = "effect"
 target = "ALTER FILE FORMAT csv_in RENAME TO bar_in"
 note = "Compare the old and new names and the format options."
 catches = "losing the format name or applying CSV defaults to a different format"
-reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. DuckDB has no named FILE FORMAT object. Metadata alone cannot make a reader apply these options."
-cases = ["cases/translation/ddl/alter-file-format.rename-to.toml#state001"]
+reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. Read signed pairs through the named CSV format and check both result columns."
+cases = ["cases/translation/ddl/alter-file-format.rename-to.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -424,8 +424,8 @@ kind = "effect"
 target = "ALTER FILE FORMAT csv_in SET FIELD_DELIMITER = '|'"
 note = "Check that a pipe replaces the default CSV delimiter."
 catches = "losing the format name or applying CSV defaults to a different format"
-reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. DuckDB has no named FILE FORMAT object. Metadata alone cannot make a reader apply these options."
-cases = ["cases/translation/ddl/alter-file-format.set.toml#state001"]
+reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. Read signed pairs through the named CSV format and check both result columns."
+cases = ["cases/translation/ddl/alter-file-format.set.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -436,8 +436,8 @@ kind = "effect"
 target = "ALTER STAGE inbox RENAME TO archive"
 note = "Read both stage names before and after the rename."
 catches = "leaving the old name visible or losing the internal stage properties"
-reading = "Compare both names, stage kind and comment before and after the statement."
-cases = ["cases/translation/ddl/alter-stage.rename-to.toml#state001"]
+reading = "Compare both names, stage kind and comment, then check the pairs loaded from the stage."
+cases = ["cases/translation/ddl/alter-stage.rename-to.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -448,8 +448,8 @@ kind = "effect"
 target = "ALTER STAGE inbox SET COMMENT = 'new'"
 note = "Read the updated stage comment."
 catches = "leaving the old name visible or losing the internal stage properties"
-reading = "Compare both names, stage kind and comment before and after the statement."
-cases = ["cases/translation/ddl/alter-stage.set.toml#state001"]
+reading = "Compare both names, stage kind and comment, then check the pairs loaded from the stage."
+cases = ["cases/translation/ddl/alter-stage.set.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -460,8 +460,8 @@ kind = "effect"
 target = "CREATE FILE FORMAT csv_in TYPE = CSV"
 note = "Read the created file format and its default delimiter."
 catches = "losing the format name or applying CSV defaults to a different format"
-reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. DuckDB has no named FILE FORMAT object. Metadata alone cannot make a reader apply these options."
-cases = ["cases/translation/ddl/create-file-format.create-file-format.toml#state001"]
+reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. Read signed pairs through the named CSV format and check both result columns."
+cases = ["cases/translation/ddl/create-file-format.create-file-format.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -469,11 +469,11 @@ expects = "rows"
 id = "sf.ddl.create-file-format.create-or-alter-file.t001"
 form = "sf.ddl.create-file-format.create-or-alter-file"
 kind = "effect"
-target = "CREATE OR ALTER FILE FORMAT csv_in TYPE = JSON"
-note = "Check the newly defined JSON format."
+target = "CREATE OR ALTER FILE FORMAT csv_in TYPE = CSV"
+note = "Check the newly defined CSV format by loading integer pairs."
 catches = "losing the format name or applying CSV defaults to a different format"
-reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. DuckDB has no named FILE FORMAT object. Metadata alone cannot make a reader apply these options."
-cases = ["cases/translation/ddl/create-file-format.create-or-alter-file.toml#state001"]
+reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. Read signed pairs through the named CSV format and check both result columns."
+cases = ["cases/translation/ddl/create-file-format.create-or-alter-file.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -484,8 +484,8 @@ kind = "effect"
 target = "CREATE OR ALTER STAGE inbox COMMENT = 'new'"
 note = "Check the creation comment on an internal stage."
 catches = "leaving the old name visible or losing the internal stage properties"
-reading = "Compare both names, stage kind and comment before and after the statement."
-cases = ["cases/translation/ddl/create-stage.create-or-alter-stage.toml#state001"]
+reading = "Compare both names, stage kind and comment, then check the pairs loaded from the stage."
+cases = ["cases/translation/ddl/create-stage.create-or-alter-stage.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -496,8 +496,8 @@ kind = "effect"
 target = "CREATE STAGE inbox DIRECTORY = (ENABLE = TRUE)"
 note = "Read the kind and name of an internal stage."
 catches = "leaving the old name visible or losing the internal stage properties"
-reading = "Compare both names, stage kind and comment before and after the statement."
-cases = ["cases/translation/ddl/create-stage.create-stage-internalstageparams-directorytableparams.toml#state001"]
+reading = "Compare both names, stage kind and comment, then check the pairs loaded from the stage."
+cases = ["cases/translation/ddl/create-stage.create-stage-internalstageparams-directorytableparams.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -506,10 +506,10 @@ id = "sf.ddl.drop-file-format.t001"
 form = "sf.ddl.drop-file-format"
 kind = "effect"
 target = "DROP FILE FORMAT csv_in"
-note = "Check that the named format disappears."
+note = "Drop the pipe format and check that reusing its name restores comma parsing."
 catches = "losing the format name or applying CSV defaults to a different format"
-reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. DuckDB has no named FILE FORMAT object. Metadata alone cannot make a reader apply these options."
-cases = ["cases/translation/ddl/drop-file-format.toml#state001"]
+reading = "Compare the format name, type, delimiter, header count and comment before and after the statement. Read signed pairs through the named CSV format and check both result columns."
+cases = ["cases/translation/ddl/drop-file-format.toml#rows002"]
 required = true
 expects = "rows"
 
@@ -518,9 +518,921 @@ id = "sf.ddl.drop-stage.t001"
 form = "sf.ddl.drop-stage"
 kind = "effect"
 target = "DROP STAGE inbox"
-note = "Check that the named stage disappears."
+note = "Drop the populated stage and check that reusing its name loads only the replacement file."
 catches = "leaving the old name visible or losing the internal stage properties"
-reading = "Compare both names, stage kind and comment before and after the statement."
-cases = ["cases/translation/ddl/drop-stage.toml#state001"]
+reading = "Compare both names, stage kind and comment, then check the pairs loaded from the stage."
+cases = ["cases/translation/ddl/drop-stage.toml#rows002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.rename-to.t001"
+form = "sf.ddl.alter-function.rename-to"
+kind = "effect"
+target = "ALTER FUNCTION calc_JAVA_ROWS(INT) RENAME TO calc_renamed"
+note = "Call the Java table function through its new name."
+catches = "ignoring the handler arithmetic, calling a stale definition or dropping emitted rows"
+reading = "Compare the empty destination, each insert count and the ordered integer pairs for arguments 4 and 17."
+cases = ["cases/translation/ddl/alter-function.rename-to.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-function.create-function-returns-language.t001"
+form = "sf.ddl.create-function.create-function-returns-language"
+kind = "effect"
+target = "CREATE FUNCTION calc_SCALA_UNITS(N INT) RETURNS INT LANGUAGE SCALA RUNTIME_VERSION = '2.12' HANDLER = 'Units.add' AS $$object Units {def add(n: Int): Int = n + 6}$$"
+note = "Check two calls to the inline Scala addition."
+catches = "ignoring the handler arithmetic, calling a stale definition or dropping emitted rows"
+reading = "Compare the empty destination, each insert count and the ordered integer pairs for arguments 4 and 17."
+cases = ["cases/translation/ddl/create-function.create-function-returns-language.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-function.create-function-returns-table.javascript-handler.t001"
+form = "sf.ddl.create-function.create-function-returns-table.javascript-handler"
+kind = "effect"
+target = "CREATE FUNCTION calc_UNIT_ROWS(N DOUBLE) RETURNS TABLE (UNITS DOUBLE) LANGUAGE JAVASCRIPT AS '({processRow: function(row, writer, context) {writer.writeRow({UNITS: row.N + 3});}})'"
+note = "Check the rows emitted by two calls to the inline table function."
+catches = "ignoring the handler arithmetic, calling a stale definition or dropping emitted rows"
+reading = "Compare the empty destination, each insert count and the ordered integer pairs for arguments 4 and 17."
+cases = ["cases/translation/ddl/create-function.create-function-returns-table.javascript-handler.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-function.create-function-returns-table.python-handler.t001"
+form = "sf.ddl.create-function.create-function-returns-table.python-handler"
+kind = "effect"
+target = "CREATE FUNCTION calc_PY_ROWS(N INT) RETURNS TABLE (UNITS INT) LANGUAGE PYTHON RUNTIME_VERSION = '3.11' HANDLER = 'Rows' AS $$class Rows: \n    def process(self, n): yield (n + 4,)$$"
+note = "Check the rows emitted by two calls to the inline table function."
+catches = "ignoring the handler arithmetic, calling a stale definition or dropping emitted rows"
+reading = "Compare the empty destination, each insert count and the ordered integer pairs for arguments 4 and 17."
+cases = ["cases/translation/ddl/create-function.create-function-returns-table.python-handler.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-function.create-function-returns-table.sql-handler.t001"
+form = "sf.ddl.create-function.create-function-returns-table.sql-handler"
+kind = "effect"
+target = "CREATE FUNCTION calc_pairs(N NUMBER) RETURNS TABLE (UNITS NUMBER) LANGUAGE SQL AS 'SELECT N UNION ALL SELECT N + 3'"
+note = "Check the rows emitted by two calls to the inline table function."
+catches = "ignoring the handler arithmetic, calling a stale definition or dropping emitted rows"
+reading = "Compare the empty destination, each insert count and the ordered integer pairs for arguments 4 and 17."
+cases = ["cases/translation/ddl/create-function.create-function-returns-table.sql-handler.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-function.create-function-returns-table.t001"
+form = "sf.ddl.create-function.create-function-returns-table"
+kind = "effect"
+target = "CREATE FUNCTION calc_JAVA_ROWS(N INT) RETURNS TABLE (UNITS INT) LANGUAGE JAVA HANDLER = 'Rows' AS $$class Rows {public static class Output {public int UNITS; public Output(int n) {UNITS=n;}} public static Class getOutputClass() {return Output.class;} public java.util.stream.Stream<Output> process(int n) {return java.util.stream.Stream.of(new Output(n+5));}}$$"
+note = "Check the rows emitted by two calls to the inline table function."
+catches = "ignoring the handler arithmetic, calling a stale definition or dropping emitted rows"
+reading = "Compare the empty destination, each insert count and the ordered integer pairs for arguments 4 and 17."
+cases = ["cases/translation/ddl/create-function.create-function-returns-table.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-function.create-function.t001"
+form = "sf.ddl.create-function.create-function"
+kind = "effect"
+target = "CREATE OR ALTER FUNCTION calc_extra(N NUMBER) RETURNS NUMBER LANGUAGE SQL AS 'N + 7'"
+note = "Create a new function with OR ALTER and read two distinct results."
+catches = "ignoring the handler arithmetic, calling a stale definition or dropping emitted rows"
+reading = "Compare the empty destination, each insert count and the ordered integer pairs for arguments 4 and 17."
+cases = ["cases/translation/ddl/create-function.create-function.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.drop-function.t001"
+form = "sf.ddl.drop-function"
+kind = "effect"
+target = "DROP FUNCTION calc_extra(NUMBER)"
+note = "Reuse the signature with a different offset after dropping the original function."
+catches = "ignoring the handler arithmetic, calling a stale definition or dropping emitted rows"
+reading = "Compare the empty destination, each insert count and the ordered integer pairs for arguments 4 and 17."
+cases = ["cases/translation/ddl/drop-function.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-table.t001"
+form = "sf.ddl.desc-table"
+kind = "grammar_alternative"
+target = "DESC TABLE items ->> SELECT \"name\", \"type\", \"comment\" FROM $1 ORDER BY \"name\""
+note = "Read DESC TABLE fields for the local inventory definitions."
+catches = "discarding the column comment or narrowing the numeric type"
+reading = "Compare both numeric types, the NULL key comment and the units comment."
+cases = ["cases/translation/ddl/desc-table.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-view.t001"
+form = "sf.ddl.desc-view"
+kind = "grammar_alternative"
+target = "DESC VIEW stock ->> SELECT \"name\", \"type\", \"comment\" FROM $1 ORDER BY \"name\""
+note = "Read DESC VIEW fields for the local inventory definitions."
+catches = "copying the table comment to the view"
+reading = "Check the numeric types and both NULL comments."
+cases = ["cases/translation/ddl/desc-view.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-columns.t001"
+form = "sf.ddl.show-columns"
+kind = "grammar_alternative"
+target = "SHOW COLUMNS IN TABLE items ->> SELECT \"table_name\", \"column_name\", \"comment\" FROM $1 ORDER BY \"column_name\""
+note = "Read SHOW COLUMNS fields for the local inventory definitions."
+catches = "confusing a missing comment with a NULL or losing column order"
+reading = "Compare both names and the empty and nonempty comments."
+cases = ["cases/translation/ddl/show-columns.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-objects.t001"
+form = "sf.ddl.show-objects"
+kind = "grammar_alternative"
+target = "SHOW OBJECTS IN SCHEMA ->> SELECT \"name\", \"kind\" FROM $1 WHERE \"name\" IN ('ITEMS', 'STOCK') ORDER BY \"name\""
+note = "Read SHOW OBJECTS fields for the local inventory definitions."
+catches = "omitting the view or assigning both objects the same kind"
+reading = "Compare the table and view names and their distinct kinds."
+cases = ["cases/translation/ddl/show-objects.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-primary-keys.t001"
+form = "sf.ddl.show-primary-keys"
+kind = "grammar_alternative"
+target = "SHOW PRIMARY KEYS IN TABLE items ->> SELECT \"table_name\", \"column_name\" FROM $1"
+note = "Read SHOW PRIMARY KEYS fields for the local inventory definitions."
+catches = "reporting the non-key column or losing the declared key"
+reading = "Read the table and its single declared key."
+cases = ["cases/translation/ddl/show-primary-keys.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-tables.t001"
+form = "sf.ddl.show-tables"
+kind = "grammar_alternative"
+target = "SHOW TABLES IN SCHEMA ->> SELECT \"name\", \"rows\" FROM $1 WHERE \"name\" = 'ITEMS'"
+note = "Read SHOW TABLES fields for the local inventory definitions."
+catches = "reporting the empty table before the insert"
+reading = "Check the name and the exact count of two rows."
+cases = ["cases/translation/ddl/show-tables.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-views.t001"
+form = "sf.ddl.show-views"
+kind = "grammar_alternative"
+target = "SHOW VIEWS IN SCHEMA ->> SELECT \"name\", \"is_secure\", \"is_materialized\" FROM $1 WHERE \"name\" = 'STOCK'"
+note = "Read SHOW VIEWS fields for the local inventory definitions."
+catches = "confusing an ordinary view with a secure or materialized view"
+reading = "Compare the name and both false flags as text."
+cases = ["cases/translation/ddl/show-views.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-stage.refresh.t001"
+form = "sf.ddl.alter-stage.refresh"
+kind = "effect"
+target = "ALTER STAGE inbox REFRESH"
+note = "Find the staged file through the refreshed directory and copy its pair."
+catches = "leaving the destination empty or exchanging fields while reading the directory"
+reading = "Compare the empty destination before copying and the signed integer pair after copying."
+cases = ["cases/translation/ddl/alter-stage.refresh.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-stage.set-directory-enable-true.t001"
+form = "sf.ddl.alter-stage.set-directory-enable-true"
+kind = "effect"
+target = "ALTER STAGE inbox SET DIRECTORY = (ENABLE = TRUE)"
+note = "Enable the directory before storing and copying a signed pair."
+catches = "leaving the destination empty or exchanging fields while reading the directory"
+reading = "Compare the empty destination before copying and the signed integer pair after copying."
+cases = ["cases/translation/ddl/alter-stage.set-directory-enable-true.toml#rows001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.set.javascript-handler.t001"
+form = "sf.ddl.alter-function.set.javascript-handler"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_SCALE(DOUBLE) SET COMMENT = 'scaled'"
+note = "Read the new description on a JavaScript scalar function."
+catches = "returning a stale description, the wrong language or a different function"
+reading = "Compare the exact name, description and handler language."
+cases = ["cases/translation/ddl/alter-function.set.javascript-handler.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.set.t001"
+form = "sf.ddl.alter-function.set"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_EXTRA(NUMBER) SET COMMENT = 'units'"
+note = "Check that the function description changes to the supplied comment."
+catches = "returning a stale description, the wrong language or a different function"
+reading = "Compare the exact name, description and handler language."
+cases = ["cases/translation/ddl/alter-function.set.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.unset-comment-headers-context-headers.t001"
+form = "sf.ddl.alter-function.unset-comment-headers-context-headers"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_EXTRA(NUMBER) UNSET COMMENT"
+note = "Check the default description after removing a user comment."
+catches = "returning a stale description, the wrong language or a different function"
+reading = "Compare the exact name, description and handler language."
+cases = ["cases/translation/ddl/alter-function.unset-comment-headers-context-headers.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-function.t001"
+form = "sf.ddl.desc-function"
+kind = "grammar_alternative"
+target = "DESC FUNCTION CALC_EXTRA(NUMBER) ->> SELECT \"property\", \"value\" FROM $1 ORDER BY \"property\""
+note = "Read the stored SQL body, language, result type and signature."
+catches = "losing the numeric signature or changing the stored body"
+reading = "Compare the four ordered properties and their values."
+cases = ["cases/translation/ddl/desc-function.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-functions.t001"
+form = "sf.ddl.show-functions"
+kind = "grammar_alternative"
+target = "SHOW FUNCTIONS IN SCHEMA ->> SELECT \"name\", \"description\", \"language\" FROM $1 WHERE \"name\" = 'CALC_EXTRA'"
+note = "Find the scalar SQL function by its local name."
+catches = "returning a stale description, the wrong language or a different function"
+reading = "Compare the exact name, description and handler language."
+cases = ["cases/translation/ddl/show-functions.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-file-format.t001"
+form = "sf.ddl.desc-file-format"
+kind = "grammar_alternative"
+target = "DESC FILE FORMAT PAIRS ->> SELECT \"property\", \"property_value\" FROM $1 WHERE \"property\" IN ('FIELD_DELIMITER', 'TYPE') ORDER BY \"property\""
+note = "Read the type and default delimiter of a CSV format."
+catches = "using unrelated defaults or changing the declared values"
+reading = "Compare the projected properties and values in order."
+cases = ["cases/translation/ddl/desc-file-format.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-sequence.t001"
+form = "sf.ddl.desc-sequence"
+kind = "grammar_alternative"
+target = "DESC SEQUENCE CODES ->> SELECT \"name\", \"next_value\", \"interval\", \"ordered\" FROM $1"
+note = "Read the initial value and interval without advancing the sequence."
+catches = "using unrelated defaults or changing the declared values"
+reading = "Compare the projected properties and values in order."
+cases = ["cases/translation/ddl/desc-sequence.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-stage.t001"
+form = "sf.ddl.desc-stage"
+kind = "grammar_alternative"
+target = "DESC STAGE EXPORTS ->> SELECT \"property\", \"property_value\" FROM $1 WHERE \"parent_property\" = 'STAGE_FILE_FORMAT' AND \"property\" IN ('FIELD_DELIMITER', 'TYPE') ORDER BY \"property\""
+note = "Read the default file type and delimiter of an internal stage."
+catches = "using unrelated defaults or changing the declared values"
+reading = "Compare the projected properties and values in order."
+cases = ["cases/translation/ddl/desc-stage.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-file-formats.t001"
+form = "sf.ddl.show-file-formats"
+kind = "grammar_alternative"
+target = "SHOW FILE FORMATS IN SCHEMA ->> SELECT \"name\", \"type\" FROM $1 WHERE \"name\" = 'LINES'"
+note = "Find the named JSON format in the current schema."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/show-file-formats.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-sequences.t001"
+form = "sf.ddl.show-sequences"
+kind = "grammar_alternative"
+target = "SHOW SEQUENCES IN SCHEMA ->> SELECT \"name\", \"next_value\", \"interval\", \"ordered\" FROM $1 WHERE \"name\" = 'IDS'"
+note = "Find the ordered sequence and read its first value and step."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/show-sequences.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-stages.t001"
+form = "sf.ddl.show-stages"
+kind = "grammar_alternative"
+target = "SHOW STAGES IN SCHEMA ->> SELECT \"name\", \"type\", \"comment\" FROM $1 WHERE \"name\" = 'INBOX'"
+note = "Find the internal stage and its mixed case comment."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/show-stages.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.refresh.t001"
+form = "sf.ddl.alter-dynamic-table.refresh"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS REFRESH"
+note = "Read the additional row after explicitly refreshing the snapshot."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/alter-dynamic-table.refresh.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.rename-to.t001"
+form = "sf.ddl.alter-dynamic-table.rename-to"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS RENAME TO QUANTITIES"
+note = "Read both rows through the new name."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/alter-dynamic-table.rename-to.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.set.t001"
+form = "sf.ddl.alter-dynamic-table.set"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS SET TARGET_LAG = DOWNSTREAM"
+note = "Check the scheduling state and lag after setting downstream refresh."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/alter-dynamic-table.set.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.tablecolumncommentaction.t001"
+form = "sf.ddl.alter-dynamic-table.tablecolumncommentaction"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS ALTER COLUMN UNITS COMMENT 'quantity'"
+note = "Read the comment on the changed column and the untouched key."
+catches = "using unrelated defaults or changing the declared values"
+reading = "Compare the projected properties and values in order."
+cases = ["cases/translation/ddl/alter-dynamic-table.tablecolumncommentaction.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-clone.dynamic-table-clone.t001"
+form = "sf.ddl.create-clone.dynamic-table-clone"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT DYNAMIC TABLE BACKUP CLONE TOTALS TARGET_LAG = DOWNSTREAM WAREHOUSE = $LOCAL_WH"
+note = "Clone the refreshed snapshot and read all three rows."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/create-clone.dynamic-table-clone.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-dynamic-table.create-dynamic-table-clone.t001"
+form = "sf.ddl.create-dynamic-table.create-dynamic-table-clone"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT DYNAMIC TABLE BACKUP CLONE TOTALS TARGET_LAG = DOWNSTREAM WAREHOUSE = $LOCAL_WH"
+note = "Read the clone after refreshing only the original snapshot."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/create-dynamic-table.create-dynamic-table-clone.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-dynamic-table.create-dynamic-table-target-lag.t001"
+form = "sf.ddl.create-dynamic-table.create-dynamic-table-target-lag"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT DYNAMIC TABLE TOTALS TARGET_LAG = DOWNSTREAM WAREHOUSE = $LOCAL_WH REFRESH_MODE = FULL INITIALIZE = ON_CREATE AS SELECT ID, UNITS + 2 AS UNITS FROM BASE_UNITS"
+note = "Read the initial snapshot before a refresh incorporates a third row."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/create-dynamic-table.create-dynamic-table-target-lag.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-dynamic-table.t001"
+form = "sf.ddl.desc-dynamic-table"
+kind = "grammar_alternative"
+target = "DESC DYNAMIC TABLE TOTALS ->> SELECT \"name\", \"type\", \"comment\" FROM $1 ORDER BY \"name\""
+note = "Read both column types and their initial comments."
+catches = "using unrelated defaults or changing the declared values"
+reading = "Compare the projected properties and values in order."
+cases = ["cases/translation/ddl/desc-dynamic-table.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-dynamic-tables.t001"
+form = "sf.ddl.show-dynamic-tables"
+kind = "grammar_alternative"
+target = "SHOW DYNAMIC TABLES IN SCHEMA ->> SELECT \"name\", \"target_lag\", \"refresh_mode\", \"scheduling_state\" FROM $1 WHERE \"name\" = 'TOTALS'"
+note = "Read the downstream lag, refresh mode and scheduling state."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/show-dynamic-tables.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.set-tag.t001"
+form = "sf.ddl.alter-function.set-tag"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_ADD(NUMBER) SET TAG LABEL = 'units'"
+note = "Read the direct tag value on the local function."
+catches = "reading another object’s tag or retaining a removed assignment"
+reading = "Compare the one projected tag value, including null after UNSET."
+cases = ["cases/translation/ddl/alter-function.set-tag.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.unset-tag.t001"
+form = "sf.ddl.alter-function.unset-tag"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_ADD(NUMBER) UNSET TAG LABEL"
+note = "Read a null tag value after removing the direct function assignment."
+catches = "reading another object’s tag or retaining a removed assignment"
+reading = "Compare the one projected tag value, including null after UNSET."
+cases = ["cases/translation/ddl/alter-function.unset-tag.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-stage.set-tag.t001"
+form = "sf.ddl.alter-stage.set-tag"
+kind = "grammar_alternative"
+target = "ALTER STAGE INBOX SET TAG LABEL = 'daily'"
+note = "Read the direct tag value on the local stage."
+catches = "reading another object’s tag or retaining a removed assignment"
+reading = "Compare the one projected tag value, including null after UNSET."
+cases = ["cases/translation/ddl/alter-stage.set-tag.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-stage.unset-tag.t001"
+form = "sf.ddl.alter-stage.unset-tag"
+kind = "grammar_alternative"
+target = "ALTER STAGE INBOX UNSET TAG LABEL"
+note = "Read a null tag value after removing the direct stage assignment."
+catches = "reading another object’s tag or retaining a removed assignment"
+reading = "Compare the one projected tag value, including null after UNSET."
+cases = ["cases/translation/ddl/alter-stage.unset-tag.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table-column.datagovnpolicytagaction.t001"
+form = "sf.ddl.alter-table-column.datagovnpolicytagaction"
+kind = "grammar_alternative"
+target = "ALTER TABLE ITEMS MODIFY COLUMN ID SET TAG LABEL = 'identifier'"
+note = "Read the direct tag value on the local table column."
+catches = "reading another object’s tag or retaining a removed assignment"
+reading = "Compare the one projected tag value, including null after UNSET."
+cases = ["cases/translation/ddl/alter-table-column.datagovnpolicytagaction.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table.datagovnpolicytagaction.t001"
+form = "sf.ddl.alter-table.datagovnpolicytagaction"
+kind = "grammar_alternative"
+target = "ALTER TABLE ITEMS SET TAG LABEL = 'inventory'"
+note = "Read the direct tag value on the local table."
+catches = "reading another object’s tag or retaining a removed assignment"
+reading = "Compare the one projected tag value, including null after UNSET."
+cases = ["cases/translation/ddl/alter-table.datagovnpolicytagaction.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-view.datagovnpolicytagaction.t001"
+form = "sf.ddl.alter-view.datagovnpolicytagaction"
+kind = "grammar_alternative"
+target = "ALTER VIEW STOCK SET TAG LABEL = 'available'"
+note = "Read the direct tag value on the local view."
+catches = "reading another object’s tag or retaining a removed assignment"
+reading = "Compare the one projected tag value, including null after UNSET."
+cases = ["cases/translation/ddl/alter-view.datagovnpolicytagaction.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-stage.unset-stage-undrop-retention-time-in-days.t001"
+form = "sf.ddl.alter-stage.unset-stage-undrop-retention-time-in-days"
+kind = "effect"
+target = "ALTER STAGE inbox UNSET STAGE_UNDROP_RETENTION_TIME_IN_DAYS"
+note = "Reset retention without losing the current staged file."
+catches = "losing files or swapping columns during the stage change"
+reading = "Compare both signed pairs loaded into the empty table after the stage change."
+cases = ["cases/translation/ddl/alter-stage.unset-stage-undrop-retention-time-in-days.toml#rows002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.undrop-stage.t001"
+form = "sf.ddl.undrop-stage"
+kind = "effect"
+target = "UNDROP STAGE inbox"
+note = "Restore the dropped stage and read both original rows."
+catches = "losing files or swapping columns during the stage change"
+reading = "Compare both signed pairs loaded into the empty table after the stage change."
+cases = ["cases/translation/ddl/undrop-stage.toml#rows002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-type.set-comment.t001"
+form = "sf.ddl.alter-type.set-comment"
+kind = "grammar_alternative"
+target = "ALTER TYPE UNITS_TYPE SET COMMENT = 'ItemCount'"
+note = "Read the mixed case comment on the new decimal type."
+catches = "confusing a cleared comment with a missing type or retaining stale text"
+reading = "Compare the type count and its nullable comment together."
+cases = ["cases/translation/ddl/alter-type.set-comment.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-type.unset-comment.t001"
+form = "sf.ddl.alter-type.unset-comment"
+kind = "grammar_alternative"
+target = "ALTER TYPE UNITS_TYPE UNSET COMMENT"
+note = "Keep the decimal type but clear its comment."
+catches = "confusing a cleared comment with a missing type or retaining stale text"
+reading = "Compare the type count and its nullable comment together."
+cases = ["cases/translation/ddl/alter-type.unset-comment.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.drop-type.t001"
+form = "sf.ddl.drop-type"
+kind = "grammar_alternative"
+target = "DROP TYPE UNITS_TYPE"
+note = "Check that the removed decimal type has no remaining entry."
+catches = "confusing a cleared comment with a missing type or retaining stale text"
+reading = "Compare the type count and its nullable comment together."
+cases = ["cases/translation/ddl/drop-type.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.set-unset-comment.t001"
+form = "sf.ddl.alter-dynamic-table.set-unset-comment"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS SET COMMENT = 'DailyUnits'"
+note = "Read the mixed case comment on the snapshot."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/alter-dynamic-table.set-unset-comment.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.suspend-resume.t001"
+form = "sf.ddl.alter-dynamic-table.suspend-resume"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS SUSPEND"
+note = "Read the suspended scheduling state of the downstream snapshot."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/alter-dynamic-table.suspend-resume.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.swap-with.t001"
+form = "sf.ddl.alter-dynamic-table.swap-with"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS SWAP WITH BACKUP"
+note = "Read the refreshed three-row snapshot through the clone name after the swap."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/alter-dynamic-table.swap-with.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.unset.t001"
+form = "sf.ddl.alter-dynamic-table.unset"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS UNSET INITIALIZATION_WAREHOUSE"
+note = "Read the additional row after resetting the initialization warehouse and refreshing."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/alter-dynamic-table.unset.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.drop-dynamic-table.t001"
+form = "sf.ddl.drop-dynamic-table"
+kind = "grammar_alternative"
+target = "DROP DYNAMIC TABLE TOTALS"
+note = "Check that the dropped snapshot no longer appears in the current schema."
+catches = "leaving the dropped snapshot visible"
+reading = "Compare the count of matching names in the current schema after the drop."
+cases = ["cases/translation/ddl/drop-dynamic-table.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.undrop-dynamic-table.t001"
+form = "sf.ddl.undrop-dynamic-table"
+kind = "grammar_alternative"
+target = "UNDROP DYNAMIC TABLE TOTALS"
+note = "Restore the original two-row snapshot without reading a new base row."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/undrop-dynamic-table.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.datagovnpolicytagaction.t001"
+form = "sf.ddl.alter-dynamic-table.datagovnpolicytagaction"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS SET TAG LABEL = 'Weekly'"
+note = "Read the direct tag on the downstream snapshot."
+catches = "reading the tag on another table or losing its case"
+reading = "Compare the mixed-case tag value assigned to the snapshot."
+cases = ["cases/translation/ddl/alter-dynamic-table.datagovnpolicytagaction.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-dynamic-table.create-or-alter-dynamic.t001"
+form = "sf.ddl.create-dynamic-table.create-or-alter-dynamic"
+kind = "grammar_alternative"
+target = "CREATE OR ALTER TRANSIENT DYNAMIC TABLE TOTALS (ID INT, UNITS INT) TARGET_LAG = DOWNSTREAM WAREHOUSE = $LOCAL_WH REFRESH_MODE = FULL INITIALIZE = ON_CREATE AS SELECT ID, UNITS + 2 AS UNITS FROM BASE_UNITS"
+note = "Read the two initialized rows of a typed snapshot after another base insert."
+catches = "reading the live base instead of the snapshot or refreshing the wrong copy"
+reading = "Compare the ordered keys, adjusted units and row count."
+cases = ["cases/translation/ddl/create-dynamic-table.create-or-alter-dynamic.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-stage.set.syntax.t001"
+form = "sf.ddl.alter-stage.set.syntax"
+kind = "grammar_alternative"
+target = "ALTER STAGE INBOX SET COMMENT = 'Weekly files'"
+note = "Read the new comment after replacing the original stage description."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/alter-stage.set.syntax.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.set-secure.t001"
+form = "sf.ddl.alter-function.set-secure"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_JAVA_ROWS(INT) SET SECURE"
+note = "Read the secure flag after setting it on the inline Java function."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/alter-function.set-secure.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.unset-secure-log-level-trace-level.t001"
+form = "sf.ddl.alter-function.unset-secure-log-level-trace-level"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_JAVA_ROWS(INT) UNSET SECURE"
+note = "Read the cleared secure flag on the same Java function."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/alter-function.unset-secure-log-level-trace-level.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.unset-secure-log-level-trace-level.t002"
+form = "sf.ddl.alter-function.unset-secure-log-level-trace-level"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_JAVA_ROWS(INT) UNSET LOG_LEVEL"
+note = "Read the explicit trace setting after clearing the log level."
+catches = "clearing both settings or reporting an inherited log level"
+reading = "Only TRACE_LEVEL remains set to ALWAYS on the function."
+cases = ["cases/translation/ddl/alter-function.unset-secure-log-level-trace-level.toml#read002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.unset-secure-log-level-trace-level.t003"
+form = "sf.ddl.alter-function.unset-secure-log-level-trace-level"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_JAVA_ROWS(INT) UNSET TRACE_LEVEL"
+note = "Read the explicit log level after clearing the trace setting."
+catches = "retaining a cleared trace setting or losing the log level"
+reading = "Only LOG_LEVEL remains set to WARN on the function."
+cases = ["cases/translation/ddl/alter-function.unset-secure-log-level-trace-level.toml#read003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-stage.create-or-alter-stage.create-or-alter-stage.t001"
+form = "sf.ddl.create-stage.create-or-alter-stage.create-or-alter-stage"
+kind = "grammar_alternative"
+target = "CREATE OR ALTER STAGE ARCHIVE URL = 's3://example-bucket/orders/' DIRECTORY = (ENABLE = FALSE) COMMENT = 'Monthly files'"
+note = "Read the changed comment after updating the external stage declaration."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/create-stage.create-or-alter-stage.create-or-alter-stage.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-stage.create-stage-clone.t001"
+form = "sf.ddl.create-stage.create-stage-clone"
+kind = "grammar_alternative"
+target = "CREATE STAGE SAVED CLONE ARCHIVE"
+note = "Check that the clone keeps its original comment after the source changes."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/create-stage.create-stage-clone.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-stage.create-stage-externalstageparams-directorytableparams.t001"
+form = "sf.ddl.create-stage.create-stage-externalstageparams-directorytableparams"
+kind = "grammar_alternative"
+target = "CREATE STAGE ARCHIVE URL = 's3://example-bucket/orders/' DIRECTORY = (ENABLE = FALSE) COMMENT = 'Weekly files'"
+note = "Read the external stage type and original comment with directory listing disabled."
+catches = "looking up a different object or losing its declared attributes"
+reading = "Compare the exact object name and projected attributes."
+cases = ["cases/translation/ddl/create-stage.create-stage-externalstageparams-directorytableparams.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-database.set-tag.t001"
+form = "sf.ddl.alter-database.set-tag"
+kind = "grammar_alternative"
+target = "ALTER DATABASE {{run_database}} SET TAG {{run_database}}.PUBLIC.LABEL = 'local'"
+note = "Read the direct database tag after assignment."
+catches = "losing a direct tag or retaining a removed value"
+reading = "Compare the named tag value including NULL on removal."
+cases = ["cases/translation/ddl/alter-database.set-tag.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-database.unset-tag.t001"
+form = "sf.ddl.alter-database.unset-tag"
+kind = "grammar_alternative"
+target = "ALTER DATABASE {{run_database}} UNSET TAG {{run_database}}.PUBLIC.LABEL"
+note = "Read the direct database tag after removal."
+catches = "losing a direct tag or retaining a removed value"
+reading = "Compare the named tag value including NULL on removal."
+cases = ["cases/translation/ddl/alter-database.unset-tag.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-schema.set-tag.t001"
+form = "sf.ddl.alter-schema.set-tag"
+kind = "grammar_alternative"
+target = "ALTER SCHEMA {{run_database}}.ORDERS SET TAG {{run_database}}.PUBLIC.LABEL = 'local'"
+note = "Read the direct schema tag after assignment."
+catches = "losing a direct tag or retaining a removed value"
+reading = "Compare the named tag value including NULL on removal."
+cases = ["cases/translation/ddl/alter-schema.set-tag.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-schema.unset-tag.t001"
+form = "sf.ddl.alter-schema.unset-tag"
+kind = "grammar_alternative"
+target = "ALTER SCHEMA {{run_database}}.ORDERS UNSET TAG {{run_database}}.PUBLIC.LABEL"
+note = "Read the direct schema tag after removal."
+catches = "losing a direct tag or retaining a removed value"
+reading = "Compare the named tag value including NULL on removal."
+cases = ["cases/translation/ddl/alter-schema.unset-tag.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-schema.rename-to.t001"
+form = "sf.ddl.alter-schema.rename-to"
+kind = "grammar_alternative"
+target = "ALTER SCHEMA {{run_database}}.ORDERS RENAME TO {{run_database}}.ARCHIVE"
+note = "Read the original rows through the new schema name."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/alter-schema.rename-to.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-schema.swap-with.t001"
+form = "sf.ddl.alter-schema.swap-with"
+kind = "grammar_alternative"
+target = "ALTER SCHEMA {{run_database}}.ORDERS SWAP WITH {{run_database}}.ARCHIVE"
+note = "Read the expanded clone through the source name after swapping the schemas."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/alter-schema.swap-with.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-clone.database-schema-clone.t001"
+form = "sf.ddl.create-clone.database-schema-clone"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT SCHEMA {{run_database}}.ARCHIVE CLONE {{run_database}}.ORDERS"
+note = "Read the source schema after inserting a distinct row into the clone."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/create-clone.database-schema-clone.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-database.create-database.t001"
+form = "sf.ddl.create-database.create-database"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT DATABASE {{run_database}} DATA_RETENTION_TIME_IN_DAYS = 0"
+note = "Read two sorted item identifiers from the default public schema of a new transient database."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/create-database.create-database.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-schema.create-schema-clone.t001"
+form = "sf.ddl.create-schema.create-schema-clone"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT SCHEMA {{run_database}}.ARCHIVE CLONE {{run_database}}.ORDERS"
+note = "Read a cloned schema after adding a third row only to its source."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/create-schema.create-schema-clone.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-schema.create-schema.t001"
+form = "sf.ddl.create-schema.create-schema"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT SCHEMA {{run_database}}.ORDERS DATA_RETENTION_TIME_IN_DAYS = 0"
+note = "Read both item identifiers from a new transient schema."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/create-schema.create-schema.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.drop-schema.t001"
+form = "sf.ddl.drop-schema"
+kind = "grammar_alternative"
+target = "DROP SCHEMA {{run_database}}.ORDERS"
+note = "Recreate a dropped schema and table and read only the replacement item."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/drop-schema.toml#read001"]
 required = true
 expects = "rows"

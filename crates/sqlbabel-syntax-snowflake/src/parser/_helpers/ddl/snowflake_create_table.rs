@@ -690,7 +690,14 @@ impl Parser {
         if self.check_next(TokenType::Eq) && kind.takes_key(&key) {
             self.skip();
             self.skip();
-            let value = self.parse_iceberg_value()?;
+            let value = if kind == SnowflakeTableKind::Dynamic
+                && matches!(key.as_str(), "WAREHOUSE")
+                && self.check(TokenType::Dollar)
+            {
+                self.parse_object_variable()?
+            } else {
+                self.parse_iceberg_value()?
+            };
             return Ok(vec![property(&key, None, Some(value))]);
         }
         let with = self.match_token(TokenType::With);

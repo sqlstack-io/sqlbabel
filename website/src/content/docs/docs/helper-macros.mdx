@@ -64,6 +64,7 @@ sqlbabel explain variant_text_v2
 | `json_checked_v4` | `TRY_PARSE_JSON` also reads simple single-quoted strings such as `'abc'` and returns SQL NULL for malformed text such as `bad text`, `truex` and `123abc`. |
 | `json_checked_v5` | `TRY_PARSE_JSON` reads an object with one unquoted identifier key and an integer of up to 18 digits, such as `{a:1}`. |
 | `json_checked_v6` | `PARSE_JSON` and `TRY_PARSE_JSON` read single-entry objects such as `{a:1}` and `{'a':'x'}`, numbers such as `+1`, `.5` and `5.`, and mixed-case boolean and null tokens. Bare `undefined` becomes SQL NULL. |
+| `json_checked_v7` | Reads integers such as `01` and `0x1F`. In a single-member object, `{"units":undefined}` keeps the key with JSON null and `{"units":3,}` drops the trailing comma. A missing array element still raises an error. |
 | `json_read_v1` | What `json_read_v2` computes, except that `TRY_PARSE_JSON` of text without brackets can raise DuckDB's `list_reduce` error. Kept for SQL converted by 0.24.1 and earlier. |
 | `json_checked_v1` | What `json_checked_v2` computes, through `json_read_v1`. Kept for SQL converted by 0.24.1 and earlier. |
 | `databricks_json_read_v1` | JSON text read for Databricks's `FROM_JSON`: a number with an exponent or an all-zero fraction is read as DuckDB reads it, `-0.0` keeping its sign and an exponent past the largest double reading as infinity. Raises `json_fidelity` for an exponent below the least normal double, and where `json_read_v2` raises for anything else. |
