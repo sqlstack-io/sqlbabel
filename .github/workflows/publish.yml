@@ -216,3 +216,45 @@ jobs:
         with:
           packages-dir: dist-sqlbabel
           skip-existing: true
+
+  # The library crates, from the release tag, once its distributions built. Each crate goes after
+  # the crates it depends on, and a re-run skips those crates.io already has. crates.io's trusted
+  # publishing (configured per crate for this workflow and the crates environment) issues the token.
+  crates:
+    name: Publish to crates.io
+    needs:
+      - release-tag
+      - distributions
+    # Trusted publishing cannot create a crate, so the crates' first release is uploaded by hand
+    # with publish_crates.sh. Set this repository variable once their trusted publishers exist.
+    if: ${{ vars.CRATES_IO_TRUSTED_PUBLISHING == 'true' }}
+    runs-on: ubuntu-24.04
+    environment: crates
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-tag.outputs.tag }}
+      # The publishing script is a release tool, so it comes from the workflow's own commit rather
+      # than the release tag, which may predate it.
+      - uses: actions/checkout@v4
+        with:
+          path: .release-tools
+          sparse-checkout: .github/scripts/publish_crates.sh
+          sparse-checkout-cone-mode: false
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
+      # Builds every crate from its package first, so the upload, which must finish within the
+      # trusted-publishing token's 30 minutes, does not rebuild them.
+      - name: Verify the packages
+        run: >-
+          cargo package --locked --workspace --exclude sqlbabel-python
+          --exclude sqlbabel-coverage-check --exclude sqlbabel-format-check
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: crates-io-auth
+      - name: Publish the crates
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.crates-io-auth.outputs.token }}
+        run: .release-tools/.github/scripts/publish_crates.sh
