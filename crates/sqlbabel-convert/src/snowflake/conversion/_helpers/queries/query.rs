@@ -1608,20 +1608,18 @@ fn order_reads_output(select: &Payload, columns: &[ColumnSpec]) -> bool {
         return false;
     };
     let keys = list(order, "expressions");
+    for key in keys {
+        let Some(name) = key.pointer("/this/column/name").and_then(identifier_name) else {
+            return true;
+        };
+        if columns
+            .iter()
+            .any(|output| output.name.eq_ignore_ascii_case(&name))
+        {
+            return true;
+        }
+    }
     keys.is_empty()
-        || keys.iter().any(|key| {
-            let Some(("column", column)) = key.get("this").and_then(node_kind) else {
-                return true;
-            };
-            column
-                .get("name")
-                .and_then(identifier_name)
-                .is_none_or(|name| {
-                    columns
-                        .iter()
-                        .any(|output| output.name.eq_ignore_ascii_case(&name))
-                })
-        })
 }
 
 /// The first column whose name `require_distinct_names` refuses, by index, with the refusal.
