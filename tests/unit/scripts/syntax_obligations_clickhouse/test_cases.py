@@ -22,6 +22,16 @@ from tests.unit.scripts.syntax_obligations_clickhouse.helpers import built_cases
             expected_absent_prefix="SELECT v1 (",
         ),
         CaseTestCase(
+            description="a search call retains its required array and missing-bracket cases",
+            family="functions",
+            form="ch.functions.string-search.multisearchany",
+            expected_present=(
+                ("SELECT multiSearchAny('abc', ['zz', 'bc'])", "accept"),
+                ("SELECT multiSearchAny('abc', ['zz', 'bc')", "reject"),
+            ),
+            expected_absent_prefix="SELECT multiSearchAnyUTF8",
+        ),
+        CaseTestCase(
             description="a statement read from prose renders as written",
             family="transaction_session",
             form="ch.transaction_session.transactions.begin-transaction",
