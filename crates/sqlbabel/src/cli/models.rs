@@ -131,7 +131,7 @@ pub struct ConvertArguments {
     /// The source dialect. Snowflake and DuckDB read project sources. Only Snowflake accepts a schema, overrides or a Python runtime.
     #[arg(long, value_enum, default_value_t = SourceDialect::Snowflake)]
     pub dialect: SourceDialect,
-    /// The dialect to write: DuckDB, or BigQuery, Databricks or Snowflake from `--dialect duckdb`.
+    /// The dialect to write. Conversions between other dialects go through DuckDB.
     #[arg(long, value_enum, default_value_t = TargetDialect::Duckdb)]
     pub target: TargetDialect,
     /// Declarations a caller passes in memory, as the Python API does, beside the project's.
@@ -564,18 +564,18 @@ pub enum SourceDialect {
     Duckdb,
 }
 
-/// The dialect `convert` writes: DuckDB from other sources, BigQuery, Databricks or Snowflake from DuckDB.
+/// The dialect `convert` writes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TargetDialect {
     /// DuckDB SQL.
     #[default]
     Duckdb,
-    /// BigQuery GoogleSQL, from `--dialect duckdb` only.
+    /// BigQuery GoogleSQL.
     Bigquery,
-    /// Databricks SQL, from `--dialect duckdb` only.
+    /// Databricks SQL.
     Databricks,
-    /// Snowflake SQL, from `--dialect duckdb` only.
+    /// Snowflake SQL.
     Snowflake,
 }
 
@@ -635,14 +635,26 @@ impl OutputArguments {
     }
 }
 
+/// One call in a conversion through DuckDB, with its original diagnostics and locations.
+#[derive(Clone, Debug, Serialize)]
+pub struct ConversionStep {
+    /// The dialects in conversion order.
+    pub step: String,
+    /// The result of running this conversion alone.
+    pub report: ConvertReport,
+}
+
 /// What `convert --json` prints.
 #[derive(Clone, Debug, Serialize)]
 pub struct ConvertReport {
+    /// The calls made for a cross-dialect conversion, stopping at the first refusal.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub steps: Vec<ConversionStep>,
     /// Whether every statement converted.
     pub converted: bool,
     /// The session profile conversion ran under.
     pub profile: String,
-    /// The DuckDB SQL, one clause per line unless `--compact`; empty when refused.
+    /// The target SQL, empty when refused.
     pub sql: String,
     /// Each refusal.
     pub refusals: Vec<ConvertRefusal>,
@@ -677,6 +689,9 @@ pub struct ConvertReport {
 /// One use of a known difference, as `convert --json` reports it.
 #[derive(Clone, Debug, Serialize)]
 pub struct KnownDifferenceUse {
+    /// The conversion step in a combined report.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub step: Option<String>,
     /// The known difference, such as `hash`.
     pub name: String,
     /// Its title, such as "HASH gives a different value in DuckDB".

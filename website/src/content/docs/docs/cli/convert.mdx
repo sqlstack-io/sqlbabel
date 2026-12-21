@@ -1,12 +1,21 @@
 ---
 title: "sqlbabel convert"
-description: "Convert Snowflake SQL into DuckDB SQL, or refuse it with a reason."
+description: "Convert SQL between dialects or see why a statement was refused."
 sidebar:
   label: "convert"
 ---
 
-By default, `sqlbabel convert` converts Snowflake SQL to DuckDB SQL and checks that DuckDB can
-parse and bind the result. To convert a DuckDB query, choose BigQuery, Databricks or Snowflake as the target.
+Choose the input with `--dialect` and the output with `--target`. The defaults are Snowflake
+and DuckDB. To convert Snowflake SQL to Databricks, run:
+
+```bash
+echo "SELECT 1 AS total" | sqlbabel convert --dialect snowflake --target databricks
+```
+
+When neither dialect is DuckDB, SQLBabel converts through DuckDB in one call. Both steps use
+the same policy. If either refuses, you get a reason and no target SQL. Use `--json` to inspect
+each entry in `steps`: `step` names the dialects and `report` gives that step's SQL, warnings,
+known differences and refusals. Locations in the second step refer to the intermediate SQL.
 
 ## Usage
 
@@ -58,7 +67,7 @@ SQLBabel refuses external tables, scripts and expressions it cannot preserve, in
 infinite dates as output columns and `reverse` and `levenshtein` on Unicode text.
 
 `PATH` is a SQL file. Without one, or with `-`, `convert` reads standard input. The tables the SQL
-reads come from the [project](/docs/project/) in the current folder. The DuckDB SQL goes
+reads come from the [project](/docs/project/) in the current folder. The target SQL goes
 to standard output, laid out with each clause on its own line, select items one per line, and
 nested queries and long `CASE` expressions indented; short statements stay on one line. Progress,
 the known differences and assumptions it relies on, and refusals go to standard error.
