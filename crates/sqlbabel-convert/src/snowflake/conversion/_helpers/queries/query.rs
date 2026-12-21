@@ -70,7 +70,7 @@ pub(crate) const NESTED_REPEAT: &str =
 /// Why a repeated name is refused where a clause could read it.
 const CLAUSE_REPEAT: &str = "where ORDER BY, GROUP BY, HAVING or QUALIFY could read either column, which no recording shows";
 /// Why a repeated name is refused where the converted SQL wraps the result.
-const WRAPPED_REPEAT: &str = "where the converted SQL wraps the result to write VARIANT or NULL columns, and DuckDB renames the second column";
+const WRAPPED_REPEAT: &str = "where the converted SQL wraps the result to write VARIANT columns, and DuckDB renames the second column";
 /// The SELECT clauses that could read a repeated result name.
 const NAME_READING_CLAUSES: [&str; 3] = ["group_by", "having", "qualify"];
 /// The SELECT clauses this rule converts; anything else set on the node is refused.
@@ -680,12 +680,9 @@ fn select_body(
             {
                 Some(CLAUSE_REPEAT)
             }
-            true if columns.iter().any(|column| {
-                matches!(
-                    column.data_type,
-                    SnowflakeType::SemiStructured | SnowflakeType::Null
-                )
-            }) =>
+            true if columns
+                .iter()
+                .any(|column| column.data_type == SnowflakeType::SemiStructured) =>
             {
                 Some(WRAPPED_REPEAT)
             }
@@ -1261,11 +1258,19 @@ fn convert_projection(
             let locator = site.context.locator;
             let text_of = |node: &Value| locator.source_text(node);
             let written = match kind {
-                "j_s_o_n_extract" => variant_key_text(item, locator),
+                "j_s_o_n_extract" => variant_key_text(item, locator).filter(|text| text.is_ascii()),
+                "literal"
+                    if item
+                        .pointer("/literal/literal_type")
+                        .and_then(Value::as_str)
+                        == Some(LITERAL_STRING) =>
+                {
+                    literal_text(item, locator)
+                }
                 _ => locator
                     .source_text(item)
                     .or_else(|| literal_text(item, locator))
-                    .filter(|_| recorded_name_shape(item, &text_of)),
+                    .filter(|text| text.is_ascii() && recorded_name_shape(item, &text_of)),
             };
             match written.and_then(output_name) {
                 Some(name) => {
@@ -1311,14 +1316,13 @@ fn glued_to_number(written: Option<&str>, this: &Value) -> bool {
 /// Snowflake's name for an unaliased item written as `text`: it upper-cased, cut at 255 characters.
 fn output_name(text: String) -> Option<String> {
     let recorded = !text.is_empty()
-        && text.is_ascii()
         && text.trim() == text
         && !text.contains("--")
         && !text.contains('\r')
         && !text.contains(" (")
         && text.matches('\n').count() <= 1;
     recorded.then(|| {
-        text.to_ascii_uppercase()
+        text.to_uppercase()
             .chars()
             .take(OUTPUT_NAME_MAX_CHARS)
             .collect()
@@ -1332,8 +1336,18 @@ fn literal_text(item: &Value, locator: &Locator<'_>) -> Option<String> {
             let value = payload.get("value")?.as_str()?;
             let keyword = match payload.get("literal_type")?.as_str()? {
                 LITERAL_NUMBER => return Some(value.to_owned()),
-                LITERAL_STRING if !value.contains(['\'', '\\']) => {
-                    return Some(format!("'{value}'"));
+                LITERAL_STRING => {
+                    let printable = value
+                        .chars()
+                        .all(|ch| matches!(ch, ' '..='~' | 'À'..='Þ' | 'à'..='ÿ') && ch != '\\');
+                    if !printable
+                        || ((!value.is_ascii() || value.contains('\''))
+                            && (locator.source().contains(['\\', '$'])
+                                || locator.written_literal(item)?.is_empty()))
+                    {
+                        return None;
+                    }
+                    return Some(format!("'{}'", value.replace('\'', "''")));
                 }
                 LITERAL_DATE => "DATE",
                 LITERAL_TIMESTAMP => "TIMESTAMP",
