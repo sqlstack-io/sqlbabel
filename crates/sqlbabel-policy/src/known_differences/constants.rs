@@ -11,7 +11,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         differs: "Inside a calculation Snowflake can hold numbers wider than 38 digits, but \
                   DuckDB cannot.",
         details: Some(
-            "A SUM or AVG total, a sum, difference or product beyond 38 digits, or a \
+            "A SUM, ACCUMULATE or AVG total, a sum, difference or product beyond 38 digits, or a \
                        division whose exact working value is too large raises an error in DuckDB. \
                        So does comparing or combining numbers whose shared type would need more \
                        than 38 digits, such as NUMBER(38,0) with NUMBER(10,5), when a value does \

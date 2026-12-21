@@ -30,7 +30,12 @@ pub(crate) fn duckdb_conversion(case: &LoadedCase, target: DuckdbTarget) -> Conv
         case.setup.is_empty(),
         case.functions.is_empty() && case.overrides.is_empty(),
     ) {
-        (false, true) if target == DuckdbTarget::Databricks && case.setup.len() == 1 => None,
+        (false, true)
+            if target == DuckdbTarget::Databricks
+                && (case.setup.len() == 1 || case.setup[0].starts_with("ATTACH ")) =>
+        {
+            None
+        }
         (false, _) => Some(CASE_SETUP_UNREPLAYED),
         (true, false) => Some(DUCKDB_CASE_EXTRAS),
         (true, true) => None,
@@ -44,7 +49,7 @@ pub(crate) fn duckdb_conversion(case: &LoadedCase, target: DuckdbTarget) -> Conv
     let converted = match target {
         DuckdbTarget::Bigquery => analyze(&case.source_sql, DuckdbOptions::default()),
         DuckdbTarget::Databricks if !case.setup.is_empty() => {
-            analyze_databricks_setup(&case.setup[0], &case.source_sql)
+            analyze_databricks_setup(&case.setup.join(";"), &case.source_sql)
         }
         DuckdbTarget::Databricks => analyze_databricks(&case.source_sql),
         DuckdbTarget::Snowflake => analyze_snowflake(&case.source_sql),

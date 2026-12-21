@@ -182,10 +182,9 @@ jobs:
       # written from main at these same paths, serves both. Cargo builds DuckDB once per step: pyo3
       # turns on syn features in the Python module's build that serde_derive, a build dependency of
       # libduckdb-sys, is compiled with, so the command line hashes libduckdb-sys differently. On a
-      # cold cache the second step still reads the first one's objects for the sources DuckDB
-      # compiles in place, but not for the unity files CMake writes into each build directory.
-      # Compiler launchers need a Makefile or Ninja generator, so Windows builds DuckDB with Ninja
-      # instead of the default Visual Studio generator.
+      # cold cache the second step still reads the first one's objects, since libduckdb-sys compiles
+      # the same unpacked sources. The cc crate runs C and C++ through sccache when RUSTC_WRAPPER
+      # names it, which also caches the Rust compiles.
       - name: Install sccache for DuckDB's C and C++
         if: inputs.prebuilt-run-id == ''
         shell: bash
@@ -211,18 +210,14 @@ jobs:
           launcher="${GITHUB_WORKSPACE}/.sccache-bin/sccache"
           if [[ "${RUNNER_OS}" == "Windows" ]]; then
             launcher="$(cygpath -m "${launcher}.exe")"
-            python -m pip install --quiet "ninja==1.13.0"
-            echo "CMAKE_GENERATOR=Ninja" >> "${GITHUB_ENV}"
           fi
           "${launcher}" --version
-          echo "CMAKE_C_COMPILER_LAUNCHER=${launcher}" >> "${GITHUB_ENV}"
-          echo "CMAKE_CXX_COMPILER_LAUNCHER=${launcher}" >> "${GITHUB_ENV}"
-          # The cache key names DuckDB's sources, its version name, its features, the profile, the
-          # target and the CMake settings; sccache itself still checks every object's exact inputs.
-          duckdb="$(grep -m 1 -o 'duckdb-rs?rev=[0-9a-f]*' Cargo.lock)"
-          describe="$(grep -m 1 '^OVERRIDE_GIT_DESCRIBE' .cargo/config.toml)"
+          echo "RUSTC_WRAPPER=${launcher}" >> "${GITHUB_ENV}"
+          # The cache key names DuckDB's sources (the locked libduckdb-sys package), its features,
+          # the profile and the target; sccache itself still checks every object's exact inputs.
+          duckdb="$(grep -A 3 '^name = "libduckdb-sys"' Cargo.lock | tr '\n' ' ')"
           features="$(grep -E '^(bundled|extensions) =' crates/sqlbabel-blocks/Cargo.toml)"
-          settings="${duckdb} ${describe} ${features} release ${{ matrix.platform.target }}"
+          settings="${duckdb} ${features} release ${{ matrix.platform.target }}"
           settings="${settings} ${{ matrix.platform.macos-target }} ${RUNNER_OS} ${VERSION}"
           key="$(sha256 <<< "${settings}" | cut -c 1-16)"
           echo "DUCKDB_CACHE_KEY=duckdb-objects-v1-${{ matrix.platform.name }}-${key}" >> "${GITHUB_ENV}"
@@ -243,30 +238,12 @@ jobs:
         if: matrix.platform.macos-target
         shell: bash
         run: echo "MACOSX_DEPLOYMENT_TARGET=${{ matrix.platform.macos-target }}" >> "$GITHUB_ENV"
-      # DuckDB's CMake build nests object paths deep enough to pass Windows' path limit under the
-      # default target directory, and MSVC then fails with C1083; a short target directory avoids it.
+      # DuckDB's sources nest deep enough to pass Windows' path limit under the default target
+      # directory, and MSVC then fails with C1083; a short target directory avoids it.
       - name: Shorten the build path on Windows
         if: runner.os == 'Windows'
         shell: bash
         run: echo "CARGO_TARGET_DIR=D:/t" >> "$GITHUB_ENV"
-      # The DuckDB sources checkout the workspace patches duckdb to, which changes only with the lock.
-      # Each entry is several hundred MB, so only main saves one, once per lock (below); every other
-      # build only restores.
-      - name: Restore Cargo's git checkouts
-        id: cargo-git-cache
-        if: inputs.prebuilt-run-id == ''
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.cargo/git/db
-          key: cargo-git-${{ matrix.platform.name }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: cargo-git-${{ matrix.platform.name }}-
-      # On Linux maturin builds in a manylinux container, whose cargo keeps its git checkouts under
-      # /root/.cargo; mounting the cached folder there lets both builds read and fill it.
-      - name: Share Cargo's git checkouts with the manylinux container
-        if: inputs.prebuilt-run-id == '' && runner.os == 'Linux'
-        run: |
-          mkdir -p "${HOME}/.cargo/git/db"
-          echo "MATURIN_DOCKER_OPTIONS=-v ${HOME}/.cargo/git/db:/root/.cargo/git/db" >> "${GITHUB_ENV}"
       # Deflate level 9 makes the wheels smaller than maturin's default level 6.
       - uses: PyO3/maturin-action@v1
         id: python-wheel
@@ -278,7 +255,6 @@ jobs:
           working-directory: python
           target: ${{ matrix.platform.target }}
           manylinux: "2_28"
-          docker-options: ${{ env.MATURIN_DOCKER_OPTIONS }}
           maturin-version: ${{ inputs.maturin-fallback && '0.0.0-forced-download-failure' || env.MATURIN_VERSION }}
       - uses: PyO3/maturin-action@v1
         id: cli-wheel
@@ -290,7 +266,6 @@ jobs:
           working-directory: crates/sqlbabel
           target: ${{ matrix.platform.target }}
           manylinux: "2_28"
-          docker-options: ${{ env.MATURIN_DOCKER_OPTIONS }}
           maturin-version: ${{ inputs.maturin-fallback && '0.0.0-forced-download-failure' || env.MATURIN_VERSION }}
       # The built ref may predate the fallback script, so it comes from the calling workflow's commit.
       - name: Check out the maturin fallback
@@ -322,7 +297,7 @@ jobs:
       - name: Report sccache's hits
         if: inputs.prebuilt-run-id == '' && runner.os != 'Linux'
         shell: bash
-        run: '"${CMAKE_C_COMPILER_LAUNCHER}" --stop-server'
+        run: '"${RUSTC_WRAPPER}" --stop-server'
       # The manylinux container writes the cache as root, and sccache keeps its files private.
       - name: Give the runner the container's cache files
         if: >-
@@ -337,14 +312,6 @@ jobs:
         with:
           path: .sccache-cache
           key: ${{ env.DUCKDB_CACHE_KEY }}-${{ github.run_id }}
-      - name: Save Cargo's git checkouts from main
-        if: >-
-          inputs.prebuilt-run-id == '' && github.ref == 'refs/heads/main'
-          && steps.cargo-git-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.cargo/git/db
-          key: cargo-git-${{ matrix.platform.name }}-${{ hashFiles('Cargo.lock') }}
       - name: Download prebuilt wheels
         if: inputs.prebuilt-run-id != ''
         uses: actions/download-artifact@v4

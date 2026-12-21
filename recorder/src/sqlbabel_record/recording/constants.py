@@ -27,6 +27,11 @@ IMMEDIATE_READ: re.Pattern[str] = re.compile(
 ASSIGNED_READ: re.Pattern[str] = re.compile(
     r"SET ([a-z][a-z0-9_]*) = '(SELECT -?[0-9]+)'", re.IGNORECASE | re.ASCII
 )
+STAGED_READ: re.Pattern[str] = re.compile(
+    r"COPY INTO @([A-Za-z][A-Za-z0-9_]*)/([A-Za-z][A-Za-z0-9_]*\.sql) "
+    r"FROM \(SELECT '(SELECT -?[0-9]+ AS [A-Z][A-Z0-9_]*)'\) "
+    r"FILE_FORMAT = \(TYPE = CSV COMPRESSION = NONE\) SINGLE = TRUE"
+)
 MISSING_VARIABLE_ERROR: int = 2211
 EXACT_CALL_TYPES: frozenset[str] = frozenset({"FIXED", "TEXT", "BOOLEAN"})
 TABLE_COPIES: frozenset[str] = frozenset({"AS", "LIKE"})

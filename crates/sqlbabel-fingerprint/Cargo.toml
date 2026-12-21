@@ -35,7 +35,7 @@ sqlbabel-tokenize.workspace = true
 
 [dev-dependencies]
 # The tests fingerprint every dialect.
-sqlbabel-fingerprint = { workspace = true, features = [
+sqlbabel-fingerprint = { path = ".", features = [
   "bigquery",
   "clickhouse",
   "databricks",
