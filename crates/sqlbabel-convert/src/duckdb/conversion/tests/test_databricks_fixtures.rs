@@ -863,7 +863,29 @@ fn given_exact_variance_when_converting_then_validate_the_setup_and_formula_toge
         CAST(CAST(count("x") * count("x") AS DECIMAL(38,0)) AS HUGEINT), 6, true) AS DECIMAL(38,0)) * 0.000001 AS DECIMAL(38,6)) END) AS r FROM t"#;
     let setup = helper_statements(&[query]);
     let program = format!("{};{query}", setup.join(";"));
+    let over = r#" OVER (PARTITION BY "g" ORDER BY "k" ASC NULLS FIRST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)"#;
+    let ordered = query
+        .replace("AS x)", "AS x, 'p' AS g, CAST(NULL AS DECIMAL(38,0)) AS k UNION ALL SELECT CAST(7 AS DECIMAL(38,0)), 'p', CAST(2 AS DECIMAL(38,0)))")
+        .replace(r#"count("x")"#, &format!(r#"count("x"){over}"#))
+        .replace(r#"sum("x")"#, &format!(r#"sum("x"){over}"#))
+        .replace("0))) AS DECIMAL", &format!("0))){over} AS DECIMAL"));
+    let ordered = format!("{};{ordered}", setup.join(";"));
+    let frame = " OVER (PARTITION BY `g` ORDER BY `k` ASC NULLS FIRST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)";
+    let actual = analyze_databricks(&ordered).expect("unique positions including one NULL");
+    assert_eq!(actual.sql.matches(frame).count(), 7);
     let test_cases = [
+        MetricTestCase {
+            description: "two NULL positions make the moving frame ambiguous",
+            setup: None,
+            query: ordered.replace("CAST(2 AS DECIMAL", "CAST(NULL AS DECIMAL"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "the guard and numerator cannot use different frames",
+            setup: None,
+            query: ordered.replacen("1 PRECEDING", "2 PRECEDING", 1),
+            expected_sql: None,
+        },
         MetricTestCase {
             description: "verified quotient keeps the count guard and six-place rounding",
             setup: None,
