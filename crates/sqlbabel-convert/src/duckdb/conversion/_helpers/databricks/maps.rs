@@ -1,11 +1,15 @@
 //! Preserve insertion order when projecting maps with literal keys.
 
 use serde_json::Value;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, string_literal};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    expression, guard_failure, string_literal,
+};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::support::tree::{list, outside, understood};
 use crate::duckdb::conversion::constants::LIST_RULE;
@@ -123,11 +127,63 @@ fn bin_count(
     }
 }
 
+/// Only discard value expressions after proving they are total integer literals.
+fn literal_keys(node: &Value) -> Result<String, Refusal> {
+    let args = &node["subscript"]["this"]["function"]["args"];
+    let pairs = &args[0]["array"]["expressions"][0]["function"]["args"][0];
+    let failure = &args[1]["lambda"]["body"]["case"]["whens"][0][1]["cast"]["this"];
+    let message = guard_failure(failure)?.ok_or_else(invalid)?;
+    let guard = raised(literal(message)?);
+    let mut keys: Vec<String> = Vec::new();
+    let mut rows: Vec<String> = Vec::new();
+    for pair in items(pairs)? {
+        let fields = &pair["tuple"]["expressions"];
+        let key = literal(&fields[0])?;
+        let value = fields[1]["cast"]["this"]["cast"]["this"]["literal"]["value"]
+            .as_str()
+            .ok_or_else(invalid)?;
+        let number = value.parse::<u32>().map_err(|_| invalid())?;
+        let width = number.to_string().len();
+        let source = key.replace('\'', "''");
+        let target = string_literal(key);
+        rows.push(format!(
+            "('{source}', CAST(CAST({number} AS DECIMAL({width},0)) AS DECIMAL(38,0)))"
+        ));
+        keys.push(target);
+    }
+    let expected = format!(
+        "list_transform([list_filter([{}], lambda pair: pair[1] IS NOT NULL)], lambda pairs: CASE WHEN list_unique(list_transform(pairs, lambda pair: pair[1])) < len(pairs) THEN CAST({guard} AS MAP(VARCHAR, DECIMAL(38,0))) ELSE map_from_entries(pairs) END)[1]",
+        rows.join(", ")
+    );
+    if keys.is_empty() || !matches_formula(node, &expected)? {
+        return Err(invalid());
+    }
+    Ok(format!(
+        "TRANSFORM(ARRAY(ARRAY({})), ks -> CASE WHEN SIZE(ARRAY_DISTINCT(ks)) < SIZE(ks) THEN RAISE_ERROR({}) ELSE ks END)[0]",
+        keys.join(", "),
+        string_literal(literal(message)?)
+    ))
+}
+
 pub(super) fn map_projection(
     node: &Value,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    if let Ok((op, [map, key])) = scalar(&node["function"])
+        && matches!(op.as_str(), "map_contains")
+        && map.get("subscript").is_some()
+    {
+        let _rule = log.rule(LIST_RULE);
+        let keys = literal_keys(map)?;
+        let (probe, DuckdbType::Varchar) = expression(key, input, log)? else {
+            return Err(invalid());
+        };
+        return Ok(Some((
+            format!("ARRAY_CONTAINS({keys}, {probe})"),
+            DuckdbType::Boolean,
+        )));
+    }
     let sub = &node["dot"]["this"]["subscript"];
     let call = &sub["this"]["function"];
     if call["name"]

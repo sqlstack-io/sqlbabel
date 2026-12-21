@@ -6,7 +6,8 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::{arithmetic, guarded_quotient};
 use crate::duckdb::conversion::_helpers::databricks::buckets::timezone;
-use crate::duckdb::conversion::_helpers::databricks::casts::hex_decimal;
+use crate::duckdb::conversion::_helpers::databricks::casts::{hex_decimal, parsed_decimal};
+use crate::duckdb::conversion::_helpers::databricks::cells::{cell_reader, geohash_point};
 use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::date_pairs::date_pair;
@@ -362,31 +363,19 @@ pub(super) fn expression(
         }
         "comprehension" => comprehension(payload, columns, log),
         "array" => array(payload, None, columns, log),
-        "subscript" => {
-            if let Some(sql) = phonetic_key(node, columns, log)? {
-                return Ok((sql, DuckdbType::Varchar));
-            }
-            if let Some(result) = folded_similarity(node, columns, log)? {
-                return Ok(result);
-            }
-            if let Some(sql) = positions::slice(node, columns, log)? {
-                return Ok((sql, DuckdbType::Varchar));
-            }
-            if let Some(sql) = positions::tokens(node, columns, log)? {
-                return Ok((sql, DuckdbType::list_of(DuckdbType::Varchar)));
-            }
-            subscript(payload, columns, log)
-        }
+        "subscript" => subscript(node, columns, log),
         "interval" => {
             let _rule = log.rule(TEMPORAL_RULE);
             interval(payload)
         }
         "paren" => {
             let value = field(understood(payload, kind, &["this"])?, "this");
-            if value.get("case").is_some()
-                && let Some(result) = guarded_quotient(node, columns, log)?
-            {
-                return Ok(result);
+            if value.get("case").is_some() {
+                for convert in [guarded_quotient, parsed_decimal] {
+                    if let Some(result) = convert(node, columns, log)? {
+                        return Ok(result);
+                    }
+                }
             }
             emit(value)
         }
@@ -429,7 +418,7 @@ pub(super) fn expression(
         "is_null" | "not" => {
             let _rule = log.rule(LOGIC_RULE);
             let fields = understood(payload, kind, &["this", "not", "postfix_form"])?;
-            let (sql, ty) = emit(field(fields, "this"))?;
+            let (sql, ty) = clocks::operand(field(fields, "this"), columns, log)?;
             let text = match kind {
                 "not" if ty == DuckdbType::Boolean => format!("(NOT {sql})"),
                 "not" => return Err(outside(kind, "NOT needs a boolean".to_owned())),
@@ -533,6 +522,13 @@ fn predicate(
     {
         let (right, _) = emit(field(fields, "right"))?;
         return Ok((format!("(RAND() {operator} {right})"), DuckdbType::Boolean));
+    }
+    if matches!(kind, "lt")
+        && let Some(sql) =
+            clocks::midnight_before_clock(field(fields, "left"), field(fields, "right"), columns)?
+    {
+        let _rule = log.rule(TEMPORAL_RULE);
+        return Ok((sql, DuckdbType::Boolean));
     }
     let (mut left, a) = clocks::operand(field(fields, "left"), columns, log)?;
     let (mut right, b) = clocks::operand(field(fields, "right"), columns, log)?;
@@ -1289,10 +1285,28 @@ fn literal(kind: &str, payload: &Value) -> Result<(String, DuckdbType), Refusal>
 }
 
 fn subscript(
-    payload: &Value,
+    node: &Value,
     columns: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
+    for convert in [cell_reader, geohash_point, parsed_decimal] {
+        if let Some(result) = convert(node, columns, log)? {
+            return Ok(result);
+        }
+    }
+    if let Some(sql) = phonetic_key(node, columns, log)? {
+        return Ok((sql, DuckdbType::Varchar));
+    }
+    if let Some(result) = folded_similarity(node, columns, log)? {
+        return Ok(result);
+    }
+    if let Some(sql) = positions::slice(node, columns, log)? {
+        return Ok((sql, DuckdbType::Varchar));
+    }
+    if let Some(sql) = positions::tokens(node, columns, log)? {
+        return Ok((sql, DuckdbType::list_of(DuckdbType::Varchar)));
+    }
+    let payload = &node["subscript"];
     let fields = understood(payload, "subscript", &["this", "index"])?;
     if let Some(value) = date_pair(payload, columns, log)? {
         return Ok(value);
