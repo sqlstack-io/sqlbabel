@@ -1086,6 +1086,16 @@ fn given_guarded_moments_when_converting_then_require_the_same_complete_pairs() 
 fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types() {
     let test_cases = [
         ConvertTestCase {
+            description: "a named VALUES column retains NULLs and the first row's BIGINT width",
+            query: "WITH t(x) AS (VALUES (CAST(1 AS BIGINT)),(NULL),(2)) SELECT COUNT(x) AS n FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS BIGINT) AS `x` UNION ALL SELECT CAST(NULL AS BIGINT) AS `x` UNION ALL SELECT CAST(CAST('2' AS INT) AS BIGINT) AS `x`) SELECT COUNT(`x`) AS `n` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the ordinal and flag bind in CTE column order",
+            query: "WITH t(i,x) AS (VALUES (1::BIGINT,TRUE::BOOLEAN),(2,FALSE)) SELECT x FROM t ORDER BY i",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS BIGINT) AS `i`, CAST(true AS BOOLEAN) AS `x` UNION ALL SELECT CAST(CAST('2' AS INT) AS BIGINT) AS `i`, CAST(false AS BOOLEAN) AS `x`) SELECT `x` AS `x` FROM `t` ORDER BY `i` ASC NULLS LAST",
+        },
+        ConvertTestCase {
             description: "keep a final short chunk and a constant newline between chunks",
             query: "SELECT array_to_string(regexp_extract_all('abcde', '.{1,2}'), chr(10)) AS r",
             expected_sql: "SELECT IF(ARRAY_SIZE(REGEXP_EXTRACT_ALL('abcde', '(?d).{1,2}', 0)) > 0 AND ARRAY_SIZE(ARRAY_COMPACT(REGEXP_EXTRACT_ALL('abcde', '(?d).{1,2}', 0))) = 0, NULL, ARRAY_JOIN(CAST(REGEXP_EXTRACT_ALL('abcde', '(?d).{1,2}', 0) AS ARRAY<STRING>), DECODE(UNHEX('0A'), 'UTF-8'))) AS `r`",
@@ -1414,6 +1424,26 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
 #[test]
 fn given_incompatible_rows_when_converting_then_refuse_the_union() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a later fraction widens the VALUES type",
+            query: "WITH t(x) AS (VALUES (1::BIGINT),(2.5)) SELECT x FROM t",
+            expected_reason: "matching literal",
+        },
+        RefuseTestCase {
+            description: "a later integer can exceed the first row's BIGINT range",
+            query: "WITH t(x) AS (VALUES (1::BIGINT),(9223372036854775808)) SELECT x FROM t",
+            expected_reason: "matching literal",
+        },
+        RefuseTestCase {
+            description: "a short list of names cannot drop a value",
+            query: "WITH t(x) AS (VALUES (1::BIGINT,2::BIGINT)) SELECT x FROM t",
+            expected_reason: "one typed value column",
+        },
+        RefuseTestCase {
+            description: "column names collide even when the case differs",
+            query: "WITH t(i,I) AS (VALUES (1::BIGINT,1::BIGINT)) SELECT * FROM t",
+            expected_reason: "distinct names",
+        },
         RefuseTestCase {
             description: "Databricks would add a zero before the decimal point",
             query: "SELECT CAST(.10 AS VARCHAR) AS x",

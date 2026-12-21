@@ -17,9 +17,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     bound_column, column, expression, name, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::files::file_query;
-use crate::duckdb::conversion::_helpers::databricks::fixtures::{
-    exact_clock_inputs, positional_rows,
-};
+use crate::duckdb::conversion::_helpers::databricks::fixtures::exact_clock_inputs;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::grouped::histogram;
 use crate::duckdb::conversion::_helpers::databricks::interval_results::interval_result;
@@ -35,6 +33,7 @@ use crate::duckdb::conversion::_helpers::databricks::series::{integer, source};
 use crate::duckdb::conversion::_helpers::databricks::sketches::sketch_query;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{infinite_literal, time_result};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::databricks::value_rows::named_rows;
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
 use crate::duckdb::conversion::_helpers::queries::nested_lists::normalized_lists;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
@@ -1145,9 +1144,9 @@ pub(super) fn fixture_rows(
         };
         return counter_rows(counter, log);
     }
-    let cte = understood(cte, "cte", &["alias", "this"])?;
+    let cte = understood(cte, "cte", &["alias", "this", "columns"])?;
     let mut alias = name(field(cte, "alias"))?;
-    let normalized = positional_rows(field(cte, "this"))?;
+    let normalized = named_rows(field(cte, "this"), list(cte, "columns"))?;
     let input = normalized.as_ref().unwrap_or(field(cte, "this"));
     let (mut body, mut columns) = rows(input, log)?;
     if !rest.is_empty() {
