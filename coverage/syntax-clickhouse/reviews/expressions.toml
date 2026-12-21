@@ -1513,3 +1513,394 @@ note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's 
 
 [review.definitions]
 "ch.expressions.type.string.string" = "6e42473638a88547ed2a819cbd399885a88e3f74caf4761088416f42c02ee5de"
+
+[[review]]
+id = "ch-expressions-090"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.concat",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.operator.concat" = "fb2127fbca846d9fcb481f56ff6d4c8144ebe9247f3dfe88df735530b3158228"
+
+[review.definitions]
+"ch.expressions.operator.concat" = "02e9bd164f929c386198bd5b5d1948ff95c8b8df716e5725f69230b4c334dae9"
+
+[[review]]
+id = "ch-expressions-091"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.dot",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.operator.dot" = "1a79a8298310b6ec769fb8f319e7f5ae5a1af423211d74c3459857bfa1f2d7ce"
+
+[review.definitions]
+"ch.expressions.operator.dot" = "1a36466fbacbcd2f2c17f9b2827c9c3c732bb25042c5acb50abf4d3f19e8bc3d"
+
+[[review]]
+id = "ch-expressions-092"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.dot.tuple-creation-operator",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.operator.dot.tuple-creation-operator" = "ae59bdf2ea1a0f6e85dd5e4088789e97596ad9c107ab8e88ddeb93bd9f969804"
+
+[review.definitions]
+"ch.expressions.operator.dot.tuple-creation-operator" = "55d97c97d03a62bd31e35ab9aa9bae7a19a9f615444846c607c7dc25576c2cad"
+
+[[review]]
+id = "ch-expressions-093"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.ilike",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.operator.ilike" = "c4c40bfd790a7dac4153fcf74c55658de27f9f83545bffe3b6a8386638605f2b"
+
+[review.definitions]
+"ch.expressions.operator.ilike" = "a4fe162c37c6ddb0b740b4124f3be6ac52144980a2f2f98cb2b526d8871711bb"
+
+[[review]]
+id = "ch-expressions-094"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.like",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.operator.like" = "1a574b3bd0eb0beb4894d0d5df7f6526e366c76812dc91a1ea7d2d91117ace91"
+
+[review.definitions]
+"ch.expressions.operator.like" = "ca51cb367337fb8b8905d87aa0207dc13c1e8c86a4d1b4f93ef9504b56b5a6e1"
+
+[[review]]
+id = "ch-expressions-095"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.not-like",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.operator.not-like" = "85a8539f8295d298e98ffc124c4538861d7538bb3f982def1092b94548541c2e"
+
+[review.definitions]
+"ch.expressions.operator.not-like" = "393a9198c805a9541dbd9afaa8a8260fc635ec48d2989e9d31650b4b6c7e1dd1"
+
+[[review]]
+id = "ch-expressions-096"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.subscript",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.operator.subscript" = "4396dbc45dc38d7594f65b1ea2845e2f599d3d79b23cb3c4bbadda9a1dbff40c"
+
+[review.definitions]
+"ch.expressions.operator.subscript" = "461ba264b9c074447a4e565d7d15a4362cc76fa7541e47d2c0367a843e24f848"
+
+[[review]]
+id = "ch-expressions-097"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.subscript-dot",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.operator.subscript-dot" = "b53b043b11c4884a0ba5b7e34dd4e937a8ec646b548b991ccf58809b828ae921"
+
+[review.definitions]
+"ch.expressions.operator.subscript-dot" = "52586a2f638537637d09dbc66e1f1d3a4c633c08a0509f2f6021c4db28babf53"
+
+[[review]]
+id = "ch-expressions-098"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.aggregatefunction",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.type.aggregatefunction" = "8d92f4164ed1d3295897014b7250245c5589e33bafaa9a409334f1d714a554d5"
+
+[review.definitions]
+"ch.expressions.type.aggregatefunction" = "b4d504144af7bd55a10af0381b86dc71fe8a82acbdc40a0b1595f8c8b506bf91"
+
+[[review]]
+id = "ch-expressions-099"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.array.array",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.type.array.array" = "b3576d634fdb347b52885197ba1dde58dee6487c3f34879b24903021d9ad750c"
+
+[review.definitions]
+"ch.expressions.type.array.array" = "b5f90f0d0ca93cdd906f67ba8ae78cec3c9a0a9150a1f78348565b1e297fa0e4"
+
+[[review]]
+id = "ch-expressions-100"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.array.array-type",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.type.array.array-type" = "289ff1bd5b0e75b65b020ce28096b1000437dcec69a3ddd89451fa4c61d1c62a"
+
+[review.definitions]
+"ch.expressions.type.array.array-type" = "08966c0a2957cdd6a681c17708af6c62da6c5d7edd4ca945f0e31b59728af960"
+
+[[review]]
+id = "ch-expressions-101"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.decimal",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.type.decimal" = "dd4a742e47369f437e431546ef949ec7a6c9f0db50de1ebbd77fe766c78b0900"
+
+[review.definitions]
+"ch.expressions.type.decimal" = "f1e6d291030aafa1c1135465aa2525cdac8e3726760428578c53c76e0a0b00f1"
+
+[[review]]
+id = "ch-expressions-102"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.enum",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.type.enum" = "94878a44e3db345e36fcec11e29297802642b257739ee2c7b1accb66f8a0ce16"
+
+[review.definitions]
+"ch.expressions.type.enum" = "de8b47c143931d8430bf9232d98fb21feb287e13cfd513efe55e71e848cfe29d"
+
+[[review]]
+id = "ch-expressions-103"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.geo",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.type.geo" = "459113d4aff1351a7c42b43406b1a57775e67eba95d7a18179cfde0353e77786"
+
+[review.definitions]
+"ch.expressions.type.geo" = "0e2e988f915fbc32a159b676036ec658d55e7a76cf432eb415280a9bc5a476d0"
+
+[[review]]
+id = "ch-expressions-104"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.lowcardinality",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.type.lowcardinality" = "2ee8402cb3bf96fd172a0d04e5d6c3d084497abbbf8035e029378b3ba1d93002"
+
+[review.definitions]
+"ch.expressions.type.lowcardinality" = "eb7438f4fb2245cbd6078be2e9430a1968c83cd57fe00a9a8151e1f18665b022"
+
+[[review]]
+id = "ch-expressions-105"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.map.map",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.type.map.map" = "e0fc9022a65f3f2210babc2b62aca29008a6437abe2ebeb7589ddb4d9615f52d"
+
+[review.definitions]
+"ch.expressions.type.map.map" = "6ffacff289e86af616617049876cc385a6afe5755834d86bd5c3e534c69d0300"
+
+[[review]]
+id = "ch-expressions-106"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.nested-data-structures",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.type.nested-data-structures" = "67dbf1a9d3f00a49705cc6e0df690dca0761cf1f060b575c75d41b4b324ea3dc"
+
+[review.definitions]
+"ch.expressions.type.nested-data-structures" = "74535b79539e68e32407dfc3eb81e8087ef5be0b86ec6f7f929087e54e49dd3e"
+
+[[review]]
+id = "ch-expressions-107"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.nullable",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.type.nullable" = "35e89914a52bb16616e917d917034ea39cf9e5ca95c4d5797584b68bdccef98c"
+
+[review.definitions]
+"ch.expressions.type.nullable" = "0f9d824e94a26ee8f347d0938c1be0fd62d4b39dc958ec85452411ee285d524e"
+
+[[review]]
+id = "ch-expressions-108"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.qbit",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.type.qbit" = "2ffc302d839c0aa299a2acd3f435be4d21340f3e7e02a84599ece0dfb32baf5a"
+
+[review.definitions]
+"ch.expressions.type.qbit" = "abb37075d3f6496d0a634108fbaa6c203b2bcc18bc6fcf9f59d641039f3dcf8a"
+
+[[review]]
+id = "ch-expressions-109"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.simpleaggregatefunction",
+]
+note = "The page requires a supported aggregate name. sum with UInt64 succeeds. Both independent captures reject numeric name 1 with syntax code 62, satisfying o011. The retired generic identifier examples used an unknown argument type (50)."
+
+[review.fingerprints]
+"ch.expressions.type.simpleaggregatefunction" = "2bf8d9c3c68657425c4d9b8f617aea09c3d87bceb54e556e642ad41f41d002a8"
+
+[review.definitions]
+"ch.expressions.type.simpleaggregatefunction" = "e52a76cc06f61ed0651e962386b69c500623493637e096a50cc4cdf558bda835"
+
+[[review]]
+id = "ch-expressions-110"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.special-data-types.nothing",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.type.special-data-types.nothing" = "99f7cbd7eb68b13f4026b0bd579480c3b75e8c74b6fdcd47d5618051c85f26aa"
+
+[review.definitions]
+"ch.expressions.type.special-data-types.nothing" = "efdc9a2f088123a80799f591c63edabfb8ae7c7f2ec4d81d20e77384cb29ec42"
+
+[[review]]
+id = "ch-expressions-111"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.tuple.tuple",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.type.tuple.tuple" = "6641305c1cf0e1c24de9fae8a91da402c15a7e33c66aeb49669ebb9a787a1fe9"
+
+[review.definitions]
+"ch.expressions.type.tuple.tuple" = "552b028cdbcdc8fe94e7522a176c4b603bc5c88a7c253c6e137c2e53c92d8d9a"
+
+[[review]]
+id = "ch-expressions-112"
+family = "expressions"
+parser_tree = "628adcef4bbe0e80027cb0ee9c7956ab191ad2e0"
+reviewed_utc = "2026-12-21T20:52:23Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.variant",
+]
+note = "Checked the typed operands against the catalogued syntax and both ClickHouse captures. Required obligations are complete. Positive examples execute, and syntax negatives fail at parse time."
+
+[review.fingerprints]
+"ch.expressions.type.variant" = "28b0a10ec9de431954885a6c738335298dc8e5f35d3fbd0928f344ac07414821"
+
+[review.definitions]
+"ch.expressions.type.variant" = "d4cd0933d3361173c8bdb426d8947dca924dc5e88e23b66d1e0df7cac992b4df"
