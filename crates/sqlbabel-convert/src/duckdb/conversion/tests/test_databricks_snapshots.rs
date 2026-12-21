@@ -21,6 +21,12 @@ fn given_a_database_copy_when_inserting_then_read_the_original_snapshot() {
             ),
         },
         MetricTestCase {
+            description: "reserved database name invalidates the source of the copy",
+            setup: Some(setup.replace("\"A\"", "\"MAIN\"")),
+            query: query.to_owned(),
+            expected_sql: None,
+        },
+        MetricTestCase {
             description: "external catalogue",
             setup: Some(setup.replace(":memory:", "inventory.db")),
             query: query.to_owned(),

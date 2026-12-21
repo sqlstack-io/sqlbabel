@@ -17,7 +17,7 @@ fn identifier(text: &str) -> Option<&str> {
 
 fn schema<'a>(mut dbs: Databases<'a>, step: &'a str) -> Option<Databases<'a>> {
     if let Some(db) = step.strip_prefix("ATTACH ':memory:' AS ") {
-        if matches!(db, "\"SYSTEM\"" | "\"TEMP\"" | "\"MEMORY\"") {
+        if matches!(db, "\"MAIN\"" | "\"SYSTEM\"" | "\"TEMP\"" | "\"MEMORY\"") {
             return None;
         }
         return dbs
