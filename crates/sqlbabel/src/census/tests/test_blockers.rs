@@ -29,7 +29,7 @@ fn given_chained_models_when_tracing_refusals_then_each_root_counts_the_files_it
                 ],
                 possibly_incomplete_files: 0,
                 pairs: vec![
-                    (owned(&["fn:COMPRESS", "fn:COLLATION"]), 5),
+                    (owned(&["fn:COLLATION", "fn:COMPRESS"]), 5),
                     (
                         owned(&["fn:COMPRESS", "relation:__SQLBABEL_RELATION__SHOP__RETURNS"]),
                         4,
@@ -65,7 +65,7 @@ fn given_chained_models_when_tracing_refusals_then_each_root_counts_the_files_it
                 ],
                 possibly_incomplete_files: 0,
                 pairs: vec![
-                    (owned(&["fn:COMPRESS", "fn:COLLATION"]), 5),
+                    (owned(&["fn:COLLATION", "fn:COMPRESS"]), 5),
                     (owned(&["fn:COMPRESS", "unknown relation"]), 4),
                     (owned(&["fn:COLLATION", "unknown relation"]), 2),
                 ],
