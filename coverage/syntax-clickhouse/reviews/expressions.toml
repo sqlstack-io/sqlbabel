@@ -2604,3 +2604,20 @@ note = "Checked the catalogued forms against their receipts and strict trees. Al
 
 [review.definitions]
 "ch.expressions.type.variant" = "d4cd0933d3361173c8bdb426d8947dca924dc5e88e23b66d1e0df7cac992b4df"
+
+[[review]]
+id = "ch-expressions-154"
+family = "expressions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:40:18Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.syntax.numeric-literal",
+]
+note = "Both captures accepted all 10 cases. Each has a distinct nonopaque tree. The parser distinguishes bit and hex strings from ordinary quoted text and the numeric 0b and 0x spellings."
+
+[review.fingerprints]
+"ch.expressions.syntax.numeric-literal" = "bd17945dcf0a03c62976cca24e32932c227204c2dd91c999917a263a3370f6fc"
+
+[review.definitions]
+"ch.expressions.syntax.numeric-literal" = "ab7bad646723e8aea980820674ddfda3f18a643b35e36b11bc7793f17856c7f0"

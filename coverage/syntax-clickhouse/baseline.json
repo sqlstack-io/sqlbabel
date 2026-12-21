@@ -220,7 +220,7 @@
     "ch.expressions.syntax.compound-literal": "verified",
     "ch.expressions.syntax.heredoc": "verified",
     "ch.expressions.syntax.null": "verified",
-    "ch.expressions.syntax.numeric-literal": "unverified",
+    "ch.expressions.syntax.numeric-literal": "verified",
     "ch.expressions.syntax.query-parameter": "verified",
     "ch.expressions.syntax.quoted-identifier": "unverified",
     "ch.expressions.syntax.string-literal": "verified",
