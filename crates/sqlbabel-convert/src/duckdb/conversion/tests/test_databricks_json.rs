@@ -8,6 +8,58 @@ use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::conversion::tests::test_types::MetricTestCase;
 
 #[test]
+fn given_variant_writers_when_sorting_objects_then_preserve_array_order_and_key_case() {
+    let query = r#"SELECT * REPLACE (CAST(sqlbabel.variant_json_text_v2('#123456789abc', "raw") AS JSON) AS "raw") FROM (WITH t AS (SELECT CAST(1 AS DECIMAL(1,0)) AS n, json('[3,{"a":1,"A":2}]') AS v) SELECT sqlbabel.variant_text_v2('#0123456789ab', "t"."v") AS s, md5(sqlbabel.variant_json_text_v2('#abcd12345678', "t"."v")) AS digest, "t"."v" AS raw FROM t) AS result"#;
+    let program = format!("{};{query}", helper_statements(&[query]).join(";"));
+    let test_cases = [
+        MetricTestCase {
+            description: "the digest and both text outputs use the same bytes",
+            setup: None,
+            query: program.clone(),
+            expected_sql: Some(
+                r#"WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `n`, '[3,{"A":2,"a":1}]' AS `v`) SELECT CASE WHEN `t`.`v` = 'null' THEN NULL WHEN SUBSTRING(`t`.`v`, 1, 1) = '"' THEN CAST(PARSE_JSON(`t`.`v`) AS STRING) ELSE `t`.`v` END AS `s`, MD5(`t`.`v`) AS `digest`, `t`.`v` AS `raw` FROM `t`"#,
+            ),
+        },
+        MetricTestCase {
+            description: "a nested duplicate key cannot be discarded",
+            setup: None,
+            query: program.replace("\"A\":2", "\"a\":2"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "an exponent may raise a fidelity error while sorting",
+            setup: None,
+            query: program.replace("\"A\":2", "\"A\":2e30"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "the wrapper cannot rewrite a different field",
+            setup: None,
+            query: program.replace("AS JSON) AS \"raw\"", "AS JSON) AS \"digest\""),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a missing text writer must refuse",
+            setup: None,
+            query: format!(
+                "{};{query}",
+                helper_statements(&["sqlbabel.variant_json_text_v2("]).join(";")
+            ),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query);
+        assert_eq!(
+            actual.ok().map(|result| result.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_mixed_array_when_reversing_then_keep_json_null_and_nested_arrays() {
     let checked = r#"sqlbabel.json_checked_v7('#0123456789ab', CAST("t"."doc" AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$'])"#;
     let reverse = json_array_reverse(checked, &ProvenanceLog::default());

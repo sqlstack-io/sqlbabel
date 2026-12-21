@@ -1,0 +1,211 @@
+//! Render registered VARIANT writers over closed JSON inputs.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::databricks::expressions::{name, string_literal};
+use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::json_types::site;
+use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
+use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit};
+use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::databricks::variant_documents::{invalid, normalize};
+use crate::duckdb::conversion::_helpers::databricks::variant_objects::object_projection;
+use crate::duckdb::conversion::_helpers::expressions::json_literals::{document, located, written};
+use crate::duckdb::conversion::_helpers::support::scope::Columns;
+use crate::duckdb::conversion::_helpers::support::tree::{field, list, understood};
+use crate::duckdb::conversion::models::DuckdbType;
+
+fn unwrap_query(node: &Value) -> Result<(&Value, Vec<String>), Refusal> {
+    if node["select"]["with"].is_object() {
+        return Ok((node, Vec::new()));
+    }
+    let outer = understood(&node["select"], "select", &["expressions", "from"])?;
+    let from = understood(field(outer, "from"), "from", &["expressions"])?;
+    let ([table], [item]) = (list(from, "expressions"), list(outer, "expressions")) else {
+        return Err(invalid());
+    };
+    let sub = understood(&table["subquery"], "subquery", &["this", "alias"])?;
+    name(field(sub, "alias"))?;
+    let star = understood(&item["star"], "star", &["replace"])?;
+    let mut keys: Vec<String> = Vec::new();
+    let mut casts: Vec<String> = Vec::new();
+    for replacement in list(star, "replace") {
+        let key = name(&replacement["alias"])?;
+        let tag = site(replacement).ok_or_else(invalid)?;
+        casts.push(format!(
+            r#"CAST(sqlbabel.variant_json_text_v2('{tag}', "{key}") AS JSON) AS "{key}""#
+        ));
+        keys.push(key);
+    }
+    if keys.is_empty() || !matches_formula(item, &format!("* REPLACE ({})", casts.join(", ")))? {
+        return Err(invalid());
+    }
+    Ok((field(sub, "this"), keys))
+}
+
+fn path_read(path: &str, x: &str, values: &[String]) -> Result<String, Refusal> {
+    let mut rest = path.strip_prefix('$').ok_or_else(invalid)?;
+    while !rest.is_empty() {
+        if let Some(after) = rest.strip_prefix(".\"") {
+            let (key, tail) = after.split_once('"').ok_or_else(invalid)?;
+            if key.contains('\\') {
+                return Err(invalid());
+            }
+            rest = tail;
+        } else {
+            let (index, tail) = rest
+                .strip_prefix('[')
+                .and_then(|s| s.split_once(']'))
+                .ok_or_else(invalid)?;
+            if index.parse::<u32>().is_err() || !index.bytes().all(|b| b.is_ascii_digit()) {
+                return Err(invalid());
+            }
+            rest = tail;
+        }
+    }
+    let mut sql = format!("CASE {x}");
+    for value in values {
+        let root = document(value).ok_or_else(invalid)?;
+        if let Some(node) = located(&root, path).ok_or_else(invalid)? {
+            let text = written(node).ok_or_else(invalid)?;
+            sql.push_str(&format!(
+                " WHEN {} THEN {}",
+                string_literal(value),
+                string_literal(&text)
+            ));
+        }
+    }
+    if sql == format!("CASE {x}") {
+        return Ok("CAST(NULL AS STRING)".to_owned());
+    }
+    Ok(format!("{sql} ELSE CAST(NULL AS STRING) END"))
+}
+
+fn projection(
+    expr: &Value,
+    source: &str,
+    (x, values): (&str, &[String]),
+    text: bool,
+) -> Result<(String, DuckdbType), Refusal> {
+    if matches_formula(expr, source)? {
+        return Ok((x.to_owned(), DuckdbType::Json));
+    }
+    if let Ok((op, [arg, path])) = scalar(&expr["function"])
+        && matches!(op.as_str(), "json_extract")
+        && matches_formula(arg, source)?
+    {
+        return Ok((path_read(literal(path)?, x, values)?, DuckdbType::Json));
+    }
+    if matches_formula(expr, "CAST(NULL AS JSON)")? {
+        return Ok(("CAST(NULL AS STRING)".to_owned(), DuckdbType::Json));
+    }
+    if let Ok(message) = literal(&expr["cast"]["this"]["cast"]["this"]["cast"]["this"])
+        && let Some(id) = message
+            .strip_prefix("sqlbabel:1852#")
+            .and_then(|s| s.strip_suffix(": GET index outside 0 through 2147483647"))
+        && id.len() == crate::duckdb::conversion::constants::QUOTIENT_SITE_DIGITS
+        && id.bytes().all(|b| b.is_ascii_hexdigit())
+        && matches_formula(
+            expr,
+            &format!(r#"CAST(CAST(CAST('{message}' AS INTEGER) AS "NULL") AS JSON)"#),
+        )?
+    {
+        return Ok((
+            format!("CAST(RAISE_ERROR('{message}') AS STRING)"),
+            DuckdbType::Json,
+        ));
+    }
+    let Some(tag) = site(expr) else {
+        return object_projection(expr, source, (x, values), None);
+    };
+    let json = format!("sqlbabel.variant_json_text_v2('{tag}', {source})");
+    if matches_formula(expr, &json)? {
+        return Ok((x.to_owned(), DuckdbType::Varchar));
+    }
+    if matches_formula(expr, &format!("md5({json})"))? {
+        return Ok((format!("MD5({x})"), DuckdbType::Varchar));
+    }
+    if text
+        && matches_formula(
+            expr,
+            &format!("sqlbabel.variant_text_v2('{tag}', {source})"),
+        )?
+    {
+        return Ok((
+            format!(
+                r#"CASE WHEN {x} = 'null' THEN NULL WHEN SUBSTRING({x}, 1, 1) = '"' THEN CAST(PARSE_JSON({x}) AS STRING) ELSE {x} END"#
+            ),
+            DuckdbType::Varchar,
+        ));
+    }
+    object_projection(expr, source, (x, values), Some(tag))
+}
+
+pub(super) fn writer_query(
+    node: &Value,
+    text: bool,
+    log: &ProvenanceLog,
+) -> Result<(String, Columns), Refusal> {
+    let (inner, mut replacements) = unwrap_query(node)?;
+    let mut select = understood(
+        &inner["select"],
+        "select",
+        &["with", "from", "expressions", "order_by"],
+    )?
+    .clone();
+    let with = understood(field(&select, "with"), "with", &["ctes"])?;
+    let [cte] = list(with, "ctes") else {
+        return Err(invalid());
+    };
+    let relation = name(&cte["alias"])?;
+    let from = understood(field(&select, "from"), "from", &["expressions"])?;
+    let [table] = list(from, "expressions") else {
+        return Err(invalid());
+    };
+    understood(&table["table"], "table", &["name"])?;
+    let body = &mut select.get_mut("with").ok_or_else(invalid)?["ctes"][0]["this"];
+    normalize(body)?;
+    if let Some(rows) = positional_rows(body)? {
+        *body = rows;
+    }
+    let (prefix, from, input) = bind_input(&select, log)?;
+    let [(key, values)] = input.text_values.as_slice() else {
+        return Err(invalid());
+    };
+    if !matches!(input.columns.as_slice(), [(_, DuckdbType::Decimal {scale:0,..}), (second, DuckdbType::Varchar)] if second == key)
+    {
+        return Err(invalid());
+    }
+    let source = format!("\"{relation}\".\"{key}\"");
+    let x = format!("`{relation}`.`{key}`");
+    let mut columns = Columns::new();
+    let mut expressions: Vec<String> = Vec::new();
+    for item in list(&select, "expressions") {
+        let alias = understood(&item["alias"], "alias", &["this", "alias"])?;
+        let output = name(field(alias, "alias"))?;
+        if columns.iter().any(|(k, _)| k.eq_ignore_ascii_case(&output)) {
+            return Err(invalid());
+        }
+        let (sql, ty) = projection(field(alias, "this"), &source, (&x, values), text)?;
+        if ty == DuckdbType::Json {
+            let i = replacements
+                .iter()
+                .position(|k| k == &output)
+                .ok_or_else(invalid)?;
+            replacements.remove(i);
+        }
+        expressions.push(format!("{sql} AS `{output}`"));
+        columns.push((output, ty));
+    }
+    if !replacements.is_empty() {
+        return Err(invalid());
+    }
+    let order = order_and_limit(&select, &input, &columns, log)?;
+    Ok((
+        format!("{prefix}SELECT {}{from}{order}", expressions.join(", ")),
+        columns,
+    ))
+}
