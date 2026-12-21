@@ -471,6 +471,17 @@ GEO_FILLS: dict[str, dict[str, str]] = {
         "lon2_deg": "3.0",
         "lat2_deg": "4.0",
     },
+    "ch.functions.geo.coordinates.pointinellipses": {
+        "x": "1.0",
+        "y": "2.0",
+        "center_x": "3.0",
+        "center_y": "4.0",
+        "a": "5.0",
+        "b": "6.0",
+    },
+    "ch.functions.geo.coordinates.pointinpolygon": {
+        "polygon": "readWKTPolygon ( 'POLYGON ((0 0, 6 0, 6 6, 0 6, 0 0))' )",
+    },
     "ch.functions.geo.flipcoordinates": {"coordinates": "( 1.0 , 2.0 )"},
     "ch.functions.other.flipcoordinates": {"geometry": GEO_POLYGON},
     "ch.functions.geo.geohash.": {

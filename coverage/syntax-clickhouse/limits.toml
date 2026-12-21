@@ -4098,3 +4098,95 @@ form = "ch.functions.geo.svg"
 grammar_sha256 = "44795d02f47cdf962265bf524023ee05702a9d4ad3285a1747e74278a9019c59"
 grammar = ["svg ( <geometry> , [ <style> ] )", "SVG ( <geometry> , [ <style> ] )"]
 reason = "ClickHouse 26.1 registers svg and SVG in system.functions. The spelling Svg in the syntax block returns UNKNOWN_FUNCTION (46)."
+
+[[reading]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+grammar_sha256 = "c3bf158b8b9b79dbd8e7dabf7a6db39f7bd091e12fd5a29110ca83dd0fac54d0"
+grammar = ["pointInEllipses ( <x> , <y> , <center_x> , <center_y> , <a> , <b> )"]
+reason = "Subscripts label successive groups of four ellipse parameters. They are not SQL tokens. Exercise one group and two groups."
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "operand_type_class"
+target = "<x> #2"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "operand_type_class"
+target = "<y> #2"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "operand_type_class"
+target = "<x> #3"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "operand_type_class"
+target = "<y> #3"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "operand_type_class"
+target = "<a> #2"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "operand_type_class"
+target = "<b> #2"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0)"
+context = "raw"
+expect = "accept"
+
+[[reading]]
+form = "ch.functions.geo.coordinates.pointinpolygon"
+grammar_sha256 = "bd523eb63d1bebbbfeb50c374d8bb3d20912db07bf3aaa0a93d35a192f4f1b66"
+grammar = ["pointInPolygon ( tuple ( <x> , <y> ) , <polygon> )"]
+reason = "Brackets enclose a literal ring of vertices. Without the inline list the call still needs a polygon value. Use tuple(x, y) so omitting y is a syntax error rather than a valid one-element tuple. The literal ring also tests (x, y)."
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinpolygon"
+kind = "option_present"
+target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
+note = "the list continued at least once"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+sql = "SELECT pointInPolygon((1, 2), [(0, 0), (6, 0), (6, 6), (0, 6)])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinpolygon"
+kind = "option_absent"
+target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
+note = ""
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+sql = "SELECT pointInPolygon ( ( 1 , 2 ) , readWKTPolygon ( 'POLYGON ((0 0, 6 0, 6 6, 0 6, 0 0))' ) )"
+context = "raw"
+expect = "accept"

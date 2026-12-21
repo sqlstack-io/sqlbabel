@@ -35460,18 +35460,39 @@ target = "<y>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o006"
+id = "ch.functions.geo.coordinates.pointinellipses.o016"
+kind = "required_operand_missing"
+required = true
+target = "<center_x>"
+note = "omit <center_x>"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o017"
 kind = "operand_type_class"
 required = true
-target = "<x> #2"
+target = "<center_x>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o007"
+id = "ch.functions.geo.coordinates.pointinellipses.o018"
+kind = "required_operand_missing"
+required = true
+target = "<center_y>"
+note = "omit <center_y>"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o019"
 kind = "operand_type_class"
 required = true
-target = "<y> #2"
+target = "<center_y>"
 note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o020"
+kind = "required_operand_missing"
+required = true
+target = "<a>"
+note = "omit <a>"
 
 [[obligation]]
 id = "ch.functions.geo.coordinates.pointinellipses.o008"
@@ -35481,38 +35502,17 @@ target = "<a>"
 note = "a valid operand"
 
 [[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o021"
+kind = "required_operand_missing"
+required = true
+target = "<b>"
+note = "omit <b>"
+
+[[obligation]]
 id = "ch.functions.geo.coordinates.pointinellipses.o009"
 kind = "operand_type_class"
 required = true
 target = "<b>"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o010"
-kind = "operand_type_class"
-required = true
-target = "<x> #3"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o011"
-kind = "operand_type_class"
-required = true
-target = "<y> #3"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o012"
-kind = "operand_type_class"
-required = true
-target = "<a> #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o013"
-kind = "operand_type_class"
-required = true
-target = "<b> #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -35526,6 +35526,54 @@ id = "ch.functions.geo.coordinates.pointinellipses.o015"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o006"
+kind = "operand_type_class"
+required = true
+target = "<x> #2"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o007"
+kind = "operand_type_class"
+required = true
+target = "<y> #2"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o010"
+kind = "operand_type_class"
+required = true
+target = "<x> #3"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o011"
+kind = "operand_type_class"
+required = true
+target = "<y> #3"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o012"
+kind = "operand_type_class"
+required = true
+target = "<a> #2"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o013"
+kind = "operand_type_class"
+required = true
+target = "<b> #2"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+note = "a valid operand"
 
 [[obligation]]
 id = "ch.functions.geo.coordinates.pointinpolygon.o001"
@@ -35562,17 +35610,18 @@ target = "<y>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.functions.geo.coordinates.pointinpolygon.o006"
-kind = "option_present"
+id = "ch.functions.geo.coordinates.pointinpolygon.o012"
+kind = "required_operand_missing"
 required = true
-target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
-note = "the list continued at least once"
+target = "<polygon>"
+note = "omit <polygon>"
 
 [[obligation]]
-id = "ch.functions.geo.coordinates.pointinpolygon.o007"
-kind = "option_absent"
+id = "ch.functions.geo.coordinates.pointinpolygon.o013"
+kind = "operand_type_class"
 required = true
-target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
+target = "<polygon>"
+note = "a valid operand"
 
 [[obligation]]
 id = "ch.functions.geo.coordinates.pointinpolygon.o008"
@@ -35597,6 +35646,21 @@ id = "ch.functions.geo.coordinates.pointinpolygon.o011"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ) #2"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinpolygon.o006"
+kind = "option_present"
+required = true
+target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinpolygon.o007"
+kind = "option_absent"
+required = true
+target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
 
 [[obligation]]
 id = "ch.functions.geo.flipcoordinates.o001"
