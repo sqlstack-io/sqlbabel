@@ -196,9 +196,6 @@ TRIAL_LIMITS: dict[str, str] = {
 SOURCE_ERROR: str = "error"
 WINDOW_ERROR: str = "Snowflake rejected the window calls. Refusal does not reproduce the error."
 CASE_REFUSALS: dict[str, str] = {
-    "sf.expressions.data-types-datetime.interval-yearmonthqualifier-daytimequalifier": (
-        "The casts depend on interval field qualifiers and precision."
-    ),
     "sf.expressions.data-types-numeric.decfloat": (
         "A fixed decimal cannot represent the recorded DECFLOAT exponent range."
     ),

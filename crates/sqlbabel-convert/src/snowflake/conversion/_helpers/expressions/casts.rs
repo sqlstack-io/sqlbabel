@@ -450,6 +450,7 @@ fn direct_text(node: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal>
         uuid_text,
         ip_text,
         decfloat_text,
+        super::intervals::qualified_text,
         super::periods::period_text,
     ] {
         if let Some(sql) = read(node, site)? {

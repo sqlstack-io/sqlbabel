@@ -1829,8 +1829,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: INTERVAL_ARITHMETIC,
-        constructs: &["node:add", "node:sub", "node:interval"],
-        conditions: "A DATE or TIMESTAMP_NTZ plus or minus whole months, days, hours, minutes or seconds, or a signed YEAR TO MONTH literal counted in months. A DATE takes days or months: months and quoted days ('7 days') keep a DATE, and with DAY outside the quotes (INTERVAL '3' DAY) it becomes a TIMESTAMP_NTZ(9) at midnight. TIMESTAMP_NTZ also accepts signed DAY TO SECOND literals with up to six fractional digits. Timestamp results rely on timestamp_range and have precision 9. Other intervals and operands stay refused.",
+        constructs: &["node:add", "node:sub", "node:interval", "node:cast"],
+        conditions: "A DATE or TIMESTAMP_NTZ plus or minus whole months, days, hours, minutes or seconds, or a signed YEAR TO MONTH literal counted in months. A DATE takes days or months: months and quoted days ('7 days') keep a DATE, and with DAY outside the quotes (INTERVAL '3' DAY) it becomes a TIMESTAMP_NTZ(9) at midnight. TIMESTAMP_NTZ also accepts signed DAY TO SECOND literals with up to six fractional digits. Timestamp results rely on timestamp_range and have precision 9. An immediate VARCHAR cast displays signed year-month text through INTERVAL YEAR(2) TO MONTH (one or two digits per field, month 0 to 11), or a TIMESTAMP_NTZ difference through INTERVAL DAY(2) TO SECOND(2) under timestamp_range, truncated toward zero to hundredths of a second. Other intervals and operands stay refused.",
         failures: &[],
     },
     RuleSpec {
