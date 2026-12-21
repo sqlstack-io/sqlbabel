@@ -709,6 +709,26 @@ translation-results: gate-build
 	    $(TRANSLATION_STATEMENTS) $(RESULTS_ROOTS) --policy crates/sqlbabel-policy/policy.toml \
 	    --report $(TRANSLATION_REPORT) $$against
 
+# Keep the resolved catalogue (including held obligations) alongside the two conversions per case.
+.PHONY: reader-contracts reader-build
+reader-build: | .venv/bin/python
+	mkdir -p $(dir $(PYTHON_BUILD_JSON))
+	cargo build --locked --profile $(GATE_PROFILE) -p sqlbabel-python -p sqlbabel -p sqlbabel-coverage-check \
+	  --lib --bin sqlbabel --bin syntax-coverage --example reader_contracts --features $(GATE_FEATURES) \
+	  --message-format=json-render-diagnostics > $(PYTHON_BUILD_JSON)
+
+reader-contracts:
+	@test "$(EVIDENCE)" != working && git diff --quiet HEAD || { echo 'Reader export requires a clean revision and pinned evidence'; exit 1; }
+	$(MAKE) python-module PYTHON_MODULE_BUILD=reader-build
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel verify --require-verified --strict-errors \
+	  --python $(VERIFY_PYTHON) $(REPLAY_FLAGS) $(call convert_paths,snowflake) \
+	  --audit-results $(call convert_dir,snowflake,repeats) --translation-statements $(TRANSLATION_STATEMENTS)
+	$(GATE_DIR)/syntax-coverage results $(TRANSLATION_STATEMENTS) $(RESULTS_ROOTS) \
+	  --policy crates/sqlbabel-policy/policy.toml --route-links target/reader-links.json
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/examples/reader_contracts \
+	  target/reader-links.json "$$(git rev-parse HEAD)" $(VERIFY_PYTHON) > target/reader-contracts.jsonl.tmp
+	mv target/reader-contracts.jsonl.tmp target/reader-contracts.jsonl
+
 # Compiles DuckShop and DuckShop 10K at SQLBUILD_REF with sqlbuild SQLBUILD_VERSION, as CI does.
 # Skipped when DUCKSHOP_DIR already holds that revision.
 duckshop-compiled:

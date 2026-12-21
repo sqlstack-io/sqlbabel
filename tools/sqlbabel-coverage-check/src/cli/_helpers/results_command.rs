@@ -421,10 +421,9 @@ fn translation_directory(root: &Path) -> PathBuf {
 /// The measure of `statements`, judged under `policy`, over the cases under `cases`, or without them the files alone.
 pub(crate) fn results(
     (statements, policy, cases): (Option<&Path>, Option<&Path>, &Path),
-    ((write_baseline, write_unfitted), report_path, against): (
+    ((write_baseline, write_unfitted), [report_path, route_links, against]): (
         (bool, bool),
-        Option<&Path>,
-        Option<&Path>,
+        [Option<&Path>; 3],
     ),
     common: &Common,
 ) -> Result<ExitCode, ExitCode> {
@@ -486,6 +485,22 @@ pub(crate) fn results(
         measure_results(&coverage, &files, &recorded).map_err(|problems| fail(&problems))?;
     if policy.target_directory == Some(DATABRICKS_TARGET) {
         report.assessed_forms = Some(assessed_forms(&report, &files));
+    }
+    if let Some(path) = route_links {
+        let data = serde_json::json!({
+            "version": 1,
+            "policy_sha256": files.policy_sha256,
+            "form_links_sha256": files.links_sha256,
+            "forms": report.case_forms,
+            "statements": recorded.statements,
+            "credited_rejections": report.credited_rejections,
+            "declared_convert_refusals": report.declared_convert_refusals,
+            "obligations": files.obligations,
+            "states": report.obligation_states,
+            "catalogue": report.form_results,
+        });
+        std::fs::write(path, data.to_string())
+            .map_err(|error| fail(&[format!("{}: {error}", path.display())]))?;
     }
     if let Some(path) = report_path {
         let text = serde_json::to_string_pretty(&report).unwrap_or_default() + "\n";
