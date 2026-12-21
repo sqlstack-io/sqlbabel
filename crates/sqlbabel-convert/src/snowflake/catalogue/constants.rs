@@ -114,8 +114,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: FROM_SUBQUERY,
-        constructs: &["node:subquery"],
-        conditions: "The subquery converts; one written without an alias is read by its columns' bare names.",
+        constructs: &["node:subquery", "fn:TO_QUERY"],
+        conditions: "The subquery converts; one written without an alias is read by its columns' bare names. TABLE(TO_QUERY(...)) accepts a single literal SELECT of named numbers, strings or TO_NUMBER(:name) optionally plus an integer. Each named argument binds one non-NULL string literal once. Queries reading tables and dynamic SQL text are refused.",
         failures: &[],
     },
     RuleSpec {

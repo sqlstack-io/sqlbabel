@@ -12197,6 +12197,8 @@
     "translation/functions/to-object.toml#t002_array": 835,
     "translation/functions/to-object.toml#t003_null_expr": 851,
     "translation/functions/to-object.toml#t004_string": 836,
+    "translation/functions/to-query.toml#t001_query": 266,
+    "translation/functions/to-query.toml#t002_bind": 1144,
     "translation/functions/to-time-epoch.toml#clock_format_column": 8591,
     "translation/functions/to-time-epoch.toml#epoch_clock_boundaries": 4257,
     "translation/functions/to-time.time.toml#t001_varchar": 1473,
