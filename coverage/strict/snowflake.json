@@ -9048,6 +9048,7 @@
   "translation/dml/insert.toml#e001": "translated",
   "translation/dml/insert.toml#e002": "translated",
   "translation/dml/insert.toml#e003": "translated",
+  "translation/dml/list.internalstage-externalstage.toml#read001": "translated",
   "translation/dml/merge.toml#state001": "translated",
   "translation/dml/merge.toml#state002": "translated",
   "translation/dml/remove.toml#internal001": "translated",

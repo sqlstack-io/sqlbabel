@@ -418,7 +418,7 @@ impl Parser {
         let rest = &self.tokens[(self.current + 1).min(self.tokens.len())..];
         let end: usize = rest
             .iter()
-            .position(|token| token.token_type == TokenType::Semicolon)
+            .position(|token| matches!(token.token_type, TokenType::Semicolon | TokenType::DArrow))
             .unwrap_or(rest.len());
         let tokens = &rest[..end];
         let stage: bool = tokens

@@ -205,6 +205,14 @@ impl SnowflakeEvidence {
         }
     }
 
+    /// Only the file names are stable across recordings, not file metadata or timestamps.
+    pub fn listed_stage(query: &str) -> Option<&str> {
+        let name = query
+            .strip_prefix("LIST @")?
+            .strip_suffix(r#" ->> SELECT "name" AS FILE_NAME FROM $1 ORDER BY 1"#)?;
+        Self::local_name(&name.to_ascii_uppercase()).then_some(name)
+    }
+
     /// An empty local table can expose its declared key without clustering any data.
     pub fn cluster_read<'a>(steps: &[&str], query: &'a str) -> Option<(&'a str, &'static str)> {
         let ("TABLE", name) = Self::object_read(query)? else {
@@ -837,6 +845,7 @@ impl EvidenceProfile for SnowflakeEvidence {
             || Self::namespace_probe(query)
             || Self::metadata_read(query).is_some()
             || Self::object_read(query).is_some()
+            || Self::listed_stage(query).is_some()
             || Self::dynamic_read(query).is_some()
             || Self::routine_read(query).is_some()
             || Self::type_read(query).is_some()
@@ -854,6 +863,15 @@ impl EvidenceProfile for SnowflakeEvidence {
         };
         if create.starts_with("CREATE TRANSIENT DATABASE ") {
             return Self::namespace_setup(&case.setup, query);
+        }
+        if let Some(name) = Self::listed_stage(query) {
+            return *create == format!("CREATE STAGE {name}")
+                && !changes.is_empty()
+                && changes.iter().all(|step| {
+                    step.starts_with(&format!("COPY INTO @{name}/"))
+                        && step.contains(".csv FROM (SELECT ")
+                        && Self::source_statement(step)
+                });
         }
         if create.starts_with("CREATE MASKING POLICY ")
             || query.starts_with("SHOW TABLES IN SCHEMA ->>")
@@ -971,6 +989,7 @@ impl EvidenceProfile for SnowflakeEvidence {
                 }
             }
             if (case.query.as_deref().and_then(Self::object_read).is_some()
+                || case.query.as_deref().and_then(Self::listed_stage).is_some()
                 || case.query.as_deref().and_then(Self::type_read).is_some()
                 || case.query.as_deref().and_then(Self::dynamic_read).is_some())
                 && !self.metadata_setup(case)

@@ -301,6 +301,7 @@ impl CaseConverter for PipelineConverter {
                 || case.setup[0].contains(" USING TEMPLATE ")
                 || case.query_sql.starts_with("SELECT SYSTEM$GET_TAG(")
                 || case.query_sql.starts_with("SELECT * FROM SEMANTIC_VIEW(")
+                || case.query_sql.starts_with("LIST @")
                 || case.source_sql.starts_with("SHOW ")
                 || case.source_sql.starts_with("DESC "))
         {

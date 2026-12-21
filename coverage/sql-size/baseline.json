@@ -8596,6 +8596,7 @@
     "translation/ddl/show-tables.toml#read001": 72,
     "translation/ddl/show-views.toml#read001": 78,
     "translation/ddl/undrop-dynamic-table.toml#read001": 48,
+    "translation/dml/list.internalstage-externalstage.toml#read001": 74,
     "translation/expressions/data-types-datetime.date.toml#t001_calendar": 290,
     "translation/expressions/data-types-datetime.date.toml#t002_null": 299,
     "translation/expressions/data-types-datetime.datetime.toml#t001_from_text": 512,

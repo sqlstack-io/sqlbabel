@@ -1502,6 +1502,14 @@ pub(crate) fn file_step(
                 "BEGIN TRANSACTION; ALTER TABLE {STAGE_SCHEMA}.{name} ADD COLUMN relative_path VARCHAR; UPDATE {STAGE_SCHEMA}.{name} SET relative_path = path; COMMIT"
             )
         }
+        ["LIST", ..] => {
+            let stage = SnowflakeEvidence::listed_stage(statement)?.to_ascii_lowercase();
+            let name = stage_name(&stage)?;
+            let StageFile::Named(_) = catalog.stages.get(&name)? else {
+                return None;
+            };
+            format!("SELECT '{stage}/' || path AS FILE_NAME FROM {STAGE_SCHEMA}.{name} ORDER BY 1")
+        }
         ["SELECT", "RELATIVE_PATH", "FROM", source, tail @ ..] => {
             let name = stage_name(source.strip_prefix("DIRECTORY(@")?.strip_suffix(')')?)?;
             let StageFile::Named(paths) = catalog.stages.get(&name)? else {

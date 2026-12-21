@@ -1747,3 +1747,8 @@ reason = "Read the count and null policy name after clearing the database bindin
 forms = ["sf.ddl.alter-dynamic-table.clusteringaction"]
 constructs = ["node:show"]
 reason = "Read the empty key after dropping the clustering key from a new empty dynamic table. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.dml.list.internalstage-externalstage"]
+constructs = ["node:stage_command"]
+reason = "List the two CSV file names in sorted order on a new internal stage. The cited setup and read together identify this form."
