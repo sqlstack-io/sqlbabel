@@ -14725,3 +14725,1771 @@ note = "Checked the catalogued forms against their receipts and strict trees. Al
 
 [review.definitions]
 "ch.functions.type-conversion.double-colon" = "8a6379c64fa7a17a7ec1129f268aadcb0e89e68cb96a9e70154ba674dc27531c"
+
+[[review]]
+id = "ch-functions-867"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.appendtrailingcharifabsent",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.appendtrailingcharifabsent" = "777bbd75f6ab23ac700e10b3a0f2a2716e052206139aeb8b054f586df70b3faa"
+
+[review.definitions]
+"ch.functions.string.appendtrailingcharifabsent" = "0a4853b8ddd6381a4e26b9ba15cd9aec4e032b8cc47eff7184171cbfaff1947e"
+
+[[review]]
+id = "ch-functions-868"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.ascii",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.ascii" = "1a96e509dd5f862d3c642902a64be9d9e001f7636ab791d7593aad4b4acb8aa1"
+
+[review.definitions]
+"ch.functions.string.ascii" = "408f39fbc855415b519e33f743d3fe54284ee80b55a1d8d091f27c0e227cca6d"
+
+[[review]]
+id = "ch-functions-869"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.base32decode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.base32decode" = "504005a5ce8481322a653b45c38d58137f099ed8270fb606c57dcacc3d9e1e54"
+
+[review.definitions]
+"ch.functions.string.base32decode" = "b7854c7b8cb9485249707586dbdd970636ec58367218db097ca4c3fee2cd2867"
+
+[[review]]
+id = "ch-functions-870"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.base32encode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.base32encode" = "2c97f8b7d09bbaae6957dca3d41fedcd15ba63833afddccead339cff6cd9236d"
+
+[review.definitions]
+"ch.functions.string.base32encode" = "ce71b14aa3423b43735a19d9786460c447522e1f1f00747fa4dff2bdc1e5a142"
+
+[[review]]
+id = "ch-functions-871"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.base58decode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.base58decode" = "fd2ed08b7fbf8de2cd3e0ccd4a9b27511dc90eb4c7e35f26b3485fd8bfc20f7c"
+
+[review.definitions]
+"ch.functions.string.base58decode" = "55eb247365166f5e7e3e14525cd46302a57006e740ec9cc8ca7b9ae187d7721f"
+
+[[review]]
+id = "ch-functions-872"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.base58encode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.base58encode" = "2f6bfb81067db468cd9350d22a1a8ca0e273eaf76b747e9fe9404561671eea14"
+
+[review.definitions]
+"ch.functions.string.base58encode" = "3dbd94aa93becf5f64840764d6c28ebdb29f2c6563c93c42ef84dcf81c849ce5"
+
+[[review]]
+id = "ch-functions-873"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.base64decode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.base64decode" = "99746f2287b460889bdc931dde21563027f946831a3858b418bdc9dab22f1edf"
+
+[review.definitions]
+"ch.functions.string.base64decode" = "daa7636cc60d745987528bf73d9ffa5b08c3b148bd12d701a854787316494b64"
+
+[[review]]
+id = "ch-functions-874"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.base64encode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.base64encode" = "279f804b75f239eedaf0eb3befc67f1e2ecda44a5b0c2b79e438474d92be809b"
+
+[review.definitions]
+"ch.functions.string.base64encode" = "7200f9ea2faf6241377f4356c0c6a78d094bdb9695dc979ee75dc77ce2ae5fd8"
+
+[[review]]
+id = "ch-functions-875"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.base64urldecode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.base64urldecode" = "13425a1f92200ce3a821ba9f4d01398a719cd103ab907dc197b5d2a62860e536"
+
+[review.definitions]
+"ch.functions.string.base64urldecode" = "2c5c4be59e4ed526f719e050d0e5a9c56e8f21710eea38c0b69ed43cfa22d545"
+
+[[review]]
+id = "ch-functions-876"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.base64urlencode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.base64urlencode" = "9cb00d6ccbd7e5e595fd47cb2ec2d5ac42758ecd8f5d2c3e3b1677fa353442f2"
+
+[review.definitions]
+"ch.functions.string.base64urlencode" = "abd2b58f08942985bd1c72634b14f067d0c51bc169fc340fe9f6efe5751cd6c8"
+
+[[review]]
+id = "ch-functions-877"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.basename",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.basename" = "35f3d4de17cd22879a7d7d2d2987268519aa9921dcdce4db1f5de70be32e2fe2"
+
+[review.definitions]
+"ch.functions.string.basename" = "1f0de878542f0e637aca29bc209e08b4398c0451286b7fbeda5f9a96609e7f02"
+
+[[review]]
+id = "ch-functions-878"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.bytehammingdistance",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.bytehammingdistance" = "594963dfa057ccea3469d8df353fbfd49061920a321946e54c02adf83b9bb5b3"
+
+[review.definitions]
+"ch.functions.string.bytehammingdistance" = "1951d3c610d58b7111aac2fa338afc55134af3e753e74ebbb69bb2ec81905b94"
+
+[[review]]
+id = "ch-functions-879"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.byteslice",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.byteslice" = "d32219d92f78809ac38aa87780dec45feae52004ff46b50fad2fd4174e7b9f61"
+
+[review.definitions]
+"ch.functions.string.byteslice" = "c61cbbfc59be8e0bc36cb7df2a962bdfebf084e2f590de888253192e3fb38cc1"
+
+[[review]]
+id = "ch-functions-880"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.char-length",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.char-length" = "05f90d4b01409bd07d30555da0a385378917610d90d6537bd41aaca493230e1d"
+
+[review.definitions]
+"ch.functions.string.char-length" = "5d2c419353d9b679f51a087ba37225a34b6fa65bdfab227ad7703bff1a1d376a"
+
+[[review]]
+id = "ch-functions-881"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.character-length",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.character-length" = "909f89c656e31bee79b3f6e70cecea72c7cdc9d602d7eb92e6b24ed122877b78"
+
+[review.definitions]
+"ch.functions.string.character-length" = "cdd42c8fa9009865a5b077d2c388baf2c3d533da93a9197528a649b44df7dba9"
+
+[[review]]
+id = "ch-functions-882"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.comparesubstrings",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.comparesubstrings" = "4248cf41d95a52a51197fb5c8503658007bef8f3dda33d5bd499e0c235d4bc9a"
+
+[review.definitions]
+"ch.functions.string.comparesubstrings" = "3875d4b55e5451026f149a66cd0d0dfdd93eaab93b428e5b8fe2d6b82531dbea"
+
+[[review]]
+id = "ch-functions-883"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.concat",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.concat" = "e5d88dab46971e28e04f86db54f3e44c681f9f40332f6f3077a5b3720432a34a"
+
+[review.definitions]
+"ch.functions.string.concat" = "83959b6623c9ce8eb58627f12d7b4dd1e87133674d40bf7956bfe8e545f19655"
+
+[[review]]
+id = "ch-functions-884"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.concat-ws",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.concat-ws" = "9dac0fbbfcaa500daf62afe81688a8aae283970b8f7202e7940e5d11a0ac3248"
+
+[review.definitions]
+"ch.functions.string.concat-ws" = "e42b58eb52c64a4fc19f7985183a4be020c95e2726da8e1be600fac5fc79e658"
+
+[[review]]
+id = "ch-functions-885"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.concatassumeinjective",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.concatassumeinjective" = "d82de7929726c01f80ae09fc3f0494634d46f9575ccb49988ea91dba978da6fd"
+
+[review.definitions]
+"ch.functions.string.concatassumeinjective" = "cd7eb10d4881ea47d9259abd78a08479fd6f2917a6d89e06635290b74ff5688b"
+
+[[review]]
+id = "ch-functions-886"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.concatwithseparator",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.concatwithseparator" = "5498fb303bb0c68a3f0aa1e58bb98e85edee14de77d2f17342aba6955fac3375"
+
+[review.definitions]
+"ch.functions.string.concatwithseparator" = "ea4e7a61ac7beb231fe446f721ff2c9237cb7156ddd87ae889ae0d8399911359"
+
+[[review]]
+id = "ch-functions-887"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.concatwithseparatorassumeinjective",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.concatwithseparatorassumeinjective" = "82023dd9ebd1a3ef64abcb4677e1cf2bffff6a76bae9c72e59a6331951191242"
+
+[review.definitions]
+"ch.functions.string.concatwithseparatorassumeinjective" = "6fe30a540c047f513b0817c20ac393ebf04671099f2ef72e895e3c85bcc8460c"
+
+[[review]]
+id = "ch-functions-888"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.conv",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.conv" = "30a453f6226c18caaf5b57d5c31a6ac0944ceb8c64f4afd8b88d407653d1bbfe"
+
+[review.definitions]
+"ch.functions.string.conv" = "2a15204667db65a739cb8c7d681df5dca398ef26d1b1d43757e7a69c1c5a85d8"
+
+[[review]]
+id = "ch-functions-889"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.convertcharset",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.convertcharset" = "072b9b264c23b4ba18bfee9e4bda55b2b973787c080b07c0816f1b368d09190c"
+
+[review.definitions]
+"ch.functions.string.convertcharset" = "fd9e52d03f8cd5968b06550a22ae36a624d81e106540a99e293f627bf31393fa"
+
+[[review]]
+id = "ch-functions-890"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.crc32",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.crc32" = "31634a8f9e05bf285cef062fc32b2e27e2321eec43770a4a01697e52ef12f82a"
+
+[review.definitions]
+"ch.functions.string.crc32" = "39b4474c9c2581dc447e288374f2c3c0c3cfa0452799d7fc93520bfd84abeeba"
+
+[[review]]
+id = "ch-functions-891"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.crc32ieee",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.crc32ieee" = "18bda6651e3af67188d063086109a02f55d54c1dfd408ad837060a03db48d641"
+
+[review.definitions]
+"ch.functions.string.crc32ieee" = "83c3d4f45668ab10a41f30c226bc2257a7b7fd54b8b7dc61946a759f995e083b"
+
+[[review]]
+id = "ch-functions-892"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.crc64",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.crc64" = "678bd9d3b438aa145a762b1abdb4bba7d3af59addc2343f22cbeebfb02e3fbcc"
+
+[review.definitions]
+"ch.functions.string.crc64" = "ff0c64898239373d9d4f9f62e3e520c0c21220274843df1926da3bf61a77a220"
+
+[[review]]
+id = "ch-functions-893"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.dameraulevenshteindistance",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.dameraulevenshteindistance" = "9baaa8e5170af280875857b379854faeec2679c63acae9ddbe768cbe570d2de6"
+
+[review.definitions]
+"ch.functions.string.dameraulevenshteindistance" = "7870b10435ce01391b37bf34e856c960d899db33cde69a4c3a33db035c6a198d"
+
+[[review]]
+id = "ch-functions-894"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.decodehtmlcomponent",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.decodehtmlcomponent" = "4b0b0b09acdc5ab1003459fa6fab7c6c71cec6dfc9d21b59837e9d3839b92c9e"
+
+[review.definitions]
+"ch.functions.string.decodehtmlcomponent" = "7d7cc4135c33e583875636e0b3d62b0d7578bc75c21a48e27a49014798e92dc1"
+
+[[review]]
+id = "ch-functions-895"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.decodexmlcomponent",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.decodexmlcomponent" = "30f6ff607176f5f614f55bd5ac5f12bee24eb880e118a43968f5df355303bd35"
+
+[review.definitions]
+"ch.functions.string.decodexmlcomponent" = "090b3b91df7eaf1d743c55c7681811d60b7c054986d46c838df2f11a47f2df47"
+
+[[review]]
+id = "ch-functions-896"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.editdistance",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.editdistance" = "6cca81d1cb87bcd02e8a437ecfc347c6c3dab407aa66008222452f838327eaeb"
+
+[review.definitions]
+"ch.functions.string.editdistance" = "5babfa8ba9558e084ee3274e70af844e51d52d5b783f6ec5e7d88276bd7e7127"
+
+[[review]]
+id = "ch-functions-897"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.editdistanceutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.editdistanceutf8" = "a90f0e3509958818e1ae5d9d6c019b2104ea63e7c54a45f1240a042b6430c5dc"
+
+[review.definitions]
+"ch.functions.string.editdistanceutf8" = "e3eac7c765ab2ba995bb57f08b4722827ef38f951896972938778cf3dcc0ae52"
+
+[[review]]
+id = "ch-functions-898"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.encodexmlcomponent",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.encodexmlcomponent" = "4b6e437cf11ebd58e67984c4890b8c6b7eb95a9fa787f1b2ed2b683134f8ad0e"
+
+[review.definitions]
+"ch.functions.string.encodexmlcomponent" = "2b07e9702624129ba3eff279a6dcd50d1bb9f23a6453fdfaad59ac59f422ed84"
+
+[[review]]
+id = "ch-functions-899"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.endswith",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.endswith" = "adc3a8cd6cb9efbb2b75c7ed6664686135246d8c0d739127c40cc175033b86d7"
+
+[review.definitions]
+"ch.functions.string.endswith" = "b346bebdcb83983eb599df7e576bd0af43367ffb87c82f7397506fa7f58101a0"
+
+[[review]]
+id = "ch-functions-900"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.endswithcaseinsensitive",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.endswithcaseinsensitive" = "4382ac2bb4e0d5440201f759005018a02415ad41077a2b7b8727a864abf16513"
+
+[review.definitions]
+"ch.functions.string.endswithcaseinsensitive" = "111fe1e426840a9df60966cfe5c64841f92903bed1f6c5fd0ea612d4a2cafdd3"
+
+[[review]]
+id = "ch-functions-901"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.endswithcaseinsensitiveutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.endswithcaseinsensitiveutf8" = "38bb479395e444a74761606cd6c3745b1343e67e35b2682dfab5411b7ab35f1f"
+
+[review.definitions]
+"ch.functions.string.endswithcaseinsensitiveutf8" = "68f338425b292e42c33d57c927ed20cd415cedb60483ef4c0d92326ce3bd15f8"
+
+[[review]]
+id = "ch-functions-902"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.endswithutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.endswithutf8" = "dfdb9b9eaa36163237b910c0182d8d6a90e12ef82b51b68bbd63561ef3e5f1a4"
+
+[review.definitions]
+"ch.functions.string.endswithutf8" = "215dd2de849c0178d1d0c07123cb1dc79c5ea3334a4dcb31f23cb145e9595d15"
+
+[[review]]
+id = "ch-functions-903"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.extracttextfromhtml",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.extracttextfromhtml" = "67f98baa526cb672d08560aca6066f3000bc6ed83f8f3e8aa8bd5878c797e0ef"
+
+[review.definitions]
+"ch.functions.string.extracttextfromhtml" = "af501bfb40fc4b7580d801f65db24b52048b726360d3e3cd7ffbd405c766b531"
+
+[[review]]
+id = "ch-functions-904"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.firstline",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.firstline" = "d0a6b941fa0f5bbb70bc04413aef51e3bd59438e08d7afa401f37db05dacfbca"
+
+[review.definitions]
+"ch.functions.string.firstline" = "d78cf0ae35468ab5112a73fd40ba7a165b9f5bdcc29317144a7de3de0b961a29"
+
+[[review]]
+id = "ch-functions-905"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.from-base64",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.from-base64" = "10c55872713678228575135ad0653f67148fb29ba06bf46d1157b07716521136"
+
+[review.definitions]
+"ch.functions.string.from-base64" = "0a6eb7122010b7f605e63b29ad443394f6f37202b517e9b33fc97e374fe1fa3b"
+
+[[review]]
+id = "ch-functions-906"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.idnadecode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.idnadecode" = "2e149532b471059294f5156c97cb157eb59d54aa409ec2d1505792249972f295"
+
+[review.definitions]
+"ch.functions.string.idnadecode" = "43a3b7c280449f4fa84d035a45a434942a332986252c1926ad37b978b8a243da"
+
+[[review]]
+id = "ch-functions-907"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.idnaencode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.idnaencode" = "6921942d6031409836a1789c2744ce8b08d773a3618640eccebd316c77f7eae2"
+
+[review.definitions]
+"ch.functions.string.idnaencode" = "259c9fae9bfa7eb01eb3cbde0cac7ce20c05b105e7d0017e136b035492538ecf"
+
+[[review]]
+id = "ch-functions-908"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.initcap",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.initcap" = "393be80a43318e1c18765ab795e0527816635486c029762784b8660caf6ecb1f"
+
+[review.definitions]
+"ch.functions.string.initcap" = "9f363288f4163496010706a7cb7b57125cde0207cf02e83fc2d2ee1bc906029a"
+
+[[review]]
+id = "ch-functions-909"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.initcaputf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.initcaputf8" = "91d89e348200c7a5e0d3c84c2653654b6026e6ce3015b22bfae6aa8e7c83b4b3"
+
+[review.definitions]
+"ch.functions.string.initcaputf8" = "e1cf7a6926d211b63749d2c32e2e74dcfb290081c4e2bcd35c5e4d3b52033ccb"
+
+[[review]]
+id = "ch-functions-910"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.isvalidutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.isvalidutf8" = "55496aea1e04b9708cb0cea7b5d1a1af1fd314fab2ab122e269ed8edf7260913"
+
+[review.definitions]
+"ch.functions.string.isvalidutf8" = "fc49756135534ff8fc614ba124c1aa7e56e7eb594bb39c622c4dfc06be274682"
+
+[[review]]
+id = "ch-functions-911"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.jarosimilarity",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.jarosimilarity" = "1bcc35c9a2db38f15ef1443f25dc542af482b47b93677ae99c9d4610d9148b06"
+
+[review.definitions]
+"ch.functions.string.jarosimilarity" = "4069c8777bdbc19d055d858464751565eaad976bd281fa27b37b82960f41a2b6"
+
+[[review]]
+id = "ch-functions-912"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.jarowinklersimilarity",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.jarowinklersimilarity" = "0641be85fb95c7bfbb7ebc7f62e517865b0dfdf00e9ff714e8be3189fed36759"
+
+[review.definitions]
+"ch.functions.string.jarowinklersimilarity" = "5e68faa6112f68c089ed23166bd9001b66a23243683748bd992d5b1dc8b9e4bf"
+
+[[review]]
+id = "ch-functions-913"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.lcase",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.lcase" = "21a44ca2720df5c5fe92edf3a6866227153d680c815420e0945efcb0448aa4d1"
+
+[review.definitions]
+"ch.functions.string.lcase" = "1bb507f9a4cc3cc21a7ee4f7310da504863a39588b5c7ee19ee9810a500e9915"
+
+[[review]]
+id = "ch-functions-914"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.left",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.left" = "8f042c741c07eaddef9d14fc48a319b9a175580cbe6d956ecc43ca0513ec5b8f"
+
+[review.definitions]
+"ch.functions.string.left" = "4040c1ce27b3fb7561b73aec9791d79db69e526ee8faaba241e10465d6dffeb9"
+
+[[review]]
+id = "ch-functions-915"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.leftutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.leftutf8" = "82bdb2528b596f118dce2f3db58a77e0a72b237e8f39db49a904c877daed2000"
+
+[review.definitions]
+"ch.functions.string.leftutf8" = "050d1e83daf355300586d3e59f11d995bb936bfa0c4a28e7a1436ee057565284"
+
+[[review]]
+id = "ch-functions-916"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.lengthutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.lengthutf8" = "8444292116b20c81a44cf46b2839571793bd916b4bca6cb1fa7ecbf16705b9d7"
+
+[review.definitions]
+"ch.functions.string.lengthutf8" = "d47083189fed911dabe370a5253e14fa5a5490fa0d0afc036ea52aa0cf0c2e76"
+
+[[review]]
+id = "ch-functions-917"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.levenshteindistance",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.levenshteindistance" = "a89413215ab949d73bd145a665ea1e602d78fef7c63976e11459a169a8031af6"
+
+[review.definitions]
+"ch.functions.string.levenshteindistance" = "51a1a1c3d89fbee4b3769232cd6e2f6bf9d82d4d190831fd3f0858c906618db3"
+
+[[review]]
+id = "ch-functions-918"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.levenshteindistanceutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.levenshteindistanceutf8" = "0b30052645545e68041182f4201a26c9b2cf71825c6bfac602a6b6c5f2503531"
+
+[review.definitions]
+"ch.functions.string.levenshteindistanceutf8" = "0020234db570a39e888273b91f60a030ddba8db233eef5cf692e1acfe05f6e34"
+
+[[review]]
+id = "ch-functions-919"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.lower",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.lower" = "8bc0f6dd09466a25fb43bc44b2b0ab68e94a43ea4cdc7445ecc6a07c44e4d6d6"
+
+[review.definitions]
+"ch.functions.string.lower" = "c7a1628adbbcbaffef8f3b06679723dde755d9ec9aa09915ae925f7f7bad7f0d"
+
+[[review]]
+id = "ch-functions-920"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.lowerutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.lowerutf8" = "82109a4a5d0191b80087c318d1870e55967ab77e0624bbb39522cedd44bf4aec"
+
+[review.definitions]
+"ch.functions.string.lowerutf8" = "638db07ef14f5f413b8d22ada7a8e12612597d835b4fa7e1ebd726967b82ddf2"
+
+[[review]]
+id = "ch-functions-921"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.ltrim",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.ltrim" = "e20d190d9352e03da984576250bf359020630c0ca0e617b1707c182661f75e2d"
+
+[review.definitions]
+"ch.functions.string.ltrim" = "1c558cef56cb38b857ba6dc01adbd2709808d2fba09e2546a7bc1ebc02c1eca0"
+
+[[review]]
+id = "ch-functions-922"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.mid",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.mid" = "fdc39c3b91bd951f08623f715b819961499f2da7dc97daae7f799c2cf5351641"
+
+[review.definitions]
+"ch.functions.string.mid" = "d2ae836f75250a8cc054c86ed2e104ca190782f02c92ad5e00137b5bc6100108"
+
+[[review]]
+id = "ch-functions-923"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.mismatches",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.mismatches" = "0f85b4e8b44332a091090e010bbf1821623945e6ceee88722d70fbdc2091004e"
+
+[review.definitions]
+"ch.functions.string.mismatches" = "5ba36be19ad84abcad106808dfa0313870d636ee4eca6635162a9538177335a8"
+
+[[review]]
+id = "ch-functions-924"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.normalizeutf8nfc",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.normalizeutf8nfc" = "95b990fbafb843a1c72066f57d25771afd9308228b90eb1bab672af15f0e96c6"
+
+[review.definitions]
+"ch.functions.string.normalizeutf8nfc" = "b63fd656221d34eb650264c0b2919f9c9e89858960e6bd2693463652ffeeadbe"
+
+[[review]]
+id = "ch-functions-925"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.normalizeutf8nfd",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.normalizeutf8nfd" = "87b0c8b2b142fe2c579782cb1fab9a2260e6064e359e1d4fdb2d4d4734f556e2"
+
+[review.definitions]
+"ch.functions.string.normalizeutf8nfd" = "097ebbef71039ad0e1ac739b454d493855d92add4e91eeadefcc7f8df328cc51"
+
+[[review]]
+id = "ch-functions-926"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.normalizeutf8nfkc",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.normalizeutf8nfkc" = "a5648b1dd09efbe06bfc79d1db7e89eb995167959e3e6697549efe409b2aa431"
+
+[review.definitions]
+"ch.functions.string.normalizeutf8nfkc" = "617256c908b28852568559286254ac0d16dd4b3f4e6ca2d6cb2ed70219320e7b"
+
+[[review]]
+id = "ch-functions-927"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.normalizeutf8nfkd",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.normalizeutf8nfkd" = "a33e510ecb4fe3b378daff674d9d1a7b2ffb8e144e1bd52a8893cf4e2f8ae507"
+
+[review.definitions]
+"ch.functions.string.normalizeutf8nfkd" = "cfe384d7669a7514d05ca21eb8287c7eb2f91c9d804aa56c1ca9173eb21b4970"
+
+[[review]]
+id = "ch-functions-928"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.punycodedecode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.punycodedecode" = "c34a382c545ddd8e707e6dd025b0374e0964a0edfba1c88eea1b01dd6d6dd90f"
+
+[review.definitions]
+"ch.functions.string.punycodedecode" = "c32624aaa443b0983b1870589e7c2ebfa3963e589e1746f1d012296f18cfd6d3"
+
+[[review]]
+id = "ch-functions-929"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.punycodeencode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.punycodeencode" = "c60ebf70fbaef7d4d38c835b9daef7460385a16aba4f95a9c069cdf3e3e6fa07"
+
+[review.definitions]
+"ch.functions.string.punycodeencode" = "e2a2d2fa0775b29cb129fc8279a96bf89195ab56514a8151b0b0d1820b365b72"
+
+[[review]]
+id = "ch-functions-930"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.regexp-extract",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.regexp-extract" = "db53ddb6dfef748a080403133d3d7e196546146bfc6017e279e6480f8b7e50f0"
+
+[review.definitions]
+"ch.functions.string.regexp-extract" = "e32515e53a01683e984c5ff7e327c53500da44b88e7649632fd4705f1adbee16"
+
+[[review]]
+id = "ch-functions-931"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.regexpextract",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.regexpextract" = "1e9c5ebdcab4e3085a1031d72444a3dd2c112c07b6c1306c6ea90b63d68d6885"
+
+[review.definitions]
+"ch.functions.string.regexpextract" = "d50684c9b34f57171c5f3d8ad24870f65c48e5c84edf5063b097901287b3ba3c"
+
+[[review]]
+id = "ch-functions-932"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.repeat",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.repeat" = "e94a1a6abc4deae09921c792b532b2194a60422774029fd02e49056d06057335"
+
+[review.definitions]
+"ch.functions.string.repeat" = "d344cfe8f9cd058160ef65f89e939e730790bc94038e1714840f91f26fc6e6c4"
+
+[[review]]
+id = "ch-functions-933"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.reverseutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.reverseutf8" = "6fd596199ca1bec6cd4a545b3bad72cd0cb648fee3d023369edb9a15c626c887"
+
+[review.definitions]
+"ch.functions.string.reverseutf8" = "813059cd699833e2cf73cfafd328b2f6fb8830350922f06d6752bf9b76aacec2"
+
+[[review]]
+id = "ch-functions-934"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.right",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.right" = "08e2a6e47ed53ad366674f9ae3297461d9acf8be027726ed6bff113e7ea19a67"
+
+[review.definitions]
+"ch.functions.string.right" = "b6b2fb290e4cd971f5c1c0cb08302ea18b196ec4f8bd917cbf019878196005d1"
+
+[[review]]
+id = "ch-functions-935"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.rightutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.rightutf8" = "cc3210dc2889203fa6bcce338898b608dd4430ff364b184f2780eb6bac248c61"
+
+[review.definitions]
+"ch.functions.string.rightutf8" = "9db3e9f0807f98ff2251c9ed73917e5056bd868a947b0b0522a9b9d5910e4b93"
+
+[[review]]
+id = "ch-functions-936"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.rtrim",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.rtrim" = "4a99e539f7d990d57bb60396a9e444cc2eb5e2668e204eee0388380703d41a52"
+
+[review.definitions]
+"ch.functions.string.rtrim" = "403c4e4f15cc44bf45aea0f3262332408535b0d1246287f60ae56b518730297e"
+
+[[review]]
+id = "ch-functions-937"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.soundex",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.soundex" = "523d8a07b51ca0a735fb853085c521b61fb379c75ebdbd5a692a723e57f78c9d"
+
+[review.definitions]
+"ch.functions.string.soundex" = "dca48b28d9334cfbed7360b6fbbfbbb0c0e963129a1ca7ea1f0e3df76e46490e"
+
+[[review]]
+id = "ch-functions-938"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.sparsegrams",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.sparsegrams" = "3e6687e61a3a17e489e8381882c9e9ea1a94ac21b571535e30f000a472b1f7fb"
+
+[review.definitions]
+"ch.functions.string.sparsegrams" = "4191a402cccd5b98ad826056b976a5721865d081facfca926462bbcdd9527005"
+
+[[review]]
+id = "ch-functions-939"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.sparsegramshashes",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.sparsegramshashes" = "b779a944b04de95bf2df62914e55d0d3fe327a5fb304ae3c20735e424604bc00"
+
+[review.definitions]
+"ch.functions.string.sparsegramshashes" = "e716a465043c611e89ad3feda512338b5793e5736d17a69058a50b709d276f0e"
+
+[[review]]
+id = "ch-functions-940"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.sparsegramshashesutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.sparsegramshashesutf8" = "95b6823c76db4ce458587447279048c55bcf4871df8ef2f520bccd207f388030"
+
+[review.definitions]
+"ch.functions.string.sparsegramshashesutf8" = "e12160b117d9b566ffd2fb3dca7fd2d82b5a06baa4f8d681db0071af88fbbcd2"
+
+[[review]]
+id = "ch-functions-941"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.sparsegramsutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.sparsegramsutf8" = "853182492920d288849e30a976a26fcb1ad62a22ce1356739ebd961c758c380e"
+
+[review.definitions]
+"ch.functions.string.sparsegramsutf8" = "2ad7c92feab0d390eb732b10e100ce1edcb886f095de9d8ef39962b5282a9819"
+
+[[review]]
+id = "ch-functions-942"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.startswith",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.startswith" = "7963a838975674f85c52f44762d8606e5ec8c63d9d1cef8204de35bf6cdc2458"
+
+[review.definitions]
+"ch.functions.string.startswith" = "28569ec49572ecd4a4f5a8adb87c3f662f7ed54dfa9b18a56bd04430fddafdc6"
+
+[[review]]
+id = "ch-functions-943"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.startswithcaseinsensitive",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.startswithcaseinsensitive" = "8ea91543e97d324578e2ac176bff0afacabb8ffc4e43bb98c1dc3361c73fefdd"
+
+[review.definitions]
+"ch.functions.string.startswithcaseinsensitive" = "34d76ec5c3885a70fa4eed219582fe3a36b7485ef36f5e9535c966981b492c51"
+
+[[review]]
+id = "ch-functions-944"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.startswithcaseinsensitiveutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.startswithcaseinsensitiveutf8" = "66957238ec88e87c5563cc467ea6386472d6711735ea7a37e722e1500d8215fe"
+
+[review.definitions]
+"ch.functions.string.startswithcaseinsensitiveutf8" = "510b764572bf27c6077cbfc84771baece3862110fa58b8a7c37e322a9d80ee57"
+
+[[review]]
+id = "ch-functions-945"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.startswithutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.startswithutf8" = "98157042971447d0b2d41b9f200d955915c688763e63cbca3dfa946591ea037b"
+
+[review.definitions]
+"ch.functions.string.startswithutf8" = "4b754e70b5c77bf0ea81ed9c5325d4ed79557d9420199be42e12195316e5b567"
+
+[[review]]
+id = "ch-functions-946"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.stringbytesentropy",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.stringbytesentropy" = "27216d1bd2eba99643e7696240ce729832c12fc36becda4dfe559310c7887cd3"
+
+[review.definitions]
+"ch.functions.string.stringbytesentropy" = "e7707b40f2914eb20ea64dd504f1048bc6b154a271fa9649c9ce07495250755a"
+
+[[review]]
+id = "ch-functions-947"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.stringbytesuniq",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.stringbytesuniq" = "036c3bb29ee669433dff00e78451bd2b524177fad1dee335e260e87795c1b28a"
+
+[review.definitions]
+"ch.functions.string.stringbytesuniq" = "bd5b0aa7b2bd0ff6530a1bd4fd211dc08182bc335a157c5a83e650b4cdaa21fa"
+
+[[review]]
+id = "ch-functions-948"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.stringjaccardindex",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.stringjaccardindex" = "2f97e11b2e5f335b5fe9d139954f11b320c6411259449689a86459ca72ffbbb3"
+
+[review.definitions]
+"ch.functions.string.stringjaccardindex" = "8e3379bf22cfe6952bb17e046010f449cdda339ba6233dfd59edb389dde2d221"
+
+[[review]]
+id = "ch-functions-949"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.stringjaccardindexutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.stringjaccardindexutf8" = "5616223564a15fd8557e5b72fc24eede96581483921347b13cf986e9746f30dd"
+
+[review.definitions]
+"ch.functions.string.stringjaccardindexutf8" = "b24e5f0ebda5625af45d21ea3555ad62a207a015f2ea9d139c69e3db53231073"
+
+[[review]]
+id = "ch-functions-950"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.substr",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.substr" = "f39a8ef8db6557f676425f3cf4d4b7def5f7fb15db2f2c56d2dc7ea33835c407"
+
+[review.definitions]
+"ch.functions.string.substr" = "840463f1d7297784c3710ae402142bdde1ce95196b321ab2a36fb79aeaaf8f9f"
+
+[[review]]
+id = "ch-functions-951"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.substring",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.substring" = "675f57f6897010e024535f4835f0db2dec0a200cc90ca319695cc5cea657be0d"
+
+[review.definitions]
+"ch.functions.string.substring" = "217eb9ebbe4c7f2fd285a66946fdfeeb23d4b1ae869da86d346bc59886a95ee2"
+
+[[review]]
+id = "ch-functions-952"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.substring-index",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.substring-index" = "46d1a81fb319b3d1d77a0bd2edf0bbd2b5004ccfba9b766775bb9565327176ca"
+
+[review.definitions]
+"ch.functions.string.substring-index" = "4dbe7d189fd0439b384c9e71ea0f5da6129388be5b2a5fd94617f94f508437b9"
+
+[[review]]
+id = "ch-functions-953"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.substringindex",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.substringindex" = "6a4c36ec79417525383189b152b698071e6bbb8b7bcacf6254042f043ba3c404"
+
+[review.definitions]
+"ch.functions.string.substringindex" = "7a3f98233ea4b716f79132ccfb22150389ba6de0a9aeecae8121728e051150a8"
+
+[[review]]
+id = "ch-functions-954"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.substringindexutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.substringindexutf8" = "3622f5a535c7c4b429f1df623a3c3d381333b0085686ac1bdc4e3c9d02ec1396"
+
+[review.definitions]
+"ch.functions.string.substringindexutf8" = "cb0040e52d3c9e816b8361c3917e037317991776d01ee0c08c105a5fa180b254"
+
+[[review]]
+id = "ch-functions-955"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.substringutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.substringutf8" = "9edcf9e581005a417c670ddce700a305d726790e27ccc07b3522fef695855de2"
+
+[review.definitions]
+"ch.functions.string.substringutf8" = "3034d647f33afe04d40ace09fc1c5140465c602f1b13bc09a126276cb1b8d66a"
+
+[[review]]
+id = "ch-functions-956"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.to-base64",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.to-base64" = "2cce4f7f4297ceb9520e3da75101533c50fdf3cde3cb3f33578f896c77e26262"
+
+[review.definitions]
+"ch.functions.string.to-base64" = "98c986600187c792094305eb83a2c19c198dc3c00d4fc86a63eba347b398951a"
+
+[[review]]
+id = "ch-functions-957"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.tovalidutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.tovalidutf8" = "e5888c2433617e88451839098ec4be4f2293936c82888ca6bd905c285809e193"
+
+[review.definitions]
+"ch.functions.string.tovalidutf8" = "558d2085018febde2ae196d0ada21aa9f6a669b94855aa2b11c4c8b7fb98d2b9"
+
+[[review]]
+id = "ch-functions-958"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.trim",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.trim" = "ae461214c402920006600fa0e5938391ebe46fe99c985bd01b0dfa4af6d4d367"
+
+[review.definitions]
+"ch.functions.string.trim" = "ade4ab16d16d1bfe7cf1eccec2417d86550a83d2e21555c2cb562de61319553e"
+
+[[review]]
+id = "ch-functions-959"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.trimboth",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.trimboth" = "4822518975eaa053b68e807c9dfb8e7144a288edd85bc583a3830913eac5d577"
+
+[review.definitions]
+"ch.functions.string.trimboth" = "0c765ea095726adceff5dd447f094c78314c2b45ef8f0b580e8c0ba665e77a72"
+
+[[review]]
+id = "ch-functions-960"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.trimleft",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.trimleft" = "4650fddb9bf6c86a44b695f2b2f310ab3649816b9b83c0f90c92f501bc628e4b"
+
+[review.definitions]
+"ch.functions.string.trimleft" = "e9fe2c118bc358e1d7bad691b65619b021c4cf547dea2041abc5e5cc24578e58"
+
+[[review]]
+id = "ch-functions-961"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.trimright",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.trimright" = "d90af7d79b82650a233fc28f1790411bd06c22737ae6e6c17128c89c2c2b1d62"
+
+[review.definitions]
+"ch.functions.string.trimright" = "aa45f8478e58c13675c0baf221afedfd5226e01f908c24dd9e5a24afcc636a63"
+
+[[review]]
+id = "ch-functions-962"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.trybase32decode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.trybase32decode" = "98e2abab9d39097d863d78d2f4cd63597e46ca317631b53a3bcd4907c8c8711a"
+
+[review.definitions]
+"ch.functions.string.trybase32decode" = "4c8a53de11310e94536a6244ea8bddb94884774200c655f1b0f4ac7def9e815c"
+
+[[review]]
+id = "ch-functions-963"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.trybase58decode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.trybase58decode" = "5823e47999cb3d51d76a9b6f636c4e40373ebed9409cf5ed3c6a69d866e942e9"
+
+[review.definitions]
+"ch.functions.string.trybase58decode" = "13f2180e30036be628fb6e441f36abf8e93fd385efc7812f175abd1a2ed62646"
+
+[[review]]
+id = "ch-functions-964"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.trybase64decode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.trybase64decode" = "320fc4328d2a7b8551926443552aaffcbddc5c4b02027e24a3b8151a66afdd7b"
+
+[review.definitions]
+"ch.functions.string.trybase64decode" = "7ed70459159f4b568743e615ec13b79a8a350e40aa12be5408562ebef7dfee52"
+
+[[review]]
+id = "ch-functions-965"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.trybase64urldecode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.trybase64urldecode" = "4c1d071fa03031b96df1a44930f54f55f27de27f7f2ab7444b443de18a78e475"
+
+[review.definitions]
+"ch.functions.string.trybase64urldecode" = "0ff93da926719ef417980b5b054a29a1a0c1809bf37b771ee03df5584e48d4fc"
+
+[[review]]
+id = "ch-functions-966"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.tryidnaencode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.tryidnaencode" = "f5c94d12593ea2d7666a08113ae53ef7bed67bca212028591e1cfba64c6f8cc8"
+
+[review.definitions]
+"ch.functions.string.tryidnaencode" = "4c65df11f8a551e29194b2a3c9cf5a94c5cf56acf842ac2f9866854e0e03f6ef"
+
+[[review]]
+id = "ch-functions-967"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.trypunycodedecode",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.trypunycodedecode" = "66b79570463a5bcf48743cdb08e8b4acd42857128d67e7b2b56b175934f5aaf5"
+
+[review.definitions]
+"ch.functions.string.trypunycodedecode" = "1c3579220528720f49034f9f68e471128c77315d0b1df229d8fba541a9ffe25b"
+
+[[review]]
+id = "ch-functions-968"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.ucase",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.ucase" = "717b30622ead57e76f7c68731eb1d49c73851bff127594fba2756ff16529e19f"
+
+[review.definitions]
+"ch.functions.string.ucase" = "b6056c2fac992245684aaaa32bfc1212ba18892a534d73a8894fde78a3a094b9"
+
+[[review]]
+id = "ch-functions-969"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.upper",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.upper" = "64e89d8757d9f178111c995e9893b17e2eaa2f8305751cba6a8191327d9ac591"
+
+[review.definitions]
+"ch.functions.string.upper" = "11d6b688b1c07815e2af3ffae80c4477239df59090e22742d42a1dd2690bdd56"
+
+[[review]]
+id = "ch-functions-970"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T21:56:02Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string.upperutf8",
+]
+note = "Checked all 623 required obligations against both recording orders and strict parses. The 126 accepted calls preserve function spelling, argument order, literal types and values, including optional and repeated arguments. All 306 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string.upperutf8" = "1d0296ad9cf1881b3da1344778c28e015a2e870f7bff64d3cbb31cb2898a68e5"
+
+[review.definitions]
+"ch.functions.string.upperutf8" = "cd50fd44a430d7c1861b29d748b5c88fbb7162f4528e40f64c89b9b11010dff4"
