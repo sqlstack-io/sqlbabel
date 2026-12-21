@@ -1,7 +1,7 @@
 //! The rows an effect case inserts, updates, deletes and truncates, `SELECT INTO`, and prepared statements.
 
 use serde_json::Value;
-use sqlbabel_blocks::blocks::main::merge_match_guard::merge_match_guard;
+use sqlbabel_blocks::merges::main::merge_match_guard::merge_match_guard;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -20,8 +20,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
-    CONSTRAINT_RULE, DML_RULE, MERGE_ACTION_FUNCTION, MERGE_GUARD_SEQUENCE, MERGE_INSERT_HEAD,
-    MERGE_RULE, PREPARED_RULE,
+    CONSTRAINT_RULE, DML_RULE, MERGE_ACTION_FUNCTION, MERGE_DELETE_KEYWORD, MERGE_GUARD_SEQUENCE,
+    MERGE_INSERT_HEAD, MERGE_MATCHED_HEAD, MERGE_RULE, MERGE_UPDATE_KEYWORD, PREPARED_RULE,
 };
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
@@ -311,7 +311,6 @@ pub(crate) fn merge(
     let source_side = (source_name, source_columns);
     let both = sides_scope(&[&target_side, &source_side]);
     let on = merge_condition(field(merge, "on"), (&both, false), log)?;
-    // What the guard reads a second time: the source, the ON condition and each MATCHED clause's condition.
     let mut rereads_sequence = advancing_view(field(merge, "using"), catalog)
         || advancing_view(field(merge, "on"), catalog);
     let mut whens: Vec<String> = Vec::new();
@@ -355,9 +354,10 @@ pub(crate) fn merge(
             (catalog, log),
         )
         .map_err(one_sided)?;
-        if head == "WHEN MATCHED" {
+        if head == MERGE_MATCHED_HEAD {
             rereads_sequence |= advancing_view(field(when, "condition"), catalog);
-            let modifies = action.starts_with("UPDATE") || action == "DELETE";
+            let modifies =
+                action.starts_with(MERGE_UPDATE_KEYWORD) || action == MERGE_DELETE_KEYWORD;
             matched.push((condition.clone(), modifies));
         }
         let condition = condition

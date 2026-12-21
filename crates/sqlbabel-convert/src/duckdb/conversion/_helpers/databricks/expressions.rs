@@ -710,13 +710,11 @@ fn cast(
         failure
     })?;
     let value = field(cast, "this");
-    // An INTEGER cast of -2147483648, INTEGER's negative end, whose magnitude DuckDB types BIGINT.
     if target == DuckdbType::INTEGER
         && let Some(negated) = value.get("neg")
         && negated["this"]["literal"]["literal_type"].as_str() == Some("number")
-        && let Some(n) = negated["this"]["literal"]["value"]
-            .as_str()
-            .and_then(|text| text.parse::<i64>().ok())
+        && let Some(text) = negated["this"]["literal"]["value"].as_str()
+        && let Ok(n) = text.parse::<i64>()
         && i32::try_from(n).is_err()
         && let Ok(n) = i32::try_from(-n)
     {

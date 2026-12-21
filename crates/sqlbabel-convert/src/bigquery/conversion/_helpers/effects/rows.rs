@@ -1,7 +1,8 @@
 //! INSERT, UPDATE, DELETE, MERGE and TRUNCATE TABLE of a table the case made, each as DuckDB SQL.
 
 use serde_json::{Value, json};
-use sqlbabel_blocks::blocks::main::merge_match_guard::merge_match_guard;
+use sqlbabel_blocks::merges::main::counted_matches::counted_matches;
+use sqlbabel_blocks::merges::main::merge_match_guard::merge_match_guard;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -15,7 +16,9 @@ use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site
 use crate::bigquery::conversion::_helpers::support::tree::{
     Payload, field, identifier, list, node_kind, outside, quoted, refused, understood,
 };
-use crate::bigquery::conversion::constants::{DML_RULE, DOUBLE_ZERO, NUMERIC_COLUMN_SCALE};
+use crate::bigquery::conversion::constants::{
+    DML_RULE, DOUBLE_ZERO, MATCHED_HEAD, NUMERIC_COLUMN_SCALE, UPDATE_KEYWORD,
+};
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
 /// The DuckDB SQL of an INSERT, UPDATE, DELETE, MERGE or TRUNCATE TABLE statement.
@@ -464,18 +467,8 @@ fn merge(payload: &Value, catalog: &Catalog, log: &ProvenanceLog) -> Result<Stri
     let source = format!("{} AS {}", written(&source_name), quoted(&source_qualifier));
     let on = match matched.iter().any(|(_, updates)| *updates) {
         true => {
-            // A match is acted on where any MATCHED clause holds for it; every match where one has no condition.
-            let conditions: Option<Vec<&str>> = matched
-                .iter()
-                .map(|(condition, _)| condition.as_deref())
-                .collect();
-            let counted = conditions.map(|conditions| {
-                conditions
-                    .iter()
-                    .map(|condition| format!("({condition})"))
-                    .collect::<Vec<_>>()
-                    .join(" OR ")
-            });
+            let counted =
+                counted_matches(matched.iter().map(|(condition, _)| condition.as_deref()));
             let guard = merge_match_guard(
                 (&target, &quoted(&qualifier), names(table)),
                 &source,
@@ -517,7 +510,7 @@ fn when_clause(
     let holds =
         |name: &str| field(when, name).pointer("/boolean/value") == Some(&Value::Bool(true));
     let (head, inserts) = match (holds("matched"), holds("source")) {
-        (true, false) => ("WHEN MATCHED", false),
+        (true, false) => (MATCHED_HEAD, false),
         (false, false) => ("WHEN NOT MATCHED", true),
         (false, true) => ("WHEN NOT MATCHED BY SOURCE", false),
         (true, true) => {
@@ -604,7 +597,7 @@ fn when_clause(
             ));
         }
     };
-    let matched = (head == "WHEN MATCHED").then(|| (test, action.starts_with("UPDATE")));
+    let matched = (head == MATCHED_HEAD).then(|| (test, action.starts_with(UPDATE_KEYWORD)));
     Ok((format!("{head}{and} THEN {action}"), matched))
 }
 

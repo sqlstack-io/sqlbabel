@@ -1629,6 +1629,12 @@ pub const VIEW_KIND: &str = "VIEW";
 pub const FUNCTION_NODE: &str = "function";
 /// The head of a `MERGE` clause that inserts the source rows no target row matches.
 pub const MERGE_INSERT_HEAD: &str = "WHEN NOT MATCHED";
+/// The head of a MERGE clause on a matched target row.
+pub const MERGE_MATCHED_HEAD: &str = "WHEN MATCHED";
+/// The keyword opening a MERGE UPDATE action.
+pub const MERGE_UPDATE_KEYWORD: &str = "UPDATE";
+/// A MERGE DELETE action.
+pub const MERGE_DELETE_KEYWORD: &str = "DELETE";
 /// The `RESET` that returns every setting to its default.
 pub const RESET_ALL: &str = "RESET ALL";
 /// The ALTER TABLE action turning off row-level security, which no case turns on: ENABLE is refused, so it changes nothing PostgreSQL's owner reads.

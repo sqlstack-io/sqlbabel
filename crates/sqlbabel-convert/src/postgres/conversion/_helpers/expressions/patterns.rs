@@ -498,7 +498,6 @@ fn pattern_call(name: &str, function: &str, args: &[Emitted]) -> Result<Emitted,
         }
         ("regexp_split_to_array", [_, pattern]) => {
             let (p, test) = regex(name, pattern, (Reading::Split, "", false))?;
-            // DuckDB 2.0.1 splits empty text by an empty pattern into no part; PostgreSQL returns one empty part.
             let split = match literal_text(pattern) {
                 Some("") => format!(
                     "(CASE WHEN {0} = '' THEN [''] ELSE string_split_regex({0}, {p}) END)",

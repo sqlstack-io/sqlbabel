@@ -1343,7 +1343,6 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (DIVISION_RULE, &[DIVISION, OVERFLOW]),
     (AGGREGATE_RULE, &[OVERFLOW, ARGUMENT]),
     (WINDOW_RULE, &[ARGUMENT]),
-    // A MERGE whose source matches one target row twice.
     (DML_RULE, &[ARGUMENT]),
     (
         DATE_FUNCTION_RULE,

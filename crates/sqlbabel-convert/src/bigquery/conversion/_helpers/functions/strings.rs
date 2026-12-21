@@ -94,7 +94,6 @@ pub(crate) fn string_call(
             BigqueryType::ArrayString,
         )),
         ("SPLIT", [Text, Text] | [Bytes, Bytes], [x, delimiter]) => {
-            // DuckDB 2.0.1 splits empty text by an empty delimiter into no part; BigQuery returns one empty part.
             let known =
                 matches!(&delimiter.constant, Some(Constant::Text(text)) if !text.is_empty());
             let split = |x: &str, d: &str| match known {

@@ -26,7 +26,9 @@ pub(crate) fn insert(
     catalog: &Catalog,
     context: Context<'_>,
 ) -> Result<(String, Catalog), Refusal> {
-    let (sql, _, table, rows) = inserted(payload, catalog, context, false)?;
+    let Inserted {
+        sql, table, rows, ..
+    } = inserted(payload, catalog, context, false)?;
     let mut next = catalog.clone();
     if let Some(written) = next
         .tables
@@ -51,14 +53,23 @@ pub(crate) fn prepared_insert<'a>(
     context: Context<'_>,
 ) -> Result<(String, Vec<Parameter>, &'a Table), Refusal> {
     inserted(payload, catalog, context, true)
-        .map(|(sql, parameters, table, _)| (sql, parameters, table))
+        .map(|inserted| (inserted.sql, inserted.parameters, inserted.table))
 }
 
 /// The rows a VALUES writes, each holding every column of the table in order, `None` for a value known only when it runs.
 type Rows = Vec<Vec<Option<Constant>>>;
 
-/// An INSERT as `inserted` converts it: the SQL, the parameters it binds, the table it writes and, for a VALUES, the rows it writes.
-type Inserted<'a> = (String, Vec<Parameter>, &'a Table, Option<Rows>);
+/// An INSERT as `inserted` converts it.
+struct Inserted<'a> {
+    /// Its SQL.
+    sql: String,
+    /// The parameters it binds.
+    parameters: Vec<Parameter>,
+    /// The table it writes.
+    table: &'a Table,
+    /// For a VALUES, the rows it writes.
+    rows: Option<Rows>,
+}
 
 /// `insert`, and where `prepared`, with each parameter that is a whole value of a VALUES row bound: the SQL, those parameters, the table it inserts into and, for a VALUES, the rows it writes.
 fn inserted<'a>(
@@ -124,25 +135,20 @@ fn inserted<'a>(
                 table
                     .columns
                     .iter()
-                    .map(|(name, _)| {
-                        columns
-                            .iter()
-                            .position(|(column, _)| column == name)
-                            .and_then(|index| constants[index].clone())
-                    })
+                    .map(|(name, _)| listed_constant(name, &columns, &constants))
                     .collect(),
             );
         }
-        return Ok((
-            format!(
+        return Ok(Inserted {
+            sql: format!(
                 "INSERT INTO {target}{} VALUES {}",
                 column_list(&listed),
                 rows.join(", ")
             ),
             parameters,
             table,
-            Some(written),
-        ));
+            rows: Some(written),
+        });
     }
     if prepared {
         return Err(refused(
@@ -174,12 +180,12 @@ fn inserted<'a>(
             (column, *wanted),
         )?;
     }
-    Ok((
-        format!("INSERT INTO {target}{} {sql}", column_list(&names)),
-        Vec::new(),
+    Ok(Inserted {
+        sql: format!("INSERT INTO {target}{} {sql}", column_list(&names)),
+        parameters: Vec::new(),
         table,
-        None,
-    ))
+        rows: None,
+    })
 }
 
 /// `UPDATE t SET ... [FROM u] [WHERE ...]`, BigQuery's needing `WHERE TRUE` where DuckDB's has none. With `FROM`, a target row matching several source rows takes one of their values in DuckDB, where BigQuery raises, so the conversion relies on that loud divergence.
@@ -335,6 +341,18 @@ pub(crate) fn merge(
     ))
 }
 
+/// The constant a VALUES row gives the table column `name`: the one at its place among the `columns` it lists, `None` for a column it does not list or a value known only when it runs.
+fn listed_constant<C>(
+    name: &str,
+    columns: &[(String, C)],
+    constants: &[Option<Constant>],
+) -> Option<Constant> {
+    columns
+        .iter()
+        .position(|(column, _)| column == name)
+        .and_then(|index| constants[index].clone())
+}
+
 /// Whether `test`, a MERGE's match condition, equates an integer column of `target` with an integer column of `source` whose values in the rows the case inserted are distinct integers or NULL, so no target row matches two source rows. A key of another type may compare two distinct integers as equal, as a DOUBLE does past 2^53.
 fn unique_match(test: &Value, (target, source): (&Table, &Table)) -> bool {
     let Some(rows) = &source.rows else {
@@ -344,8 +362,11 @@ fn unique_match(test: &Value, (target, source): (&Table, &Table)) -> bool {
         let Some(("column", column)) = node_kind(node) else {
             return None;
         };
-        let qualifier = object_name(&column["table"]).ok()?;
-        let name = object_name(&column["name"]).ok()?;
+        let (Ok(qualifier), Ok(name)) =
+            (object_name(&column["table"]), object_name(&column["name"]))
+        else {
+            return None;
+        };
         if !qualifier.eq_ignore_ascii_case(&table.name) {
             return None;
         }

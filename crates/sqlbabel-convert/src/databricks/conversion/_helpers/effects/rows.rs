@@ -1,8 +1,9 @@
 //! The rows an effect case inserts, updates, merges, deletes and truncates, as DuckDB writes them.
 
 use serde_json::Value;
-use sqlbabel_blocks::blocks::main::merge_first_match::merge_first_match;
-use sqlbabel_blocks::blocks::main::merge_match_guard::merge_match_guard;
+use sqlbabel_blocks::merges::main::counted_matches::counted_matches;
+use sqlbabel_blocks::merges::main::merge_first_match::merge_first_match;
+use sqlbabel_blocks::merges::main::merge_match_guard::merge_match_guard;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -928,7 +929,7 @@ pub(crate) fn merge(
             (&scope, !matched && !by_source, log),
         )?;
         if matched {
-            matched_clauses.push((condition, action == "DELETE"));
+            matched_clauses.push((condition, action == DELETE_KEYWORD));
         }
         sql.push_str(&format!(" THEN {action}"));
     }
@@ -959,12 +960,11 @@ pub(crate) fn merge(
             on
         }
         _ => {
-            // A match counts where some MATCHED clause's condition holds for it; every match where one has none.
-            let counted: Option<String> = matched_clauses
-                .iter()
-                .map(|(condition, _)| condition.as_ref().map(|condition| format!("({condition})")))
-                .collect::<Option<Vec<String>>>()
-                .map(|conditions| conditions.join(" OR "));
+            let counted = counted_matches(
+                matched_clauses
+                    .iter()
+                    .map(|(condition, _)| condition.as_deref()),
+            );
             let guard = merge_match_guard(
                 (
                     &target_sql,

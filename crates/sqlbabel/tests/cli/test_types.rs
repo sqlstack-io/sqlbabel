@@ -147,12 +147,21 @@ pub(crate) struct ScriptTestCase {
 pub(crate) struct MergeMatchTestCase {
     pub(crate) description: &'static str,
     pub(crate) dialect: &'static str,
-    /// The tables before the MERGE, where they differ from the dialect's shared ones.
-    pub(crate) setup: Option<&'static str>,
+    /// The tables before the MERGE.
+    pub(crate) setup: &'static str,
     pub(crate) sql: &'static str,
     pub(crate) table: &'static str,
-    /// The target's rows after the MERGE, or `None` where the source dialect rejects it.
-    pub(crate) expected_rows: Option<&'static [&'static str]>,
+    /// The target's rows after the MERGE, or `Err(true)` where the source dialect rejects it with DuckDB's matched-twice error.
+    pub(crate) expected_outcome: Result<&'static [&'static str], bool>,
+}
+
+/// A Databricks MERGE run on DuckDB: its affected-row count and the target's keys afterwards.
+pub(crate) struct MergeCountTestCase {
+    pub(crate) description: &'static str,
+    /// The tables, their rows and the MERGE.
+    pub(crate) script: &'static str,
+    pub(crate) expected_affected: i64,
+    pub(crate) expected_keys: &'static [i64],
 }
 
 pub(crate) struct ZoneScriptTestCase {

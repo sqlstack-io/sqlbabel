@@ -496,7 +496,6 @@ pub(super) fn text_call(
             } else {
                 string_literal(&format!(r"\Q{}\E", delimiter.replace(r"\E", r"\E\\E\Q")))
             };
-            // DuckDB 2.0.1 splits empty text by an empty separator into no part, where Databricks returns one empty part.
             let sql = match delimiter.is_empty() {
                 true => format!(
                     "IF({text} = '', CAST(ARRAY() AS ARRAY<STRING>), SPLIT({text}, '', -1))"

@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::failures::constants::MERGE_ROW_MATCHED_TWICE;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
-use crate::blocks::constants::{MERGE_GUARD_ROWID_COLUMN, MERGE_MATCH_GUARD};
+use crate::merges::constants::{MERGE_GUARD_ROWID_COLUMN, MERGE_MATCH_GUARD};
 
 /// A condition to AND into a MERGE's ON condition: true, unless a row of `target` (its SQL and the name its columns are read by) has more than one row of `source` that meets `on` and, of those joined rows, `counted` (every match when `None`), when it raises DuckDB's own wording of that error. DuckDB 2.0.1 applies every match in turn, so the dialects that reject a second match raise here instead. The guard reads both relations before the MERGE writes either, and tests `counted` only on joined rows, as the MERGE tests its clause conditions. It tells target rows apart by DuckDB's `rowid`, which a column of that name hides, so a target with one (among `target_columns`) is refused with the reason returned.
 pub fn merge_match_guard<'a>(

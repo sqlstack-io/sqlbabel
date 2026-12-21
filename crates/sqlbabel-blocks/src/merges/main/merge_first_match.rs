@@ -2,7 +2,7 @@
 
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
-use crate::blocks::constants::{MERGE_FIRST_MATCH, MERGE_FIRST_MATCH_ROWID_COLUMN};
+use crate::merges::constants::{MERGE_FIRST_MATCH, MERGE_FIRST_MATCH_ROWID_COLUMN};
 
 /// A condition to AND into a MERGE's WHEN MATCHED clause: true for the match of each row of `target` with the first row of `source` (by DuckDB's `rowid`) that meets `on`. Each relation is given by its SQL and the name its columns are read by. DuckDB 2.0.1 applies a clause to every match and counts each, so a lone DELETE of a target row two source rows match reports two rows where Databricks deletes and counts it once; the condition leaves one match to act. `source` must be a table, as only a table has a `rowid`, and a relation with a column of that name, among `columns`, hides it, so it is refused with the reason returned.
 pub fn merge_first_match<'a>(
