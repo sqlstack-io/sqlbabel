@@ -2,15 +2,42 @@
 
 import pytest
 
-from scripts.compatibility._helpers.compose import _policy_gap
+from scripts.compatibility._helpers.compose import _guard_gap, _policy_gap
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_rows import same_rows
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
     RouteFormTestCase,
+    RouteGuardTestCase,
     RouteOrderTestCase,
     RoutePolicyTestCase,
 )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteGuardTestCase("both branches raised", "wide", ("letter", "wide"), None),
+        RouteGuardTestCase("one shared ID", "wide", ("letter",), "guard_trigger_unproved"),
+        RouteGuardTestCase("unchanged messages alone", "wide", (), "guard_trigger_unproved"),
+        RouteGuardTestCase(
+            "generic fallback", "other", ("letter", "wide"), "guard_transfer_unproved"
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_shared_guard_id_when_composing_then_require_each_exact_trigger(
+    test_case: RouteGuardTestCase,
+) -> None:
+    conversion: Row = {
+        "raises": ["abc"],
+        "sql": "CASE WHEN x THEN CAST('text#abc: letter' AS INTEGER) ELSE CAST('text#abc: wide' AS INTEGER) END",
+    }
+    program: Row = {
+        "sql": f"CASE WHEN x THEN RAISE_ERROR('text#abc: letter') ELSE RAISE_ERROR('text#abc: {test_case.second_message}') END"
+    }
+    proof: Row = {f"text#abc: {message}": "receipt" for message in test_case.observed}
+    assert _guard_gap(conversion=conversion, program=program, proof=proof) == test_case.expected_gap
 
 
 @pytest.mark.parametrize(
@@ -43,7 +70,11 @@ def test_given_shape_only_when_replayed_then_require_nonempty_rows_and_verified_
     }
     assert (
         _policy_gap(
-            row=row, program={}, previous=None, observed=test_case.observation, rules=(rules, {})
+            row=row,
+            link={"program": {}},
+            previous=None,
+            observed=test_case.observation,
+            rules=(rules, {}),
         )
         == test_case.expected_gap
     )

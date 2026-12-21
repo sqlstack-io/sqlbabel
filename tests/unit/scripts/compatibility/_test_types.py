@@ -113,3 +113,11 @@ class RoutePolicyTestCase:
     observation: str
     notices: tuple[str, ...]
     expected_gap: str | None
+
+
+@dataclass(frozen=True)
+class RouteGuardTestCase:
+    description: str
+    second_message: str
+    observed: tuple[str, ...]
+    expected_gap: str | None

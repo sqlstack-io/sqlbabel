@@ -12,9 +12,13 @@ import duckdb
 from scripts.compatibility._helpers.inputs import pinned_snapshot
 from scripts.compatibility._helpers.receipts import (
     backfill,
+    control_receipt,
     digest,
+    fingerprint,
     observations,
     payload,
+    replay_controls,
+    route_controls,
     supplements,
 )
 from scripts.compatibility._helpers.route_forms import route_forms
@@ -34,14 +38,18 @@ from scripts.compatibility.constants import (
     ALLOWED,
     CANDIDATE,
     CASE_MAPPING,
+    CLOCK,
     CURRENT_TIME,
     DATABRICKS,
     DIRECT_ONLY,
+    FROZEN_PERCENTILE,
     LOUD,
     MATCH,
+    REVIEWED_PERCENTILE,
     ROWS,
     SHAPE_ONLY,
     SNOWFLAKE,
+    UNPROVED,
     UTC,
     UTC_ASSUMPTION,
     UTC_PROFILE,
@@ -84,12 +92,20 @@ def _gap(
 
 
 def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
+    """The reviewed percentile edit changed only PERCENTILE_CONT, not MEDIAN."""
     current: Row = tomllib.loads(path.read_text())["divergences"]
     historical: Row = tomllib.loads(frozen.decode())["divergences"]
-    return {k: rule for k, rule in current.items() if historical.get(k) == rule}
+    rules: Row = {k: rule for k, rule in current.items() if historical.get(k) == rule}
+    name: str = "percentile_interpolation"
+    if (
+        fingerprint(historical.get(name, {})) == FROZEN_PERCENTILE
+        and fingerprint(current.get(name, {})) == REVIEWED_PERCENTILE
+    ):
+        rules[name] = {**current[name], "verified_uses": ["fn:MEDIAN"]}
+    return rules
 
 
-def _guard_gap(*, conversion: Row, program: Row) -> str | None:
+def _guard_gap(*, conversion: Row, program: Row, proof: Row) -> str | None:
     if not conversion["raises"]:
         return None
     for tag in conversion["raises"]:
@@ -99,7 +115,9 @@ def _guard_gap(*, conversion: Row, program: Row) -> str | None:
             f"RAISE_ERROR('{message}')" not in program["sql"] for message in messages
         ):
             return "guard_transfer_unproved"
-    return "guard_trigger_unproved"
+        if any(message not in proof for message in messages):
+            return "guard_trigger_unproved"
+    return None
 
 
 def _policies(*, root: Path, target: str, suffix: str) -> tuple[Row, Row]:
@@ -118,14 +136,16 @@ def _policies(*, root: Path, target: str, suffix: str) -> tuple[Row, Row]:
 def _policy_gap(
     *,
     row: Row,
-    program: Row,
+    link: Row,
     previous: Row | None,
     observed: str,
     rules: tuple[Row, Row],
 ) -> str | None:
+    program: Row = link["program"]
+    proof: Row = link.get("controls", {})
     reader_rules, writer_rules = rules
     conversion: Row = row["conversion"]
-    guard: str | None = _guard_gap(conversion=conversion, program=program)
+    guard: str | None = _guard_gap(conversion=conversion, program=program, proof=proof)
     if guard:
         return guard
     outcome: str = row["baseline_statement"]["outcome"]
@@ -144,12 +164,15 @@ def _policy_gap(
         return "combined_policy_unproved"
     for notice in first:
         policy: Row = reader_rules.get(notice, {})
-        if policy.get("default") != ALLOW:
+        if (
+            policy.get("default") != ALLOW
+            or policy.get("verified_uses", first[notice]) != first[notice]
+        ):
             return "reader_notice_unproved"
         if policy["failure"] == LOUD:
             continue
         if (
-            notice == UTC_ASSUMPTION
+            (notice == UTC_ASSUMPTION or (notice == CURRENT_TIME and CLOCK in proof))
             and row["profile"] == UTC_PROFILE
             and row["parameters"]["TIMEZONE"] == UTC
         ):
@@ -192,6 +215,40 @@ def _policy_gap(
     return "combined_policy_unproved"
 
 
+def _replay_inputs(
+    *,
+    connection: duckdb.DuckDBPyConnection,
+    row: Row,
+    link: Row,
+    controls: dict[tuple[str, str, str], list[Row]],
+    observations_by_sql: dict[tuple[str, str, str], Row],
+) -> tuple[Row, Row, Row | None]:
+    if link["state"] not in (DIRECT_ONLY, UNPROVED):
+        return row, link, None
+    program: Row = link["program"]
+    key: str = digest(program["sql"].encode())
+    supplemental: Row | None = (
+        observations_by_sql.get((row["mode"], row["ref"], key))
+        if link["state"] == DIRECT_ONLY
+        else None
+    )
+    if not controls or row["conversion"]["setup"] or program["setup"]:
+        return row, link, supplemental
+    pair: tuple[str, str, str] = program["profile"], digest(row["conversion"]["sql"].encode()), key
+    probes: list[Row] = controls.get(pair, [])
+    if not probes:
+        return row, link, supplemental
+    proof: Row = replay_controls(connection=connection, row=row, program=program, controls=probes)
+    if ordinary := probes[0]["ordinary"]:
+        supplemental = control_receipt(result=ordinary, source=row["hash"])
+        link = {**link, "state": DIRECT_ONLY}
+    if clock := proof.get("clock"):
+        row = {**row, "conversion": {**row["conversion"], "sql": clock["sql"]}}
+        supplemental = control_receipt(result=clock["result"], source=row["hash"])
+        proof["clock"] = clock["key"]
+    return row, {**link, "controls": proof}, supplemental
+
+
 def compose(*, directory: Path, root: Path, target: str) -> Row:
     pin: Row = tomllib.loads(Path("evidence.toml").read_text())["pins"][SNOWFLAKE]
     results: Path = pinned_snapshot(dialect=SNOWFLAKE, pin=pin) / "convert/snowflake/results"
@@ -221,6 +278,9 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         setup_programs(directory / "reader-contracts.jsonl") if target == DATABRICKS else {}
     )
     observations_by_sql: dict[tuple[str, str, str], Row] = backfill(root=root, target=target)
+    controls: dict[tuple[str, str, str], list[Row]] = (
+        route_controls() if target == DATABRICKS else {}
+    )
     rows: Iterator[Row] = reader_rows(contracts=directory / "reader-contracts.jsonl", links=links)
     with (
         duckdb.connect(config={"enable_external_access": False}) as connection,
@@ -236,11 +296,13 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
             identity: tuple[str, str] = row["mode"], row["ref"]
             if identity in setups:
                 link = setup_link(link=link, program=setups[identity])
-            supplemental: Row | None = None
-            if link["state"] == DIRECT_ONLY:
-                supplemental = observations_by_sql.get(
-                    (*identity, digest(link["program"]["sql"].encode()))
-                )
+            replay, link, supplemental = _replay_inputs(
+                connection=connection,
+                row=row,
+                link=link,
+                controls=controls,
+                observations_by_sql=observations_by_sql,
+            )
             previous: Row = programs.get(identity, {})
             reason: str | None = _gap(
                 row=row,
@@ -252,14 +314,14 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
             if reason is None:
                 observed = compare_rows(
                     connection=connection,
-                    row=row,
+                    row=replay,
                     receipt=supplemental or receipts[link["key"]],
                     results=results,
                 )
                 reason = (
                     _policy_gap(
                         row=row,
-                        program=link["program"],
+                        link=link,
                         previous=None if supplemental else previous,
                         observed=observed,
                         rules=rules,
@@ -268,6 +330,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                 )
             cases[row["mode"], row["ref"]] = {
                 "observation": observed,
+                "controls": link.get("controls", {}),
                 "public_input": not any(
                     (
                         row["bindings"],
