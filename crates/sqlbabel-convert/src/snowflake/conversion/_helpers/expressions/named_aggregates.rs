@@ -89,10 +89,13 @@ pub(crate) fn named_aggregate(
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["name", "args", SET_QUANTIFIER], &construct)?;
     let distinct = is_distinct(payload);
-    check_modifiers(name, distinct, window.is_some())?;
     let distinct_object = distinct && name == OBJECT_AGG_NAME && window.is_none();
     let over = window.map_or_else(String::new, |window| format!(" OVER ({window})"));
     let site = site.placed(Placement::ROW);
+    if matches!(name, "HLL" | "APPROX_COUNT_DISTINCT" | "HLL_ESTIMATE") {
+        return approximate_count(list(payload, "args"), site, &construct, &over);
+    }
+    check_modifiers(name, distinct, window.is_some())?;
     if matches!(name, DIGEST | DIGEST_ESTIMATE) {
         return super::sketches::percentile(name, list(payload, "args"), site, &over);
     }
@@ -316,6 +319,66 @@ pub(crate) fn named_aggregate(
 }
 
 /// Drop rows with any NULL operand before counting complete tuples.
+fn approximate_count(
+    args: &[Value],
+    site: Site<'_>,
+    construct: &Construct,
+    over: &str,
+) -> Result<Emitted, Refusal> {
+    use crate::snowflake::conversion::_helpers::queries::query::star;
+    use sqlbabel_policy::policy::constants::HLL_ESTIMATE;
+    let refuse = |reason: String| outside_conditions(construct.clone(), reason);
+    let values: Vec<Emitted> = match args {
+        [arg] if arg.get("star").is_some() => star(&arg["star"], site, false)?
+            .into_iter()
+            .map(|(_, value)| value)
+            .collect(),
+        _ => args
+            .iter()
+            .map(|arg| convert_expression(arg, site))
+            .collect::<Result<_, _>>()?,
+    };
+    if values.is_empty()
+        || values.iter().any(|v| {
+            v.suffixed
+                || !matches!(
+                    v.data_type,
+                    SnowflakeType::Number { .. }
+                        | SnowflakeType::Varchar
+                        | SnowflakeType::Boolean
+                        | SnowflakeType::Binary
+                        | SnowflakeType::Float
+                        | SnowflakeType::Null
+                )
+        })
+    {
+        return Err(refuse("expected scalar distinct count inputs".to_owned()));
+    }
+    diverge(site.context, HLL_ESTIMATE, construct)?;
+    let input = if let [value] = values.as_slice() {
+        value.sql.clone()
+    } else {
+        let present = values
+            .iter()
+            .map(|v| format!("({}) IS NOT NULL", v.sql))
+            .collect::<Vec<_>>()
+            .join(" AND ");
+        let tuple = values
+            .iter()
+            .map(|v| v.sql.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!("CASE WHEN {present} THEN row({tuple}) END")
+    };
+    let log = site.context.log;
+    let data_type = count(log);
+    let sql = format!("approx_count_distinct({input}){over}");
+    Ok(Emitted::new(
+        cast(&sql, data_type, log).map_err(refuse)?,
+        data_type,
+    ))
+}
+
 fn count_tuples(
     arguments: &[Emitted],
     distinct: bool,

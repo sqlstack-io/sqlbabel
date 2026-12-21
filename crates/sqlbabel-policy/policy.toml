@@ -625,6 +625,13 @@ default = "allow"
 failure = "loud"
 reason = "Recordings hold TIME values at microseconds. Direct casts of valid clock literals keep the requested precision in DuckDB TIME_NS. Text columns with a non-zero sub-microsecond part raise above precision six, and TO_TIME and TIME refuse such literals. The failure is loud, never a wrong value."
 
+[divergences.hll_estimate]
+constructs = ["fn:HLL", "fn:APPROX_COUNT_DISTINCT", "fn:HLL_ESTIMATE"]
+replay = "refuse"
+default = "refuse"
+failure = "value"
+reason = "DuckDB uses a different approximate distinct count algorithm. For the integers 0 through 4,999, Snowflake estimates 4,905 and DuckDB estimates 4,902."
+
 # ANY_VALUE is documented to return some value of its group, so another value of the same group is
 # as right as Snowflake's: a recorded case passes when the converted value is one of its group's.
 [divergences.any_value_choice]

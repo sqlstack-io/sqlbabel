@@ -38,6 +38,7 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 | [CBRT can round differently in DuckDB](#cbrt_rounding) | `cbrt_rounding` | refused |
 | [HASH gives a different value in DuckDB](#hash) | `hash` | refused |
 | [CURRENT_DATE and CURRENT_TIMESTAMP read DuckDB's clock](#current_time) | `current_time` | allowed |
+| [Approximate distinct counts use a different algorithm](#hll_estimate) | `hll_estimate` | refused |
 | [ANY_VALUE may return another of the group's values](#any_value_choice) | `any_value_choice` | allowed |
 
 ### `variant_chain_type`
@@ -175,6 +176,14 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 - **What differs:** CURRENT_DATE and CURRENT_TIMESTAMP read the clock, so they differ between Snowflake and DuckDB and between runs.
 - **Fine when:** The result does not depend on the moment, such as a comparison with a fixed past date.
 - **Wrong when:** The result depends on the moment it runs: it differs, with no error.
+
+### `hll_estimate`
+
+**Approximate distinct counts use a different algorithm.** Refused by default.
+
+- **What differs:** For the integers 0 through 4,999, Snowflake estimates 4,905 and DuckDB estimates 4,902.
+- **Fine when:** You need an approximate count and accept DuckDB's estimator.
+- **Wrong when:** You need Snowflake's estimate or use it to make a decision near a threshold.
 
 ### `any_value_choice`
 

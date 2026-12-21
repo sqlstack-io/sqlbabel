@@ -470,12 +470,13 @@ fn conversion_findings(
     for note in &report.session_notes {
         text.push_str(&format!("sqlbabel {command}: note: {note}\n"));
     }
-    if verbose && !report.known_differences.is_empty() {
-        let warnings: Vec<Diagnostic> = report
-            .known_differences
-            .iter()
-            .map(|used| difference_warning(used, sql))
-            .collect();
+    let warnings: Vec<Diagnostic> = report
+        .known_differences
+        .iter()
+        .filter(|used| verbose || used.name == sqlbabel_policy::policy::constants::HLL_ESTIMATE)
+        .map(|used| difference_warning(used, sql))
+        .collect();
+    if !warnings.is_empty() {
         text.push_str(&render_styled_diagnostics(
             &warnings,
             sql,
