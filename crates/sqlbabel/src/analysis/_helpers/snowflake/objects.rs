@@ -1059,13 +1059,7 @@ pub(crate) fn semantic_script(words: &[&str], count: usize) -> Option<Vec<String
         .unwrap_or(words)
         .split(|w| *w == TERMINATOR);
     let [
-        "CREATE",
-        "TRANSIENT",
-        "TABLE",
-        db,
-        ".",
-        schema,
-        ".",
+        prefix @ ..,
         table,
         "(",
         key,
@@ -1084,7 +1078,13 @@ pub(crate) fn semantic_script(words: &[&str], count: usize) -> Option<Vec<String
     else {
         return None;
     };
-    let scope = [script_identifier(db)?, ".", script_identifier(schema)?, "."];
+    let scope: &[&str] = match prefix {
+        ["CREATE", "TABLE"] => &[],
+        ["CREATE", "TRANSIENT", "TABLE", db, ".", schema, "."] => {
+            &[script_identifier(db)?, ".", script_identifier(schema)?, "."]
+        }
+        _ => return None,
+    };
     let columns = [
         script_identifier(key)?,
         script_identifier(label)?,
@@ -1097,13 +1097,13 @@ pub(crate) fn semantic_script(words: &[&str], count: usize) -> Option<Vec<String
     let values = statements
         .next()?
         .strip_prefix(&["INSERT", "INTO"])?
-        .strip_prefix(&scope)?
+        .strip_prefix(scope)?
         .strip_prefix(&[table, "VALUES"])?;
     let rows = literal_rows(
         values,
         &[NUMBER_SIGNATURE, TEXT_SIGNATURE, NUMBER_SIGNATURE],
     )?;
-    let (view, definition) = semantic_definition(statements.next()?, &scope, table, columns)?;
+    let (view, definition) = semantic_definition(statements.next()?, scope, table, columns)?;
     let mut output = vec![
         format!(
             "CREATE TABLE \"{table}\" (\"{key}\" DECIMAL(38,0), \"{label}\" VARCHAR, \"{amount}\" DECIMAL(38,0)); COMMENT ON TABLE \"{table}\" IS {comment}"
@@ -1115,7 +1115,7 @@ pub(crate) fn semantic_script(words: &[&str], count: usize) -> Option<Vec<String
     for statement in statements {
         let query = statement
             .strip_prefix(&["SELECT", "*", "FROM", "SEMANTIC_VIEW", "("])?
-            .strip_prefix(&scope)?
+            .strip_prefix(scope)?
             .strip_prefix(&[view.name])?;
         output.push(semantic_read(query, &view)?);
     }

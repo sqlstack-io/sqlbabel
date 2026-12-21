@@ -24,7 +24,8 @@ pub(crate) fn routine_script(sql: &str, count: usize, ignore_case: bool) -> Opti
         return metric_script(&words, count).or_else(|| semantic_script(&words, count));
     }
     if words.starts_with(&["CREATE", "TABLE"]) {
-        return crate::analysis::_helpers::snowflake::calls::stored_calls(&words, count);
+        return crate::analysis::_helpers::snowflake::calls::stored_calls(&words, count)
+            .or_else(|| semantic_script(&words, count));
     }
     if !ignore_case && words.contains(&"->>") {
         let words = words.strip_suffix(&[TERMINATOR]).unwrap_or(&words);

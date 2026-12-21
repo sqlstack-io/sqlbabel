@@ -1488,3 +1488,7 @@ reason = "Check that the dropped snapshot no longer appears in the current schem
 forms = ["sf.ddl.undrop-dynamic-table"]
 constructs = ["node:select"]
 reason = "Restore the original two-row snapshot without reading a new base row. The cited setup and read together identify this form."
+
+[[link]]
+constructs = ["node:semantic_view"]
+forms = ["sf.query.semantic-view"]

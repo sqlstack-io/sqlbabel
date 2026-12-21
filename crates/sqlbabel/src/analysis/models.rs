@@ -285,6 +285,7 @@ impl CaseConverter for PipelineConverter {
         if !case.setup.is_empty()
             && (snapshot
                 || case.query_sql.starts_with("SELECT SYSTEM$GET_TAG(")
+                || case.query_sql.starts_with("SELECT * FROM SEMANTIC_VIEW(")
                 || case.source_sql.starts_with("SHOW ")
                 || case.source_sql.starts_with("DESC "))
         {
