@@ -173,7 +173,7 @@ the name. Each entry of `python_functions` has these fields:
 | Field | Meaning |
 |-------|---------|
 | `name` | The function's name, as the converted SQL calls it. |
-| `abi` | `scalar-v1` for scalar values, `variant-json-v1` for a `VARIANT` result as JSON text, or `xml-v1` for built-in XML functions. |
+| `abi` | `scalar-v1` for scalar values, `variant-json-v1` for a `VARIANT` result as JSON text, `xml-v1` for XML functions, or `digest-v1` for SHA-2 digests. |
 | `arguments` | The DuckDB types of its arguments. |
 | `returns` | The DuckDB type of its result. |
 | `volatility` | `volatile` or `immutable`. |
@@ -187,6 +187,13 @@ describes. DuckDB reports it as an invalid input error:
 ```text
 Invalid Input Error: Python exception occurred while executing the UDF: CrossingError: 'python_value_crossing: a Python int 7 returned as VARCHAR'
 ```
+
+### Computing SHA-2 digests
+
+DuckDB handles the default 256-bit digest. For `SHA2`, `SHA2_HEX` or `SHA2_BINARY` with a
+literal size of `224`, `384` or `512`, set `python_runtime=True` and register the report's
+`python_functions`. SQLBabel supplies the `digest-v1` handler through Python's `hashlib`.
+Pass `handlers={}` if you have no project functions. The name `__SQLBABEL_SHA2` is reserved.
 
 ### Reading XML
 

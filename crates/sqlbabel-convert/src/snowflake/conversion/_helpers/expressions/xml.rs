@@ -12,7 +12,9 @@ use crate::snowflake::conversion::_helpers::expressions::scalar::convert_express
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::identifier_name;
-use crate::snowflake::conversion::constants::{XML_CHECK, XML_GET, XML_PARSE, XML_RULE};
+use crate::snowflake::conversion::constants::{
+    XML_CHECK, XML_GENERATE, XML_GET, XML_PARSE, XML_RULE, XML_TEXT,
+};
 
 pub(crate) fn xml_handler(
     name: &str,
@@ -60,6 +62,19 @@ pub(crate) fn xml_call(
     let text =
         |arg: &Emitted| matches!(arg.data_type, SnowflakeType::Varchar | SnowflakeType::Null);
     let (name, inputs) = match (construct.name.as_str(), args.as_slice()) {
+        ("TO_XML", [doc])
+            if doc.held == Holding::Xml
+                && ["PARSE_XML", "XMLGET"].iter().any(|name| {
+                    super::temporal_functions::builtin(&arguments[0], name, site).is_some()
+                }) =>
+        {
+            (XML_TEXT, format!("CAST({} AS VARCHAR)", doc.sql))
+        }
+        ("TO_XML", [doc])
+            if super::temporal_functions::builtin(&arguments[0], "PARSE_JSON", site).is_some() =>
+        {
+            (XML_GENERATE, format!("CAST({} AS VARCHAR)", doc.sql))
+        }
         ("CHECK_XML", [doc]) if text(doc) => (XML_CHECK, doc.sql.clone()),
         ("PARSE_XML", [doc]) if text(doc) => (XML_PARSE, format!("{}, FALSE", doc.sql)),
         ("PARSE_XML", [doc, flag])
@@ -94,7 +109,7 @@ pub(crate) fn xml_call(
     };
     xml_handler(name, construct, site.context)?;
     let call = format!("\"{name}\"({inputs})");
-    if name == XML_CHECK {
+    if matches!(name, XML_CHECK | XML_TEXT | XML_GENERATE) {
         return Ok(Emitted::new(call, SnowflakeType::Varchar));
     }
     Ok(Emitted {

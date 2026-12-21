@@ -814,6 +814,23 @@ fn given_character_distance_when_converting_then_check_the_whole_recurrence() {
 }
 
 #[test]
+fn given_known_text_when_normalizing_then_follow_duckdbs_unicode_tables() {
+    let test_cases = [ConvertTestCase {
+        description: "known text normalizes by DuckDB's Unicode 15.1 tables: characters Unicode added since neither compose nor decompose nor strip as marks",
+        query: "SELECT nfc_normalize('e\u{301}\u{105D2}\u{307}') AS a, strip_accents('\u{105C9}') AS b, strip_accents('a\u{1ACF}e\u{301}') AS c",
+        expected_sql: "SELECT CASE 'e\u{301}\u{105D2}\u{307}' WHEN 'e\u{301}\u{105D2}\u{307}' THEN '\u{e9}\u{105D2}\u{307}' END AS `a`, CASE '\u{105C9}' WHEN '\u{105C9}' THEN '\u{105C9}' END AS `b`, CASE 'a\u{1ACF}e\u{301}' WHEN 'a\u{1ACF}e\u{301}' THEN 'a\u{1ACF}e' END AS `c`",
+    }];
+    for test_case in test_cases {
+        let converted = analyze_databricks(test_case.query).expect("query converts");
+        assert_eq!(
+            converted.sql, test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_phonetic_keys_when_converting_then_preserve_the_initial_run() {
     let test_cases = [
         ReturningTestCase {
@@ -863,7 +880,52 @@ fn given_exact_variance_when_converting_then_validate_the_setup_and_formula_toge
         CAST(CAST(count("x") * count("x") AS DECIMAL(38,0)) AS HUGEINT), 6, true) AS DECIMAL(38,0)) * 0.000001 AS DECIMAL(38,6)) END) AS r FROM t"#;
     let setup = helper_statements(&[query]);
     let program = format!("{};{query}", setup.join(";"));
+    let labeled = program.replace(
+        "AS r FROM",
+        "AS r, (CASE WHEN count(*) >= 0 THEN 'NUMBER(38,6)[SB16]' END) AS kind FROM",
+    );
+    assert!(analyze_databricks(&labeled).is_ok());
+    assert!(analyze_databricks(&labeled.replace("NUMBER(38,6)", "NUMBER(38,10)")).is_err());
+    let over = r#" OVER (PARTITION BY "g" ORDER BY "k" ASC NULLS FIRST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)"#;
+    let ordered = query
+        .replace("AS x)", "AS x, 'p' AS g, CAST(NULL AS DECIMAL(38,0)) AS k UNION ALL SELECT CAST(7 AS DECIMAL(38,0)), 'p', CAST(2 AS DECIMAL(38,0)))")
+        .replace(r#"count("x")"#, &format!(r#"count("x"){over}"#))
+        .replace(r#"sum("x")"#, &format!(r#"sum("x"){over}"#))
+        .replace("0))) AS DECIMAL", &format!("0))){over} AS DECIMAL"));
+    let ordered = format!("{};{ordered}", setup.join(";"));
+    let frame = " OVER (PARTITION BY `g` ORDER BY `k` ASC NULLS FIRST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)";
+    let actual = analyze_databricks(&ordered).expect("unique positions including one NULL");
+    assert_eq!(actual.sql.matches(frame).count(), 7);
+    let distinct = query
+        .replace("AS x)", "AS x UNION ALL SELECT CAST(-4 AS DECIMAL(38,0)) UNION ALL SELECT CAST(4 AS DECIMAL(38,0)))")
+        .replace(r#"count("x")"#, r#"count(DISTINCT "x")"#)
+        .replace(r#"sum("x")"#, r#"sum(DISTINCT "x")"#)
+        .replace(
+            r#"sum(CAST("x" AS DECIMAL(38,0)) * CAST("x" AS DECIMAL(38,0)))"#,
+            r#"list_sum(list_transform(list(DISTINCT "x"), lambda __sqlbabel_squared: CAST(__sqlbabel_squared AS DECIMAL(38,0)) * CAST(__sqlbabel_squared AS DECIMAL(38,0))))"#,
+        );
+    let distinct = format!("{};{distinct}", setup.join(";"));
+    let actual = analyze_databricks(&distinct).expect("opposite values have equal squares");
+    assert!(actual.sql.contains("AGGREGATE(COLLECT_SET(CAST(`x` AS DECIMAL(38,0))), CAST(0 AS DECIMAL(38,0)), (s, v) -> s + v * v)"));
     let test_cases = [
+        MetricTestCase {
+            description: "the sum of squares must also deduplicate before squaring",
+            setup: None,
+            query: distinct.replace("list(DISTINCT ", "list("),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "two NULL positions make the moving frame ambiguous",
+            setup: None,
+            query: ordered.replace("CAST(2 AS DECIMAL", "CAST(NULL AS DECIMAL"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "the guard and numerator cannot use different frames",
+            setup: None,
+            query: ordered.replacen("1 PRECEDING", "2 PRECEDING", 1),
+            expected_sql: None,
+        },
         MetricTestCase {
             description: "verified quotient keeps the count guard and six-place rounding",
             setup: None,
@@ -919,6 +981,135 @@ fn given_exact_variance_when_converting_then_validate_the_setup_and_formula_toge
         let actual = analyze_databricks(&test_case.query);
         assert_eq!(
             actual.ok().map(|result| result.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_calendar_quotients_when_converting_then_require_both_month_ends() {
+    let query = r#"WITH t AS (SELECT CAST('2024-03-31' AS DATE) AS a, CAST('2024-02-29' AS DATE) AS b)
+        SELECT (CASE WHEN (day("a") = day("b") OR (last_day("a") = "a" AND last_day("b") = "b"))
+        THEN CAST(((year("a") - year("b")) * 12 + month("a") - month("b")) AS DECIMAL(27,6))
+        ELSE CAST(CAST(sqlbabel.decimal_quotient_v2('#0123456789ab',
+        CAST((CAST(((year("a") - year("b")) * 12 + month("a") - month("b")) AS HUGEINT) * 2678400000000000
+        + CAST(day("a") - day("b") AS HUGEINT) * 86400000000000 + CAST(0 AS HUGEINT) - CAST(0 AS HUGEINT)) AS HUGEINT),
+        2678400000000000, 6, true) AS DECIMAL(38,0)) * 0.000001 AS DECIMAL(27,6)) END) AS r FROM t"#;
+    let program = format!("{};{query}", helper_statements(&[query]).join(";"));
+    let test_cases = [
+        MetricTestCase {
+            description: "both leap year endpoints are month ends",
+            setup: None,
+            query: program.clone(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT DATE '2024-03-31' AS `a`, DATE '2024-02-29' AS `b`) SELECT CAST(CASE WHEN DAY(`a`) = DAY(`b`) OR (LAST_DAY(`a`) = `a` AND LAST_DAY(`b`) = `b`) THEN ((YEAR(`a`) - YEAR(`b`)) * 12 + MONTH(`a`) - MONTH(`b`)) ELSE CAST((((YEAR(`a`) - YEAR(`b`)) * 12 + MONTH(`a`) - MONTH(`b`)) * 2678400L + (DAY(`a`) - DAY(`b`)) * 86400L + 0 - 0) AS DECIMAL(38,0)) / CAST(2678400 AS DECIMAL(38,0)) END AS DECIMAL(27,6)) AS `r` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "one month end cannot suppress a fraction",
+            setup: None,
+            query: program.replace("AND last_day", "OR last_day"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "the signed numerator must use the same month as the denominator",
+            setup: None,
+            query: program.replacen("2678400000000000", "2678400000000001", 1),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result.ok().map(|r| r.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_integer_quotients_when_converting_then_preserve_zero_and_null_guards() {
+    let query = r#"WITH t AS (SELECT CAST(NULL AS DECIMAL(38,0)) AS a, CAST(0 AS DECIMAL(38,0)) AS b)
+        SELECT CAST(CAST(sqlbabel.decimal_quotient_v2('#0123456789ab', CAST("a" AS HUGEINT), CAST("b" AS HUGEINT), 6, true) AS DECIMAL(38,0)) * 0.000001 AS DECIMAL(38,6)) AS r FROM t"#;
+    let setup = helper_statements(&[query]).join(";");
+    let ratio = query.replace("AS b)", "AS b, 'p' AS g)").replace(r#""b" AS HUGEINT"#, r#"list_transform([CAST(sum("a") OVER (PARTITION BY "g" ORDER BY "b" ASC NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS DECIMAL(38,0))], lambda zero_tested: nullif(zero_tested, 0))[1] AS HUGEINT"#);
+    let ratio = format!("{setup};{ratio}");
+    assert!(
+        analyze_databricks(&ratio)
+            .unwrap()
+            .sql
+            .contains("OVER (PARTITION BY `g`)")
+    );
+    assert!(analyze_databricks(&ratio.replace("UNBOUNDED FOLLOWING", "CURRENT ROW")).is_err());
+    let guarded = query
+        .replace("SELECT CAST(CAST(sqlbabel", r#"SELECT (CASE WHEN "a" IS NULL THEN NULL WHEN "b" = 0 OR "b" IS NULL THEN CAST(0 AS DECIMAL(38,6)) ELSE CAST(CAST(sqlbabel"#)
+        .replace(" AS r FROM", " END) AS r FROM");
+    let scaled = r#"WITH t AS (SELECT CAST(1.25 AS DECIMAL(38,10)) AS a, CAST(3 AS DECIMAL(38,0)) AS b)
+        SELECT CAST(CAST(sqlbabel.decimal_quotient_v2('#0123456789ab',
+        (CAST(trunc(CAST("a" AS DECIMAL(38,10))) AS HUGEINT) * 10000000000 + CAST((CAST("a" AS DECIMAL(38,10)) - trunc(CAST("a" AS DECIMAL(38,10)))) * 10000000000 AS HUGEINT)),
+        CAST("b" AS HUGEINT), 2, true) AS DECIMAL(38,0)) * 0.000000000001 AS DECIMAL(38,12)) AS r FROM t"#;
+    let wide = scaled
+        .replace("1.25", "100000000000050000000000000.0000000000")
+        .replace("CAST(3 AS", "CAST(100000000000000000000000000 AS");
+    let result =
+        analyze_databricks(&format!("{setup};{wide}")).expect("large divisor bounds the quotient");
+    assert!(
+        result
+            .sql
+            .contains("CAST(CONCAT(CAST(`b` AS STRING), 'E-6') AS DECIMAL(38,6))")
+    );
+    let test_cases = [
+        MetricTestCase {
+            description: "reserve twelve places before division rather than padding a six-place result",
+            setup: None,
+            query: scaled.to_owned(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT CAST(CAST('1.25' AS DECIMAL(3,2)) AS DECIMAL(38,10)) AS `a`, CAST(CAST('3' AS INT) AS DECIMAL(38,0)) AS `b`) SELECT CASE WHEN `a` IS NULL THEN NULL WHEN `b` = 0 THEN RAISE_ERROR('sqlbabel:100051#0123456789ab: Division by zero') ELSE CAST(CAST(`a` AS DECIMAL(36,10)) / CAST(`b` AS DECIMAL(38,0)) AS DECIMAL(38,12)) END AS `r` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "narrowing the numerator cannot discard integral digits",
+            setup: None,
+            query: scaled.replace("1.25", "999999999999999999999999999.25"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "the quotient shift must agree with both operands and the result",
+            setup: None,
+            query: scaled.replace("2, true", "3, true"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "NULL numerator takes precedence over division by zero",
+            setup: None,
+            query: query.to_owned(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT CAST(NULL AS DECIMAL(38,0)) AS `a`, CAST(CAST('0' AS INT) AS DECIMAL(38,0)) AS `b`) SELECT CASE WHEN `a` IS NULL THEN NULL WHEN `b` = 0 THEN RAISE_ERROR('sqlbabel:100051#0123456789ab: Division by zero') ELSE CAST(CAST(`a` AS DECIMAL(38,0)) / CAST(`b` AS DECIMAL(38,0)) AS DECIMAL(38,6)) END AS `r` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "a NULL divisor may return zero only under the explicit guard",
+            setup: None,
+            query: guarded.clone(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT CAST(NULL AS DECIMAL(38,0)) AS `a`, CAST(CAST('0' AS INT) AS DECIMAL(38,0)) AS `b`) SELECT CASE WHEN `a` IS NULL THEN NULL WHEN `b` = 0 OR `b` IS NULL THEN CAST(0 AS DECIMAL(38,6)) ELSE CAST(CAST(`a` AS DECIMAL(38,0)) / CAST(`b` AS DECIMAL(38,0)) AS DECIMAL(38,6)) END AS `r` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "a guard on the wrong input cannot protect the divisor",
+            setup: None,
+            query: guarded.replace(r#""b" = 0"#, r#""a" = 0"#),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&format!("{setup};{}", test_case.query));
+        assert_eq!(
+            result.ok().map(|result| result.sql).as_deref(),
             test_case.expected_sql,
             "{}",
             test_case.description

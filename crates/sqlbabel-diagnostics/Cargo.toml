@@ -20,10 +20,10 @@ serde_json.workspace = true
 sqlbabel-syntax.workspace = true
 
 [dev-dependencies]
-sqlbabel-syntax-snowflake.workspace = true
+sqlbabel-syntax-snowflake = { path = "../sqlbabel-syntax-snowflake" }
 # The tests read Snowflake's error kinds and rejections too.
-sqlbabel-diagnostics = { workspace = true, features = ["snowflake"] }
-sqlbabel-parse.workspace = true
+sqlbabel-diagnostics = { path = ".", features = ["snowflake"] }
+sqlbabel-parse = { path = "../sqlbabel-parse" }
 
 [lints]
 workspace = true

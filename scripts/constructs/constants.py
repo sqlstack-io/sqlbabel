@@ -44,3 +44,6 @@ COUNT_WITNESSES: dict[str, str] = {
     "2b24f8a1a88ab81afdef76e0ea0e4b6f829cceaede42284f5583c7c132e977fb": "boundary",
     "d91ea3e6ac9d39ea74ca9a492ddfab9914dad7be9fe9354216468f6360dac577": "null",
 }
+TEXT_PANEL: str = "41c59a27218625cc17bb001b087d924d06db2d9fc6b815f947c6da082a559d4f"
+TEXT_MIN_WITNESSES: int = 3
+TEXT_SUBJECTS: dict[str, str] = {"v": "?", "upper(v)": "upper(?)", "lower(v)": "lower(?)"}

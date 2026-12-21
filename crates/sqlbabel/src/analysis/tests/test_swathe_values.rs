@@ -230,6 +230,11 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             expected_outcome: Ok("2.0"),
         },
         FirstValueTestCase {
+            description: "AVG casts numeric text to FLOAT before counting non-NULL values",
+            sql: "SELECT AVG(column1) AS a FROM VALUES ('1.25'),(NULL),('-0.5')",
+            expected_outcome: Ok("0.375"),
+        },
+        FirstValueTestCase {
             description: "an order-dependent average cannot decide a threshold predicate",
             sql: "SELECT AVG(column1::FLOAT) > 0.2::FLOAT AS a FROM VALUES (0.1),(0.2),(0.3)",
             expected_outcome: Err("float_sum_order"),

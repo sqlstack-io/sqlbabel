@@ -33,3 +33,15 @@ reading = "Compare the value, column label and precision of the returned integer
 cases = ["cases/translation/utility/execute-immediate.immediate.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.utility.execute-immediate-from.t001"
+form = "sf.utility.execute-immediate-from"
+kind = "grammar_alternative"
+target = "EXECUTE IMMEDIATE FROM"
+note = "Return the signed integer and column name from the sole SQL file created on a fresh internal stage."
+catches = "dropping the sign, using the file name as the alias or returning a status row"
+reading = "Compare the named integer returned by the query in a single uncompressed file."
+cases = ["cases/translation/utility/execute-immediate-from.toml#read001"]
+required = true
+expects = "rows"

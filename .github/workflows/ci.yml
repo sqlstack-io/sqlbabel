@@ -78,7 +78,6 @@ jobs:
     env:
       # Limit simultaneous C++ compilations when building DuckDB with all extensions.
       CARGO_BUILD_JOBS: "2"
-      DUCKDB_CMAKE_BUILD_TYPE: MinSizeRel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

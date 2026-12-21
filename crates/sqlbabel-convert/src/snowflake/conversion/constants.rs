@@ -30,6 +30,7 @@ pub(crate) const TOP_K_ACCUMULATE: &str = "APPROX_TOP_K_ACCUMULATE";
 pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
 /// The aggregates the parser keeps as named calls that convert.
 pub const NAMED_AGGREGATE_NAMES: &[&str] = &[
+    "ACCUMULATE",
     "HLL",
     "APPROX_COUNT_DISTINCT",
     DIGEST,
@@ -617,8 +618,8 @@ pub const XML_RULE: &str = "rule.xml";
 pub const XML_SPEC: crate::snowflake::conversion::models::RuleSpec =
     crate::snowflake::conversion::models::RuleSpec {
         id: XML_RULE,
-        constructs: &["fn:CHECK_XML", "fn:PARSE_XML", "fn:XMLGET"],
-        conditions: "Python runtime. An XML document in text, with optional auto-conversion disabled, or a child element by tag and zero-based instance. A direct colon path, GET with a literal key or GET_PATH with a single plain key retains the XML type of a field in an object constructed solely from XML values. GET_IGNORE_CASE does not retain it. Document type declarations are unsupported.",
+        constructs: &["fn:CHECK_XML", "fn:PARSE_XML", "fn:XMLGET", "fn:TO_XML"],
+        conditions: "Python runtime. An XML document in text, with optional auto-conversion disabled, or a child element by tag and zero-based instance. TO_XML writes XML elements or generates typed tags from PARSE_JSON with simple ASCII keys, strings, booleans, integers and JSON nulls. A direct colon path, GET with a literal key or GET_PATH with a single plain key retains the XML type of a field in an object constructed solely from XML values. GET_IGNORE_CASE does not retain it. Document type declarations are unsupported.",
         failures: &[sqlbabel_diagnostics::failures::models::FailureMode {
             kind: sqlbabel_diagnostics::failures::models::ErrorKind::XmlParse,
             snowflake: &[sqlbabel_diagnostics::failures::constants::XML_NOT_PARSED],
@@ -628,12 +629,16 @@ pub const XML_CHECK: &str = "__SQLBABEL_CHECK_XML";
 pub const XML_PARSE: &str = "__SQLBABEL_PARSE_XML";
 pub const XML_GET: &str = "__SQLBABEL_XMLGET";
 pub const XML_TEXT: &str = "__SQLBABEL_XML_TEXT";
+pub const XML_GENERATE: &str = "__SQLBABEL_XML_GENERATE";
 pub const XML_JSON: &str = "__SQLBABEL_XML_JSON";
+pub const SHA2_HANDLER: &str = "__SQLBABEL_SHA2";
+pub const DIGEST_SIGNATURE: (&str, &[&str]) = (SHA2_HANDLER, &["VARCHAR", "BIGINT"]);
 pub const XML_SIGNATURES: &[(&str, &[&str])] = &[
     (XML_CHECK, &["VARCHAR"]),
     (XML_PARSE, &["VARCHAR", "BOOLEAN"]),
     (XML_GET, &["VARCHAR", "VARCHAR", "BIGINT"]),
     (XML_TEXT, &["VARCHAR"]),
+    (XML_GENERATE, &["VARCHAR"]),
     (XML_JSON, &["VARCHAR"]),
 ];
 /// The relation a SQL function body reads its parameters from.
@@ -1920,6 +1925,7 @@ pub(crate) const UNALIASED_QUOTED_KINDS: &[&str] = &["j_s_o_n_extract", "literal
 /// The most digits of a whole NUMBER put into a VARIANT unchecked, as JSON reads it as one integer.
 pub const WHOLE_JSON_DIGITS: u8 = 18;
 pub(crate) const NAMED_AGGREGATES_CONSTRUCTS: &[&str] = &[
+    "fn:ACCUMULATE",
     "fn:HLL",
     "fn:APPROX_COUNT_DISTINCT",
     "fn:HLL_ESTIMATE",

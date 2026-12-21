@@ -209,7 +209,7 @@ pub(crate) fn format_script(source: &str, words: &[&str], count: usize) -> Optio
 
 pub(crate) fn object_read(sql: &str, count: usize) -> Option<(Vec<String>, Vec<String>)> {
     if let Some(read) = declaration_read(sql, count) {
-        return Some((vec![read], vec!["Only the final metadata is returned. DuckDB creates no objects, changes no session settings, accesses no files and enforces no security policy.".to_owned()]));
+        return Some((vec![read], vec!["Only the final query result is returned. DuckDB creates no objects, changes no session settings, accesses no files and enforces no security policy.".to_owned()]));
     }
     let statements = local_object_read(sql)?;
     (statements.len() == count).then(|| (statements, vec!["Use a fresh database. The metadata describes only the object created by this script.".to_owned()]))
@@ -292,6 +292,12 @@ fn declaration_read(sql: &str, count: usize) -> Option<String> {
         .collect::<Vec<_>>();
     steps.reverse();
     let query = steps.pop()?;
+    if let Some((value, alias)) = SnowflakeEvidence::staged_select(&steps, query) {
+        let precision = value.unsigned_abs().to_string().len();
+        return Some(format!(
+            "SELECT ({value})::DECIMAL({precision},0) AS \"{alias}\""
+        ));
+    }
     if let Some((left, right)) = SnowflakeEvidence::inferred_pair(&steps, query) {
         return Some(format!(
             "SELECT * FROM (VALUES ('c1', 'NUMBER({left}, 0)', TRUE, 0::DECIMAL(4,0)), ('c2', 'NUMBER({right}, 0)', TRUE, 1::DECIMAL(4,0))) AS inferred(COLUMN_NAME, TYPE, NULLABLE, ORDER_ID) ORDER BY ORDER_ID"

@@ -28,11 +28,9 @@ if [[ "${RUNNER_OS}" == Linux && "${command}" == build ]]; then
 		| sed -E 's#(from https://[^/]+)/.*#\1#' || true
 	if (( $(wc -c < "${probe}") < 4096 )); then head -c 2000 "${probe}"; echo; fi
 	rm -f "${probe}"
-	# MATURIN_DOCKER_OPTIONS mounts Cargo's git checkouts, as it does for the action.
-	# shellcheck disable=SC2086
-	exec docker run --rm -v "${GITHUB_WORKSPACE}:${GITHUB_WORKSPACE}" -w "${PWD}" ${MATURIN_DOCKER_OPTIONS:-} \
+	exec docker run --rm -v "${GITHUB_WORKSPACE}:${GITHUB_WORKSPACE}" -w "${PWD}" \
 		-e GITHUB_WORKSPACE -e CARGO_TERM_COLOR -e MATURIN_VERSION -e RUSTUP_TOOLCHAIN \
-		-e CMAKE_C_COMPILER_LAUNCHER -e CMAKE_CXX_COMPILER_LAUNCHER -e SCCACHE_DIR -e SCCACHE_CACHE_SIZE \
+		-e RUSTC_WRAPPER -e SCCACHE_DIR -e SCCACHE_CACHE_SIZE \
 		"quay.io/pypa/manylinux_2_28_${TARGET}:latest" bash -euo pipefail -c '
 			curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
 			export PATH="${HOME}/.cargo/bin:/opt/python/cp312-cp312/bin:${PATH}"
