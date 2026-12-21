@@ -4,6 +4,7 @@ use sqlbabel_blocks::arrays::main::json_array_range::json_array_range;
 use sqlbabel_blocks::arrays::main::json_array_reverse::json_array_reverse;
 use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+use sqlbabel_blocks::semi_structured::main::json_get_computed::json_get_computed;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
@@ -21,6 +22,24 @@ fn given_variant_writers_when_sorting_objects_then_preserve_array_order_and_key_
             expected_sql: Some(
                 r#"WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `n`, '[3,{"A":2,"a":1}]' AS `v`) SELECT CASE WHEN `t`.`v` = 'null' THEN NULL WHEN SUBSTRING(`t`.`v`, 1, 1) = '"' THEN CAST(PARSE_JSON(`t`.`v`) AS STRING) ELSE `t`.`v` END AS `s`, MD5(`t`.`v`) AS `digest`, `t`.`v` AS `raw` FROM `t`"#,
             ),
+        },
+        MetricTestCase {
+            description: "an empty quoted path step fails during binding",
+            setup: None,
+            query: program.replace(
+                r#""t"."v" AS raw"#,
+                r#"json_extract("t"."v", '$.""') AS raw"#,
+            ),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a twenty-digit index fails even if all but one digit are zeros",
+            setup: None,
+            query: program.replace(
+                r#""t"."v" AS raw"#,
+                r#"json_extract("t"."v", '$[00000000000000000001]') AS raw"#,
+            ),
+            expected_sql: None,
         },
         MetricTestCase {
             description: "a nested duplicate key cannot be discarded",
@@ -47,6 +66,44 @@ fn given_variant_writers_when_sorting_objects_then_preserve_array_order_and_key_
                 "{};{query}",
                 helper_statements(&["sqlbabel.variant_json_text_v2("]).join(";")
             ),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query);
+        assert_eq!(
+            actual.ok().map(|result| result.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_computed_key_when_reading_a_star_then_match_the_literal_key() {
+    let get = json_get_computed(
+        r#""INPUT"."V""#,
+        (r#""INPUT"."K""#, false),
+        &ProvenanceLog::default(),
+    );
+    let query = format!(
+        r#"SELECT * REPLACE (CAST(sqlbabel.variant_json_text_v2('#123456789abc', "a") AS JSON) AS "a") FROM (WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS n, json('{{"a":1,"*":null}}') AS "V", '*' AS "K") SELECT {get} AS a FROM "INPUT") AS result"#
+    );
+    let program = format!("{};{query}", helper_statements(&[&query]).join(";"));
+    let test_cases = [
+        MetricTestCase {
+            description: "JSON null survives a hit and only a miss returns SQL NULL",
+            setup: None,
+            query: program.clone(),
+            expected_sql: Some(
+                r#"WITH `INPUT` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `n`, '{"*":null,"a":1}' AS `V`, '*' AS `K`) SELECT CASE `INPUT`.`V` WHEN '{"*":null,"a":1}' THEN CASE `INPUT`.`K` WHEN '*' THEN 'null' WHEN 'a' THEN '1' END END AS `a` FROM `INPUT`"#,
+            ),
+        },
+        MetricTestCase {
+            description: "a different special key changes the meaning of the path",
+            setup: None,
+            query: program.replace("IN ('', '*')", "IN ('', 'a')"),
             expected_sql: None,
         },
     ];

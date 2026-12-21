@@ -7,6 +7,9 @@ pub const MAX_TREE_DEPTH: usize = 128;
 pub(crate) const VARIANCE_ROWS: usize = 1000;
 #[cfg(feature = "databricks")]
 pub(crate) const QUOTIENT_SITE_DIGITS: usize = 12;
+/// DuckDB counts leading zeros when binding a JSON path index.
+#[cfg(feature = "databricks")]
+pub(crate) const JSON_PATH_INDEX_DIGITS: usize = 19;
 /// Bounds on closed metric patterns. Two counted levels must stay under RE2's limit of 1000.
 pub(crate) const METRIC_PATTERN_BYTES: usize = 512;
 pub(crate) const METRIC_REPEAT_LIMIT: u8 = 31;

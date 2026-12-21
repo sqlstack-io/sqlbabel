@@ -96,7 +96,7 @@ pub(super) fn normalize(node: &mut Value) -> Result<(), Refusal> {
             .ok_or_else(invalid)?
             .as_array_mut()
             .ok_or_else(invalid)?;
-        let [_, value] = items.as_mut_slice() else {
+        let [_, value, ..] = items.as_mut_slice() else {
             return Err(invalid());
         };
         let value = if value.get("alias").is_some() {

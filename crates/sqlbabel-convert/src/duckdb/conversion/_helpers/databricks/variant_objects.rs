@@ -2,6 +2,7 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+use sqlbabel_blocks::semi_structured::main::json_get_computed::json_get_computed;
 use sqlbabel_blocks::variants::main::json_is_kind::json_is_kind;
 use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
 use sqlbabel_blocks::variants::main::json_object_delete::json_object_delete;
@@ -14,6 +15,59 @@ use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::databricks::variant_documents::invalid;
 use crate::duckdb::conversion::models::DuckdbType;
+
+/// Compare keys literally, so empty keys, dots and wildcards never become paths.
+pub(super) fn computed_get(
+    expr: &Value,
+    (source, x, values): (&str, &str, &[String]),
+    (relation, (step, ty)): (&str, &(String, DuckdbType)),
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let index = match ty {
+        DuckdbType::Varchar => false,
+        DuckdbType::Decimal { scale: 0, .. } => true,
+        _ => return Err(invalid()),
+    };
+    let col = format!(r#""{relation}"."{step}""#);
+    if !matches_formula(expr, &json_get_computed(source, (&col, index), log))? {
+        return Err(invalid());
+    }
+    let mut cases = String::new();
+    for text in values {
+        let value: Value = serde_json::from_str(text).map_err(|_| invalid())?;
+        let mut items = String::new();
+        match value {
+            Value::Array(array) if index => {
+                for (i, element) in array.iter().enumerate() {
+                    items.push_str(&format!(
+                        " WHEN {i} THEN {}",
+                        string_literal(&element.to_string())
+                    ));
+                }
+            }
+            Value::Object(object) if !index => {
+                for (key, element) in object {
+                    items.push_str(&format!(
+                        " WHEN {} THEN {}",
+                        string_literal(&key),
+                        string_literal(&element.to_string())
+                    ));
+                }
+            }
+            _ => continue,
+        }
+        if !items.is_empty() {
+            cases.push_str(&format!(
+                " WHEN {} THEN CASE `{relation}`.`{step}`{items} END",
+                string_literal(text)
+            ));
+        }
+    }
+    if cases.is_empty() {
+        return Ok("CAST(NULL AS STRING)".to_owned());
+    }
+    Ok(format!("CASE {x}{cases} END"))
+}
 
 fn delete_keys(expr: &Value) -> Result<Vec<String>, Refusal> {
     let row = &expr["subscript"]["this"]["function"]["args"][0]["array"]["expressions"][0];

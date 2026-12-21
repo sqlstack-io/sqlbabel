@@ -15,7 +15,9 @@ use crate::duckdb::conversion::_helpers::databricks::variant_arrays::array_text;
 use crate::duckdb::conversion::_helpers::databricks::variant_documents::{
     document_input, invalid, normalize,
 };
-use crate::duckdb::conversion::_helpers::databricks::variant_objects::object_projection;
+use crate::duckdb::conversion::_helpers::databricks::variant_objects::{
+    computed_get, object_projection,
+};
 use crate::duckdb::conversion::_helpers::expressions::json_literals::{document, located, written};
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{field, list, understood};
@@ -54,7 +56,7 @@ fn path_read(path: &str, x: &str, values: &[String]) -> Result<String, Refusal> 
     while !rest.is_empty() {
         if let Some(after) = rest.strip_prefix(".\"") {
             let (key, tail) = after.split_once('"').ok_or_else(invalid)?;
-            if key.contains('\\') {
+            if key.is_empty() || key.contains('\\') {
                 return Err(invalid());
             }
             rest = tail;
@@ -63,7 +65,10 @@ fn path_read(path: &str, x: &str, values: &[String]) -> Result<String, Refusal> 
                 .strip_prefix('[')
                 .and_then(|s| s.split_once(']'))
                 .ok_or_else(invalid)?;
-            if index.parse::<u32>().is_err() || !index.bytes().all(|b| b.is_ascii_digit()) {
+            if index.len() > crate::duckdb::conversion::constants::JSON_PATH_INDEX_DIGITS
+                || index.parse::<u32>().is_err()
+                || !index.bytes().all(|b| b.is_ascii_digit())
+            {
                 return Err(invalid());
             }
             rest = tail;
@@ -179,19 +184,22 @@ pub(super) fn writer_query(
     }
     let (prefix, from, input) = bind_input(&select, log)?;
     let document = if documents {
-        let [(key, values)] = input.text_values.as_slice() else {
-            return Err(invalid());
-        };
         let [
             (ordinal, DuckdbType::Decimal { scale: 0, .. }),
-            (second, DuckdbType::Varchar),
+            (key, DuckdbType::Varchar),
+            rest @ ..,
         ] = input.columns.as_slice()
         else {
             return Err(invalid());
         };
-        if second != key {
+        if rest.len() > 1 {
             return Err(invalid());
         }
+        let (_, values) = input
+            .text_values
+            .iter()
+            .find(|(k, _)| k == key)
+            .ok_or_else(invalid)?;
         if let Some(order) = select.get("order_by").filter(|o| !o.is_null()) {
             let order = understood(order, "order_by", &["expressions"])?;
             let [item] = list(order, "expressions") else {
@@ -205,6 +213,7 @@ pub(super) fn writer_query(
             format!("\"{relation}\".\"{key}\""),
             format!("`{relation}`.`{key}`"),
             values,
+            rest.first(),
         ))
     } else {
         None
@@ -219,7 +228,11 @@ pub(super) fn writer_query(
         }
         let expr = field(alias, "this");
         let (sql, ty) = match &document {
-            Some((source, x, values)) => projection(expr, source, (x, values), text)?,
+            Some((source, x, values, Some(step))) => {
+                let sql = computed_get(expr, (source, x, values), (&relation, step), log)?;
+                (sql, DuckdbType::Json)
+            }
+            Some((source, x, values, None)) => projection(expr, source, (x, values), text)?,
             None => (array_text(expr, &input, log)?, DuckdbType::Json),
         };
         if ty == DuckdbType::Json {
