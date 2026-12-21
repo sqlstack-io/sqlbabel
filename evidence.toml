@@ -12,8 +12,8 @@ commit = "e3d9df5fd74e52a700cb39cd8e13a158065bd9b6"
 content_sha256 = "7766d86633cf6354fc57f74e56398f25733d5aecf417497b50f49b4897a2bd28"
 
 [pins.databricks]
-commit = "e0e0c2e0039d2656f13e117b9b59c4572f0b7dc7"
-content_sha256 = "f228db24e3d3b160e7a5da559f82631afc282fc9439bff08737b3efc7bdfa493"
+commit = "4e18cba93e06b4ffec6cf5a29274848af1ec943b"
+content_sha256 = "1eb83aa86b072f16a92fcb641bc1d3d256a2e74d46598ddf00013ff45be22591"
 
 [pins.duckdb]
 commit = "ed8f37e8175d34097edfcdb52baf09e90941a026"
