@@ -795,8 +795,8 @@ expect_repository = "translated"
 [[query]]
 category = "aggregates"
 sql = '''SELECT APPROX_COUNT_DISTINCT(customer_id) AS approx_customers FROM orders'''
-expect = "refused SBL0002 fn:APPROX_COUNT_DISTINCT at 7..41"
-expect_repository = "refused SBL0002 fn:APPROX_COUNT_DISTINCT at 7..41"
+expect = "refused SBL0008 fn:APPROX_COUNT_DISTINCT at 7..41"
+expect_repository = "refused SBL0008 fn:APPROX_COUNT_DISTINCT at 7..41"
 
 [[query]]
 category = "aggregates"

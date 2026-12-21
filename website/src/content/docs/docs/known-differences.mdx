@@ -183,7 +183,7 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 
 - **What differs:** For the integers 0 through 4,999, Snowflake estimates 4,905 and DuckDB estimates 4,902.
 - **Fine when:** You need an approximate count and accept DuckDB's estimator.
-- **Wrong when:** You need Snowflake's estimate or use it to make a decision near a threshold.
+- **Wrong when:** DuckDB's estimate may fall on the other side of a decision threshold, with no error.
 
 ### `any_value_choice`
 
