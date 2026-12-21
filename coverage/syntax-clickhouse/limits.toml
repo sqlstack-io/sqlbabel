@@ -2260,14 +2260,6 @@ grammar = [
 reason = "the page's markdown escapes the optional brackets as `\\[ ... \\]`; they are the optional-part brackets, not tokens"
 
 [[reading]]
-form = "ch.functions.array.arrayfold"
-grammar_sha256 = "87126017381abdd3438e1e46fa809a07c2188c03cef36b8eea36d74fe95bdc07"
-grammar = [
-  "arrayFold ( <lambda_function> , <arr1> [ , <arr2> , <arr3> , ... <arr_n> ] , <acc> )",
-]
-reason = "the page writes the first argument as `\u03bb(acc, x1 [, x2, x3, ... x_n])`, the signature of a lambda whose body it leaves out; the argument is one lambda expression"
-
-[[reading]]
 form = "ch.functions.aggregate.combinators.ordefault"
 grammar_sha256 = "b7154efde7012f95c63b18339b0294363df83ff79ed191986ec468646fb93289"
 grammar = [
@@ -2850,3 +2842,97 @@ kind = "negative_neighbour"
 target = ""
 note = "the form without its required VARYING after NCHAR"
 reason = "ClickHouse accepts NCHAR alone in Nullable(NCHAR), even though the String page lists only the longer spelling."
+
+[[reading]]
+form = "ch.functions.array.arrayfold"
+grammar_sha256 = "87126017381abdd3438e1e46fa809a07c2188c03cef36b8eea36d74fe95bdc07"
+grammar = ["arrayFold ( <lambda_function> , <arr1> , <acc> )"]
+reason = "The lambda takes one parameter per input array after its accumulator. Test the repeated list separately so the number of parameters follows the number of arrays."
+
+[[limit]]
+form = "ch.functions.array.arrayfold"
+kind = "option_present"
+target = "[ , <arr2> , <arr3> , ... <arr_n> ]"
+note = "the list continued at least once"
+anchor = "doc.functions.array-functions / arrayFold"
+sql = "SELECT arrayFold((s, x, y) -> s + x * y, [1, 2], [3, 4], toUInt64(0))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayfold"
+kind = "option_absent"
+target = "[ , <arr2> , <arr3> , ... <arr_n> ]"
+note = ""
+anchor = "doc.functions.array-functions / arrayFold"
+sql = "SELECT arrayFold ( ( acc , x ) -> acc + x , [ 1 , 2 ] , toUInt64 ( 0 ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayfold"
+kind = "positive"
+target = "three arrays"
+note = "a lambda with an accumulator and three array parameters"
+anchor = "doc.functions.array-functions / arrayFold"
+sql = "SELECT arrayFold((s, x, y, z) -> s + x * y + z, [1, 2], [3, 4], [5, 6], toUInt64(0))"
+context = "raw"
+expect = "accept"
+
+[[reading]]
+form = "ch.functions.array.reverse"
+grammar_sha256 = "ddc4a0d6c1f8d78b3787cc595eb58d6ab00dba817bf57235a31d88d3e895c104"
+grammar = ["reverse ( { <arr> | <str> } )"]
+reason = "The choice is between the two arguments inside the parentheses. Both alternatives require the function name and both parentheses."
+
+[[limit]]
+form = "ch.functions.array.reverse"
+kind = "alternative"
+target = "{ reverse ( <arr> | <str> ) } → reverse ( <arr>"
+note = ""
+anchor = "doc.functions.array-functions / reverse"
+sql = "SELECT reverse ( [ 1 , 2 ] )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.reverse"
+kind = "alternative"
+target = "{ reverse ( <arr> | <str> ) } → <str> )"
+note = ""
+anchor = "doc.functions.array-functions / reverse"
+sql = "SELECT reverse ( 'abc' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.reverse"
+kind = "required_operand_missing"
+target = "<str>"
+note = "omit <str>"
+anchor = "doc.functions.array-functions / reverse"
+sql = "SELECT reverse ( , )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.array.reverse"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required reverse after "
+anchor = "doc.functions.array-functions / reverse"
+sql = "SELECT ( [ 1 , 2 ]"
+context = "raw"
+expect = "reject"
+
+[[reading]]
+form = "ch.functions.geo.h3.h3unidirectionaledgeisvalid"
+grammar_sha256 = "a3fe8720298e834dae7934431c475f5d34c8efcf05af88710c27c12446579042"
+grammar = ["h3UnidirectionalEdgeIsValid ( <index> )"]
+reason = "ClickHouse 26.1 registers h3UnidirectionalEdgeIsValid in system.functions. The spelling h3UnidirectionalEdgeisValid in the syntax block returns UNKNOWN_FUNCTION (46)."
+
+[[reading]]
+form = "ch.functions.geo.svg"
+grammar_sha256 = "44795d02f47cdf962265bf524023ee05702a9d4ad3285a1747e74278a9019c59"
+grammar = ["svg ( <geometry> , [ <style> ] )", "SVG ( <geometry> , [ <style> ] )"]
+reason = "ClickHouse 26.1 registers svg and SVG in system.functions. The spelling Svg in the syntax block returns UNKNOWN_FUNCTION (46)."

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 import sys
 import tomllib
@@ -20,7 +19,7 @@ EMPTY_CATALOGUE: str = "# no forms\n"
 
 
 def small_root(*, directory: Path, family: str, form: str) -> Path:
-    """A root whose catalogue is one committed form, with the committed limits.toml."""
+    """A root containing one committed form and its own readings, limits and suppressions."""
     root: Path = directory / "root"
     (root / "catalogue").mkdir(parents=True)
     for other in FAMILIES:
@@ -32,7 +31,14 @@ def small_root(*, directory: Path, family: str, form: str) -> Path:
     write_tables(
         path=root / "catalogue" / f"{family}.toml", header="# one form", tables=[("form", rows)]
     )
-    shutil.copy(ROOT / "limits.toml", root / "limits.toml")
+    limits: dict[str, list[Row]] = tomllib.loads((ROOT / "limits.toml").read_text())
+    write_tables(
+        path=root / "limits.toml",
+        header="# one form",
+        tables=[
+            (key, [row for row in group if row["form"] == form]) for key, group in limits.items()
+        ],
+    )
     return root
 
 

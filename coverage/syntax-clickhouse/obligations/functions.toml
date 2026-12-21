@@ -14104,19 +14104,6 @@ target = "<arr1>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.functions.array.arrayfold.o010"
-kind = "option_present"
-required = true
-target = "[ , <arr2> , <arr3> , ... <arr_n> ]"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "ch.functions.array.arrayfold.o011"
-kind = "option_absent"
-required = true
-target = "[ , <arr2> , <arr3> , ... <arr_n> ]"
-
-[[obligation]]
 id = "ch.functions.array.arrayfold.o002"
 kind = "required_operand_missing"
 required = true
@@ -14141,6 +14128,29 @@ id = "ch.functions.array.arrayfold.o016"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.array.arrayfold.o010"
+kind = "option_present"
+required = true
+target = "[ , <arr2> , <arr3> , ... <arr_n> ]"
+anchor = "doc.functions.array-functions / arrayFold"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.functions.array.arrayfold.o011"
+kind = "option_absent"
+required = true
+target = "[ , <arr2> , <arr3> , ... <arr_n> ]"
+anchor = "doc.functions.array-functions / arrayFold"
+
+[[obligation]]
+id = "ch.functions.array.arrayfold.o021"
+kind = "positive"
+required = true
+target = "three arrays"
+anchor = "doc.functions.array-functions / arrayFold"
+note = "a lambda with an accumulator and three array parameters"
 
 [[obligation]]
 id = "ch.functions.array.arrayintersect.o001"
@@ -17860,16 +17870,16 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.functions.array.reverse.o002"
+id = "ch.functions.array.reverse.o010"
 kind = "alternative"
 required = true
-target = "{ reverse ( <arr> | <str> ) } → reverse ( <arr>"
+target = "{ <arr> | <str> } → <arr>"
 
 [[obligation]]
-id = "ch.functions.array.reverse.o003"
+id = "ch.functions.array.reverse.o011"
 kind = "alternative"
 required = true
-target = "{ reverse ( <arr> | <str> ) } → <str> )"
+target = "{ <arr> | <str> } → <str>"
 
 [[obligation]]
 id = "ch.functions.array.reverse.o004"
@@ -17879,13 +17889,6 @@ target = "<arr>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.functions.array.reverse.o005"
-kind = "required_operand_missing"
-required = true
-target = "<str>"
-note = "omit <str>"
-
-[[obligation]]
 id = "ch.functions.array.reverse.o006"
 kind = "operand_type_class"
 required = true
@@ -17893,16 +17896,39 @@ target = "<str>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.functions.array.reverse.o007"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required reverse after "
-
-[[obligation]]
 id = "ch.functions.array.reverse.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ("
+
+[[obligation]]
+id = "ch.functions.array.reverse.o002"
+kind = "alternative"
+required = true
+target = "{ reverse ( <arr> | <str> ) } → reverse ( <arr>"
+anchor = "doc.functions.array-functions / reverse"
+
+[[obligation]]
+id = "ch.functions.array.reverse.o003"
+kind = "alternative"
+required = true
+target = "{ reverse ( <arr> | <str> ) } → <str> )"
+anchor = "doc.functions.array-functions / reverse"
+
+[[obligation]]
+id = "ch.functions.array.reverse.o005"
+kind = "required_operand_missing"
+required = true
+target = "<str>"
+anchor = "doc.functions.array-functions / reverse"
+note = "omit <str>"
+
+[[obligation]]
+id = "ch.functions.array.reverse.o007"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.functions.array-functions / reverse"
+note = "the form without its required reverse after "
 
 [[obligation]]
 id = "ch.functions.bit.bitand.o001"
@@ -37843,6 +37869,32 @@ id = "ch.functions.geo.svg.o005"
 kind = "operand_type_class"
 required = true
 target = "<style> in [ <style> ]"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.svg.o008"
+kind = "operand_type_class"
+required = true
+target = "<geometry> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.svg.o009"
+kind = "option_present"
+required = true
+target = "[ <style> ] #2"
+
+[[obligation]]
+id = "ch.functions.geo.svg.o010"
+kind = "option_absent"
+required = true
+target = "[ <style> ] #2"
+
+[[obligation]]
+id = "ch.functions.geo.svg.o011"
+kind = "operand_type_class"
+required = true
+target = "<style> in [ <style> ] #2"
 note = "a valid operand"
 
 [[obligation]]
