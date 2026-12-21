@@ -21899,3 +21899,1210 @@ note = "Checked 357 required obligations against both recording orders. The 76 d
 
 [review.definitions]
 "ch.functions.time-window.tumblestart" = "c9a75121685101ce96af954fa63947d2475cf9e82fc358bfeb7e45ea1f26c7f6"
+
+[[review]]
+id = "ch-functions-1289"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.array",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.array" = "75ede396e9d01b2dc57fac3daaf250b1c2890eeeaf38a4c2722f138e745bc3d9"
+
+[review.definitions]
+"ch.functions.array.array" = "d8549769c13f06f8c82ef1233491ab3273c96845c71bba9e2aa01d0e2be6567c"
+
+[[review]]
+id = "ch-functions-1290"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.array-remove",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.array-remove" = "08bb1076472ad291805e7434972ac909941e78ea459845a001ff7f9f03f8eb15"
+
+[review.definitions]
+"ch.functions.array.array-remove" = "fc2fce33b48f462797f2d98bb6a80777733b23af19c35944c5c4902cd62d5357"
+
+[[review]]
+id = "ch-functions-1291"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayauc",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayauc" = "578a3ef53d760b0cf79be93d274a285280c05b7b751398b07d90ad1708f108b3"
+
+[review.definitions]
+"ch.functions.array.arrayauc" = "a7dd085eeb3e0e50c2ed0f7873e2e88cc5aba3816d1d4a3d59ecb9ef82985ffb"
+
+[[review]]
+id = "ch-functions-1292"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayaucpr",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayaucpr" = "f29aa6d2dfdd3fd07a77d22c9b369be9792c57ef34ed664ed40109e68e0212b0"
+
+[review.definitions]
+"ch.functions.array.arrayaucpr" = "eabf7f6d9eeb3b74f562c76794cc8ac000689deb66625685252771b1ba9b75b9"
+
+[[review]]
+id = "ch-functions-1293"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayconcat",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayconcat" = "af599a72ac15a91ff8556ebdd00d8e7c01694f864fdc815b5b9516b4b69e581e"
+
+[review.definitions]
+"ch.functions.array.arrayconcat" = "9994c678cd351afb700a240f32bd80347449b967ec3d35142cf9dfa1a6fc91d2"
+
+[[review]]
+id = "ch-functions-1294"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraycumsum",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraycumsum" = "f9ac4af8733d6ac25bb088e2f6add7f58aa69e36b7f946f23521cfa07f747fb1"
+
+[review.definitions]
+"ch.functions.array.arraycumsum" = "cc6857500801eb43958ab5e328abd82426bc51fdaf26d4b6475c24581b7b9cbf"
+
+[[review]]
+id = "ch-functions-1295"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraycumsumnonnegative",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraycumsumnonnegative" = "c7126ac04c9d8e554bbd387f404140cc20d4511ca2225c4a140f4fb7e2e756a2"
+
+[review.definitions]
+"ch.functions.array.arraycumsumnonnegative" = "511b4812e146a3f6243b869c6a8c9c79dd112c31f4b26feec020f6cf3be68abf"
+
+[[review]]
+id = "ch-functions-1296"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraydotproduct",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraydotproduct" = "fd537267f3bc1fba6d7383f4e13472f369f268f8b628097c96f404809fe8c559"
+
+[review.definitions]
+"ch.functions.array.arraydotproduct" = "188e1211d1a50725c73a260b73a0639d3aa761ab62cd77f45e7d8ba56a611bbe"
+
+[[review]]
+id = "ch-functions-1297"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayenumeratedenseranked",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayenumeratedenseranked" = "7494b629f627fec327696cd767eb8f472b67528006556d688aafb43a9db4f096"
+
+[review.definitions]
+"ch.functions.array.arrayenumeratedenseranked" = "1547884bd745feb77d3e487183b615a8929cfb22f72e8b3a83167f14c7c82d1a"
+
+[[review]]
+id = "ch-functions-1298"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayenumerateuniq",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayenumerateuniq" = "58588fe9bf5cc789c9af8203471804ea9265e95f669347fe35b6414e27b6a175"
+
+[review.definitions]
+"ch.functions.array.arrayenumerateuniq" = "d114872dec072d79c6c0bd362e5acd288ef030b829e6cb69583af9f948c95042"
+
+[[review]]
+id = "ch-functions-1299"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayenumerateuniqranked",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayenumerateuniqranked" = "a7d23a8a87f33473ba505eed2974204e28eb6a8f98e929a229f85cfa0fd5a5d9"
+
+[review.definitions]
+"ch.functions.array.arrayenumerateuniqranked" = "0e8d4fbeeb7c03b957c646395416d3e142f8f43a7e4f19d3acefd72e33ac5dfd"
+
+[[review]]
+id = "ch-functions-1300"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayexcept",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayexcept" = "feee30cb1690525757928212f2a9701f1a30cca4058b642d246c3b854d531db3"
+
+[review.definitions]
+"ch.functions.array.arrayexcept" = "c0bcca7ed221a8107dcc8dd5e902f60682e48d0c111510b271793f6bfe472f5f"
+
+[[review]]
+id = "ch-functions-1301"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayintersect",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayintersect" = "523249986e1d27fc764675999c7c7d4b3a3c89720bbc88cbe68ebb1e73960be0"
+
+[review.definitions]
+"ch.functions.array.arrayintersect" = "f513095a226897e4d0022c760b490a522ef590f91cce3703ec724f5df70cdd10"
+
+[[review]]
+id = "ch-functions-1302"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayjaccardindex",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayjaccardindex" = "9edc4065a0fb8752f7b34b4e42bc34fd8009948087a5f536055013a24d086984"
+
+[review.definitions]
+"ch.functions.array.arrayjaccardindex" = "45a894ae70f974894d406edbcf697902adebee135dacb1016b4299038cb03bdb"
+
+[[review]]
+id = "ch-functions-1303"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraylevenshteindistance",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraylevenshteindistance" = "75ddaef32cb8be1f735bde020012ab1dde86dc11155e634391604196a7ab40ab"
+
+[review.definitions]
+"ch.functions.array.arraylevenshteindistance" = "fc7f6908d1739392ff2ef13a7dd7ed4399b5eda18ff4be7e9094a6afc081fba7"
+
+[[review]]
+id = "ch-functions-1304"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraylevenshteindistanceweighted",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraylevenshteindistanceweighted" = "d3daeb4009322c58c9a8061e3c3c44686c308568dac80133cc80f9464fc9da4a"
+
+[review.definitions]
+"ch.functions.array.arraylevenshteindistanceweighted" = "5802819dbf944cbee764a7d78f4e34d816ae0120b229c887c8fc8e9713f85ecd"
+
+[[review]]
+id = "ch-functions-1305"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraynormalizedgini",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraynormalizedgini" = "5c0919242a4332fa9bbbd77dd4ec56afc051e894830451d8f614d0f179a0ee82"
+
+[review.definitions]
+"ch.functions.array.arraynormalizedgini" = "b475e12088429f40872147a3f0a4d3ef302d30338ac7c540f99cae59609b68ac"
+
+[[review]]
+id = "ch-functions-1306"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraypartialshuffle",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraypartialshuffle" = "655beee0d85a936f09669005146f670de2d147a78f536be671d40bca79794eb5"
+
+[review.definitions]
+"ch.functions.array.arraypartialshuffle" = "3979409a3404f1f7f1b6b2c20628a6a27a1c3cb4149e9391663d5dca67d40c3a"
+
+[[review]]
+id = "ch-functions-1307"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayprauc",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayprauc" = "fc4a281c32090b2c7fd253baf1be51cf7d00a27699ac618ff77a406cb93bdd83"
+
+[review.definitions]
+"ch.functions.array.arrayprauc" = "cf7953ee6d893a3ef8623d7565d215f1652ea7c84bc0f62ac353182a9fef8790"
+
+[[review]]
+id = "ch-functions-1308"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayrandomsample",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayrandomsample" = "20318becd8c10d3394aeed76cf5f5418ea7c6ca7fea09eb170c6ba4ee66dae41"
+
+[review.definitions]
+"ch.functions.array.arrayrandomsample" = "99d274dcec5dd21920f64d016c1fc676690d666a7eb827add2f4ed04343350bf"
+
+[[review]]
+id = "ch-functions-1309"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayreduce",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayreduce" = "69dcceb7286a7a2043002636182fec0f6fa8f39115855cedcc14da94a3eabf7f"
+
+[review.definitions]
+"ch.functions.array.arrayreduce" = "d4956d380b6420366d8cf99a95607ebb0cc87e22309cf870ae69402eaaf0c321"
+
+[[review]]
+id = "ch-functions-1310"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayreduceinranges",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayreduceinranges" = "06ccd262254f8fbb912e89e9dd014b3a62806992be42545791b447b2fb50a4b2"
+
+[review.definitions]
+"ch.functions.array.arrayreduceinranges" = "a10376cad3da5e1006cfb737e2bab4d9b4a17c48e94b362f21471a383a25585d"
+
+[[review]]
+id = "ch-functions-1311"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayremove",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayremove" = "cdc261b65edfa0b9c4192506e356f92ad80223174c559cf639570b0964cf7171"
+
+[review.definitions]
+"ch.functions.array.arrayremove" = "8316c8de9db3b54308b54093aadab731a50e4fb040f442c1dc9875a14d5f6c96"
+
+[[review]]
+id = "ch-functions-1312"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayresize",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayresize" = "15494b42d4b48768970f89ef9c7fbb03786235a9d57aaaf440b141f44834f9a7"
+
+[review.definitions]
+"ch.functions.array.arrayresize" = "25dd4210e912bebe6c7cb4ed047510533d4b4b9b420c6cf0b79d7b5be271ea97"
+
+[[review]]
+id = "ch-functions-1313"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayreversesort",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayreversesort" = "a6e387ee09e504baff30cd4e4037d6c3077145ca250c0d28557783b0fe68bea5"
+
+[review.definitions]
+"ch.functions.array.arrayreversesort" = "465557fba00e90c1be603b88857e046435ae4849ced6dc27beb1d83009291b25"
+
+[[review]]
+id = "ch-functions-1314"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayrocauc",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayrocauc" = "e80d885ace9eeadf924a48df9c2402c12f03f2a1e2b9c8bab748651edc47904b"
+
+[review.definitions]
+"ch.functions.array.arrayrocauc" = "ddc35101834be5178e8d49ecd68080d9838be8e82e66b57cbe63f6a98bddae50"
+
+[[review]]
+id = "ch-functions-1315"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayshingles",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayshingles" = "5a6280bea1966ba4a5274ed3d79fcad8aec8eada07fbdcd5014a334a3d016780"
+
+[review.definitions]
+"ch.functions.array.arrayshingles" = "93400336352c5ed1fc20ce7e3c339ec4f41b2fb605b58f4ea53c900d4aba78a6"
+
+[[review]]
+id = "ch-functions-1316"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayshuffle",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayshuffle" = "092d4b3b13e305163ea6ad43a8453f47f461eeae6d14938e0396fabca0f80115"
+
+[review.definitions]
+"ch.functions.array.arrayshuffle" = "4395289d9144fbb10796fa576b6256eb3f329187c290e2734d0236949a8dab5e"
+
+[[review]]
+id = "ch-functions-1317"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraysimilarity",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraysimilarity" = "98dd72a4009349cb56307ec03d6889a4b78d8e649e7279e412adee04e38b7240"
+
+[review.definitions]
+"ch.functions.array.arraysimilarity" = "b7c7c59f72a5ea63e9c40c58b0b43f1610a66a00fc0358fb377d10825ac24d95"
+
+[[review]]
+id = "ch-functions-1318"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraysort",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraysort" = "e446e5e6136e2a5a8e36d302abd24c8bd7f3decf9ea5f14b722d0fa5cc3b1b2f"
+
+[review.definitions]
+"ch.functions.array.arraysort" = "b8bd958d41afadc3655dd3dbd4863b40fc64f4f6ac5a172800d45df3bf5f8cf3"
+
+[[review]]
+id = "ch-functions-1319"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arraysymmetricdifference",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arraysymmetricdifference" = "959a72db5e4fde25b00546054cc916ab8b2045fcf048bb305cbf60e30e0ac7fe"
+
+[review.definitions]
+"ch.functions.array.arraysymmetricdifference" = "4f5a538d9ca1b36fd99fd91aa5ca66290ddc3bbc4d2e70e4b3e4ed382554d2f5"
+
+[[review]]
+id = "ch-functions-1320"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayunion",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayunion" = "b55965615970ed3d7e36523780e2d45018c39e97363ad35e21289d73ca50ee42"
+
+[review.definitions]
+"ch.functions.array.arrayunion" = "3a3f39b5b2bd87a9f600a9a3f3968d6d995fae4d43c63b7c50b55d7890b0f88b"
+
+[[review]]
+id = "ch-functions-1321"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayuniq",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayuniq" = "4cc97421cba5ecf902681745c071312b409a3e225f09899abb5900a3133f0175"
+
+[review.definitions]
+"ch.functions.array.arrayuniq" = "6ce3a415c6395412630ee2c7a7dfa07b85a65c202f4e5867b4754a181e6db8c7"
+
+[[review]]
+id = "ch-functions-1322"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayzip",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayzip" = "83d0e3eac6eaae2ef1cf7933f8ecc2dbecf16ba5cfa505a7825a145411464334"
+
+[review.definitions]
+"ch.functions.array.arrayzip" = "ac8f912af95770190940a687e085d1674ad6da6e874c74cfbc8bf22c1724537f"
+
+[[review]]
+id = "ch-functions-1323"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayzipunaligned",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayzipunaligned" = "1261102a867111c8f3ff54cb8d3522e8a90b95b55c20cb01537334d4490f85f5"
+
+[review.definitions]
+"ch.functions.array.arrayzipunaligned" = "1077df7bf60d4c072ae43dcb4bb2e888540a668f8d5c4620c291bdf528fa96ec"
+
+[[review]]
+id = "ch-functions-1324"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.hasall",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.hasall" = "29bb10a33192a260ccad1b7ab88c1fdb8686404612a47a3502ca9ddb98d14ade"
+
+[review.definitions]
+"ch.functions.array.hasall" = "6cfa3544bec9536e79cc6bfed72e7b8c78885cbf3828e0653c9041f2578773c3"
+
+[[review]]
+id = "ch-functions-1325"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.hasany",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.hasany" = "dae7cbaa0429e2969e335fbe657739e37d180aca6f5214eccf2c9f8312e9ec34"
+
+[review.definitions]
+"ch.functions.array.hasany" = "4ec8710240fc168272f1a220be20a6e95824b3586cb7f6246a879aeabd2536e0"
+
+[[review]]
+id = "ch-functions-1326"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.length",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.length" = "b27e8b7c2b14cf2e8b1770202017913a648b5a7d400d11ea26a65881e69f62b7"
+
+[review.definitions]
+"ch.functions.array.length" = "65cff8b80b7220833ea55a7884008693f622edb5624d13573973e21a5d98a59e"
+
+[[review]]
+id = "ch-functions-1327"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.octet-length",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.octet-length" = "21ee6d8f48df9c77f88c0b4bfd7d1a91dcd365c2de55d28407c69f08f27bc7f2"
+
+[review.definitions]
+"ch.functions.array.octet-length" = "13236b1d8fbf9b8aa184178ddd37851cb6cf8b21f8d4f518ac870df6f4484bdd"
+
+[[review]]
+id = "ch-functions-1328"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.range",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.range" = "2a75dd5b800a68292d133c69d913d2312d49380e2c2302b43c5c55b8597a4cab"
+
+[review.definitions]
+"ch.functions.array.range" = "fe9495ab0719b724f49b2de3eb1d60c663564ed80254caf1233b49d7f77cca24"
+
+[[review]]
+id = "ch-functions-1329"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple-map.map",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple-map.map" = "27cb4d82efc824e61f52d252b5c19513585aadda7ab7947da36241df4703f2bd"
+
+[review.definitions]
+"ch.functions.tuple-map.map" = "66fd324372554ff2d0c03d425b6232648fea690a1700253a5edfd33d78b9da76"
+
+[[review]]
+id = "ch-functions-1330"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple-map.map-from-arrays",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple-map.map-from-arrays" = "2448e7e08b865beb6e95f4ea1449501cefad24a919c761608d9f1572ba891b4b"
+
+[review.definitions]
+"ch.functions.tuple-map.map-from-arrays" = "a202bbe9c6255a83248ec4126221950f301310ad0229d11c7a99a82f6e73dcdb"
+
+[[review]]
+id = "ch-functions-1331"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple-map.mapadd",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple-map.mapadd" = "1ea6af88ea27140088800be73985eecdfa27a1ec946b2a5f857363245b61ba73"
+
+[review.definitions]
+"ch.functions.tuple-map.mapadd" = "6afcd412b7c9cc41ddc5ea4c4750c6c410fd07b3d02e4387576a0f19b99fc086"
+
+[[review]]
+id = "ch-functions-1332"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple-map.mapall",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple-map.mapall" = "0abf048aa2eb62fa9f65fd8a278553228e9f39181ac35eb48f1359784f48d875"
+
+[review.definitions]
+"ch.functions.tuple-map.mapall" = "adb0d05d3eeeaa18d9a41122ecc437c096d3933aa9dc27b58622a2da9f3bf944"
+
+[[review]]
+id = "ch-functions-1333"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple-map.mapconcat",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple-map.mapconcat" = "1a35782ccb48bbc58c5105f84e3900d58d059059d2c2755d2e42c26e98e414a3"
+
+[review.definitions]
+"ch.functions.tuple-map.mapconcat" = "5616c20df0f12d4b42394270a4dcec8c10ff925b724ab6babd7f268cd77ae941"
+
+[[review]]
+id = "ch-functions-1334"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple-map.mapcontainsvaluelike",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple-map.mapcontainsvaluelike" = "2693fe7b997aa20f7b41b9689e5d6ff0ba69458b7382f3c17b00b73b30910b32"
+
+[review.definitions]
+"ch.functions.tuple-map.mapcontainsvaluelike" = "aae2d3399e8c51f6a7d63a7e591add49ab96f0491fc3a205a8cf38f699d4db58"
+
+[[review]]
+id = "ch-functions-1335"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple-map.mapexists",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple-map.mapexists" = "4aba2b903348338bb2abeb7fe0e0a60ecf2e44e478e98cd44ebbcfa32a0ab09b"
+
+[review.definitions]
+"ch.functions.tuple-map.mapexists" = "0bfaa68ac8be7ccb8e4f2d18f0263a8cee225d962a6ada7bcfd24f99b95256b6"
+
+[[review]]
+id = "ch-functions-1336"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple-map.mapextractvaluelike",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple-map.mapextractvaluelike" = "d46714d809586f8697404c20aef0a8c89b75db9b23b1c19697ea8ab94400ebd2"
+
+[review.definitions]
+"ch.functions.tuple-map.mapextractvaluelike" = "1264e9348997b48aaae8b05dbf4d78aa2175f2dc8b9b9c701dba2e60189ca179"
+
+[[review]]
+id = "ch-functions-1337"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple-map.mapfilter",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple-map.mapfilter" = "7e98840ece737c084db1cf5b206081f6d738641e4308bac4f22f5f826d894fe4"
+
+[review.definitions]
+"ch.functions.tuple-map.mapfilter" = "ca5b57cf6f4491e6fc31697b3b4a42ee30f6f6f826ede4f227419c544d4014cd"
+
+[[review]]
+id = "ch-functions-1338"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple-map.mapfromarrays",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple-map.mapfromarrays" = "b3f93d5fab72b3f2d62d1a18f40e7d79075b9a250b3d14ebca21a6def1be4652"
+
+[review.definitions]
+"ch.functions.tuple-map.mapfromarrays" = "53f104fca5fe8f9dedbb7cd77ed548009454081bd68ffafdc243ba286607e06b"
+
+[[review]]
+id = "ch-functions-1339"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple-map.mappartialreversesort",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple-map.mappartialreversesort" = "9e4a13aef40b8733a634efc2cc6ece84419979a3fc64cac89023a463969fd743"
+
+[review.definitions]
+"ch.functions.tuple-map.mappartialreversesort" = "c266d5faecd4ac2c99a6227164fc89c9bacb09379e8b93ab0ce8d2b4a7039969"
+
+[[review]]
+id = "ch-functions-1340"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple-map.mappartialsort",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple-map.mappartialsort" = "2384b5f3aa3ed4c27e48c5697fc9923cd601d3347fa0fbefa6df099a45e32c40"
+
+[review.definitions]
+"ch.functions.tuple-map.mappartialsort" = "f2f8de7dcb5964f25de389ef878a225c1f62af72a3071a8b2d54cf721a35c479"
+
+[[review]]
+id = "ch-functions-1341"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple-map.mappopulateseries",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple-map.mappopulateseries" = "1564e89899bdbe196395d7c80a5c88a4e40c9fed93e1002422f6ab08d64e31fb"
+
+[review.definitions]
+"ch.functions.tuple-map.mappopulateseries" = "83ba8fb3acf5ec5e58de69795c8fdb3f501020dea8380e3dceff4451913b25d0"
+
+[[review]]
+id = "ch-functions-1342"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple-map.mapsubtract",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple-map.mapsubtract" = "df6cd1c925cd00fce18e801a2008f2e8dd105015ad5feee1e93ba22ada8e70f1"
+
+[review.definitions]
+"ch.functions.tuple-map.mapsubtract" = "f91573bb76c585216c82ffa14f5f2c59745393f4e890712c3ed3fdec34b887e0"
+
+[[review]]
+id = "ch-functions-1343"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple-map.mapupdate",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple-map.mapupdate" = "4f4f877f1f1a57857859205557468e78f5cc61efc0e09a267305f4cfa6cbf83f"
+
+[review.definitions]
+"ch.functions.tuple-map.mapupdate" = "6fd4f9759ba176510033833842473d65848b124ed8119bcc73d807213a265648"
+
+[[review]]
+id = "ch-functions-1344"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.flattentuple",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.flattentuple" = "c6524d7afaa1b592d06fdd9ff7710e4fcf6af732ab76f06f1dee2f8f4897ad77"
+
+[review.definitions]
+"ch.functions.tuple.flattentuple" = "1597224df376dd25a934cf3196ca72083b03d12a0965d5907fe592151a965477"
+
+[[review]]
+id = "ch-functions-1345"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.tupledivide",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.tupledivide" = "8932bd600c477c5efc0fbae5d71e0681397544dc9de8e6fd6e5fd780d3c8430f"
+
+[review.definitions]
+"ch.functions.tuple.tupledivide" = "14626a7c36042b6b04573425f3d90d2ac0892a0a6070afc98bf97159ecd839cd"
+
+[[review]]
+id = "ch-functions-1346"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.tuplehammingdistance",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.tuplehammingdistance" = "adb783b418a211f5630d2d6e3b42e8e3487ca9ae785a89eb85a3d6368853c032"
+
+[review.definitions]
+"ch.functions.tuple.tuplehammingdistance" = "bad488ed932d8f6bd03ecc80a246b14d872f005fba92c7e4add84581e502f7aa"
+
+[[review]]
+id = "ch-functions-1347"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.tupleintdiv",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.tupleintdiv" = "c8bf3ee3da8fa016151883e7530cc283eede01a8ca144c2a9cc2adef2bf74afc"
+
+[review.definitions]
+"ch.functions.tuple.tupleintdiv" = "e5b460b24013a53eb69d225af22946d4f861b4d7c357c9b97e362a34e8f24be5"
+
+[[review]]
+id = "ch-functions-1348"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.tupleintdivbynumber",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.tupleintdivbynumber" = "973c20ba4e27cdb9f7002d14d6f2e1b0b1f8d12489afde8bae177df5d58af223"
+
+[review.definitions]
+"ch.functions.tuple.tupleintdivbynumber" = "f37ce29906c6d04305e42c48ec6885f74e028747f28ff5aefa193c0ec2fddf20"
+
+[[review]]
+id = "ch-functions-1349"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.tupleintdivorzero",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.tupleintdivorzero" = "7c91126ded4e6d08ac5120ba8dabed8896eaa3297e53b85b606afbf01de26286"
+
+[review.definitions]
+"ch.functions.tuple.tupleintdivorzero" = "b1c5455915f22bbc0e344e82e65dbcfbfb2260157cfc313e721fd750b5873766"
+
+[[review]]
+id = "ch-functions-1350"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.tupleintdivorzerobynumber",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.tupleintdivorzerobynumber" = "653a49a867fca3762814acc8cf4c0db8a64ffc84f4d50d25d285707de6d07d15"
+
+[review.definitions]
+"ch.functions.tuple.tupleintdivorzerobynumber" = "4fbef39266e821cd62dd6f280bfce102931d38081f6228f5b5b56e44dacbe06f"
+
+[[review]]
+id = "ch-functions-1351"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.tupleminus",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.tupleminus" = "92ecc9f1d2741b68d440f89e44955b9d9aab649d214406b441252c54273b69b7"
+
+[review.definitions]
+"ch.functions.tuple.tupleminus" = "0593c73dc03064c4e1066c59810d0b9de7165b41e69fa59f3185c01a6559094b"
+
+[[review]]
+id = "ch-functions-1352"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.tuplemodulo",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.tuplemodulo" = "ba0832354afa773cce97dfd2be2bbf5e3e1dfafbb584af920620c9f63328bcc2"
+
+[review.definitions]
+"ch.functions.tuple.tuplemodulo" = "d6b0db8b8bbdcf6fe2bd99b738f94ee9706558095b1ec2642789a33b3768740c"
+
+[[review]]
+id = "ch-functions-1353"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.tuplemodulobynumber",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.tuplemodulobynumber" = "cba7b9397a2f78feacf70a4c9d5a7d8cb331abba6098642bdaf006f1f26e4c1c"
+
+[review.definitions]
+"ch.functions.tuple.tuplemodulobynumber" = "e758f4a489da5dfba400e243e7db9237140a58fa2f49f51333fb052ea7296bb9"
+
+[[review]]
+id = "ch-functions-1354"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.tuplemultiply",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.tuplemultiply" = "c74e06d79a0077ce8bfc7ddab63474718fb4e499897ad00c3feeaa589634d223"
+
+[review.definitions]
+"ch.functions.tuple.tuplemultiply" = "395d696c5392432cb181dbd107571d2644dea3d3964a2f41e000a83a616c895a"
+
+[[review]]
+id = "ch-functions-1355"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.tuplenegate",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.tuplenegate" = "2b42d340835b7505b6de414d4723ea2c21c11dfddd5d7a1dc203fda952457796"
+
+[review.definitions]
+"ch.functions.tuple.tuplenegate" = "f4d3486c408eeaca8acb494c74b87a35caaa782d79b5181ee5f2c8c104aa07a0"
+
+[[review]]
+id = "ch-functions-1356"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.tupleplus",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.tupleplus" = "45365f442296a7b11cb41bb07bef2361a2a7ccda0a45c0a8d3b570c9e8dbd394"
+
+[review.definitions]
+"ch.functions.tuple.tupleplus" = "a80f480101d45507f105a2a6c9ab86cd222312a4024b86a49adc6c50be846f0e"
+
+[[review]]
+id = "ch-functions-1357"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.untuple",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.untuple" = "4cd808bbeb5c4c0da9c14614d9ff87467c5334acec5b84546424456654cc118f"
+
+[review.definitions]
+"ch.functions.tuple.untuple" = "e7874600a758c3155555a7f9017ddb1024e986d8b4f9fcfb4b5eedd88edaeded"
+
+[[review]]
+id = "ch-functions-1358"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.vectordifference",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.vectordifference" = "4cc794d8efa6d8ccb254900005cdb16f0a5dbcbfb1edd6d2bf065ace5e8b7569"
+
+[review.definitions]
+"ch.functions.tuple.vectordifference" = "0a8e17439f5f27e549e796f5f9a0971845e844ff93c9dd2545c9ee9858e44a62"
+
+[[review]]
+id = "ch-functions-1359"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:23:12Z"
+verdict = "approved"
+forms = [
+  "ch.functions.tuple.vectorsum",
+]
+note = "Checked 577 required obligations against both recording orders. Every form has a successful call. The 117 distinct strict trees preserve array, tuple and map arguments. All 265 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.tuple.vectorsum" = "268db5f7bae5f03f6979f61c04e573322bd3f70e2c1d9c9fa51ffabcc214c014"
+
+[review.definitions]
+"ch.functions.tuple.vectorsum" = "e918c8dfebe456940710768207b839b9659ab84c6f2af7879a4233d6305aaeeb"
