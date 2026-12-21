@@ -281,16 +281,29 @@ impl CaseConverter for PipelineConverter {
         let snapshot = case.setup.iter().any(|step| {
             step.starts_with("CREATE TRANSIENT DYNAMIC TABLE ")
                 || step.starts_with("CREATE OR ALTER TRANSIENT DYNAMIC TABLE ")
+                || step.starts_with("CREATE MATERIALIZED VIEW ")
         });
         let namespace = case
             .setup
             .first()
             .is_some_and(|step| step.starts_with("CREATE TRANSIENT DATABASE {{run_database}} "));
+        let policy_read = case
+            .query_sql
+            .contains("INFORMATION_SCHEMA.POLICY_REFERENCES(")
+            || case
+                .setup
+                .first()
+                .is_some_and(|step| step.starts_with("CREATE MASKING POLICY "));
+        let inference = case.query_sql.contains("INFER_SCHEMA(");
         if !case.setup.is_empty()
             && (snapshot
                 || namespace
+                || inference
+                || policy_read
+                || case.setup[0].contains(" USING TEMPLATE ")
                 || case.query_sql.starts_with("SELECT SYSTEM$GET_TAG(")
                 || case.query_sql.starts_with("SELECT * FROM SEMANTIC_VIEW(")
+                || case.query_sql.starts_with("LIST @")
                 || case.source_sql.starts_with("SHOW ")
                 || case.source_sql.starts_with("DESC "))
         {
@@ -298,7 +311,7 @@ impl CaseConverter for PipelineConverter {
             let count = case.setup.len() + 1;
             let ignore_case = case.session_parameters.get(QUOTED_IDENTIFIERS_IGNORE_CASE)
                 == Some(&SessionValue::Boolean(true));
-            let converted = if namespace {
+            let converted = if namespace && !policy_read && !case.query_sql.contains("->>") {
                 crate::analysis::main::namespace_script::namespace_script(
                     &script.replace("{{run_database}}", "RUN_DATABASE"),
                     &ConversionOptions::default(),
@@ -318,6 +331,8 @@ impl CaseConverter for PipelineConverter {
             if let Some(mut setup) = converted
                 && (snapshot
                     || namespace
+                    || inference
+                    || policy_read
                     || setup.len() == count
                     || (setup.len() == 1 && case.query_sql.starts_with("SHOW ")))
                 && let Some(sql) = setup.pop()

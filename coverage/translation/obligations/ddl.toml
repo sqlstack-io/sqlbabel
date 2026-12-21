@@ -1436,3 +1436,339 @@ reading = "Compare the ordered item identifiers in the selected table."
 cases = ["cases/translation/ddl/drop-schema.toml#read001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-database.set.t001"
+form = "sf.ddl.alter-database.set"
+kind = "grammar_alternative"
+target = "ALTER DATABASE {{run_database}} SET MAX_DATA_EXTENSION_TIME_IN_DAYS = 0"
+note = "Read a local data extension limit of zero."
+catches = "confusing a local limit with an inherited default"
+reading = "Compare the parameter name and explicit override, including NULL when removed."
+cases = ["cases/translation/ddl/alter-database.set.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-database.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days.t001"
+form = "sf.ddl.alter-database.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days"
+kind = "grammar_alternative"
+target = "ALTER DATABASE {{run_database}} UNSET MAX_DATA_EXTENSION_TIME_IN_DAYS"
+note = "Check that removing the explicit database limit leaves no local override."
+catches = "confusing a local limit with an inherited default"
+reading = "Compare the parameter name and explicit override, including NULL when removed."
+cases = ["cases/translation/ddl/alter-database.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-schema.enable-disable-managed-access.t001"
+form = "sf.ddl.alter-schema.enable-disable-managed-access"
+kind = "grammar_alternative"
+target = "ALTER SCHEMA {{run_database}}.ORDERS ENABLE MANAGED ACCESS"
+note = "Read the managed access option on a transient schema."
+catches = "reading a different namespace or ignoring a declared change"
+reading = "Compare the projected metadata of the newly created object."
+cases = ["cases/translation/ddl/alter-schema.enable-disable-managed-access.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-schema.set.t001"
+form = "sf.ddl.alter-schema.set"
+kind = "grammar_alternative"
+target = "ALTER SCHEMA {{run_database}}.ORDERS SET COMMENT = 'current'"
+note = "Read the new schema comment instead of the original one."
+catches = "reading a different namespace or ignoring a declared change"
+reading = "Compare the projected metadata of the newly created object."
+cases = ["cases/translation/ddl/alter-schema.set.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-schema.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days.t001"
+form = "sf.ddl.alter-schema.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days"
+kind = "grammar_alternative"
+target = "ALTER SCHEMA {{run_database}}.ORDERS UNSET MAX_DATA_EXTENSION_TIME_IN_DAYS"
+note = "Check that removing the explicit schema limit leaves no local override."
+catches = "confusing a local limit with an inherited default"
+reading = "Compare the parameter name and explicit override, including NULL when removed."
+cases = ["cases/translation/ddl/alter-schema.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-database.create-or-alter-database.t001"
+form = "sf.ddl.create-database.create-or-alter-database"
+kind = "grammar_alternative"
+target = "CREATE OR ALTER TRANSIENT DATABASE {{run_database}} DATA_RETENTION_TIME_IN_DAYS = 0 COMMENT = 'inventory'"
+note = "Update an existing transient database with a comment and read its options."
+catches = "reading a different namespace or ignoring a declared change"
+reading = "Compare the projected metadata of the newly created object."
+cases = ["cases/translation/ddl/create-database.create-or-alter-database.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-schema.create-or-alter-schema.t001"
+form = "sf.ddl.create-schema.create-or-alter-schema"
+kind = "grammar_alternative"
+target = "CREATE OR ALTER TRANSIENT SCHEMA {{run_database}}.ORDERS DATA_RETENTION_TIME_IN_DAYS = 0 COMMENT = 'products'"
+note = "Replace the schema comment through a new declaration."
+catches = "reading a different namespace or ignoring a declared change"
+reading = "Compare the projected metadata of the newly created object."
+cases = ["cases/translation/ddl/create-schema.create-or-alter-schema.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-database.t001"
+form = "sf.ddl.desc-database"
+kind = "grammar_alternative"
+target = "DESC DATABASE {{run_database}}"
+note = "List the created schema alongside the public schema."
+catches = "omitting an object or listing it under the wrong parent"
+reading = "Compare the ordered object names and kinds."
+cases = ["cases/translation/ddl/desc-database.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-schema.t001"
+form = "sf.ddl.desc-schema"
+kind = "grammar_alternative"
+target = "DESC SCHEMA {{run_database}}.ORDERS"
+note = "Inspect the table under the newly created schema."
+catches = "omitting an object or listing it under the wrong parent"
+reading = "Compare the ordered object names and kinds."
+cases = ["cases/translation/ddl/desc-schema.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-databases.t001"
+form = "sf.ddl.show-databases"
+kind = "grammar_alternative"
+target = "SHOW DATABASES LIKE '{{run_database}}'"
+note = "Read the transient option and zero retention on the newly created database."
+catches = "reading a different namespace or ignoring a declared change"
+reading = "Compare the projected metadata of the newly created object."
+cases = ["cases/translation/ddl/show-databases.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-schemas.t001"
+form = "sf.ddl.show-schemas"
+kind = "grammar_alternative"
+target = "SHOW SCHEMAS IN DATABASE {{run_database}}"
+note = "Inspect a transient schema with an explicit comment."
+catches = "reading a different namespace or ignoring a declared change"
+reading = "Compare the projected metadata of the newly created object."
+cases = ["cases/translation/ddl/show-schemas.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.drop-database.t001"
+form = "sf.ddl.drop-database"
+kind = "grammar_alternative"
+target = "DROP DATABASE {{run_database}}"
+note = "Read only the replacement item after dropping and recreating a transient database."
+catches = "carrying old rows into a replacement database"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/drop-database.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-database.rename-to.t001"
+form = "sf.ddl.alter-database.rename-to"
+kind = "grammar_alternative"
+target = "ALTER DATABASE {{run_database}} RENAME TO {{run_database}}COPY"
+note = "Read both original items through the replacement database name."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/alter-database.rename-to.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-database.swap-with.t001"
+form = "sf.ddl.alter-database.swap-with"
+kind = "grammar_alternative"
+target = "ALTER DATABASE {{run_database}} SWAP WITH {{run_database}}COPY"
+note = "Read the expanded clone through the original name after swapping databases."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/alter-database.swap-with.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-database.create-database-clone.t001"
+form = "sf.ddl.create-database.create-database-clone"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT DATABASE {{run_database}}COPY CLONE {{run_database}} DATA_RETENTION_TIME_IN_DAYS = 0"
+note = "Read the cloned items after adding an item only to the original database."
+catches = "returning rows from the wrong namespace or sharing rows across copies"
+reading = "Compare the ordered item identifiers in the selected table."
+cases = ["cases/translation/ddl/create-database.create-database-clone.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-materialized-view.t001"
+form = "sf.ddl.create-materialized-view"
+kind = "grammar_alternative"
+target = "CREATE MATERIALIZED VIEW TOTALS AS SELECT ID, UNITS + 2 AS UNITS FROM BASE_UNITS"
+note = "Read both adjusted quantities in key order from a new materialized view."
+catches = "reading the base quantities without applying the projected increment"
+reading = "Compare both adjusted quantities by identifier on the immediate read. This does not test background refresh."
+cases = ["cases/translation/ddl/create-materialized-view.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table.clusteringaction.t001"
+form = "sf.ddl.alter-table.clusteringaction"
+kind = "grammar_alternative"
+target = "ALTER TABLE EMPTY_KEYS DROP CLUSTERING KEY"
+note = "Read the empty clustering key after dropping it from a new empty table."
+catches = "reporting the original key after removal"
+reading = "Compare the table name and the empty key field. No rows are clustered."
+cases = ["cases/translation/ddl/alter-table.clusteringaction.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-table.create-table-masking-policy.t001"
+form = "sf.ddl.create-table.create-table-masking-policy"
+kind = "grammar_alternative"
+target = "CREATE TRANSIENT TABLE ITEMS (ID NUMBER, UNITS NUMBER MASKING POLICY MASK_UNITS) ROW ACCESS POLICY VISIBLE ON (ID) AS SELECT COLUMN1, COLUMN2 FROM VALUES (1, 9), (2, 7)"
+note = "Read the visible identifier and masked quantity after filtering a new table."
+catches = "returning the hidden row or the original quantity"
+reading = "Compare the visible identifier and the constant mask on the final read. This does not install policies in DuckDB."
+cases = ["cases/translation/ddl/create-table.create-table-masking-policy.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-table.create-table-using-template.t001"
+form = "sf.ddl.create-table.create-table-using-template"
+kind = "grammar_alternative"
+target = "CREATE TABLE STOCK USING TEMPLATE '[{\"COLUMN_NAME\":\"SKU\",\"TYPE\":\"NUMBER(38, 0)\",\"NULLABLE\":false},{\"COLUMN_NAME\":\"AMOUNT\",\"TYPE\":\"NUMBER(38, 0)\",\"NULLABLE\":true}]'"
+note = "Read ordered numeric pairs from a table declared by a literal template."
+catches = "swapping the two numeric columns or losing the second row for a repeated key"
+reading = "Compare both columns ordered by identifier and quantity. The declaration supplies the schema without reading stage files."
+cases = ["cases/translation/ddl/create-table.create-table-using-template.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.storagelifecyclepolicyaction.t001"
+form = "sf.ddl.alter-dynamic-table.storagelifecyclepolicyaction"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE TOTALS ADD STORAGE LIFECYCLE POLICY NEVER_EXPIRE ON (ID)"
+note = "Read the downstream table name bound to a policy that never expires rows."
+catches = "missing the binding or naming the wrong table"
+reading = "Compare the count and both names after the change. The table is empty and no row can expire."
+cases = ["cases/translation/ddl/alter-dynamic-table.storagelifecyclepolicyaction.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table.add-storage-lifecycle-policy.t001"
+form = "sf.ddl.alter-table.add-storage-lifecycle-policy"
+kind = "grammar_alternative"
+target = "ALTER TABLE SAMPLES ADD STORAGE LIFECYCLE POLICY NEVER_EXPIRE ON (ID)"
+note = "Read the name and count of bindings after assigning a policy that never expires rows."
+catches = "missing the binding or naming the wrong table"
+reading = "Compare the count and both names after the change. The table is empty and no row can expire."
+cases = ["cases/translation/ddl/alter-table.add-storage-lifecycle-policy.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table.drop-storage-lifecycle-policy.t001"
+form = "sf.ddl.alter-table.drop-storage-lifecycle-policy"
+kind = "grammar_alternative"
+target = "ALTER TABLE SAMPLES DROP STORAGE LIFECYCLE POLICY"
+note = "Read zero bindings and null names after removing the policy from an empty table."
+catches = "keeping a binding after removal"
+reading = "Compare the count and both names after the change. The table is empty and no row can expire."
+cases = ["cases/translation/ddl/alter-table.drop-storage-lifecycle-policy.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table.datametricfunctionaction.t001"
+form = "sf.ddl.alter-table.datametricfunctionaction"
+kind = "grammar_alternative"
+target = "ALTER TABLE ITEMS UNSET DATA_METRIC_SCHEDULE"
+note = "Read whether the new table still overrides the metric schedule after clearing it."
+catches = "reporting a local schedule override after clearing it"
+reading = "Compare the parameter name and the override flag. No metric is attached or run."
+cases = ["cases/translation/ddl/alter-table.datametricfunctionaction.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-view.datametricfunctionaction.t001"
+form = "sf.ddl.alter-view.datametricfunctionaction"
+kind = "grammar_alternative"
+target = "ALTER VIEW STOCK UNSET DATA_METRIC_SCHEDULE"
+note = "Read whether the new view still overrides the metric schedule after clearing it."
+catches = "reporting a local schedule override after clearing it"
+reading = "Compare the parameter name and the override flag. No metric is attached or run."
+cases = ["cases/translation/ddl/alter-view.datametricfunctionaction.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-indexes-standard-tables.t001"
+form = "sf.ddl.show-indexes-standard-tables"
+kind = "grammar_alternative"
+target = "SHOW INDEXES IN TABLE ITEMS"
+note = "Count indexes on a new standard table with an informational primary key."
+catches = "counting an informational primary key as an index"
+reading = "Compare the index count for the newly declared standard table."
+cases = ["cases/translation/ddl/show-indexes-standard-tables.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-database.set-feature-policy.t001"
+form = "sf.ddl.alter-database.set-feature-policy"
+kind = "grammar_alternative"
+target = "ALTER DATABASE {{run_database}} SET FEATURE POLICY {{run_database}}.PUBLIC.BLOCK_TASKS"
+note = "Read the name and count of feature policy bindings on the new database."
+catches = "missing the binding or naming a different policy"
+reading = "Compare the count and policy name. No task is created and no policy is enforced in DuckDB."
+cases = ["cases/translation/ddl/alter-database.set-feature-policy.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-database.unset-feature-policy.t001"
+form = "sf.ddl.alter-database.unset-feature-policy"
+kind = "grammar_alternative"
+target = "ALTER DATABASE {{run_database}} UNSET FEATURE POLICY"
+note = "Read the count and null policy name after clearing the database binding."
+catches = "keeping a binding after removal"
+reading = "Compare the count and policy name. No task is created and no policy is enforced in DuckDB."
+cases = ["cases/translation/ddl/alter-database.unset-feature-policy.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.clusteringaction.t001"
+form = "sf.ddl.alter-dynamic-table.clusteringaction"
+kind = "grammar_alternative"
+target = "ALTER DYNAMIC TABLE EMPTY_KEYS DROP CLUSTERING KEY"
+note = "Read the empty key after dropping the clustering key from a new empty dynamic table."
+catches = "retaining the original key after removal"
+reading = "Compare the table name and empty clustering key. The snapshot has no rows to cluster."
+cases = ["cases/translation/ddl/alter-dynamic-table.clusteringaction.toml#read001"]
+required = true
+expects = "rows"

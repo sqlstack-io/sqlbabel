@@ -135,6 +135,15 @@ fn operands(kind: &str, payload: &Value, site: Site<'_>) -> Result<(Emitted, Emi
     let convert = if matches!(kind, "eq" | "neq") {
         let left = field(payload, "left", &construct)?;
         let right = field(payload, "right", &construct)?;
+        if let Some(a) = super::casts::uuid_input(left)
+            && let Some(b) = super::casts::uuid_input(right)
+        {
+            let key = |input| {
+                super::casts::uuid_cast(input, true, site)
+                    .map(|sql| Emitted::new(sql, SnowflakeType::Varchar))
+            };
+            return Ok((key(a)?, key(b)?));
+        }
         if let Some(keys) = super::h3_native::geometry_keys(left, right, site)? {
             return Ok(keys);
         }

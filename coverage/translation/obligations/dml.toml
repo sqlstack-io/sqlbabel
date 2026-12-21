@@ -149,3 +149,15 @@ reading = "Compare the empty destination before copying and the signed integer p
 cases = ["cases/translation/dml/copy-files.from-select-from.toml#rows001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.dml.list.internalstage-externalstage.t001"
+form = "sf.dml.list.internalstage-externalstage"
+kind = "grammar_alternative"
+target = "LIST @inbox"
+note = "List the two CSV file names in sorted order on a new internal stage."
+catches = "losing a file or returning stage paths in insertion order"
+reading = "Compare both ordered file names, including their internal stage prefix. No external location is accessed."
+cases = ["cases/translation/dml/list.internalstage-externalstage.toml#read001"]
+required = true
+expects = "rows"

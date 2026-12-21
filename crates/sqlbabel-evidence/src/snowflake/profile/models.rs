@@ -10,9 +10,23 @@ use crate::dialects::types::EvidenceProfile;
 use crate::results::models::RecordedFailure;
 use crate::reverse::types::ReverseTarget;
 use crate::snowflake::profile::constants::{
-    LOCAL_STATEMENTS, SESSION_SETTINGS, SOURCE_STATEMENTS, TABLES_PROBE, UNSET_COMMENT,
+    DATABASE, LOCAL_STATEMENTS, RETENTION, SESSION_SETTINGS, SOURCE_STATEMENTS, TABLES_PROBE,
+    UNSET_COMMENT,
 };
 use sqlbabel_policy::policy::models::EvidenceDialect;
+/// Only the declared properties are observable; no access policy is applied.
+pub enum NamespaceRead<'a> {
+    Database(&'a str),
+    FeaturePolicy(Option<&'a str>),
+    Schema {
+        name: &'a str,
+        comment: &'a str,
+        managed: bool,
+    },
+    Schemas(&'a str),
+    Table(&'a str),
+    Extension(Option<u8>),
+}
 
 /// Typed Arrow results, including both readings of each local state probe.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -29,6 +43,20 @@ impl ReverseTarget for SnowflakeEvidence {
 }
 
 impl SnowflakeEvidence {
+    fn namespace_probe(query: &str) -> bool {
+        [
+            "SHOW SCHEMAS IN DATABASE ",
+            "SHOW DATABASES LIKE '",
+            "DESC DATABASE ",
+            "DESC SCHEMA ",
+            "SHOW PARAMETERS LIKE 'MAX_DATA_EXTENSION_TIME_IN_DAYS' IN ",
+        ]
+        .iter()
+        .any(|prefix| query.starts_with(prefix))
+            && query.contains(crate::snowflake::profile::constants::DATABASE)
+            && query.contains(" ->> ")
+    }
+
     /// Whether a fixture statement belongs to the local grammar shared with replay.
     pub fn local_statement(sql: &str) -> bool {
         static LOCAL: LazyLock<Result<Regex, regex::Error>> =
@@ -74,6 +102,9 @@ impl SnowflakeEvidence {
                 |SHOW FILE FORMATS IN SCHEMA ->> SELECT "name", "type" FROM \$1 WHERE "name" = '(@)'
                 |DESC STAGE (@) ->> SELECT "property", "property_value" FROM \$1 WHERE "parent_property" = 'STAGE_FILE_FORMAT' AND "property" IN \('FIELD_DELIMITER', 'TYPE'\) ORDER BY "property"
                 |SHOW STAGES IN SCHEMA ->> SELECT "name", "type", "comment" FROM \$1 WHERE "name" = '(@)'
+                |SHOW TABLES IN SCHEMA ->> SELECT "name" AS TABLE_NAME, "cluster_by" AS KEY_COLUMNS FROM \$1 WHERE "name" = '(@)'
+                |SHOW INDEXES IN TABLE (@) ->> SELECT COUNT\(\*\) AS N FROM \$1
+                |SHOW PARAMETERS LIKE 'DATA_METRIC_SCHEDULE' IN TABLE (@) ->> SELECT "key", "level" IN \('TABLE', 'VIEW'\) AS HAS_OVERRIDE FROM \$1 WHERE "key" = 'DATA_METRIC_SCHEDULE'
             )\z"#;
             let pattern = pattern.lines().map(str::trim).collect::<String>();
             Regex::new(&pattern.replace('@', "[A-Z][A-Z0-9_]*"))
@@ -87,9 +118,200 @@ impl SnowflakeEvidence {
             "SEQUENCE" | "SEQUENCES" => "SEQUENCE",
             "FILE" => "FILE FORMAT",
             "STAGE" | "STAGES" => "STAGE",
+            "TABLES" => "TABLE",
+            "PARAMETERS" => "SCHEDULE",
+            "INDEXES" => "INDEXES",
             _ => return None,
         };
         Some((kind, name))
+    }
+
+    /// A standard table has no physical index, even with an informational primary key.
+    pub fn index_probe(steps: &[&str], query: &str) -> bool {
+        let Some(("INDEXES", name)) = Self::object_read(query) else {
+            return false;
+        };
+        matches!(steps, [create] if *create == format!("CREATE TRANSIENT TABLE {name} (ID INT PRIMARY KEY)"))
+    }
+
+    /// Inspect the local override only. No metric is attached to the new table or view.
+    pub fn schedule_probe(steps: &[&str], query: &str) -> bool {
+        let Some(("SCHEDULE", name)) = Self::object_read(query) else {
+            return false;
+        };
+        let [create, rest @ ..] = steps else {
+            return false;
+        };
+        let Some(base) = create
+            .strip_prefix("CREATE TRANSIENT TABLE ")
+            .and_then(|s| s.strip_suffix(" (ID INT)"))
+        else {
+            return false;
+        };
+        match rest {
+            [reset] => {
+                name == base && *reset == format!("ALTER TABLE {name} UNSET DATA_METRIC_SCHEDULE")
+            }
+            [view, reset] => {
+                Self::local_name(base)
+                    && base != name
+                    && *view == format!("CREATE VIEW {name} AS SELECT ID FROM {base}")
+                    && *reset == format!("ALTER VIEW {name} UNSET DATA_METRIC_SCHEDULE")
+            }
+            _ => false,
+        }
+    }
+
+    /// Only a new empty relation and a policy whose condition is always false.
+    pub fn lifecycle_read<'a>(steps: &[&'a str], query: &str) -> Option<(&'a str, &'a str, bool)> {
+        let [create, definition, changes @ ..] = steps else {
+            return None;
+        };
+        let base = create
+            .strip_prefix("CREATE TRANSIENT TABLE ")?
+            .strip_suffix(" (ID INT)")?;
+        let policy = definition
+            .strip_prefix("CREATE STORAGE LIFECYCLE POLICY ")?
+            .strip_suffix(" AS (ID INT) RETURNS BOOLEAN -> FALSE")?;
+        if !Self::local_name(base)
+            || !Self::local_name(policy)
+            || query
+                != format!(
+                    "SELECT COUNT(*) AS N, MAX(REF_ENTITY_NAME) AS OBJECT_NAME, MAX(POLICY_NAME) AS RULE_NAME FROM TABLE(INFORMATION_SCHEMA.POLICY_REFERENCES(POLICY_NAME => '{policy}'))"
+                )
+        {
+            return None;
+        }
+        let (kind, name, actions) = match changes {
+            ["SET LOCAL_WH = CURRENT_WAREHOUSE()", snapshot, rest @ ..] => {
+                let leaf = snapshot.strip_prefix("CREATE TRANSIENT DYNAMIC TABLE ")?.strip_suffix(&format!(" TARGET_LAG = DOWNSTREAM WAREHOUSE = $LOCAL_WH REFRESH_MODE = FULL INITIALIZE = ON_CREATE AS SELECT ID FROM {base}"))?;
+                if !Self::local_name(leaf) || leaf == base {
+                    return None;
+                }
+                ("DYNAMIC TABLE", leaf, rest)
+            }
+            _ => ("TABLE", base, changes),
+        };
+        let (bind, rest) = actions.split_first()?;
+        if *bind != format!("ALTER {kind} {name} ADD STORAGE LIFECYCLE POLICY {policy} ON (ID)") {
+            return None;
+        }
+        match rest {
+            [] => Some((name, policy, true)),
+            [drop] if *drop == format!("ALTER {kind} {name} DROP STORAGE LIFECYCLE POLICY") => {
+                Some((name, policy, false))
+            }
+            _ => None,
+        }
+    }
+
+    fn inference_read(query: &str) -> bool {
+        query.starts_with("SELECT COLUMN_NAME, TYPE, NULLABLE, ORDER_ID FROM TABLE(INFER_SCHEMA(")
+    }
+
+    /// A single CSV row of integer literals fixes both column precisions without sampling.
+    pub fn inferred_pair(steps: &[&str], query: &str) -> Option<(usize, usize)> {
+        let [create, format, copy] = steps else {
+            return None;
+        };
+        let stage = create.strip_prefix("CREATE STAGE ")?;
+        let csv = format
+            .strip_prefix("CREATE FILE FORMAT ")?
+            .strip_suffix(" TYPE = CSV")?;
+        if !steps.iter().all(|step| Self::source_statement(step))
+            || query
+                != format!(
+                    "SELECT COLUMN_NAME, TYPE, NULLABLE, ORDER_ID FROM TABLE(INFER_SCHEMA(LOCATION => '@{stage}', FILE_FORMAT => '{csv}')) ORDER BY ORDER_ID"
+                )
+        {
+            return None;
+        }
+        let (_, values) = copy
+            .strip_prefix(&format!("COPY INTO @{stage}/"))?
+            .split_once(".csv FROM (SELECT ")?;
+        let (left, right) = values.split_once(')')?.0.split_once(", ")?;
+        let (Ok(left), Ok(right)) = (left.parse::<i32>(), right.parse::<i32>()) else {
+            return None;
+        };
+        let precision = |value: i32| value.unsigned_abs().to_string().len();
+        Some((precision(left), precision(right)))
+    }
+
+    /// Only the file names are stable across recordings, not file metadata or timestamps.
+    pub fn listed_stage(query: &str) -> Option<&str> {
+        let name = query
+            .strip_prefix("LIST @")?
+            .strip_suffix(r#" ->> SELECT "name" AS FILE_NAME FROM $1 ORDER BY 1"#)?;
+        Self::local_name(&name.to_ascii_uppercase()).then_some(name)
+    }
+
+    /// An empty local table can expose its declared key without clustering any data.
+    pub fn cluster_read<'a>(steps: &[&str], query: &'a str) -> Option<(&'a str, &'static str)> {
+        let ("TABLE", name) = Self::object_read(query)? else {
+            return None;
+        };
+        let (create, changes) = steps.split_first()?;
+        let (kind, changes) = if *create
+            == format!("CREATE TRANSIENT TABLE {name} (ID INT) CLUSTER BY (ID)")
+        {
+            ("TABLE", changes)
+        } else {
+            let base = create
+                .strip_prefix("CREATE TRANSIENT TABLE ")?
+                .strip_suffix(" (ID INT)")?;
+            let ["SET LOCAL_WH = CURRENT_WAREHOUSE()", snapshot, rest @ ..] = changes else {
+                return None;
+            };
+            if !Self::local_name(base)
+                || base == name
+                || *snapshot
+                    != format!(
+                        "CREATE TRANSIENT DYNAMIC TABLE {name} TARGET_LAG = DOWNSTREAM WAREHOUSE = $LOCAL_WH CLUSTER BY (ID) REFRESH_MODE = FULL INITIALIZE = ON_CREATE AS SELECT ID FROM {base}"
+                    )
+            {
+                return None;
+            }
+            ("DYNAMIC TABLE", rest)
+        };
+        match changes {
+            [] => Some((name, "LINEAR(ID)")),
+            [drop] if *drop == format!("ALTER {kind} {name} DROP CLUSTERING KEY") => {
+                Some((name, ""))
+            }
+            _ => None,
+        }
+    }
+
+    /// Return only the visible identifiers and the constant mask, never the protected values.
+    pub fn policy_read(steps: &[&str], query: &str) -> Option<(u64, u64, usize)> {
+        let [mask, filter, create] = steps else {
+            return None;
+        };
+        let mask = mask.strip_prefix("CREATE MASKING POLICY ")?;
+        let (policy, value) = mask.split_once(" AS (N NUMBER) RETURNS NUMBER -> ")?;
+        let filter = filter.strip_prefix("CREATE ROW ACCESS POLICY ")?;
+        let (access, visible) = filter.split_once(" AS (N NUMBER) RETURNS BOOLEAN -> N = ")?;
+        let table = query
+            .strip_prefix("SELECT ID, UNITS FROM ")?
+            .strip_suffix(" ORDER BY ID")?;
+        if ![policy, access, table].into_iter().all(Self::local_name) || policy == access {
+            return None;
+        }
+        let rows = create.strip_prefix(&format!("CREATE TRANSIENT TABLE {table} (ID NUMBER, UNITS NUMBER MASKING POLICY {policy}) ROW ACCESS POLICY {access} ON (ID) AS SELECT COLUMN1, COLUMN2 FROM VALUES "))?;
+        let (Ok(visible), Ok(value)) = (visible.parse::<u64>(), value.parse::<u64>()) else {
+            return None;
+        };
+        let mut count = 0;
+        for row in rows.strip_prefix('(')?.strip_suffix(')')?.split("), (") {
+            let (id, units) = row.split_once(", ")?;
+            let (Ok(id), Ok(_)) = (id.parse::<u64>(), units.parse::<u64>()) else {
+                return None;
+            };
+            if id == visible {
+                count += 1;
+            }
+        }
+        Some((visible, value, count))
     }
 
     /// Bind a projection to its sole local declaration before recording or conversion.
@@ -249,9 +471,9 @@ impl SnowflakeEvidence {
         Some(fields.get(1).or_else(|| fields.get(2))?.as_str())
     }
 
-    /// A fresh transient base and a downstream-only leaf. Never schedule a timed refresh.
+    /// A fresh transient base and either an immediate view read or a downstream-only leaf.
     fn dynamic_setup(case: &CaseDefinition) -> bool {
-        let [base, rows, binding, create, changes @ ..] = case.setup.as_slice() else {
+        let [base, rows, rest @ ..] = case.setup.as_slice() else {
             return false;
         };
         let Some(query) = case.query.as_deref() else {
@@ -260,24 +482,43 @@ impl SnowflakeEvidence {
         static BASE: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
             Regex::new(r"\ACREATE TRANSIENT TABLE ([A-Z][A-Z0-9_]*) \(ID INT, UNITS INT\)\z")
         });
+        let Ok(Some(table)) = BASE.as_ref().map(|re| re.captures(base)) else {
+            return false;
+        };
+        let (_, [source]) = table.extract();
+        if !Self::integer_rows(rows, source) {
+            return false;
+        }
+        if let [view] = rest {
+            static VIEW: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+                Regex::new(
+                    r"\ACREATE MATERIALIZED VIEW ([A-Z][A-Z0-9_]*) AS SELECT ID, UNITS \+ [0-9]+ AS UNITS FROM ([A-Z][A-Z0-9_]*)\z",
+                )
+            });
+            let Ok(Some(fields)) = VIEW.as_ref().map(|re| re.captures(view)) else {
+                return false;
+            };
+            let (_, [name, base]) = fields.extract();
+            return base == source
+                && name != base
+                && query == format!("SELECT ID, UNITS FROM {name} ORDER BY ID");
+        }
+        let [binding, create, changes @ ..] = rest else {
+            return false;
+        };
         static LEAF: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
             Regex::new(
                 r"\ACREATE (OR ALTER )?TRANSIENT DYNAMIC TABLE ([A-Z][A-Z0-9_]*) (\(ID INT, UNITS INT\) )?TARGET_LAG = DOWNSTREAM WAREHOUSE = \$LOCAL_WH REFRESH_MODE = FULL INITIALIZE = ON_CREATE (?:DATA_RETENTION_TIME_IN_DAYS = 1 )?AS SELECT ID, UNITS \+ [0-9]+ AS UNITS FROM ([A-Z][A-Z0-9_]*)\z",
             )
         });
-        let (Ok(table), Ok(dynamic)) = (BASE.as_ref(), LEAF.as_ref()) else {
+        let Ok(Some(dynamic)) = LEAF.as_ref().map(|re| re.captures(create)) else {
             return false;
         };
-        let (Some(table), Some(dynamic)) = (table.captures(base), dynamic.captures(create)) else {
-            return false;
-        };
-        let (_, [source]) = table.extract();
         let leaf = &dynamic[2];
         if dynamic.get(1).is_some() != dynamic.get(3).is_some()
             || source != &dynamic[4]
             || source == leaf
             || !matches!(binding.as_str(), "SET LOCAL_WH = CURRENT_WAREHOUSE()")
-            || !Self::integer_rows(rows, source)
         {
             return false;
         }
@@ -480,15 +721,29 @@ impl SnowflakeEvidence {
 
     /// Namespace cases must create their own transient database before using it.
     fn namespace_setup(steps: &[String], query: &str) -> bool {
-        let db = "{{run_database}}";
+        let db = DATABASE;
         let [create, rest @ ..] = steps else {
             return false;
         };
-        if *create != format!("CREATE TRANSIENT DATABASE {db} DATA_RETENTION_TIME_IN_DAYS = 0") {
+        if *create != format!("CREATE TRANSIENT DATABASE {db}{RETENTION}") {
             return false;
         }
+        if Self::namespace_probe(query) || query.contains("INFORMATION_SCHEMA.POLICY_REFERENCES(") {
+            let setup = steps.iter().map(String::as_str).collect::<Vec<_>>();
+            return crate::snowflake::profile::main::namespace_read::namespace_read(&setup, query)
+                .is_some();
+        }
         if query.starts_with("SELECT ") && query.contains(" ORDER BY ") {
-            return Self::namespace_rows(rest, query);
+            let drop_database = format!("DROP DATABASE {db}");
+            if let Some(index) = rest.iter().position(|step| step == &drop_database) {
+                let Some((recreate, after)) = rest[index + 1..].split_first() else {
+                    return false;
+                };
+                return recreate == create
+                    && Self::namespace_rows(&rest[..index], query)
+                    && Self::namespace_rows(after, query);
+            }
+            return Self::namespace_rows(rest, query) || Self::database_move(rest, query);
         }
         let prefix = format!("CREATE TRANSIENT SCHEMA {db}.");
         let (schema, rest) = match rest {
@@ -536,6 +791,35 @@ impl SnowflakeEvidence {
             && query == format!("SELECT SYSTEM$GET_TAG('{tag}', '{target}', '{kind}') AS TAG_VALUE")
     }
 
+    /// The second name can only come from a successful rename or clone, never an existing database.
+    fn database_move(steps: &[String], query: &str) -> bool {
+        let copy = format!("{DATABASE}COPY");
+        let Some(index) = steps.iter().position(|step| step.contains(&copy)) else {
+            return false;
+        };
+        let (before, action) = steps.split_at(index);
+        let rename = format!("ALTER DATABASE {DATABASE} RENAME TO {copy}");
+        let clone = format!("CREATE TRANSIENT DATABASE {copy} CLONE {DATABASE}{RETENTION}");
+        let swap = format!("ALTER DATABASE {DATABASE} SWAP WITH {copy}");
+        let read_copy = query.contains(&format!(" FROM {copy}."));
+        let source_query = query.replace(&copy, DATABASE);
+        if !Self::namespace_rows(before, &source_query) {
+            return false;
+        }
+        match action {
+            [step] => step == &rename && read_copy,
+            [step, insert] if step == &clone && read_copy => {
+                insert.starts_with(&format!("INSERT INTO {DATABASE}."))
+                    && Self::namespace_rows(std::slice::from_ref(insert), &source_query)
+            }
+            [step, insert, last] if step == &clone && last == &swap && !read_copy => {
+                insert.starts_with(&format!("INSERT INTO {copy}."))
+                    && Self::namespace_rows(&[insert.replace(&copy, DATABASE)], query)
+            }
+            _ => false,
+        }
+    }
+
     /// Permit integer tables and schema moves only inside the newly created database.
     fn namespace_rows(steps: &[String], query: &str) -> bool {
         static STEP: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
@@ -566,7 +850,7 @@ impl SnowflakeEvidence {
                 .is_ok_and(|re| steps.iter().all(|s| re.is_match(s)))
     }
 
-    fn local_name(name: &str) -> bool {
+    pub(super) fn local_name(name: &str) -> bool {
         name.starts_with(|c: char| c.is_ascii_uppercase())
             && name
                 .bytes()
@@ -590,8 +874,11 @@ impl EvidenceProfile for SnowflakeEvidence {
         });
         READ.as_ref().is_ok_and(|read| read.is_match(query))
             || query == SESSION_SETTINGS
+            || Self::namespace_probe(query)
             || Self::metadata_read(query).is_some()
             || Self::object_read(query).is_some()
+            || Self::listed_stage(query).is_some()
+            || Self::inference_read(query)
             || Self::dynamic_read(query).is_some()
             || Self::routine_read(query).is_some()
             || Self::type_read(query).is_some()
@@ -609,6 +896,32 @@ impl EvidenceProfile for SnowflakeEvidence {
         };
         if create.starts_with("CREATE TRANSIENT DATABASE ") {
             return Self::namespace_setup(&case.setup, query);
+        }
+        if Self::inference_read(query) {
+            let steps = case.setup.iter().map(String::as_str).collect::<Vec<_>>();
+            return Self::inferred_pair(&steps, query).is_some();
+        }
+        if let Some(name) = Self::listed_stage(query) {
+            return *create == format!("CREATE STAGE {name}")
+                && !changes.is_empty()
+                && changes.iter().all(|step| {
+                    step.starts_with(&format!("COPY INTO @{name}/"))
+                        && step.contains(".csv FROM (SELECT ")
+                        && Self::source_statement(step)
+                });
+        }
+        if create.starts_with("CREATE MASKING POLICY ")
+            || query.starts_with("SHOW TABLES IN SCHEMA ->>")
+            || query.starts_with("SHOW INDEXES IN TABLE ")
+            || query.starts_with("SHOW PARAMETERS LIKE 'DATA_METRIC_SCHEDULE'")
+            || query.contains("INFORMATION_SCHEMA.POLICY_REFERENCES(")
+        {
+            let steps = case.setup.iter().map(String::as_str).collect::<Vec<_>>();
+            return Self::policy_read(&steps, query).is_some()
+                || Self::index_probe(&steps, query)
+                || Self::schedule_probe(&steps, query)
+                || Self::lifecycle_read(&steps, query).is_some()
+                || Self::cluster_read(&steps, query).is_some();
         }
         if (query.contains("\"is_secure\"") || query.starts_with("SHOW PARAMETERS "))
             && Self::routine_read(query).is_some()
@@ -699,6 +1012,11 @@ impl EvidenceProfile for SnowflakeEvidence {
 
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         let Some(effect) = &case.effect else {
+            if case.query.as_deref().is_some_and(Self::namespace_probe)
+                && !self.metadata_setup(case)
+            {
+                return vec![format!("{label}: declare the inspected namespace in setup")];
+            }
             if let Some(query) = case.query.as_deref().filter(|q| *q == SESSION_SETTINGS) {
                 let steps = case.setup.iter().map(String::as_str).collect::<Vec<_>>();
                 if Self::session_settings(&steps, query).is_none() {
@@ -708,6 +1026,8 @@ impl EvidenceProfile for SnowflakeEvidence {
                 }
             }
             if (case.query.as_deref().and_then(Self::object_read).is_some()
+                || case.query.as_deref().and_then(Self::listed_stage).is_some()
+                || case.query.as_deref().is_some_and(Self::inference_read)
                 || case.query.as_deref().and_then(Self::type_read).is_some()
                 || case.query.as_deref().and_then(Self::dynamic_read).is_some())
                 && !self.metadata_setup(case)

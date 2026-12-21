@@ -183,20 +183,28 @@ fn downstream_definition<'a>(
     };
     script_identifier(warehouse)?;
     let retained = rest.strip_prefix(&["DATA_RETENTION_TIME_IN_DAYS", "=", "1"]);
-    let [offset, "AS", alias, "FROM", table] = retained
-        .unwrap_or(rest)
-        .strip_prefix(&["AS", "SELECT", key, ",", value, "+"])?
+    let select = local_projection(retained.unwrap_or(rest), id, base, (key, value))?;
+    Some((script_identifier(id)?, select, retained.is_some()))
+}
+
+fn local_projection(
+    words: &[&str],
+    id: &str,
+    base: &str,
+    (key, value): (&str, &str),
+) -> Option<String> {
+    let [offset, "AS", alias, "FROM", table] =
+        words.strip_prefix(&["AS", "SELECT", key, ",", value, "+"])?
     else {
         return None;
     };
-    if *id == base || *table != base || *alias != value {
+    if id == base || *table != base || *alias != value {
         return None;
     }
-    let select = format!(
+    Some(format!(
         "SELECT \"{key}\", \"{value}\" + {} AS \"{value}\" FROM \"{base}\"",
         script_integer(offset)?
-    );
-    Some((script_identifier(id)?, select, retained.is_some()))
+    ))
 }
 
 /// A local warehouse binding only supplies the execution resource, never a data value.
@@ -266,6 +274,21 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
             }
             ["INSERT", "INTO", table, "VALUES", rows @ ..] if *table == base => {
                 insert_pairs(base, rows)?
+            }
+            ["CREATE", "MATERIALIZED", "VIEW", view, projection @ ..] if query.is_none() => {
+                let view = script_identifier(view)?;
+                let select = local_projection(projection, view, base, (key, value))?;
+                if statements.next()?
+                    != ["SELECT", key, ",", value, "FROM", view, "ORDER", "BY", key]
+                    || statements.next().is_some()
+                {
+                    return None;
+                }
+                output.push(format!("CREATE VIEW \"{view}\" AS {select}"));
+                output.push(format!(
+                    "SELECT \"{key}\", \"{value}\" FROM \"{view}\" ORDER BY \"{key}\""
+                ));
+                return Some(output);
             }
             ["CREATE", ..] if query.is_none() => {
                 let (id, select, retention) = downstream_definition(statement, base, key, value)?;

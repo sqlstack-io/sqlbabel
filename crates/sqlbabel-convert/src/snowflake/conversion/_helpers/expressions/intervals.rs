@@ -1,7 +1,8 @@
-//! A DATE or naive timestamp plus or minus an interval literal, such as `d - INTERVAL '7 days'`.
+//! Interval arithmetic and text projections of qualified intervals.
 
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::cast::cast;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::temporal::main::date_add_value::date_add_value;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -12,7 +13,7 @@ use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    field, is_inert, node_construct, node_kind, payload_object,
+    field, is_inert, node_construct, node_kind, payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::{
     HOURS_PER_DAY, INTERVAL_ARITHMETIC, INTERVAL_DATE_UNITS, INTERVAL_FIELDS, INTERVAL_KIND,
@@ -23,6 +24,64 @@ use crate::snowflake::conversion::constants::{
 use sqlbabel_policy::policy::constants::TIMESTAMP_RANGE;
 /// Calendar months keep the DATE type even with a trailing unit.
 const INTERVAL_MONTH: &str = "MONTH";
+
+/// Format the signed fields directly: DuckDB's INTERVAL has neither leading precision nor a display scale.
+pub(super) fn qualified_text(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
+    let Some((input, target)) = super::structured::plain_cast(node) else {
+        return Ok(None);
+    };
+    if target["data_type"] != INTERVAL_KIND {
+        return Ok(None);
+    }
+    let _rule = site.context.log.rule(INTERVAL_ARITHMETIC);
+    match (target["unit"].as_str(), target["to"].as_str()) {
+        (Some("YEAR(2)"), Some("MONTH")) => {
+            let value = convert_expression(input, site)?;
+            if value.data_type != SnowflakeType::Varchar {
+                return Ok(None);
+            }
+            let invalid = raised("Expected a two-digit year field and a month from 0 to 11");
+            Ok(Some(format!(
+                "list_transform([trim({})], lambda s: CASE WHEN s IS NULL THEN NULL \
+                 WHEN regexp_full_match(s, '[+-]?[0-9]{{1,2}}-(0?[0-9]|1[01])') THEN \
+                 if(starts_with(s, '-') AND NOT regexp_full_match(s, '-0+-0+'), '-', '+') || \
+                 printf('%d-%02d', regexp_extract(s, '[0-9]+')::INT, regexp_extract(s, '[0-9]+$')::INT) \
+                 ELSE {invalid} END)[1]",
+                value.sql
+            )))
+        }
+        (Some("DAY(2)"), Some("SECOND(2)")) => difference_text(input, site),
+        _ => Ok(None),
+    }
+}
+
+/// Truncate after subtracting, so a negative sub-centisecond difference prints positive zero.
+fn difference_text(input: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
+    let difference = input.get("paren").map_or(input, |paren| &paren["this"]);
+    let Some(sub) = difference.get("sub") else {
+        return Ok(None);
+    };
+    let construct = node_construct("sub");
+    let payload = payload_object(sub, &construct)?;
+    require_understood(payload, &["left", "right"], &construct)?;
+    let left = convert_expression(field(payload, "left", &construct)?, site)?;
+    let right = convert_expression(field(payload, "right", &construct)?, site)?;
+    if ![left.data_type, right.data_type]
+        .iter()
+        .all(|ty| matches!(ty, SnowflakeType::TimestampNtz { .. }))
+    {
+        return Ok(None);
+    }
+    diverge(site.context, TIMESTAMP_RANGE, &construct)?;
+    let overflow = raised("Interval exceeds two day digits");
+    Ok(Some(format!(
+        "list_transform([(epoch_ns({})::HUGEINT - epoch_ns({})::HUGEINT) // 10000000], lambda n: \
+         CASE WHEN abs(n) >= 864000000 THEN {overflow} ELSE \
+         if(n < 0, '-', '+') || printf('%d %02d:%02d:%02d.%02d', abs(n) // 8640000, \
+         abs(n) // 360000 % 24, abs(n) // 6000 % 60, abs(n) // 100 % 60, abs(n) % 100) END)[1]",
+        left.sql, right.sql
+    )))
+}
 
 /// Extract a whole field before DuckDB can round fractional seconds to microseconds.
 pub(super) fn span_part(

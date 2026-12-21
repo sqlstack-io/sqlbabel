@@ -967,6 +967,8 @@ pub const NULLIF: &str = "rule.nullif";
 pub const CAST_NUMERIC: &str = "rule.cast_numeric";
 /// Casts to VARCHAR.
 pub const CAST_TO_TEXT: &str = "rule.cast_to_text";
+/// Display or compare UUID casts without losing short hexadecimal groups.
+pub const CAST_UUID: &str = "rule.cast_uuid";
 /// Casts between BOOLEAN and NUMBER.
 pub const CAST_BOOLEAN: &str = "rule.cast_boolean";
 /// CAST and TRY_CAST of text to NUMBER, FLOAT or BOOLEAN.

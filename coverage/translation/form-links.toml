@@ -1607,3 +1607,148 @@ reason = "Read both item identifiers from a new transient schema. The cited setu
 forms = ["sf.ddl.drop-schema"]
 constructs = ["node:select"]
 reason = "Recreate a dropped schema and table and read only the replacement item. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-database.set"]
+constructs = ["node:show"]
+reason = "Read a local data extension limit of zero. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-database.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days"]
+constructs = ["node:show"]
+reason = "Check that removing the explicit database limit leaves no local override. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-schema.enable-disable-managed-access"]
+constructs = ["node:show"]
+reason = "Read the managed access option on a transient schema. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-schema.set"]
+constructs = ["node:show"]
+reason = "Read the new schema comment instead of the original one. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-schema.unset-data-retention-time-in-days-max-data-extension-time-in-days-stage-undrop-retention-time-in-days"]
+constructs = ["node:show"]
+reason = "Check that removing the explicit schema limit leaves no local override. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-database.create-or-alter-database"]
+constructs = ["node:show"]
+reason = "Update an existing transient database with a comment and read its options. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-schema.create-or-alter-schema"]
+constructs = ["node:show"]
+reason = "Replace the schema comment through a new declaration. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.desc-database"]
+constructs = ["node:describe"]
+reason = "List the created schema alongside the public schema. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.desc-schema"]
+constructs = ["node:describe"]
+reason = "Inspect the table under the newly created schema. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-databases"]
+constructs = ["node:show"]
+reason = "Read the transient option and zero retention on the newly created database. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-schemas"]
+constructs = ["node:show"]
+reason = "Inspect a transient schema with an explicit comment. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.drop-database"]
+constructs = ["node:select"]
+reason = "Read only the replacement item after dropping and recreating a transient database. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-database.rename-to"]
+constructs = ["node:select"]
+reason = "Read both original items through the replacement database name. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-database.swap-with"]
+constructs = ["node:select"]
+reason = "Read the expanded clone through the original name after swapping databases. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-database.create-database-clone"]
+constructs = ["node:select"]
+reason = "Read the cloned items after adding an item only to the original database. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-materialized-view"]
+constructs = ["node:select"]
+reason = "Read both adjusted quantities in key order from a new materialized view. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.clusteringaction"]
+constructs = ["node:show"]
+reason = "Read the empty clustering key after dropping it from a new empty table. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-table.create-table-masking-policy"]
+constructs = ["node:select"]
+reason = "Read the visible identifier and masked quantity after filtering a new table. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-table.create-table-using-template"]
+constructs = ["node:select"]
+reason = "Read ordered numeric pairs from a table declared by a literal template. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.storagelifecyclepolicyaction"]
+constructs = ["node:select"]
+reason = "Read the downstream table name bound to a policy that never expires rows. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.add-storage-lifecycle-policy"]
+constructs = ["node:select"]
+reason = "Read the name and count of bindings after assigning a policy that never expires rows. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.drop-storage-lifecycle-policy"]
+constructs = ["node:select"]
+reason = "Read zero bindings and null names after removing the policy from an empty table. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.datametricfunctionaction"]
+constructs = ["node:show"]
+reason = "Read whether the new table still overrides the metric schedule after clearing it. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-view.datametricfunctionaction"]
+constructs = ["node:show"]
+reason = "Read whether the new view still overrides the metric schedule after clearing it. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-indexes-standard-tables"]
+constructs = ["node:show"]
+reason = "Count indexes on a new standard table with an informational primary key. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-database.set-feature-policy"]
+constructs = ["node:select"]
+reason = "Read the name and count of feature policy bindings on the new database. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-database.unset-feature-policy"]
+constructs = ["node:select"]
+reason = "Read the count and null policy name after clearing the database binding. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-dynamic-table.clusteringaction"]
+constructs = ["node:show"]
+reason = "Read the empty key after dropping the clustering key from a new empty dynamic table. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.dml.list.internalstage-externalstage"]
+constructs = ["node:stage_command"]
+reason = "List the two CSV file names in sorted order on a new internal stage. The cited setup and read together identify this form."
