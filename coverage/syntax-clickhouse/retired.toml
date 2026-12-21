@@ -2870,3 +2870,13 @@ reason = "withdrawn before review: the syntax page's table says an alias can be 
 ids = [
   "ch.expressions.syntax.alias.o004",
 ]
+
+[[retired]]
+retired_in = "5d766eb7517c06bec6ae37d807f9de7c2e2ed2e0"
+reason = "withdrawn: SimpleAggregateFunction's first argument is an aggregate function's name, which the page spells as a call name, as it does for AggregateFunction; the identifier obligations (a valid, quoted, keyword or numeric name) gave names no aggregate function has, which ClickHouse refuses as UNKNOWN_AGGREGATE_FUNCTION"
+ids = [
+  "ch.expressions.type.simpleaggregatefunction.o003",
+  "ch.expressions.type.simpleaggregatefunction.o009",
+  "ch.expressions.type.simpleaggregatefunction.o011",
+  "ch.expressions.type.simpleaggregatefunction.o012",
+]

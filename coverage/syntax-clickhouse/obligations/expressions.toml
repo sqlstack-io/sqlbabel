@@ -3992,18 +3992,11 @@ target = "<aggregate_function_name>"
 note = "omit <aggregate_function_name>"
 
 [[obligation]]
-id = "ch.expressions.type.simpleaggregatefunction.o003"
+id = "ch.expressions.type.simpleaggregatefunction.o013"
 kind = "operand_type_class"
 required = true
 target = "<aggregate_function_name>"
-note = "a valid identifier"
-
-[[obligation]]
-id = "ch.expressions.type.simpleaggregatefunction.o011"
-kind = "negative_neighbour"
-required = true
-target = "<aggregate_function_name>"
-note = "a numeric literal in place of <aggregate_function_name>"
+note = "a valid expression"
 
 [[obligation]]
 id = "ch.expressions.type.simpleaggregatefunction.o006"
@@ -4023,22 +4016,6 @@ id = "ch.expressions.type.simpleaggregatefunction.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "ch.expressions.type.simpleaggregatefunction.o009"
-kind = "identifier_class"
-required = true
-target = "<aggregate_function_name>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "ch.expressions.type.simpleaggregatefunction.o012"
-kind = "identifier_class"
-required = true
-target = "<aggregate_function_name>"
-anchor = "doc.identifiers-syntax"
-note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.expressions.type.special-data-types.interval.o001"
@@ -4809,6 +4786,13 @@ kind = "negative_neighbour"
 required = true
 target = "<name1>"
 note = "a numeric literal in place of <name1>"
+
+[[obligation]]
+id = "ch.expressions.type.tuple.tuple-type.o017"
+kind = "required_operand_missing"
+required = true
+target = "<t1> #2"
+note = "omit <t1>"
 
 [[obligation]]
 id = "ch.expressions.type.tuple.tuple-type.o008"
