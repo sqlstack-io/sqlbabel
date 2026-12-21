@@ -119,7 +119,10 @@ pub(super) fn cell_reader(
     };
     let source = cell_index(&qualified(column)?, overflow.as_deref());
     if matches_formula(node, &decoded(&source, &valid()))? {
-        return Ok(Some((format!("H3_ISVALID({index})"), Boolean)));
+        return Ok(Some((
+            format!("TRANSFORM(ARRAY({index}), c -> H3_ISVALID(c))[0]"),
+            Boolean,
+        )));
     }
     let resolution = format!("{LEVEL}::DECIMAL(2,0)");
     let pentagon = format!("{PENTAGON_BASE} AND NOT regexp_matches(d,'[1-6]')");

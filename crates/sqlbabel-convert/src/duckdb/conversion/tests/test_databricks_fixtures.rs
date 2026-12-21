@@ -311,7 +311,7 @@ fn given_cell_validation_when_converting_then_require_the_pentagon_check() {
             description: "check the entire index including unused digits",
             setup: None,
             query: query.clone(),
-            expected_sql: Some("H3_ISVALID(CASE WHEN `id` IS NULL THEN NULL"),
+            expected_sql: Some("TRANSFORM(ARRAY(CASE WHEN `id` IS NULL THEN NULL"),
         },
         MetricTestCase {
             description: "a different deleted direction changes which cells are valid",

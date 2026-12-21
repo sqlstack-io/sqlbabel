@@ -128,7 +128,7 @@ fn bin_count(
 }
 
 /// Only discard value expressions after proving they are total integer literals.
-fn literal_keys(node: &Value) -> Result<String, Refusal> {
+fn literal_contains(node: &Value, probe: &str) -> Result<String, Refusal> {
     let args = &node["subscript"]["this"]["function"]["args"];
     let pairs = &args[0]["array"]["expressions"][0]["function"]["args"][0];
     let failure = &args[1]["lambda"]["body"]["case"]["whens"][0][1]["cast"]["this"];
@@ -159,8 +159,9 @@ fn literal_keys(node: &Value) -> Result<String, Refusal> {
         return Err(invalid());
     }
     Ok(format!(
-        "TRANSFORM(ARRAY(ARRAY({})), ks -> CASE WHEN SIZE(ARRAY_DISTINCT(ks)) < SIZE(ks) THEN RAISE_ERROR({}) ELSE ks END)[0]",
+        "CASE WHEN SIZE(ARRAY_DISTINCT(ARRAY({0}))) < {1} THEN RAISE_ERROR({2}) ELSE ARRAY_CONTAINS(ARRAY({0}), {probe}) END",
         keys.join(", "),
+        keys.len(),
         string_literal(literal(message)?)
     ))
 }
@@ -175,14 +176,10 @@ pub(super) fn map_projection(
         && map.get("subscript").is_some()
     {
         let _rule = log.rule(LIST_RULE);
-        let keys = literal_keys(map)?;
         let (probe, DuckdbType::Varchar) = expression(key, input, log)? else {
             return Err(invalid());
         };
-        return Ok(Some((
-            format!("ARRAY_CONTAINS({keys}, {probe})"),
-            DuckdbType::Boolean,
-        )));
+        return Ok(Some((literal_contains(map, &probe)?, DuckdbType::Boolean)));
     }
     let sub = &node["dot"]["this"]["subscript"];
     let call = &sub["this"]["function"];
