@@ -156,9 +156,17 @@ pub(crate) fn quotient_query(
         select
     };
     let (mut sql, from, input) = bind_input(select, log)?;
-    let (last, prefix) = list(select, "expressions")
-        .split_last()
-        .ok_or_else(invalid)?;
+    let items = list(select, "expressions");
+    if !input.grouped
+        && field(select, "where_clause").is_null()
+        && let [item, label] = items
+        && field(select, "order_by").is_null()
+        && item["alias"]["this"].get("column").is_none()
+    {
+        let (projection, columns) = labeled_statistic(item, label, &input, log)?;
+        return Ok((format!("{sql}SELECT {projection}{from}"), columns));
+    }
+    let (last, prefix) = items.split_last().ok_or_else(invalid)?;
     let alias = understood(&last["alias"], "alias", &["this", "alias"])?;
     let key = name(field(alias, "alias"))?;
     let node = field(alias, "this");
@@ -218,6 +226,44 @@ pub(crate) fn quotient_query(
     sql.push_str(&group);
     sql.push_str(&order_and_limit(select, &input, &columns, log)?);
     Ok((sql, columns))
+}
+
+/// A type label must describe the immediately preceding aggregate, even on empty input.
+fn labeled_statistic(
+    item: &Value,
+    label: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, Columns), Refusal> {
+    let alias = understood(&item["alias"], "alias", &["this", "alias"])?;
+    let label = understood(&label["alias"], "alias", &["this", "alias"])?;
+    let key = name(field(alias, "alias"))?;
+    let tag = name(field(label, "alias"))?;
+    let node = field(alias, "this");
+    let inner = node.pointer("/function/args/0/cast/this").unwrap_or(node);
+    if key.eq_ignore_ascii_case(&tag)
+        || inner
+            .pointer("/paren/this/case/whens/0/0/lt/left/window_function")
+            .is_some()
+    {
+        return Err(invalid());
+    }
+    let (sql, ty) = variance(node, input, log)?;
+    let text = match ty {
+        DuckdbType::Decimal { scale, .. } => format!("NUMBER(38,{scale})[SB16]"),
+        DuckdbType::Double => "FLOAT[DOUBLE]".to_owned(),
+        _ => return Err(invalid()),
+    };
+    if !matches_formula(
+        field(label, "this"),
+        &format!("(CASE WHEN count(*) >= 0 THEN '{text}' END)"),
+    )? {
+        return Err(invalid());
+    }
+    Ok((
+        format!("{sql} AS `{key}`, '{text}' AS `{tag}`"),
+        vec![(key, ty), (tag, DuckdbType::Varchar)],
+    ))
 }
 
 /// A ROWS frame needs a tie breaker. A single NULL is a distinct position too.
@@ -315,6 +361,26 @@ pub(super) fn quotient_site(value: &Value) -> Result<&str, Refusal> {
     Ok(site)
 }
 
+fn statistic_input(column: &Value, input: &Input, plain: bool) -> Result<(String, bool), Refusal> {
+    let (key, kind) = bound_column(column, input)?;
+    if plain
+        && matches!(
+            kind,
+            DuckdbType::Decimal {
+                precision: 10,
+                scale: 2
+            }
+        )
+        && input
+            .cast_values
+            .iter()
+            .any(|(k, rows)| k == &key && rows.len() <= VARIANCE_ROWS)
+    {
+        return Ok((key, true));
+    }
+    Ok((bounded_integer(column, input)?, false))
+}
+
 fn variance(
     node: &Value,
     input: &Input,
@@ -345,20 +411,25 @@ fn variance(
         &function["function"]
     };
     let column = &call["args"][0]["column"];
-    let key = bounded_integer(column, input)?;
+    let (key, cents) = statistic_input(column, input, !distinct && window.is_none())?;
     let call = &case["else_"]["cast"]["this"]["mul"]["left"]["cast"]["this"]["function"];
     let site = quotient_site(&call["args"][0])?;
     let x = qualified(column)?;
     let argument = if distinct { format!("DISTINCT {x}") } else { x };
     let n = format!("count({argument}){source}");
-    let total = format!("CAST(sum({argument}){source} AS DECIMAL(38,0))");
+    let (scale, product, result_scale, unit) = if cents {
+        (2, 4, 10, "0.0000000001")
+    } else {
+        (0, 0, 6, "0.000001")
+    };
+    let total = format!("CAST(sum({argument}){source} AS DECIMAL(38,{scale}))");
     let squares = if distinct {
         format!(
             "CAST(list_sum(list_transform(list({argument}){source}, lambda __sqlbabel_squared: CAST(__sqlbabel_squared AS DECIMAL(38,0)) * CAST(__sqlbabel_squared AS DECIMAL(38,0)))) AS DECIMAL(38,0))"
         )
     } else {
-        let square = format!("CAST({argument} AS DECIMAL(38,0))");
-        format!("CAST(sum({square} * {square}){source} AS DECIMAL(38,0))")
+        let square = format!("CAST({argument} AS DECIMAL(38,{scale}))");
+        format!("CAST(sum({square} * {square}){source} AS DECIMAL(38,{product}))")
     };
     let pairs = if sample {
         format!("{n} * ({n} - 1)")
@@ -366,8 +437,18 @@ fn variance(
         format!("{n} * {n}")
     };
     let min = if sample { 2 } else { 1 };
+    let numerator = format!(
+        "CAST(CAST({n} AS DECIMAL(38,0)) * {squares} - {total} * {total} AS DECIMAL(38,{product}))"
+    );
+    let operand = if cents {
+        format!(
+            "list_transform([CAST({numerator} AS DECIMAL(38,4))], lambda quotient_operand: (CAST(trunc(quotient_operand) AS HUGEINT) * 10000 + CAST((quotient_operand - trunc(quotient_operand)) * 10000 AS HUGEINT)))[1]"
+        )
+    } else {
+        format!("CAST({numerator} AS HUGEINT)")
+    };
     let expected = format!(
-        "(CASE WHEN {n} < {min} THEN NULL ELSE CAST(CAST(sqlbabel.decimal_quotient_v2('#{site}', CAST(CAST(CAST({n} AS DECIMAL(38,0)) * {squares} - {total} * {total} AS DECIMAL(38,0)) AS HUGEINT), CAST(CAST({pairs} AS DECIMAL(38,0)) AS HUGEINT), 6, true) AS DECIMAL(38,0)) * 0.000001 AS DECIMAL(38,6)) END)"
+        "(CASE WHEN {n} < {min} THEN NULL ELSE CAST(CAST(sqlbabel.decimal_quotient_v2('#{site}', {operand}, CAST(CAST({pairs} AS DECIMAL(38,0)) AS HUGEINT), 6, true) AS DECIMAL(38,0)) * {unit} AS DECIMAL(38,{result_scale})) END)"
     );
     let expected = if root {
         format!("sqrt(CAST({expected} AS DOUBLE))")
@@ -377,7 +458,7 @@ fn variance(
     if !matches_formula(node, &expected)? {
         return Err(invalid());
     }
-    let x = format!("CAST(`{key}` AS DECIMAL(38,0))");
+    let x = format!("CAST(`{key}` AS DECIMAL(38,{scale}))");
     let (n, total, squares) = if distinct {
         let values = format!("COLLECT_SET({x}){target}");
         (
@@ -397,8 +478,14 @@ fn variance(
     } else {
         n.clone()
     };
+    let numerator = format!("(CAST({n} AS DECIMAL(38,0)) * {squares} - {total} * {total})");
+    let numerator = if cents {
+        format!("CAST({numerator} AS DECIMAL(32,4))")
+    } else {
+        numerator
+    };
     let result = format!(
-        "CASE WHEN {n} < {min} THEN NULL ELSE CAST((CAST({n} AS DECIMAL(38,0)) * {squares} - {total} * {total}) / CAST(({n} * {d}) AS DECIMAL(38,0)) AS DECIMAL(38,6)) END"
+        "CASE WHEN {n} < {min} THEN NULL ELSE CAST({numerator} / CAST(({n} * {d}) AS DECIMAL(38,0)) AS DECIMAL(38,{result_scale})) END"
     );
     if root {
         Ok((
@@ -410,7 +497,7 @@ fn variance(
             result,
             DuckdbType::Decimal {
                 precision: 38,
-                scale: 6,
+                scale: result_scale,
             },
         ))
     }

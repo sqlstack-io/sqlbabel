@@ -863,6 +863,12 @@ fn given_exact_variance_when_converting_then_validate_the_setup_and_formula_toge
         CAST(CAST(count("x") * count("x") AS DECIMAL(38,0)) AS HUGEINT), 6, true) AS DECIMAL(38,0)) * 0.000001 AS DECIMAL(38,6)) END) AS r FROM t"#;
     let setup = helper_statements(&[query]);
     let program = format!("{};{query}", setup.join(";"));
+    let labeled = program.replace(
+        "AS r FROM",
+        "AS r, (CASE WHEN count(*) >= 0 THEN 'NUMBER(38,6)[SB16]' END) AS kind FROM",
+    );
+    assert!(analyze_databricks(&labeled).is_ok());
+    assert!(analyze_databricks(&labeled.replace("NUMBER(38,6)", "NUMBER(38,10)")).is_err());
     let over = r#" OVER (PARTITION BY "g" ORDER BY "k" ASC NULLS FIRST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)"#;
     let ordered = query
         .replace("AS x)", "AS x, 'p' AS g, CAST(NULL AS DECIMAL(38,0)) AS k UNION ALL SELECT CAST(7 AS DECIMAL(38,0)), 'p', CAST(2 AS DECIMAL(38,0)))")
@@ -970,6 +976,15 @@ fn given_integer_quotients_when_converting_then_preserve_zero_and_null_guards() 
     let query = r#"WITH t AS (SELECT CAST(NULL AS DECIMAL(38,0)) AS a, CAST(0 AS DECIMAL(38,0)) AS b)
         SELECT CAST(CAST(sqlbabel.decimal_quotient_v2('#0123456789ab', CAST("a" AS HUGEINT), CAST("b" AS HUGEINT), 6, true) AS DECIMAL(38,0)) * 0.000001 AS DECIMAL(38,6)) AS r FROM t"#;
     let setup = helper_statements(&[query]).join(";");
+    let ratio = query.replace("AS b)", "AS b, 'p' AS g)").replace(r#""b" AS HUGEINT"#, r#"list_transform([CAST(sum("a") OVER (PARTITION BY "g" ORDER BY "b" ASC NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS DECIMAL(38,0))], lambda zero_tested: nullif(zero_tested, 0))[1] AS HUGEINT"#);
+    let ratio = format!("{setup};{ratio}");
+    assert!(
+        analyze_databricks(&ratio)
+            .unwrap()
+            .sql
+            .contains("OVER (PARTITION BY `g`)")
+    );
+    assert!(analyze_databricks(&ratio.replace("UNBOUNDED FOLLOWING", "CURRENT ROW")).is_err());
     let guarded = query
         .replace("SELECT CAST(CAST(sqlbabel", r#"SELECT (CASE WHEN "a" IS NULL THEN NULL WHEN "b" = 0 OR "b" IS NULL THEN CAST(0 AS DECIMAL(38,6)) ELSE CAST(CAST(sqlbabel"#)
         .replace(" AS r FROM", " END) AS r FROM");

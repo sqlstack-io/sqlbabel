@@ -101,6 +101,71 @@ fn plain_division(
     Ok((sql, ty))
 }
 
+fn guarded_operand(value: &Value, input: &Input) -> Result<(String, String), Refusal> {
+    if let Some(sub) = value.pointer("/cast/this/paren/this/sub") {
+        let left = &sub["left"]["cast"]["this"]["column"];
+        let right = &sub["right"]["cast"]["this"]["column"];
+        let a = bounded_integer(left, input)?;
+        let b = bounded_integer(right, input)?;
+        return Ok((
+            format!(
+                "CAST((CAST({} AS DECIMAL(38,0)) - CAST({} AS DECIMAL(38,0))) AS DECIMAL(38,0))",
+                qualified(left)?,
+                qualified(right)?
+            ),
+            format!("(CAST(`{a}` AS DECIMAL(38,0)) - CAST(`{b}` AS DECIMAL(38,0)))"),
+        ));
+    }
+    let column = &value["column"];
+    Ok((
+        qualified(column)?,
+        format!("`{}`", bounded_integer(column, input)?),
+    ))
+}
+
+/// Drop the sort only after matching a full frame over a bounded integer sum.
+fn ratio_divisor(
+    divisor: &Value,
+    input: &Input,
+    x: &str,
+    a: &str,
+) -> Result<(String, String), Refusal> {
+    let (expected, target) = if let Some(over) = divisor.pointer(
+        "/subscript/this/function/args/0/array/expressions/0/cast/this/window_function/over",
+    ) {
+        let group = &over["partition_by"][0]["column"];
+        let order = &over["order_by"][0]["this"]["column"];
+        let (key, DuckdbType::Varchar) = bound_column(group, input)? else {
+            return Err(outside("div", "expected a text partition".to_owned()));
+        };
+        bounded_integer(order, input)?;
+        let source = format!(
+            " OVER (PARTITION BY {} ORDER BY {} ASC NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)",
+            qualified(group)?,
+            qualified(order)?
+        );
+        (
+            format!(
+                "list_transform([CAST(sum({x}){source} AS DECIMAL(38,0))], lambda zero_tested: nullif(zero_tested, 0))[1]"
+            ),
+            format!(" OVER (PARTITION BY `{key}`)"),
+        )
+    } else {
+        let window = divisor["function"]["args"][0]["cast"]["this"]
+            .get("window_function")
+            .ok_or_else(|| outside("div", "expected a partition sum".to_owned()))?;
+        let (source, target) = partition(Some(window), input)?;
+        (
+            format!("nullif(CAST(sum({x}){source} AS DECIMAL(38,0)), 0)"),
+            target,
+        )
+    };
+    Ok((
+        expected,
+        format!("NULLIF(SUM(CAST({a} AS DECIMAL(38,0))){target}, 0)"),
+    ))
+}
+
 pub(super) fn integer_quotient(
     node: &Value,
     input: &Input,
@@ -119,39 +184,25 @@ pub(super) fn integer_quotient(
     let inner = case.get("else_").unwrap_or(node);
     let args = &inner["cast"]["this"]["mul"]["left"]["cast"]["this"]["function"]["args"];
     let site = quotient_site(&args[0])?;
-    if case.is_null() && args[2]["cast"]["this"].get("function").is_none() {
+    let divisor = &args[2]["cast"]["this"];
+    if case.is_null() && divisor.get("function").is_none() && divisor.get("subscript").is_none() {
         let _rule = log.rule(ARITHMETIC_RULE);
         return plain_division(node, args, input, site);
     }
-    let numerator = &args[1]["cast"]["this"]["column"];
-    let a = bounded_integer(numerator, input)?;
-    let x = qualified(numerator)?;
-    let divisor = &args[2]["cast"]["this"];
-    let window = divisor["function"]["args"][0]["cast"]["this"].get("window_function");
-    let _rule = log.rule(if window.is_some() {
-        WINDOW_RULE
+    let (x, a) = guarded_operand(&args[1]["cast"]["this"], input)?;
+    let ratio = case.is_null();
+    let _rule = log.rule(if ratio { WINDOW_RULE } else { ARITHMETIC_RULE });
+    let (y, b) = if ratio {
+        ratio_divisor(divisor, input, &x, &a)?
     } else {
-        ARITHMETIC_RULE
-    });
-    let (y, b) = if window.is_some() {
-        let (source, target) = partition(window, input)?;
-        (
-            format!("nullif(CAST(sum({x}){source} AS DECIMAL(38,0)), 0)"),
-            format!("NULLIF(SUM(CAST(`{a}` AS DECIMAL(38,0))){target}, 0)"),
-        )
-    } else {
-        let column = &divisor["column"];
-        (
-            qualified(column)?,
-            format!("`{}`", bounded_integer(column, input)?),
-        )
+        guarded_operand(divisor, input)?
     };
     let source = format!(
         "CAST(CAST(sqlbabel.decimal_quotient_v2('#{site}', CAST({x} AS HUGEINT), CAST({y} AS HUGEINT), 6, true) AS DECIMAL(38,0)) * 0.000001 AS DECIMAL(38,6))"
     );
     let division =
-        format!("CAST(CAST(`{a}` AS DECIMAL(38,0)) / CAST({b} AS DECIMAL(38,0)) AS DECIMAL(38,6))");
-    let (expected, sql) = if window.is_some() {
+        format!("CAST(CAST({a} AS DECIMAL(38,0)) / CAST({b} AS DECIMAL(38,0)) AS DECIMAL(38,6))");
+    let (expected, sql) = if ratio {
         (source, division)
     } else {
         let null_zero = case["whens"][1][0].get("or").is_some();
@@ -168,7 +219,7 @@ pub(super) fn integer_quotient(
                 guard(&y)
             ),
             format!(
-                "CASE WHEN `{a}` IS NULL THEN NULL WHEN {} THEN CAST(0 AS DECIMAL(38,6)) ELSE {division} END",
+                "CASE WHEN {a} IS NULL THEN NULL WHEN {} THEN CAST(0 AS DECIMAL(38,6)) ELSE {division} END",
                 guard(&b)
             ),
         )
