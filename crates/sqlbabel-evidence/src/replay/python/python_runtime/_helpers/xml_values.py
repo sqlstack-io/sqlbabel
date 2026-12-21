@@ -184,3 +184,39 @@ def _markup(value: Any) -> str:
 
 def xml_text(document: str) -> str:
     return _markup(json.loads(document, parse_float=_number))
+
+
+def _typed_tag(*, tag: str, value: Any) -> str:
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9.-]*", tag):
+        raise XmlError("TO_XML requires simple XML element names")
+    # Snowflake reserves _. for escaped name characters, including the dot itself.
+    tag = tag.replace("_.", "__.2E.")
+    if value is None:
+        return f'<{tag} type="NULL_VALUE" xsi:nil="true"/>'
+    kind: str
+    content: str
+    space: str = ""
+    if isinstance(value, dict):
+        kind = "OBJECT"
+        content = "".join(_typed_tag(tag=k, value=value[k]) for k in sorted(value))
+    elif isinstance(value, list):
+        kind = "ARRAY"
+        content = "".join(_typed_tag(tag="e", value=item) for item in value)
+    elif isinstance(value, str):
+        kind = "VARCHAR"
+        if value.strip() != value:
+            space = ' xml:space="preserve"'
+        content = re.sub(r"[\x00-\x08\x0b-\x1f]", lambda char: f"&#{ord(char[0])};", escape(value))
+    elif isinstance(value, bool):
+        kind = "BOOLEAN"
+        content = json.dumps(value)
+    elif isinstance(value, int):
+        kind = "INTEGER"
+        content = str(value)
+    else:
+        raise XmlError("TO_XML requires integral JSON numbers")
+    return f'<{tag} type="{kind}"{space}>{content}</{tag}>'
+
+
+def xml_generate(document: str) -> str:
+    return _typed_tag(tag="SnowflakeData", value=json.loads(document))

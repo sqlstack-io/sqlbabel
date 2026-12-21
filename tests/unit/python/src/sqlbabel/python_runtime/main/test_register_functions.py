@@ -349,6 +349,21 @@ def test_given_a_function_the_runtime_cannot_honour_when_registered_then_it_refu
             bind_check=True,
             expected_rows=(("<b>1.50</b>", '{"$":1.5,"@":"b"}'),),
         ),
+        QualifiedCallTestCase(
+            description="TO_XML distinguishes typed JSON children from XML markup",
+            sql="""SELECT TO_XML(PARSE_JSON('{"z":null,"a":[true," <&>"]}')) AS generated,
+                          TO_XML(PARSE_XML('<r><a/></r>')) AS markup""",
+            session={},
+            bind_check=True,
+            expected_rows=(
+                (
+                    '<SnowflakeData type="OBJECT"><a type="ARRAY"><e type="BOOLEAN">true</e>'
+                    '<e type="VARCHAR" xml:space="preserve"> &lt;&amp;&gt;</e></a>'
+                    '<z type="NULL_VALUE" xsi:nil="true"/></SnowflakeData>',
+                    "<r><a></a></r>",
+                ),
+            ),
+        ),
     ),
     ids=lambda case: case.description,
 )
