@@ -43,6 +43,43 @@ fn operand(node: &Value, input: &Input) -> Result<(String, String, u8), Refusal>
     Ok((source, key, scale))
 }
 
+/// Shift a large divisor exactly before the single six-place rounding step.
+fn wide_division(
+    input: &Input,
+    (a, lhs): (&str, u8),
+    (b, rhs): (&str, u8),
+    scale: u8,
+) -> Option<String> {
+    let values = |name: &str| {
+        input
+            .cast_values
+            .iter()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v)
+    };
+    let left = values(a)?;
+    let right = values(b)?;
+    let threshold = 10_f64.powi(i32::from(MAX_DECIMAL_PRECISION / 2));
+    if left.len() != right.len()
+        || left
+            .iter()
+            .zip(right)
+            .any(|(x, y)| x.is_some() && !y.is_some_and(|v| v.abs() >= threshold))
+    {
+        return None;
+    }
+    match (lhs, scale) {
+        (0, 6) => Some(format!(
+            "CAST(`{a}` AS DECIMAL(38,0)) / CAST(`{b}` AS DECIMAL(38,{rhs}))"
+        )),
+        (10, 12) => Some(format!(
+            "CAST(CAST(`{a}` AS DECIMAL(38,10)) / CAST(CONCAT(CAST(`{b}` AS STRING), 'E-6') AS DECIMAL(38,{})) AS DECIMAL(26,6)) * 0.000001",
+            rhs + MIN_ADJUSTED_SCALE
+        )),
+        _ => None,
+    }
+}
+
 /// Leave exactly the requested scale after the target caps division at 38 digits.
 fn plain_division(
     node: &Value,
@@ -80,9 +117,6 @@ fn plain_division(
     let declared = input.columns.iter().any(|(k, t)| {
         k == &a && matches!(t, DuckdbType::Decimal {precision:p,..} if *p - lhs <= digits + 1)
     });
-    if !declared && !rows.iter().flatten().all(|x| x.abs() <= limit) {
-        return Err(invalid());
-    }
     let factor = format!("0.{:0width$}", 1, width = usize::from(scale));
     let source = format!(
         "CAST(CAST(sqlbabel.decimal_quotient_v2('#{site}', {left}, {right}, {shift}, true) AS DECIMAL(38,0)) * {factor} AS DECIMAL({precision},{scale}))"
@@ -95,8 +129,15 @@ fn plain_division(
     } else {
         MAX_DECIMAL_PRECISION - shift
     };
+    let division = if declared || rows.iter().flatten().all(|x| x.abs() <= limit) {
+        format!("CAST(`{a}` AS DECIMAL({width},{lhs})) / CAST(`{b}` AS DECIMAL(38,{rhs}))")
+    } else if precision == MAX_DECIMAL_PRECISION {
+        wide_division(input, (&a, lhs), (&b, rhs), scale).ok_or_else(invalid)?
+    } else {
+        return Err(invalid());
+    };
     let sql = format!(
-        "CASE WHEN `{a}` IS NULL THEN NULL WHEN `{b}` = 0 THEN RAISE_ERROR('sqlbabel:100051#{site}: Division by zero') ELSE CAST(CAST(`{a}` AS DECIMAL({width},{lhs})) / CAST(`{b}` AS DECIMAL(38,{rhs})) AS DECIMAL({precision},{scale})) END"
+        "CASE WHEN `{a}` IS NULL THEN NULL WHEN `{b}` = 0 THEN RAISE_ERROR('sqlbabel:100051#{site}: Division by zero') ELSE CAST({division} AS DECIMAL({precision},{scale})) END"
     );
     Ok((sql, ty))
 }

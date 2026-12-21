@@ -1035,6 +1035,16 @@ fn given_integer_quotients_when_converting_then_preserve_zero_and_null_guards() 
         SELECT CAST(CAST(sqlbabel.decimal_quotient_v2('#0123456789ab',
         (CAST(trunc(CAST("a" AS DECIMAL(38,10))) AS HUGEINT) * 10000000000 + CAST((CAST("a" AS DECIMAL(38,10)) - trunc(CAST("a" AS DECIMAL(38,10)))) * 10000000000 AS HUGEINT)),
         CAST("b" AS HUGEINT), 2, true) AS DECIMAL(38,0)) * 0.000000000001 AS DECIMAL(38,12)) AS r FROM t"#;
+    let wide = scaled
+        .replace("1.25", "100000000000050000000000000.0000000000")
+        .replace("CAST(3 AS", "CAST(100000000000000000000000000 AS");
+    let result =
+        analyze_databricks(&format!("{setup};{wide}")).expect("large divisor bounds the quotient");
+    assert!(
+        result
+            .sql
+            .contains("CAST(CONCAT(CAST(`b` AS STRING), 'E-6') AS DECIMAL(38,6))")
+    );
     let test_cases = [
         MetricTestCase {
             description: "reserve twelve places before division rather than padding a six-place result",
