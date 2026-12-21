@@ -105,3 +105,11 @@ class RouteOrderTestCase:
     order: str
     last: bool | None
     expected_match: bool
+
+
+@dataclass(frozen=True)
+class RoutePolicyTestCase:
+    description: str
+    observation: str
+    notices: tuple[str, ...]
+    expected_gap: str | None

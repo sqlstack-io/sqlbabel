@@ -1,6 +1,7 @@
 """Join exact reader and writer inputs to immutable observations, outside strict scoring."""
 
 import json
+import re
 import tomllib
 from collections import Counter
 from collections.abc import Iterator
@@ -28,12 +29,22 @@ from scripts.compatibility._helpers.writers import (
     writer_link,
 )
 from scripts.compatibility.constants import (
+    ALLOW,
+    ALLOW_OPTION,
     ALLOWED,
     CANDIDATE,
+    CASE_MAPPING,
+    CURRENT_TIME,
     DATABRICKS,
     DIRECT_ONLY,
+    LOUD,
     MATCH,
+    ROWS,
+    SHAPE_ONLY,
     SNOWFLAKE,
+    UTC,
+    UTC_ASSUMPTION,
+    UTC_PROFILE,
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
@@ -72,36 +83,113 @@ def _gap(
     return None
 
 
-def _policy_gap(*, row: Row, link: Row, previous: Row, supplemental: Row | None) -> str | None:
-    if row["conversion"]["raises"]:
-        return "guard_trigger_unproved"
-    if row["conversion"]["provenance"]["divergences"]:
-        return "reader_notice_unproved"
-    if row["baseline_statement"]["outcome"] != MATCH:
+def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
+    current: Row = tomllib.loads(path.read_text())["divergences"]
+    historical: Row = tomllib.loads(frozen.decode())["divergences"]
+    return {k: rule for k, rule in current.items() if historical.get(k) == rule}
+
+
+def _guard_gap(*, conversion: Row, program: Row) -> str | None:
+    if not conversion["raises"]:
+        return None
+    for tag in conversion["raises"]:
+        pattern: str = rf"CAST\('([^']*#{re.escape(tag)}:[^']*)' AS INTEGER\)"
+        messages: list[str] = re.findall(pattern, conversion["sql"])
+        if not messages or any(
+            f"RAISE_ERROR('{message}')" not in program["sql"] for message in messages
+        ):
+            return "guard_transfer_unproved"
+    return "guard_trigger_unproved"
+
+
+def _policies(*, root: Path, target: str, suffix: str) -> tuple[Row, Row]:
+    return (
+        _unchanged_rules(
+            path=Path("crates/sqlbabel-policy/policy.toml"),
+            frozen=payload(root=root, name="reader/policy.toml"),
+        ),
+        _unchanged_rules(
+            path=Path(f"crates/sqlbabel-policy/policy-duckdb{suffix}.toml"),
+            frozen=payload(root=root, name=f"{target}/policy.toml"),
+        ),
+    )
+
+
+def _policy_gap(
+    *,
+    row: Row,
+    program: Row,
+    previous: Row | None,
+    observed: str,
+    rules: tuple[Row, Row],
+) -> str | None:
+    reader_rules, writer_rules = rules
+    conversion: Row = row["conversion"]
+    guard: str | None = _guard_gap(conversion=conversion, program=program)
+    if guard:
+        return guard
+    outcome: str = row["baseline_statement"]["outcome"]
+    if outcome != MATCH and not (outcome == SHAPE_ONLY and observed == ROWS):
         return "reader_not_exact"
+    first: Row = conversion["provenance"]["divergences"]
+    second: Row = program.get("divergences", {})
     if (
         row["overrides"]
-        or (
-            not supplemental
-            and (previous["warnings"] or previous["notes"] or previous["assumptions"])
-        )
-        or link["program"].get("provenance", {}).get("divergences")
         or row["expected_divergence"]
-        or any(
-            link["program"].get(field)
-            for field in (
-                "warnings",
-                "assumptions",
-                "notes",
-                "divergences",
-                "known_differences",
-                "overrides",
-                "divergence_failures",
-            )
-        )
+        or any(program.get(field) for field in ("warnings", "assumptions", "overrides"))
+        or program.get("provenance", {}).get("divergences")
     ):
         return "combined_policy_unproved"
-    return None
+    if first and second:
+        return "combined_policy_unproved"
+    for notice in first:
+        policy: Row = reader_rules.get(notice, {})
+        if policy.get("default") != ALLOW:
+            return "reader_notice_unproved"
+        if policy["failure"] == LOUD:
+            continue
+        if (
+            notice == UTC_ASSUMPTION
+            and row["profile"] == UTC_PROFILE
+            and row["parameters"]["TIMEZONE"] == UTC
+        ):
+            continue
+        return "reader_clock_unproved" if notice == CURRENT_TIME else "reader_notice_unproved"
+    if previous is not None and (
+        previous["warnings"] != second
+        or previous["notes"] != program.get("notes", [])
+        or previous["assumptions"]
+    ):
+        return "changed_writer_notice"
+    if not second:
+        return (
+            "combined_policy_unproved"
+            if any(program.get(k) for k in ("notes", "known_differences", "divergence_failures"))
+            else None
+        )
+    if previous is None or len(second) != 1:
+        return "combined_policy_unproved"
+    name: str = next(iter(second))
+    rule: Row = writer_rules.get(name, {})
+    if (
+        not rule
+        or program["divergence_failures"] != {name: rule["failure"]}
+        or rule["reason"] not in program["notes"]
+    ):
+        return "changed_writer_notice"
+    if {(use["name"], use["construct"]) for use in program["known_differences"]} != {
+        (name, use) for use in second[name]
+    }:
+        return "changed_writer_notice"
+    if rule["failure"] == LOUD and rule["default"] == ALLOW:
+        return None
+    if (
+        name == CASE_MAPPING
+        and row["mode"] == ALLOWED
+        and all(use["allowed_by"] == ALLOW_OPTION for use in program["known_differences"])
+    ):
+        return None
+    return "combined_policy_unproved"
 
 
 def compose(*, directory: Path, root: Path, target: str) -> Row:
@@ -120,6 +208,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         or writer["module_sha256"] != digest(Path(_native.__file__).read_bytes())
     ):
         raise InputMismatch("stale writer")
+    rules: tuple[Row, Row] = _policies(root=root, target=target, suffix=suffix)
     receipts: dict[str, Row] = {r["key"]: r for r in observations(root=root, target=target)}
     programs: dict[tuple[str, str], Row] = {}
     for record in payload(root=root, name=f"{target}/programs.jsonl").splitlines():
@@ -168,7 +257,13 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                     results=results,
                 )
                 reason = (
-                    _policy_gap(row=row, link=link, previous=previous, supplemental=supplemental)
+                    _policy_gap(
+                        row=row,
+                        program=link["program"],
+                        previous=None if supplemental else previous,
+                        observed=observed,
+                        rules=rules,
+                    )
                     or observed
                 )
             cases[row["mode"], row["ref"]] = {

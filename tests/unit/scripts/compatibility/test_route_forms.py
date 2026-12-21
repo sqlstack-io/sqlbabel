@@ -2,10 +2,51 @@
 
 import pytest
 
+from scripts.compatibility._helpers.compose import _policy_gap
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_rows import same_rows
 from scripts.compatibility.types import Row
-from tests.unit.scripts.compatibility._test_types import RouteFormTestCase, RouteOrderTestCase
+from tests.unit.scripts.compatibility._test_types import (
+    RouteFormTestCase,
+    RouteOrderTestCase,
+    RoutePolicyTestCase,
+)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RoutePolicyTestCase("nonempty exact replay", "rows", (), None),
+        RoutePolicyTestCase("empty is not a witness", "empty", (), "reader_not_exact"),
+        RoutePolicyTestCase("different values", "target_mismatch", (), "reader_not_exact"),
+        RoutePolicyTestCase("unchanged loud guard", "rows", ("numeric_range",), None),
+        RoutePolicyTestCase("missing policy", "rows", ("unknown",), "reader_notice_unproved"),
+        RoutePolicyTestCase("unfixed clock", "rows", ("current_time",), "reader_clock_unproved"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_shape_only_when_replayed_then_require_nonempty_rows_and_verified_policy(
+    test_case: RoutePolicyTestCase,
+) -> None:
+    row: Row = {
+        "baseline_statement": {"outcome": "shape_only"},
+        "conversion": {
+            "raises": {},
+            "provenance": {"divergences": dict.fromkeys(test_case.notices, ["fn:ABS"])},
+        },
+        "overrides": [],
+        "expected_divergence": None,
+    }
+    rules: Row = {
+        "numeric_range": {"default": "allow", "failure": "loud"},
+        "current_time": {"default": "allow", "failure": "value"},
+    }
+    assert (
+        _policy_gap(
+            row=row, program={}, previous=None, observed=test_case.observation, rules=(rules, {})
+        )
+        == test_case.expected_gap
+    )
 
 
 @pytest.mark.parametrize(

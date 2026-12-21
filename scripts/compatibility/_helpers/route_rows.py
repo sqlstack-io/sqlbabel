@@ -13,6 +13,7 @@ import pyarrow.ipc
 from scripts.compatibility._helpers.receipts import digest
 from scripts.compatibility.constants import (
     BAG,
+    BIGQUERY_NUMERIC,
     BINARY,
     EMPTY,
     EXACT_TYPES,
@@ -148,7 +149,7 @@ def _compare(
         columns: list[tuple] = result.description
         if len(columns) != len(source["columns"]) or len(columns) != len(target["columns"]):
             return "review_schema"
-        missing_scale: bool = False
+        different_decimal: bool = False
         for a, b, c in zip(source["columns"], target["columns"], columns, strict=True):
             if _supported(source=a, target=b, intermediate=c):
                 continue
@@ -158,7 +159,11 @@ def _compare(
                 and a["name"] == b["name"] == c[0]
                 and str(c[1]) == f"DECIMAL({a['precision']},{a['scale']})"
             ):
-                missing_scale = True
+                precision: int | None = b.get("precision")
+                scale: int | None = b.get("scale")
+                if precision is None and scale is None:
+                    precision, scale = BIGQUERY_NUMERIC
+                different_decimal |= (a["precision"], a["scale"]) != (precision, scale)
             else:
                 return "review_schema"
         middle: list[tuple] = result.fetchall()
@@ -186,6 +191,6 @@ def _compare(
         right=_normalized(records=final, columns=source["columns"]),
     ):
         return "target_mismatch"
-    if missing_scale:
-        return "values_equal_unproved_precision_scale"
+    if different_decimal:
+        return "values_equal_different_precision_scale"
     return ROWS if expected else EMPTY
