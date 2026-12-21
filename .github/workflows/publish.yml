@@ -225,6 +225,9 @@ jobs:
     needs:
       - release-tag
       - distributions
+    # Trusted publishing cannot create a crate, so the crates' first release is uploaded by hand
+    # with publish_crates.sh. Set this repository variable once their trusted publishers exist.
+    if: ${{ vars.CRATES_IO_TRUSTED_PUBLISHING == 'true' }}
     runs-on: ubuntu-24.04
     environment: crates
     permissions:
