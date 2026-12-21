@@ -3620,3 +3620,63 @@ anchor = "doc.functions.uuid-functions / UUIDToNum"
 sql = "SELECT UUIDToNum(toUUID('00000000-0000-4000-8000-000000000001'), 2)"
 context = "raw"
 expect = "accept"
+
+[[limit]]
+form = "ch.functions.date-time.age"
+kind = "positive"
+target = "calendar arguments"
+note = "a concrete date unit spanning leap day"
+anchor = "doc.functions.date-time-functions / age"
+sql = "SELECT age('day', toDateTime('2024-02-28 01:00:00'), toDateTime('2024-03-01 01:00:00'), 'UTC')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.date-time.timeslots"
+kind = "positive"
+target = "calendar arguments"
+note = "a timestamp with duration and slot size in seconds"
+anchor = "doc.functions.date-time-functions / timeSlots"
+sql = "SELECT timeSlots(toDateTime('2024-02-29 15:00:00'), toUInt32(3600), toUInt32(900))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.date-time.yyyymmddhhmmsstodatetime"
+kind = "positive"
+target = "calendar arguments"
+note = "a packed leap day with hours, minutes and seconds"
+anchor = "doc.functions.date-time-functions / YYYYMMDDhhmmssToDateTime"
+sql = "SELECT YYYYMMDDhhmmssToDateTime(20240229154530, 'UTC')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.date-time.yyyymmddhhmmsstodatetime64"
+kind = "positive"
+target = "calendar arguments"
+note = "a packed leap day with precision and time zone"
+anchor = "doc.functions.date-time-functions / YYYYMMDDhhmmssToDateTime64"
+sql = "SELECT YYYYMMDDhhmmssToDateTime64(20240229154530, 3, 'UTC')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.date-time.yyyymmddtodate"
+kind = "positive"
+target = "calendar arguments"
+note = "a packed leap day"
+anchor = "doc.functions.date-time-functions / YYYYMMDDToDate"
+sql = "SELECT YYYYMMDDToDate(20240229)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.date-time.yyyymmddtodate32"
+kind = "positive"
+target = "calendar arguments"
+note = "a packed leap day"
+anchor = "doc.functions.date-time-functions / YYYYMMDDToDate32"
+sql = "SELECT YYYYMMDDToDate32(20240229)"
+context = "raw"
+expect = "accept"

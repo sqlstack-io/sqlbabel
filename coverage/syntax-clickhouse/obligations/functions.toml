@@ -20946,6 +20946,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.date-time.age.o011"
+kind = "positive"
+required = true
+target = "calendar arguments"
+anchor = "doc.functions.date-time-functions / age"
+note = "a concrete date unit spanning leap day"
+
+[[obligation]]
 id = "ch.functions.date-time.changeday.o001"
 kind = "positive"
 required = true
@@ -24568,6 +24576,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.date-time.timeslots.o009"
+kind = "positive"
+required = true
+target = "calendar arguments"
+anchor = "doc.functions.date-time-functions / timeSlots"
+note = "a timestamp with duration and slot size in seconds"
+
+[[obligation]]
 id = "ch.functions.date-time.timestamp.o001"
 kind = "positive"
 required = true
@@ -27439,6 +27455,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.date-time.yyyymmddhhmmsstodatetime.o009"
+kind = "positive"
+required = true
+target = "calendar arguments"
+anchor = "doc.functions.date-time-functions / YYYYMMDDhhmmssToDateTime"
+note = "a packed leap day with hours, minutes and seconds"
+
+[[obligation]]
 id = "ch.functions.date-time.yyyymmddhhmmsstodatetime64.o001"
 kind = "positive"
 required = true
@@ -27509,6 +27533,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.date-time.yyyymmddhhmmsstodatetime64.o013"
+kind = "positive"
+required = true
+target = "calendar arguments"
+anchor = "doc.functions.date-time-functions / YYYYMMDDhhmmssToDateTime64"
+note = "a packed leap day with precision and time zone"
+
+[[obligation]]
 id = "ch.functions.date-time.yyyymmddtodate.o001"
 kind = "positive"
 required = true
@@ -27527,6 +27559,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.date-time.yyyymmddtodate.o005"
+kind = "positive"
+required = true
+target = "calendar arguments"
+anchor = "doc.functions.date-time-functions / YYYYMMDDToDate"
+note = "a packed leap day"
+
+[[obligation]]
 id = "ch.functions.date-time.yyyymmddtodate32.o001"
 kind = "positive"
 required = true
@@ -27543,6 +27583,14 @@ id = "ch.functions.date-time.yyyymmddtodate32.o004"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.date-time.yyyymmddtodate32.o005"
+kind = "positive"
+required = true
+target = "calendar arguments"
+anchor = "doc.functions.date-time-functions / YYYYMMDDToDate32"
+note = "a packed leap day"
 
 [[obligation]]
 id = "ch.functions.distance.cosinedistance.o001"

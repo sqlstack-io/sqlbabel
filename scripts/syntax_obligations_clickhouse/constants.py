@@ -379,8 +379,23 @@ DATE_TIME_FILLS: dict[str, dict[str, str]] = {
     },
     **dict.fromkeys(
         ("date-bin", "time-bucket", "tostartofinterval"),
-        {"value": "now ( )", "origin": f"toDateTime ( {DATETIME_TEXT} )"},
+        {"value": "now ( )", "unit": "DAY", "origin": f"toDateTime ( {DATETIME_TEXT} )"},
     ),
+    **dict.fromkeys(
+        (
+            "week",
+            "yearweek",
+            "toweek",
+            "toyearweek",
+            "dayofweek",
+            "todayofweek",
+            "tolastdayofweek",
+            "tostartofweek",
+        ),
+        {"mode": "1"},
+    ),
+    "now64": {"scale": "3"},
+    "totime": {"date": "now ( )"},
     **dict.fromkeys(
         (
             "date-diff",
@@ -442,6 +457,23 @@ DATE_TIME_FILLS: dict[str, dict[str, str]] = {
 }
 FUNCTION_FILLS: dict[str, dict[str, str]] = {
     **{f"ch.functions.date-time.{name}": fills for name, fills in DATE_TIME_FILLS.items()},
+    "ch.functions.time-window.": {
+        "time_attr": "now ( )",
+        "hop_interval": "INTERVAL 5 MINUTE",
+        "window_interval": "INTERVAL 15 MINUTE",
+        "interval": "INTERVAL 15 MINUTE",
+    },
+    "ch.functions.time-series.": {
+        "series": "[ 1 , 2 , 3 , 1 , 2 , 3 , 1 , 2 , 3 , 1 , 2 , 3 ]",
+        "period": "3",
+        "min_percentile": "0.25",
+        "max_percentile": "0.75",
+        "k": "1.5",
+        "start_timestamp": f"toDateTime ( {DATETIME_TEXT} )",
+        "end_timestamp": "toDateTime ( '2020-01-01 00:01:00' )",
+        "step": "30",
+        "values": "[ 2 , 4 , 6 ]",
+    },
     "ch.functions.arithmetic.avg2": {"x1": "1", "x2": "2"},
     "ch.functions.arithmetic.midpoint": {"x1": "1", "x2": "2"},
     "ch.functions.arithmetic.dividedecimal": {
@@ -834,9 +866,6 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "datatype2": "Int32",
     },
     "ch.functions.table.mysql": {"replace_query": "0"},
-    "ch.functions.date-time.date-bin": {"unit": "DAY"},
-    "ch.functions.date-time.time-bucket": {"unit": "DAY"},
-    "ch.functions.date-time.tostartofinterval": {"unit": "DAY"},
     "ch.query.select.sample": {"k": "0.1", "m": "0.5"},
     "ch.dml.insert-into.from-infile": {"type": "'gzip'"},
     "ch.query.select.into-outfile": {"type": "'gzip'"},
