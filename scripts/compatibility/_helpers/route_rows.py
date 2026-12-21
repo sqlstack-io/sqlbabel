@@ -3,6 +3,7 @@
 import base64
 import json
 import struct
+import tomllib
 from collections import Counter
 from decimal import Decimal
 from functools import cache
@@ -11,9 +12,11 @@ from pathlib import Path
 import duckdb
 import pyarrow.ipc
 
-from scripts.compatibility._helpers.receipts import digest
+from scripts.compatibility._helpers.receipts import digest, fingerprint
 from scripts.compatibility.constants import (
+    ALLOWED,
     BAG,
+    BIGQUERY,
     BIGQUERY_NUMERIC,
     BINARY,
     EMPTY,
@@ -145,7 +148,7 @@ def _same_engine_or_replayed(*, row: Row, columns: list[tuple]) -> bool:
 
 def compare_rows(
     *, connection: duckdb.DuckDBPyConnection, row: Row, receipt: Row, results: Path
-) -> str:
+) -> tuple[str, str | None]:
     if not row["conversion"]["setup"]:
         return _compare(connection=connection, row=row, receipt=receipt, results=results)
     with connection.cursor() as isolated:
@@ -155,7 +158,7 @@ def compare_rows(
 
 def _compare(
     *, connection: duckdb.DuckDBPyConnection, row: Row, receipt: Row, results: Path
-) -> str:
+) -> tuple[str, str | None]:
     source: Row = row["expected"]
     recorded: Row = json.loads((results / f"{row['hash']}.json").read_bytes())
     if recorded["error"] and recorded["error"].get("message") is None:
@@ -164,18 +167,18 @@ def _compare(
         raise InputMismatch(f"stale source metadata: {row['ref']}")
     target: Row = json.loads(receipt["metadata"])
     if source["outcome"] != ROWS or target["outcome"] != ROWS:
-        return f"review_{source['outcome']}_vs_{target['outcome']}"
+        return f"review_{source['outcome']}_vs_{target['outcome']}", None
     if SUPPLEMENT not in receipt and source["duckdb_version"] != target["duckdb_version"]:
-        return "engine_changed"
+        return "engine_changed", None
     sql: str = row["conversion"]["sql"]
     statements: list[duckdb.Statement] = connection.extract_statements(sql)
     if len(statements) != 1 or statements[0].type != duckdb.StatementType.SELECT:
-        return "requires_script"
+        return "requires_script", None
     try:
         result: duckdb.DuckDBPyConnection = connection.execute(sql)
         columns: list[tuple] = result.description
         if len(columns) != len(source["columns"]) or len(columns) != len(target["columns"]):
-            return "review_schema"
+            return "review_schema", None
         different_decimal: bool = False
         for a, b, c in zip(source["columns"], target["columns"], columns, strict=True):
             if _supported(source=a, target=b, intermediate=c):
@@ -192,10 +195,10 @@ def _compare(
                     precision, scale = BIGQUERY_NUMERIC
                 different_decimal |= (a["precision"], a["scale"]) != (precision, scale)
             else:
-                return "review_schema"
+                return "review_schema", None
         middle: list[tuple] = result.fetchall()
     except duckdb.Error:
-        return "review_intermediate_error"
+        return "review_intermediate_error", None
     original: pyarrow.Table = _table(
         data=(results / f"{row['hash']}.arrow").read_bytes(), metadata=source
     )
@@ -206,20 +209,63 @@ def _compare(
             _table(data=base64.b64decode(receipt["arrow"], validate=True), metadata=target)
         )
     expected: list[tuple] = _normalized(records=_values(original), columns=source["columns"])
-    if not same_rows(
-        order=row["order"],
-        left=expected,
-        right=_normalized(records=middle, columns=source["columns"]),
-    ):
-        return "reader_mismatch"
+    actual: list[tuple] = _normalized(records=middle, columns=source["columns"])
+    if not same_rows(order=row["order"], left=expected, right=actual):
+        return "reader_mismatch", digest(repr(actual).encode())
     if not same_rows(
         order=row["order"],
         left=expected,
         right=_normalized(records=final, columns=source["columns"]),
     ):
-        return "target_mismatch"
+        return "target_mismatch", digest(repr(actual).encode())
     if different_decimal:
-        return "values_equal_different_precision_scale"
+        verified: bool = bool(expected) and _same_engine_or_replayed(row=row, columns=columns)
+        middle_hash: str | None = digest(repr(actual).encode()) if verified else None
+        return "values_equal_different_precision_scale", middle_hash
     if not _same_engine_or_replayed(row=row, columns=columns):
-        return "engine_changed"
-    return ROWS if expected else EMPTY
+        return "engine_changed", None
+    return ROWS if expected else EMPTY, None
+
+
+@cache
+def _reviews() -> Row:
+    return json.loads(Path("coverage/translation-duckdb/route-differences.json").read_bytes())
+
+
+@cache
+def _rules(name: str) -> Row:
+    return tomllib.loads((Path("crates/sqlbabel-policy") / name).read_text())["divergences"]
+
+
+def difference_key(*, row: Row, link: Row, receipt: Row, middle: str, observed: str) -> str:
+    """Bind the reviewed observations and notices, not unrelated changes to other rules."""
+    reader: Row = row["conversion"]["provenance"]["divergences"]
+    writer: Row = link["program"]["divergences"]
+    return fingerprint(
+        {
+            "source": row["hash"],
+            "expected": row["expected"],
+            "order": row["order"],
+            "reader": row["conversion"],
+            "reader_policy": {k: _rules("policy.toml")[k] for k in reader},
+            "engine": duckdb.__version__,
+            "middle": middle,
+            "writer": link["program"],
+            "writer_policy": {k: _rules("policy-duckdb.toml")[k] for k in writer},
+            "receipt": receipt.get("sha256") or receipt["metadata_sha256"],
+            "observation": observed,
+        }
+    )
+
+
+def reviewed_warning(
+    *, row: Row, link: Row, receipt: Row, middle: str | None, observed: str
+) -> str | None:
+    if middle is None or link["writer"]["target"] != BIGQUERY or row["mode"] != ALLOWED:
+        return None
+    review: Row | None = _reviews().get(row["ref"])
+    if not review or review["sha256"] != difference_key(
+        row=row, link=link, receipt=receipt, middle=middle, observed=observed
+    ):
+        return None
+    return review["warning"]
