@@ -23616,3 +23616,1057 @@ note = "Checked 22 obligations in both recording orders. Five distinct trees pre
 
 [review.definitions]
 "ch.functions.array.reverse" = "bce1b641302d4a32f479e33c6d56db3322fd57c6efaaf074999b9d908254406f"
+
+[[review]]
+id = "ch-functions-1390"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmapand",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmapand" = "c24f03ff0f1323418d43e6a13094813f0c1b113061bef84b66ccc0f63e9bf0d5"
+
+[review.definitions]
+"ch.functions.bitmap.bitmapand" = "c6e46be27046ba2739556e00e835227fc638bb7605420d83efeeae447d8c13f0"
+
+[[review]]
+id = "ch-functions-1391"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmapandcardinality",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmapandcardinality" = "d3cf16c7ee478d1a8531c93f44cdc3972dfd09393c37e3c85f94d191fa9302e0"
+
+[review.definitions]
+"ch.functions.bitmap.bitmapandcardinality" = "f10f020153aa2d71dcbbf264a221cb936ae11e6bf94b6e4e1134f75c32a90a4a"
+
+[[review]]
+id = "ch-functions-1392"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmapandnot",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmapandnot" = "62e593d0511f8f2e1b35cf3158df2d6ea4a0ca97fd1dd37ac86b8e65f22dcb25"
+
+[review.definitions]
+"ch.functions.bitmap.bitmapandnot" = "c22e4c2ce254ed0c6b1e7e148d6e5f0d9efc798739cad6590f02e02314ef94ba"
+
+[[review]]
+id = "ch-functions-1393"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmapandnotcardinality",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmapandnotcardinality" = "6218bd4fe757ba2aa1f734cf256f9e09160aefad28da2b3e7c84262a80bf51bf"
+
+[review.definitions]
+"ch.functions.bitmap.bitmapandnotcardinality" = "f89e24b88638dbc585b3f13c71d53cdeabceb575b554068cd680851b89721721"
+
+[[review]]
+id = "ch-functions-1394"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmapcardinality",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmapcardinality" = "d91a15ea05fd7063486ee603e094576337291e0978c2fe571381bfcdd19e2719"
+
+[review.definitions]
+"ch.functions.bitmap.bitmapcardinality" = "1539761a1cdf59c2112c8e4d009b78c435669d49684c425e2aa6adb5818b2dce"
+
+[[review]]
+id = "ch-functions-1395"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmapcontains",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmapcontains" = "48fb0c28dd12f676e84d31f2935af2da806b25eb11b1b74b0d5ccb8801a7a147"
+
+[review.definitions]
+"ch.functions.bitmap.bitmapcontains" = "d0a1e3f6016625b39e1c73d7f723962e581b636f889147fe55244bfd84415284"
+
+[[review]]
+id = "ch-functions-1396"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmaphasall",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmaphasall" = "689b4c85be62d747ce668d36149c5bf2abf4e897014e18c07bb997b077c33d77"
+
+[review.definitions]
+"ch.functions.bitmap.bitmaphasall" = "61f4fc68e36b3310d940d8ecbe1aa0a4c76d47c6e6112ff9e1efce60a12be479"
+
+[[review]]
+id = "ch-functions-1397"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmaphasany",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmaphasany" = "5d964e1ff89971c92cc6779a07d91a27aa88dbc4a0166d7a86de83ab2208e043"
+
+[review.definitions]
+"ch.functions.bitmap.bitmaphasany" = "89999c7c8671dd6dd08fc27b0d195a6fc855bdc2548de9d536c4d53492e0e39b"
+
+[[review]]
+id = "ch-functions-1398"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmapmax",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmapmax" = "6227beefe189d6b93a90becfaa19ba7b6ca66f308d936db9774d4af7acb74094"
+
+[review.definitions]
+"ch.functions.bitmap.bitmapmax" = "15dc0d2ed8bcee0ff869cd99738766134ebe760efaa75aed7cb9ab7ec737b213"
+
+[[review]]
+id = "ch-functions-1399"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmapmin",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmapmin" = "d510346b2df367d5d7e28131b1e2540e9ef471504ead07bb1ce5549f33b123dd"
+
+[review.definitions]
+"ch.functions.bitmap.bitmapmin" = "ee950957082600340865fb27e9c59ba3dae060d9fb7ef808ccddd8a6155a093d"
+
+[[review]]
+id = "ch-functions-1400"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmapor",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmapor" = "0d0a3831246d9acab4228216b87487d885ed33073cba0fc231349db737d47185"
+
+[review.definitions]
+"ch.functions.bitmap.bitmapor" = "499178ea69eee4bcad66b6e37d1df7145de72a7bad36d62512791e73a9820c33"
+
+[[review]]
+id = "ch-functions-1401"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmaporcardinality",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmaporcardinality" = "5f82dc00a17559bad33702153e4eb786ff0d704f48c6e97d5a4f3262dfd8ba00"
+
+[review.definitions]
+"ch.functions.bitmap.bitmaporcardinality" = "8b4484de8a13255b9b0b294ff5e4ffb8395017cb84813d60c776be5b38021f6d"
+
+[[review]]
+id = "ch-functions-1402"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmapsubsetinrange",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmapsubsetinrange" = "99c57fe3cf26bf270803f00f15bd0668ab2ede1d881e08ed01e5cf4b4910f0c5"
+
+[review.definitions]
+"ch.functions.bitmap.bitmapsubsetinrange" = "651a96026f04bfd89bdaddaa8e31c6169b3c37a3f3e1a945623e1890f2135d0e"
+
+[[review]]
+id = "ch-functions-1403"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmapsubsetlimit",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmapsubsetlimit" = "37a8a1842be17dc16043934574e289ddf5a118b0fa90361f12b4633eb2ed3d06"
+
+[review.definitions]
+"ch.functions.bitmap.bitmapsubsetlimit" = "9d4c608151f6db1234dea477d39eeb54a9c53cdaba7e73e138c43d1922f0ec09"
+
+[[review]]
+id = "ch-functions-1404"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmaptoarray",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmaptoarray" = "30ac9881073251106c390d7c84bc495c7be148b30dd3cedb90ca5f80328f3377"
+
+[review.definitions]
+"ch.functions.bitmap.bitmaptoarray" = "eaea03e76ce569d7f08a96d20f456aa26a9d28d3a4fe82b82628134cac357397"
+
+[[review]]
+id = "ch-functions-1405"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmaptransform",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmaptransform" = "34d1fae8131a25a5a44ebce0520efeccb4d3cbb587fefc758154a8d7cae92f01"
+
+[review.definitions]
+"ch.functions.bitmap.bitmaptransform" = "04f593a08875da9ec92be8bb60f4af4f21d02bbe5c7630d43a11b443d797ac49"
+
+[[review]]
+id = "ch-functions-1406"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmapxor",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmapxor" = "66c8d19300788a5b9b48e2b840d68105d851a5283b85fa376f02c22d6823cbc3"
+
+[review.definitions]
+"ch.functions.bitmap.bitmapxor" = "b6d1ca79e19e382160b11a2b3a2ff4e3da8c202c5ebb5a6b729bf50f7d233233"
+
+[[review]]
+id = "ch-functions-1407"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.bitmapxorcardinality",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.bitmapxorcardinality" = "50485d48fdd0ba1d155c921e735a4143e6f26478ae5691646bd18c2b4246f1ff"
+
+[review.definitions]
+"ch.functions.bitmap.bitmapxorcardinality" = "5d02f29ba4f52edae0e7c87106a6556219bf8ccd0e02f9c947d80a6eda9ac34a"
+
+[[review]]
+id = "ch-functions-1408"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bitmap.subbitmap",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.bitmap.subbitmap" = "7a26f38ded35cf6413d957b2bd08523aac4f775370c0b43279a2038bedfad088"
+
+[review.definitions]
+"ch.functions.bitmap.subbitmap" = "deaa7477b964b758daa226c79d99e013090027ecb93fc512a8cd668cadcc200f"
+
+[[review]]
+id = "ch-functions-1409"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.cosinedistance",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.cosinedistance" = "ef0e76908b775e209c893d96969fe8625a0caa4572fce7397539526b561f03fb"
+
+[review.definitions]
+"ch.functions.distance.cosinedistance" = "d8362ced5fa4d8cb7fb6b95e445228cb9efc85dcc02da58b8a1d4d2d66a9d2b2"
+
+[[review]]
+id = "ch-functions-1410"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.cosinedistancetransposed",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.cosinedistancetransposed" = "b447fae5b7736f75ed65cf993f2241859d0d744288071038e4f12936209da940"
+
+[review.definitions]
+"ch.functions.distance.cosinedistancetransposed" = "e7ecb49a515eafab08271f5a81abe8ac7f0263d769d5063b8907ed07ad457005"
+
+[[review]]
+id = "ch-functions-1411"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.distancecosinetransposed",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.distancecosinetransposed" = "0881a1cb0759b7e7aee54f1581df558bb920f6098777c6acf50ac49ea34f495c"
+
+[review.definitions]
+"ch.functions.distance.distancecosinetransposed" = "6ce28ab535488d44b1ab77298fe4e51e2bf6ed408d4c98adc403a0f3b5e97cf6"
+
+[[review]]
+id = "ch-functions-1412"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.distancel1",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.distancel1" = "f2f4e42f8c746bcaf8614b68d7e4ad62831ac1a721363075375cdff473a4fcf5"
+
+[review.definitions]
+"ch.functions.distance.distancel1" = "8663377871727013f324743262525b0654b490dd8d35561e6a4f74731004bb2b"
+
+[[review]]
+id = "ch-functions-1413"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.distancel2",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.distancel2" = "30f34bad02c8bda144fcbf87a93b2218098024d857b21abe2983716622b7fc43"
+
+[review.definitions]
+"ch.functions.distance.distancel2" = "f8fd37bca88f9195733b1690240bd9d8c0d19f45cfa36a1ec46994aa95002762"
+
+[[review]]
+id = "ch-functions-1414"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.distancel2squared",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.distancel2squared" = "09eb3e5bb8cb030ec2bfc965bc97c323a53690349ff27010589bdb675d26d2a7"
+
+[review.definitions]
+"ch.functions.distance.distancel2squared" = "dbded62566e2f13cfb51dae43e899096a1d5b332167798896240052b6b12da96"
+
+[[review]]
+id = "ch-functions-1415"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.distancel2transposed",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.distancel2transposed" = "a96420ddb6e29ebe72bd5b9344dc02bd84ba0d6fe2d6e95f171eb034308c2630"
+
+[review.definitions]
+"ch.functions.distance.distancel2transposed" = "9d7cb90bbd9234e0906152f8a2cc12c03581b7583421f7b6a4098589bd8986fb"
+
+[[review]]
+id = "ch-functions-1416"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.distancelinf",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.distancelinf" = "e780ddb10075b74d15a91ef41fa5d320b7a054445f81ae1357965675f152ffa1"
+
+[review.definitions]
+"ch.functions.distance.distancelinf" = "17d63c7b57e86c15ff45192ce134a895adbea035b491f1326de69225fea7fd8c"
+
+[[review]]
+id = "ch-functions-1417"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.distancelp",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.distancelp" = "0e7b06280ce10a67f1da489cb2c8d65e62724916b3807d31daefa19afecc0425"
+
+[review.definitions]
+"ch.functions.distance.distancelp" = "f3af7a892cd5f5297a9d76c2e0a08229abbab9ffe62b8c9b4036811378b4583a"
+
+[[review]]
+id = "ch-functions-1418"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.l1distance",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.l1distance" = "d21c5d4592b17deb793c78e270d876d71c31258107b77cb5bb6f72c67be9e26f"
+
+[review.definitions]
+"ch.functions.distance.l1distance" = "5ad9c93c471f42d10d38edf2795dc0776d3ae32a1a37e5a2c3485cb1dc5945e1"
+
+[[review]]
+id = "ch-functions-1419"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.l1norm",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.l1norm" = "2f548cc4feff4bf48de1ac2075a058cf18ed36dd774841e9d8dd2cffec612fea"
+
+[review.definitions]
+"ch.functions.distance.l1norm" = "d05b2c07ac5683c6b106e74a67ae4990f521603cde4dac9b05cb07adb83d7454"
+
+[[review]]
+id = "ch-functions-1420"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.l2distance",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.l2distance" = "968c9922f18847fa73dab539e0d2b78dc7994bf922c32ec7a9d73b81eda01322"
+
+[review.definitions]
+"ch.functions.distance.l2distance" = "76f97d8cb2c1def081e874eda84a27c264627cfa1594057f51a18ebf5100acb0"
+
+[[review]]
+id = "ch-functions-1421"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.l2distancetransposed",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.l2distancetransposed" = "08cd0632eaad92b5fa6d296591597b19285c45a219199091f5921b2c31581922"
+
+[review.definitions]
+"ch.functions.distance.l2distancetransposed" = "d9b9363648aa18f67f43adab0dc2ddb0c881af74ba356e842100afe1fb54484a"
+
+[[review]]
+id = "ch-functions-1422"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.l2norm",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.l2norm" = "696efb05f4dfa7b652362c0dae3c0febbe00e2b0454d2c1c97b64c92f5564327"
+
+[review.definitions]
+"ch.functions.distance.l2norm" = "e651588b626a3f06fac9502d6ceab32776fe8294d57903a53d627173301cbbea"
+
+[[review]]
+id = "ch-functions-1423"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.l2squareddistance",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.l2squareddistance" = "998c928fa4598fa2b341b63aa17c1630fd47fe91a11bea368fec96e0e7d5aedb"
+
+[review.definitions]
+"ch.functions.distance.l2squareddistance" = "b1843b903ac3a653796ac8ae9428f2ed67d2cc5506b07d5c64b5606b105200c8"
+
+[[review]]
+id = "ch-functions-1424"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.l2squarednorm",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.l2squarednorm" = "92f4098890fd1de8d5b2e34624aa8dad738cb1fcc11f4edea7b88708626d67a6"
+
+[review.definitions]
+"ch.functions.distance.l2squarednorm" = "527b8f7726612025e2f58771b3d9ea0f1f61301ef8f8f22479d3770507c6c586"
+
+[[review]]
+id = "ch-functions-1425"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.linfdistance",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.linfdistance" = "e2d26752a9725e7e2068050a491811c2a6a503528281d4e1e592b61c374fc999"
+
+[review.definitions]
+"ch.functions.distance.linfdistance" = "b5b61c47ee6428e89519138943e1b10f7eac23b205cdf5aa67e76758c92fa6e2"
+
+[[review]]
+id = "ch-functions-1426"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.linfnorm",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.linfnorm" = "649fc93e0316c7ba14398618f2e22cff8372530dd48bbaaff15bcc590babb237"
+
+[review.definitions]
+"ch.functions.distance.linfnorm" = "90b832b2fb4a81a01ddc4c5c951ebd426450d0d83dc26eb5be1ad9cb19b47228"
+
+[[review]]
+id = "ch-functions-1427"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.lpdistance",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.lpdistance" = "53f4ea67ba6dc37b50c8801f6f138848ac6945fe4774f2a06d9341e09014b42f"
+
+[review.definitions]
+"ch.functions.distance.lpdistance" = "1c7ec443515c8f4587fd8257818f62abe1a6a30f62d2f46369e7ed3ec4535080"
+
+[[review]]
+id = "ch-functions-1428"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.lpnorm",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.lpnorm" = "881fc782242dfe0e0564dbaa0e9a8d43cb71b64531dd036a1ebb64b7ec92f586"
+
+[review.definitions]
+"ch.functions.distance.lpnorm" = "150fc5e19ca788cc4d345d10ccf5e92428296e855a846ed22235d135b6f9c224"
+
+[[review]]
+id = "ch-functions-1429"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.lpnormalize",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.lpnormalize" = "90eb9f868e97037005d83680bef1ec16cea47c610ef080c974d449a4a3f12bbc"
+
+[review.definitions]
+"ch.functions.distance.lpnormalize" = "56b953a7751b704aeff31901cab3b1046905faf91530549485487538578114b4"
+
+[[review]]
+id = "ch-functions-1430"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.normalizelp",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.normalizelp" = "9bb74df5aeaa7f80bfc1a40406203b802957872f75262f9898b50c5dce6f63ab"
+
+[review.definitions]
+"ch.functions.distance.normalizelp" = "d42e6755ef99e390703bfd4676652c42f2bbaf87b7dd4edbcca120965996ed1f"
+
+[[review]]
+id = "ch-functions-1431"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.norml1",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.norml1" = "ca6a7292fecd9ee6d0bab13ff886b431e2b7b77a158fd9905b3f65b2c288d452"
+
+[review.definitions]
+"ch.functions.distance.norml1" = "88bbaad17af9bb071d76c5ac923e952b1987033bc8caefd69960bb127bb2b802"
+
+[[review]]
+id = "ch-functions-1432"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.norml2",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.norml2" = "bb8a99bc18208bef3ec084993fea0d51e850e69e01c74a0f1f9418449cf37edf"
+
+[review.definitions]
+"ch.functions.distance.norml2" = "9d3d3bcddfca83e48b498b3a65ea5f9ff0fd7b785c50847df309bb49a65c6179"
+
+[[review]]
+id = "ch-functions-1433"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.norml2squared",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.norml2squared" = "94c9f1314f27db30104133f99e5be818ca7d0e7bedec695407c9709077d9e28f"
+
+[review.definitions]
+"ch.functions.distance.norml2squared" = "bd0a70e500782b14acb0968afcf45d4bc4bc48521957f6a2c3a4f9f126d5ad0f"
+
+[[review]]
+id = "ch-functions-1434"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.normlinf",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.normlinf" = "a125a4de12a693fe23d6839db0480b433be8d26e4ba6c57e1b8831c30c639476"
+
+[review.definitions]
+"ch.functions.distance.normlinf" = "fb4b15674771ee0226001c85232c588e88872b931790ff29be7b51c1003909e7"
+
+[[review]]
+id = "ch-functions-1435"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.distance.normlp",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.distance.normlp" = "cc46b1b566aabebd1ead037778177c6d7b9253ec97e4f9a56322bf7806facaca"
+
+[review.definitions]
+"ch.functions.distance.normlp" = "b98709a70615f7015b2497fa39fbb620d833c60ece6bb7e94989de2185f3ba83"
+
+[[review]]
+id = "ch-functions-1436"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.numeric-indexed-vector.numericindexedvectorallvaluesum",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.numeric-indexed-vector.numericindexedvectorallvaluesum" = "06b4c036918af6f64e88c1ed81b2870dc6e2ef0bb1fba8b4fb431f7ae87edf57"
+
+[review.definitions]
+"ch.functions.numeric-indexed-vector.numericindexedvectorallvaluesum" = "51ac694ce83957567ca86349966398f1c1c4cdd0b7fe2eba39174d13c893534a"
+
+[[review]]
+id = "ch-functions-1437"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.numeric-indexed-vector.numericindexedvectorbuild",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.numeric-indexed-vector.numericindexedvectorbuild" = "758a6d6e696920267d99b64b94f6d1a7284853222637acef7c35f9304deb6102"
+
+[review.definitions]
+"ch.functions.numeric-indexed-vector.numericindexedvectorbuild" = "9f4be03b71456b87b8918418ae7d18160dae509055a5936cf05036d993b5132d"
+
+[[review]]
+id = "ch-functions-1438"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.numeric-indexed-vector.numericindexedvectorcardinality",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.numeric-indexed-vector.numericindexedvectorcardinality" = "12b8bbf14ccac55ab11076c1ad5f1af9b62b12b33a9c6d6b2704042b70ab584c"
+
+[review.definitions]
+"ch.functions.numeric-indexed-vector.numericindexedvectorcardinality" = "d42c6765292254602a0e1111921bb88d90a6a9b60d4e06deb97bf492e5844864"
+
+[[review]]
+id = "ch-functions-1439"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.numeric-indexed-vector.numericindexedvectorgetvalue",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.numeric-indexed-vector.numericindexedvectorgetvalue" = "754e5684dcd1e62c1ce41ef4f502beb66c3ef677515fc34526d347a2b8bdf6a0"
+
+[review.definitions]
+"ch.functions.numeric-indexed-vector.numericindexedvectorgetvalue" = "be1cd5197ac64372d16ce739a10a331583fe5147474ff30e645de217561d0ba6"
+
+[[review]]
+id = "ch-functions-1440"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.numeric-indexed-vector.numericindexedvectorpointwiseadd",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwiseadd" = "4fe6e3fb61449a6cb7c01b7253ec3d3784da7ec8857a2d26a39dc34378f20413"
+
+[review.definitions]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwiseadd" = "6a2682c71eb0995f8f7b0f7a351741801ca34bfbceafd12cb1410956d3d082db"
+
+[[review]]
+id = "ch-functions-1441"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.numeric-indexed-vector.numericindexedvectorpointwisedivide",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwisedivide" = "52eea572f375c0aff596396017e943ee1af95507fc898632942aa07a8413bfad"
+
+[review.definitions]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwisedivide" = "079a9ecfa0b1e657bae23f89a39af9b2aca1853f747e0678e25668fc852bc906"
+
+[[review]]
+id = "ch-functions-1442"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.numeric-indexed-vector.numericindexedvectorpointwiseequal",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwiseequal" = "2757ba7f06f5cea1028522152ca4b2b1c6f23abec8a1029b96e0293ad367df2e"
+
+[review.definitions]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwiseequal" = "e5e1049084566cd14417112522f5b3833bf63cfbe8b5e488af1ddd9dea68a4f2"
+
+[[review]]
+id = "ch-functions-1443"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.numeric-indexed-vector.numericindexedvectorpointwisegreater",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwisegreater" = "ded7fe209cbb2b1268dc7f377bba12c3a7d78e77960468a3095578ddf56bdfef"
+
+[review.definitions]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwisegreater" = "c49d4aefcbadfadfcae27a08b392d0e9802bcaba27d5c645064bf4e953804a91"
+
+[[review]]
+id = "ch-functions-1444"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.numeric-indexed-vector.numericindexedvectorpointwisegreaterequal",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwisegreaterequal" = "e5698aea34ebee10cac7cbbb0e364927585863a372a2952209e4d65df817cf37"
+
+[review.definitions]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwisegreaterequal" = "2e702ac4d85e3e77ce86889c20afdfb2ff3239ac6e920f8c4bc359ab14a67382"
+
+[[review]]
+id = "ch-functions-1445"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.numeric-indexed-vector.numericindexedvectorpointwiseless",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwiseless" = "bd60e63fda20883ff50cf7a081283eb2d6d3039b2d2c4f7c469c4aa918e6ef8b"
+
+[review.definitions]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwiseless" = "a786f8ae49438aa81d0d49feb1525990b5f687ae8d84c1f3cc1d3a286aaf7034"
+
+[[review]]
+id = "ch-functions-1446"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.numeric-indexed-vector.numericindexedvectorpointwiselessequal",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwiselessequal" = "ad01be773af4b079d08a1751c5a8c0c5504d5a2927f7f62a24a73fc6689f30b0"
+
+[review.definitions]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwiselessequal" = "21acf681fce325b1ec8b79ae8af54e2eea162f10f59bc596688c69b4112dd4d8"
+
+[[review]]
+id = "ch-functions-1447"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.numeric-indexed-vector.numericindexedvectorpointwisemultiply",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwisemultiply" = "2cfd645d236bd12f747e6d2d13e6b58108eb171993b79a70a304ede2038f669a"
+
+[review.definitions]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwisemultiply" = "cea3afd0c1618cefa27fb7e9000370f29edc2a4744d1248da1c404235bfe7b8b"
+
+[[review]]
+id = "ch-functions-1448"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.numeric-indexed-vector.numericindexedvectorpointwisenotequal",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwisenotequal" = "e875b16ef8ff479c9cbe4f2e5f8460cce475ecd501f18467ab5ba9d0dc6bb95b"
+
+[review.definitions]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwisenotequal" = "7c6725881d2bbd311d2d77853044bdc68f40230f6c94b228368f7cc5c1623f00"
+
+[[review]]
+id = "ch-functions-1449"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.numeric-indexed-vector.numericindexedvectorpointwisesubtract",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwisesubtract" = "7946f1211abd5b15b62c23c8863711ce511cbc8942d9d57525d19ef2c399e9a2"
+
+[review.definitions]
+"ch.functions.numeric-indexed-vector.numericindexedvectorpointwisesubtract" = "a3d25be6f1a91177cd3ad24849ee24fa2017fd66c0dda8c7d9c79f8e097e7b0b"
+
+[[review]]
+id = "ch-functions-1450"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.numeric-indexed-vector.numericindexedvectorshortdebugstring",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.numeric-indexed-vector.numericindexedvectorshortdebugstring" = "f0f84d98f3cc77203c3da8d67f7270f79ace6a024df4bf332d8d4c2c75f650ae"
+
+[review.definitions]
+"ch.functions.numeric-indexed-vector.numericindexedvectorshortdebugstring" = "faa0f631480bdb7669e09b7625eb69a7b9cb48f5563478f381c5028fbbb05303"
+
+[[review]]
+id = "ch-functions-1451"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:49:32Z"
+verdict = "approved"
+forms = [
+  "ch.functions.numeric-indexed-vector.numericindexedvectortomap",
+]
+note = "Checked 403 obligations across distances, bitmaps and numeric vectors. Both orders agree on 62 distinct accepted trees and 224 malformed cases. The trees preserve typed operands and argument order."
+
+[review.fingerprints]
+"ch.functions.numeric-indexed-vector.numericindexedvectortomap" = "6aef17284245231929b72c96e3be00875bf00287594b7f673df5034ed74bd57e"
+
+[review.definitions]
+"ch.functions.numeric-indexed-vector.numericindexedvectortomap" = "4df8302acd066464590870aea937725d53165d96303ed33c8541d9443f5505d2"
