@@ -364,7 +364,233 @@ CONVERSION_FILLS: dict[str, dict[str, str]] = {
     },
     "ch.functions.type-conversion.reinterpret": {"type": "'Int32'"},
 }
+DATE_TIME_FILLS: dict[str, dict[str, str]] = {
+    **dict.fromkeys(
+        ("addinterval", "subtractinterval"),
+        {"interval_1": "INTERVAL 3 DAY", "interval_2": "INTERVAL 2 HOUR"},
+    ),
+    **dict.fromkeys(
+        ("addtupleofintervals", "subtracttupleofintervals"),
+        {"intervals": "( INTERVAL 3 DAY , INTERVAL 2 HOUR )"},
+    ),
+    **{
+        f"change{part}": {"date_or_datetime": "now ( )", "value": "2024" if part == "year" else "2"}
+        for part in ("year", "month", "day", "hour", "minute", "second")
+    },
+    **dict.fromkeys(
+        ("date-bin", "time-bucket", "tostartofinterval"),
+        {"value": "now ( )", "unit": "DAY", "origin": f"toDateTime ( {DATETIME_TEXT} )"},
+    ),
+    **dict.fromkeys(
+        (
+            "week",
+            "yearweek",
+            "toweek",
+            "toyearweek",
+            "dayofweek",
+            "todayofweek",
+            "tolastdayofweek",
+            "tostartofweek",
+        ),
+        {"mode": "1"},
+    ),
+    "now64": {"scale": "3"},
+    "nowinblock": {"scale": "3"},
+    "totime": {"date": "now ( )"},
+    **dict.fromkeys(
+        (
+            "date-diff",
+            "date-diff.datediff",
+            "datediff",
+            "timestamp-diff",
+            "timestamp-diff.datediff",
+            "timestampdiff",
+            "timediff",
+        ),
+        {"unit": "'day'", "startdate": f"toDateTime ( {DATETIME_TEXT} )", "enddate": "now ( )"},
+    ),
+    **dict.fromkeys(("date-trunc", "datetrunc"), {"unit": "'month'"}),
+    "datename": {"date_part": "'month'"},
+    **dict.fromkeys(
+        ("date-format", "formatdatetime", "from-unixtime", "fromunixtimestamp"),
+        {"format": MYSQL_TIME_FILLS["format"], "timestamp": "1700000000"},
+    ),
+    **dict.fromkeys(
+        ("formatdatetimeinjodasyntax", "fromunixtimestampinjodasyntax"),
+        {"format": JODA_TIME_FILLS["format"], "timestamp": "1700000000"},
+    ),
+    **dict.fromkeys(
+        ("from-days", "fromdayssinceyearzero", "fromdayssinceyearzero32"), {"days": "738000"}
+    ),
+    **dict.fromkeys(("frommodifiedjulianday", "frommodifiedjuliandayornull"), {"day": "60000"}),
+    **dict.fromkeys(("tomodifiedjulianday", "tomodifiedjuliandayornull"), {"date": "'2024-02-29'"}),
+    **dict.fromkeys(
+        ("makedate", "makedate32", "makedatetime", "makedatetime64"),
+        {
+            "year": "2024",
+            "month": "2",
+            "day": "29",
+            "day_of_year": "60",
+            "hour": "13",
+            "minute": "45",
+            "second": "30",
+            "fraction": "123",
+        },
+    ),
+    "timeslot": {"time": "now ( )"},
+    "timestamp": {"expr": "'2024-02-29'", "expr_time": "'13:45:30'"},
+    **dict.fromkeys(
+        (
+            "last-day",
+            "tolastdayofmonth",
+            "tomonday",
+            "tostartofisoyear",
+            "tostartofmonth",
+            "tostartofquarter",
+            "tostartofyear",
+        ),
+        {"value": "today ( )"},
+    ),
+    **dict.fromkeys(
+        ("tostartofmicrosecond", "tostartofmillisecond", "tostartofnanosecond", "tostartofsecond"),
+        {"datetime": "now64 ( 9 )"},
+    ),
+}
 FUNCTION_FILLS: dict[str, dict[str, str]] = {
+    **{f"ch.functions.date-time.{name}": fills for name, fills in DATE_TIME_FILLS.items()},
+    "ch.functions.time-window.": {
+        "time_attr": "now ( )",
+        "hop_interval": "INTERVAL 5 MINUTE",
+        "window_interval": "INTERVAL 15 MINUTE",
+        "interval": "INTERVAL 15 MINUTE",
+    },
+    "ch.functions.time-series.": {
+        "series": "[ 1 , 2 , 3 , 1 , 2 , 3 , 1 , 2 , 3 , 1 , 2 , 3 ]",
+        "period": "3",
+        "min_percentile": "0.25",
+        "max_percentile": "0.75",
+        "k": "1.5",
+        "start_timestamp": f"toDateTime ( {DATETIME_TEXT} )",
+        "end_timestamp": "toDateTime ( '2020-01-01 00:01:00' )",
+        "step": "30",
+        "values": "[ 2 , 4 , 6 ]",
+    },
+    "ch.functions.array.": {
+        "arr_x": "[ 1 , 2 ]",
+        "arr_y": "[ 2 , 3 ]",
+        "set": "[ 1 , 2 ]",
+        "subset": "[ 2 ]",
+        "clear_depth": "1",
+        "max_array_depth": "1",
+        "from": "[ 1 , 2 ]",
+        "to": "[ 2 , 3 ]",
+        "from_weights": "[ 1 , 2 ]",
+        "to_weights": "[ 2 , 1 ]",
+        "v1": "[ 1 , 2 ]",
+        "v2": "[ 3 , 4 ]",
+        "predicted": "[ 0.2 , 0.8 ]",
+        "label": "[ 0 , 1 ]",
+        "scores": "[ 0.2 , 0.8 ]",
+        "labels": "[ 0 , 1 ]",
+        "scale": "true",
+        "partial_offsets": "[ 0 , 0 , 1 , 1 ]",
+        "samples": "1",
+        "seed": "123",
+    },
+    "ch.functions.array.arrayexcept": {"source": "[ 1 , 2 ]", "except": "[ 2 ]"},
+    "ch.functions.array.arraypartialshuffle": {"limit": "1", "seed": "123"},
+    **dict.fromkeys(
+        ("ch.functions.array.arrayaucpr", "ch.functions.array.arrayprauc"),
+        {"scores": "[ 0.2 , 0.8 ]", "labels": "[ 0 , 1 ]", "partial_offsets": "[ 0 , 0 , 1 ]"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.array.array-remove", "ch.functions.array.arrayremove"), {"elem": "2"}
+    ),
+    **dict.fromkeys(
+        ("ch.functions.array.length", "ch.functions.array.octet-length"), {"x": "[ 1 , 2 ]"}
+    ),
+    "ch.functions.array.array": {"x1": "1", "x2": "2", "x_n": "3"},
+    **dict.fromkeys(
+        tuple(
+            f"ch.functions.array.array{name}"
+            for name in (
+                "concat",
+                "enumerateuniq",
+                "intersect",
+                "symmetricdifference",
+                "union",
+                "uniq",
+                "zip",
+                "zipunaligned",
+            )
+        ),
+        {"arr_n": "[ 5 , 6 ]"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.array.arraycumsum", "ch.functions.array.arraycumsumnonnegative"),
+        {"arr_n": "[ 5 , 6 ]", "func": "( x , y , z ) -> x + y + z"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.array.arraysort", "ch.functions.array.arrayreversesort"),
+        {"arr_n": "[ 5 , 6 ]", "f": "( x , y , z ) -> x + y + z"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.array.arrayreduce", "ch.functions.array.arrayreduceinranges"),
+        {"agg_f": "'uniq'", "arr_n": "[ 5 , 6 ]", "ranges": "[ ( 1 , 2 ) ]"},
+    ),
+    "ch.functions.array.arrayresize": {"size": "3", "extender": "0"},
+    "ch.functions.array.arrayshingles": {"l": "2"},
+    "ch.functions.array.range": {"start": "1", "end": "6", "step": "2"},
+    "ch.functions.tuple.": {
+        "t": "( 8 , 9 )",
+        "t1": "( 8 , 9 )",
+        "t2": "( 2 , 3 )",
+        "tuple1": "( 8 , 9 )",
+        "tuple_num": "( 8 , 9 )",
+        "tuple_div": "( 2 , 3 )",
+        "tuple_mod": "( 3 , 4 )",
+        "div": "2",
+        "input": "CAST ( ( 1 , ( 2 , 3 ) ) AS Tuple ( a UInt8 , b Tuple ( c UInt8 , d UInt8 ) ) )",
+    },
+    "ch.functions.tuple.untuple": {"x": "( 8 , 9 )"},
+    "ch.functions.tuple-map.": {
+        "key1": "'a'",
+        "key2": "'b'",
+        "value1": "1",
+        "value2": "2",
+        "keys": "[ 1 , 3 ]",
+        "values": "[ 2 , 4 ]",
+        "map1": "map ( 'a' , 1 )",
+        "map2": "map ( 'a' , 2 )",
+        "arg1": "map ( 'a' , 1 )",
+        "arg2": "map ( 'a' , 2 )",
+        "maps": "map ( 'a' , 1 ) , map ( 'b' , 2 )",
+    },
+    **dict.fromkeys(
+        (
+            "ch.functions.tuple-map.mapall",
+            "ch.functions.tuple-map.mapexists",
+            "ch.functions.tuple-map.mapfilter",
+        ),
+        {"func": "( k , v ) -> v > 0"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.tuple-map.mappartialsort", "ch.functions.tuple-map.mappartialreversesort"),
+        {"func": "( k , v ) -> v", "limit": "1"},
+    ),
+    **dict.fromkeys(
+        (
+            "ch.functions.tuple-map.mapcontainsvaluelike",
+            "ch.functions.tuple-map.mapextractvaluelike",
+        ),
+        {"map": "map ( 1 , 'abc' )"},
+    ),
+    "ch.functions.tuple-map.mappopulateseries": {
+        "map": "map ( 1 , 2 , 3 , 4 )",
+        "keys": "[ 1 , 3 ]",
+        "values": "[ 2 , 4 ]",
+        "max": "5",
+    },
     "ch.functions.arithmetic.avg2": {"x1": "1", "x2": "2"},
     "ch.functions.arithmetic.midpoint": {"x1": "1", "x2": "2"},
     "ch.functions.arithmetic.dividedecimal": {
@@ -540,9 +766,6 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "datatype2": "Int32",
     },
     "ch.functions.table.mysql": {"replace_query": "0"},
-    "ch.functions.date-time.date-bin": {"unit": "DAY"},
-    "ch.functions.date-time.time-bucket": {"unit": "DAY"},
-    "ch.functions.date-time.tostartofinterval": {"unit": "DAY"},
     "ch.query.select.sample": {"k": "0.1", "m": "0.5"},
     "ch.dml.insert-into.from-infile": {"type": "'gzip'"},
     "ch.query.select.into-outfile": {"type": "'gzip'"},

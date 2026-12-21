@@ -2850,3 +2850,395 @@ kind = "negative_neighbour"
 target = ""
 note = "the form without its required VARYING after NCHAR"
 reason = "ClickHouse accepts NCHAR alone in Nullable(NCHAR), even though the String page lists only the longer spelling."
+
+[[limit]]
+form = "ch.functions.date-time.age"
+kind = "positive"
+target = "calendar arguments"
+note = "a concrete date unit spanning leap day"
+anchor = "doc.functions.date-time-functions / age"
+sql = "SELECT age('day', toDateTime('2024-02-28 01:00:00'), toDateTime('2024-03-01 01:00:00'), 'UTC')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.date-time.timeslots"
+kind = "positive"
+target = "calendar arguments"
+note = "a timestamp with duration and slot size in seconds"
+anchor = "doc.functions.date-time-functions / timeSlots"
+sql = "SELECT timeSlots(toDateTime('2024-02-29 15:00:00'), toUInt32(3600), toUInt32(900))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.date-time.yyyymmddhhmmsstodatetime"
+kind = "positive"
+target = "calendar arguments"
+note = "a packed leap day with hours, minutes and seconds"
+anchor = "doc.functions.date-time-functions / YYYYMMDDhhmmssToDateTime"
+sql = "SELECT YYYYMMDDhhmmssToDateTime(20240229154530, 'UTC')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.date-time.yyyymmddhhmmsstodatetime64"
+kind = "positive"
+target = "calendar arguments"
+note = "a packed leap day with precision and time zone"
+anchor = "doc.functions.date-time-functions / YYYYMMDDhhmmssToDateTime64"
+sql = "SELECT YYYYMMDDhhmmssToDateTime64(20240229154530, 3, 'UTC')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.date-time.yyyymmddtodate"
+kind = "positive"
+target = "calendar arguments"
+note = "a packed leap day"
+anchor = "doc.functions.date-time-functions / YYYYMMDDToDate"
+sql = "SELECT YYYYMMDDToDate(20240229)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.date-time.yyyymmddtodate32"
+kind = "positive"
+target = "calendar arguments"
+note = "a packed leap day"
+anchor = "doc.functions.date-time-functions / YYYYMMDDToDate32"
+sql = "SELECT YYYYMMDDToDate32(20240229)"
+context = "raw"
+expect = "accept"
+
+[[reading]]
+form = "ch.functions.date-time.nowinblock"
+grammar_sha256 = "6c70994976a3760fd1fa6c738a2ecb1f78f1e5a7261f4d46984d876b621223d4"
+grammar = ["nowInBlock ( [ <timezone> ] )", "nowInBlock64 ( [ <scale> [ , <timezone> ] ] )"]
+reason = "The scale overload in src/Functions/nowInBlock64.cpp documents nowInBlock but registers nowInBlock64. Only nowInBlock64 takes scale; nowInBlock accepts an optional time zone."
+
+[[reading]]
+form = "ch.functions.date-time.servertimezone"
+grammar_sha256 = "a0c7a01b122e0fbbc8d5746955b34d8370cfc2d5b04fb4148c88fbb09085b4d2"
+grammar = ["serverTimeZone ( )", "serverTimezone ( )"]
+reason = "The page lists serverTimezone as the primary spelling and serverTimeZone as an alias. Exercise both spellings."
+
+[[reading]]
+form = "ch.functions.date-time.timezoneof"
+grammar_sha256 = "92249f4b4951623f840e3356ef81933e651f2688ca671993d23f327d75644b96"
+grammar = ["timeZoneOf ( <datetime> )", "timezoneOf ( <datetime> )"]
+reason = "The page lists timezoneOf as the primary spelling and timeZoneOf as an alias. Exercise both spellings."
+
+[[reading]]
+form = "ch.functions.date-time.timezoneoffset"
+grammar_sha256 = "2e8d760503faf90f6bb07cb7dbb84f37b3751b5db67238dec2458a08e07743ec"
+grammar = ["timeZoneOffset ( <datetime> )", "timezoneOffset ( <datetime> )"]
+reason = "The page lists timezoneOffset as the primary spelling and timeZoneOffset as an alias. Exercise both spellings."
+
+[[reading]]
+form = "ch.functions.date-time.totimezone"
+grammar_sha256 = "7d04efc9cdd6cbc9eff4e017072ae05e1380e3a990fb2d3b3f198b2244608f53"
+grammar = ["toTimeZone ( <datetime> , <timezone> )", "toTimezone ( <datetime> , <timezone> )"]
+reason = "The page lists toTimezone as the primary spelling and toTimeZone as an alias. Exercise both spellings."
+
+[[reading]]
+form = "ch.functions.tuple.tupleconcat"
+grammar_sha256 = "ed31c84aaeefecbaac41f645e527a9e6e530ea3b46fe77e135a7daaa476de1d7"
+grammar = ["tupleConcat ( <tuple1> )"]
+reason = "The comma before the ellipsis separates further tuples. The optional tail is exercised explicitly below. Leaving the comma at the end of the argument list gives syntax error 62."
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "option_present"
+target = "[ , <tuple2> , [ ... ] ]"
+note = ""
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat((8, 9), (2, 3))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "option_absent"
+target = "[ , <tuple2> , [ ... ] ]"
+note = ""
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat ( ( 8 , 9 ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "required_operand_missing"
+target = "<tuple2> in [ , <tuple2> , [ ... ] ]"
+note = "omit <tuple2>"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat((8, 9), , (4, 5))"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "operand_type_class"
+target = "<tuple2> in [ , <tuple2> , [ ... ] ]"
+note = "a valid operand"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat((8, 9), (2, 3))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "positive"
+target = "tuple separator"
+note = "three tuple arguments"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat ( ( 8 , 9 ) , ( 2 , 3 ) , ( 4 , 5 ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "negative_neighbour"
+target = "tuple separator"
+note = "a trailing comma without a further tuple"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat((8, 9), (2, 3), )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.array.arrayall"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayAll"
+sql = "SELECT arrayAll((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayavg"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayAvg"
+sql = "SELECT arrayAvg((x, y) -> x + y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayelementornull"
+kind = "positive"
+target = "typed arguments"
+note = "an array with an out-of-bounds index"
+anchor = "doc.functions.array-functions / arrayElementOrNull"
+sql = "SELECT arrayElementOrNull([1, 2], 3)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayexists"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayExists"
+sql = "SELECT arrayExists((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayfill"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayFill"
+sql = "SELECT arrayFill((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayfilter"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayFilter"
+sql = "SELECT arrayFilter((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayfirst"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayFirst"
+sql = "SELECT arrayFirst((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayfirstindex"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayFirstIndex"
+sql = "SELECT arrayFirstIndex((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayfirstornull"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayFirstOrNull"
+sql = "SELECT arrayFirstOrNull((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraylast"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayLast"
+sql = "SELECT arrayLast((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraylastindex"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayLastIndex"
+sql = "SELECT arrayLastIndex((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraylastornull"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayLastOrNull"
+sql = "SELECT arrayLastOrNull((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraymax"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayMax"
+sql = "SELECT arrayMax((x, y) -> x + y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraymin"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayMin"
+sql = "SELECT arrayMin((x, y) -> x + y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraypartialreversesort"
+kind = "positive"
+target = "typed arguments"
+note = "the limit before the source array"
+anchor = "doc.functions.array-functions / arrayPartialReverseSort"
+sql = "SELECT arrayPartialReverseSort(2, [3, 1, 2])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraypartialreversesort"
+kind = "positive"
+target = "typed arguments"
+note = "a lambda before the limit and array"
+anchor = "doc.functions.array-functions / arrayPartialReverseSort"
+sql = "SELECT arrayPartialReverseSort(x -> -x, 2, [3, 1, 2])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraypartialsort"
+kind = "positive"
+target = "typed arguments"
+note = "the limit before the source array"
+anchor = "doc.functions.array-functions / arrayPartialSort"
+sql = "SELECT arrayPartialSort(2, [3, 1, 2])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraypartialsort"
+kind = "positive"
+target = "typed arguments"
+note = "a lambda before the limit and array"
+anchor = "doc.functions.array-functions / arrayPartialSort"
+sql = "SELECT arrayPartialSort(x -> -x, 2, [3, 1, 2])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayproduct"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayProduct"
+sql = "SELECT arrayProduct((x, y) -> x + y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayreversefill"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayReverseFill"
+sql = "SELECT arrayReverseFill((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayreversesplit"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayReverseSplit"
+sql = "SELECT arrayReverseSplit((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraysplit"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arraySplit"
+sql = "SELECT arraySplit((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[reading]]
+form = "ch.functions.tuple-map.mapcontains"
+grammar_sha256 = "4836129063c57a6fad691e1c696cd7f3b5230c537bf30174428109ec814416e6"
+grammar = ["mapContains ( <map> , <key> )", "mapContainsKey ( <map> , <key> )"]
+reason = "The section names mapContainsKey and lists mapContains as its alias. Exercise both spellings."
+
+[[limit]]
+form = "ch.functions.tuple.tupleelement"
+kind = "positive"
+target = "typed arguments"
+note = "a named tuple field selected by string literal"
+anchor = "doc.functions.tuple-functions / tupleElement"
+sql = "SELECT tupleElement(CAST((2, 3) AS Tuple(a UInt8, b UInt8)), 'b')"
+context = "raw"
+expect = "accept"
