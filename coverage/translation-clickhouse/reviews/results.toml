@@ -10,6 +10,6 @@ reviewed_utc = "2026-12-21T21:54:23Z"
 
 [[signoff]]
 subject = "function-links"
-sha256 = "c1b89e749f1a1988c6d9d62090a2b1e714598cf9be68edb27c5367c7dcac9d9c"
+sha256 = "cb405942ea4c0ec803d7a7b4cbd7f5bae5692880ff008d2701700249571831dd"
 scope = "full"
-reviewed_utc = "2026-12-11T01:11:17Z"
+reviewed_utc = "2026-12-21T23:58:07Z"
