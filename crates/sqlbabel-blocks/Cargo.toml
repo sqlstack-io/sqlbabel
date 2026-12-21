@@ -15,16 +15,13 @@ rust-version.workspace = true
 [features]
 default = []
 engine = ["dep:duckdb"]
-# Compiles DuckDB into the binary, for distributions that must not need a system DuckDB. Its json
-# and ICU extensions come with it: the checking engine's helper macros call json functions, and
-# zone-dependent statements bind only with ICU, so without them conversions fail their check.
-# Compiling ICU in builds DuckDB with CMake from the duckdb-rs sources checkout, which the crates.io
-# duckdb package does not ship: this workspace patches duckdb to that checkout, and a build of the
-# crates.io sqlbabel-blocks needs the same patch and CMake for this feature.
-bundled = ["engine", "duckdb/bundled", "duckdb/json", "duckdb/icu"]
-# Also names DuckDB's parquet extension, so `sqlbabel run` reads Parquet fixtures without downloading
-# an extension. The CMake build behind `bundled` compiles it in already.
-extensions = ["bundled", "duckdb/parquet"]
+# Compiles DuckDB into the binary, for distributions that must not need a system DuckDB. Its json,
+# ICU and parquet extensions come with it: the checking engine's helper macros call json functions,
+# zone-dependent statements bind only with ICU, and file stage bindings check through read_parquet,
+# so without them conversions fail their check or download an extension.
+bundled = ["engine", "duckdb/bundled", "duckdb/json", "duckdb/bundled-icu", "duckdb/parquet"]
+# `sqlbabel run` reads Parquet fixtures with the parquet extension `bundled` compiles in.
+extensions = ["bundled"]
 
 [dependencies]
 duckdb = { workspace = true, optional = true }

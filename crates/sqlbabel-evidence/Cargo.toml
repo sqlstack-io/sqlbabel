@@ -51,7 +51,7 @@ sqlite = ["dep:sqlbabel-syntax-sqlite"]
 
 [dev-dependencies]
 # The tests read every warehouse's evidence.
-sqlbabel-evidence = { workspace = true, features = ["bigquery", "clickhouse", "databricks", "duckdb", "postgres", "snowflake", "sqlite"] }
+sqlbabel-evidence = { path = ".", features = ["bigquery", "clickhouse", "databricks", "duckdb", "postgres", "snowflake", "sqlite"] }
 
 [lints]
 workspace = true
