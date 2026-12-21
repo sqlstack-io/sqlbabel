@@ -3680,3 +3680,99 @@ anchor = "doc.functions.date-time-functions / YYYYMMDDToDate32"
 sql = "SELECT YYYYMMDDToDate32(20240229)"
 context = "raw"
 expect = "accept"
+
+[[reading]]
+form = "ch.functions.date-time.nowinblock"
+grammar_sha256 = "6c70994976a3760fd1fa6c738a2ecb1f78f1e5a7261f4d46984d876b621223d4"
+grammar = ["nowInBlock ( [ <timezone> ] )", "nowInBlock64 ( [ <scale> [ , <timezone> ] ] )"]
+reason = "The scale overload in src/Functions/nowInBlock64.cpp documents nowInBlock but registers nowInBlock64. Only nowInBlock64 takes scale; nowInBlock accepts an optional time zone."
+
+[[reading]]
+form = "ch.functions.date-time.servertimezone"
+grammar_sha256 = "a0c7a01b122e0fbbc8d5746955b34d8370cfc2d5b04fb4148c88fbb09085b4d2"
+grammar = ["serverTimeZone ( )", "serverTimezone ( )"]
+reason = "The page lists serverTimezone as the primary spelling and serverTimeZone as an alias. Exercise both spellings."
+
+[[reading]]
+form = "ch.functions.date-time.timezoneof"
+grammar_sha256 = "92249f4b4951623f840e3356ef81933e651f2688ca671993d23f327d75644b96"
+grammar = ["timeZoneOf ( <datetime> )", "timezoneOf ( <datetime> )"]
+reason = "The page lists timezoneOf as the primary spelling and timeZoneOf as an alias. Exercise both spellings."
+
+[[reading]]
+form = "ch.functions.date-time.timezoneoffset"
+grammar_sha256 = "2e8d760503faf90f6bb07cb7dbb84f37b3751b5db67238dec2458a08e07743ec"
+grammar = ["timeZoneOffset ( <datetime> )", "timezoneOffset ( <datetime> )"]
+reason = "The page lists timezoneOffset as the primary spelling and timeZoneOffset as an alias. Exercise both spellings."
+
+[[reading]]
+form = "ch.functions.date-time.totimezone"
+grammar_sha256 = "7d04efc9cdd6cbc9eff4e017072ae05e1380e3a990fb2d3b3f198b2244608f53"
+grammar = ["toTimeZone ( <datetime> , <timezone> )", "toTimezone ( <datetime> , <timezone> )"]
+reason = "The page lists toTimezone as the primary spelling and toTimeZone as an alias. Exercise both spellings."
+
+[[reading]]
+form = "ch.functions.tuple.tupleconcat"
+grammar_sha256 = "ed31c84aaeefecbaac41f645e527a9e6e530ea3b46fe77e135a7daaa476de1d7"
+grammar = ["tupleConcat ( <tuple1> )"]
+reason = "The comma before the ellipsis separates further tuples. The optional tail is exercised explicitly below. Leaving the comma at the end of the argument list gives syntax error 62."
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "option_present"
+target = "[ , <tuple2> , [ ... ] ]"
+note = ""
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat((8, 9), (2, 3))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "option_absent"
+target = "[ , <tuple2> , [ ... ] ]"
+note = ""
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat ( ( 8 , 9 ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "required_operand_missing"
+target = "<tuple2> in [ , <tuple2> , [ ... ] ]"
+note = "omit <tuple2>"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat((8, 9), , (4, 5))"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "operand_type_class"
+target = "<tuple2> in [ , <tuple2> , [ ... ] ]"
+note = "a valid operand"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat((8, 9), (2, 3))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "positive"
+target = "tuple separator"
+note = "three tuple arguments"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat ( ( 8 , 9 ) , ( 2 , 3 ) , ( 4 , 5 ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "negative_neighbour"
+target = "tuple separator"
+note = "a trailing comma without a further tuple"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat((8, 9), (2, 3), )"
+context = "raw"
+expect = "reject"

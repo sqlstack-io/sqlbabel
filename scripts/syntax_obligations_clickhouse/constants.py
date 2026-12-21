@@ -395,6 +395,7 @@ DATE_TIME_FILLS: dict[str, dict[str, str]] = {
         {"mode": "1"},
     ),
     "now64": {"scale": "3"},
+    "nowinblock": {"scale": "3"},
     "totime": {"date": "now ( )"},
     **dict.fromkeys(
         (
@@ -544,6 +545,7 @@ FUNCTION_FILLS: dict[str, dict[str, str]] = {
         "t": "( 8 , 9 )",
         "t1": "( 8 , 9 )",
         "t2": "( 2 , 3 )",
+        "tuple1": "( 8 , 9 )",
         "tuple_num": "( 8 , 9 )",
         "tuple_div": "( 2 , 3 )",
         "tuple_mod": "( 3 , 4 )",

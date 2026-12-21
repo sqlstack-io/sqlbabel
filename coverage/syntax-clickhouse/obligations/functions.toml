@@ -23589,6 +23589,13 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
+id = "ch.functions.date-time.servertimezone.o004"
+kind = "alternative"
+required = true
+target = "serverTimezone ( )"
+note = "a documented production with no option or operand of its own"
+
+[[obligation]]
 id = "ch.functions.date-time.servertimezone.o002"
 kind = "negative_neighbour"
 required = true
@@ -24921,6 +24928,13 @@ target = "<datetime>"
 note = "a valid operand"
 
 [[obligation]]
+id = "ch.functions.date-time.timezoneof.o005"
+kind = "operand_type_class"
+required = true
+target = "<datetime> #2"
+note = "a valid operand"
+
+[[obligation]]
 id = "ch.functions.date-time.timezoneof.o003"
 kind = "negative_neighbour"
 required = true
@@ -24943,6 +24957,13 @@ id = "ch.functions.date-time.timezoneoffset.o002"
 kind = "operand_type_class"
 required = true
 target = "<datetime>"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.date-time.timezoneoffset.o005"
+kind = "operand_type_class"
+required = true
+target = "<datetime> #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -26709,6 +26730,34 @@ id = "ch.functions.date-time.totimezone.o005"
 kind = "operand_type_class"
 required = true
 target = "<timezone>"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.date-time.totimezone.o008"
+kind = "required_operand_missing"
+required = true
+target = "<datetime> #2"
+note = "omit <datetime>"
+
+[[obligation]]
+id = "ch.functions.date-time.totimezone.o009"
+kind = "operand_type_class"
+required = true
+target = "<datetime> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.date-time.totimezone.o010"
+kind = "required_operand_missing"
+required = true
+target = "<timezone> #2"
+note = "omit <timezone>"
+
+[[obligation]]
+id = "ch.functions.date-time.totimezone.o011"
+kind = "operand_type_class"
+required = true
+target = "<timezone> #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -75774,32 +75823,6 @@ target = "<tuple1>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.functions.tuple.tupleconcat.o003"
-kind = "option_present"
-required = true
-target = "[ , <tuple2> , [ ... ] ]"
-
-[[obligation]]
-id = "ch.functions.tuple.tupleconcat.o004"
-kind = "option_absent"
-required = true
-target = "[ , <tuple2> , [ ... ] ]"
-
-[[obligation]]
-id = "ch.functions.tuple.tupleconcat.o005"
-kind = "required_operand_missing"
-required = true
-target = "<tuple2> in [ , <tuple2> , [ ... ] ]"
-note = "omit <tuple2>"
-
-[[obligation]]
-id = "ch.functions.tuple.tupleconcat.o006"
-kind = "operand_type_class"
-required = true
-target = "<tuple2> in [ , <tuple2> , [ ... ] ]"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.functions.tuple.tupleconcat.o007"
 kind = "negative_neighbour"
 required = true
@@ -75810,6 +75833,52 @@ id = "ch.functions.tuple.tupleconcat.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.tuple.tupleconcat.o003"
+kind = "option_present"
+required = true
+target = "[ , <tuple2> , [ ... ] ]"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+
+[[obligation]]
+id = "ch.functions.tuple.tupleconcat.o004"
+kind = "option_absent"
+required = true
+target = "[ , <tuple2> , [ ... ] ]"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+
+[[obligation]]
+id = "ch.functions.tuple.tupleconcat.o005"
+kind = "required_operand_missing"
+required = true
+target = "<tuple2> in [ , <tuple2> , [ ... ] ]"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+note = "omit <tuple2>"
+
+[[obligation]]
+id = "ch.functions.tuple.tupleconcat.o006"
+kind = "operand_type_class"
+required = true
+target = "<tuple2> in [ , <tuple2> , [ ... ] ]"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.tuple.tupleconcat.o009"
+kind = "positive"
+required = true
+target = "tuple separator"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+note = "three tuple arguments"
+
+[[obligation]]
+id = "ch.functions.tuple.tupleconcat.o010"
+kind = "negative_neighbour"
+required = true
+target = "tuple separator"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+note = "a trailing comma without a further tuple"
 
 [[obligation]]
 id = "ch.functions.tuple.tupledivide.o001"
