@@ -18754,3 +18754,853 @@ note = "Checked 350 required obligations against both recording orders and stric
 
 [review.definitions]
 "ch.functions.uuid.uuidv7todatetime" = "9266da8ef6477b40d2db63ada802ce5d8acb58d46a1efa4ce17b6be614ba3c56"
+
+[[review]]
+id = "ch-functions-1104"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.bar",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.bar" = "d9d2c73352ef31f4ac4cd49ad3a2fe9d611ab979d1e8cdecfbc40d21d801ff55"
+
+[review.definitions]
+"ch.functions.other.bar" = "5b0993c9775373210a132ff70f03f1d1893da0715b68e8ef200986397a6569aa"
+
+[[review]]
+id = "ch-functions-1105"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.blockserializedsize",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.blockserializedsize" = "45270d6e74417ed38de6a94a4028531d8d1f296bc02eb6c7f31238c6265827d2"
+
+[review.definitions]
+"ch.functions.other.blockserializedsize" = "6e9d8a51f9f1b0626809ac11c8756ef1194cb45b65b2dba0aec8b53530e32079"
+
+[[review]]
+id = "ch-functions-1106"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.bytesize",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.bytesize" = "0ffec3d36a2e28786d82795251f9ff30bfd0f72be0f05056af7eca08cfbd6056"
+
+[review.definitions]
+"ch.functions.other.bytesize" = "50853457b41674d1ee1110474265caa512a7d6344b65263873fe32d3f208a20f"
+
+[[review]]
+id = "ch-functions-1107"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.coloroklchtosrgb",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.coloroklchtosrgb" = "9dfe787bd0377d1c1d8fb1d7d8b11faf3a1b18ea345703e1b716c3b7b3bda75a"
+
+[review.definitions]
+"ch.functions.other.coloroklchtosrgb" = "c5a6487a962e5d23659167293e9155677514a58ed784ff6e877eec45c7ee9db2"
+
+[[review]]
+id = "ch-functions-1108"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.colorsrgbtooklch",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.colorsrgbtooklch" = "c2f54458da8c4283f09bd768e90fb072682874426fef391c102b1afe9d79fdd2"
+
+[review.definitions]
+"ch.functions.other.colorsrgbtooklch" = "dbeed9d264373b390847e8c9e132bd4a799f01911688b7b42e825c570c2fd309"
+
+[[review]]
+id = "ch-functions-1109"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.defaultvalueoftypename",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.defaultvalueoftypename" = "d2d1474651b71c74bc2a95e255c96c72e89584fef7a6d696821e083e77efe7c7"
+
+[review.definitions]
+"ch.functions.other.defaultvalueoftypename" = "22b4f00e2befc18ceb8e859c3e7cd76baf02b759ef24aa34115204ea1aafa6ab"
+
+[[review]]
+id = "ch-functions-1110"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.errorcodetoname",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.errorcodetoname" = "ba2b052fc8c141e431a6be8d6db513ef07f110af5760c9d60215dda3bc720a4f"
+
+[review.definitions]
+"ch.functions.other.errorcodetoname" = "f20f8c973141c1b4ff0e7d08c63a50bf51d6035c349b17c298b44e5e743ce6d3"
+
+[[review]]
+id = "ch-functions-1111"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.finalizeaggregation",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.finalizeaggregation" = "f7e80e15d20468d96b859aa6b6c5bd3b06c7995e0512d6c67aa9e074e74411c0"
+
+[review.definitions]
+"ch.functions.other.finalizeaggregation" = "ee258a5a97dad9823ec7c3878225b00cd954ee533c33d7ab7036ae7c1dadd0ea"
+
+[[review]]
+id = "ch-functions-1112"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.generaterandomstructure",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.generaterandomstructure" = "0fc524574d5fed609b3f50724c29898dca4ac7e7ed97f2d372c9aa0bfcdf18ce"
+
+[review.definitions]
+"ch.functions.other.generaterandomstructure" = "1437a21c8a12e33ecddd357f9b5b8079eca9197dab91ac79dd37c031bed4454a"
+
+[[review]]
+id = "ch-functions-1113"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.getsizeofenumtype",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.getsizeofenumtype" = "931150c341592ff2d192dd0ed78d3383b8e963b2247a9e353f9cb61899b2d800"
+
+[review.definitions]
+"ch.functions.other.getsizeofenumtype" = "39343f2c42c0b243139dcf5f6070cd76170ee05bd4d8d4e93014039d73f0df2c"
+
+[[review]]
+id = "ch-functions-1114"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.isdecimaloverflow",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.isdecimaloverflow" = "eedd713204bdd8393e7d6a158fa619839ff690313afbc8fd80e4c30f794ba9e4"
+
+[review.definitions]
+"ch.functions.other.isdecimaloverflow" = "354770cb5662aead717bc812cd40ef7cd2b88353db6065b7e75f5b216e56c957"
+
+[[review]]
+id = "ch-functions-1115"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.macstringtonum",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.macstringtonum" = "2d5a609fb3359429457ae7c2352c39683e8044ba927796bbae9684854be2ac5a"
+
+[review.definitions]
+"ch.functions.other.macstringtonum" = "f9aa9b0b0b477d5d27f6d346c69e1e5100cc069542d01f80e7357c0f332d835c"
+
+[[review]]
+id = "ch-functions-1116"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.macstringtooui",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.macstringtooui" = "d4723f87656d13afe4905655b635174a30585fc6a715109eb669c2e6afdc592c"
+
+[review.definitions]
+"ch.functions.other.macstringtooui" = "0666c410918cbcdc2bea0e6d1b36589494dc04eada85ee331a5d750daeb95e04"
+
+[[review]]
+id = "ch-functions-1117"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.minsamplesizecontinous",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.minsamplesizecontinous" = "3ac67025fd30f6a9c68ee8ff4af602fe6ea4db212a93767c9ac0cdb1cc3f4d87"
+
+[review.definitions]
+"ch.functions.other.minsamplesizecontinous" = "e573a442ead7667fd95a2e2c6efee5d59f7182bc4308f35c13d5d21858da67f6"
+
+[[review]]
+id = "ch-functions-1118"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.minsamplesizecontinuous",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.minsamplesizecontinuous" = "52f9cafdb26562302c6d13e4be1f7538d2a77fcb5e1b993d9bebf9da0164ef03"
+
+[review.definitions]
+"ch.functions.other.minsamplesizecontinuous" = "4a7af03e7cdd5291b010a1f2d15889fa031d0822bb0030e9b6987035aae43a37"
+
+[[review]]
+id = "ch-functions-1119"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.minsamplesizeconversion",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.minsamplesizeconversion" = "62acd5fce3003b40336e8fe9d26c55dc57ca9bbde495118ecae561f0df56eaf1"
+
+[review.definitions]
+"ch.functions.other.minsamplesizeconversion" = "9853a2ee86a6558b09fcb8dd8744006cdff6fcaf6779bef86f3fd872d93669cc"
+
+[[review]]
+id = "ch-functions-1120"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.normalizedqueryhash",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.normalizedqueryhash" = "85895c729662872057175aadcdb9d374ea2d5193672caa67b1c5462c0f218dbe"
+
+[review.definitions]
+"ch.functions.other.normalizedqueryhash" = "1456f4b9eac898c3797f951705604adda62ca65b03cef29f283c2cd21b2fd8a8"
+
+[[review]]
+id = "ch-functions-1121"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.normalizedqueryhashkeepnames",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.normalizedqueryhashkeepnames" = "2ba871048391ea22a1ff9587899021e26cda1d5617a0af700b84d27ad39b7200"
+
+[review.definitions]
+"ch.functions.other.normalizedqueryhashkeepnames" = "38c18c667468a6f1d427d31f632fcc94c693761c950dae713c9d2855f1e52f06"
+
+[[review]]
+id = "ch-functions-1122"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.normalizequery",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.normalizequery" = "e6ba237be4308fae96173998152ec9fe725a96e55a05b3e0e775eae30dd5d762"
+
+[review.definitions]
+"ch.functions.other.normalizequery" = "ef4ee4561fd67d767dc3cedb5d12eb1d860b8d129130a1132723a6ad519bf202"
+
+[[review]]
+id = "ch-functions-1123"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.normalizequerykeepnames",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.normalizequerykeepnames" = "4237151785ef66ed3b7b5081164adb018dd0c8dcbcf99701532a2dedc9d6943b"
+
+[review.definitions]
+"ch.functions.other.normalizequerykeepnames" = "2805a6305f1d7527491506c8bbc0f02fdc69e7ea2774b062d58729269877bf2e"
+
+[[review]]
+id = "ch-functions-1124"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.parsereadablesize",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.parsereadablesize" = "08082ac51b26031154e5996618a93c6bcc2b8b0e814d1cdb7891320ae4908dd8"
+
+[review.definitions]
+"ch.functions.other.parsereadablesize" = "a049b04c1f9318c737b32ac10b0a8aad0d98a52164153eb8b59ddfc417d5009d"
+
+[[review]]
+id = "ch-functions-1125"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.parsereadablesizeornull",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.parsereadablesizeornull" = "09556fa4a3a6832e08f2c8c6def07a03699da56e26d67be67ced6e088f006cad"
+
+[review.definitions]
+"ch.functions.other.parsereadablesizeornull" = "c0f721ddd41ffad22fa622252bf3099de993136cea38d570b2e181b9f596d528"
+
+[[review]]
+id = "ch-functions-1126"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.parsereadablesizeorzero",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.parsereadablesizeorzero" = "22e5be00f8b2bc9a238ff702d95179fd53e1df7db504a07d4ac3291e2c852848"
+
+[review.definitions]
+"ch.functions.other.parsereadablesizeorzero" = "27ccc9e11f098e95474d243af41cfed34e3001de53d90b86de4515afbbedf6e3"
+
+[[review]]
+id = "ch-functions-1127"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.parsetimedelta",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.parsetimedelta" = "aa014e7414bdab72e40105b7ff23298c1afd83d211787f4620d687794da462e8"
+
+[review.definitions]
+"ch.functions.other.parsetimedelta" = "6e7ad0d2ab8012a034e8313652eae0c39885b44a97e6dda077cab3d2da0956c6"
+
+[[review]]
+id = "ch-functions-1128"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.runningconcurrency",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.runningconcurrency" = "6d3335fa0a77242e846218ef504eaf0af99725d9d4dfe8ae0bf83979bade4a6e"
+
+[review.definitions]
+"ch.functions.other.runningconcurrency" = "d657fc0b1ea3591f73b2911a65c9b2cc036a4c5b1a690056c525f5526be4f7d9"
+
+[[review]]
+id = "ch-functions-1129"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.transform",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.transform" = "57be8d3e5499867ad5acde5811fb77a5f6329f13310f2878803db9c57683f87d"
+
+[review.definitions]
+"ch.functions.other.transform" = "d2be2b6a1ebd57d110bb71f01d8a99f91d16bc5612482a96e3b722959bf1f8d1"
+
+[[review]]
+id = "ch-functions-1130"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.varianttype",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.other.varianttype" = "e8fde73bb5ea83b1604a72de317ac0f8215af5523b50d37e9d4eb9b143b5d825"
+
+[review.definitions]
+"ch.functions.other.varianttype" = "ab777e1e9b87e9d72e1b8cbf4ac7c5bd771f8391f6a2a97ae26f6a7d4f33191d"
+
+[[review]]
+id = "ch-functions-1131"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.splitting-merging.alphatokens",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.splitting-merging.alphatokens" = "c0ca5221c9b21fe5cd8707157246577bbd6d71d9419c6851027922240abc9bb0"
+
+[review.definitions]
+"ch.functions.splitting-merging.alphatokens" = "331fc9ad531342f12582389978f4f5f8d6a0282ef9385e8041ce0d41ed5bdd95"
+
+[[review]]
+id = "ch-functions-1132"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.splitting-merging.arraystringconcat",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.splitting-merging.arraystringconcat" = "76a2f3e0a9533b58045dbc80a3414ff9612bc991550b275cb1d111adfd519ec0"
+
+[review.definitions]
+"ch.functions.splitting-merging.arraystringconcat" = "37417986e0eb0db568536984e89d2da5865d8b479af3e68f0799832b05e233d3"
+
+[[review]]
+id = "ch-functions-1133"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.splitting-merging.extractallgroupsvertical",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.splitting-merging.extractallgroupsvertical" = "6ce34cfecf92a71641cd9ef16cf8a5d8bc6b29a033226a6916e786160ce652b0"
+
+[review.definitions]
+"ch.functions.splitting-merging.extractallgroupsvertical" = "a4e57a831195d6984cf052289900938ba3808221b3508e7724f38962cecc03cf"
+
+[[review]]
+id = "ch-functions-1134"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.splitting-merging.ngrams",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.splitting-merging.ngrams" = "bf52252954c035f9b88935ec4f712431fdc265917cd8601f8c6f0346606ba9a4"
+
+[review.definitions]
+"ch.functions.splitting-merging.ngrams" = "c1e58af544083d600a9e1d36b977729451332669f695a90745cfdc18b3408e1d"
+
+[[review]]
+id = "ch-functions-1135"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.splitting-merging.reversebyseparator",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.splitting-merging.reversebyseparator" = "39b6aa1457dd6b0403d7efaf9c4d28a099b0c1ebc0244b210d449a9eaf82ca6c"
+
+[review.definitions]
+"ch.functions.splitting-merging.reversebyseparator" = "297c607870a2cc581654f3a2b5995a61dca6d71970e90fdf5bb7407de6211394"
+
+[[review]]
+id = "ch-functions-1136"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.splitting-merging.splitbyalpha",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.splitting-merging.splitbyalpha" = "dd55e068f37e85f88f34eb622b294ca840e16f55a4618207bf1fa3f76f5059e4"
+
+[review.definitions]
+"ch.functions.splitting-merging.splitbyalpha" = "70f2b63e683c13cb41792d85bf4e0133890259e8ce4b5529472704a704ea5e2b"
+
+[[review]]
+id = "ch-functions-1137"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.splitting-merging.splitbychar",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.splitting-merging.splitbychar" = "75769472d18c7d31addb10be1555a911b54c0f88be1b85bb8f8da9fb8057ae77"
+
+[review.definitions]
+"ch.functions.splitting-merging.splitbychar" = "8b494baa1e8958906e37b641eddbd04e9f4694cb87907284d2289600d0718498"
+
+[[review]]
+id = "ch-functions-1138"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.splitting-merging.splitbynonalpha",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.splitting-merging.splitbynonalpha" = "0ecd5347b527dbee893161f61ff034b3e5b12b3aefc64307c8b93a21500a8363"
+
+[review.definitions]
+"ch.functions.splitting-merging.splitbynonalpha" = "aef0821cf8ff4e5069e9ec1391afd2b002f4604edee43722a2ff71a417c13f8e"
+
+[[review]]
+id = "ch-functions-1139"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.splitting-merging.splitbyregexp",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.splitting-merging.splitbyregexp" = "ecd79fb71e585e3ae53c09a412a9c16d28ab5cf1f49d7032a6fdac2d2b5c9264"
+
+[review.definitions]
+"ch.functions.splitting-merging.splitbyregexp" = "30707d1944e99bc9f0b41ded53f9efed6dceaaa6291744081942342b1ccd8250"
+
+[[review]]
+id = "ch-functions-1140"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.splitting-merging.splitbystring",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.splitting-merging.splitbystring" = "c5858a2e5f6fe810c5ab5d80d263947613a94d6aa5a4822a8823322650147d2a"
+
+[review.definitions]
+"ch.functions.splitting-merging.splitbystring" = "ca0096379e3e1548c48c11a16479ac53385ecf3e5b2af0f8dcf8bdc267f80fc4"
+
+[[review]]
+id = "ch-functions-1141"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.splitting-merging.splitbywhitespace",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.splitting-merging.splitbywhitespace" = "f7bc745bdf569518c123017604785e3c2c378857067872a5986a48747b1aac45"
+
+[review.definitions]
+"ch.functions.splitting-merging.splitbywhitespace" = "8e086c91d910c34487172709757a634bbaeca0a0e7891300dae9c553bb48ee2b"
+
+[[review]]
+id = "ch-functions-1142"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-replace.format",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string-replace.format" = "dcafa5bfdf0f5bb81d3eda18f4cb3664f1d1594898ad092b904dac56e9a2e6b3"
+
+[review.definitions]
+"ch.functions.string-replace.format" = "c9b066b1d0068cc406d6b47930e15eafbf19fc7723a23bed4a30c85d87ac5138"
+
+[[review]]
+id = "ch-functions-1143"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-replace.overlay",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string-replace.overlay" = "42002d6f61a79739fe8a63d23fd43118c2ad612936a9aa1e516f53a03fa0048e"
+
+[review.definitions]
+"ch.functions.string-replace.overlay" = "1511e95853a7b4efe17cbb45d57fe37ac58bf186228d2af35dcc96fa9699d775"
+
+[[review]]
+id = "ch-functions-1144"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-replace.overlayutf8",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string-replace.overlayutf8" = "2a2301eea0260f3595966b2aaf05d5f2b41444ae9151fc6249301bb94e0434c2"
+
+[review.definitions]
+"ch.functions.string-replace.overlayutf8" = "18e6d60c9fffbf9ca472de0cbf276ed84bbf4c303b9257a810da38e60ad22ed4"
+
+[[review]]
+id = "ch-functions-1145"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-replace.regexp-replace",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string-replace.regexp-replace" = "29a7b820ad9c862b3d6e8aad63ef2aa9fe2af15c35530031a5b455f7ef53f275"
+
+[review.definitions]
+"ch.functions.string-replace.regexp-replace" = "2959e0e481ed684a453d63696ab7f9a7334907ccf0c513d3d814b3065f4c30ab"
+
+[[review]]
+id = "ch-functions-1146"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-replace.regexpquotemeta",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string-replace.regexpquotemeta" = "bcb4fe56b1efb1dca679deec80e9d7170c2ba77b948d020cb398ed4a2f7df0fb"
+
+[review.definitions]
+"ch.functions.string-replace.regexpquotemeta" = "9ccaeafbfc73041036da7d6ecba9797fb5e622cc52b3dc4a92bdb8fab5c6a807"
+
+[[review]]
+id = "ch-functions-1147"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-replace.replace",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string-replace.replace" = "932b04da54d863326772cf5f9fc096aa244baf2d6e16ebd13e99379a84fa72c6"
+
+[review.definitions]
+"ch.functions.string-replace.replace" = "36d5eb21bcbcf9aab23f9f733ceb554ff1eac3e0334112889c760d63d189f201"
+
+[[review]]
+id = "ch-functions-1148"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-replace.replaceall",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string-replace.replaceall" = "cf07fe353c435fd9cfdfbc249191763e168a698b3c26c0812cd70db2b19fd707"
+
+[review.definitions]
+"ch.functions.string-replace.replaceall" = "97910a6c458a3beb1510e6ba80fc134bd2be7ff1ba4f37b7ec8b9dc7c70e34c2"
+
+[[review]]
+id = "ch-functions-1149"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-replace.replaceone",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string-replace.replaceone" = "f5f1d33317de53cc2c1e36fcf5c7508d0ec1501ce716d72fdc4feb351a9a9c82"
+
+[review.definitions]
+"ch.functions.string-replace.replaceone" = "2528829097e542f32303fa6a648485647cfde24c807c47cfcd9bac8cff2a0888"
+
+[[review]]
+id = "ch-functions-1150"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-replace.replaceregexpall",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string-replace.replaceregexpall" = "d91ed0bf12e384f59d4116d1e35d7fe936210db5f47c4b4132ef94dbea2df009"
+
+[review.definitions]
+"ch.functions.string-replace.replaceregexpall" = "915b6eea8567b95737ef45da13a1973ba516ccb16e6992de0ae3c99b2d257e85"
+
+[[review]]
+id = "ch-functions-1151"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-replace.replaceregexpone",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string-replace.replaceregexpone" = "234dd28577299573efacdcb07c342a82107414b6cb265fb5adf88fde6501d1a6"
+
+[review.definitions]
+"ch.functions.string-replace.replaceregexpone" = "56646c687d39c89ee65ddcc53cdf8ddc972b94be9f6d11d41b9ca397d6a1d90d"
+
+[[review]]
+id = "ch-functions-1152"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-replace.translate",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string-replace.translate" = "dc8e1d967f68cf3e9767a51899802d9b5d8fc41572c3baa2ead5f17c3d87ee6a"
+
+[review.definitions]
+"ch.functions.string-replace.translate" = "85d3b9e303379993320840aff2bd957b4d60b5b317ff702786b06302cad6b654"
+
+[[review]]
+id = "ch-functions-1153"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T22:18:56Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-replace.translateutf8",
+]
+note = "Checked 377 required obligations against both recording orders and strict parses. All 71 accepted trees reconstruct the calls exactly, including arrays, tuples, Enum8 labels and values, Variant type order and optional arguments. All 175 malformed calls are rejected."
+
+[review.fingerprints]
+"ch.functions.string-replace.translateutf8" = "96f46f2c32a577458b8c8098056f5cf0d39dd63f50a5d400e1782cf76662e457"
+
+[review.definitions]
+"ch.functions.string-replace.translateutf8" = "59d106b01a37778926b20086aaec9da68b6cb53b2f657698799a96991c376d60"
