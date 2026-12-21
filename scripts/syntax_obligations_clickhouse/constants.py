@@ -364,7 +364,84 @@ CONVERSION_FILLS: dict[str, dict[str, str]] = {
     },
     "ch.functions.type-conversion.reinterpret": {"type": "'Int32'"},
 }
+DATE_TIME_FILLS: dict[str, dict[str, str]] = {
+    **dict.fromkeys(
+        ("addinterval", "subtractinterval"),
+        {"interval_1": "INTERVAL 3 DAY", "interval_2": "INTERVAL 2 HOUR"},
+    ),
+    **dict.fromkeys(
+        ("addtupleofintervals", "subtracttupleofintervals"),
+        {"intervals": "( INTERVAL 3 DAY , INTERVAL 2 HOUR )"},
+    ),
+    **{
+        f"change{part}": {"date_or_datetime": "now ( )", "value": "2024" if part == "year" else "2"}
+        for part in ("year", "month", "day", "hour", "minute", "second")
+    },
+    **dict.fromkeys(
+        ("date-bin", "time-bucket", "tostartofinterval"),
+        {"value": "now ( )", "origin": f"toDateTime ( {DATETIME_TEXT} )"},
+    ),
+    **dict.fromkeys(
+        (
+            "date-diff",
+            "date-diff.datediff",
+            "datediff",
+            "timestamp-diff",
+            "timestamp-diff.datediff",
+            "timestampdiff",
+            "timediff",
+        ),
+        {"unit": "'day'", "startdate": f"toDateTime ( {DATETIME_TEXT} )", "enddate": "now ( )"},
+    ),
+    **dict.fromkeys(("date-trunc", "datetrunc"), {"unit": "'month'"}),
+    "datename": {"date_part": "'month'"},
+    **dict.fromkeys(
+        ("date-format", "formatdatetime", "from-unixtime", "fromunixtimestamp"),
+        {"format": MYSQL_TIME_FILLS["format"], "timestamp": "1700000000"},
+    ),
+    **dict.fromkeys(
+        ("formatdatetimeinjodasyntax", "fromunixtimestampinjodasyntax"),
+        {"format": JODA_TIME_FILLS["format"], "timestamp": "1700000000"},
+    ),
+    **dict.fromkeys(
+        ("from-days", "fromdayssinceyearzero", "fromdayssinceyearzero32"), {"days": "738000"}
+    ),
+    **dict.fromkeys(("frommodifiedjulianday", "frommodifiedjuliandayornull"), {"day": "60000"}),
+    **dict.fromkeys(("tomodifiedjulianday", "tomodifiedjuliandayornull"), {"date": "'2024-02-29'"}),
+    **dict.fromkeys(
+        ("makedate", "makedate32", "makedatetime", "makedatetime64"),
+        {
+            "year": "2024",
+            "month": "2",
+            "day": "29",
+            "day_of_year": "60",
+            "hour": "13",
+            "minute": "45",
+            "second": "30",
+            "fraction": "123",
+        },
+    ),
+    "timeslot": {"time": "now ( )"},
+    "timestamp": {"expr": "'2024-02-29'", "expr_time": "'13:45:30'"},
+    **dict.fromkeys(
+        (
+            "last-day",
+            "tolastdayofmonth",
+            "tomonday",
+            "tostartofisoyear",
+            "tostartofmonth",
+            "tostartofquarter",
+            "tostartofyear",
+        ),
+        {"value": "today ( )"},
+    ),
+    **dict.fromkeys(
+        ("tostartofmicrosecond", "tostartofmillisecond", "tostartofnanosecond", "tostartofsecond"),
+        {"datetime": "now64 ( 9 )"},
+    ),
+}
 FUNCTION_FILLS: dict[str, dict[str, str]] = {
+    **{f"ch.functions.date-time.{name}": fills for name, fills in DATE_TIME_FILLS.items()},
     "ch.functions.arithmetic.avg2": {"x1": "1", "x2": "2"},
     "ch.functions.arithmetic.midpoint": {"x1": "1", "x2": "2"},
     "ch.functions.arithmetic.dividedecimal": {
