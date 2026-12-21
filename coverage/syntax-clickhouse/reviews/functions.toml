@@ -23582,3 +23582,37 @@ note = "Checked 291 required obligations against both recording orders. The 74 d
 
 [review.definitions]
 "ch.functions.tuple.tupleelement" = "995989290eeeb390640bba57152f5ea17395f152297f2765be76b002352b3745"
+
+[[review]]
+id = "ch-functions-1388"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:45:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.arrayfold",
+]
+note = "Checked 22 obligations in both recording orders. Five distinct trees preserve the fold lambda bindings, arithmetic precedence, typed seed and both reverse operands. All eight malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.arrayfold" = "b212876b961e445750af7232156c29c4cbacd5ab3cc19609c943d49ff06d7646"
+
+[review.definitions]
+"ch.functions.array.arrayfold" = "0281aa98bdd562e994e44ac2a070f8fb05eaa27af3d82976b82d2810d6989c4b"
+
+[[review]]
+id = "ch-functions-1389"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-21T23:45:11Z"
+verdict = "approved"
+forms = [
+  "ch.functions.array.reverse",
+]
+note = "Checked 22 obligations in both recording orders. Five distinct trees preserve the fold lambda bindings, arithmetic precedence, typed seed and both reverse operands. All eight malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.array.reverse" = "5877677529e076c9726f5f6ac230920272fdea03554544c068f57d252d0c7c8a"
+
+[review.definitions]
+"ch.functions.array.reverse" = "bce1b641302d4a32f479e33c6d56db3322fd57c6efaaf074999b9d908254406f"
