@@ -2,6 +2,9 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::spatial::constants::GEOHASH_DIGITS;
+use sqlbabel_blocks::spatial::main::geohash::geohash as decode_geohash;
+use sqlbabel_blocks::spatial::main::geohash_axis::geohash_axis;
 use sqlbabel_diagnostics::failures::constants::{INVALID_GEOHASH_PRECISION, UNSUPPORTED_SRID};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -19,7 +22,6 @@ use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{integer_literal, node_kind};
 use crate::snowflake::conversion::constants::GEOMETRY_READER;
 
-const GEOHASH_DIGITS: &str = "0123456789bcdefghjkmnpqrstuvwxyz";
 const LONGITUDE_LIMIT: f64 = 180.0;
 const LATITUDE_LIMIT: f64 = 90.0;
 
@@ -268,10 +270,7 @@ pub(super) fn read(reader: &str, node: &Value, site: Site<'_>) -> Result<Option<
                 return Ok(None);
             }
             let _rule = site.context.log.rule(GEOMETRY_READER);
-            let sql = format!(
-                "list_transform([{}],lambda h: CASE WHEN h IS NULL THEN {null} WHEN regexp_full_match(h,'[0-9bcdefghjkmnpqrstuvwxyz]{{1,20}}') THEN list_transform([array_to_string(list_transform(string_split(left(h,{precision}),''),lambda c: lpad(bin(strpos('{GEOHASH_DIGITS}',c) - 1),5,'0')),'')],lambda bits: {value})[1] ELSE {guard} END)[1]",
-                hash.sql
-            );
+            let sql = decode_geohash(&hash.sql, precision, &value, (null, &guard));
             return Ok(Some(Emitted::new(sql, SnowflakeType::Float)));
         }
         ("ST_UNION" | "ST_INTERSECTION" | "ST_DIFFERENCE" | "ST_SYMDIFFERENCE", [a, b])
@@ -469,12 +468,6 @@ fn geohash(reader: &str, cell: bool) -> Option<String> {
         (2, 180)
     };
     Some(geohash_axis(start, span, offset))
-}
-
-fn geohash_axis(start: u8, span: u16, offset: &str) -> String {
-    format!(
-        "list_transform([range({start},length(bits) + 1,2)], lambda idx: {span} * (list_sum(list_transform(idx, lambda i,j: bits[i]::DOUBLE / pow(2,j))) + {offset} / pow(2,len(idx)) - 0.5))[1]"
-    )
 }
 
 fn centre_or_box(reader: &str, name: &str, spherical: bool, guard: &str) -> Option<String> {

@@ -4,8 +4,11 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    bound_column, column, expression,
+};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::support::tree::{node_kind, outside, understood};
 use crate::duckdb::conversion::constants::BITWISE_RULE;
@@ -59,7 +62,128 @@ fn number(node: &Value) -> Result<usize, Refusal> {
         .map_err(|_| invalid())
 }
 
+/// A narrow signed value has the same sign bit through position 127 in HUGEINT.
+fn wide_bits(node: &Value, input: &Input) -> Result<Option<String>, Refusal> {
+    let op = &node["cast"]["this"]["paren"]["this"];
+    let masked = op.get("bitwise_and").is_some();
+    let shift = if masked {
+        &op["bitwise_and"]["left"]["paren"]["this"]
+    } else {
+        op
+    };
+    let complement = op.get("sub").is_some();
+    let operand = if complement {
+        &op["sub"]["right"]
+    } else {
+        &shift["bitwise_right_shift"]["left"]
+    };
+    if operand["cast"]["to"]["data_type"].as_str() != Some("int128") {
+        return Ok(None);
+    }
+    let Some(col) = operand["cast"]["this"].get("column") else {
+        return Ok(None);
+    };
+    let (key, ty) = bound_column(col, input)?;
+    if !matches!(ty, DuckdbType::Decimal { scale: 0, .. }) || !input.small_decimals.contains(&key) {
+        return Ok(None);
+    }
+    let source = format!("CAST({} AS HUGEINT)", qualified(col)?);
+    let x = format!("CAST(`{key}` AS BIGINT)");
+    let (pattern, result) = if complement {
+        (format!("-1 - {source}"), format!("-1L - {x}"))
+    } else {
+        let count = &shift["bitwise_right_shift"]["right"]["cast"]["this"];
+        let (arg, n) = if let Some(c) = count.get("column") {
+            let (name, ty) = bound_column(c, input)?;
+            if !matches!(ty, DuckdbType::Decimal { scale: 0, .. }) {
+                return Ok(None);
+            }
+            (qualified(c)?, format!("`{name}`"))
+        } else if let Ok(v) = number(&count["cast"]["this"]) {
+            (
+                format!("CAST({v} AS DECIMAL({},0))", v.to_string().len()),
+                v.to_string(),
+            )
+        } else {
+            return Ok(None);
+        };
+        let pattern = format!("{source} >> CAST({arg} AS HUGEINT)");
+        let result = format!(
+            "CASE WHEN {x} IS NULL OR {n} IS NULL THEN NULL WHEN {n} < 0 OR {n} >= 128 THEN 0L WHEN {n} >= 63 THEN SHIFTRIGHT({x}, 63) ELSE SHIFTRIGHT({x}, CAST({n} AS INT)) END"
+        );
+        if masked {
+            (format!("({pattern}) & 1"), format!("({result}) & 1L"))
+        } else {
+            (pattern, result)
+        }
+    };
+    let cast = |s: &str| format!("CAST(({s}) AS DECIMAL(38,0))");
+    Ok(matches_formula(node, &cast(&pattern))?.then(|| cast(&result)))
+}
+
+/// A whole nibble can move without narrowing the byte string to an integer.
+fn blob_bits(node: &Value, input: &Input) -> Result<Option<String>, Refusal> {
+    let args = &node["subscript"]["this"]["function"]["args"];
+    let body = &args[1]["lambda"]["body"]["case"]["else_"]["cast"];
+    if body["to"]["data_type"].as_str() != Some("blob") {
+        return Ok(None);
+    }
+    let Some(col) = args[0]["array"]["expressions"][0].get("column") else {
+        return Ok(None);
+    };
+    let (key, ty) = bound_column(col, input)?;
+    if ty != DuckdbType::Blob {
+        return Ok(None);
+    }
+    let hex = format!("HEX(`{key}`)");
+    let shift = &body["this"]["paren"]["this"]["bitwise_right_shift"];
+    let (op, result) = if let Ok(n) = number(&shift["right"]) {
+        if n % 4 != 0 || n > i32::MAX as usize {
+            return Ok(None);
+        }
+        (
+            format!("b::BIT >> {n}"),
+            format!(
+                "LPAD(LEFT({hex}, GREATEST(0, LENGTH({hex}) - {})), LENGTH({hex}), '0')",
+                n / 4
+            ),
+        )
+    } else {
+        (
+            "~ b::BIT".to_owned(),
+            format!("TRANSLATE({hex}, '0123456789ABCDEF', 'FEDCBA9876543210')"),
+        )
+    };
+    let pattern = format!(
+        "list_transform([{}], lambda b: CASE WHEN octet_length(b) = 0 THEN b ELSE ({op})::BLOB END)[1]",
+        qualified(col)?
+    );
+    Ok(matches_formula(node, &pattern)?.then(|| format!("UNHEX({result})")))
+}
+
 pub(super) fn bit_projection(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    if let Some(sql) = wide_bits(node, input)? {
+        let _rule = log.rule(BITWISE_RULE);
+        return Ok(Some((
+            sql,
+            DuckdbType::Decimal {
+                precision: 38,
+                scale: 0,
+            },
+        )));
+    }
+    if let Some(sql) = blob_bits(node, input)? {
+        let _rule = log.rule(BITWISE_RULE);
+        return Ok(Some((sql, DuckdbType::Blob)));
+    }
+    bit_string(node, input, log)
+}
+
+fn bit_string(
     node: &Value,
     input: &Input,
     log: &ProvenanceLog,
