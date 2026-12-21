@@ -11,13 +11,17 @@ from scripts.compatibility._helpers.compose import _guard_gap, _policy_gap
 from scripts.compatibility._helpers.receipts import digest
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_rows import (
+    _reviews,
     _same_engine_or_replayed,
     compare_rows,
+    difference_key,
+    reviewed_warning,
     same_rows,
 )
 from scripts.compatibility.constants import SUPPLEMENT
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
+    RouteDifferenceTestCase,
     RouteFormTestCase,
     RouteGuardTestCase,
     RouteObservationTestCase,
@@ -25,6 +29,42 @@ from tests.unit.scripts.compatibility._test_types import (
     RoutePolicyTestCase,
     RouteReplayTestCase,
 )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteDifferenceTestCase("disclosed", "allowed", "a", "b", "rounding"),
+        RouteDifferenceTestCase("default", "default", "a", "b", None),
+        RouteDifferenceTestCase("changed DuckDB rows", "allowed", "c", "b", None),
+        RouteDifferenceTestCase("changed target receipt", "allowed", "a", "c", None),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_reviewed_difference_when_replayed_then_only_exact_opt_in_rows_are_disclosed(
+    test_case: RouteDifferenceTestCase, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    row: Row = {
+        "ref": "example",
+        "mode": test_case.mode,
+        "hash": "source",
+        "expected": {},
+        "order": "Ordered",
+        "conversion": {"sql": "SELECT 0.1 + 0.2", "provenance": {"divergences": {}}},
+    }
+    link: Row = {"writer": {"target": "bigquery"}, "program": {"divergences": {}}}
+    key: str = difference_key(
+        row=row, link=link, receipt={"metadata_sha256": "b"}, middle="a", observed="reader_mismatch"
+    )
+    monkeypatch.setitem(_reviews(), "example", {"sha256": key, "warning": "rounding"})
+    warning: str | None = reviewed_warning(
+        row=row,
+        link=link,
+        receipt={"metadata_sha256": test_case.receipt},
+        middle=test_case.middle,
+        observed="reader_mismatch",
+    )
+    assert warning == test_case.expected_warning
 
 
 @pytest.mark.parametrize(
@@ -60,7 +100,7 @@ def test_given_unpaired_engine_when_rows_differ_then_report_the_mismatch_without
     target: Row = {"outcome": "rows", "columns": [{"name": "R", "type_name": "STRING"}]}
     receipt: Row = {"metadata": json.dumps(target), SUPPLEMENT: {"rows": [(test_case.target,)]}}
     with duckdb.connect() as connection:
-        observed: str = compare_rows(
+        observed, _ = compare_rows(
             connection=connection, row=row, receipt=receipt, results=tmp_path
         )
     assert observed == test_case.expected_observation

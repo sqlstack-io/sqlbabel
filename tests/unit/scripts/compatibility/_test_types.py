@@ -144,3 +144,20 @@ class RouteObservationTestCase:
     sql: str
     target: str
     expected_observation: str
+
+
+@dataclass(frozen=True)
+class RouteDifferenceTestCase:
+    description: str
+    mode: str
+    middle: str
+    receipt: str
+    expected_warning: str | None
+
+
+@dataclass(frozen=True)
+class CountTestCase:
+    description: str
+    before: str
+    after: str
+    expected_operation: str = "NUMBER(12,2).negative"

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.129.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.128.0...v0.129.0) (2026-12-21)
+
+
+### Features
+
+* **snowflake:** replay staged rows, routines and namespace changes ([#938](https://github.com/sqlstack-io/sqlbabel/issues/938)) ([1a0e769](https://github.com/sqlstack-io/sqlbabel/commit/1a0e769c0c09b5b2e58f96bf2a2d24f4e0ce6625))
+
+
+### Bug Fixes
+
+* **databricks:** preserve similarity guards and report paired route observations ([#942](https://github.com/sqlstack-io/sqlbabel/issues/942)) ([9797353](https://github.com/sqlstack-io/sqlbabel/commit/979735326c84704cb975fe509492165d9f0e9194))
+
 ## [0.128.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.127.0...v0.128.0) (2026-12-21)
 
 

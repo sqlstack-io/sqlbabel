@@ -6,6 +6,7 @@ use sqlbabel_blocks::aggregates::main::list_median::list_median;
 use sqlbabel_blocks::blocks::main::text_to_number::text_to_number;
 use sqlbabel_blocks::blocks::models::{NumberText, TextFailure};
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
+use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::spatial::main::cell_index::cell_index;
@@ -854,6 +855,78 @@ fn given_phonetic_keys_when_converting_then_preserve_the_initial_run() {
 }
 
 #[test]
+fn given_exact_variance_when_converting_then_validate_the_setup_and_formula_together() {
+    let query = r#"WITH t AS (SELECT CAST(4 AS DECIMAL(38,0)) AS x)
+        SELECT (CASE WHEN count("x") < 1 THEN NULL ELSE CAST(CAST(sqlbabel.decimal_quotient_v2('#0123456789ab',
+        CAST(CAST(CAST(count("x") AS DECIMAL(38,0)) * CAST(sum(CAST("x" AS DECIMAL(38,0)) * CAST("x" AS DECIMAL(38,0))) AS DECIMAL(38,0))
+        - CAST(sum("x") AS DECIMAL(38,0)) * CAST(sum("x") AS DECIMAL(38,0)) AS DECIMAL(38,0)) AS HUGEINT),
+        CAST(CAST(count("x") * count("x") AS DECIMAL(38,0)) AS HUGEINT), 6, true) AS DECIMAL(38,0)) * 0.000001 AS DECIMAL(38,6)) END) AS r FROM t"#;
+    let setup = helper_statements(&[query]);
+    let program = format!("{};{query}", setup.join(";"));
+    let test_cases = [
+        MetricTestCase {
+            description: "verified quotient keeps the count guard and six-place rounding",
+            setup: None,
+            query: program.clone(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT CAST(CAST('4' AS INT) AS DECIMAL(38,0)) AS `x`) SELECT CASE WHEN COUNT(`x`) < 1 THEN NULL ELSE CAST((CAST(COUNT(`x`) AS DECIMAL(38,0)) * SUM(CAST(`x` AS DECIMAL(38,0)) * CAST(`x` AS DECIMAL(38,0))) - SUM(CAST(`x` AS DECIMAL(38,0))) * SUM(CAST(`x` AS DECIMAL(38,0)))) / CAST((COUNT(`x`) * COUNT(`x`)) AS DECIMAL(38,0)) AS DECIMAL(38,6)) END AS `r` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "missing schema",
+            setup: None,
+            query: format!("{};{query}", setup[1]),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "reversed definitions",
+            setup: None,
+            query: format!("{};{};{query}", setup[1], setup[0]),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "changed definition",
+            setup: None,
+            query: program.replace("babel_shift + 1", "babel_shift + 2"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "truncation",
+            setup: None,
+            query: program.replace("6, true", "6, false"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "changed guard",
+            setup: None,
+            query: program.replace("< 1 THEN NULL", "< 2 THEN NULL"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "overflow",
+            setup: None,
+            query: program.replace("CAST(4 AS", "CAST(99999999999999999999 AS"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "extra command",
+            setup: None,
+            query: format!("{program};SELECT 1"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query);
+        assert_eq!(
+            actual.ok().map(|result| result.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_guarded_decimal_division_when_converting_then_require_the_rounding_digit() {
     let query = r#"WITH t AS (SELECT CAST(-1.50 AS DECIMAL(10,2)) AS n)
         SELECT (CASE WHEN CAST(1 AS DECIMAL(1,0)) IS NULL OR nullif("n", 0) IS NULL THEN NULL
@@ -1012,6 +1085,16 @@ fn given_guarded_moments_when_converting_then_require_the_same_complete_pairs() 
 #[test]
 fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types() {
     let test_cases = [
+        ConvertTestCase {
+            description: "a named VALUES column retains NULLs and the first row's BIGINT width",
+            query: "WITH t(x) AS (VALUES (CAST(1 AS BIGINT)),(NULL),(2)) SELECT COUNT(x) AS n FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS BIGINT) AS `x` UNION ALL SELECT CAST(NULL AS BIGINT) AS `x` UNION ALL SELECT CAST(CAST('2' AS INT) AS BIGINT) AS `x`) SELECT COUNT(`x`) AS `n` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the ordinal and flag bind in CTE column order",
+            query: "WITH t(i,x) AS (VALUES (1::BIGINT,TRUE::BOOLEAN),(2,FALSE)) SELECT x FROM t ORDER BY i",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS BIGINT) AS `i`, CAST(true AS BOOLEAN) AS `x` UNION ALL SELECT CAST(CAST('2' AS INT) AS BIGINT) AS `i`, CAST(false AS BOOLEAN) AS `x`) SELECT `x` AS `x` FROM `t` ORDER BY `i` ASC NULLS LAST",
+        },
         ConvertTestCase {
             description: "keep a final short chunk and a constant newline between chunks",
             query: "SELECT array_to_string(regexp_extract_all('abcde', '.{1,2}'), chr(10)) AS r",
@@ -1341,6 +1424,26 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
 #[test]
 fn given_incompatible_rows_when_converting_then_refuse_the_union() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a later fraction widens the VALUES type",
+            query: "WITH t(x) AS (VALUES (1::BIGINT),(2.5)) SELECT x FROM t",
+            expected_reason: "matching literal",
+        },
+        RefuseTestCase {
+            description: "a later integer can exceed the first row's BIGINT range",
+            query: "WITH t(x) AS (VALUES (1::BIGINT),(9223372036854775808)) SELECT x FROM t",
+            expected_reason: "matching literal",
+        },
+        RefuseTestCase {
+            description: "a short list of names cannot drop a value",
+            query: "WITH t(x) AS (VALUES (1::BIGINT,2::BIGINT)) SELECT x FROM t",
+            expected_reason: "one typed value column",
+        },
+        RefuseTestCase {
+            description: "column names collide even when the case differs",
+            query: "WITH t(i,I) AS (VALUES (1::BIGINT,1::BIGINT)) SELECT * FROM t",
+            expected_reason: "distinct names",
+        },
         RefuseTestCase {
             description: "Databricks would add a zero before the decimal point",
             query: "SELECT CAST(.10 AS VARCHAR) AS x",

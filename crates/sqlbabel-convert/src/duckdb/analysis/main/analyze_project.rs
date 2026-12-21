@@ -6,7 +6,7 @@ use sqlbabel_syntax::tokens::models::Dialect;
 
 use crate::duckdb::analysis::main::_analyze_with::analyze_with;
 #[cfg(feature = "databricks")]
-use crate::duckdb::conversion::main::_convert_databricks::convert_databricks;
+use crate::duckdb::analysis::main::_databricks_query::databricks_query;
 use crate::duckdb::conversion::main::_convert_snowflake::convert_snowflake;
 use crate::duckdb::conversion::main::_convert_statement::convert_statement;
 use crate::duckdb::conversion::models::{Converted, DuckdbOptions};
@@ -19,11 +19,13 @@ pub fn analyze_project(
     tables: &Map<String, Value>,
     (target, options): (Dialect, DuckdbOptions),
 ) -> Result<Converted, Refusal> {
+    #[cfg(feature = "databricks")]
+    if target == Dialect::Databricks {
+        return databricks_query(sql, Some(tables));
+    }
     analyze_with(sql, |statement| match target {
         Dialect::BigQuery => convert_statement(statement, options, Some(tables)),
         Dialect::Snowflake => convert_snowflake(statement, Some(tables)),
-        #[cfg(feature = "databricks")]
-        Dialect::Databricks => convert_databricks(statement, Some(tables)),
         _ => Err(missing(
             Construct::new(ConstructFamily::Node, "statement"),
             format!("unsupported DuckDB target {target:?}"),

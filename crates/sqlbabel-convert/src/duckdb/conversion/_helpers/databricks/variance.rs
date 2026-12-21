@@ -1,0 +1,292 @@
+//! Exact six-place variance for closed integer inputs with a verified quotient helper.
+
+use serde_json::{Value, json};
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    bound_column, expression, name,
+};
+use crate::duckdb::conversion::_helpers::databricks::moments::{
+    matches_formula, partition, qualified, same,
+};
+use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit};
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
+use crate::duckdb::conversion::_helpers::support::scope::Columns;
+use crate::duckdb::conversion::_helpers::support::tree::{
+    Payload, field, list, outside, understood,
+};
+use crate::duckdb::conversion::constants::{
+    AGGREGATE_RULE, QUERY_RULE, QUOTIENT_SITE_DIGITS, VARIANCE_ROWS, WINDOW_RULE,
+};
+use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+
+fn invalid() -> Refusal {
+    outside(
+        "case",
+        "expected bounded exact variance with its original quotient and guards".to_owned(),
+    )
+}
+
+/// Fold only the reader's single-row NULL wrapper, preserving the common decimal type.
+fn null_branch(row: &Value) -> Result<Value, Refusal> {
+    let item = &row["select"]["expressions"][0];
+    let cast = item.get("alias").map_or(item, |a| &a["this"]);
+    let to = &cast["cast"]["to"];
+    let DuckdbType::Decimal {
+        precision,
+        scale: 0,
+    } = target_type(to)?
+    else {
+        return Err(invalid());
+    };
+    let alias = if item.get("alias").is_some() {
+        format!(" AS \"{}\"", name(&item["alias"]["alias"])?)
+    } else {
+        String::new()
+    };
+    let sql = format!(
+        "SELECT CAST(\"C1\" AS DECIMAL({precision},0)){alias} FROM (SELECT NULL) AS \"_BRANCH\"(\"C1\")"
+    );
+    let parsed = sqlbabel_parse::duckdb::parse(&sql).map_err(|_| invalid())?;
+    let [statement] = parsed.statements.as_slice() else {
+        return Err(invalid());
+    };
+    if !parsed.gaps.is_empty()
+        || !same(
+            row,
+            &serde_json::to_value(statement).map_err(|_| invalid())?,
+        )
+    {
+        return Err(invalid());
+    }
+    let mut result = row.clone();
+    result["select"]["from"] = Value::Null;
+    let cell = &mut result["select"]["expressions"][0];
+    let value = if cell.get("alias").is_some() {
+        &mut cell["alias"]["this"]
+    } else {
+        cell
+    };
+    value["cast"]["this"] = json!({"null":null});
+    Ok(result)
+}
+
+/// Bind a one-column VALUES expansion through the same literal checks as a CTE.
+fn inline(mut select: Payload, sub: &Value) -> Result<Payload, Refusal> {
+    let fields = understood(sub, "subquery", &["this", "alias", "column_aliases"])?;
+    let [column] = list(fields, "column_aliases") else {
+        return Err(invalid());
+    };
+    let alias = field(fields, "alias");
+    let mut rows = field(fields, "this").clone();
+    let mut stack = vec![&mut rows];
+    while let Some(row) = stack.pop() {
+        if row.get("union").is_some() {
+            for (key, branch) in row["union"].as_object_mut().into_iter().flatten() {
+                if matches!(key.as_str(), "left" | "right") {
+                    stack.push(branch);
+                }
+            }
+        } else if !row["select"]["from"].is_null() {
+            *row = null_branch(row)?;
+        }
+    }
+    let mut first = &mut rows;
+    while first.get("union").is_some() {
+        first = &mut first["union"]["left"];
+    }
+    let [item] = first["select"]["expressions"]
+        .as_array_mut()
+        .ok_or_else(invalid)?
+        .as_mut_slice()
+    else {
+        return Err(invalid());
+    };
+    let binding = understood(&item["alias"], "alias", &["this", "alias"])?;
+    name(field(binding, "alias"))?;
+    item["alias"]["alias"] = column.clone();
+    select.insert("with".into(), json!({"ctes":[{"alias":alias,"this":rows}]}));
+    select.insert(
+        "from".into(),
+        json!({"expressions":[{"table":{"name":alias}}]}),
+    );
+    Ok(select)
+}
+
+pub(crate) fn variance_query(
+    node: &Value,
+    log: &ProvenanceLog,
+) -> Result<(String, Columns), Refusal> {
+    let _rule = log.rule(QUERY_RULE);
+    let select = understood(
+        &node["select"],
+        "select",
+        &[
+            "with",
+            "expressions",
+            "from",
+            "where_clause",
+            "group_by",
+            "order_by",
+        ],
+    )?;
+    let from = understood(field(select, "from"), "from", &["expressions"])?;
+    let [relation] = list(from, "expressions") else {
+        return Err(invalid());
+    };
+    let normalized;
+    let select = if let Some(sub) = relation.get("subquery") {
+        if !field(select, "with").is_null() {
+            return Err(invalid());
+        }
+        normalized = inline(select.clone(), sub)?;
+        &normalized
+    } else {
+        understood(&relation["table"], "table", &["name"])?;
+        let with = understood(field(select, "with"), "with", &["ctes"])?;
+        if list(with, "ctes").len() != 1 {
+            return Err(invalid());
+        }
+        select
+    };
+    let (mut sql, from, input) = bind_input(select, log)?;
+    let (last, prefix) = list(select, "expressions")
+        .split_last()
+        .ok_or_else(invalid)?;
+    let alias = understood(&last["alias"], "alias", &["this", "alias"])?;
+    let key = name(field(alias, "alias"))?;
+    let (value, ty) = variance(field(alias, "this"), &input, log)?;
+    let mut columns: Columns = Vec::new();
+    sql.push_str("SELECT ");
+    let mut group = String::new();
+    if input.grouped {
+        let keys = understood(field(select, "group_by"), "group_by", &["expressions"])?;
+        let ([item], [term]) = (prefix, list(keys, "expressions")) else {
+            return Err(invalid());
+        };
+        let binding = understood(&item["alias"], "alias", &["this", "alias"])?;
+        let (column, kind) = bound_column(&term["column"], &input)?;
+        if !same(term, field(binding, "this"))
+            || name(field(binding, "alias"))? != column
+            || column.eq_ignore_ascii_case(&key)
+            || kind != DuckdbType::Varchar
+        {
+            return Err(invalid());
+        }
+        sql.push_str(&format!("`{column}` AS `{column}`, "));
+        group = format!(" GROUP BY `{column}`");
+        columns.push((column, kind));
+    } else if !prefix.is_empty() {
+        return Err(invalid());
+    }
+    sql.push_str(&format!("{value} AS `{key}`{from}"));
+    columns.push((key, ty));
+    if !field(select, "where_clause").is_null() {
+        let predicate = understood(field(select, "where_clause"), "where", &["this"])?;
+        let (filter, kind) = expression(field(predicate, "this"), &input, log)?;
+        if kind != DuckdbType::Boolean {
+            return Err(invalid());
+        }
+        sql.push_str(&format!(" WHERE {filter}"));
+    }
+    sql.push_str(&group);
+    sql.push_str(&order_and_limit(select, &input, &columns, log)?);
+    Ok((sql, columns))
+}
+
+fn variance(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let root = node.get("function").is_some();
+    let inner = if root {
+        &node["function"]["args"][0]["cast"]["this"]
+    } else {
+        node
+    };
+    let case = &inner["paren"]["this"]["case"];
+    let guard = &case["whens"][0][0]["lt"];
+    let sample = matches!(guard["right"]["literal"]["value"].as_str(), Some("2"));
+    let count = &guard["left"];
+    let window = count.get("window_function");
+    let _rule = log.rule(if window.is_some() {
+        WINDOW_RULE
+    } else {
+        AGGREGATE_RULE
+    });
+    let (source, target) = partition(window, input)?;
+    let column = &window.map_or(count, |w| &w["this"])["function"]["args"][0]["column"];
+    let (key, kind) = bound_column(column, input)?;
+    let (_, rows) = input
+        .cast_values
+        .iter()
+        .find(|(k, _)| k == &key)
+        .ok_or_else(invalid)?;
+    if !matches!(kind, DuckdbType::Decimal { scale: 0, .. })
+        || rows.len() > VARIANCE_ROWS
+        || !rows
+            .iter()
+            .flatten()
+            .all(|x| x.abs() <= f64::from(i32::MAX))
+    {
+        return Err(invalid());
+    }
+    let call = &case["else_"]["cast"]["this"]["mul"]["left"]["cast"]["this"]["function"];
+    let site = call["args"][0]["literal"]["value"]
+        .as_str()
+        .and_then(|v| v.strip_prefix('#'))
+        .ok_or_else(invalid)?;
+    if site.len() != QUOTIENT_SITE_DIGITS || !site.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(invalid());
+    }
+    let x = qualified(column)?;
+    let n = format!("count({x}){source}");
+    let total = format!("CAST(sum({x}){source} AS DECIMAL(38,0))");
+    let square = format!("CAST({x} AS DECIMAL(38,0))");
+    let squares = format!("CAST(sum({square} * {square}){source} AS DECIMAL(38,0))");
+    let pairs = if sample {
+        format!("{n} * ({n} - 1)")
+    } else {
+        format!("{n} * {n}")
+    };
+    let min = if sample { 2 } else { 1 };
+    let expected = format!(
+        "(CASE WHEN {n} < {min} THEN NULL ELSE CAST(CAST(sqlbabel.decimal_quotient_v2('#{site}', CAST(CAST(CAST({n} AS DECIMAL(38,0)) * {squares} - {total} * {total} AS DECIMAL(38,0)) AS HUGEINT), CAST(CAST({pairs} AS DECIMAL(38,0)) AS HUGEINT), 6, true) AS DECIMAL(38,0)) * 0.000001 AS DECIMAL(38,6)) END)"
+    );
+    let expected = if root {
+        format!("sqrt(CAST({expected} AS DOUBLE))")
+    } else {
+        expected
+    };
+    if !matches_formula(node, &expected)? {
+        return Err(invalid());
+    }
+    let n = format!("COUNT(`{key}`){target}");
+    let x = format!("CAST(`{key}` AS DECIMAL(38,0))");
+    let total = format!("SUM({x}){target}");
+    let squares = format!("SUM({x} * {x}){target}");
+    let d = if sample {
+        format!("({n} - 1)")
+    } else {
+        n.clone()
+    };
+    let result = format!(
+        "CASE WHEN {n} < {min} THEN NULL ELSE CAST((CAST({n} AS DECIMAL(38,0)) * {squares} - {total} * {total}) / CAST(({n} * {d}) AS DECIMAL(38,0)) AS DECIMAL(38,6)) END"
+    );
+    if root {
+        Ok((
+            format!("SQRT(CAST(({result}) AS DOUBLE))"),
+            DuckdbType::Double,
+        ))
+    } else {
+        Ok((
+            result,
+            DuckdbType::Decimal {
+                precision: 38,
+                scale: 6,
+            },
+        ))
+    }
+}

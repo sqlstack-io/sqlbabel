@@ -1,0 +1,1 @@
+"""Construct comparison entry point."""
