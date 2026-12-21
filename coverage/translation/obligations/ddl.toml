@@ -728,3 +728,63 @@ reading = "Compare the empty destination before copying and the signed integer p
 cases = ["cases/translation/ddl/alter-stage.set-directory-enable-true.toml#rows001"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.set.javascript-handler.t001"
+form = "sf.ddl.alter-function.set.javascript-handler"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_SCALE(DOUBLE) SET COMMENT = 'scaled'"
+note = "Read the new description on a JavaScript scalar function."
+catches = "returning a stale description, the wrong language or a different function"
+reading = "Compare the exact name, description and handler language."
+cases = ["cases/translation/ddl/alter-function.set.javascript-handler.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.set.t001"
+form = "sf.ddl.alter-function.set"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_EXTRA(NUMBER) SET COMMENT = 'units'"
+note = "Check that the function description changes to the supplied comment."
+catches = "returning a stale description, the wrong language or a different function"
+reading = "Compare the exact name, description and handler language."
+cases = ["cases/translation/ddl/alter-function.set.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-function.unset-comment-headers-context-headers.t001"
+form = "sf.ddl.alter-function.unset-comment-headers-context-headers"
+kind = "grammar_alternative"
+target = "ALTER FUNCTION CALC_EXTRA(NUMBER) UNSET COMMENT"
+note = "Check the default description after removing a user comment."
+catches = "returning a stale description, the wrong language or a different function"
+reading = "Compare the exact name, description and handler language."
+cases = ["cases/translation/ddl/alter-function.unset-comment-headers-context-headers.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.desc-function.t001"
+form = "sf.ddl.desc-function"
+kind = "grammar_alternative"
+target = "DESC FUNCTION CALC_EXTRA(NUMBER) ->> SELECT \"property\", \"value\" FROM $1 ORDER BY \"property\""
+note = "Read the stored SQL body, language, result type and signature."
+catches = "losing the numeric signature or changing the stored body"
+reading = "Compare the four ordered properties and their values."
+cases = ["cases/translation/ddl/desc-function.toml#read001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.show-functions.t001"
+form = "sf.ddl.show-functions"
+kind = "grammar_alternative"
+target = "SHOW FUNCTIONS IN SCHEMA ->> SELECT \"name\", \"description\", \"language\" FROM $1 WHERE \"name\" = 'CALC_EXTRA'"
+note = "Find the scalar SQL function by its local name."
+catches = "returning a stale description, the wrong language or a different function"
+reading = "Compare the exact name, description and handler language."
+cases = ["cases/translation/ddl/show-functions.toml#read001"]
+required = true
+expects = "rows"

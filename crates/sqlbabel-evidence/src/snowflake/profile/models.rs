@@ -9,7 +9,9 @@ use crate::constants::ERROR_TAG;
 use crate::dialects::types::EvidenceProfile;
 use crate::results::models::RecordedFailure;
 use crate::reverse::types::ReverseTarget;
-use crate::snowflake::profile::constants::{LOCAL_STATEMENTS, SOURCE_STATEMENTS, TABLES_PROBE};
+use crate::snowflake::profile::constants::{
+    LOCAL_STATEMENTS, SOURCE_STATEMENTS, TABLES_PROBE, UNSET_COMMENT,
+};
 use sqlbabel_policy::policy::models::EvidenceDialect;
 
 /// Typed Arrow results, including both readings of each local state probe.
@@ -62,6 +64,19 @@ impl SnowflakeEvidence {
         };
         pattern.captures(sql)
     }
+
+    fn routine_read(sql: &str) -> Option<&str> {
+        static READ: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            Regex::new(
+                r#"\A(?:SHOW (?:USER )?FUNCTIONS IN SCHEMA ->> SELECT "name", "description", "language" FROM \$1 WHERE "name" = '(CALC_[A-Z][A-Z0-9_]*)'|DESC FUNCTION (CALC_[A-Z][A-Z0-9_]*)\(NUMBER\) ->> SELECT "property", "value" FROM \$1 ORDER BY "property")\z"#,
+            )
+        });
+        let Ok(pattern) = READ.as_ref() else {
+            return None;
+        };
+        let fields = pattern.captures(sql)?;
+        Some(fields.get(1).or_else(|| fields.get(2))?.as_str())
+    }
 }
 
 impl EvidenceProfile for SnowflakeEvidence {
@@ -71,7 +86,53 @@ impl EvidenceProfile for SnowflakeEvidence {
                 r"(?i-u)\AEXECUTE IMMEDIATE (?:'SELECT -?[0-9]+'|\$[a-z][a-z0-9_]*|\$\$DECLARE stmt VARCHAR DEFAULT 'SELECT -?[0-9]+'; res RESULTSET; BEGIN res := \(EXECUTE IMMEDIATE :stmt\); RETURN TABLE\(res\); END;\$\$)\z",
             )
         });
-        READ.as_ref().is_ok_and(|read| read.is_match(query)) || Self::metadata_read(query).is_some()
+        READ.as_ref().is_ok_and(|read| read.is_match(query))
+            || Self::metadata_read(query).is_some()
+            || Self::routine_read(query).is_some()
+    }
+
+    fn metadata_setup(&self, case: &CaseDefinition) -> bool {
+        let Some(name) = case.query.as_deref().and_then(Self::routine_read) else {
+            return false;
+        };
+        let [create, changes @ ..] = case.setup.as_slice() else {
+            return false;
+        };
+        let signature = if create.starts_with(&format!(
+            "CREATE FUNCTION {name}(N NUMBER) RETURNS NUMBER LANGUAGE SQL AS "
+        )) {
+            "NUMBER"
+        } else if case
+            .query
+            .as_deref()
+            .is_some_and(|sql| sql.starts_with("SHOW "))
+            && create.starts_with(&format!(
+                "CREATE FUNCTION {name}(N DOUBLE) RETURNS DOUBLE LANGUAGE JAVASCRIPT AS "
+            ))
+        {
+            "DOUBLE"
+        } else {
+            return false;
+        };
+        let prefix = format!("ALTER FUNCTION {name}({signature}) ");
+        for sql in changes {
+            let Some(action) = sql.strip_prefix(&prefix) else {
+                return false;
+            };
+            if action == UNSET_COMMENT {
+                continue;
+            }
+            let Some(text) = action
+                .strip_prefix("SET COMMENT = '")
+                .and_then(|text| text.strip_suffix('\''))
+            else {
+                return false;
+            };
+            if text.is_empty() || !text.bytes().all(|b| b.is_ascii_alphanumeric()) {
+                return false;
+            }
+        }
+        Self::source_statement(create)
     }
 
     /// Only the anchored inline handler bodies admit semicolons inside their literals.
@@ -95,6 +156,11 @@ impl EvidenceProfile for SnowflakeEvidence {
 
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         let Some(effect) = &case.effect else {
+            if case.query.as_deref().and_then(Self::routine_read).is_some()
+                && !self.metadata_setup(case)
+            {
+                return vec![format!("{label}: create the inspected function in setup")];
+            }
             if let Some(read) = case.query.as_deref().and_then(Self::metadata_read) {
                 for target in read.iter().skip(1).flatten() {
                     let created = case.setup.iter().any(|sql| {

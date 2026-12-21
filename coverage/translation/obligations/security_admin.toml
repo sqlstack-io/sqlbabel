@@ -1,0 +1,11 @@
+[[obligation]]
+id = "sf.security_admin.show-user-functions.t001"
+form = "sf.security_admin.show-user-functions"
+kind = "grammar_alternative"
+target = "SHOW USER FUNCTIONS IN SCHEMA ->> SELECT \"name\", \"description\", \"language\" FROM $1 WHERE \"name\" = 'CALC_SCALE'"
+note = "Read the name, description and language of the local scaling function."
+catches = "returning a stale description, the wrong language or a different function"
+reading = "Compare the exact name, description and handler language."
+cases = ["cases/translation/security_admin/show-user-functions.toml#read001"]
+required = true
+expects = "rows"

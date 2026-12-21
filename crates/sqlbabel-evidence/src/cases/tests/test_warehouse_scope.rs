@@ -7,6 +7,20 @@ use crate::cases::tests::test_types::DialectLoadTestCase;
 fn given_an_effect_case_when_loading_then_the_warehouse_checks_its_scope() {
     let test_cases = [
         DialectLoadTestCase {
+            description: "a function metadata setup may change only its own comment",
+            dialect: "snowflake",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"",
+            with: "setup = [\"CREATE FUNCTION CALC_ADD(N NUMBER) RETURNS NUMBER LANGUAGE SQL AS 'N + 2'\", \"ALTER FUNCTION CALC_OTHER(NUMBER) UNSET COMMENT\"]\nquery = 'DESC FUNCTION CALC_ADD(NUMBER) ->> SELECT \"property\", \"value\" FROM $1 ORDER BY \"property\"'",
+            expected_problem: Some("create the inspected function in setup"),
+        },
+        DialectLoadTestCase {
+            description: "a metadata read needs the local function definition",
+            dialect: "snowflake",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"",
+            with: "setup = [\"CREATE FUNCTION CALC_ADD(N NUMBER) RETURNS NUMBER LANGUAGE SQL AS 'N + 2'\"]\nquery = 'DESC FUNCTION CALC_ADD(NUMBER) ->> SELECT \"property\", \"value\" FROM $1 ORDER BY \"property\"'",
+            expected_problem: None,
+        },
+        DialectLoadTestCase {
             description: "a metadata pipe cannot read another table",
             dialect: "snowflake",
             replace: "query = \"SELECT a FROM input ORDER BY a\"",

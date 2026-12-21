@@ -166,7 +166,7 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
     {
         let script = source.join(";\n");
         local_script(&script, source.len()).or_else(|| {
-            crate::analysis::main::routine_script::routine_script(&script, source.len())
+            crate::analysis::main::routine_script::routine_script(&script, source.len(), false)
         })
     } else {
         source

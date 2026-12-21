@@ -1,5 +1,7 @@
 //! A closed grammar for local effect fixtures. Names are unquoted and unqualified, and values are integers or NULL.
 
+pub const UNSET_COMMENT: &str = "UNSET COMMENT";
+
 /// The schema's tables and views, independent of its generated name.
 pub const TABLES_PROBE: &str = "SELECT LOWER(table_name) AS name, LOWER(table_type) AS kind FROM information_schema.tables WHERE table_schema = CURRENT_SCHEMA() ORDER BY 1, 2";
 
@@ -26,6 +28,7 @@ pub const SOURCE_STATEMENTS: &str = r"(?i-u)\A(?:
     |ALTER SEQUENCE @ (?:RENAME TO @|SET INCREMENT = -?[0-9]+|SET COMMENT = '[a-z0-9_ ]+'|UNSET COMMENT)
     |DROP SEQUENCE @
     |CREATE (?:OR ALTER )?FUNCTION calc_@\(N NUMBER\) RETURNS NUMBER LANGUAGE SQL AS 'N \+ [0-9]+'
+    |CREATE FUNCTION calc_@\(N DOUBLE\) RETURNS DOUBLE LANGUAGE JAVASCRIPT AS 'return N \* [1-9][0-9]*;'
     |CREATE FUNCTION calc_@\(N NUMBER\) RETURNS TABLE \(UNITS NUMBER\) LANGUAGE SQL AS 'SELECT N UNION ALL SELECT N \+ [0-9]+'
     |CREATE FUNCTION calc_@\(N DOUBLE\) RETURNS TABLE \(UNITS DOUBLE\) LANGUAGE JAVASCRIPT AS '\(\{processRow: function\(row, writer, context\) \{writer\.writeRow\(\{UNITS: row\.N \+ [0-9]+\}\);\}\}\)'
     |CREATE FUNCTION calc_@\(N INT\) RETURNS TABLE \(UNITS INT\) LANGUAGE PYTHON RUNTIME_VERSION = '3\.11' HANDLER = 'Rows' AS \$\$class Rows: *\n    def process\(self, n\): yield \(n \+ [0-9]+,\)\$\$

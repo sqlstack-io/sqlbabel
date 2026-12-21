@@ -10,6 +10,7 @@ pub(crate) fn setup_problems(
     label: &str,
     case: &CaseDefinition,
     one_statement: &dyn Fn(&str) -> bool,
+    metadata_setup: bool,
 ) -> Vec<String> {
     let mut problems: Vec<String> = Vec::new();
     if !case.setup.is_empty() && !case.functions.is_empty() {
@@ -24,6 +25,7 @@ pub(crate) fn setup_problems(
             .join(" ")
             .to_ascii_uppercase();
         if case.effect.is_none()
+            && !metadata_setup
             && !SETUP_STATEMENT_STARTS
                 .iter()
                 .any(|start| format!("{words} ").starts_with(start))

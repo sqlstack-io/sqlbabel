@@ -875,7 +875,13 @@ pub(crate) fn analysis_report(
     let script = (analysis.parsed && analysis.statements > 1)
         .then(|| {
             local_script(sql, analysis.statements)
-                .or_else(|| routine_script(sql, analysis.statements))
+                .or_else(|| {
+                    routine_script(
+                        sql,
+                        analysis.statements,
+                        options.quoted_identifiers_ignore_case,
+                    )
+                })
                 .map(|sql| (sql, Vec::new()))
                 .or_else(|| {
                     managed_script(

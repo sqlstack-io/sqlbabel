@@ -3,7 +3,7 @@ use crate::analysis::_helpers::snowflake::conversion::{
     routine_definition, routine_name, script_identifier, script_integer, stage_table,
 };
 use crate::analysis::_helpers::snowflake::objects::inline_addition;
-use crate::analysis::constants::TERMINATOR;
+use crate::analysis::constants::{NUMBER_SIGNATURE, TERMINATOR};
 use crate::analysis::models::StoredRoutine;
 
 /// Materialize calls only into a fresh pair of integer columns. Handler text never runs.
@@ -139,4 +139,109 @@ fn stored_definition<'a>(step: &[&'a str]) -> Option<StoredRoutine<'a>> {
         body,
         column,
     })
+}
+
+/// Read a single local scalar declaration after optional comment changes.
+pub(crate) fn routine_metadata(setup: &[&str], read: &[&str]) -> Option<String> {
+    let mut steps = setup.split(|word| *word == TERMINATOR);
+    let first = steps.next()?;
+    let [
+        "CREATE",
+        "FUNCTION",
+        name,
+        "(",
+        "N",
+        ty,
+        ")",
+        "RETURNS",
+        result,
+        "LANGUAGE",
+        language,
+        "AS",
+        body,
+    ] = first
+    else {
+        return None;
+    };
+    if ty != result
+        || !matches!(
+            (*ty, *language),
+            ("NUMBER", "SQL") | ("DOUBLE", "JAVASCRIPT")
+        )
+    {
+        return None;
+    }
+    for step in steps {
+        if !matches!(
+            step,
+            [
+                "ALTER",
+                "FUNCTION",
+                _,
+                "(",
+                _,
+                ")",
+                "SET" | "UNSET",
+                "COMMENT",
+                ..
+            ]
+        ) {
+            return None;
+        }
+    }
+    let query = match read {
+        [
+            "DESC",
+            "FUNCTION",
+            id,
+            "(",
+            "NUMBER",
+            ")",
+            "->>",
+            "SELECT",
+            "\"property\"",
+            ",",
+            "\"value\"",
+            "FROM",
+            "$1",
+            "ORDER",
+            "BY",
+            "\"property\"",
+        ] if id == name && *ty == NUMBER_SIGNATURE && first.len() == setup.len() => {
+            format!(
+                "SELECT * FROM (VALUES ('body', {body}), ('language', 'SQL'), ('returns', 'NUMBER(38,0)'), ('signature', '(N NUMBER)')) AS details(\"property\", \"value\") ORDER BY 1"
+            )
+        }
+        ["SHOW", tail @ ..] => {
+            let [
+                "FUNCTIONS",
+                "IN",
+                "SCHEMA",
+                "->>",
+                "SELECT",
+                "\"name\"",
+                ",",
+                "\"description\"",
+                ",",
+                "\"language\"",
+                "FROM",
+                "$1",
+                "WHERE",
+                "\"name\"",
+                "=",
+                id,
+            ] = tail.strip_prefix(&["USER"]).unwrap_or(tail)
+            else {
+                return None;
+            };
+            if *id != format!("'{name}'") {
+                return None;
+            }
+            format!(
+                "SELECT function_name AS \"name\", coalesce(comment, 'user-defined function') AS \"description\", '{language}' AS \"language\" FROM duckdb_functions() WHERE database_name = current_database() AND schema_name = current_schema() AND function_type = 'macro' AND function_name = {id}"
+            )
+        }
+        _ => return None,
+    };
+    Some(query)
 }

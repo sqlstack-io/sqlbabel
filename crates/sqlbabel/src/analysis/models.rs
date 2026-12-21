@@ -282,12 +282,21 @@ impl CaseConverter for PipelineConverter {
             && (case.source_sql.starts_with("SHOW ") || case.source_sql.starts_with("DESC "))
         {
             let script = format!("{};\n{}", case.setup.join(";\n"), case.source_sql);
-            if let Some((mut setup, _)) = crate::analysis::main::managed_script::managed_script(
-                &script,
-                case.setup.len() + 1,
-                case.session_parameters.get(QUOTED_IDENTIFIERS_IGNORE_CASE)
-                    == Some(&SessionValue::Boolean(true)),
-            ) && setup.len() == case.setup.len() + 1
+            let count = case.setup.len() + 1;
+            let ignore_case = case.session_parameters.get(QUOTED_IDENTIFIERS_IGNORE_CASE)
+                == Some(&SessionValue::Boolean(true));
+            let converted =
+                crate::analysis::main::routine_script::routine_script(&script, count, ignore_case)
+                    .or_else(|| {
+                        crate::analysis::main::managed_script::managed_script(
+                            &script,
+                            count,
+                            ignore_case,
+                        )
+                        .map(|(sql, _)| sql)
+                    });
+            if let Some(mut setup) = converted
+                && setup.len() == count
                 && let Some(sql) = setup.pop()
             {
                 return Conversion::Converted {

@@ -1293,3 +1293,33 @@ reason = "The command alone does not distinguish the object kind or fields read 
 [[no_form]]
 constructs = ["fn:DIRECTORY", "node:property_e_q"]
 reason = "A directory reference or option assignment alone does not establish which stage operation produced the copied file."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-function.set.javascript-handler"]
+constructs = ["node:show"]
+reason = "Read the new description on a JavaScript scalar function. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-function.set"]
+constructs = ["node:show"]
+reason = "Check that the function description changes to the supplied comment. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-function.unset-comment-headers-context-headers"]
+constructs = ["node:show"]
+reason = "Check the default description after removing a user comment. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.desc-function"]
+constructs = ["node:describe"]
+reason = "Read the stored SQL body, language, result type and signature. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.ddl.show-functions"]
+constructs = ["node:show"]
+reason = "Find the scalar SQL function by its local name. The cited setup and read together identify this form."
+
+[[cited_forms]]
+forms = ["sf.security_admin.show-user-functions"]
+constructs = ["node:show"]
+reason = "Read the name, description and language of the local scaling function. The cited setup and read together identify this form."

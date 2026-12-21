@@ -14,7 +14,7 @@ use crate::analysis::types::MetricTables;
 use std::collections::BTreeSet;
 
 /// Match complete token sequences, keeping string bodies and comments case sensitive.
-pub(crate) fn routine_script(sql: &str, count: usize) -> Option<Vec<String>> {
+pub(crate) fn routine_script(sql: &str, count: usize, ignore_case: bool) -> Option<Vec<String>> {
     let words = script_words(sql)?;
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
     if words.starts_with(&["CREATE", "TRANSIENT", "ICEBERG", "TABLE"]) {
@@ -25,6 +25,19 @@ pub(crate) fn routine_script(sql: &str, count: usize) -> Option<Vec<String>> {
     }
     if words.starts_with(&["CREATE", "TABLE"]) {
         return crate::analysis::_helpers::snowflake::calls::stored_calls(&words, count);
+    }
+    if !ignore_case && words.contains(&"->>") {
+        let words = words.strip_suffix(&[TERMINATOR]).unwrap_or(&words);
+        let split = words.iter().rposition(|word| *word == TERMINATOR)?;
+        let setup = &words[..split];
+        let mut output = single_definition(setup, count.checked_sub(1)?)?;
+        output.push(
+            crate::analysis::_helpers::snowflake::calls::routine_metadata(
+                setup,
+                &words[split + 1..],
+            )?,
+        );
+        return Some(output);
     }
     single_definition(&words, count)
 }
