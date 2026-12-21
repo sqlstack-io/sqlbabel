@@ -137,3 +137,12 @@ class RouteObservationTestCase:
     sql: str
     target: str
     expected_observation: str
+
+
+@dataclass(frozen=True)
+class RouteDifferenceTestCase:
+    description: str
+    mode: str
+    middle: str
+    receipt: str
+    expected_warning: str | None
