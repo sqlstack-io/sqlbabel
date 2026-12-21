@@ -494,6 +494,11 @@ fn given_guarded_decimal_division_when_converting_then_require_the_rounding_digi
 fn given_guarded_scalar_inputs_when_converting_then_keep_the_transformed_values() {
     let test_cases = [
         ConvertTestCase {
+            description: "decimal text retains the declared scale without a floating-point conversion",
+            query: "WITH t AS (SELECT CAST(-0.0000000001 AS DECIMAL(38,10)) AS x UNION ALL SELECT CAST(1.50 AS DECIMAL(38,10))) SELECT CAST(x AS VARCHAR) AS r FROM t",
+            expected_sql: "CAST(`x` AS STRING)",
+        },
+        ConvertTestCase {
             description: "token delimiters remain literal even when they form a regex range",
             query: "SELECT list_extract(list_transform([row('axb-y', 'a-z')], lambda p: list_filter(CASE WHEN p[1] IS NULL OR p[2] IS NULL THEN NULL WHEN p[2] = '' THEN [p[1]] ELSE string_split_regex(p[1], '[' || regexp_escape(p[2]) || ']') END, lambda t: t <> ''))[1], greatest(0, CAST(1 AS BIGINT))) AS r",
             expected_sql: r"SPLIT('axb-y', r'[\x{61}\x{2D}\x{7A}]', -1)",

@@ -1155,6 +1155,7 @@ pub(super) fn cast_type(source: DuckdbType, target: DuckdbType) -> Result<String
         || match (source, target) {
             (Signed { bits: a }, Signed { bits: b }) => a <= b,
             (Signed { .. }, Varchar | Double) => true,
+            (Decimal { .. }, Varchar) => true,
             (DuckdbType::List(from), DuckdbType::List(to)) => matches!(
                 (from.get(), to.get()),
                 (DuckdbType::BIGINT, DuckdbType::INTEGER)
