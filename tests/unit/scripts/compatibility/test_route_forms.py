@@ -1,11 +1,163 @@
 """A row observation, a rejection and an empty result are different witnesses."""
 
+import json
+from pathlib import Path
+
+import duckdb
+import pyarrow as pa
 import pytest
 
+from scripts.compatibility._helpers.compose import _guard_gap, _policy_gap
+from scripts.compatibility._helpers.receipts import digest
 from scripts.compatibility._helpers.route_forms import route_forms
-from scripts.compatibility._helpers.route_rows import same_rows
+from scripts.compatibility._helpers.route_rows import (
+    _same_engine_or_replayed,
+    compare_rows,
+    same_rows,
+)
+from scripts.compatibility.constants import SUPPLEMENT
 from scripts.compatibility.types import Row
-from tests.unit.scripts.compatibility._test_types import RouteFormTestCase, RouteOrderTestCase
+from tests.unit.scripts.compatibility._test_types import (
+    RouteFormTestCase,
+    RouteGuardTestCase,
+    RouteObservationTestCase,
+    RouteOrderTestCase,
+    RoutePolicyTestCase,
+    RouteReplayTestCase,
+)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteObservationTestCase("reader", "SELECT 'b' AS R", "b", "reader_mismatch"),
+        RouteObservationTestCase("writer", "SELECT 'a' AS R", "b", "target_mismatch"),
+        RouteObservationTestCase("no replay", "SELECT 'a' AS R", "a", "engine_changed"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_unpaired_engine_when_rows_differ_then_report_the_mismatch_without_credit(
+    test_case: RouteObservationTestCase, tmp_path: Path
+) -> None:
+    table: pa.Table = pa.table({"R": ["a"]})
+    with pa.ipc.new_file(str(tmp_path / "case.arrow"), table.schema) as writer:
+        writer.write_table(table)
+    source: Row = {
+        "outcome": "rows",
+        "error": None,
+        "duckdb_version": "v2.0.0",
+        "arrow_sha256": digest((tmp_path / "case.arrow").read_bytes()),
+        "row_count": 1,
+        "columns": [{"name": "R", "type_name": "TEXT"}],
+    }
+    (tmp_path / "case.json").write_text(json.dumps(source))
+    row: Row = {
+        "hash": "case",
+        "order": "Ordered",
+        "expected": source,
+        "conversion": {"sql": test_case.sql, "setup": []},
+    }
+    target: Row = {"outcome": "rows", "columns": [{"name": "R", "type_name": "STRING"}]}
+    receipt: Row = {"metadata": json.dumps(target), SUPPLEMENT: {"rows": [(test_case.target,)]}}
+    with duckdb.connect() as connection:
+        observed: str = compare_rows(
+            connection=connection, row=row, receipt=receipt, results=tmp_path
+        )
+    assert observed == test_case.expected_observation
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteReplayTestCase("paired program", (), "VARCHAR", True),
+        RouteReplayTestCase("changed type", (), "BLOB", False),
+        RouteReplayTestCase("changed setup", ("SET TimeZone='UTC'",), "VARCHAR", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_paired_replay_when_engines_differ_then_require_the_reviewed_program(
+    test_case: RouteReplayTestCase,
+) -> None:
+    row: Row = {
+        "hash": "75696a91cbe5cf112ec9d741f714f36ea8937d70fbaab2f2a29358487046c8f9",
+        "order": "Ordered",
+        "expected": {
+            "duckdb_version": "v2.0.0",
+            "arrow_sha256": "4ac44d8afc2f9d35ca65ea599fea3c6309ad1dfa46bc87c501d7c8a25c8da836",
+        },
+        "conversion": {
+            "sql": 'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", CAST(1 AS DECIMAL(38,0)) AS "X") SELECT \'VARCHAR(9)[LOB]\' AS "R" FROM "INPUT"',
+            "setup": list(test_case.setup),
+        },
+    }
+    matched: bool = _same_engine_or_replayed(row=row, columns=[("R", test_case.column_type)])
+    assert matched == test_case.expected_match
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteGuardTestCase("both branches raised", "wide", ("letter", "wide"), None),
+        RouteGuardTestCase("one shared ID", "wide", ("letter",), "guard_trigger_unproved"),
+        RouteGuardTestCase("unchanged messages alone", "wide", (), "guard_trigger_unproved"),
+        RouteGuardTestCase(
+            "generic fallback", "other", ("letter", "wide"), "guard_transfer_unproved"
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_shared_guard_id_when_composing_then_require_each_exact_trigger(
+    test_case: RouteGuardTestCase,
+) -> None:
+    conversion: Row = {
+        "raises": ["abc"],
+        "sql": "CASE WHEN x THEN CAST('text#abc: letter' AS INTEGER) ELSE CAST('text#abc: wide' AS INTEGER) END",
+    }
+    program: Row = {
+        "sql": f"CASE WHEN x THEN RAISE_ERROR('text#abc: letter') ELSE RAISE_ERROR('text#abc: {test_case.second_message}') END"
+    }
+    proof: Row = {f"text#abc: {message}": "receipt" for message in test_case.observed}
+    assert _guard_gap(conversion=conversion, program=program, proof=proof) == test_case.expected_gap
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RoutePolicyTestCase("nonempty exact replay", "rows", (), None),
+        RoutePolicyTestCase("empty is not a witness", "empty", (), "reader_not_exact"),
+        RoutePolicyTestCase("different values", "target_mismatch", (), "reader_not_exact"),
+        RoutePolicyTestCase("unchanged loud guard", "rows", ("numeric_range",), None),
+        RoutePolicyTestCase("missing policy", "rows", ("unknown",), "reader_notice_unproved"),
+        RoutePolicyTestCase("unfixed clock", "rows", ("current_time",), "reader_clock_unproved"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_shape_only_when_replayed_then_require_nonempty_rows_and_verified_policy(
+    test_case: RoutePolicyTestCase,
+) -> None:
+    row: Row = {
+        "baseline_statement": {"outcome": "shape_only"},
+        "conversion": {
+            "raises": {},
+            "provenance": {"divergences": dict.fromkeys(test_case.notices, ["fn:ABS"])},
+        },
+        "overrides": [],
+        "expected_divergence": None,
+    }
+    rules: Row = {
+        "numeric_range": {"default": "allow", "failure": "loud"},
+        "current_time": {"default": "allow", "failure": "value"},
+    }
+    assert (
+        _policy_gap(
+            row=row,
+            link={"program": {}},
+            previous=None,
+            observed=test_case.observation,
+            rules=(rules, {}),
+        )
+        == test_case.expected_gap
+    )
 
 
 @pytest.mark.parametrize(

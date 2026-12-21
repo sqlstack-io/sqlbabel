@@ -740,7 +740,11 @@ fn given_folded_similarity_when_converting_then_respect_the_recorded_alphabet() 
             description: "fold accented letters before scoring",
             statement: "'É' AS a, 'é' AS b",
             expected_sql: Some(
-                "WITH `t` AS (SELECT 'É' AS `a`, 'é' AS `b`) SELECT CASE WHEN `a` IS NOT NULL AND `b` IS NOT NULL THEN COALESCE(CASE `a` WHEN 'É' THEN CASE `b` WHEN 'é' THEN CAST(100 AS DECIMAL(4,0)) ELSE CAST(NULL AS DECIMAL(4,0)) END END, RAISE_ERROR('text_similarity#{id}: pair outside the recorded alphabet')) END AS `r` FROM `t`",
+                "WITH `t` AS (SELECT 'É' AS `a`, 'é' AS `b`) SELECT CASE WHEN `a` IS NOT NULL AND `b` IS NOT NULL THEN COALESCE(CASE `a` WHEN 'É' THEN CASE `b` WHEN 'é' THEN CAST(100 AS DECIMAL(4,0)) ELSE CAST(NULL AS DECIMAL(4,0)) END END, CASE \
+                 WHEN `a` = '' OR `b` = '' THEN CAST(0 AS DECIMAL(4,0)) \
+                 WHEN EXISTS(SPLIT(CONCAT(`a`, `b`), ''), c -> OCTET_LENGTH(c) > 1 AND INSTR('ÇçÉéËëÑñØøÚúÜüĘęŚśŽžß', c) = 0 AND (LOWER(c) <> c OR UPPER(c) <> c)) THEN RAISE_ERROR('text_similarity#{id}: a cased letter outside the recorded alphabet') \
+                 WHEN SIZE(ARRAY_DISTINCT(SPLIT(LOWER(CONCAT(`a`, `b`)), ''))) > 127 THEN RAISE_ERROR('text_similarity#{id}: texts with more than 127 distinct characters') \
+                 ELSE RAISE_ERROR('text_similarity#{id}: pair outside the recorded alphabet') END) END AS `r` FROM `t`",
             ),
         },
         ReturningTestCase {

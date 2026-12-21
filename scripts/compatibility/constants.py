@@ -235,15 +235,75 @@ OBSERVED: str = "observed"
 CONTRACT: str = "contract"
 METADATA_HASH: str = "metadata_sha256"
 ROUTE_MANIFEST: str = "d5fdc219341c4bb0d744bcd6d1a7e485ad5229ce05b16955c73bf88e34fb193e"
+ROUTE_CONTROLS: str = "7ebc31dcb02ddda7b70eccf52f769f372dfe6f6163ec47f71ee6480b79113e5f"
+ROUTE_REPLAY: str = "0032973eb5e30315578555cd6b71e4f68b88f049640d21c82e54df282a99dee5"
+REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
+ROUTE_OBSERVATIONS: str = "2715aa780f6140a55204a6ec6ffaeac7d2f2c57a82ebe7935326515d372f636e"
+FROZEN_PERCENTILE: str = "f28f371438c4ac88435dab591cd461cc9b47957ee669ee1e53538d62616ccba3"
+REVIEWED_PERCENTILE: str = "f4c1d15b3802f94d3a2095589ccb74dfda0e7e98c886f9b117ecbea20c58943c"
+CLOCK: str = "clock"
+CHANGES: str = "changes"
 CANDIDATE: str = "candidate"
 TAG_READ: str = "sf.functions.system-get-tag"
 EMPTY: str = "empty"
 REJECTION: str = "rejection"
 BAG: str = "Bag"
 ORDERED: str = "Ordered"
+FIXED: str = "FIXED"
+NUMERIC: str = "NUMERIC"
+BIGQUERY_NUMERIC: tuple[int, int] = (38, 9)
+SHAPE_ONLY: str = "shape_only"
+ALLOW: str = "allow"
+LOUD: str = "loud"
+UTC_ASSUMPTION: str = "session_timezone_utc"
+UTC_PROFILE: str = "utc-v1"
+UTC: str = "UTC"
+CURRENT_TIME: str = "current_time"
+CASE_MAPPING: str = "case_mapping"
+ALLOW_OPTION: str = "the allow option"
+SQL: str = "sql"
+REAL: str = "REAL"
+BINARY: str = "BINARY"
+SUPPLEMENT: str = "supplement"
 EXACT_TYPES: set[tuple[str, str, str]] = {
+    ("REAL", "DOUBLE", "DOUBLE"),
+    ("BINARY", "BLOB", "BINARY"),
+    ("REAL", "DOUBLE", "FLOAT64"),
+    ("BINARY", "BLOB", "BYTES"),
     ("TEXT", "VARCHAR", "STRING"),
     ("BOOLEAN", "BOOLEAN", "BOOLEAN"),
     ("BOOLEAN", "BOOLEAN", "BOOL"),
     ("DATE", "DATE", "DATE"),
+}
+ROUTE_SAMPLE: dict[str, tuple[str, ...]] = {
+    "decimal": (
+        "comparison/numbers.toml#equal_across_scales",
+        "comparison/predicates_batch2.toml#between_float_decimals",
+        "conversion/to_float.toml#decimal_to_double",
+    ),
+    "null": (
+        "comparison/null_safe.toml#distinct_from_text",
+        "conditional/nvl.toml#ifnull_text",
+        "generated/variant_typed/typed_values.toml#typed_decimal_object_typeof",
+    ),
+    "window": (
+        "aggregate/aggregates_batch2.toml#booland_agg_window",
+        "generated/hazards/min_max_float__window.toml#node_window_function_1_window_duplicates",
+        "generated/hazards/sum_float__window.toml#node_window_function_1_0_float_large_integers",
+    ),
+    "timestamp": (
+        "comparison/temporal_text_comparisons.toml#date_against_clock_text",
+        "conversion/to_date.toml#timestamp_to_date",
+        "generated/hazards/between__comparison.toml#node_between_5_0_timestamp_tz_hazards",
+    ),
+    "try": (
+        "translation/functions/try-hex-decode-binary.toml#t002_invalid",
+        "translation/functions/variance.variance.toml#t011_float_large_mean",
+        "translation/functions/variance.variance.toml#t003_varchar",
+    ),
+    "group": (
+        "aggregate/aggregates_batch2.toml#booland_agg_grouped",
+        "translation/functions/covar-pop.covar-pop.toml#t007_decimal",
+        "translation/functions/covar-samp.covar-samp.toml#t007_decimal",
+    ),
 }
