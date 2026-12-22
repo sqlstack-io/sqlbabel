@@ -6,7 +6,8 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::Expression;
 
 use crate::duckdb::conversion::_helpers::databricks::effects::{
-    checked, destination, insert, insert_from, local_table, tree, unsupported,
+    checked, column_type, destination, insert, insert_from, local_table, mutation, tree,
+    unsupported,
 };
 use crate::duckdb::conversion::_helpers::databricks::expressions::name;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
@@ -77,6 +78,29 @@ pub(crate) fn alter_columns(
     let statement = tree(first)?;
     let mut output = input.clone();
     let (change, property) = match action(&statement, table)? {
+        ("AddColumn", payload) => {
+            understood(payload, "add_column", &["column"])?;
+            let column = &payload["column"];
+            understood(column, "column", &["name", "data_type"])?;
+            let key = name(&column["name"])?;
+            if !column["nullable"].is_null()
+                || input
+                    .columns
+                    .iter()
+                    .any(|(other, _)| key.eq_ignore_ascii_case(other))
+            {
+                return Err(unsupported("expected a fresh nullable column"));
+            }
+            let (sql, ty) = column_type(&column["data_type"], true)?;
+            output.columns.push((key.clone(), ty));
+            let mut writes = vec![checked(format!(
+                "ALTER TABLE `{table}` ADD COLUMNS (`{key}` {sql})"
+            ))?];
+            for item in rest {
+                writes.push(mutation(&tree(item)?, table, &output, log)?);
+            }
+            return Ok((create.to_owned(), writes));
+        }
         ("DropColumn", payload) => {
             understood(payload, "drop_column", &["name"])?;
             let (key, _) = destination(&payload["name"], input)?;

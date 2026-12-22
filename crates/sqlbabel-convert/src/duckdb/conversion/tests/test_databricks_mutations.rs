@@ -411,6 +411,61 @@ fn given_closed_scripts_when_observing_writes_then_bind_the_destination_and_doma
             expected_sql: Some("BEGIN TRANSACTION; DELETE FROM `items`; ROLLBACK"),
         },
         ObservedWriteTestCase {
+            description: "an added decimal column binds the following write",
+            setup: &["CREATE TABLE items (id DECIMAL(38,0))"],
+            statements: &[
+                "ALTER TABLE items ADD COLUMN qty DECIMAL(38,0)",
+                "UPDATE items SET qty = 7 WHERE id = 1",
+            ],
+            probe: "items",
+            expected_sql: Some(
+                "ALTER TABLE `items` ADD COLUMNS (`qty` DECIMAL(38,0)); UPDATE `items` SET `qty` = CAST(CAST('7' AS INT) AS DECIMAL(38,0)) WHERE (`id` = CAST('1' AS INT))",
+            ),
+        },
+        ObservedWriteTestCase {
+            description: "a second transaction leaves the first commit intact",
+            setup: &["CREATE TABLE \"Items\" (qty DECIMAL(38,0))"],
+            statements: &[
+                "BEGIN",
+                "INSERT INTO items VALUES (3000000000)",
+                "COMMIT",
+                "BEGIN",
+                "DELETE FROM \"Items\"",
+                "ROLLBACK",
+            ],
+            probe: "items",
+            expected_sql: Some(
+                "BEGIN TRANSACTION; INSERT INTO `Items` (`qty`) VALUES (CAST(CAST('3000000000' AS BIGINT) AS DECIMAL(38,0))); COMMIT; BEGIN TRANSACTION; DELETE FROM `Items`; ROLLBACK",
+            ),
+        },
+        ObservedWriteTestCase {
+            description: "a quoted name cannot escape the private table",
+            setup: &["CREATE TABLE \"Items\" (qty DECIMAL(38,0))"],
+            statements: &["DELETE FROM \"other.Items\""],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "decimal assignment cannot narrow an integer",
+            setup: &["CREATE TABLE items (qty DECIMAL(10,2))"],
+            statements: &["INSERT INTO items VALUES (2147483647)"],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "a second transaction must also close",
+            setup: &["CREATE TABLE items (id INTEGER)"],
+            statements: &[
+                "BEGIN",
+                "DELETE FROM items",
+                "COMMIT",
+                "BEGIN",
+                "DELETE FROM items",
+            ],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
             description: "truncate cannot run inside the transaction",
             setup: &["CREATE TABLE items (id INTEGER)"],
             statements: &["BEGIN", "TRUNCATE items", "COMMIT"],
