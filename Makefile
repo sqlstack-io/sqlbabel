@@ -5,8 +5,8 @@ RECORDER ?= 1
 # The revision recorded results are compared against by the append-only guard.
 EVIDENCE_BASE ?= origin/main
 # The DuckShop benchmarks and the SQLBuild release that compiles them, pinned together as in CI.
-SQLBUILD_REF ?= 2ecca90f341fe8b2cb06f47aae276fef4903ba65
-SQLBUILD_VERSION ?= 0.342.0
+SQLBUILD_REF ?= 776807cac3825b617985392db656aa3b75253166
+SQLBUILD_VERSION ?= 0.403.0
 DUCKSHOP_DIR ?= target/duckshop
 # Compiled DuckShop projects the exact parser check reads; `make duckshop-compiled` builds them.
 DUCKSHOP_COMPILED ?= $(DUCKSHOP_DIR)/sqlbuild/benchmarks/duckshop/project/target/compiled $(DUCKSHOP_DIR)/duckshop-10k/target/compiled
