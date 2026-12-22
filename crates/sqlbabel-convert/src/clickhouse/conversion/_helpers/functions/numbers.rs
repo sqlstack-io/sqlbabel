@@ -63,6 +63,7 @@ pub(crate) fn number_call(
     let converted = match name {
         "abs" => abs(name, arguments, site),
         "gcd" | "lcm" => common_factor(name, arguments, site),
+        "widthBucket" | "width_bucket" => width_bucket(name, arguments, site),
         "sign" => sign(name, arguments, site),
         "sqrt" => sqrt(name, arguments, site),
         "e" | "pi" if arguments.is_empty() => {
@@ -479,6 +480,41 @@ fn clamp(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, R
     Ok(Emitted::typed(sql, result, nullable))
 }
 
+/// Bound products to signed 64 bits and differences to integers exactly represented by a double.
+fn fits_i32(value: &Emitted) -> bool {
+    integral(value)
+        && range_of(value)
+            .is_some_and(|(lo, hi)| lo >= i128::from(i32::MIN) && hi <= i128::from(i32::MAX))
+}
+
+/// ClickHouse divides before scaling, so 29 in 100 buckets spanning 0 to 100 lands in bucket 29.
+fn width_bucket(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [value, low, high, count] = exactly(name, arguments)?;
+    if !arguments.iter().all(fits_i32)
+        || value.data_type != low.data_type
+        || value.data_type != high.data_type
+        || count.data_type != ClickHouseType::integer(false, 32)
+        || (count.nullable && !fixture_column(count, site))
+    {
+        return Err(outside_function(
+            name,
+            "no rule takes these bucket arguments".to_owned(),
+        ));
+    }
+    let [x, a, b] = [value, low, high].map(|v| as_duckdb(v, "BIGINT"));
+    let n = as_duckdb(count, "BIGINT");
+    let result = ClickHouseType::integer(false, 64);
+    let error = raise(ARGUMENT_ERROR, result);
+    let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
+    Ok(Emitted::typed(
+        format!(
+            "CAST(CASE WHEN coalesce({n}, 0) = 0 THEN {error} WHEN {x} IS NULL OR {a} IS NULL OR {b} IS NULL THEN NULL WHEN {a} >= {b} OR {x} < {a} THEN 0 WHEN {x} >= {b} THEN {n} + 1 ELSE floor(({x} - {a}) / ({b} - {a}) * {n}) + 1 END AS UBIGINT)"
+        ),
+        result,
+        arguments.iter().any(|arg| arg.nullable),
+    ))
+}
+
 /// Both divisor orders must be valid before ClickHouse widens the operands, including zeros under fixture NULLs.
 fn common_factor(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [left, right] = exactly(name, arguments)?;
@@ -487,12 +523,10 @@ fn common_factor(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Em
         return Err(unsupported());
     };
     if right.data_type != left.data_type
-        || !integral(left)
-        || arguments.iter().any(|arg| {
-            (arg.nullable && !fixture_column(arg, site))
-                || range_of(arg)
-                    .is_none_or(|(lo, hi)| lo < i128::from(i32::MIN) || hi > i128::from(i32::MAX))
-        })
+        || !arguments.iter().all(fits_i32)
+        || arguments
+            .iter()
+            .any(|arg| arg.nullable && !fixture_column(arg, site))
     {
         return Err(unsupported());
     }
