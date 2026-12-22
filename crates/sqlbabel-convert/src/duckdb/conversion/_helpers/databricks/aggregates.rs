@@ -161,7 +161,7 @@ fn distinct(node: &Value, index: usize, ty: DuckdbType) -> bool {
         DuckdbType::Decimal { scale: 0, .. } => true,
         _ => return false,
     };
-    let mut seen: BTreeSet<i64> = BTreeSet::new();
+    let mut seen: BTreeSet<i128> = BTreeSet::new();
     let mut remaining: Vec<&Value> = vec![node];
     while let Some(row) = remaining.pop() {
         if let Some(union) = row.get("union") {
@@ -169,6 +169,12 @@ fn distinct(node: &Value, index: usize, ty: DuckdbType) -> bool {
             continue;
         }
         let value = &row["select"]["expressions"][index]["alias"]["this"];
+        let negative = decimal && value.get("neg").is_some();
+        let value = if negative {
+            &value["neg"]["this"]
+        } else {
+            value
+        };
         let cell = if decimal {
             &value["cast"]["this"]["literal"]
         } else {
@@ -176,6 +182,11 @@ fn distinct(node: &Value, index: usize, ty: DuckdbType) -> bool {
         };
         let Ok(value) = cell["value"].as_str().unwrap_or_default().parse::<i64>() else {
             return false;
+        };
+        let value = if negative {
+            -i128::from(value)
+        } else {
+            i128::from(value)
         };
         if !matches!(cell["literal_type"].as_str(), Some("number")) || !seen.insert(value) {
             return false;
@@ -669,10 +680,29 @@ fn aggregate_projection(
 pub(super) fn qualify(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
     let _rule = log.rule(WINDOW_RULE);
     let invalid = || outside("qualify", "expected a window comparison".to_owned());
+    let node = if let Some(paren) = node.get("paren") {
+        field(understood(paren, "paren", &["this"])?, "this")
+    } else {
+        node
+    };
     let (kind, payload) = node_kind(node).ok_or_else(invalid)?;
     let fields = understood(payload, kind, &["left", "right"])?;
     let left = field(fields, "left");
     let right = field(fields, "right");
+    if matches!(kind, "eq" | "gte")
+        && (left["cast"]["this"].get("window_function").is_some()
+            || left.get("window_function").is_some())
+        && right.get("cast").is_some()
+    {
+        let (sql, ty) = projection(left, input, log)?;
+        let (value, other) = expression(right, input, log)?;
+        if matches!(ty, DuckdbType::Decimal { scale: 0, .. })
+            && matches!(other, DuckdbType::Decimal { scale: 0, .. })
+        {
+            let op = if matches!(kind, "eq") { "=" } else { ">=" };
+            return Ok(format!("{sql} {op} {value}"));
+        }
+    }
     if matches!(kind, "eq")
         && let Some(window) = left.get("window_function")
     {

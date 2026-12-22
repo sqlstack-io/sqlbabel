@@ -466,6 +466,9 @@ pub(super) fn positional_rows(node: &Value) -> Result<Option<Value>, Refusal> {
         };
         let mut replaced = false;
         for (item, id) in items.iter_mut().zip(&names) {
+            if item["paren"]["this"]["neg"]["this"]["cast"].is_object() {
+                *item = field(understood(&item["paren"], "paren", &["this"])?, "this").clone();
+            }
             if item.get("alias").is_none() {
                 if id.is_null()
                     || (!matches!(scalar(&item["function"]), Ok((op, [_])) if op == "unhex")

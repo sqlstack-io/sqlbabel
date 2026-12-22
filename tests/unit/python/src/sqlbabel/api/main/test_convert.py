@@ -765,6 +765,28 @@ def test_given_exact_variance_when_converting_then_require_the_complete_quotient
 @pytest.mark.parametrize(
     "test_case",
     (
+        BindCheckTestCase("signed key", "(-CAST(4 AS DECIMAL(1,0)))", True),
+        BindCheckTestCase("tied key", "CAST(4 AS DECIMAL(1,0))", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_ranked_subset_when_limiting_then_require_unique_positions(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        "WITH seed AS (SELECT 1 AS n), t AS (SELECT s.x AS units FROM "
+        f"(SELECT CAST(4 AS DECIMAL(1,0)) AS x UNION ALL SELECT {test_case.sql}) AS s(x)) "
+        "SELECT t.units AS units FROM t QUALIFY (CAST(row_number() OVER "
+        "(ORDER BY t.units) AS DECIMAL(18,0)) = CAST(1 AS DECIMAL(1,0))) "
+        "ORDER BY t.units LIMIT 1"
+    )
+    options: ConvertOptions = ConvertOptions(no_config=True, dialect="duckdb", target="databricks")
+    assert sqlbabel.convert(sql=sql, options=options).converted is test_case.expected_converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         BindCheckTestCase("both keys", "s.x, s.y", True),
         BindCheckTestCase("tied key", "s.x", False),
         BindCheckTestCase("hidden input", "t.x, t.y", False),
