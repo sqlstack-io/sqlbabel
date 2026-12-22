@@ -38,6 +38,9 @@ pub const NUMBER_FUNCTION_RULE: &str = "rule.clickhouse.number_function";
 pub const STRING_RULE: &str = "rule.clickhouse.strings";
 /// ClickHouse rejects larger repeat counts with TOO_LARGE_STRING_SIZE.
 pub const MAX_REPEAT: i128 = 1_000_000;
+/// Compact JSON scalars with no escapes, floating-point rounding or numeric prefix ambiguity.
+pub const JSON_SCALAR: &str =
+    r#"(?:true|false|null|0|-?[1-9][0-9]{0,8}|"(?:[a-zA-Z ]*|-?[0-9]{1,9})")"#;
 /// HTTP URLs with DNS names, optional numeric port, path, query and fragment, with no user info.
 pub const HTTP_URL: &str = r"https?://(?:[a-z0-9-]+\.)+[a-z]+(?::[0-9]{1,5})?(?:/[a-zA-Z0-9_./%~-]*)?(?:\?[a-zA-Z0-9_.%&=+~-]*)?(?:#[a-zA-Z0-9_.%~-]*)?";
 /// Four decimal octets without padding, as read by `IPv4StringToNum`.

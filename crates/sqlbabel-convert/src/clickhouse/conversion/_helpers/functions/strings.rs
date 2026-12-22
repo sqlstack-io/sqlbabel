@@ -1,6 +1,7 @@
 //! String functions over UTF-8, counting bytes or code points rather than grapheme clusters.
 
 use crate::clickhouse::conversion::_helpers::expressions::literals::predicate;
+use crate::clickhouse::conversion::_helpers::functions::json::json_call;
 use crate::clickhouse::conversion::_helpers::functions::search::{byte_position, search};
 use crate::clickhouse::conversion::_helpers::functions::urls::url_call;
 use crate::clickhouse::conversion::_helpers::support::integers::integer_literal;
@@ -18,6 +19,15 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> 
     let (value, rest) = arguments.split_first()?;
     if value.data_type != ClickHouseType::String {
         return None;
+    }
+    if name.starts_with("JSON")
+        || name.starts_with("simpleJSON")
+        || name.starts_with("visitParam")
+        || matches!(name, "isValidJSON")
+    {
+        let result = json_call(name, value, rest)?;
+        let _rule = site.log.rule(STRING_RULE);
+        return Some(result);
     }
     let x = &value.sql;
     let nullable = arguments.iter().any(|arg| arg.nullable);

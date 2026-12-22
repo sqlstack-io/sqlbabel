@@ -4294,6 +4294,798 @@ cases = ["cases/translation/functions/ip-address.isipv4string.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.json.isvalidjson.t001"
+form = "ch.functions.json.isvalidjson"
+kind = "type_combination"
+target = "String"
+note = "isValidJSON with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.isvalidjson.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.isvalidjson.t002"
+form = "ch.functions.json.isvalidjson"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "isValidJSON with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.isvalidjson.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.json-array-length.t001"
+form = "ch.functions.json.json-array-length"
+kind = "type_combination"
+target = "String"
+note = "JSON_ARRAY_LENGTH with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.json-array-length.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.json-array-length.t002"
+form = "ch.functions.json.json-array-length"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSON_ARRAY_LENGTH with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.json-array-length.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.json-exists.t001"
+form = "ch.functions.json.json-exists"
+kind = "type_combination"
+target = "String"
+note = "JSON_EXISTS with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.json-exists.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.json-exists.t002"
+form = "ch.functions.json.json-exists"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSON_EXISTS with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.json-exists.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.json-query.t001"
+form = "ch.functions.json.json-query"
+kind = "type_combination"
+target = "String"
+note = "JSON_QUERY with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.json-query.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.json-query.t002"
+form = "ch.functions.json.json-query"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSON_QUERY with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.json-query.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.json-value.t001"
+form = "ch.functions.json.json-value"
+kind = "type_combination"
+target = "String"
+note = "JSON_VALUE with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.json-value.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.json-value.t002"
+form = "ch.functions.json.json-value"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSON_VALUE with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.json-value.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonarraylength.t001"
+form = "ch.functions.json.jsonarraylength"
+kind = "type_combination"
+target = "String"
+note = "JSONArrayLength with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonarraylength.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonarraylength.t002"
+form = "ch.functions.json.jsonarraylength"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSONArrayLength with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonarraylength.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextract.t001"
+form = "ch.functions.json.jsonextract"
+kind = "type_combination"
+target = "String"
+note = "JSONExtract with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextract.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextract.t002"
+form = "ch.functions.json.jsonextract"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSONExtract with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextract.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractbool.t001"
+form = "ch.functions.json.jsonextractbool"
+kind = "type_combination"
+target = "String"
+note = "JSONExtractBool with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractbool.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractbool.t002"
+form = "ch.functions.json.jsonextractbool"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSONExtractBool with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractbool.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractboolcaseinsensitive.t001"
+form = "ch.functions.json.jsonextractboolcaseinsensitive"
+kind = "type_combination"
+target = "String"
+note = "JSONExtractBoolCaseInsensitive with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractboolcaseinsensitive.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractboolcaseinsensitive.t002"
+form = "ch.functions.json.jsonextractboolcaseinsensitive"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSONExtractBoolCaseInsensitive with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractboolcaseinsensitive.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractcaseinsensitive.t001"
+form = "ch.functions.json.jsonextractcaseinsensitive"
+kind = "type_combination"
+target = "String"
+note = "JSONExtractCaseInsensitive with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractcaseinsensitive.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractcaseinsensitive.t002"
+form = "ch.functions.json.jsonextractcaseinsensitive"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSONExtractCaseInsensitive with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractcaseinsensitive.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractfloat.t001"
+form = "ch.functions.json.jsonextractfloat"
+kind = "type_combination"
+target = "String"
+note = "JSONExtractFloat with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractfloat.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractfloat.t002"
+form = "ch.functions.json.jsonextractfloat"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSONExtractFloat with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractfloat.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractfloatcaseinsensitive.t001"
+form = "ch.functions.json.jsonextractfloatcaseinsensitive"
+kind = "type_combination"
+target = "String"
+note = "JSONExtractFloatCaseInsensitive with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractfloatcaseinsensitive.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractfloatcaseinsensitive.t002"
+form = "ch.functions.json.jsonextractfloatcaseinsensitive"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSONExtractFloatCaseInsensitive with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractfloatcaseinsensitive.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractint.t001"
+form = "ch.functions.json.jsonextractint"
+kind = "type_combination"
+target = "String"
+note = "JSONExtractInt with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractint.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractint.t002"
+form = "ch.functions.json.jsonextractint"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSONExtractInt with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractint.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractintcaseinsensitive.t001"
+form = "ch.functions.json.jsonextractintcaseinsensitive"
+kind = "type_combination"
+target = "String"
+note = "JSONExtractIntCaseInsensitive with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractintcaseinsensitive.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractintcaseinsensitive.t002"
+form = "ch.functions.json.jsonextractintcaseinsensitive"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSONExtractIntCaseInsensitive with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractintcaseinsensitive.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractraw.t001"
+form = "ch.functions.json.jsonextractraw"
+kind = "type_combination"
+target = "String"
+note = "JSONExtractRaw with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractraw.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractraw.t002"
+form = "ch.functions.json.jsonextractraw"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSONExtractRaw with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractraw.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractrawcaseinsensitive.t001"
+form = "ch.functions.json.jsonextractrawcaseinsensitive"
+kind = "type_combination"
+target = "String"
+note = "JSONExtractRawCaseInsensitive with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractrawcaseinsensitive.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractrawcaseinsensitive.t002"
+form = "ch.functions.json.jsonextractrawcaseinsensitive"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSONExtractRawCaseInsensitive with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractrawcaseinsensitive.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractstring.t001"
+form = "ch.functions.json.jsonextractstring"
+kind = "type_combination"
+target = "String"
+note = "JSONExtractString with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractstring.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractstring.t002"
+form = "ch.functions.json.jsonextractstring"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSONExtractString with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractstring.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractstringcaseinsensitive.t001"
+form = "ch.functions.json.jsonextractstringcaseinsensitive"
+kind = "type_combination"
+target = "String"
+note = "JSONExtractStringCaseInsensitive with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractstringcaseinsensitive.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractstringcaseinsensitive.t002"
+form = "ch.functions.json.jsonextractstringcaseinsensitive"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSONExtractStringCaseInsensitive with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractstringcaseinsensitive.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractuint.t001"
+form = "ch.functions.json.jsonextractuint"
+kind = "type_combination"
+target = "String"
+note = "JSONExtractUInt with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractuint.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractuint.t002"
+form = "ch.functions.json.jsonextractuint"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSONExtractUInt with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractuint.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractuintcaseinsensitive.t001"
+form = "ch.functions.json.jsonextractuintcaseinsensitive"
+kind = "type_combination"
+target = "String"
+note = "JSONExtractUIntCaseInsensitive with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractuintcaseinsensitive.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonextractuintcaseinsensitive.t002"
+form = "ch.functions.json.jsonextractuintcaseinsensitive"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSONExtractUIntCaseInsensitive with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonextractuintcaseinsensitive.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonhas.t001"
+form = "ch.functions.json.jsonhas"
+kind = "type_combination"
+target = "String"
+note = "JSONHas with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonhas.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonhas.t002"
+form = "ch.functions.json.jsonhas"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSONHas with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonhas.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonlength.t001"
+form = "ch.functions.json.jsonlength"
+kind = "type_combination"
+target = "String"
+note = "JSONLength with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonlength.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.jsonlength.t002"
+form = "ch.functions.json.jsonlength"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "JSONLength with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.jsonlength.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.simplejsonextractbool.t001"
+form = "ch.functions.json.simplejsonextractbool"
+kind = "type_combination"
+target = "String"
+note = "simpleJSONExtractBool with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.simplejsonextractbool.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.simplejsonextractbool.t002"
+form = "ch.functions.json.simplejsonextractbool"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "simpleJSONExtractBool with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.simplejsonextractbool.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.simplejsonextractfloat.t001"
+form = "ch.functions.json.simplejsonextractfloat"
+kind = "type_combination"
+target = "String"
+note = "simpleJSONExtractFloat with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.simplejsonextractfloat.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.simplejsonextractfloat.t002"
+form = "ch.functions.json.simplejsonextractfloat"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "simpleJSONExtractFloat with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.simplejsonextractfloat.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.simplejsonextractint.t001"
+form = "ch.functions.json.simplejsonextractint"
+kind = "type_combination"
+target = "String"
+note = "simpleJSONExtractInt with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.simplejsonextractint.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.simplejsonextractint.t002"
+form = "ch.functions.json.simplejsonextractint"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "simpleJSONExtractInt with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.simplejsonextractint.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.simplejsonextractraw.t001"
+form = "ch.functions.json.simplejsonextractraw"
+kind = "type_combination"
+target = "String"
+note = "simpleJSONExtractRaw with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.simplejsonextractraw.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.simplejsonextractraw.t002"
+form = "ch.functions.json.simplejsonextractraw"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "simpleJSONExtractRaw with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.simplejsonextractraw.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.simplejsonextractstring.t001"
+form = "ch.functions.json.simplejsonextractstring"
+kind = "type_combination"
+target = "String"
+note = "simpleJSONExtractString with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.simplejsonextractstring.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.simplejsonextractstring.t002"
+form = "ch.functions.json.simplejsonextractstring"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "simpleJSONExtractString with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.simplejsonextractstring.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.simplejsonextractuint.t001"
+form = "ch.functions.json.simplejsonextractuint"
+kind = "type_combination"
+target = "String"
+note = "simpleJSONExtractUInt with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.simplejsonextractuint.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.simplejsonextractuint.t002"
+form = "ch.functions.json.simplejsonextractuint"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "simpleJSONExtractUInt with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.simplejsonextractuint.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.simplejsonhas.t001"
+form = "ch.functions.json.simplejsonhas"
+kind = "type_combination"
+target = "String"
+note = "simpleJSONHas with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.simplejsonhas.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.simplejsonhas.t002"
+form = "ch.functions.json.simplejsonhas"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "simpleJSONHas with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.simplejsonhas.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.visitparamextractbool.t001"
+form = "ch.functions.json.visitparamextractbool"
+kind = "type_combination"
+target = "String"
+note = "visitParamExtractBool with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.visitparamextractbool.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.visitparamextractbool.t002"
+form = "ch.functions.json.visitparamextractbool"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "visitParamExtractBool with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.visitparamextractbool.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.visitparamextractfloat.t001"
+form = "ch.functions.json.visitparamextractfloat"
+kind = "type_combination"
+target = "String"
+note = "visitParamExtractFloat with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.visitparamextractfloat.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.visitparamextractfloat.t002"
+form = "ch.functions.json.visitparamextractfloat"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "visitParamExtractFloat with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.visitparamextractfloat.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.visitparamextractint.t001"
+form = "ch.functions.json.visitparamextractint"
+kind = "type_combination"
+target = "String"
+note = "visitParamExtractInt with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.visitparamextractint.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.visitparamextractint.t002"
+form = "ch.functions.json.visitparamextractint"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "visitParamExtractInt with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.visitparamextractint.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.visitparamextractraw.t001"
+form = "ch.functions.json.visitparamextractraw"
+kind = "type_combination"
+target = "String"
+note = "visitParamExtractRaw with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.visitparamextractraw.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.visitparamextractraw.t002"
+form = "ch.functions.json.visitparamextractraw"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "visitParamExtractRaw with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.visitparamextractraw.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.visitparamextractstring.t001"
+form = "ch.functions.json.visitparamextractstring"
+kind = "type_combination"
+target = "String"
+note = "visitParamExtractString with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.visitparamextractstring.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.visitparamextractstring.t002"
+form = "ch.functions.json.visitparamextractstring"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "visitParamExtractString with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.visitparamextractstring.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.visitparamextractuint.t001"
+form = "ch.functions.json.visitparamextractuint"
+kind = "type_combination"
+target = "String"
+note = "visitParamExtractUInt with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.visitparamextractuint.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.visitparamextractuint.t002"
+form = "ch.functions.json.visitparamextractuint"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "visitParamExtractUInt with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.visitparamextractuint.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.visitparamhas.t001"
+form = "ch.functions.json.visitparamhas"
+kind = "type_combination"
+target = "String"
+note = "visitParamHas with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.visitparamhas.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.visitparamhas.t002"
+form = "ch.functions.json.visitparamhas"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "visitParamHas with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.visitparamhas.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.logical.and.t001"
 form = "ch.functions.logical.and"
 kind = "type_combination"
