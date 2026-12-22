@@ -135,6 +135,12 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> 
         ("trim" | "trimBoth", []) => text(format!("trim({x}, ' ')")),
         ("ltrim" | "trimLeft", []) => text(format!("ltrim({x}, ' ')")),
         ("rtrim" | "trimRight", []) => text(format!("rtrim({x}, ' ')")),
+        ("encodeXMLComponent", []) => text(format!(
+            r#"replace(replace(replace(replace(replace({x}, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '"', '&quot;'), '''', '&apos;')"#
+        )),
+        ("regexpQuoteMeta", []) => text(format!(
+            r"regexp_replace({x}, '([-\\.^$|?*+()\[\]{{:])', '\\\1', 'g')"
+        )),
         ("base64Encode" | "TO_BASE64", []) => text(format!("to_base64(encode({x}))")),
         ("base64URLEncode", []) => text(format!(
             "rtrim(translate(to_base64(encode({x})), '+/', '-_'), '=')"

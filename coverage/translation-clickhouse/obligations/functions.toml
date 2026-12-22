@@ -9387,6 +9387,28 @@ cases = ["cases/translation/functions/string-replace.regexp-replace.toml#t002_nu
 required = true
 
 [[obligation]]
+id = "ch.functions.string-replace.regexpquotemeta.t001"
+form = "ch.functions.string-replace.regexpquotemeta"
+kind = "type_combination"
+target = "String"
+note = "regexpQuoteMeta with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string-replace.regexpquotemeta.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string-replace.regexpquotemeta.t002"
+form = "ch.functions.string-replace.regexpquotemeta"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "regexpQuoteMeta with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string-replace.regexpquotemeta.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.string-replace.replace.t001"
 form = "ch.functions.string-replace.replace"
 kind = "type_combination"
@@ -10726,6 +10748,28 @@ note = "editDistanceUTF8 with Nullable(String) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/string.editdistanceutf8.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.encodexmlcomponent.t001"
+form = "ch.functions.string.encodexmlcomponent"
+kind = "type_combination"
+target = "String"
+note = "encodeXMLComponent with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.encodexmlcomponent.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.encodexmlcomponent.t002"
+form = "ch.functions.string.encodexmlcomponent"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "encodeXMLComponent with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.encodexmlcomponent.toml#t002_null"]
 required = true
 
 [[obligation]]
