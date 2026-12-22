@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{name, string_literal};
 use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::json_containers::checked_container;
 use crate::duckdb::conversion::_helpers::databricks::json_types::site;
 use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
 use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit};
@@ -177,7 +178,7 @@ pub(super) fn writer_query(
     let body = &mut select.get_mut("with").ok_or_else(invalid)?["ctes"][0]["this"];
     let documents = document_input(body)?;
     if documents {
-        normalize(body)?;
+        normalize(body, !text)?;
     }
     if let Some(rows) = positional_rows(body)? {
         *body = rows;
@@ -233,7 +234,11 @@ pub(super) fn writer_query(
                 (sql, DuckdbType::Json)
             }
             Some((source, x, values, None)) => projection(expr, source, (x, values), text)?,
-            None => (array_text(expr, &input, log)?, DuckdbType::Json),
+            None => match array_text(expr, &input, log) {
+                Ok(sql) => (sql, DuckdbType::Json),
+                Err(_) if !text => checked_container(expr, &input, log)?,
+                Err(error) => return Err(error),
+            },
         };
         if ty == DuckdbType::Json {
             let i = replacements

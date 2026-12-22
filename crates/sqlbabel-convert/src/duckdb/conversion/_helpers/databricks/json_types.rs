@@ -54,7 +54,7 @@ fn integer_numbers_only(value: &Value) -> bool {
 }
 
 /// Canonical containers rule out duplicate keys and lossy numeric reformatting.
-fn supported(text: &str, exponent: bool) -> bool {
+pub(super) fn supported(text: &str, exponent: bool) -> bool {
     const INTEGER_DIGITS: usize = 18;
     const WHOLE_DIGITS: usize = 9;
     const FRACTION_DIGITS: usize = 5;
