@@ -4,7 +4,9 @@ use std::fmt::Write;
 
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::clickhouse::conversion::_helpers::expressions::literals::text_constant;
+use crate::clickhouse::conversion::_helpers::expressions::literals::{
+    predicate, raise, text_constant,
+};
 use crate::clickhouse::conversion::_helpers::expressions::operators::nothing;
 use crate::clickhouse::conversion::_helpers::functions::numbers::{exactly, integral};
 use crate::clickhouse::conversion::_helpers::support::integers::{
@@ -12,7 +14,7 @@ use crate::clickhouse::conversion::_helpers::support::integers::{
 };
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::outside_function;
-use crate::clickhouse::conversion::constants::ENCODING_RULE;
+use crate::clickhouse::conversion::constants::{ENCODING_RULE, IPV4_TEXT, UNREAD_TEXT_ERROR};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
 /// An encoding function by name, `None` for a name no rule here converts.
@@ -24,9 +26,82 @@ pub(crate) fn encoding_call(
     let binary = match name {
         "hex" => false,
         "bin" => true,
+        "IPv4NumToString"
+        | "IPv4NumToStringClassC"
+        | "INET_NTOA"
+        | "IPv4StringToNum"
+        | "IPv4StringToNumOrNull"
+        | "IPv4StringToNumOrDefault"
+        | "INET_ATON"
+        | "isIPv4String" => return Some(ipv4(name, arguments, site)),
         _ => return None,
     };
     Some(encoded(name, binary, arguments, site))
+}
+
+/// IPv4 numeric functions use network byte order and reject octets padded with zeros.
+fn ipv4(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [value] = exactly(name, arguments)?;
+    let number = ClickHouseType::integer(false, 32);
+    let x = &value.sql;
+    let write = matches!(
+        name,
+        "IPv4NumToString" | "IPv4NumToStringClassC" | "INET_NTOA"
+    );
+    let expected = if write {
+        number
+    } else {
+        ClickHouseType::String
+    };
+    if value.data_type != expected {
+        return Err(outside_function(
+            name,
+            format!("expected {}", expected.written()),
+        ));
+    }
+    let _rule = site.log.rule(ENCODING_RULE);
+    if write {
+        let mut parts: Vec<String> = Vec::new();
+        for shift in [24, 16, 8, 0] {
+            if shift == 0 && matches!(name, "IPv4NumToStringClassC") {
+                parts.push("'xxx'".to_owned());
+            } else {
+                parts.push(format!(
+                    "CAST((({x}) >> {shift}) & 255::UINTEGER AS VARCHAR)"
+                ));
+            }
+        }
+        return Ok(Emitted::typed(
+            format!("({})", parts.join(" || '.' || ")),
+            ClickHouseType::String,
+            value.nullable,
+        ));
+    }
+    let valid = format!("regexp_full_match({x}, '{IPV4_TEXT}')");
+    if matches!(name, "isIPv4String") {
+        return Ok(predicate(valid, value.nullable));
+    }
+    let fallback = match name {
+        "IPv4StringToNumOrNull" => "NULL".to_owned(),
+        "IPv4StringToNumOrDefault" => "0::UINTEGER".to_owned(),
+        _ => raise(UNREAD_TEXT_ERROR, number),
+    };
+    let parts: Vec<_> = [24, 16, 8, 0]
+        .into_iter()
+        .enumerate()
+        .map(|(i, shift)| {
+            format!(
+                "(CAST(split_part({x}, '.', {}) AS UINTEGER) << {shift})",
+                i + 1
+            )
+        })
+        .collect();
+    let packed = parts.join(" | ");
+    Ok(Emitted::typed(
+        format!("CASE WHEN {x} IS NULL THEN NULL WHEN {valid} THEN {packed} ELSE {fallback} END"),
+        number,
+        value.nullable || matches!(name, "IPv4StringToNumOrNull"),
+    ))
 }
 
 /// `hex(x)` or `bin(x)`, in upper-case hex digits or in bits; an integer column is written at its type's full width, then every leading zero byte but the last dropped.
