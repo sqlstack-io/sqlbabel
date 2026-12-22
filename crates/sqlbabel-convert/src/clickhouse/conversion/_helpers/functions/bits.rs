@@ -388,9 +388,14 @@ fn hamming(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted,
     })
 }
 
-/// The integer type `reinterpretAsT` gives, `None` for another name.
+/// The type `reinterpretAsT` gives, `None` for another name.
 fn reinterpreted_type(name: &str) -> Option<ClickHouseType> {
     let base = name.strip_prefix("reinterpretAs")?;
+    match base {
+        "Date" => return Some(ClickHouseType::Date),
+        "DateTime" => return Some(ClickHouseType::DateTime),
+        _ => {}
+    }
     let (signed, bits) = match base.strip_prefix('U') {
         Some(rest) => (false, rest.strip_prefix("Int")?),
         None => (true, base.strip_prefix("Int")?),
@@ -400,6 +405,7 @@ fn reinterpreted_type(name: &str) -> Option<ClickHouseType> {
         "16" => Some(ClickHouseType::integer(signed, 16)),
         "32" => Some(ClickHouseType::integer(signed, 32)),
         "64" => Some(ClickHouseType::integer(signed, 64)),
+        "128" if !signed => Some(ClickHouseType::integer(false, 128)),
         _ => None,
     }
 }
@@ -412,24 +418,26 @@ fn reinterpret(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let [value] = integers(name, arguments)?;
-    let (Some(bits), Some(width), Some(range)) =
-        (value.data_type.bits(), target.bits(), range_of(value))
-    else {
+    let storage = match target {
+        ClickHouseType::Date => ClickHouseType::integer(false, 16),
+        ClickHouseType::DateTime => ClickHouseType::integer(false, 32),
+        _ => target,
+    };
+    let (Some(bits), Some(width)) = (value.data_type.bits(), storage.bits()) else {
         return Err(refused(name));
     };
-    let sql = match width <= bits || range.0 >= 0 {
-        true => in_type(value, target),
-        false => {
-            let unsigned = ClickHouseType::integer(false, bits);
-            let wide = in_type(value, unsigned).ok_or_else(|| refused(name))?;
-            narrowed(
-                (&wide, &unsigned.duckdb_name()),
-                (0, (1i128 << bits) - 1),
-                target,
-            )
-        }
-    }
-    .ok_or_else(|| refused(name))?;
+    let raw = if width > bits {
+        let unsigned =
+            in_type(value, ClickHouseType::integer(false, bits)).ok_or_else(|| refused(name))?;
+        format!("CAST({unsigned} AS {})", storage.duckdb_name())
+    } else {
+        in_type(value, storage).ok_or_else(|| refused(name))?
+    };
+    let sql = match target {
+        ClickHouseType::Date => format!("(DATE '1970-01-01' + CAST({raw} AS INTEGER))"),
+        ClickHouseType::DateTime => format!("make_timestamp(CAST({raw} AS BIGINT) * 1000000)"),
+        _ => raw,
+    };
     let _rule = site.log.rule(BIT_RULE);
     Ok(Emitted::typed(sql, target, value.nullable))
 }

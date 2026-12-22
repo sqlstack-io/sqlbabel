@@ -62,6 +62,7 @@ pub(crate) fn number_call(
 ) -> Option<Result<Emitted, Refusal>> {
     let converted = match name {
         "abs" => abs(name, arguments, site),
+        "toDecimalString" => decimal_string(name, arguments, site),
         "gcd" | "lcm" => common_factor(name, arguments, site),
         "widthBucket" | "width_bucket" => width_bucket(name, arguments, site),
         "sign" => sign(name, arguments, site),
@@ -478,6 +479,26 @@ fn clamp(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, R
         false => format!("CASE {} ELSE {clamped} END", whens.join(" ")),
     };
     Ok(Emitted::typed(sql, result, nullable))
+}
+
+/// Integer text with a constant number of trailing fractional zeros, without decimal rounding.
+fn decimal_string(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [value, scale] = exactly(name, arguments)?;
+    let Some(digits @ 0..=77) =
+        integer_literal(scale).filter(|_| integral(value) && !scale.nullable)
+    else {
+        return Err(outside_function(
+            name,
+            "no rule formats this value and scale".to_owned(),
+        ));
+    };
+    let text = format!("CAST({} AS VARCHAR)", value.sql);
+    let sql = match digits {
+        0 => text,
+        _ => format!("({text} || '.' || repeat('0', {digits}))"),
+    };
+    let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
+    Ok(Emitted::typed(sql, ClickHouseType::String, value.nullable))
 }
 
 /// Bound products to signed 64 bits and differences to integers exactly represented by a double.
