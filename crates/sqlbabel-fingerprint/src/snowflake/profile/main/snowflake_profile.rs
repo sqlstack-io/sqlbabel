@@ -12,5 +12,6 @@ pub(crate) fn snowflake_profile() -> FingerprintProfile {
         texts: |sql| shared_texts(sql, Dialect::Snowflake),
         is_reserved: |word| RESERVED_KEYWORDS.contains(word),
         folds_in_context: |_, _| false,
+        parse: None,
     }
 }

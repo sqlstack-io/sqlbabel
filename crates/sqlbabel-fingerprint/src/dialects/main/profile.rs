@@ -2,6 +2,8 @@
 
 #[cfg(feature = "bigquery")]
 use crate::bigquery::profile::main::bigquery_profile::bigquery_profile;
+#[cfg(feature = "clickhouse")]
+use crate::clickhouse::profile::main::clickhouse_profile::clickhouse_profile;
 #[cfg(feature = "databricks")]
 use crate::databricks::profile::main::databricks_profile::databricks_profile;
 use crate::dialects::models::FingerprintProfile;
@@ -30,6 +32,10 @@ pub(crate) fn profile(dialect: FingerprintDialect) -> Option<FingerprintProfile>
         FingerprintDialect::BigQuery => Some(bigquery_profile()),
         #[cfg(not(feature = "bigquery"))]
         FingerprintDialect::BigQuery => None,
+        #[cfg(feature = "clickhouse")]
+        FingerprintDialect::ClickHouse => Some(clickhouse_profile()),
+        #[cfg(not(feature = "clickhouse"))]
+        FingerprintDialect::ClickHouse => None,
         #[cfg(feature = "databricks")]
         FingerprintDialect::Databricks => Some(databricks_profile()),
         #[cfg(not(feature = "databricks"))]

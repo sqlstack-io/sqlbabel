@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from itertools import product
 from pathlib import Path
 
 DEFAULT_ROOT: Path = Path("coverage/syntax-clickhouse")
@@ -159,6 +160,9 @@ CH_REPEAT_FILLS: dict[tuple[str, str], str] = {
     ("column_name", "c1"): "c2",
     ("x", "1"): "2",
     ("arr", "[ 1 , 2 ]"): "[ 3 , 4 ]",
+    ("name", "'m'"): "'m2'",
+    ("value", "10"): "11",
+    ("name1", "n1"): "n2",
 }
 QUOTA_UNITS: tuple[str, ...] = (
     "second",
@@ -190,7 +194,898 @@ QUOTA_FILLS: dict[str, str] = {
         )
     },
 }
+TYPE_COLUMN_CONTEXT: tuple[str, str] = ("CREATE TABLE t3 ( c3 ", " ) ENGINE = Memory")
+ARRAY_TYPE_CONTEXT: tuple[str, str] = ("SELECT CAST ( [] AS Array ( ", " ) )")
+MYSQL_TIME_FILLS: dict[str, str] = {
+    "time_string": "'2021-01-04 23:00:00'",
+    "format": "'%Y-%m-%d %H:%i:%s'",
+}
+JODA_TIME_FILLS: dict[str, str] = {
+    "time_string": "'2023-02-24 14:53:31'",
+    "format": "'yyyy-MM-dd HH:mm:ss'",
+}
+DATETIME_TEXT: str = "'2020-01-01 00:00:00'"
+UUID_TEXT: str = "'123e4567-e89b-12d3-a456-426614174000'"
+CASH_DATES: str = (
+    "[ toDate ( '2020-01-01' ) , toDate ( '2020-03-01' ) , toDate ( '2020-10-30' ) , "
+    "toDate ( '2021-02-15' ) ]"
+)
+SEARCHED_CASE_FILLS: dict[str, str] = {
+    "cond_1": "1 = 1",
+    "then_1": "1",
+    "cond_2": "1 = 2",
+    "then_2": "2",
+    "else": "3",
+}
+CURVE_FILLS: dict[str, str] = {"args": "1", "range_mask": "tuple ( 1 )"}
+NUMBER_TYPES: tuple[str, ...] = (
+    "int8",
+    "int16",
+    "int32",
+    "int64",
+    "int128",
+    "int256",
+    "uint8",
+    "uint16",
+    "uint32",
+    "uint64",
+    "uint128",
+    "uint256",
+    "float32",
+    "float64",
+    "bfloat16",
+)
+NUMBER_DEFAULT_TYPES: dict[str, str] = {
+    "int8": "toInt8",
+    "int16": "toInt16",
+    "int32": "toInt32",
+    "int64": "toInt64",
+    "int128": "toInt128",
+    "int256": "toInt256",
+    "uint16": "toUInt16",
+    "uint32": "toUInt32",
+    "uint64": "toUInt64",
+    "uint128": "toUInt128",
+    "uint256": "toUInt256",
+    "float32": "toFloat32",
+    "float64": "toFloat64",
+}
+DECIMAL_WIDTHS: tuple[str, ...] = ("32", "64", "128", "256")
+CONVERSION_FILLS: dict[str, dict[str, str]] = {
+    **{
+        f"ch.functions.type-conversion.to{name}or{fail}": {"x": "'1'"}
+        for name, fail in product(NUMBER_TYPES, ("null", "zero"))
+    },
+    **{
+        f"ch.functions.type-conversion.to{name}ordefault": {
+            "expr": "'1'",
+            "default": f"{function} ( 0 )",
+        }
+        for name, function in NUMBER_DEFAULT_TYPES.items()
+    },
+    **{
+        f"ch.functions.type-conversion.to{name}or{fail}": {"x": "'2020-01-01'"}
+        for name, fail in product(("date", "date32"), ("null", "zero"))
+    },
+    "ch.functions.type-conversion.todateordefault": {
+        "expr": "'2020-01-01'",
+        "default": "toDate ( '2020-01-01' )",
+    },
+    "ch.functions.type-conversion.todate32ordefault": {
+        "expr": "'2020-01-01'",
+        "default": "toDate32 ( '2020-01-01' )",
+    },
+    **{
+        f"ch.functions.type-conversion.to{name}or{fail}": {"x": DATETIME_TEXT}
+        for name, fail in product(("datetime", "datetime64"), ("null", "zero"))
+    },
+    "ch.functions.type-conversion.todatetimeordefault": {
+        "expr": DATETIME_TEXT,
+        "default": f"toDateTime ( {DATETIME_TEXT} , 'UTC' )",
+    },
+    "ch.functions.type-conversion.todatetime64": {"scale": "3"},
+    "ch.functions.type-conversion.todatetime64ordefault": {
+        "expr": DATETIME_TEXT,
+        "scale": "3",
+        "default": f"toDateTime64 ( {DATETIME_TEXT} , 3 , 'UTC' )",
+    },
+    **{f"ch.functions.type-conversion.todecimal{width}": {"s": "2"} for width in DECIMAL_WIDTHS},
+    **{
+        f"ch.functions.type-conversion.todecimal{width}or{fail}": {"expr": "'1'", "s": "2"}
+        for width, fail in product(DECIMAL_WIDTHS, ("null", "zero"))
+    },
+    **{
+        f"ch.functions.type-conversion.todecimal{width}ordefault": {
+            "expr": "'1'",
+            "s": "2",
+            "default": f"toDecimal{width} ( 0 , 2 )",
+        }
+        for width in DECIMAL_WIDTHS
+    },
+    "ch.functions.type-conversion.todecimalstring": {"scale": "2"},
+    "ch.functions.type-conversion.tofixedstring": {"s": "'a'"},
+    "ch.functions.type-conversion.tostringcuttozero": {"s": "'abc'"},
+    "ch.functions.type-conversion.tointerval": {"unit": "'day'"},
+    "ch.functions.type-conversion.tostring": {"value": f"toDateTime ( {DATETIME_TEXT} )"},
+    "ch.functions.type-conversion.totime": {"x": "toDateTime ( '2020-01-01 12:00:00' )"},
+    **{
+        f"ch.functions.type-conversion.to{name}or{fail}": {"x": "'12:00:00'"}
+        for name, fail in product(("time", "time64"), ("null", "zero"))
+    },
+    **{
+        f"ch.functions.type-conversion.tounixtimestamp64{unit}": {
+            "value": f"toDateTime64 ( {DATETIME_TEXT} , 6 )"
+        }
+        for unit in ("micro", "milli", "nano", "second")
+    },
+    "ch.functions.type-conversion.touuid": {"string": UUID_TEXT},
+    "ch.functions.type-conversion.touuidorzero": {"x": UUID_TEXT},
+    "ch.functions.type-conversion.accuratecast": {"t": "'Int32'"},
+    "ch.functions.type-conversion.accuratecastornull": {"t": "'Int32'"},
+    "ch.functions.type-conversion.accuratecastordefault": {
+        "t": "'Int32'",
+        "default_value": "toInt32 ( 0 )",
+    },
+    "ch.functions.type-conversion.formatrow": {"format": "'TSV'"},
+    "ch.functions.type-conversion.formatrownonewline": {"format": "'TSV'"},
+    **{
+        f"ch.functions.type-conversion.{name}": MYSQL_TIME_FILLS
+        for name in (
+            "parsedatetime",
+            "parsedatetimeornull",
+            "parsedatetimeorzero",
+            "parsedatetime64",
+            "parsedatetime64ornull",
+            "parsedatetime64orzero",
+            "str-to-date",
+            "to-unixtime",
+        )
+    },
+    **{
+        f"ch.functions.type-conversion.{name}": JODA_TIME_FILLS
+        for name in (
+            "parsedatetimeinjodasyntax",
+            "parsedatetimeinjodasyntaxornull",
+            "parsedatetimeinjodasyntaxorzero",
+            "parsedatetime64injodasyntax",
+            "parsedatetime64injodasyntaxornull",
+            "parsedatetime64injodasyntaxorzero",
+        )
+    },
+    **{
+        f"ch.functions.type-conversion.{name}": {"time_string": "'2021-01-04 23:00:00'"}
+        for name in (
+            "parsedatetime32besteffort",
+            "parsedatetime64besteffort",
+            "parsedatetime64besteffortus",
+            "parsedatetimebesteffort",
+            "parsedatetimebesteffortus",
+        )
+    },
+    "ch.functions.type-conversion.reinterpret": {"type": "'Int32'"},
+}
+DATE_TIME_FILLS: dict[str, dict[str, str]] = {
+    **dict.fromkeys(
+        ("addinterval", "subtractinterval"),
+        {"interval_1": "INTERVAL 3 DAY", "interval_2": "INTERVAL 2 HOUR"},
+    ),
+    **dict.fromkeys(
+        ("addtupleofintervals", "subtracttupleofintervals"),
+        {"intervals": "( INTERVAL 3 DAY , INTERVAL 2 HOUR )"},
+    ),
+    "changeyear": {"date_or_datetime": "now ( )", "value": "2024"},
+    **dict.fromkeys(
+        ("changemonth", "changeday", "changehour", "changeminute", "changesecond"),
+        {"date_or_datetime": "now ( )", "value": "2"},
+    ),
+    **dict.fromkeys(
+        ("date-bin", "time-bucket", "tostartofinterval"),
+        {"value": "now ( )", "unit": "DAY", "origin": f"toDateTime ( {DATETIME_TEXT} )"},
+    ),
+    **dict.fromkeys(
+        (
+            "week",
+            "yearweek",
+            "toweek",
+            "toyearweek",
+            "dayofweek",
+            "todayofweek",
+            "tolastdayofweek",
+            "tostartofweek",
+        ),
+        {"mode": "1"},
+    ),
+    "now64": {"scale": "3"},
+    "nowinblock": {"scale": "3"},
+    "totime": {"date": "now ( )"},
+    **dict.fromkeys(
+        (
+            "date-diff",
+            "date-diff.datediff",
+            "datediff",
+            "timestamp-diff",
+            "timestamp-diff.datediff",
+            "timestampdiff",
+            "timediff",
+        ),
+        {"unit": "'day'", "startdate": f"toDateTime ( {DATETIME_TEXT} )", "enddate": "now ( )"},
+    ),
+    **dict.fromkeys(("date-trunc", "datetrunc"), {"unit": "'month'"}),
+    "datename": {"date_part": "'month'"},
+    **dict.fromkeys(
+        ("date-format", "formatdatetime", "from-unixtime", "fromunixtimestamp"),
+        {"format": MYSQL_TIME_FILLS["format"], "timestamp": "1700000000"},
+    ),
+    **dict.fromkeys(
+        ("formatdatetimeinjodasyntax", "fromunixtimestampinjodasyntax"),
+        {"format": JODA_TIME_FILLS["format"], "timestamp": "1700000000"},
+    ),
+    **dict.fromkeys(
+        ("from-days", "fromdayssinceyearzero", "fromdayssinceyearzero32"), {"days": "738000"}
+    ),
+    **dict.fromkeys(("frommodifiedjulianday", "frommodifiedjuliandayornull"), {"day": "60000"}),
+    **dict.fromkeys(("tomodifiedjulianday", "tomodifiedjuliandayornull"), {"date": "'2024-02-29'"}),
+    **dict.fromkeys(
+        ("makedate", "makedate32", "makedatetime", "makedatetime64"),
+        {
+            "year": "2024",
+            "month": "2",
+            "day": "29",
+            "day_of_year": "60",
+            "hour": "13",
+            "minute": "45",
+            "second": "30",
+            "fraction": "123",
+        },
+    ),
+    "timeslot": {"time": "now ( )"},
+    "timestamp": {"expr": "'2024-02-29'", "expr_time": "'13:45:30'"},
+    **dict.fromkeys(
+        (
+            "last-day",
+            "tolastdayofmonth",
+            "tomonday",
+            "tostartofisoyear",
+            "tostartofmonth",
+            "tostartofquarter",
+            "tostartofyear",
+        ),
+        {"value": "today ( )"},
+    ),
+    **dict.fromkeys(
+        ("tostartofmicrosecond", "tostartofmillisecond", "tostartofnanosecond", "tostartofsecond"),
+        {"datetime": "now64 ( 9 )"},
+    ),
+}
+H3_CELL: str = "601044364495421439"
+H3_NEIGHBOUR: str = "601044370937872383"
+H3_EDGE: str = "1609850681026412543"
+S2_LOW: str = "geoToS2 ( 1.0 , 2.0 )"
+S2_HIGH: str = "geoToS2 ( 3.0 , 4.0 )"
+S2_MID: str = "geoToS2 ( 2.0 , 3.0 )"
+GEO_POLYGON: str = "readWKTPolygon ( 'POLYGON ((0 0, 1 0, 1 1, 0 0))' )"
+GEO_FILLS: dict[str, dict[str, str]] = {
+    "ch.functions.geo.coordinates.": {
+        "lon1_deg": "1.0",
+        "lat1_deg": "2.0",
+        "lon2_deg": "3.0",
+        "lat2_deg": "4.0",
+    },
+    "ch.functions.geo.flipcoordinates": {"coordinates": "( 1.0 , 2.0 )"},
+    "ch.functions.other.flipcoordinates": {"geometry": GEO_POLYGON},
+    "ch.functions.geo.geohash.": {
+        "hash_str": "'s02'",
+        "longitude": "1.0",
+        "latitude": "2.0",
+        "longitude_min": "1.0",
+        "latitude_min": "2.0",
+        "longitude_max": "3.0",
+        "latitude_max": "4.0",
+    },
+    "ch.functions.geo.geometry.": {"geom": "readWKT ( 'POLYGON ((0 0, 1 0, 1 1, 0 0))' )"},
+    "ch.functions.geo.h3.": {
+        "index": H3_CELL,
+        "h3index": H3_CELL,
+        "h3_index": H3_CELL,
+        "index_str": "'85756aa3fffffff'",
+        "index1": H3_CELL,
+        "index2": H3_NEIGHBOUR,
+        "edge": H3_EDGE,
+        "origin_index": H3_CELL,
+        "destination_index": H3_NEIGHBOUR,
+        "start": H3_CELL,
+        "end": H3_NEIGHBOUR,
+        "resolution": "6",
+        "k": "1",
+        "lat": "1.0",
+        "lon": "2.0",
+        "lat1": "1.0",
+        "lon1": "2.0",
+        "lat2": "3.0",
+        "lon2": "4.0",
+        "geometry": GEO_POLYGON,
+    },
+    "ch.functions.geo.h3.h3toparent": {"index": H3_CELL, "resolution": "4"},
+    "ch.functions.geo.h3.h3hexring": {"index": H3_CELL, "k": "toUInt16 ( 1 )"},
+    **dict.fromkeys(
+        (
+            "ch.functions.geo.h3.h3exactedgelength*",
+            "ch.functions.geo.h3.h3getunidirectionaledgeboundary",
+            "ch.functions.geo.h3.h3unidirectionaledgeisvalid",
+        ),
+        {"index": H3_EDGE},
+    ),
+    **{
+        f"ch.functions.geo.polygon.readwkt{shape}": {"wkt_string": wkt}
+        for shape, wkt in (
+            ("point", "'POINT (1 2)'"),
+            ("linestring", "'LINESTRING (1 2, 3 4)'"),
+            ("multilinestring", "'MULTILINESTRING ((1 2, 3 4))'"),
+            ("ring", "'POLYGON ((0 0, 1 0, 1 1, 0 0))'"),
+        )
+    },
+    **{
+        f"ch.functions.geo.polygon.readwkb{shape.lower()}": {
+            "wkb_string": f"WKB ( readWKT{shape} ( '{wkt}' ) )"
+        }
+        for shape, wkt in (
+            ("Point", "POINT (1 2)"),
+            ("LineString", "LINESTRING (1 2, 3 4)"),
+            ("MultiLineString", "MULTILINESTRING ((1 2, 3 4))"),
+        )
+    },
+    "ch.functions.geo.polygon.wkt": {"geo_data": GEO_POLYGON},
+    "ch.functions.geo.s2.": {
+        "lon": "1.0",
+        "lat": "2.0",
+        "center": S2_LOW,
+        "point": S2_MID,
+        "degrees": "3.0",
+        "center1": S2_LOW,
+        "center2": S2_HIGH,
+        "radius1": "2.0",
+        "radius2": "3.0",
+        "s2index": S2_LOW,
+        "s2index1": S2_LOW,
+        "s2index2": S2_HIGH,
+        "s2point_low": S2_LOW,
+        "s2point_high": S2_HIGH,
+        "s2_point": S2_MID,
+        "s2_point_low": S2_LOW,
+        "s2_point_hi": S2_HIGH,
+        "s2_rect1_point_low": S2_LOW,
+        "s2_rect1_point_hi": S2_HIGH,
+        "s2_rect2_point_low": S2_MID,
+        "s2_rect2_point_hi": "geoToS2 ( 4.0 , 5.0 )",
+    },
+    "ch.functions.geo.svg": {"geometry": GEO_POLYGON, "style": "'fill:blue'"},
+}
+FUNCTION_FILLS: dict[str, dict[str, str]] = {
+    **GEO_FILLS,
+    **{f"ch.functions.date-time.{name}": fills for name, fills in DATE_TIME_FILLS.items()},
+    "ch.functions.time-window.": {
+        "time_attr": "now ( )",
+        "hop_interval": "INTERVAL 5 MINUTE",
+        "window_interval": "INTERVAL 15 MINUTE",
+        "interval": "INTERVAL 15 MINUTE",
+    },
+    "ch.functions.time-series.": {
+        "series": "[ 1 , 2 , 3 , 1 , 2 , 3 , 1 , 2 , 3 , 1 , 2 , 3 ]",
+        "period": "3",
+        "min_percentile": "0.25",
+        "max_percentile": "0.75",
+        "k": "1.5",
+        "start_timestamp": f"toDateTime ( {DATETIME_TEXT} )",
+        "end_timestamp": "toDateTime ( '2020-01-01 00:01:00' )",
+        "step": "30",
+        "values": "[ 2 , 4 , 6 ]",
+    },
+    "ch.functions.array.": {
+        "arr_x": "[ 1 , 2 ]",
+        "arr_y": "[ 2 , 3 ]",
+        "set": "[ 1 , 2 ]",
+        "subset": "[ 2 ]",
+        "clear_depth": "1",
+        "max_array_depth": "1",
+        "from": "[ 1 , 2 ]",
+        "to": "[ 2 , 3 ]",
+        "from_weights": "[ 1 , 2 ]",
+        "to_weights": "[ 2 , 1 ]",
+        "v1": "[ 1 , 2 ]",
+        "v2": "[ 3 , 4 ]",
+        "predicted": "[ 0.2 , 0.8 ]",
+        "label": "[ 0 , 1 ]",
+        "scores": "[ 0.2 , 0.8 ]",
+        "labels": "[ 0 , 1 ]",
+        "scale": "true",
+        "partial_offsets": "[ 0 , 0 , 1 , 1 ]",
+        "samples": "1",
+        "seed": "123",
+    },
+    "ch.functions.array.arrayexcept": {"source": "[ 1 , 2 ]", "except": "[ 2 ]"},
+    "ch.functions.array.arraypartialshuffle": {"limit": "1", "seed": "123"},
+    **dict.fromkeys(
+        ("ch.functions.array.arrayaucpr", "ch.functions.array.arrayprauc"),
+        {"scores": "[ 0.2 , 0.8 ]", "labels": "[ 0 , 1 ]", "partial_offsets": "[ 0 , 0 , 1 ]"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.array.array-remove", "ch.functions.array.arrayremove"), {"elem": "2"}
+    ),
+    **dict.fromkeys(
+        ("ch.functions.array.length", "ch.functions.array.octet-length"), {"x": "[ 1 , 2 ]"}
+    ),
+    "ch.functions.array.array": {"x1": "1", "x2": "2", "x_n": "3"},
+    "ch.functions.array.arrayfold": {"acc": "toUInt64 ( 0 )"},
+    "ch.functions.array.reverse": {"str": "'abc'"},
+    **dict.fromkeys(
+        tuple(
+            f"ch.functions.array.array{name}"
+            for name in (
+                "concat",
+                "enumerateuniq",
+                "intersect",
+                "symmetricdifference",
+                "union",
+                "uniq",
+                "zip",
+                "zipunaligned",
+            )
+        ),
+        {"arr_n": "[ 5 , 6 ]"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.array.arraycumsum", "ch.functions.array.arraycumsumnonnegative"),
+        {"arr_n": "[ 5 , 6 ]", "func": "( x , y , z ) -> x + y + z"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.array.arraysort", "ch.functions.array.arrayreversesort"),
+        {"arr_n": "[ 5 , 6 ]", "f": "( x , y , z ) -> x + y + z"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.array.arrayreduce", "ch.functions.array.arrayreduceinranges"),
+        {"agg_f": "'uniq'", "arr_n": "[ 5 , 6 ]", "ranges": "[ ( 1 , 2 ) ]"},
+    ),
+    "ch.functions.array.arrayresize": {"size": "3", "extender": "0"},
+    "ch.functions.array.arrayshingles": {"l": "2"},
+    "ch.functions.array.range": {"start": "1", "end": "6", "step": "2"},
+    "ch.functions.bitmap.": {
+        "bitmap": "bitmapBuild ( [ 1 , 3 , 5 ] )",
+        "bitmap1": "bitmapBuild ( [ 1 , 3 , 5 ] )",
+        "bitmap2": "bitmapBuild ( [ 2 , 3 ] )",
+        "end": "5",
+        "cardinality_limit": "2",
+        "from_array": "[ 1 , 3 ]",
+        "to_array": "[ 2 , 4 ]",
+    },
+    "ch.functions.distance.": {
+        "vector": "[ 3 , 4 ]",
+        "vector1": "[ 3 , 4 ]",
+        "vector2": "[ 2 , 1 ]",
+        "p": "3",
+    },
+    **dict.fromkeys(
+        (
+            "ch.functions.distance.cosinedistancetransposed",
+            "ch.functions.distance.distancecosinetransposed",
+            "ch.functions.distance.distancel2transposed",
+            "ch.functions.distance.l2distancetransposed",
+        ),
+        {
+            "vector1": "CAST ( [ 3 , 4 ] AS QBit ( Float32 , 2 ) )",
+            "vector2": "[ 2 , 1 ]",
+            "p": "16",
+        },
+    ),
+    "ch.functions.numeric-indexed-vector.numericindexedvector*": {
+        "map": "map ( 1 , 5 , 2 , 8 )",
+        "v": "numericIndexedVectorBuild ( map ( 1 , 5 , 2 , 8 ) )",
+        "v1": "numericIndexedVectorBuild ( map ( 1 , 5 , 2 , 8 ) )",
+        "v2": "numericIndexedVectorBuild ( map ( 1 , 2 , 2 , 3 ) )",
+        "i": "2",
+    },
+    "ch.functions.tuple.": {
+        "t": "( 8 , 9 )",
+        "t1": "( 8 , 9 )",
+        "t2": "( 2 , 3 )",
+        "tuple1": "( 8 , 9 )",
+        "tuple_num": "( 8 , 9 )",
+        "tuple_div": "( 2 , 3 )",
+        "tuple_mod": "( 3 , 4 )",
+        "div": "2",
+        "input": "CAST ( ( 1 , ( 2 , 3 ) ) AS Tuple ( a UInt8 , b Tuple ( c UInt8 , d UInt8 ) ) )",
+    },
+    "ch.functions.tuple.untuple": {"x": "( 8 , 9 )"},
+    "ch.functions.tuple-map.": {
+        "key1": "'a'",
+        "key2": "'b'",
+        "value1": "1",
+        "value2": "2",
+        "keys": "[ 1 , 3 ]",
+        "values": "[ 2 , 4 ]",
+        "map1": "map ( 'a' , 1 )",
+        "map2": "map ( 'a' , 2 )",
+        "arg1": "map ( 'a' , 1 )",
+        "arg2": "map ( 'a' , 2 )",
+        "maps": "map ( 'a' , 1 ) , map ( 'b' , 2 )",
+    },
+    **dict.fromkeys(
+        (
+            "ch.functions.tuple-map.mapall",
+            "ch.functions.tuple-map.mapexists",
+            "ch.functions.tuple-map.mapfilter",
+        ),
+        {"func": "( k , v ) -> v > 0"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.tuple-map.mappartialsort", "ch.functions.tuple-map.mappartialreversesort"),
+        {"func": "( k , v ) -> v", "limit": "1"},
+    ),
+    **dict.fromkeys(
+        (
+            "ch.functions.tuple-map.mapcontainsvaluelike",
+            "ch.functions.tuple-map.mapextractvaluelike",
+        ),
+        {"map": "map ( 1 , 'abc' )"},
+    ),
+    "ch.functions.tuple-map.mappopulateseries": {
+        "map": "map ( 1 , 2 , 3 , 4 )",
+        "keys": "[ 1 , 3 ]",
+        "values": "[ 2 , 4 ]",
+        "max": "5",
+    },
+    "ch.functions.arithmetic.avg2": {"x1": "1", "x2": "2"},
+    "ch.functions.arithmetic.midpoint": {"x1": "1", "x2": "2"},
+    "ch.functions.arithmetic.dividedecimal": {
+        "x": "toDecimal32 ( 1 , 2 )",
+        "y": "toDecimal32 ( 2 , 2 )",
+        "result_scale": "2",
+    },
+    "ch.functions.arithmetic.multiplydecimal": {
+        "a": "toDecimal32 ( 1 , 2 )",
+        "b": "toDecimal32 ( 2 , 2 )",
+        "result_scale": "2",
+    },
+    "ch.functions.bit.bitslice": {"s": "'Hello'", "length": "8"},
+    "ch.functions.bit.bittest": {"a": "1", "i": "0"},
+    **dict.fromkeys(
+        ("ch.functions.bit.bittestall", "ch.functions.bit.bittestany"),
+        {"a": "1", "index1": "0", "index2": "1", "index_n": "2"},
+    ),
+    **dict.fromkeys(
+        (
+            "ch.functions.conditional.casewithoutexpr",
+            "ch.functions.conditional.casewithoutexpression",
+            "ch.functions.conditional.multiif",
+        ),
+        SEARCHED_CASE_FILLS,
+    ),
+    "ch.functions.conditional.clamp": {"min": "0", "max": "2"},
+    **dict.fromkeys(
+        ("ch.functions.conditional.greatest", "ch.functions.conditional.least"),
+        {"x1": "1", "x2": "2"},
+    ),
+    "ch.functions.conditional.if": {"cond": "1 = 1", "then": "1", "else": "2"},
+    "ch.functions.encoding.bech32decode": {
+        "address": "'bc1w508d6qejxtdg4y5r3zarvary0c5xw7kj7gz7z'"
+    },
+    "ch.functions.encoding.bech32encode": {
+        "hrp": "'bc'",
+        "data": "unhex ( '751e76e8199196d454941c45d1b3a323f1433bd6' )",
+        "witver": "0",
+    },
+    **dict.fromkeys(
+        (
+            "ch.functions.encoding.bin",
+            "ch.functions.encoding.hex",
+            "ch.functions.encoding.bitpositionstoarray",
+        ),
+        {"arg": "1"},
+    ),
+    "ch.functions.encoding.unbin": {"arg": "'1'"},
+    "ch.functions.encoding.unhex": {"arg": "'41'"},
+    "ch.functions.encoding.hilbertdecode": {"tuple_size": "2", "code": "31"},
+    "ch.functions.encoding.hilbertencode": CURVE_FILLS,
+    "ch.functions.encoding.mortonencode": CURVE_FILLS,
+    "ch.functions.encoding.mortondecode": {
+        "tuple_size": "2",
+        "code": "53",
+        "range_mask": "tuple ( 1 )",
+    },
+    **dict.fromkeys(
+        ("ch.functions.encoding.sqid", "ch.functions.encoding.sqidencode"),
+        {"n1": "1", "n2": "2"},
+    ),
+    "ch.functions.encoding.sqiddecode": {"sqid": "'gXHfJ1C6dN'"},
+    "ch.functions.financial.financialinternalrateofreturn": {
+        "cashflows": "[ -100 , 39 , 59 , 55 , 20 ]",
+        "guess": "0.1",
+    },
+    "ch.functions.financial.financialinternalrateofreturnextended": {
+        "cashflow": "[ -10000 , 5750 , 4250 , 3250 ]",
+        "date": CASH_DATES,
+        "guess": "0.1",
+        "daycount": "'ACT_365F'",
+    },
+    "ch.functions.financial.financialnetpresentvalue": {
+        "rate": "0.08",
+        "cashflows": "[ -40000. , 5000. , 8000. , 12000. , 30000. ]",
+        "start_from_zero": "true",
+    },
+    "ch.functions.financial.financialnetpresentvalueextended": {
+        "rate": "0.1",
+        "cashflows": "[ -10000. , 5750. , 4250. , 3250. ]",
+        "dates": CASH_DATES,
+        "daycount": "'ACT_365F'",
+    },
+    "ch.functions.functions-for-nulls.ifnull": {"alt": "2"},
+    "ch.functions.hash.": {
+        "arg": "'abc'",
+        "arg1": "'abc'",
+        "arg2": "'def'",
+        "arg_n": "'ghi'",
+        "s": "'abc'",
+        "k0": "toUInt64 ( 1 )",
+        "k1": "toUInt64 ( 2 )",
+        "key": "42",
+        "buckets": "4",
+        "input": "42",
+        "int": "42",
+        "ngramsize": "2",
+        "shinglesize": "2",
+        "hashnum": "3",
+    },
+    "ch.functions.hash.inthash32": {"arg": "42"},
+    "ch.functions.hash.javahashutf16le": {"arg": "'ab'"},
+    "ch.functions.ip-address.cutipv6": {
+        "x": "IPv6StringToNum ( '2001:db8::1' )",
+        "bytes_to_cut_for_ipv6": "2",
+        "bytes_to_cut_for_ipv4": "1",
+    },
+    **dict.fromkeys(
+        ("ch.functions.ip-address.inet6-ntoa", "ch.functions.ip-address.ipv6numtostring"),
+        {"x": "IPv6StringToNum ( '2001:db8::1' )"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.ip-address.inet-aton", "ch.functions.ip-address.ipv4stringtonum"),
+        {"string": "'192.0.2.1'"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.ip-address.inet6-aton", "ch.functions.ip-address.ipv6stringtonum"),
+        {"string": "'2001:db8::1'"},
+    ),
+    "ch.functions.ip-address.ipv4cidrtorange": {"ipv4": "toIPv4 ( '192.0.2.1' )", "cidr": "24"},
+    "ch.functions.ip-address.ipv6cidrtorange": {"ipv6": "toIPv6 ( '2001:db8::1' )", "cidr": "64"},
+    "ch.functions.ip-address.ipv4toipv6": {"x": "toIPv4 ( '192.0.2.1' )"},
+    "ch.functions.ip-address.isipaddressinrange": {
+        "address": "'192.0.2.1'",
+        "prefix": "'192.0.2.0/24'",
+    },
+    **{
+        f"ch.functions.ip-address.toipv{version}{suffix}": {
+            "x": address,
+            "string": address,
+            "default": f"toIPv{version} ( {address} )",
+        }
+        for (version, address), suffix in product(
+            ((4, "'192.0.2.1'"), (6, "'2001:db8::1'")), ("ordefault", "ornull", "orzero")
+        )
+    },
+    "ch.functions.ip-address.toipv6": {"x": "'2001:db8::1'"},
+    **dict.fromkeys(
+        ("ch.functions.json.dynamictype", "ch.functions.json.isdynamicelementinshareddata"),
+        {"dynamic": "CAST ( 1 AS Dynamic )"},
+    ),
+    "ch.functions.json.": {
+        "indices_or_keys": "'a'",
+        "return_type": "'UInt64'",
+        "value_type": "'UInt64'",
+        "path": "'$.a'",
+    },
+    **{
+        f"ch.functions.json.json{kind}paths{suffix}": {
+            "json": "CAST ( '{\"a\":1}' AS JSON )",
+        }
+        for kind, suffix in product(("all", "dynamic", "shareddata"), ("", "withtypes"))
+    },
+    **dict.fromkeys(
+        ("ch.functions.logical.and", "ch.functions.logical.or", "ch.functions.logical.xor"),
+        {"val1": "1", "val2": "0"},
+    ),
+    "ch.functions.logical.not": {"val": "1"},
+    **dict.fromkeys(
+        ("ch.functions.math.width-bucket", "ch.functions.math.widthbucket"),
+        {"operand": "10.15", "low": "-8.6", "high": "23", "count": "18"},
+    ),
+    "ch.functions.other.bar": {"x": "5", "min": "0", "max": "10", "width": "8"},
+    "ch.functions.other.blockserializedsize": {"x1": "1", "x2": "'a'"},
+    "ch.functions.other.bytesize": {"arg1": "1", "arg2": "'a'"},
+    **dict.fromkeys(
+        ("ch.functions.other.coloroklchtosrgb", "ch.functions.other.colorsrgbtooklch"),
+        {"tuple": "( 0.3 , 0.2 , 0.1 )", "gamma": "2.2"},
+    ),
+    "ch.functions.other.defaultvalueoftypename": {"type": "'UInt32'"},
+    "ch.functions.other.errorcodetoname": {"error_code": "62"},
+    "ch.functions.other.finalizeaggregation": {"state": "sumState ( 1 )"},
+    "ch.functions.other.generaterandomstructure": {"number_of_columns": "2", "seed": "1"},
+    "ch.functions.other.getsizeofenumtype": {"x": "CAST ( 'a' AS Enum8 ( 'a' = 1 ) )"},
+    "ch.functions.other.isdecimaloverflow": {"value": "toDecimal32 ( 12 , 2 )", "precision": "4"},
+    "ch.functions.other.macnumtostring": {"num": "1"},
+    **dict.fromkeys(
+        ("ch.functions.other.macstringtonum", "ch.functions.other.macstringtooui"),
+        {"s": "'02:00:00:00:00:01'"},
+    ),
+    **dict.fromkeys(
+        (
+            "ch.functions.other.minsamplesizecontinous",
+            "ch.functions.other.minsamplesizecontinuous",
+            "ch.functions.other.minsamplesizeconversion",
+        ),
+        {"baseline": "0.2", "sigma": "0.3", "mde": "0.1", "power": "0.8", "alpha": "0.05"},
+    ),
+    **dict.fromkeys(
+        (
+            "ch.functions.other.normalizedqueryhash",
+            "ch.functions.other.normalizedqueryhashkeepnames",
+            "ch.functions.other.normalizequery",
+            "ch.functions.other.normalizequerykeepnames",
+        ),
+        {"x": "'SELECT 1'"},
+    ),
+    **dict.fromkeys(
+        (
+            "ch.functions.other.parsereadablesize",
+            "ch.functions.other.parsereadablesizeornull",
+            "ch.functions.other.parsereadablesizeorzero",
+        ),
+        {"x": "'1 KiB'"},
+    ),
+    "ch.functions.other.parsetimedelta": {"timestr": "'1 second'"},
+    "ch.functions.other.runningconcurrency": {
+        "start": "toDateTime ( 1 )",
+        "end": "toDateTime ( 2 )",
+    },
+    "ch.functions.other.transform": {"x": "1", "array_from": "[ 1 ]", "array_to": "[ 2 ]"},
+    "ch.functions.other.varianttype": {"variant": "CAST ( 1 AS Variant ( UInt8 , String ) )"},
+    "ch.functions.splitting-merging.": {
+        "s": "'a b'",
+        "arr": "[ 'a' , 'b' ]",
+        "separator": "' '",
+        "max_substrings": "2",
+        "regexp": "'([a-z])'",
+    },
+    "ch.functions.string-replace.": {
+        "s": "'abc'",
+        "pattern": "'a'",
+        "replacement": "'x'",
+        "replace": "'x'",
+        "from": "'a'",
+        "to": "'x'",
+    },
+    "ch.functions.string-replace.format": {"pattern": "'{}'", "s0": "'a'", "s1": "'b'"},
+    "ch.functions.string.": {
+        "s": "'abc.def'",
+        "c": "'/'",
+        "s1": "'alpha'",
+        "s2": "'alphi'",
+        "s1_offset": "0",
+        "s2_offset": "1",
+        "num_bytes": "3",
+        "prefix": "'abc'",
+        "suffix": "'def'",
+        "str": "'café'",
+        "input": "' abc '",
+        "trim_characters": "' '",
+        "sep": "','",
+        "exp1": "'a'",
+        "exp2": "'b'",
+        "delim": "'.'",
+        "count": "1",
+        "number": "'15'",
+        "from_base": "10",
+        "to_base": "16",
+        "from": "'UTF-8'",
+        "to": "'ASCII'",
+        "html": "'<p>abc</p>'",
+        "plaintext": "'abc'",
+        "encoded": "'YWJj'",
+        "expr": "'/a/b'",
+        "haystack": "'abc123'",
+        "pattern": "'([0-9]+)'",
+        "index": "1",
+        "min_ngram_length": "3",
+        "max_ngram_length": "4",
+    },
+    **dict.fromkeys(
+        ("ch.functions.string.base32decode", "ch.functions.string.trybase32decode"),
+        {"encoded": "'MFRGG==='"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.string.punycodedecode", "ch.functions.string.trypunycodedecode"),
+        {"s": "'bcher-kva'"},
+    ),
+    **dict.fromkeys(
+        (
+            "ch.functions.splitting-merging.extractallgroups",
+            "ch.functions.string-search.extractallgroups",
+            "ch.functions.string-search.extractallgroupshorizontal",
+        ),
+        {"s": "'a1 b2'", "regexp": "'([a-z])([0-9])'"},
+    ),
+    **dict.fromkeys(
+        ("ch.functions.string-search.hastoken", "ch.functions.string-search.hastokenornull"),
+        {"token": "'abc'"},
+    ),
+    "ch.functions.ulid.ulidstringtodatetime": {"ulid": "'01ARZ3NDEKTSV4RRFFQ69G5FAV'"},
+    **dict.fromkeys(
+        ("ch.functions.url.port", "ch.functions.url.portrfc"),
+        {"url": "'https://example.com/items'", "default_port": "toUInt16 ( 443 )"},
+    ),
+    **dict.fromkeys(
+        (
+            "ch.functions.uuid.datetimetosnowflakeid",
+            "ch.functions.uuid.datetimetouuidv7",
+        ),
+        {"value": "toDateTime ( '2024-01-01 12:00:00' )", "epoch": "0"},
+    ),
+    "ch.functions.uuid.datetime64tosnowflakeid": {
+        "value": "toDateTime64 ( '2024-01-01 12:00:00.123' , 3 )",
+        "epoch": "0",
+    },
+    **dict.fromkeys(
+        ("ch.functions.uuid.snowflakeidtodatetime", "ch.functions.uuid.snowflakeidtodatetime64"),
+        {"value": "toUInt64 ( 4194304 )", "epoch": "0"},
+    ),
+    "ch.functions.uuid.touuidordefault": {"default": f"toUUID ( {UUID_TEXT} )"},
+    "ch.functions.uuid.touuidornull": {"x": UUID_TEXT},
+    "ch.functions.uuid.uuidnumtostring": {
+        "binary": f"UUIDStringToNum ( {UUID_TEXT} )",
+        "variant": "1",
+    },
+    "ch.functions.uuid.uuidv7todatetime": {
+        "uuid": "toUUID ( '018cc251-f400-7000-8000-000000000001' )",
+    },
+    "ch.expressions.operator.concat": {"s1": "'abc'", "s2": "'b'"},
+    "ch.expressions.operator.dot": {"a": "( 1 , 2 )", "n": "1"},
+    "ch.expressions.operator.dot.tuple-creation-operator": {"x1": "1", "x2": "2"},
+    **dict.fromkeys(
+        (
+            "ch.expressions.operator.ilike",
+            "ch.expressions.operator.like",
+            "ch.expressions.operator.not-like",
+        ),
+        {"a": "'abc'", "b": "'a%'"},
+    ),
+    "ch.expressions.operator.subscript": {"a": "[ 1 , 2 ]", "n": "1"},
+    "ch.expressions.operator.subscript-dot": {"x1": "1", "x2": "2"},
+    "ch.expressions.type.aggregatefunction": {
+        "aggregate_function_name": "sum",
+        "types_of_arguments": "UInt64",
+    },
+    "ch.expressions.type.simpleaggregatefunction": {
+        "aggregate_function_name": "sum",
+        "types_of_arguments": "UInt64",
+    },
+    "ch.expressions.type.array.array": {"t": "1"},
+    "ch.expressions.type.array.array-type": {"t": "Int32"},
+    "ch.expressions.type.decimal": {"p": "9", "s": "2"},
+    "ch.expressions.type.enum": {"value": "10"},
+    "ch.expressions.type.float": {"p": "8", "s": "2"},
+    "ch.expressions.type.dynamic": {"n": "8"},
+    "ch.expressions.type.lowcardinality": {"data_type": "String"},
+    "ch.expressions.type.nested-data-structures": {
+        "name1": "n1",
+        "name2": "n2",
+        "type1": "Int32",
+        "type2": "Int32",
+    },
+    "ch.expressions.type.qbit": {"element_type": "Float32", "dimension": "8"},
+    "ch.expressions.type.tuple.tuple": {"t1": "1", "t2": "2"},
+    "ch.expressions.type.tuple.tuple-type": {"t1": "Int32", "name1": "n1"},
+    "ch.expressions.type.variant": {"t1": "Int32", "t2": "String"},
+}
 FORM_FILLS: dict[str, dict[str, str]] = {
+    **CONVERSION_FILLS,
+    **FUNCTION_FILLS,
     "ch.ddl.create.table.": {"table_name": "t3", "name1": "c3", "name2": "c4", "type1": "Int32"},
     "ch.ddl.create.view.": {"table_name": "v3", "name": "v3"},
     "ch.ddl.create.database": {"db_name": "d3"},
@@ -230,9 +1125,6 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "datatype2": "Int32",
     },
     "ch.functions.table.mysql": {"replace_query": "0"},
-    "ch.functions.date-time.date-bin": {"unit": "DAY"},
-    "ch.functions.date-time.time-bucket": {"unit": "DAY"},
-    "ch.functions.date-time.tostartofinterval": {"unit": "DAY"},
     "ch.query.select.sample": {"k": "0.1", "m": "0.5"},
     "ch.dml.insert-into.from-infile": {"type": "'gzip'"},
     "ch.query.select.into-outfile": {"type": "'gzip'"},
@@ -363,6 +1255,24 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "ch.expressions.type.map.map-subscript": EXPRESSION_CONTEXT,
     "ch.expressions.type.newjson.select-from": ("", ""),
     "ch.expressions.operator.arrow": ("SELECT arrayMap ( ", " , [ 1 ] )"),
+    **dict.fromkeys(
+        (
+            "ch.expressions.type.aggregatefunction",
+            "ch.expressions.type.simpleaggregatefunction",
+            "ch.expressions.type.array.array-type",
+            "ch.expressions.type.geo",
+            "ch.expressions.type.lowcardinality",
+            "ch.expressions.type.map.map",
+            "ch.expressions.type.nested-data-structures",
+            "ch.expressions.type.nullable",
+            "ch.expressions.type.tuple.tuple-type",
+            "ch.expressions.type.variant",
+        ),
+        TYPE_COLUMN_CONTEXT,
+    ),
+    "ch.expressions.type.array.array": VALUE_CONTEXT,
+    "ch.expressions.type.tuple.tuple": VALUE_CONTEXT,
+    "ch.expressions.type.special-data-types.nothing": ARRAY_TYPE_CONTEXT,
 }
 FAMILY_CONTEXTS: dict[str, tuple[str, str]] = {
     **dict.fromkeys(STATEMENT_FAMILIES, ("", "")),
@@ -393,6 +1303,7 @@ KEYWORD_NOTE: str = (
 )
 NAME_WRONG: str = "a numeric literal"
 NAME_WRONG_FILL: str = "1"
+AGGREGATE_NAME: str = "aggregate function name"
 WORD_CLASS: str = "word"
 QUOTA_WORDS: dict[str, str] = {
     name: WORD_CLASS
@@ -454,6 +1365,7 @@ FORM_CLASSES: dict[str, dict[str, str]] = {
     "ch.functions.table.remote.": {"table": "expression", "db": "expression"},
     "ch.functions.table.cluster": {"table": "expression", "db": "expression"},
     "ch.expressions.type.aggregatefunction": {"aggregate_function_name": "expression"},
+    "ch.expressions.type.simpleaggregatefunction": {"aggregate_function_name": AGGREGATE_NAME},
     "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip": {
         "path": "identifier",
         "type_name": "data_type",

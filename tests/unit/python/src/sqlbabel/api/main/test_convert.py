@@ -414,6 +414,7 @@ def test_given_duckdb_sources_when_summing_then_widen_before_aggregation(
         "sources:\n  - name: orders\n    schema: marts\n    table: Orders\n"
         "    columns:\n      - name: Net\n        type: DECIMAL(12,2)\n"
         "      - name: status\n        type: VARCHAR\n"
+        "      - name: orders.status\n        type: INTEGER\n"
     )
     options: ConvertOptions = ConvertOptions(
         dialect="duckdb", target=test_case.target, project=tmp_path
@@ -448,6 +449,20 @@ def test_given_duckdb_sources_when_summing_then_widen_before_aggregation(
     assert sqlbabel.convert(
         sql="SELECT marts.orders.net FROM marts.orders", options=options
     ).converted
+    names: Conversion = sqlbabel.convert(
+        sql='WITH "order.items" AS (SELECT "orders.status" AS "item code", '
+        'orders.status AS "orders.status" FROM marts.orders) '
+        'SELECT "item code", "order.items"."orders.status" FROM "order.items"',
+        options=options,
+    )
+    assert names.converted, names.diagnostics
+    assert (
+        "`orders`.`orders.status` AS `item code`, `orders`.`status` AS `orders.status`".replace(
+            "`", test_case.quote
+        )
+        in names.sql
+    )
+    assert "`order.items`.`orders.status`".replace("`", test_case.quote) in names.sql
     bad: Conversion = sqlbabel.convert(
         sql="SELECT bad.orders.net FROM marts.orders", options=options
     )
@@ -457,6 +472,9 @@ def test_given_duckdb_sources_when_summing_then_widen_before_aggregation(
         "SELECT SUM(net) FROM marts.orders WHERE net > 0",
         "SELECT SUM(DISTINCT net) FROM marts.orders",
         "SELECT orders.net FROM marts.orders o",
+        'SELECT "orders.net" FROM marts.orders',
+        'SELECT "marts.orders".status FROM marts.orders',
+        'SELECT status FROM "marts.orders"',
         "SELECT missing FROM marts.orders",
         "SELECT net FROM orders",
     ):

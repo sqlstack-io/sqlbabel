@@ -14,5 +14,6 @@ pub(crate) fn sqlite_profile() -> FingerprintProfile {
         texts: |sql| shared_texts(sql, Dialect::SQLite),
         is_reserved: |word| is_generic_reserved(word) && !NAME_KEYWORDS.contains(&word),
         folds_in_context: acts_as_keyword,
+        parse: None,
     }
 }
