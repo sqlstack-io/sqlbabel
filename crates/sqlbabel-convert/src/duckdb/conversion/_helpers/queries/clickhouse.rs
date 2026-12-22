@@ -181,9 +181,25 @@ fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, Str
     let alias = field(table, "alias");
     let alias = (!alias.is_null()).then(|| identifier(alias)).transpose()?;
     let mut distinct: Vec<String> = Vec::new();
-    for (i, (column, _)) in columns.iter().enumerate() {
-        let mut seen: BTreeSet<&String> = BTreeSet::new();
-        if rows.iter().all(|row| seen.insert(&row[i].sql)) {
+    for (i, (column, ty)) in columns.iter().enumerate() {
+        let unique = if *ty == DuckdbType::Timestamp {
+            // Fractional trailing zeroes change the spelling, not the order key.
+            let mut seen = BTreeSet::new();
+            rows.iter().all(|row| {
+                let instant = match &row[i].constant {
+                    Some(Constant::Temporal(sql)) => {
+                        temporal_text(sql).ok().and_then(naive_instant)
+                    }
+                    Some(Constant::Null) => return seen.insert(None),
+                    _ => return false,
+                };
+                instant.is_some() && seen.insert(instant)
+            })
+        } else {
+            let mut seen = BTreeSet::new();
+            rows.iter().all(|row| seen.insert(&row[i].sql))
+        };
+        if unique {
             distinct.push(column.clone());
         }
     }
@@ -329,6 +345,10 @@ fn arithmetic(
     // ClickHouse widens narrow integers and wraps overflow. Check every input pair before casting back.
     let limit = 1_i128 << (bits - 1);
     for (x, y) in input.values(a, log)?.into_iter().zip(input.values(b, log)?) {
+        // ClickHouse checks a zero divisor even when the dividend is NULL.
+        if matches!(kind, "operator" | "mod") && matches!(y, Constant::Int(0)) {
+            return Err(unsupported("integer division"));
+        }
         let (Constant::Int(x), Constant::Int(y)) = (x, y) else {
             continue;
         };
@@ -336,7 +356,7 @@ fn arithmetic(
             "add" => x + y,
             "sub" => x - y,
             "mul" => x * y,
-            _ if y == 0 || (x == -limit && y == -1) => return Err(unsupported("integer division")),
+            _ if x == -limit && y == -1 => return Err(unsupported("integer division")),
             _ => x / y,
         };
         if !(-limit..limit).contains(&result) {
