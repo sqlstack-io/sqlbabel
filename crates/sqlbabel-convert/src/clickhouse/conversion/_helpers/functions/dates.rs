@@ -31,15 +31,46 @@ pub(crate) fn date_call(
         "toUnixTimestamp64Micro" => 6,
         "toUnixTimestamp64Nano" => 9,
         _ => {
-            let [value] = arguments else {
-                return None;
+            let result = match arguments {
+                [value] => calendar(name, value)?,
+                [value, count] => shift(name, value, count)?,
+                _ => return None,
             };
-            let result = calendar(name, value)?;
             let _rule = site.log.rule(CONVERSION_RULE);
             return Some(Ok(result));
         }
     };
     Some(unix_timestamp(name, digits, arguments, site))
+}
+
+/// UTC DateTime wraps at 32 bits. Byte counts keep even week shifts inside the calendar table.
+fn shift(name: &str, value: &Emitted, count: &Emitted) -> Option<Emitted> {
+    if value.data_type != ClickHouseType::DateTime || count.data_type.bits()? != 8 {
+        return None;
+    }
+    let (sign, unit) = if let Some(unit) = name.strip_prefix("add") {
+        (1, unit)
+    } else {
+        (-1, name.strip_prefix("subtract")?)
+    };
+    let seconds = sign
+        * match unit {
+            "Seconds" => 1,
+            "Minutes" => 60,
+            "Hours" => 3600,
+            "Days" => 86400,
+            "Weeks" => 604800,
+            _ => return None,
+        };
+    let ticks = format!(
+        "CAST(epoch({}) AS BIGINT) + CAST({} AS BIGINT) * ({seconds})",
+        value.sql, count.sql
+    );
+    Some(Emitted::typed(
+        format!("make_timestamp((({ticks}) & 4294967295) * 1000000)"),
+        ClickHouseType::DateTime,
+        value.nullable || count.nullable,
+    ))
 }
 
 /// Calendar operations on UTC DateTime; week starts before the Date epoch clamp to 1970.
