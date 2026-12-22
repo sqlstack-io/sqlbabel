@@ -698,11 +698,10 @@ def test_given_the_same_options_when_converting_then_the_report_is_the_command_l
         BindCheckTestCase(
             "ClickHouse character position", "SELECT positionUTF8('éABC', 'B') AS r", True
         ),
-        BindCheckTestCase("ClickHouse normalization", "SELECT normalizeUTF8NFC('abc') AS r", False),
     ),
     ids=lambda case: case.description,
 )
-def test_given_clickhouse_when_converting_then_the_cli_and_python_apply_the_same_guards(
+def test_given_clickhouse_when_converting_then_the_cli_and_python_count_characters(
     test_case: BindCheckTestCase, tmp_path: Path
 ) -> None:
     conversion: Conversion = sqlbabel.convert(
@@ -712,12 +711,28 @@ def test_given_clickhouse_when_converting_then_the_cli_and_python_apply_the_same
         test_case.sql, ("--no-config", "--dialect", "clickhouse"), tmp_path
     )
     assert conversion.converted is test_case.expected_converted
-    if test_case.expected_converted:
-        assert duckdb.sql(conversion.sql).fetchall() == [(3,)]
-    else:
-        assert conversion.sql == ""
-        assert conversion.report["refusals"][0]["construct"] == "fn:NORMALIZEUTF8NFC"
-        assert conversion.diagnostics[0].code == "SBL0002"
+    with duckdb.connect() as connection:
+        assert connection.execute(conversion.sql).fetchall() == [(3,)]
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (BindCheckTestCase("ClickHouse normalization", "SELECT normalizeUTF8NFC('abc') AS r", False),),
+    ids=lambda case: case.description,
+)
+def test_given_clickhouse_normalization_when_converting_then_the_cli_and_python_refuse(
+    test_case: BindCheckTestCase, tmp_path: Path
+) -> None:
+    conversion: Conversion = sqlbabel.convert(
+        sql=test_case.sql, options=ConvertOptions(no_config=True, dialect="clickhouse")
+    )
+    assert conversion.report == command_report(
+        test_case.sql, ("--no-config", "--dialect", "clickhouse"), tmp_path
+    )
+    assert conversion.converted is test_case.expected_converted
+    assert conversion.sql == ""
+    assert conversion.report["refusals"][0]["construct"] == "fn:NORMALIZEUTF8NFC"
+    assert conversion.diagnostics[0].code == "SBL0002"
 
 
 @pytest.mark.parametrize(

@@ -1415,13 +1415,11 @@ pub(crate) fn strict_cli(
         .join(";\n");
     let report = convert_report(&arguments, &script)
         .unwrap_or_else(|error| panic!("{}: {error}", case.reference));
-    if dialect == crate::cli::models::SourceDialect::Clickhouse {
-        assert!(
-            report.divergences.is_empty(),
-            "{}: unexpected ClickHouse differences",
-            case.reference
-        );
-    }
+    assert!(
+        dialect != crate::cli::models::SourceDialect::Clickhouse || report.divergences.is_empty(),
+        "{}: unexpected ClickHouse differences",
+        case.reference
+    );
     assert_eq!(
         report.converted,
         report.refusals.is_empty(),
