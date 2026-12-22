@@ -77,6 +77,24 @@ pub(crate) fn multi_search(
 /// A string function with a supported argument list, or `None` to continue dispatch.
 pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> Option<Emitted> {
     let (value, rest) = arguments.split_first()?;
+    // Wider integers can be quoted according to the output format settings.
+    if name == "toJSONString"
+        && rest.is_empty()
+        && matches!(
+            value.data_type,
+            ClickHouseType::Integer {
+                bits: 8 | 16 | 32,
+                ..
+            }
+        )
+    {
+        let _rule = site.log.rule(STRING_RULE);
+        return Some(Emitted::typed(
+            format!("CAST({} AS VARCHAR)", value.sql),
+            ClickHouseType::String,
+            value.nullable,
+        ));
+    }
     if name == "space" && rest.is_empty() && value.data_type == ClickHouseType::integer(false, 8) {
         let _rule = site.log.rule(STRING_RULE);
         return Some(Emitted::typed(
@@ -116,6 +134,29 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> 
     };
     let bytes = |input: &str| format!("regexp_extract_all(hex({input}), '..')");
     let converted = match (name, rest) {
+        ("halfMD5", []) => count(format!("'0x' || left(md5({x}), 16)")),
+        ("compareSubstrings", [other, start, offset, size])
+            if other.data_type == ClickHouseType::String =>
+        {
+            let limit = size_literal(size)?;
+            let left = format!(
+                "substring({}, {}, {limit})",
+                ascii_text(x),
+                size_literal(start)? + 1
+            );
+            let right = format!(
+                "substring({}, {}, {limit})",
+                ascii_text(&other.sql),
+                size_literal(offset)? + 1
+            );
+            Emitted::typed(
+                format!(
+                    "CASE WHEN {left} < {right} THEN -1::TINYINT WHEN {left} > {right} THEN 1::TINYINT WHEN {left} = {right} THEN 0::TINYINT END"
+                ),
+                ClickHouseType::integer(true, 8),
+                nullable,
+            )
+        }
         ("stringBytesUniq", []) => Emitted::typed(
             format!("CAST(list_unique({}) AS USMALLINT)", bytes(x)),
             ClickHouseType::integer(false, 16),

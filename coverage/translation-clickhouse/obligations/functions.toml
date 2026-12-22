@@ -6549,6 +6549,28 @@ cases = ["cases/translation/functions/functions-for-nulls.tonullable.toml#t004_n
 required = true
 
 [[obligation]]
+id = "ch.functions.hash.halfmd5.t001"
+form = "ch.functions.hash.halfmd5"
+kind = "type_combination"
+target = "String"
+note = "halfMD5 with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/hash.halfmd5.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.hash.halfmd5.t002"
+form = "ch.functions.hash.halfmd5"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "halfMD5 with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/hash.halfmd5.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.in.t001"
 form = "ch.functions.in"
 kind = "type_combination"
@@ -7371,6 +7393,28 @@ note = "simpleJSONHas with Nullable(String) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/json.simplejsonhas.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.tojsonstring.t001"
+form = "ch.functions.json.tojsonstring"
+kind = "type_combination"
+target = "Int32"
+note = "toJSONString with Int32 input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.tojsonstring.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.json.tojsonstring.t002"
+form = "ch.functions.json.tojsonstring"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "toJSONString with Nullable(Int32) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/json.tojsonstring.toml#t002_null"]
 required = true
 
 [[obligation]]
@@ -11320,6 +11364,28 @@ note = "CHARACTER_LENGTH with Nullable(String) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/string.character-length.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.comparesubstrings.t001"
+form = "ch.functions.string.comparesubstrings"
+kind = "type_combination"
+target = "String"
+note = "compareSubstrings with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.comparesubstrings.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.comparesubstrings.t002"
+form = "ch.functions.string.comparesubstrings"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "compareSubstrings with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.comparesubstrings.toml#t002_null"]
 required = true
 
 [[obligation]]
