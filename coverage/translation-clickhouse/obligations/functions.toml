@@ -9321,6 +9321,28 @@ cases = ["cases/translation/functions/string-search.countsubstringscaseinsensiti
 required = true
 
 [[obligation]]
+id = "ch.functions.string-search.countsubstringscaseinsensitiveutf8.t001"
+form = "ch.functions.string-search.countsubstringscaseinsensitiveutf8"
+kind = "type_combination"
+target = "String"
+note = "countSubstringsCaseInsensitiveUTF8 with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string-search.countsubstringscaseinsensitiveutf8.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string-search.countsubstringscaseinsensitiveutf8.t002"
+form = "ch.functions.string-search.countsubstringscaseinsensitiveutf8"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "countSubstringsCaseInsensitiveUTF8 with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string-search.countsubstringscaseinsensitiveutf8.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.string-search.extract.t001"
 form = "ch.functions.string-search.extract"
 kind = "type_combination"
@@ -9362,6 +9384,50 @@ note = "hasSubsequence with Nullable(String) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/string-search.hassubsequence.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string-search.hassubsequencecaseinsensitive.t001"
+form = "ch.functions.string-search.hassubsequencecaseinsensitive"
+kind = "type_combination"
+target = "String"
+note = "hasSubsequenceCaseInsensitive with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string-search.hassubsequencecaseinsensitive.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string-search.hassubsequencecaseinsensitive.t002"
+form = "ch.functions.string-search.hassubsequencecaseinsensitive"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "hasSubsequenceCaseInsensitive with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string-search.hassubsequencecaseinsensitive.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string-search.hassubsequencecaseinsensitiveutf8.t001"
+form = "ch.functions.string-search.hassubsequencecaseinsensitiveutf8"
+kind = "type_combination"
+target = "String"
+note = "hasSubsequenceCaseInsensitiveUTF8 with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string-search.hassubsequencecaseinsensitiveutf8.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string-search.hassubsequencecaseinsensitiveutf8.t002"
+form = "ch.functions.string-search.hassubsequencecaseinsensitiveutf8"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "hasSubsequenceCaseInsensitiveUTF8 with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string-search.hassubsequencecaseinsensitiveutf8.toml#t002_null"]
 required = true
 
 [[obligation]]
@@ -9428,6 +9494,28 @@ note = "hasTokenOrNull with Nullable(String) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/string-search.hastokenornull.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string-search.ilike.t001"
+form = "ch.functions.string-search.ilike"
+kind = "type_combination"
+target = "String"
+note = "ilike with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string-search.ilike.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string-search.ilike.t002"
+form = "ch.functions.string-search.ilike"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "ilike with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string-search.ilike.toml#t002_null"]
 required = true
 
 [[obligation]]
@@ -9783,6 +9871,28 @@ cases = ["cases/translation/functions/string-search.multisearchfirstpositionutf8
 required = true
 
 [[obligation]]
+id = "ch.functions.string-search.notilike.t001"
+form = "ch.functions.string-search.notilike"
+kind = "type_combination"
+target = "String"
+note = "notILike with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string-search.notilike.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string-search.notilike.t002"
+form = "ch.functions.string-search.notilike"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "notILike with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string-search.notilike.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.string-search.notlike.t001"
 form = "ch.functions.string-search.notlike"
 kind = "type_combination"
@@ -9846,6 +9956,28 @@ note = "positionCaseInsensitive with Nullable(String) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/string-search.positioncaseinsensitive.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string-search.positioncaseinsensitiveutf8.t001"
+form = "ch.functions.string-search.positioncaseinsensitiveutf8"
+kind = "type_combination"
+target = "String"
+note = "positionCaseInsensitiveUTF8 with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string-search.positioncaseinsensitiveutf8.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string-search.positioncaseinsensitiveutf8.t002"
+form = "ch.functions.string-search.positioncaseinsensitiveutf8"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "positionCaseInsensitiveUTF8 with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string-search.positioncaseinsensitiveutf8.toml#t002_null"]
 required = true
 
 [[obligation]]
@@ -9937,6 +10069,28 @@ cases = ["cases/translation/functions/string.ascii.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.string.base64decode.t001"
+form = "ch.functions.string.base64decode"
+kind = "type_combination"
+target = "String"
+note = "base64Decode with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.base64decode.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.base64decode.t002"
+form = "ch.functions.string.base64decode"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "base64Decode with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.base64decode.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.string.base64encode.t001"
 form = "ch.functions.string.base64encode"
 kind = "type_combination"
@@ -9956,6 +10110,28 @@ note = "base64Encode with Nullable(String) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/string.base64encode.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.base64urldecode.t001"
+form = "ch.functions.string.base64urldecode"
+kind = "type_combination"
+target = "String"
+note = "base64URLDecode with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.base64urldecode.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.base64urldecode.t002"
+form = "ch.functions.string.base64urldecode"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "base64URLDecode with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.base64urldecode.toml#t002_null"]
 required = true
 
 [[obligation]]
@@ -10000,6 +10176,28 @@ note = "basename with Nullable(String) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/string.basename.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.bytehammingdistance.t001"
+form = "ch.functions.string.bytehammingdistance"
+kind = "type_combination"
+target = "String"
+note = "byteHammingDistance with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.bytehammingdistance.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.bytehammingdistance.t002"
+form = "ch.functions.string.bytehammingdistance"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "byteHammingDistance with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.bytehammingdistance.toml#t002_null"]
 required = true
 
 [[obligation]]
@@ -10267,6 +10465,28 @@ cases = ["cases/translation/functions/string.endswithcaseinsensitive.toml#t002_n
 required = true
 
 [[obligation]]
+id = "ch.functions.string.endswithcaseinsensitiveutf8.t001"
+form = "ch.functions.string.endswithcaseinsensitiveutf8"
+kind = "type_combination"
+target = "String"
+note = "endsWithCaseInsensitiveUTF8 with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.endswithcaseinsensitiveutf8.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.endswithcaseinsensitiveutf8.t002"
+form = "ch.functions.string.endswithcaseinsensitiveutf8"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "endsWithCaseInsensitiveUTF8 with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.endswithcaseinsensitiveutf8.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.string.endswithutf8.t001"
 form = "ch.functions.string.endswithutf8"
 kind = "type_combination"
@@ -10308,6 +10528,28 @@ note = "firstLine with Nullable(String) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/string.firstline.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.from-base64.t001"
+form = "ch.functions.string.from-base64"
+kind = "type_combination"
+target = "String"
+note = "FROM_BASE64 with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.from-base64.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.from-base64.t002"
+form = "ch.functions.string.from-base64"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "FROM_BASE64 with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.from-base64.toml#t002_null"]
 required = true
 
 [[obligation]]
@@ -10619,6 +10861,28 @@ cases = ["cases/translation/functions/string.mid.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.string.mismatches.t001"
+form = "ch.functions.string.mismatches"
+kind = "type_combination"
+target = "String"
+note = "mismatches with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.mismatches.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.mismatches.t002"
+form = "ch.functions.string.mismatches"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "mismatches with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.mismatches.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.string.normalizeutf8nfc.t001"
 form = "ch.functions.string.normalizeutf8nfc"
 kind = "type_combination"
@@ -10905,6 +11169,28 @@ cases = ["cases/translation/functions/string.startswithcaseinsensitive.toml#t002
 required = true
 
 [[obligation]]
+id = "ch.functions.string.startswithcaseinsensitiveutf8.t001"
+form = "ch.functions.string.startswithcaseinsensitiveutf8"
+kind = "type_combination"
+target = "String"
+note = "startsWithCaseInsensitiveUTF8 with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.startswithcaseinsensitiveutf8.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.startswithcaseinsensitiveutf8.t002"
+form = "ch.functions.string.startswithcaseinsensitiveutf8"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "startsWithCaseInsensitiveUTF8 with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.startswithcaseinsensitiveutf8.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.string.startswithutf8.t001"
 form = "ch.functions.string.startswithutf8"
 kind = "type_combination"
@@ -10924,6 +11210,72 @@ note = "startsWithUTF8 with Nullable(String) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/string.startswithutf8.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.stringbytesuniq.t001"
+form = "ch.functions.string.stringbytesuniq"
+kind = "type_combination"
+target = "String"
+note = "stringBytesUniq with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.stringbytesuniq.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.stringbytesuniq.t002"
+form = "ch.functions.string.stringbytesuniq"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "stringBytesUniq with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.stringbytesuniq.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.stringjaccardindex.t001"
+form = "ch.functions.string.stringjaccardindex"
+kind = "type_combination"
+target = "String"
+note = "stringJaccardIndex with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.stringjaccardindex.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.stringjaccardindex.t002"
+form = "ch.functions.string.stringjaccardindex"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "stringJaccardIndex with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.stringjaccardindex.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.stringjaccardindexutf8.t001"
+form = "ch.functions.string.stringjaccardindexutf8"
+kind = "type_combination"
+target = "String"
+note = "stringJaccardIndexUTF8 with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.stringjaccardindexutf8.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.stringjaccardindexutf8.t002"
+form = "ch.functions.string.stringjaccardindexutf8"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "stringJaccardIndexUTF8 with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.stringjaccardindexutf8.toml#t002_null"]
 required = true
 
 [[obligation]]
@@ -11188,6 +11540,50 @@ note = "trimRight with Nullable(String) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/string.trimright.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.trybase64decode.t001"
+form = "ch.functions.string.trybase64decode"
+kind = "type_combination"
+target = "String"
+note = "tryBase64Decode with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.trybase64decode.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.trybase64decode.t002"
+form = "ch.functions.string.trybase64decode"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "tryBase64Decode with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.trybase64decode.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.trybase64urldecode.t001"
+form = "ch.functions.string.trybase64urldecode"
+kind = "type_combination"
+target = "String"
+note = "tryBase64URLDecode with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.trybase64urldecode.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.trybase64urldecode.t002"
+form = "ch.functions.string.trybase64urldecode"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "tryBase64URLDecode with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.trybase64urldecode.toml#t002_null"]
 required = true
 
 [[obligation]]

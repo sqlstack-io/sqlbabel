@@ -1,23 +1,19 @@
 //! String functions over UTF-8, counting bytes or code points rather than grapheme clusters.
 
-use crate::clickhouse::conversion::_helpers::expressions::literals::{predicate, raise};
+use crate::clickhouse::conversion::_helpers::expressions::literals::predicate;
 use crate::clickhouse::conversion::_helpers::functions::json::json_call;
-use crate::clickhouse::conversion::_helpers::functions::search::{byte_position, search};
+use crate::clickhouse::conversion::_helpers::functions::search::{
+    ascii_text, byte_position, search,
+};
 use crate::clickhouse::conversion::_helpers::functions::urls::url_call;
 use crate::clickhouse::conversion::_helpers::support::integers::integer_literal;
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
-use crate::clickhouse::conversion::constants::{MAX_REPEAT, STRING_RULE, UNREAD_TEXT_ERROR};
+use crate::clickhouse::conversion::constants::{MAX_REPEAT, STRING_RULE};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
 /// A constant count whose value and nullability survive insertion into the target SQL.
 fn size_literal(value: &Emitted) -> Option<i128> {
     integer_literal(value).filter(|n| !value.nullable && (0..=i128::from(i32::MAX)).contains(n))
-}
-
-/// Restrict byte offsets and case mappings to text where DuckDB agrees character for character.
-fn ascii_text(x: &str) -> String {
-    let error = raise(UNREAD_TEXT_ERROR, ClickHouseType::String);
-    format!("CASE WHEN octet_length(encode({x})) <> length({x}) THEN {error} ELSE {x} END")
 }
 
 /// FirstIndex follows needle order; FirstPosition follows the earliest match in the input.
@@ -110,7 +106,13 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> 
             nullable,
         )
     };
+    let bytes = |input: &str| format!("regexp_extract_all(hex({input}), '..')");
     let converted = match (name, rest) {
+        ("stringBytesUniq", []) => Emitted::typed(
+            format!("CAST(list_unique({}) AS USMALLINT)", bytes(x)),
+            ClickHouseType::integer(false, 16),
+            nullable,
+        ),
         ("length" | "OCTET_LENGTH", []) => count(format!("octet_length(encode({x}))")),
         ("lengthUTF8" | "CHAR_LENGTH" | "CHARACTER_LENGTH", []) => count(format!("length({x})")),
         ("empty", []) => predicate(format!("({x} = '')"), nullable),
@@ -137,6 +139,26 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> 
         ("base64URLEncode", []) => text(format!(
             "rtrim(translate(to_base64(encode({x})), '+/', '-_'), '=')"
         )),
+        (
+            "base64Decode" | "FROM_BASE64" | "tryBase64Decode" | "base64URLDecode"
+            | "tryBase64URLDecode",
+            [],
+        ) => {
+            let encoded = if name.ends_with("URLDecode") {
+                format!("(translate({x}, '-_', '+/') || repeat('=', (4 - length({x}) % 4) % 4))")
+            } else {
+                x.clone()
+            };
+            // Invalid Base64 returns empty text for try variants. Invalid UTF-8 must still raise.
+            let decoded = format!("decode(from_base64({encoded}))");
+            if name.starts_with("try") {
+                text(format!(
+                    "CASE WHEN length({encoded}) % 4 <> 0 OR NOT regexp_full_match({encoded}, '[A-Za-z0-9+/]*={{0,2}}') THEN '' ELSE {decoded} END"
+                ))
+            } else {
+                text(decoded)
+            }
+        }
         ("firstLine", []) => text(format!(
             "split_part(split_part({x}, chr(10), 1), chr(13), 1)"
         )),
@@ -220,6 +242,28 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> 
                 "positionUTF8" => count(format!("instr({x}, {y})")),
                 "position" => count(byte_position(x, y)),
                 "locate" => count(byte_position(y, x)),
+                "byteHammingDistance" | "mismatches" => count(format!(
+                    "CASE WHEN {x} IS NULL OR {y} IS NULL THEN NULL ELSE len(list_filter(list_zip({}, {}), lambda pair: pair[1] IS DISTINCT FROM pair[2])) END",
+                    bytes(x),
+                    bytes(y)
+                )),
+                "stringJaccardIndex" | "stringJaccardIndexUTF8" => {
+                    let units = |input: &str| {
+                        if name.ends_with("UTF8") {
+                            format!("string_split({input}, '')")
+                        } else {
+                            bytes(input)
+                        }
+                    };
+                    let (a, b) = (units(x), units(y));
+                    Emitted::typed(
+                        format!(
+                            "CASE WHEN {x} IS NULL OR {y} IS NULL THEN NULL WHEN {x} = '' OR {y} = '' THEN 0.0 ELSE len(list_intersect({a}, {b})) / list_unique({a} || {b}) END"
+                        ),
+                        ClickHouseType::Float64,
+                        nullable,
+                    )
+                }
                 "editDistance" | "levenshteinDistance" => {
                     count(format!("levenshtein({}, {})", ascii_text(x), ascii_text(y)))
                 }

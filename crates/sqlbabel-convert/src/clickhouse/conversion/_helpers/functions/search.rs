@@ -1,7 +1,16 @@
 //! Byte searches and a shared RE2 subset with a nonempty match and no replacement escapes.
 
-use crate::clickhouse::conversion::_helpers::expressions::literals::{predicate, quoted_text};
+use crate::clickhouse::conversion::_helpers::expressions::literals::{
+    predicate, quoted_text, raise,
+};
+use crate::clickhouse::conversion::constants::UNREAD_TEXT_ERROR;
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
+
+/// Restrict byte offsets and case mappings to text where DuckDB agrees character for character.
+pub(super) fn ascii_text(x: &str) -> String {
+    let error = raise(UNREAD_TEXT_ERROR, ClickHouseType::String);
+    format!("CASE WHEN octet_length(encode({x})) <> length({x}) THEN {error} ELSE {x} END")
+}
 
 /// DuckDB returns a character offset. Measure the bytes preceding its match.
 pub(crate) fn byte_position(x: &str, y: &str) -> String {
@@ -64,8 +73,37 @@ pub(crate) fn search(
         };
         return Some(string(format!("regexp_replace({x}, {y}, {}{flag})", z.sql)));
     }
+    // For a single character, ClickHouse can read the next row's first character on empty input.
+    if matches!(
+        name,
+        "hasSubsequenceUTF8" | "hasSubsequenceCaseInsensitiveUTF8"
+    ) && s.len() == 1
+    {
+        return None;
+    }
+    // Only ASCII guarantees identical case mappings and byte and character offsets.
+    let guarded;
+    let (name, x) = match name {
+        "startsWithCaseInsensitiveUTF8"
+        | "endsWithCaseInsensitiveUTF8"
+        | "positionCaseInsensitiveUTF8"
+        | "countSubstringsCaseInsensitiveUTF8"
+        | "hasSubsequenceCaseInsensitiveUTF8"
+        | "ilike"
+        | "notILike"
+            if s.is_ascii() =>
+        {
+            guarded = ascii_text(x);
+            (name.trim_end_matches("UTF8"), &guarded)
+        }
+        _ => (name, x),
+    };
     let word = !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric());
     Some(match name {
+        "ilike" | "notILike" if s.is_ascii() && !s.contains('\\') => {
+            let op = if name == "ilike" { "LIKE" } else { "NOT LIKE" };
+            predicate(format!("({} {op} {})", folded(x), folded(y)), nullable)
+        }
         "like" if !s.contains('\\') => predicate(format!("({x} LIKE {y})"), nullable),
         "notLike" if !s.contains('\\') => predicate(format!("({x} NOT LIKE {y})"), nullable),
         "startsWithCaseInsensitive" if s.is_ascii() => predicate(
@@ -83,13 +121,16 @@ pub(crate) fn search(
             folded(x),
             folded(y)
         )),
-        "hasSubsequence" | "hasSubsequenceUTF8" if word => {
+        "hasSubsequence" | "hasSubsequenceUTF8" | "hasSubsequenceCaseInsensitive" if word => {
             let parts: Vec<_> = s.chars().map(|c| c.to_string()).collect();
+            let pattern = parts.join(".*");
+            let (input, pattern) = if name == "hasSubsequenceCaseInsensitive" {
+                (folded(x), pattern.to_ascii_lowercase())
+            } else {
+                (x.clone(), pattern)
+            };
             predicate(
-                format!(
-                    "regexp_matches({x}, {}, 's')",
-                    quoted_text(&parts.join(".*"))
-                ),
+                format!("regexp_matches({input}, {}, 's')", quoted_text(&pattern)),
                 nullable,
             )
         }

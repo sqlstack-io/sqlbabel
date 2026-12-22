@@ -275,6 +275,16 @@ fn given_a_query_no_rule_covers_when_converted_then_the_refusal_names_its_constr
             expected_construct: "fn:TODATETIME",
         },
         ConstructTestCase {
+            description: "one-character UTF8 subsequence on empty input depends on the next row",
+            query: "SELECT hasSubsequenceUTF8(s, 'a') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:HASSUBSEQUENCEUTF8",
+        },
+        ConstructTestCase {
+            description: "case folding does not remove the UTF8 subsequence block dependency",
+            query: "SELECT hasSubsequenceCaseInsensitiveUTF8(s, 'a') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:HASSUBSEQUENCECASEINSENSITIVEUTF8",
+        },
+        ConstructTestCase {
             description: "a LIKE pattern with a backslash, which ClickHouse reads as an escape",
             query: "SELECT s LIKE 'a\\\\%' AS r FROM input ORDER BY ordinal",
             expected_construct: "node:like",
