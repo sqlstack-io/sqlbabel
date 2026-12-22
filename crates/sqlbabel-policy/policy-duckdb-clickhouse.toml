@@ -42,6 +42,21 @@ snowflake = "STRING"
 duckdb = "VARCHAR"
 reason = "Compare UTF-8 text byte for byte."
 
+[[comparator.type_equality]]
+snowflake = "DECIMAL(p,s)"
+duckdb = "DECIMAL(p,s)"
+reason = "Compare exact unscaled integers with the same precision and scale."
+
+[[comparator.type_equality]]
+snowflake = "DATE32"
+duckdb = "DATE"
+reason = "Compare calendar days within the Date32 range."
+
+[[comparator.type_equality]]
+snowflake = "DATETIME64(6)"
+duckdb = "TIMESTAMP"
+reason = "The UTC session preserves all six digits of the local timestamp."
+
 # The profile name comes from the shared DuckDB inputs.
 [session_profiles.bigquery-default-v1]
 description = "DuckDB and ClickHouse in UTC with explicit NULL ordering and binary text comparison."

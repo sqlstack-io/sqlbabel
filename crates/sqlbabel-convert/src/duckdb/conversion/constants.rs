@@ -364,6 +364,10 @@ pub const MICROS_PER_MILLISECOND: i64 = 1_000;
 pub const NANOSECOND_DIGITS: usize = 9;
 /// Microseconds in a day.
 pub const MICROS_PER_DAY: i64 = 86_400_000_000;
+/// Widest ClickHouse decimal the writer casts to: one digit over an operand, for a sum or difference.
+pub const CLICKHOUSE_DECIMAL_PRECISION: u8 = 19;
+/// Widest ClickHouse decimal operand: products stay within this precision as well.
+pub const CLICKHOUSE_DECIMAL_OPERAND_PRECISION: u8 = 18;
 /// The statement API saturates Databricks day-time intervals outside signed nanoseconds.
 pub const MAX_INTERVAL_MICROS: i64 = i64::MAX / 1_000;
 /// The days DuckDB counts in a month where it carries days into months.
