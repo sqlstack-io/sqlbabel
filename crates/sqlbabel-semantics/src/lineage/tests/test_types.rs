@@ -146,3 +146,17 @@ pub(crate) struct StarOrderTestCase {
     pub(crate) sql: &'static str,
     pub(crate) expected_names: &'static [&'static str],
 }
+
+/// The finding code, if any, each shadowing-output case gives under one dialect, from the engine's own reading.
+pub(crate) struct ShadowingReadings {
+    /// `ORDER BY v + 0` beside `SUM(v) AS v`.
+    pub(crate) order_expression: Option<&'static str>,
+    /// `HAVING v > 3` beside `SUM(v) AS v`, the input `v` ungrouped.
+    pub(crate) having: Option<&'static str>,
+    /// `ORDER BY v` beside `SUM(v) AS v, -MAX(v) AS v`.
+    pub(crate) duplicate_order: Option<&'static str>,
+    /// `ORDER BY v` beside `SUM(v) AS v, SUM(v) AS v`.
+    pub(crate) equal_duplicate_order: Option<&'static str>,
+    /// `HAVING v > 3` beside `SUM(v) AS v, -MAX(v) AS v`.
+    pub(crate) duplicate_having: Option<&'static str>,
+}

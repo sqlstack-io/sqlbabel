@@ -4,9 +4,9 @@ use crate::dialects::constants::POSTGRES;
 use crate::lineage::_helpers::findings::statement::statement_findings;
 use crate::lineage::models::LineageContext;
 use crate::lineage::tests::helpers::{
-    assert_order_by_reads_outputs, found_findings, owned_findings, typed_duckdb_shop_schema,
+    assert_shadowing_outputs, found_findings, owned_findings, typed_duckdb_shop_schema,
 };
-use crate::lineage::tests::test_types::QueryFindingsTestCase;
+use crate::lineage::tests::test_types::{QueryFindingsTestCase, ShadowingReadings};
 use crate::postgres::profile::tests::helpers::{
     native_postgres_statement, typed_postgres_shop_schema,
 };
@@ -53,24 +53,6 @@ fn given_a_postgres_query_when_checking_types_and_names_then_findings_follow_pos
             description: "GROUP BY reads the input column an aggregate output shadows",
             sql: "SELECT SUM(quantity) AS quantity FROM orders GROUP BY quantity ORDER BY quantity",
             expected_findings: &[],
-        },
-        QueryFindingsTestCase {
-            description: "a name inside an ORDER BY expression reads the input column, not the output",
-            sql: "SELECT status, SUM(quantity) AS quantity FROM orders GROUP BY status ORDER BY quantity + 0",
-            expected_findings: &[(
-                "E230",
-                "Column must be grouped or used in an aggregate function",
-                78,
-            )],
-        },
-        QueryFindingsTestCase {
-            description: "HAVING reads the input column the output shadows",
-            sql: "SELECT status, SUM(quantity) AS quantity FROM orders GROUP BY status HAVING quantity > 3",
-            expected_findings: &[(
-                "E230",
-                "Column must be grouped or used in an aggregate function",
-                76,
-            )],
         },
         QueryFindingsTestCase {
             description: "an integer WHERE condition (18.6: 42804)",
@@ -620,11 +602,18 @@ fn given_row_values_and_bytea_date_add_or_regexp_replace_calls_when_checking_the
 }
 
 #[test]
-fn given_a_postgres_output_named_like_its_input_when_ordering_then_only_order_by_reads_the_output()
-{
+fn given_a_postgres_output_named_like_its_input_when_checking_grouping_then_the_name_reads_as_the_engine_reads_it()
+ {
     let schema = typed_postgres_shop_schema();
-    assert_order_by_reads_outputs(
+    assert_shadowing_outputs(
         &|sql| found_findings(sql, (Dialect::PostgreSQL, &POSTGRES, &schema)),
         "quantity",
+        &ShadowingReadings {
+            order_expression: Some("E230"),
+            having: Some("E230"),
+            duplicate_order: Some("E221"),
+            equal_duplicate_order: None,
+            duplicate_having: Some("E230"),
+        },
     );
 }

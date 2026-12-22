@@ -11,7 +11,7 @@ use crate::databricks::profile::_helpers::typing::{
 use crate::databricks::profile::constants::DATABRICKS_VALUES_COLUMN;
 use crate::dialects::types::DialectProfile;
 use crate::lineage::constants::DATE_PART_FUNCTIONS;
-use crate::lineage::models::{Engine, JoinConditionReach};
+use crate::lineage::models::{DuplicateOutputs, Engine, JoinConditionReach, ShadowingOutputs};
 use crate::lineage::models::{Lineage, LineageContext};
 use crate::lineage::types::DialectRules;
 use crate::lineage::types::ValueType;
@@ -97,6 +97,15 @@ impl DialectRules for DatabricksRules {
 
     fn refuses_distinct_order_by_unselected(&self) -> bool {
         false
+    }
+
+    fn shadowing_outputs(&self) -> ShadowingOutputs {
+        ShadowingOutputs {
+            order_names: true,
+            order_expressions: true,
+            having: true,
+            duplicates: DuplicateOutputs::Ambiguous,
+        }
     }
 
     fn date_part_functions(&self) -> &'static [(&'static str, usize)] {

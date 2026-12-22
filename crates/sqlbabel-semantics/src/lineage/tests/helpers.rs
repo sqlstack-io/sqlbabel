@@ -11,7 +11,8 @@ use crate::lineage::models::LineageContext;
 use crate::lineage::models::NullabilityRule;
 use crate::lineage::models::{Nullability, SchemaColumn, SourceColumn};
 use crate::lineage::tests::test_types::{
-    EngineTypeFixture, EngineTypeReplay, EngineTypeTally, ShopSchema, TypedShopSchema,
+    EngineTypeFixture, EngineTypeReplay, EngineTypeTally, ShadowingReadings, ShopSchema,
+    TypedShopSchema,
 };
 use crate::lineage::types::LineageSchema;
 
@@ -128,28 +129,77 @@ pub(crate) fn owned_findings(
         .collect()
 }
 
-/// ORDER BY reads a bare name as the output `SUM(column) AS column`; WHERE reads the input column it shadows.
-pub(crate) fn assert_order_by_reads_outputs(
+/// Asserts how `findings` reads a name the output `SUM(column) AS column` shares with its input column.
+pub(crate) fn assert_shadowing_outputs(
     findings: &dyn Fn(&str) -> Vec<(&'static str, String, usize)>,
     column: &str,
+    readings: &ShadowingReadings,
 ) {
-    let aggregate: String = format!("SELECT status, SUM({column}) AS {column} FROM orders");
-    let test_cases: [(&str, String); 3] = [
+    let aggregate: String = format!("SELECT status, SUM({column}) AS {column}");
+    let twice: String =
+        format!("{aggregate}, -MAX({column}) AS {column} FROM orders GROUP BY status");
+    let test_cases: [(&str, String, Option<&str>); 8] = [
         (
             "a bare ORDER BY name sorts by the aggregate output it names",
-            format!("{aggregate} GROUP BY status ORDER BY {column}"),
+            format!("{aggregate} FROM orders GROUP BY status ORDER BY {column}"),
+            None,
         ),
         (
             "a bare ORDER BY name with a direction sorts by the output",
-            format!("{aggregate} GROUP BY status ORDER BY status, {column} DESC"),
+            format!("{aggregate} FROM orders GROUP BY status ORDER BY status, {column} DESC"),
+            None,
+        ),
+        (
+            "a parenthesized ORDER BY name sorts by the output",
+            format!("{aggregate} FROM orders GROUP BY status ORDER BY ({column})"),
+            None,
         ),
         (
             "WHERE reads the input column the output shadows",
-            format!("{aggregate} WHERE {column} > 3 GROUP BY status"),
+            format!("{aggregate} FROM orders WHERE {column} > 3 GROUP BY status"),
+            None,
+        ),
+        (
+            "a name inside an ORDER BY expression",
+            format!("{aggregate} FROM orders GROUP BY status ORDER BY {column} + 0"),
+            readings.order_expression,
+        ),
+        (
+            "HAVING on a name whose input column is not grouped",
+            format!("{aggregate} FROM orders GROUP BY status HAVING {column} > 3"),
+            readings.having,
+        ),
+        (
+            "ORDER BY a name two different outputs share",
+            format!("{twice} ORDER BY {column}"),
+            readings.duplicate_order,
+        ),
+        (
+            "HAVING on a name two different outputs share",
+            format!("{twice} HAVING {column} > 3"),
+            readings.duplicate_having,
         ),
     ];
-    for (description, sql) in test_cases {
-        assert_eq!(findings(&sql), Vec::new(), "{description}: {sql}");
+    let equal: (&str, String, Option<&str>) = (
+        "ORDER BY a name two equal outputs share",
+        format!(
+            "{aggregate}, SUM({column}) AS {column} FROM orders GROUP BY status ORDER BY {column}"
+        ),
+        readings.equal_duplicate_order,
+    );
+    for (description, sql, code) in test_cases.into_iter().chain([equal]) {
+        let expected: Vec<(&'static str, String, usize)> = match code {
+            None => Vec::new(),
+            Some(code) => {
+                let message: String = match code {
+                    "E221" => format!("Ambiguous output column '{column}' named by 2 select items"),
+                    _ => "Column must be grouped or used in an aggregate function".to_owned(),
+                };
+                let start: usize = sql.rfind(column).unwrap_or_default();
+                vec![(if code == "E221" { "E221" } else { "E230" }, message, start)]
+            }
+        };
+        assert_eq!(findings(&sql), expected, "{description}: {sql}");
     }
 }
 

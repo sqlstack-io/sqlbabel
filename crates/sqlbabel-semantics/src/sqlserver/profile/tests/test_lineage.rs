@@ -1,5 +1,4 @@
 use crate::dialects::constants::SQL_SERVER;
-use crate::lineage::tests::helpers::assert_order_by_reads_outputs;
 use crate::lineage::tests::helpers::duckdb_shop_schema;
 use crate::lineage::tests::helpers::output_ranges;
 use crate::lineage::tests::helpers::owned_findings;
@@ -332,11 +331,4 @@ fn given_a_comma_after_a_joined_source_when_expanding_a_star_then_the_columns_fo
             .collect();
         assert_eq!(names, test_case.expected_names, "{}", test_case.description);
     }
-}
-
-#[test]
-fn given_a_sql_server_output_named_like_its_input_when_ordering_then_only_order_by_reads_the_output()
- {
-    let schema = sqlserver_shop_schema();
-    assert_order_by_reads_outputs(&|sql| sqlserver_findings(&schema, sql), "amount");
 }

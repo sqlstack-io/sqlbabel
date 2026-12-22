@@ -5,9 +5,9 @@ use crate::dialects::constants::SNOWFLAKE;
 use crate::lineage::_helpers::findings::statement::statement_findings;
 use crate::lineage::models::LineageContext;
 use crate::lineage::tests::helpers::{
-    assert_order_by_reads_outputs, found_findings, owned_findings, shop_schema, typed_shop_schema,
+    assert_shadowing_outputs, found_findings, owned_findings, shop_schema, typed_shop_schema,
 };
-use crate::lineage::tests::test_types::QueryFindingsTestCase;
+use crate::lineage::tests::test_types::{QueryFindingsTestCase, ShadowingReadings};
 
 #[test]
 fn given_a_query_when_resolving_its_names_then_unknown_ambiguous_and_unqualifiable_ones_are_found()
@@ -306,11 +306,18 @@ fn given_a_snowflake_query_when_a_name_or_window_is_definitely_wrong_then_it_is_
 }
 
 #[test]
-fn given_a_snowflake_output_named_like_its_input_when_ordering_then_only_order_by_reads_the_output()
-{
+fn given_a_snowflake_output_named_like_its_input_when_checking_grouping_then_the_name_reads_as_the_engine_reads_it()
+ {
     let schema = typed_shop_schema();
-    assert_order_by_reads_outputs(
+    assert_shadowing_outputs(
         &|sql| found_findings(sql, (Dialect::Snowflake, &SNOWFLAKE, &schema)),
         "amount",
+        &ShadowingReadings {
+            order_expression: None,
+            having: Some("E230"),
+            duplicate_order: Some("E221"),
+            equal_duplicate_order: Some("E221"),
+            duplicate_having: Some("E230"),
+        },
     );
 }

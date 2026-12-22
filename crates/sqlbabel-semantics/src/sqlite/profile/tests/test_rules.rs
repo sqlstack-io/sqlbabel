@@ -2,9 +2,9 @@ use sqlbabel_syntax::Dialect;
 
 use crate::dialects::constants::SQLITE;
 use crate::lineage::tests::helpers::{
-    assert_order_by_reads_outputs, found_findings, owned_findings, typed_duckdb_shop_schema,
+    assert_shadowing_outputs, found_findings, owned_findings, typed_duckdb_shop_schema,
 };
-use crate::lineage::tests::test_types::QueryFindingsTestCase;
+use crate::lineage::tests::test_types::{QueryFindingsTestCase, ShadowingReadings};
 use crate::sqlite::profile::tests::helpers::sqlite_findings;
 
 const LIKELIHOOD_MESSAGE: &str =
@@ -478,10 +478,18 @@ fn given_a_neighbour_sqlite_3_54_1_accepts_when_checking_then_no_rule_is_found()
 }
 
 #[test]
-fn given_a_sqlite_output_named_like_its_input_when_ordering_then_only_order_by_reads_the_output() {
+fn given_a_sqlite_output_named_like_its_input_when_checking_grouping_then_the_name_reads_as_the_engine_reads_it()
+ {
     let schema = typed_duckdb_shop_schema();
-    assert_order_by_reads_outputs(
+    assert_shadowing_outputs(
         &|sql| found_findings(sql, (Dialect::SQLite, &SQLITE, &schema)),
         "quantity",
+        &ShadowingReadings {
+            order_expression: None,
+            having: None,
+            duplicate_order: None,
+            equal_duplicate_order: None,
+            duplicate_having: None,
+        },
     );
 }

@@ -326,6 +326,16 @@ impl DialectRules for SharedRules {
         false
     }
 
+    fn shadowing_outputs(&self) -> ShadowingOutputs {
+        // The shared rules read no shadowing output.
+        ShadowingOutputs {
+            order_names: false,
+            order_expressions: false,
+            having: false,
+            duplicates: DuplicateOutputs::Ambiguous,
+        }
+    }
+
     fn date_part_functions(&self) -> &'static [(&'static str, usize)] {
         &DATE_PART_FUNCTIONS
     }
@@ -456,6 +466,45 @@ pub(crate) enum JoinConditionReach {
     Earlier,
     /// The items of its own comma group before the join, and the join's own item.
     OwnGroup,
+}
+
+/// Where a SELECT output wins over an input column of its name, as `SUM(v) AS v`, in the grouping check.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ShadowingOutputs {
+    /// A bare ORDER BY name, parenthesized or not, reads the output.
+    pub(crate) order_names: bool,
+    /// A name inside an ORDER BY expression, as `v + 0`, reads the output.
+    pub(crate) order_expressions: bool,
+    /// HAVING reads the output where the input column is not grouped.
+    pub(crate) having: bool,
+    /// Which of several outputs sharing a name such a name reads.
+    pub(crate) duplicates: DuplicateOutputs,
+}
+
+/// How the grouping check reads a clause's names that SELECT outputs shadow.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum OutputReading {
+    /// Only outputs that shadow no input column.
+    Aliases,
+    /// The clause's own name, bare or parenthesized, reads the output first.
+    TopName,
+    /// Every name in the clause reads the output first.
+    Every,
+    /// Every name reads the output where its input column is not grouped.
+    Ungrouped,
+}
+
+/// Which of several SELECT outputs sharing a name a later clause reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum DuplicateOutputs {
+    /// None: the name is ambiguous, however alike the outputs are.
+    Ambiguous,
+    /// The one expression they all give; differing ones make the name ambiguous.
+    AmbiguousUnlessEqual,
+    /// The last aliased output, bare columns aside.
+    LastAlias,
+    /// The first output.
+    First,
 }
 
 /// The engine whose binder the checks follow.

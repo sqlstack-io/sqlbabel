@@ -9,7 +9,7 @@ use crate::lineage::constants::{
     DATE_PART_FUNCTIONS, SNOWFLAKE_VALUES_COLUMN, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::lineage::main::rendered_type::rendered_type;
-use crate::lineage::models::{Engine, JoinConditionReach};
+use crate::lineage::models::{DuplicateOutputs, Engine, JoinConditionReach, ShadowingOutputs};
 use crate::lineage::models::{Lineage, LineageContext};
 use crate::lineage::types::DialectRules;
 use crate::lineage::types::ValueType;
@@ -99,6 +99,16 @@ impl DialectRules for SqlServerRules {
 
     fn refuses_distinct_order_by_unselected(&self) -> bool {
         false
+    }
+
+    fn shadowing_outputs(&self) -> ShadowingOutputs {
+        // SQL Server's reading is not confirmed on the engine, so no clause reads a shadowing output.
+        ShadowingOutputs {
+            order_names: false,
+            order_expressions: false,
+            having: false,
+            duplicates: DuplicateOutputs::Ambiguous,
+        }
     }
 
     fn date_part_functions(&self) -> &'static [(&'static str, usize)] {

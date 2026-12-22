@@ -1,8 +1,10 @@
 use crate::bigquery::profile::tests::helpers::bigquery_findings;
 use crate::bigquery::profile::tests::helpers::typed_bigquery_shop_schema;
 use crate::bigquery::profile::tests::test_types::DeclaredTypesTestCase;
-use crate::lineage::tests::helpers::{assert_order_by_reads_outputs, owned_findings};
-use crate::lineage::tests::test_types::{QueryFindingsTestCase, TypedShopSchema};
+use crate::lineage::tests::helpers::{assert_shadowing_outputs, owned_findings};
+use crate::lineage::tests::test_types::{
+    QueryFindingsTestCase, ShadowingReadings, TypedShopSchema,
+};
 
 #[test]
 fn given_a_bigquery_query_when_checking_it_then_findings_follow_googlesql() {
@@ -503,8 +505,18 @@ fn given_a_cast_to_a_range_when_checking_then_only_ranges_of_dates_and_times_or_
 }
 
 #[test]
-fn given_a_bigquery_output_named_like_its_input_when_ordering_then_only_order_by_reads_the_output()
-{
+fn given_a_bigquery_output_named_like_its_input_when_checking_grouping_then_the_name_reads_as_the_engine_reads_it()
+ {
     let schema = typed_bigquery_shop_schema();
-    assert_order_by_reads_outputs(&|sql| bigquery_findings(sql, &schema), "quantity");
+    assert_shadowing_outputs(
+        &|sql| bigquery_findings(sql, &schema),
+        "quantity",
+        &ShadowingReadings {
+            order_expression: None,
+            having: None,
+            duplicate_order: Some("E221"),
+            equal_duplicate_order: Some("E221"),
+            duplicate_having: Some("E221"),
+        },
+    );
 }

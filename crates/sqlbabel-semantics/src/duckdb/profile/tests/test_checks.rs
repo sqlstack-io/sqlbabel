@@ -2,9 +2,9 @@ use sqlbabel_syntax::Dialect;
 
 use crate::dialects::constants::DUCKDB;
 use crate::lineage::tests::helpers::{
-    assert_order_by_reads_outputs, found_findings, owned_findings, typed_duckdb_shop_schema,
+    assert_shadowing_outputs, found_findings, owned_findings, typed_duckdb_shop_schema,
 };
-use crate::lineage::tests::test_types::QueryFindingsTestCase;
+use crate::lineage::tests::test_types::{QueryFindingsTestCase, ShadowingReadings};
 
 #[test]
 fn given_a_duckdb_select_when_checking_its_scope_rules_then_broken_rules_are_found() {
@@ -13,15 +13,6 @@ fn given_a_duckdb_select_when_checking_its_scope_rules_then_broken_rules_are_fou
             description: "GROUP BY reads the input column an aggregate output shadows",
             sql: "SELECT SUM(quantity) AS quantity FROM orders GROUP BY quantity ORDER BY quantity",
             expected_findings: &[],
-        },
-        QueryFindingsTestCase {
-            description: "a name inside an ORDER BY expression reads the input column, not the output",
-            sql: "SELECT status, SUM(quantity) AS quantity FROM orders GROUP BY status ORDER BY quantity + 0",
-            expected_findings: &[(
-                "E230",
-                "Column must be grouped or used in an aggregate function",
-                78,
-            )],
         },
         QueryFindingsTestCase {
             description: "HAVING reads a column neither grouped nor aggregated",
@@ -684,10 +675,18 @@ fn given_a_duckdb_columns_pattern_when_checking_then_one_matching_no_listed_colu
 }
 
 #[test]
-fn given_a_duckdb_output_named_like_its_input_when_ordering_then_only_order_by_reads_the_output() {
+fn given_a_duckdb_output_named_like_its_input_when_checking_grouping_then_the_name_reads_as_the_engine_reads_it()
+ {
     let schema = typed_duckdb_shop_schema();
-    assert_order_by_reads_outputs(
+    assert_shadowing_outputs(
         &|sql| found_findings(sql, (Dialect::DuckDB, &DUCKDB, &schema)),
         "quantity",
+        &ShadowingReadings {
+            order_expression: Some("E230"),
+            having: None,
+            duplicate_order: None,
+            equal_duplicate_order: None,
+            duplicate_having: None,
+        },
     );
 }
