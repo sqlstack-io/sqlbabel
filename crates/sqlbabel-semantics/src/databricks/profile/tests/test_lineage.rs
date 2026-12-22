@@ -4,9 +4,9 @@ use crate::databricks::profile::tests::helpers::reading;
 use crate::databricks::profile::tests::test_types::DatabricksOutputsTestCase;
 use crate::databricks::profile::tests::test_types::SameReadingTestCase;
 use crate::dialects::constants::DATABRICKS;
-use crate::lineage::tests::helpers::duckdb_shop_schema;
 use crate::lineage::tests::helpers::output_ranges;
 use crate::lineage::tests::helpers::owned_findings;
+use crate::lineage::tests::helpers::{assert_order_by_reads_outputs, duckdb_shop_schema};
 use crate::lineage::tests::test_types::QueryFindingsTestCase;
 use crate::lineage::tests::test_types::StarOrderTestCase;
 use crate::lineage::tests::test_types::StrictRangeTestCase;
@@ -656,6 +656,15 @@ fn given_adjacent_strings_when_analysed_then_they_read_as_the_string_they_join_t
 fn given_one_string_spelled_two_ways_when_grouping_then_the_expressions_match() {
     let test_cases = [
         QueryFindingsTestCase {
+            description: "HAVING reads the input column the output shadows",
+            sql: "SELECT status, SUM(quantity) AS quantity FROM orders GROUP BY status HAVING quantity > 3",
+            expected_findings: &[(
+                "E230",
+                "Column must be grouped or used in an aggregate function",
+                76,
+            )],
+        },
+        QueryFindingsTestCase {
             description: "adjacent strings in the select, one string in GROUP BY",
             sql: "SELECT COALESCE(status, 'a' 'b') AS x FROM orders GROUP BY COALESCE(status, 'ab')",
             expected_findings: &[],
@@ -775,4 +784,10 @@ fn given_a_using_join_after_a_comma_when_expanding_a_star_then_its_key_leads_its
             .collect();
         assert_eq!(names, test_case.expected_names, "{}", test_case.description);
     }
+}
+
+#[test]
+fn given_a_databricks_output_named_like_its_input_when_ordering_then_only_order_by_reads_the_output()
+ {
+    assert_order_by_reads_outputs(&databricks_findings, "quantity");
 }

@@ -4,7 +4,9 @@ use sqlbabel_syntax::{CallMode, Dialect, ParseOptions};
 use crate::dialects::constants::SNOWFLAKE;
 use crate::lineage::_helpers::findings::statement::statement_findings;
 use crate::lineage::models::LineageContext;
-use crate::lineage::tests::helpers::{found_findings, owned_findings, shop_schema};
+use crate::lineage::tests::helpers::{
+    assert_order_by_reads_outputs, found_findings, owned_findings, shop_schema, typed_shop_schema,
+};
 use crate::lineage::tests::test_types::QueryFindingsTestCase;
 
 #[test]
@@ -301,4 +303,14 @@ fn given_a_snowflake_query_when_a_name_or_window_is_definitely_wrong_then_it_is_
             test_case.description
         );
     }
+}
+
+#[test]
+fn given_a_snowflake_output_named_like_its_input_when_ordering_then_only_order_by_reads_the_output()
+{
+    let schema = typed_shop_schema();
+    assert_order_by_reads_outputs(
+        &|sql| found_findings(sql, (Dialect::Snowflake, &SNOWFLAKE, &schema)),
+        "amount",
+    );
 }

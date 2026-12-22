@@ -281,6 +281,30 @@ fn output_aliases<'s>(
     aliases
 }
 
+/// The outputs a bare ORDER BY name sorts by ahead of a same-named input column, as `sum(v) AS v ... ORDER BY v`.
+fn order_outputs<'s>(
+    select: &'s Select,
+    level: RuleLevel<'_, '_>,
+) -> FxHashMap<String, &'s Expression> {
+    let mut outputs: FxHashMap<String, &Expression> = FxHashMap::default();
+    let mut named: FxHashSet<String> = FxHashSet::default();
+    for projection in &select.expressions {
+        let (key, aliased): (String, Option<&Expression>) = match projection {
+            Expression::Alias(alias) => (level.key(&alias.alias), Some(&alias.this)),
+            Expression::Column(column) => (level.key(&column.name), None),
+            _ => continue,
+        };
+        if !named.insert(key.clone()) {
+            outputs.remove(&key);
+            continue;
+        }
+        if let Some(aliased) = aliased {
+            outputs.insert(key, aliased);
+        }
+    }
+    outputs
+}
+
 /// An unknown base of a window an OVER in `read` reaches, as `w2 AS (zz ORDER BY b)`.
 fn unknown_bases<'s>(
     (node, select): (&Expression, &'s Select),
@@ -1157,17 +1181,21 @@ fn grouping(
             .iter()
             .map(|qualify| (&qualify.this, aliases_outside_order)),
     );
+    let outputs: FxHashMap<String, &Expression> = order_outputs(select, level);
     for order in select
         .order_by
         .iter()
         .filter(|order| !order_by_all(order, level))
     {
-        read.extend(
-            order
-                .expressions
-                .iter()
-                .map(|ordered| (&ordered.this, true)),
-        );
+        read.extend(order.expressions.iter().map(|ordered| {
+            let output: Option<&Expression> = match &ordered.this {
+                Expression::Column(column) if column.table.is_none() => {
+                    outputs.get(&level.key(&column.name)).copied()
+                }
+                _ => None,
+            };
+            (output.unwrap_or(&ordered.this), true)
+        }));
     }
     let mut findings: Vec<NameFinding> = Vec::new();
     for (expression, named) in read {

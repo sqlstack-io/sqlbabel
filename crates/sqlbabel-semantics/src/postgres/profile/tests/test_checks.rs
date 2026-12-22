@@ -3,7 +3,9 @@ use sqlbabel_syntax::Dialect;
 use crate::dialects::constants::POSTGRES;
 use crate::lineage::_helpers::findings::statement::statement_findings;
 use crate::lineage::models::LineageContext;
-use crate::lineage::tests::helpers::{found_findings, owned_findings, typed_duckdb_shop_schema};
+use crate::lineage::tests::helpers::{
+    assert_order_by_reads_outputs, found_findings, owned_findings, typed_duckdb_shop_schema,
+};
 use crate::lineage::tests::test_types::QueryFindingsTestCase;
 use crate::postgres::profile::tests::helpers::{
     native_postgres_statement, typed_postgres_shop_schema,
@@ -47,6 +49,24 @@ fn given_a_postgres_query_when_checking_scope_rules_then_only_postgres_errors_ar
 #[test]
 fn given_a_postgres_query_when_checking_types_and_names_then_findings_follow_postgresql_18_6() {
     let test_cases = [
+        QueryFindingsTestCase {
+            description: "a name inside an ORDER BY expression reads the input column, not the output",
+            sql: "SELECT status, SUM(quantity) AS quantity FROM orders GROUP BY status ORDER BY quantity + 0",
+            expected_findings: &[(
+                "E230",
+                "Column must be grouped or used in an aggregate function",
+                78,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "HAVING reads the input column the output shadows",
+            sql: "SELECT status, SUM(quantity) AS quantity FROM orders GROUP BY status HAVING quantity > 3",
+            expected_findings: &[(
+                "E230",
+                "Column must be grouped or used in an aggregate function",
+                76,
+            )],
+        },
         QueryFindingsTestCase {
             description: "an integer WHERE condition (18.6: 42804)",
             sql: "SELECT id FROM orders WHERE quantity",
@@ -592,4 +612,14 @@ fn given_row_values_and_bytea_date_add_or_regexp_replace_calls_when_checking_the
             test_case.description
         );
     }
+}
+
+#[test]
+fn given_a_postgres_output_named_like_its_input_when_ordering_then_only_order_by_reads_the_output()
+{
+    let schema = typed_postgres_shop_schema();
+    assert_order_by_reads_outputs(
+        &|sql| found_findings(sql, (Dialect::PostgreSQL, &POSTGRES, &schema)),
+        "quantity",
+    );
 }

@@ -128,6 +128,37 @@ pub(crate) fn owned_findings(
         .collect()
 }
 
+/// ORDER BY reads a bare name as the output `SUM(column) AS column`; WHERE and GROUP BY read the input it shadows.
+pub(crate) fn assert_order_by_reads_outputs(
+    findings: &dyn Fn(&str) -> Vec<(&'static str, String, usize)>,
+    column: &str,
+) {
+    let aggregate: String = format!("SELECT status, SUM({column}) AS {column} FROM orders");
+    let test_cases: [(&str, String); 4] = [
+        (
+            "a bare ORDER BY name sorts by the aggregate output it names",
+            format!("{aggregate} GROUP BY status ORDER BY {column}"),
+        ),
+        (
+            "a bare ORDER BY name with a direction sorts by the output",
+            format!("{aggregate} GROUP BY status ORDER BY status, {column} DESC"),
+        ),
+        (
+            "WHERE reads the input column the output shadows",
+            format!("{aggregate} WHERE {column} > 3 GROUP BY status"),
+        ),
+        (
+            "GROUP BY reads the input column the output shadows",
+            format!(
+                "SELECT SUM({column}) AS {column} FROM orders GROUP BY {column} ORDER BY {column}"
+            ),
+        ),
+    ];
+    for (description, sql) in test_cases {
+        assert_eq!(findings(&sql), Vec::new(), "{description}: {sql}");
+    }
+}
+
 /// A source column as `RELATION.column`, a quoted column in quotes.
 pub(crate) fn written(source: &SourceColumn) -> String {
     let quote: &str = ["", "\""][usize::from(source.quoted)];
