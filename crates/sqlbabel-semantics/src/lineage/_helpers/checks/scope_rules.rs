@@ -298,12 +298,15 @@ fn named_outputs<'s>(
     outputs
 }
 
-/// The aliased output a name shared by `outputs` reads, none when it reads a bare column, `Err` when it is ambiguous.
+/// The aliased output a name shared by `outputs` reads, none when it reads a bare column or no output is aliased, `Err` when it is ambiguous.
 fn read_output<'s>(
     outputs: &[(&'s Expression, bool)],
     duplicates: DuplicateOutputs,
     level: RuleLevel<'_, '_>,
 ) -> Result<Option<&'s Expression>, ()> {
+    if !outputs.iter().any(|(_, aliased)| *aliased) {
+        return Ok(None);
+    }
     let equal = || {
         outputs
             .iter()
