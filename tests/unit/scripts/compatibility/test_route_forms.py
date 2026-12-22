@@ -226,6 +226,37 @@ def test_given_json_projection_when_proving_guards_then_check_all_literal_rows(
 @pytest.mark.parametrize(
     "test_case",
     (
+        RouteVectorTestCase("ordinary string", '"cat"', ("0123456789ab",)),
+        RouteVectorTestCase("date in nested array", '["2024-02-29"]', ()),
+        RouteVectorTestCase("broken JSON", "{", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_literal_kinds_when_proving_guards_then_exclude_possible_dates(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", json(\'[]\') AS "V" '
+        f"UNION ALL SELECT CAST(2 AS DECIMAL(1,0)), json('{test_case.value}')) SELECT "
+        'list_transform(["INPUT"."V"], lambda j: (CASE WHEN j IS NULL THEN NULL '
+        "WHEN (json_type(j) = 'VARCHAR' AND regexp_full_match(json_extract_string(j, '$'), "
+        "'[0-9]{4}-[0-9]{2}-[0-9]{2}( [0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}( Z)?)?')) "
+        "THEN CAST(CAST('variant_typed_values#0123456789ab: a string that may be a typed value "
+        'in Snowflake\' AS INTEGER) AS "NULL") ELSE false END))[1] AS "R" '
+        'FROM "INPUT" ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST'
+    )
+    row: Row = {
+        "conversion": {"sql": sql, "setup": []},
+        "expected": {"columns": [{"type_name": "BOOLEAN"}]},
+    }
+    program: Row = {"sql": "SELECT CASE `V` WHEN '[]' THEN false END"}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+    assert not closed_sites(row=row, program=program, observed="empty")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         RouteCellTestCase("nested layout", "OBJECT", '{"a": {"b": [1]}}', '{"a":{"b":[1]}}', True),
         RouteCellTestCase("nested boolean", "OBJECT", '{"a":[1]}', '{"a":[true]}', False),
         RouteCellTestCase("components", "VECTOR", (1, 2.5), '["1.0","2.5"]', True),

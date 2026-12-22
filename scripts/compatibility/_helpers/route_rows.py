@@ -735,9 +735,70 @@ def _fold_sites(sql: str) -> set[str]:
     return set(tags)
 
 
+def _literal_kind_sites(sql: str) -> set[str]:
+    """Recheck every literal before discharging checked parsing or a typed-string guard."""
+    query, separator, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
+    if not separator or not projection.endswith(JSON_ORDER) or JSON_TYPE_CALL not in projection:
+        return set()
+    positional: re.Match[str] | None = re.fullmatch(
+        r'SELECT \* REPLACE \(CAST\("ORDINAL" AS DECIMAL\(\d+,0\)\) AS "ORDINAL"\) FROM \((.*)\)',
+        query,
+    )
+    ordinal: str = r"\d+" if positional else r"CAST\(\d+ AS DECIMAL\(\d+,0\)\)"
+    tags: Counter[str] = Counter()
+    branches: str = positional[1] if positional else query
+    for i, branch in enumerate(branches.split(" UNION ALL SELECT ")):
+        match: re.Match[str] | None = re.fullmatch(
+            (f'SELECT {ordinal} AS "ORDINAL", ' if not i else f"{ordinal}, ")
+            + r"(?:json\('([^']*)'\)|CAST\(NULL AS JSON\)|"
+            r"sqlbabel\.json_checked_v7\('#([a-f0-9]{12})', CAST\('([^']*)' AS VARCHAR\), "
+            r"false, CAST\(\[\] AS VARCHAR\[\]\), \['\$'\]\))" + ("" if i else r' AS "\w+"'),
+            branch,
+        )
+        if not match:
+            return set()
+        text: str | None = match[3] if match[2] else match[1]
+        if text is None:
+            continue
+        try:
+            value: object = json.loads(text, parse_constant=_unsupported_number)
+        except (ValueError, InputMismatch):
+            return set()
+        if re.search(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", json.dumps(value)):
+            return set()
+        if match[2]:
+            if not (
+                (isinstance(value, str) and not re.search(r"\\u|\x00", text))
+                or re.fullmatch(r"[1-9][0-9]{19,37}|(?:0|[1-9][0-9]{0,17})\.0", text)
+            ):
+                return set()
+            tags[match[2]] += 1
+    tags.update(
+        re.findall(
+            r"CAST\('variant_typed_values#([a-f0-9]{12}): a string that may be a typed value "
+            r"in Snowflake' AS INTEGER\)",
+            projection,
+        )
+    )
+    return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
+
+
 def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     """The registered writer checks the full formula. Recheck its closed input domain."""
     source: Row = row["conversion"]
+    if (
+        observed == ROWS
+        and source.get("sql", "").startswith(JSON_INPUT)
+        and source.get("setup") == program.get("registered_setup", [])
+        and JSON_TYPE_CALL in source["sql"]
+        and (source["setup"] or not re.search(r"sqlbabel\.json_checked_v7\(", source["sql"]))
+        and re.search(r"CASE `\w+` WHEN |`\w+` RLIKE ", program["sql"])
+        and row.get("expected", {}).get("columns")
+        and all(c["type_name"] == BOOLEAN for c in row["expected"]["columns"])
+    ):
+        sites: set[str] = _literal_kind_sites(source["sql"])
+        if sites:
+            return sites
     if (
         observed == ROWS
         and not source.get("setup")

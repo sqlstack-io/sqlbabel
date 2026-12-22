@@ -847,9 +847,9 @@ def test_given_literal_documents_when_inspecting_then_distinguish_missing_and_nu
     options: ConvertOptions = ConvertOptions(no_config=True, dialect="duckdb", target="databricks")
     result: Conversion = sqlbabel.convert(sql=sql, options=options)
     assert result.converted is test_case.expected_converted
-    if result.converted:
-        assert ("THEN false" if "flag" in test_case.sql else "THEN true") in result.sql
-        assert result.sql.count(" THEN ") == 2
+    assert ("THEN false" in result.sql) == (test_case.sql == '$."flag"')
+    assert ("THEN true" in result.sql) == (test_case.sql == "$[0]")
+    assert result.sql.count(" THEN ") == 2 * int(test_case.expected_converted)
 
 
 @pytest.mark.parametrize(
@@ -875,10 +875,9 @@ def test_given_grouped_windows_when_filtering_then_rank_after_having(
     options: ConvertOptions = ConvertOptions(no_config=True, dialect="duckdb", target="databricks")
     result: Conversion = sqlbabel.convert(sql=sql, options=options)
     assert result.converted is test_case.expected_converted
-    if result.converted:
-        assert (
-            result.sql.index("HAVING") < result.sql.index("WHERE") < result.sql.rindex("ORDER BY")
-        )
+    assert (
+        0 <= result.sql.find("HAVING") < result.sql.find("WHERE") < result.sql.rfind("ORDER BY")
+    ) is test_case.expected_converted
 
 
 @pytest.mark.parametrize(
