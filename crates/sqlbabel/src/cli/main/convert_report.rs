@@ -7,12 +7,14 @@ use sqlbabel_convert::snowflake::conversion::constants::{
 };
 
 use crate::cli::_helpers::convert_command::{
-    analysis_report, apply_external_view, bigquery_report, chosen_options, databricks_report,
-    duckdb_report, integer_binding, postgres_report, refused_session, sqlite_report,
-    through_duckdb,
+    analysis_report, apply_external_view, bigquery_report, chosen_options, clickhouse_report,
+    databricks_report, duckdb_report, integer_binding, postgres_report, refused_session,
+    sqlite_report, through_duckdb,
 };
 use crate::cli::_helpers::project::project_choices;
-use crate::cli::constants::{BIND_DIALECT_ERROR, TARGET_ERROR, VIEW_DIALECT_ERROR};
+use crate::cli::constants::{
+    BIND_DIALECT_ERROR, CLICKHOUSE_TARGET_ERROR, TARGET_ERROR, VIEW_DIALECT_ERROR,
+};
 use crate::cli::models::{ConvertArguments, ConvertReport, SourceDialect, TargetDialect};
 use sqlbabel_convert::snowflake::analysis::main::analyze::analyze;
 use sqlbabel_convert::snowflake::session::main::parse_session::parse_session;
@@ -38,10 +40,14 @@ pub fn convert_report(arguments: &ConvertArguments, sql: &str) -> Result<Convert
         return Err(TARGET_ERROR.to_owned());
     }
     if arguments.dialect != SourceDialect::Duckdb && arguments.target != TargetDialect::Duckdb {
+        if arguments.dialect == SourceDialect::Clickhouse {
+            return Err(CLICKHOUSE_TARGET_ERROR.to_owned());
+        }
         return through_duckdb(arguments, sql);
     }
     match arguments.dialect {
         SourceDialect::Bigquery => bigquery_report(arguments, sql),
+        SourceDialect::Clickhouse => clickhouse_report(arguments, sql),
         SourceDialect::Duckdb => duckdb_report(arguments, sql),
         SourceDialect::Databricks => databricks_report(arguments, sql),
         SourceDialect::Postgres => postgres_report(arguments, sql),

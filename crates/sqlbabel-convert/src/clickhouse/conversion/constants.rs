@@ -36,9 +36,18 @@ pub const CONVERSION_RULE: &str = "rule.clickhouse.conversion";
 pub const ROUNDING_RULE: &str = "rule.clickhouse.rounding";
 /// Number functions DuckDB computes exactly as ClickHouse: `abs`, `sign`, `sqrt`, `gcd`, `isNaN` and kin.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.clickhouse.number_function";
-/// `LIKE` against a constant pattern and `||`.
+/// String operators and functions over UTF-8 text, with byte and code point positions kept separate.
 pub const STRING_RULE: &str = "rule.clickhouse.strings";
-/// `hex`, `bin`, `unhex`, `unbin` and `char` at the width of their operand types.
+/// ClickHouse rejects larger repeat counts with TOO_LARGE_STRING_SIZE.
+pub const MAX_REPEAT: i128 = 1_000_000;
+/// Compact JSON scalars with no escapes, floating-point rounding or numeric prefix ambiguity.
+pub const JSON_SCALAR: &str =
+    r#"(?:true|false|null|0|-?[1-9][0-9]{0,8}|"(?:[a-zA-Z ]*|-?[0-9]{1,9})")"#;
+/// HTTP URLs with DNS names, optional numeric port, path, query and fragment, with no user info.
+pub const HTTP_URL: &str = r"https?://(?:[a-z0-9-]+\.)+[a-z]+(?::[0-9]{1,5})?(?:/[a-zA-Z0-9_./%~-]*)?(?:\?[a-zA-Z0-9_.%&=+~-]*)?(?:#[a-zA-Z0-9_.%~-]*)?";
+/// Four decimal octets without padding, as read by `IPv4StringToNum`.
+pub const IPV4_TEXT: &str = r"(?:(?:[0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])[.]){3}(?:[0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])";
+/// Binary, hexadecimal and dotted decimal representations of strings and numbers.
 pub const ENCODING_RULE: &str = "rule.clickhouse.encoding";
 
 /// The largest power of ten ClickHouse scales a rounded float by; a scale past it scales by [`SATURATED_SCALE`].

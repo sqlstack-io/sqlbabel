@@ -19,8 +19,8 @@ use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::{outside_function, quoted};
 use crate::clickhouse::conversion::_helpers::support::typing::{coerced, supertype};
 use crate::clickhouse::conversion::constants::{
-    ARGUMENT_ERROR, DIVISION_ERROR, FACTORIAL_ONE_BELOW, MAX_FACTORIAL, MAX_INTEGER_BITS,
-    NULL_RULE, NUMBER_FUNCTION_RULE,
+    ARGUMENT_ERROR, DIVISION_ERROR, DIVISION_RULE, FACTORIAL_ONE_BELOW, MAX_FACTORIAL,
+    MAX_INTEGER_BITS, NULL_RULE, NUMBER_FUNCTION_RULE,
 };
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
@@ -61,7 +61,44 @@ pub(crate) fn number_call(
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
     let converted = match name {
+        "identity" | "materialize" | "byteSize" | "defaultValueOfArgumentType" | "countDigits" => {
+            let [value] = arguments else { return None };
+            let ClickHouseType::Integer { bits, .. } = value.data_type else {
+                return None;
+            };
+            if bits > MAX_INTEGER_BITS || !fixture_column(value, site) {
+                return None;
+            }
+            let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
+            Ok(match name {
+                "identity" | "materialize" => value.clone(),
+                "byteSize" => Emitted::typed(
+                    format!("CAST({} AS UBIGINT)", bits / 8 + u8::from(value.nullable)),
+                    ClickHouseType::integer(false, 64),
+                    false,
+                ),
+                "defaultValueOfArgumentType" => {
+                    let default = if value.nullable { "NULL" } else { "0" };
+                    Emitted::typed(
+                        format!("CAST({default} AS {})", value.data_type.duckdb_name()),
+                        value.data_type,
+                        value.nullable,
+                    )
+                }
+                _ => Emitted::typed(
+                    format!(
+                        "CAST(length(ltrim(CAST({} AS VARCHAR), '-')) AS UTINYINT)",
+                        value.sql
+                    ),
+                    ClickHouseType::integer(false, 8),
+                    value.nullable,
+                ),
+            })
+        }
         "abs" => abs(name, arguments, site),
+        "toDecimalString" => decimal_string(name, arguments, site),
+        "gcd" | "lcm" => common_factor(name, arguments, site),
+        "widthBucket" | "width_bucket" => width_bucket(name, arguments, site),
         "sign" => sign(name, arguments, site),
         "sqrt" => sqrt(name, arguments, site),
         "e" | "pi" if arguments.is_empty() => {
@@ -276,9 +313,15 @@ fn plain_mean(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitt
     }
     if arguments
         .iter()
-        .any(|value| value.data_type == ClickHouseType::Nothing)
+        .all(|value| value.data_type == ClickHouseType::Nothing)
     {
         return Ok(nothing());
+    }
+    if arguments
+        .iter()
+        .any(|value| value.data_type == ClickHouseType::Nothing)
+    {
+        return Err(wrong());
     }
     let nullable = arguments.iter().any(|value| value.nullable);
     if let [value] = arguments {
@@ -476,6 +519,92 @@ fn clamp(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, R
         false => format!("CASE {} ELSE {clamped} END", whens.join(" ")),
     };
     Ok(Emitted::typed(sql, result, nullable))
+}
+
+/// Integer text with a constant number of trailing fractional zeros, without decimal rounding.
+fn decimal_string(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [value, scale] = exactly(name, arguments)?;
+    let Some(digits @ 0..=77) =
+        integer_literal(scale).filter(|_| integral(value) && !scale.nullable)
+    else {
+        return Err(outside_function(
+            name,
+            "no rule formats this value and scale".to_owned(),
+        ));
+    };
+    let text = format!("CAST({} AS VARCHAR)", value.sql);
+    let sql = match digits {
+        0 => text,
+        _ => format!("({text} || '.' || repeat('0', {digits}))"),
+    };
+    let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
+    Ok(Emitted::typed(sql, ClickHouseType::String, value.nullable))
+}
+
+/// Bound products to signed 64 bits and differences to integers exactly represented by a double.
+fn fits_i32(value: &Emitted) -> bool {
+    integral(value)
+        && range_of(value)
+            .is_some_and(|(lo, hi)| lo >= i128::from(i32::MIN) && hi <= i128::from(i32::MAX))
+}
+
+/// ClickHouse divides before scaling, so 29 in 100 buckets spanning 0 to 100 lands in bucket 29.
+fn width_bucket(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [value, low, high, count] = exactly(name, arguments)?;
+    if !arguments.iter().all(fits_i32)
+        || value.data_type != low.data_type
+        || value.data_type != high.data_type
+        || count.data_type != ClickHouseType::integer(false, 32)
+        || (count.nullable && !fixture_column(count, site))
+    {
+        return Err(outside_function(
+            name,
+            "no rule takes these bucket arguments".to_owned(),
+        ));
+    }
+    let [x, a, b] = [value, low, high].map(|v| as_duckdb(v, "BIGINT"));
+    let n = as_duckdb(count, "BIGINT");
+    let result = ClickHouseType::integer(false, 64);
+    let error = raise(ARGUMENT_ERROR, result);
+    let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
+    Ok(Emitted::typed(
+        format!(
+            "CAST(CASE WHEN coalesce({n}, 0) = 0 THEN {error} WHEN {x} IS NULL OR {a} IS NULL OR {b} IS NULL THEN NULL WHEN {a} >= {b} OR {x} < {a} THEN 0 WHEN {x} >= {b} THEN {n} + 1 ELSE floor(({x} - {a}) / ({b} - {a}) * {n}) + 1 END AS UBIGINT)"
+        ),
+        result,
+        arguments.iter().any(|arg| arg.nullable),
+    ))
+}
+
+/// Both divisor orders must be valid before ClickHouse widens the operands, including zeros under fixture NULLs.
+fn common_factor(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [left, right] = exactly(name, arguments)?;
+    let unsupported = || outside_function(name, "no rule takes these integer operands".to_owned());
+    let ClickHouseType::Integer { signed, bits } = left.data_type else {
+        return Err(unsupported());
+    };
+    if right.data_type != left.data_type
+        || !arguments.iter().all(fits_i32)
+        || arguments
+            .iter()
+            .any(|arg| arg.nullable && !fixture_column(arg, site))
+    {
+        return Err(unsupported());
+    }
+    let result = ClickHouseType::integer(signed, (bits * 2).min(MAX_INTEGER_BITS));
+    let min = -(1i128 << (bits - 1));
+    let x = as_duckdb(left, "BIGINT");
+    let y = as_duckdb(right, "BIGINT");
+    let error = raise(DIVISION_ERROR, result);
+    let _rule = site.log.rule(DIVISION_RULE);
+    Ok(Emitted::typed(
+        format!(
+            "CASE WHEN coalesce({x}, 0) = 0 OR coalesce({y}, 0) = 0 OR ({x} = {min} AND {y} = -1) OR ({y} = {min} AND {x} = -1) THEN {error} ELSE CAST({name}({x}, {y}) AS {}) END",
+            result.duckdb_name()
+        ),
+        result,
+        left.nullable || right.nullable,
+    ))
 }
 
 /// `positiveModulo(x, y)` of signed integers: the remainder plus `|y|` when negative, in the unsigned type of `y`'s width; a zero `y` raises, or gives NULL in the `OrNull` form.

@@ -22,15 +22,33 @@ pub(crate) fn bit_call(
     if arguments
         .iter()
         .any(|argument| argument.data_type == ClickHouseType::Nothing)
-        && name.starts_with("bit")
+        && matches!(
+            (name, arguments),
+            ("bitNot" | "bitCount", [_])
+                | ("bitTestAll" | "bitTestAny", [_, ..])
+                | (
+                    "bitAnd"
+                        | "bitOr"
+                        | "bitXor"
+                        | "bitShiftLeft"
+                        | "bitShiftRight"
+                        | "bitRotateLeft"
+                        | "bitRotateRight"
+                        | "bitTest"
+                        | "bitHammingDistance",
+                    [_, _]
+                )
+        )
     {
         return Some(Ok(nothing()));
     }
     let converted = match name {
         "bitAnd" | "bitOr" | "bitXor" => logical(name, arguments, site),
+        "byteSwap" => byte_swap(name, arguments, site),
         "bitNot" => bit_not(name, arguments, site),
         "bitShiftLeft" => shift_left(name, arguments, site),
         "bitShiftRight" => shift_right(name, arguments, site),
+        "bitRotateLeft" | "bitRotateRight" => rotate(name, arguments, site),
         "bitTest" | "bitTestAll" | "bitTestAny" => test(name, arguments, site),
         "bitCount" => bit_count(name, arguments, site),
         "bitHammingDistance" => hamming(name, arguments, site),
@@ -100,6 +118,25 @@ fn logical(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted,
     Ok(Emitted::typed(sql, result, left.nullable || right.nullable))
 }
 
+/// Reverse pairs of hex digits at the operand width, restoring the sign only after reversal.
+fn byte_swap(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [value] = integers(name, arguments)?;
+    let bits = value.data_type.bits().ok_or_else(|| refused(name))?;
+    let x = in_type(value, value.data_type).ok_or_else(|| refused(name))?;
+    let digits = bits / 4;
+    let wide = format!(
+        "CAST(('0x' || array_to_string(list_reverse(regexp_extract_all(lpad(right(hex({x}), {digits}), {digits}, '0'), '..')), '')) AS HUGEINT)"
+    );
+    let sql = narrowed(
+        (&wide, "HUGEINT"),
+        (0, (1i128 << bits) - 1),
+        value.data_type,
+    )
+    .ok_or_else(|| refused(name))?;
+    let _rule = site.log.rule(BIT_RULE);
+    Ok(Emitted::typed(sql, value.data_type, value.nullable))
+}
+
 /// `bitNot(x)`: every bit of `x` flipped, in its type.
 fn bit_not(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value] = integers(name, arguments)?;
@@ -157,6 +194,40 @@ fn guarded(whens: &[String], value: Emitted) -> Emitted {
             ..value
         },
     }
+}
+
+/// ClickHouse uses an arithmetic right shift for signed values, even inside a rotation.
+fn rotate(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [value, shift] = integers(name, arguments)?;
+    let result = combined(value.data_type, shift.data_type).ok_or_else(|| refused(name))?;
+    let (Some(bits @ (32 | 64)), Some((_, high)), Some(false)) =
+        (result.bits(), range_of(shift), shift.data_type.signed())
+    else {
+        return Err(refused(name));
+    };
+    if high >= i128::from(bits) {
+        return Err(refused(name));
+    }
+    let x = in_type(value, result).ok_or_else(|| refused(name))?;
+    let n = as_duckdb(shift, "INTEGER");
+    let complement = format!("(({bits} - {n}) % {bits})");
+    let (left, right) = match name {
+        "bitRotateLeft" => (n, complement),
+        _ => (complement, n),
+    };
+    let wide = format!("CAST({x} AS HUGEINT) * (1::HUGEINT << {left})");
+    let (low, high) = result.range().ok_or_else(|| refused(name))?;
+    let range = (low << (bits - 1), high << (bits - 1));
+    let wrapped = narrowed((&wide, "HUGEINT"), range, result).ok_or_else(|| refused(name))?;
+    let _rule = site.log.rule(BIT_RULE);
+    Ok(Emitted::typed(
+        format!(
+            "CAST({wrapped} | ({x} >> {right}) AS {})",
+            result.duckdb_name()
+        ),
+        result,
+        value.nullable || shift.nullable,
+    ))
 }
 
 /// `bitShiftLeft(x, n)`: `x * 2^n` wrapped into the combined type, 0 for `n` of its width or more, raising for a negative `n`.
@@ -333,9 +404,14 @@ fn hamming(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted,
     })
 }
 
-/// The integer type `reinterpretAsT` gives, `None` for another name.
+/// The type `reinterpretAsT` gives, `None` for another name.
 fn reinterpreted_type(name: &str) -> Option<ClickHouseType> {
     let base = name.strip_prefix("reinterpretAs")?;
+    match base {
+        "Date" => return Some(ClickHouseType::Date),
+        "DateTime" => return Some(ClickHouseType::DateTime),
+        _ => {}
+    }
     let (signed, bits) = match base.strip_prefix('U') {
         Some(rest) => (false, rest.strip_prefix("Int")?),
         None => (true, base.strip_prefix("Int")?),
@@ -345,6 +421,7 @@ fn reinterpreted_type(name: &str) -> Option<ClickHouseType> {
         "16" => Some(ClickHouseType::integer(signed, 16)),
         "32" => Some(ClickHouseType::integer(signed, 32)),
         "64" => Some(ClickHouseType::integer(signed, 64)),
+        "128" if !signed => Some(ClickHouseType::integer(false, 128)),
         _ => None,
     }
 }
@@ -357,24 +434,26 @@ fn reinterpret(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let [value] = integers(name, arguments)?;
-    let (Some(bits), Some(width), Some(range)) =
-        (value.data_type.bits(), target.bits(), range_of(value))
-    else {
+    let storage = match target {
+        ClickHouseType::Date => ClickHouseType::integer(false, 16),
+        ClickHouseType::DateTime => ClickHouseType::integer(false, 32),
+        _ => target,
+    };
+    let (Some(bits), Some(width)) = (value.data_type.bits(), storage.bits()) else {
         return Err(refused(name));
     };
-    let sql = match width <= bits || range.0 >= 0 {
-        true => in_type(value, target),
-        false => {
-            let unsigned = ClickHouseType::integer(false, bits);
-            let wide = in_type(value, unsigned).ok_or_else(|| refused(name))?;
-            narrowed(
-                (&wide, &unsigned.duckdb_name()),
-                (0, (1i128 << bits) - 1),
-                target,
-            )
-        }
-    }
-    .ok_or_else(|| refused(name))?;
+    let raw = if width > bits {
+        let unsigned =
+            in_type(value, ClickHouseType::integer(false, bits)).ok_or_else(|| refused(name))?;
+        format!("CAST({unsigned} AS {})", storage.duckdb_name())
+    } else {
+        in_type(value, storage).ok_or_else(|| refused(name))?
+    };
+    let sql = match target {
+        ClickHouseType::Date => format!("(DATE '1970-01-01' + CAST({raw} AS INTEGER))"),
+        ClickHouseType::DateTime => format!("make_timestamp(CAST({raw} AS BIGINT) * 1000000)"),
+        _ => raw,
+    };
     let _rule = site.log.rule(BIT_RULE);
     Ok(Emitted::typed(sql, target, value.nullable))
 }

@@ -1387,26 +1387,6 @@ pub(crate) fn strict_snowflake(
     )
 }
 
-/// ClickHouse has no CLI policy switches yet.
-pub(crate) fn strict_clickhouse(case: &LoadedCase, _: &PipelineConverter) -> Vec<&'static str> {
-    sqlbabel_convert::clickhouse::analysis::main::analyze::analyze(&case.source_sql).map_or_else(
-        |refusal| {
-            diagnose(&[refusal], &case.source_sql)
-                .iter()
-                .map(|d| d.code)
-                .collect()
-        },
-        |converted| {
-            assert!(
-                converted.provenance.divergences.is_empty(),
-                "{}: unexpected ClickHouse differences",
-                case.reference
-            );
-            Vec::new()
-        },
-    )
-}
-
 /// Use both the CLI's translation switches and its post-conversion policy check.
 pub(crate) fn strict_cli(
     case: &LoadedCase,
@@ -1435,6 +1415,11 @@ pub(crate) fn strict_cli(
         .join(";\n");
     let report = convert_report(&arguments, &script)
         .unwrap_or_else(|error| panic!("{}: {error}", case.reference));
+    assert!(
+        dialect != crate::cli::models::SourceDialect::Clickhouse || report.divergences.is_empty(),
+        "{}: unexpected ClickHouse differences",
+        case.reference
+    );
     assert_eq!(
         report.converted,
         report.refusals.is_empty(),

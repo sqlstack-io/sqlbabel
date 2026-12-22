@@ -1,15 +1,16 @@
 //! `ParserQuery`'s statements SQLBuild runs; every other statement is a named gap.
 
-use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::columns::models::{AlterTable, AlterTableAction};
 use sqlbabel_syntax::expressions::names::models::{Identifier, TableRef};
 use sqlbabel_syntax::expressions::queries::models::{SelectInto, Where};
 use sqlbabel_syntax::expressions::statements::models::{Describe, Kill, Truncate};
 use sqlbabel_syntax::expressions::tables::models::OnCluster;
+use sqlbabel_syntax::{Expression, Gap};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
 use crate::parse::_helpers::tree::nodes::{call, command, delete, insert, table, var};
 use crate::parse::errors::ParseError;
+use crate::scan::main::decoded_bytes::decoded_bytes;
 use crate::scan::models::TokenKind;
 
 impl Parser<'_> {
@@ -25,11 +26,33 @@ impl Parser<'_> {
             return Err(self.error());
         }
         self.opaque = false;
+        let start = self.at;
         let parsed: Parsing<Expression> = self.statement();
         if let Some(error) = self.too_deep.take() {
             return Err(error);
         }
         let statement: Expression = parsed?;
+        for token in &self.tokens[start..self.at] {
+            if matches!(
+                token.kind,
+                TokenKind::StringLiteral | TokenKind::QuotedIdentifier
+            ) && token.value.contains("\\x")
+            {
+                let bytes = decoded_bytes(&token.value).ok_or_else(|| ParseError {
+                    message: "Syntax error: a hex escape needs two hexadecimal digits".to_owned(),
+                    position: token.start,
+                    syntax: true,
+                })?;
+                if std::str::from_utf8(&bytes).is_err() {
+                    self.opaque = true;
+                    self.gaps.push(Gap {
+                        construct: "non_utf8_literal",
+                        start: token.start,
+                        end: token.end,
+                    });
+                }
+            }
+        }
         if !self.at_end() {
             return Err(self.error());
         }
