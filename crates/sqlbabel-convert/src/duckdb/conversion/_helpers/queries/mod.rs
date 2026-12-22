@@ -1,3 +1,5 @@
+#[cfg(feature = "clickhouse")]
+pub(crate) mod clickhouse;
 pub(crate) mod columns;
 pub(crate) mod declared;
 pub(crate) mod direct;
@@ -10,3 +12,4 @@ pub(crate) mod relations;
 pub(crate) mod set_operations;
 pub(crate) mod snowflake;
 pub(crate) mod table_functions;
+pub(crate) mod typed_input;

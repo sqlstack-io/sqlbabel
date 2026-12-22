@@ -12,6 +12,7 @@ use sqlbabel_policy::clickhouse::main::clickhouse_policy::clickhouse_policy;
 use sqlbabel_policy::databricks::main::databricks_policy::databricks_policy;
 use sqlbabel_policy::databricks::main::known_difference::known_difference as databricks_difference;
 use sqlbabel_policy::duckdb::constants::DATABRICKS_DIFFERENCES;
+use sqlbabel_policy::duckdb::main::duckdb_clickhouse_policy::duckdb_clickhouse_policy;
 use sqlbabel_policy::duckdb::main::duckdb_databricks_policy::duckdb_databricks_policy;
 use sqlbabel_policy::duckdb::main::duckdb_policy::duckdb_policy;
 use sqlbabel_policy::duckdb::main::duckdb_snowflake_policy::duckdb_snowflake_policy;
@@ -56,8 +57,7 @@ pub const DUCKDB_PROFILE: &str = "bigquery-default-v1";
 pub const DUCKDB_OPTIONS_ERROR: &str =
     "--dialect duckdb takes no schema, override, verified-override or python-runtime option";
 /// Why `convert` exits 2 for a source and target no rules convert between.
-pub const TARGET_ERROR: &str =
-    "--dialect duckdb takes --target bigquery, --target databricks or --target snowflake";
+pub const TARGET_ERROR: &str = "--dialect duckdb takes --target bigquery, --target clickhouse, --target databricks or --target snowflake";
 /// Only SQLite parameters and Snowflake stages have bindings.
 pub const BIND_DIALECT_ERROR: &str = "--bind takes --dialect sqlite or --dialect snowflake";
 /// Why `--view` exits 2 with another source dialect.
@@ -164,6 +164,14 @@ pub(crate) const DUCKDB_DATABRICKS_REPORTING: DialectReporting = DialectReportin
             .iter()
             .find(|entry| entry.name == name)
     },
+    ..DUCKDB_REPORTING
+};
+/// ClickHouse output uses its UTC writer profile without BigQuery opt-ins.
+pub(crate) const DUCKDB_CLICKHOUSE_REPORTING: DialectReporting = DialectReporting {
+    profile: "clickhouse-utc-v1",
+    policy: duckdb_clickhouse_policy,
+    declared: &[],
+    entry: |_| None,
     ..DUCKDB_REPORTING
 };
 /// Snowflake output has its own recording policy and no inherited opt-ins.

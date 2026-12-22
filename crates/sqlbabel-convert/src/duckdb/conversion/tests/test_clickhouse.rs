@@ -1,0 +1,82 @@
+//! Typed closed queries keep column names, cardinality and a deterministic LIMIT.
+
+use crate::duckdb::analysis::main::analyze_clickhouse::analyze_clickhouse;
+use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+
+#[test]
+fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "row counts include NULLs and column counts skip them",
+            query: "WITH t(x) AS (VALUES (1), (NULL)) SELECT count(*) AS n, count(x) AS present FROM t WHERE false",
+            expected_sql: "toInt64(count(*)) AS `n`, toInt64(count(`src`.`x`)) AS `present`",
+        },
+        ConvertTestCase {
+            description: "a quoted name and a unique key",
+            query: r#"WITH t(i, "Full name") AS (VALUES (1, 'a'), (2, NULL)) SELECT a."full NAME" AS "Value" FROM t a WHERE i IS NOT NULL ORDER BY i DESC LIMIT 1"#,
+            expected_sql: "ORDER BY `src`.`i` DESC NULLS LAST LIMIT 1",
+        },
+        ConvertTestCase {
+            description: "the engine returns UInt8 for an uncast NULL test",
+            query: "WITH t(x) AS (VALUES (1),(NULL)) SELECT x IS NULL AS r FROM t",
+            expected_sql: "toBool(`src`.`x` IS NULL)",
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_clickhouse(test_case.query);
+        assert!(
+            matches!(&result, Ok(c) if c.sql.contains(test_case.expected_sql)),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_unproven_inputs_when_converting_then_refuse() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "external table",
+            query: "SELECT count(*) AS n FROM external_table",
+            expected_reason: "from",
+        },
+        RefuseTestCase {
+            description: "distinct count",
+            query: "WITH t(x) AS (VALUES (1), (1)) SELECT count(DISTINCT x) AS n FROM t",
+            expected_reason: "count",
+        },
+        RefuseTestCase {
+            description: "unresolved ties",
+            query: "WITH t(i,x) AS (VALUES (1,3), (1,2)) SELECT x FROM t ORDER BY i LIMIT 1",
+            expected_reason: "order_by",
+        },
+        RefuseTestCase {
+            description: "shadowed order",
+            query: "WITH t(i,x) AS (VALUES (1,3), (2,2)) SELECT x AS i FROM t ORDER BY i LIMIT 1",
+            expected_reason: "shadowed",
+        },
+        RefuseTestCase {
+            description: "unordered limit",
+            query: "WITH t(x) AS (VALUES (1), (2)) SELECT x FROM t LIMIT 1",
+            expected_reason: "limit",
+        },
+        RefuseTestCase {
+            description: "mixed types",
+            query: "WITH t(x) AS (VALUES (1), ('2')) SELECT x FROM t",
+            expected_reason: "fixture",
+        },
+        RefuseTestCase {
+            description: "multiple statements",
+            query: "SELECT 1 AS a; SELECT 2 AS b",
+            expected_reason: "one",
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_clickhouse(test_case.query);
+        assert!(
+            matches!(&result, Err(error) if error.reason.contains(test_case.expected_reason)),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}

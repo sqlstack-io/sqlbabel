@@ -1,3 +1,5 @@
+#[cfg(feature = "clickhouse")]
+pub(in crate::duckdb) mod _convert_clickhouse;
 #[cfg(feature = "databricks")]
 pub(in crate::duckdb) mod _convert_databricks;
 #[cfg(feature = "databricks")]

@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze;
+use sqlbabel_convert::duckdb::analysis::main::analyze_clickhouse::analyze_clickhouse;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_comments::analyze_databricks_comments;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_copy_schema::analyze_databricks_copy_schema;
@@ -47,6 +48,7 @@ pub(crate) fn duckdb_conversion(case: &LoadedCase, target: DuckdbTarget) -> Conv
             analyze_databricks_setup(&case.setup.join(";\n"), &case.source_sql)
         }
         DuckdbTarget::Databricks => analyze_databricks(&case.source_sql),
+        DuckdbTarget::ClickHouse => analyze_clickhouse(&case.source_sql),
         DuckdbTarget::Snowflake => analyze_snowflake(&case.source_sql),
     };
     match converted {
@@ -161,6 +163,12 @@ pub(crate) fn duckdb_effect_conversion(
             return refused(
                 STATEMENT_REFUSAL.to_owned(),
                 "this target and probe cannot record returned rows".to_owned(),
+            );
+        }
+        DuckdbTarget::ClickHouse => {
+            return refused(
+                STATEMENT_REFUSAL.to_owned(),
+                "ClickHouse conversion accepts queries only".to_owned(),
             );
         }
         DuckdbTarget::Snowflake => {

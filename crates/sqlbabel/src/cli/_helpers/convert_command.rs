@@ -72,8 +72,9 @@ use sqlbabel_convert::snowflake::analysis::models::{Analysis, ConversionChoices}
 use sqlbabel_convert::snowflake::session::main::configured_options::configured_options;
 
 use crate::cli::constants::{
-    BIGQUERY_REPORTING, CLICKHOUSE_REPORTING, DATABRICKS_REPORTING, DUCKDB_DATABRICKS_REPORTING,
-    DUCKDB_REPORTING, DUCKDB_SNOWFLAKE_REPORTING, POSTGRES_REPORTING, SQLITE_REPORTING,
+    BIGQUERY_REPORTING, CLICKHOUSE_REPORTING, DATABRICKS_REPORTING, DUCKDB_CLICKHOUSE_REPORTING,
+    DUCKDB_DATABRICKS_REPORTING, DUCKDB_REPORTING, DUCKDB_SNOWFLAKE_REPORTING, POSTGRES_REPORTING,
+    SQLITE_REPORTING,
 };
 use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
@@ -1121,6 +1122,7 @@ pub(crate) fn duckdb_report(
 ) -> Result<ConvertReport, String> {
     let (target, reporting) = match arguments.target {
         TargetDialect::Databricks => (Dialect::Databricks, &DUCKDB_DATABRICKS_REPORTING),
+        TargetDialect::Clickhouse => (Dialect::ClickHouse, &DUCKDB_CLICKHOUSE_REPORTING),
         TargetDialect::Snowflake => (Dialect::Snowflake, &DUCKDB_SNOWFLAKE_REPORTING),
         _ => (Dialect::BigQuery, &DUCKDB_REPORTING),
     };

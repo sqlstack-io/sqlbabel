@@ -575,6 +575,8 @@ pub enum TargetDialect {
     Duckdb,
     /// BigQuery GoogleSQL.
     Bigquery,
+    /// ClickHouse SQL.
+    Clickhouse,
     /// Databricks SQL.
     Databricks,
     /// Snowflake SQL.

@@ -10,8 +10,8 @@ from scripts.compatibility._helpers.native import native_controls
 from scripts.compatibility._helpers.receipts import digest, observations, supplements
 from scripts.compatibility._helpers.writers import attach_supplements, reader_rows, writer_link
 from scripts.compatibility.constants import (
+    BIGQUERY,
     CONTRACT,
-    DATABRICKS,
     DIRECT_ONLY,
     METADATA_HASH,
 )
@@ -21,7 +21,7 @@ from sqlbabel import _native
 
 def index_writer() -> None:
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("target", choices=["bigquery", "databricks"])
+    parser.add_argument("target", choices=["bigquery", "clickhouse", "databricks"])
     parser.add_argument("--receipts", type=Path, required=True)
     parser.add_argument("--directory", type=Path, default=Path("target"))
     args: argparse.Namespace = parser.parse_args()
@@ -30,7 +30,7 @@ def index_writer() -> None:
 
 
 def _index_writer(*, target: str, root: Path, directory: Path) -> Row:
-    suffix: str = "-databricks" if target == DATABRICKS else ""
+    suffix: str = "" if target == BIGQUERY else f"-{target}"
     policy: Path = Path(f"crates/sqlbabel-policy/policy-duckdb{suffix}.toml")
     binary: Path = Path("target/gate/sqlbabel")
     writer: Row = {

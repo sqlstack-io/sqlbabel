@@ -641,6 +641,13 @@ def test_given_duckdb_sources_when_summing_then_widen_before_aggregation(
             expected_converted=True,
         ),
         CommandLineTestCase(
+            description="a nullable DuckDB count for ClickHouse",
+            sql="WITH t(x) AS (VALUES (1), (NULL)) SELECT count(x) AS present FROM t",
+            arguments=("--no-config", "--dialect", "duckdb", "--target", "clickhouse"),
+            options=ConvertOptions(no_config=True, dialect="duckdb", target="clickhouse"),
+            expected_converted=True,
+        ),
+        CommandLineTestCase(
             description="a DuckDB query for BigQuery that needs no temporary function",
             sql="SELECT abs(-7) AS r",
             arguments=("--no-config", "--dialect", "duckdb", "--target", "bigquery"),

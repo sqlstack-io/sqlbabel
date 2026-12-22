@@ -161,6 +161,7 @@ allowed_entries = [
     "policy-bigquery.toml",
     "policy-databricks.toml",
     "policy-duckdb.toml",
+    "policy-duckdb-clickhouse.toml",
     "policy-duckdb-databricks.toml",
     "policy-duckdb-snowflake.toml",
     "policy-postgres.toml",

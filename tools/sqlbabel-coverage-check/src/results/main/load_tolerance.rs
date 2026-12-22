@@ -5,7 +5,7 @@ use std::path::Path;
 
 use crate::formats::constants::SNOWFLAKE_DIALECT;
 use crate::formats::main::content_sha256::content_sha256;
-use crate::results::constants::{DATABRICKS_TARGET, TOLERANCE_KEYS};
+use crate::results::constants::{CLICKHOUSE_TARGET, DATABRICKS_TARGET, TOLERANCE_KEYS};
 use crate::results::models::ResultsPolicy;
 
 /// The constructs of every divergence in the policy at `path` that sets a ULP tolerance or is an estimate, those of the estimates alone, and the file's SHA-256, or every problem: such a divergence must name its constructs.
@@ -16,6 +16,7 @@ pub fn load_tolerance(path: &Path) -> Result<ResultsPolicy, Vec<String>> {
         toml::from_str(&text).map_err(|error| vec![format!("{}: {error}", path.display())])?;
     let (constructs, estimates, problems) = tolerant_divergences(path, &policy);
     let target_directory = match policy.get("duckdb_target").and_then(toml::Value::as_str) {
+        Some(CLICKHOUSE_TARGET) => Some(CLICKHOUSE_TARGET),
         Some(DATABRICKS_TARGET) => Some(DATABRICKS_TARGET),
         Some(SNOWFLAKE_DIALECT) => Some(SNOWFLAKE_DIALECT),
         _ => None,

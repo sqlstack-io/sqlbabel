@@ -1,5 +1,7 @@
 //! Paths and names of the result-matching measure's files.
 
+/// The ClickHouse writer shares DuckDB inputs, with its own observations and strict baseline.
+pub const CLICKHOUSE_TARGET: &str = "clickhouse";
 /// The second DuckDB recording target keeps its own baseline and limits.
 pub const DATABRICKS_TARGET: &str = "databricks";
 /// The statements file format `sqlbabel verify` writes.
