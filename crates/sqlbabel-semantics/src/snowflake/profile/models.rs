@@ -158,7 +158,9 @@ impl DialectRules for SnowflakeRules {
             order_names: true,
             order_expressions: true,
             having: false,
-            duplicates: DuplicateOutputs::Ambiguous,
+            duplicates: DuplicateOutputs::Ambiguous {
+                bare_columns_clash: true,
+            },
         }
     }
 

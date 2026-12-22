@@ -107,7 +107,9 @@ impl DialectRules for SqlServerRules {
             order_names: false,
             order_expressions: false,
             having: false,
-            duplicates: DuplicateOutputs::Ambiguous,
+            duplicates: DuplicateOutputs::Ambiguous {
+                bare_columns_clash: true,
+            },
         }
     }
 

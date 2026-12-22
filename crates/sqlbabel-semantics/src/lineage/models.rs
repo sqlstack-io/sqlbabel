@@ -332,7 +332,9 @@ impl DialectRules for SharedRules {
             order_names: false,
             order_expressions: false,
             having: false,
-            duplicates: DuplicateOutputs::Ambiguous,
+            duplicates: DuplicateOutputs::Ambiguous {
+                bare_columns_clash: true,
+            },
         }
     }
 
@@ -497,12 +499,10 @@ pub(crate) enum OutputReading {
 /// Which of several SELECT outputs sharing a name a later clause reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum DuplicateOutputs {
-    /// None: the name is ambiguous, however alike the outputs are.
-    Ambiguous,
+    /// None: the name is ambiguous, however alike the outputs are; a bare column beside a single alias clashes only when `bare_columns_clash`.
+    Ambiguous { bare_columns_clash: bool },
     /// The one expression they all give; differing ones make the name ambiguous.
     AmbiguousUnlessEqual,
-    /// Ambiguous only when two outputs are aliased; a bare column beside one alias is not.
-    AmbiguousAliases,
     /// The last aliased output, bare columns aside.
     LastAlias,
     /// The first output.

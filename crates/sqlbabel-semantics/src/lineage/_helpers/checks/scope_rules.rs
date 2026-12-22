@@ -321,7 +321,12 @@ fn read_output<'s>(
             .find(|(_, aliased)| *aliased)
             .or(outputs.last()),
         (_, DuplicateOutputs::AmbiguousUnlessEqual) if equal() => outputs.first(),
-        (_, DuplicateOutputs::AmbiguousAliases) => {
+        (
+            _,
+            DuplicateOutputs::Ambiguous {
+                bare_columns_clash: false,
+            },
+        ) => {
             let mut aliased = outputs.iter().filter(|(_, aliased)| *aliased);
             match (aliased.next(), aliased.next()) {
                 (None, _) => outputs.first(),

@@ -104,7 +104,9 @@ impl DialectRules for DatabricksRules {
             order_names: true,
             order_expressions: true,
             having: true,
-            duplicates: DuplicateOutputs::AmbiguousAliases,
+            duplicates: DuplicateOutputs::Ambiguous {
+                bare_columns_clash: false,
+            },
         }
     }
 
