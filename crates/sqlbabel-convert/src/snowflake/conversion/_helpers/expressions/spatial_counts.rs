@@ -2,14 +2,14 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::spatial::main::bounds::bounds;
+use sqlbabel_blocks::spatial::main::coordinates::coordinates;
 use sqlbabel_diagnostics::failures::constants::INCOMPATIBLE_SRID;
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::snowflake::conversion::_helpers::expressions::geometry::{
-    bounds, coordinates, direct_geography, geometry,
-};
+use crate::snowflake::conversion::_helpers::expressions::geometry::{direct_geography, geometry};
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::builtin;
 use crate::snowflake::conversion::_helpers::support::scope::Emitted;

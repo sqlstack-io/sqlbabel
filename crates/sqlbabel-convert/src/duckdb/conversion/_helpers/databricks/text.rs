@@ -1,6 +1,8 @@
 //! DuckDB character positions and patterns in Databricks SQL.
 
 use serde_json::Value;
+use sqlbabel_blocks::text::constants::UNFOLDED_LETTERS;
+use sqlbabel_blocks::text::main::folded_text::folded_text;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -10,6 +12,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::{map_text, similarity, texts};
+use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
 use crate::duckdb::conversion::_helpers::databricks::patterns::regex_call;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
@@ -17,7 +20,9 @@ use crate::duckdb::conversion::_helpers::expressions::patterns::like_pattern;
 use crate::duckdb::conversion::_helpers::support::tree::{
     bare_column, field, flag, identifier, list, outside, understood,
 };
-use crate::duckdb::conversion::constants::{SUBSTRING_HIGH, SUBSTRING_LOW, TEXT_RULE};
+use crate::duckdb::conversion::constants::{
+    QUOTIENT_SITE_DIGITS, SUBSTRING_HIGH, SUBSTRING_LOW, TEXT_RULE,
+};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 type Scalar = (String, DuckdbType);
@@ -133,6 +138,88 @@ fn guarded_pattern(
         ));
     }
     Ok(format!("{result} END"))
+}
+
+fn unsupported_fold(c: char) -> bool {
+    matches!(c, 'ſ')
+        || UNFOLDED_LETTERS
+            .iter()
+            .any(|&(a, b)| (a..=b).contains(&u32::from(c)))
+}
+
+fn folded_operand(
+    node: &Value,
+    escape: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let invalid = || outside("like", "expected a checked fold over known text".to_owned());
+    let (op, [fold]) = scalar(&node["function"])? else {
+        return Err(invalid());
+    };
+    let args = &fold["subscript"]["this"]["function"]["args"];
+    let arg = &args[0]["array"]["expressions"][0];
+    let failure = &args[1]["lambda"]["body"]["case"]["whens"][0][1]["cast"]["this"];
+    let message = literal(guard_failure(failure)?.ok_or_else(invalid)?)?;
+    let tag = message
+        .strip_prefix("case_folding#")
+        .and_then(|s| s.split_once(':'))
+        .ok_or_else(invalid)?
+        .0;
+    if !matches!(op.as_str(), "lower")
+        || tag.len() != QUOTIENT_SITE_DIGITS
+        || !tag.bytes().all(|b| b.is_ascii_hexdigit())
+    {
+        return Err(invalid());
+    }
+    let item = if escape.is_null() {
+        arg
+    } else {
+        &arg["subscript"]["this"]["function"]["args"][0]["array"]["expressions"][0]
+    };
+    let source = qualified(&item["column"])?;
+    let mut template = fold.clone();
+    template["subscript"]["this"]["function"]["args"][0]["array"]["expressions"][0] = item.clone();
+    let expected =
+        folded_text(&source, &ProvenanceLog::default()).replace("#?", &format!("#{tag}"));
+    let values = texts(item, input).ok_or_else(invalid)?;
+    if !matches_formula(&template, &expected)?
+        || values.iter().flat_map(|s| s.chars()).any(unsupported_fold)
+    {
+        return Err(invalid());
+    }
+    if !escape.is_null() {
+        if !literal(escape)?.bytes().all(|b| b.is_ascii_punctuation())
+            || !values.iter().all(|s| s.is_ascii())
+        {
+            return Err(invalid());
+        }
+        return Ok(format!(
+            "LOWER({})",
+            guarded_pattern(arg, escape, input, log)?
+        ));
+    }
+    let (sql, _) = expression(item, input, log)?;
+    map_text("lower", &sql, item, input).ok_or_else(invalid)
+}
+
+fn folded_like(
+    payload: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Scalar, Refusal> {
+    let fields = understood(payload, "like", &["left", "right", "negated", "escape"])?;
+    let escape = field(fields, "escape");
+    let value = folded_operand(field(fields, "left"), &Value::Null, input, log)?;
+    let mut pattern = folded_operand(field(fields, "right"), escape, input, log)?;
+    if escape.is_null() {
+        pattern = format!("REPLACE({pattern}, CHR(92), REPEAT(CHR(92), 2))");
+    }
+    let not = if flag(fields, "negated") { "NOT " } else { "" };
+    Ok((
+        format!("({value} {not}LIKE {pattern})"),
+        DuckdbType::Boolean,
+    ))
 }
 
 fn position((sql, ty): &Scalar) -> Result<&str, Refusal> {
@@ -298,6 +385,12 @@ pub(super) fn text_operator(
                 }
             }
             format!("(HEX({value}) RLIKE '^{pattern}$')")
+        }
+        "like"
+            if payload["right"]["function"]["args"][0]["subscript"].is_object()
+                && payload["left"]["function"]["args"][0]["subscript"].is_object() =>
+        {
+            return folded_like(payload, input, log);
         }
         _ => {
             let fields = understood(payload, kind, &["left", "right", "negated", "escape"])?;

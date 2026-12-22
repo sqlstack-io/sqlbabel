@@ -21,8 +21,10 @@ use crate::duckdb::conversion::_helpers::databricks::files::file_query;
 use crate::duckdb::conversion::_helpers::databricks::fixtures::exact_clock_inputs;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::grouped::histogram;
+use crate::duckdb::conversion::_helpers::databricks::grouped_windows::filtered_windows;
 use crate::duckdb::conversion::_helpers::databricks::interval_results::interval_result;
 use crate::duckdb::conversion::_helpers::databricks::json::{json_rows, shape_input};
+use crate::duckdb::conversion::_helpers::databricks::json_kinds::literal_kinds;
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
 use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
 use crate::duckdb::conversion::_helpers::databricks::metrics::metric;
@@ -32,9 +34,12 @@ use crate::duckdb::conversion::_helpers::databricks::pivots::{rotated, rotation}
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::series::{integer, source};
 use crate::duckdb::conversion::_helpers::databricks::sketches::sketch_query;
+use crate::duckdb::conversion::_helpers::databricks::subqueries::derived_query;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{infinite_literal, time_result};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
-use crate::duckdb::conversion::_helpers::databricks::value_rows::named_rows;
+use crate::duckdb::conversion::_helpers::databricks::value_rows::{
+    named_rows, renamed_fixture, rows,
+};
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
 use crate::duckdb::conversion::_helpers::queries::nested_lists::normalized_lists;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
@@ -49,6 +54,9 @@ use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let _rule = log.rule(QUERY_RULE);
+    if let Some(result) = literal_kinds(node, false, log)? {
+        return Ok(result);
+    }
     let normalized = node["select"]["expressions"][0]["alias"]["this"]
         .get("function")
         .and_then(|_| normalized_lists(node));
@@ -121,7 +129,13 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     if let Ok(result) = bitmap_positions(node, log) {
         return Ok(result);
     }
-    for render in [file_query, json_rows, sketch_query, histogram] {
+    for render in [
+        file_query,
+        json_rows,
+        sketch_query,
+        histogram,
+        filtered_windows,
+    ] {
         if let Some(result) = render(&node["select"], log)? {
             return Ok(result);
         }
@@ -406,10 +420,14 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
         sql.push_str(&having_clause(field(select, "having"), &input, log)?);
     }
     if !field(select, "qualify").is_null() {
-        if list(select, "expressions")
-            .iter()
-            .any(|item| item.get("column").is_none())
-        {
+        for item in list(select, "expressions") {
+            if item.get("column").is_some()
+                || (item["alias"]["this"]["column"].is_object()
+                    && name(&item["alias"]["alias"])?
+                        == name(&item["alias"]["this"]["column"]["name"])?)
+            {
+                continue;
+            }
             return Err(outside(
                 "qualify",
                 "expected plain projected columns".to_owned(),
@@ -746,7 +764,7 @@ fn join_items(
     Ok((items.join(", "), columns))
 }
 
-fn set_operation(
+pub(super) fn set_operation(
     kind: &str,
     payload: &Value,
     log: &ProvenanceLog,
@@ -773,7 +791,12 @@ fn set_operation(
         )?;
         let (from, source) = relation(select, Some((alias.clone(), input.clone())), log)?;
         let (items, output) = project(list(select, "expressions"), Some(&source), log)?;
-        if !output.infinite.is_empty() || !output.columns.iter().all(|(_, ty)| set_key(*ty)) {
+        if !output.infinite.is_empty()
+            || !output
+                .columns
+                .iter()
+                .all(|(_, ty)| set_key(*ty) || matches!(ty, DuckdbType::Decimal { .. }))
+        {
             return Err(invalid());
         }
         let mut sql = format!("SELECT {items}{from}");
@@ -921,6 +944,16 @@ pub(super) fn order_and_limit(
             } else {
                 let value = field(term, "this");
                 let (mut sql, ty) = expression(value, input, log)?;
+                if key.is_object()
+                    && !field(select, "qualify").is_null()
+                    && !input.grouped
+                    && input.generated.is_none()
+                {
+                    total_order |= input.distinct.contains(&bound_column(key, input)?.0);
+                }
+                if key.is_object() && matches!(items, [item] if item.get("star").is_some()) {
+                    ordered.push(bound_column(key, input)?.0);
+                }
                 if flag(select, "distinct")
                     && list(select, "distinct_on").is_empty()
                     && let Some(projected) = items
@@ -950,9 +983,9 @@ pub(super) fn order_and_limit(
             ));
         }
         total_order |= matches!(list(select,"expressions"), [item] if item.get("star").is_some())
-            && columns
-                .iter()
-                .all(|(key, ty)| set_key(*ty) && ordered.contains(key));
+            && columns.iter().all(|(key, ty)| {
+                (set_key(*ty) || matches!(ty, DuckdbType::Decimal { .. })) && ordered.contains(key)
+            });
         total_order |= ordered_projection(select, order, columns);
         sql.push_str(&format!(" ORDER BY {}", terms.join(", ")));
     }
@@ -1164,8 +1197,15 @@ pub(super) fn fixture_rows(
             let [relation] = list(from, "expressions") else {
                 return Err(outside("with", "expected one source".to_owned()));
             };
-            let table = understood(&relation["table"], "table", &["name"])?;
             let next_name = name(field(cte, "alias"))?;
+            if rest.len() == 1
+                && next_name.to_ascii_lowercase() != seen[0]
+                && let Some(sub) = relation.get("subquery")
+            {
+                let (sql, output) = renamed_fixture(sub, list(select, "expressions"), log)?;
+                return Ok((next_name, sql, output));
+            }
+            let table = understood(&relation["table"], "table", &["name"])?;
             if !name(field(table, "name"))?.eq_ignore_ascii_case(&alias)
                 || seen.contains(&next_name.to_ascii_lowercase())
             {
@@ -1248,7 +1288,7 @@ pub(super) fn fixture_rows(
     Ok((alias, body, columns))
 }
 
-fn relation(
+pub(super) fn relation(
     select: &Payload,
     fixture: Option<(String, Input)>,
     log: &ProvenanceLog,
@@ -1395,37 +1435,15 @@ fn relation(
             [derived] if matches!(node_kind(&derived["subquery"]["this"]), Some(("describe" | "show", payload)) if payload["target"]["select"].is_object()) => {
                 describe_projection(&derived["subquery"], fixture, log)?
             }
-            [derived] if derived["subquery"]["this"]["select"].is_object() => {
-                let sub = understood(&derived["subquery"], "subquery", &["this"])?;
-                let nested = understood(
-                    &field(sub, "this")["select"],
-                    "select",
-                    &["from", "expressions", "order_by", "limit"],
-                )?;
-                let tables = understood(field(nested, "from"), "from", &["expressions"])?;
-                if !matches!(list(tables,"expressions"), [table] if table.get("table").is_some() || table["subquery"]["this"]["pivot"].is_object())
-                {
-                    return Err(outside(
-                        "subquery",
-                        "expected an inline table projection".to_owned(),
-                    ));
-                }
-                let (from, source) = relation(nested, fixture, log)?;
-                let (sql, output) = project(list(nested, "expressions"), Some(&source), log)?;
-                if !output.columns.iter().all(|(_, ty)| set_key(*ty)) || log.divergence_mark() > 0 {
-                    return Err(outside(
-                        "subquery",
-                        "expected exact scalar projections".to_owned(),
-                    ));
-                }
-                let suffix = order_and_limit(nested, &source, &output.columns, log)?;
-                (
-                    format!(" FROM (SELECT {sql}{from}{suffix}) AS `v`"),
-                    Input {
-                        columns: output.columns,
-                        ..Input::default()
-                    },
-                )
+            [derived]
+                if derived["subquery"]["this"]["select"].is_object()
+                    || (matches!(list(select, "expressions"), [item] if item.get("star").is_some())
+                        && matches!(
+                            node_kind(&derived["subquery"]["this"]),
+                            Some(("except" | "intersect" | "union", _))
+                        )) =>
+            {
+                derived_query(derived, fixture, log)?
             }
             [relation] if matches!(relation["function"]["name"].as_str(), Some(s) if s.eq_ignore_ascii_case("query_table") || s.eq_ignore_ascii_case("query")) => {
                 literal_relation(&relation["function"], fixture, log)?
@@ -1915,24 +1933,6 @@ pub(super) fn project(
         output.columns.push((alias, ty));
     }
     Ok((fields.join(", "), output))
-}
-
-fn rows(node: &Value, log: &ProvenanceLog) -> Result<(String, Input), Refusal> {
-    if let Some(union) = node.get("union") {
-        let fields = understood(union, "union", &["left", "right", "all"])?;
-        let (left, columns) = rows(field(fields, "left"), log)?;
-        let (right, other) = rows(field(fields, "right"), log)?;
-        if !flag(fields, "all") || columns != other {
-            return Err(outside(
-                "union",
-                "expected UNION ALL with equal column types and names".to_owned(),
-            ));
-        }
-        return Ok((format!("{left} UNION ALL {right}"), columns));
-    }
-    let select = understood(&node["select"], "select", &["expressions"])?;
-    let (items, columns) = project(list(select, "expressions"), None, log)?;
-    Ok((format!("SELECT {items}"), columns))
 }
 
 fn values(node: &Value, log: &ProvenanceLog) -> Result<(String, Input), Refusal> {

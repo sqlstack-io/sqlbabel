@@ -7,7 +7,12 @@ import duckdb
 import pyarrow as pa
 import pytest
 
-from scripts.compatibility._helpers.compose import _array_output_site, _guard_gap, _policy_gap
+from scripts.compatibility._helpers.compose import (
+    _array_output_site,
+    _guard_gap,
+    _policy_gap,
+    _replay_inputs,
+)
 from scripts.compatibility._helpers.receipts import digest
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_rows import (
@@ -31,9 +36,131 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteObservationTestCase,
     RouteOrderTestCase,
     RoutePolicyTestCase,
+    RouteQuotientTestCase,
     RouteReplayTestCase,
+    RouteSourceTestCase,
     RouteVectorTestCase,
 )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteQuotientTestCase("population", 1, "{n}", ("0123456789ab",)),
+        RouteQuotientTestCase("sample", 2, "({n} - 1)", ("0123456789ab",)),
+        RouteQuotientTestCase("singleton divides by zero", 1, "({n} - 1)", ()),
+        RouteQuotientTestCase("other nullable column", 2, '(count("t"."y") - 1)', ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_variance_when_proving_divisor_then_require_the_same_guarded_count(
+    test_case: RouteQuotientTestCase,
+) -> None:
+    count: str = 'count("t"."x")'
+    sql: str = (
+        f"SELECT (CASE WHEN {count} < {test_case.minimum} THEN NULL ELSE CAST(CAST("
+        "sqlbabel.decimal_quotient_v2('#0123456789ab', CAST(1 AS HUGEINT), "
+        f"CAST(CAST({count} * {test_case.factor.format(n=count)} AS DECIMAL(38,0)) AS HUGEINT), "
+        '6, true) AS DECIMAL(38,0)) * 0.000001 AS DECIMAL(38,6)) END) FROM "t"'
+    )
+    row: Row = {"conversion": {"sql": sql, "setup": ["registered"]}}
+    program: Row = {"sql": "SELECT x", "registered_setup": ["registered"]}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("safe fold", "Été", ("0123456789ab",)),
+        RouteVectorTestCase("guarded character", "İ", ()),
+        RouteVectorTestCase("sharp s", "ß", ()),
+        RouteVectorTestCase("computed input", "a' || 'b", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_folded_text_when_closing_sites_then_require_safe_literal_rows(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
+        f"'{test_case.value}' AS \"A\", 'a%' AS \"P\") "
+        'SELECT lower(list_transform(["INPUT"."A"], lambda folded: '
+        "CASE WHEN regexp_matches(folded, '[İ]') THEN CAST(CAST(CAST('case_folding#0123456789ab: "
+        "case-insensitive text holding a letter whose folding no recording shows' AS INTEGER) "
+        "AS \"NULL\") AS VARCHAR) ELSE folded END)[1]) LIKE 'a%' "
+        'FROM "INPUT" ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST'
+    )
+    program: Row = {"sql": "SELECT `A` LIKE 'a%' FROM `INPUT`"}
+    row: Row = {"conversion": {"sql": sql, "setup": []}}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+    row["conversion"]["sql"] = sql.replace(' FROM "INPUT"', ", '#0123456789ab' FROM \"INPUT\"")
+    assert not closed_sites(row=row, program=program, observed="rows")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("half units", "-999.5", ("0123456789ab", "fedcba987654")),
+        RouteVectorTestCase("quarter units", "1.25", ()),
+        RouteVectorTestCase("outside bound", "1000", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_text_moments_when_closing_sites_then_require_exact_inputs_and_both_sums(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
+        f"'{test_case.value}' AS \"X\") "
+        'SELECT CASE WHEN "INPUT"."X" IS NULL THEN NULL ELSE '
+        "'sqlbabel:100038#0123456789ab:' END, 'float_sum_order#fedcba987654:', "
+        "'float_sum_order#fedcba987654:' FROM \"INPUT\""
+    )
+    program: Row = {"sql": "SELECT SUM(CAST(`X` AS DOUBLE) * CAST(`X` AS DOUBLE)) FROM `INPUT`"}
+    row: Row = {"conversion": {"sql": sql, "setup": []}}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+    row["conversion"]["sql"] = sql.replace("fedcba987654", "111111111111", 1)
+    assert not closed_sites(row=row, program=program, observed="rows")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteSourceTestCase("first match", "first", "first"),
+        RouteSourceTestCase("later match", "second", "second"),
+        RouteSourceTestCase("unmatched source stays different", "other", "first"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_identical_translations_when_replaying_then_select_the_original_source(
+    test_case: RouteSourceTestCase,
+) -> None:
+    row: Row = {"hash": test_case.source, "conversion": {"setup": [], "sql": "SELECT 1"}}
+    link: Row = {
+        "state": "unproved",
+        "program": {"sql": "SELECT 1", "profile": "test", "setup": []},
+    }
+    key: str = digest(b"SELECT 1")
+    probes: list[Row] = [
+        {"ordinary": {"source": source, "columns": []}} for source in ("first", "second")
+    ]
+    with duckdb.connect() as connection:
+        _, _, result = _replay_inputs(
+            connection=connection,
+            row=row,
+            link=link,
+            controls={("test", key, key): probes},
+            observations_by_sql={},
+        )
+        _, _, direct = _replay_inputs(
+            connection=connection,
+            row={**row, "mode": "default", "ref": "case"},
+            link={**link, "state": "direct_only"},
+            controls={("test", key, key): probes},
+            observations_by_sql={("default", "case", key): {"hash": test_case.source}},
+        )
+    assert result is not None and result["hash"] == test_case.expected_source
+    assert direct is not None and direct["hash"] == test_case.source
 
 
 @pytest.mark.parametrize(
@@ -66,6 +193,95 @@ def test_given_filtered_input_when_proving_vector_guards_then_check_every_row(
 @pytest.mark.parametrize(
     "test_case",
     (
+        RouteVectorTestCase("nested object", '{"a":{"b":1}}', ("0123456789ab",)),
+        RouteVectorTestCase("duplicate keys", '{"a":1,"a":2}', ()),
+        RouteVectorTestCase("unknown order", '{"b":1,"a":2}', ()),
+        RouteVectorTestCase("invalid document", "[", ()),
+        RouteVectorTestCase("nonfinite", "1e400", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_json_projection_when_proving_guards_then_check_all_literal_rows(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", \'{}\' AS "A" '
+        f"UNION ALL SELECT CAST(2 AS DECIMAL(1,0)), '{test_case.value}') SELECT "
+        "json_type(sqlbabel.json_checked_v7('#0123456789ab', "
+        """CAST("INPUT"."A" AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$'])) """
+        'FROM "INPUT" ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST'
+    )
+    row: Row = {"conversion": {"sql": sql, "setup": ["registered"]}}
+    program: Row = {"sql": "SELECT x", "registered_setup": ["registered"]}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+
+    row["conversion"]["sql"] = (
+        'WITH "INPUT" AS (SELECT * REPLACE (CAST("ORDINAL" AS DECIMAL(1,0)) AS "ORDINAL") '
+        'FROM (SELECT 1 AS "ORDINAL", \'{}\' AS "A" '
+        f"UNION ALL SELECT 2, '{test_case.value}')) SELECT " + sql.split(") SELECT ")[-1]
+    )
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("ordinary string", '"cat"', ("0123456789ab",)),
+        RouteVectorTestCase("date in nested array", '["2024-02-29"]', ()),
+        RouteVectorTestCase("broken JSON", "{", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_literal_kinds_when_proving_guards_then_exclude_possible_dates(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", json(\'[]\') AS "V" '
+        f"UNION ALL SELECT CAST(2 AS DECIMAL(1,0)), json('{test_case.value}')) SELECT "
+        'list_transform(["INPUT"."V"], lambda j: (CASE WHEN j IS NULL THEN NULL '
+        "WHEN (json_type(j) = 'VARCHAR' AND regexp_full_match(json_extract_string(j, '$'), "
+        "'[0-9]{4}-[0-9]{2}-[0-9]{2}( [0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}( Z)?)?')) "
+        "THEN CAST(CAST('variant_typed_values#0123456789ab: a string that may be a typed value "
+        'in Snowflake\' AS INTEGER) AS "NULL") ELSE false END))[1] AS "R" '
+        'FROM "INPUT" ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST'
+    )
+    row: Row = {
+        "conversion": {"sql": sql, "setup": []},
+        "expected": {"columns": [{"type_name": "BOOLEAN"}]},
+    }
+    program: Row = {"sql": "SELECT CASE `V` WHEN '[]' THEN false END"}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+    assert not closed_sites(row=row, program=program, observed="empty")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("same key", "text/plain", ("0123456789ab",)),
+        RouteVectorTestCase("other key", "text/html", ()),
+        RouteVectorTestCase("nested key", "text.plain", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_singleton_text_when_closing_sites_then_require_the_exact_path(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        "SELECT sqlbabel.variant_text_v2('#0123456789ab', "
+        f"json_extract(json_object('text/plain', 'hello'), '$.\"{test_case.value}\"'))"
+    )
+    row: Row = {"conversion": {"setup": ["writer"], "sql": sql}}
+    program: Row = {"registered_setup": ["writer"], "sql": "SELECT 'hello'"}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+    program["registered_setup"] = ["changed"]
+    assert not closed_sites(row=row, program=program, observed="rows")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteCellTestCase("nested layout", "OBJECT", '{"a": {"b": [1]}}', '{"a":{"b":[1]}}', True),
+        RouteCellTestCase("nested boolean", "OBJECT", '{"a":[1]}', '{"a":[true]}', False),
         RouteCellTestCase("components", "VECTOR", (1, 2.5), '["1.0","2.5"]', True),
         RouteCellTestCase("short", "VECTOR", (1, 2.5), '["1.0"]', False),
         RouteCellTestCase("order", "VECTOR", (1, 2.5), '["2.5","1"]', False),
@@ -355,6 +571,12 @@ def test_given_shared_guard_id_when_composing_then_require_each_exact_trigger(
         RoutePolicyTestCase("empty is not a witness", "empty", (), "reader_not_exact"),
         RoutePolicyTestCase("different values", "target_mismatch", (), "reader_not_exact"),
         RoutePolicyTestCase("unchanged loud guard", "rows", ("numeric_range",), None),
+        RoutePolicyTestCase(
+            "a reviewed sum does not cover another use",
+            "rows",
+            ("limited",),
+            "reader_notice_unproved",
+        ),
         RoutePolicyTestCase("missing policy", "rows", ("unknown",), "reader_notice_unproved"),
         RoutePolicyTestCase("unfixed clock", "rows", ("current_time",), "reader_clock_unproved"),
     ),
@@ -374,6 +596,7 @@ def test_given_shape_only_when_replayed_then_require_nonempty_rows_and_verified_
     }
     rules: Row = {
         "numeric_range": {"default": "allow", "failure": "loud"},
+        "limited": {"default": "allow", "failure": "loud", "verified_uses": [["fn:SUM"]]},
         "current_time": {"default": "allow", "failure": "value"},
     }
     assert (

@@ -19,6 +19,26 @@ use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::constants::LIST_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
+const HASH_DIGITS: u64 = 20;
+
+fn hash_precision(node: &Value) -> Option<u64> {
+    if let Some(call) = node.get("function")
+        && call["name"]
+            .as_str()
+            .is_some_and(|n| n.eq_ignore_ascii_case("left"))
+    {
+        let Ok(n) = call["args"][1]["literal"]["value"].as_str()?.parse::<u64>() else {
+            return None;
+        };
+        return (1..=HASH_DIGITS).contains(&n).then_some(n);
+    }
+    match node {
+        Value::Array(items) => items.iter().find_map(hash_precision),
+        Value::Object(fields) => fields.values().find_map(hash_precision),
+        _ => None,
+    }
+}
+
 /// The two axes have at most 50 bits each, so their midpoints fit exactly in DOUBLE.
 pub(super) fn geohash_point(
     node: &Value,
@@ -40,37 +60,47 @@ pub(super) fn geohash_point(
     };
     let source = qualified(column)?;
     let error = format!("RAISE_ERROR('{message}')");
+    let Some(precision) = hash_precision(body) else {
+        return Ok(None);
+    };
     for (start, span) in [(1, 360), (2, 180), (0, 0)] {
-        let (value, missing, target) = if start == 0 {
-            (
-                "1.0::DOUBLE".to_owned(),
-                "1",
-                "CAST(1 AS DOUBLE)".to_owned(),
-            )
-        } else {
-            let bits = format!(
-                "CONCAT_WS('', TRANSFORM(SEQUENCE(1, LENGTH(h)), i -> LPAD(BIN(INSTR('{GEOHASH_DIGITS}', SUBSTR(h, i, 1)) - 1), 5, '0')))"
-            );
-            let axis = format!(
-                "CONCAT_WS('', TRANSFORM(SEQUENCE({start}, LENGTH(bits), 2), j -> SUBSTR(bits, j, 1)))"
-            );
-            let target = format!(
-                "TRANSFORM(ARRAY({bits}), bits -> TRANSFORM(ARRAY({axis}), axis -> {span} * ((CAST(CONV(axis, 2, 10) AS DOUBLE) + 0.5) / POW(2, LENGTH(axis)) - 0.5))[0])[0]"
-            );
-            (geohash_axis(start, span, "0.5"), guard.as_str(), target)
-        };
-        for (null, absent) in [
-            ("NULL", "NULL"),
-            (missing, if start == 0 { "1" } else { &error }),
-        ] {
-            if matches_formula(node, &geohash(&source, 20, &value, (null, &guard)))? {
-                let _rule = log.rule(LIST_RULE);
-                return Ok(Some((
-                    format!(
-                        "TRANSFORM(ARRAY(`{key}`), h -> CASE WHEN h IS NULL THEN {absent} WHEN LENGTH(h) BETWEEN 1 AND 20 AND NOT (h RLIKE '[^0-9bcdefghjkmnpqrstuvwxyz]') THEN {target} ELSE {error} END)[0]"
-                    ),
-                    DuckdbType::Double,
-                )));
+        for offset in ["0.5", "0", "1"] {
+            let (value, missing, target) = if start == 0 {
+                (
+                    "1.0::DOUBLE".to_owned(),
+                    "1",
+                    "CAST(1 AS DOUBLE)".to_owned(),
+                )
+            } else {
+                let length = if precision == HASH_DIGITS {
+                    "LENGTH(h)".to_owned()
+                } else {
+                    format!("LEAST(LENGTH(h), {precision})")
+                };
+                let bits = format!(
+                    "CONCAT_WS('', TRANSFORM(SEQUENCE(1, {length}), i -> LPAD(BIN(INSTR('{GEOHASH_DIGITS}', SUBSTR(h, i, 1)) - 1), 5, '0')))"
+                );
+                let axis = format!(
+                    "CONCAT_WS('', TRANSFORM(SEQUENCE({start}, LENGTH(bits), 2), j -> SUBSTR(bits, j, 1)))"
+                );
+                let target = format!(
+                    "TRANSFORM(ARRAY({bits}), bits -> TRANSFORM(ARRAY({axis}), axis -> {span} * ((CAST(CONV(axis, 2, 10) AS DOUBLE) + {offset}) / POW(2, LENGTH(axis)) - 0.5))[0])[0]"
+                );
+                (geohash_axis(start, span, offset), guard.as_str(), target)
+            };
+            for (null, absent) in [
+                ("NULL", "NULL"),
+                (missing, if start == 0 { "1" } else { &error }),
+            ] {
+                if matches_formula(node, &geohash(&source, precision, &value, (null, &guard)))? {
+                    let _rule = log.rule(LIST_RULE);
+                    return Ok(Some((
+                        format!(
+                            "TRANSFORM(ARRAY(`{key}`), h -> CASE WHEN h IS NULL THEN {absent} WHEN LENGTH(h) BETWEEN 1 AND 20 AND NOT (h RLIKE '[^0-9bcdefghjkmnpqrstuvwxyz]') THEN {target} ELSE {error} END)[0]"
+                        ),
+                        DuckdbType::Double,
+                    )));
+                }
             }
         }
     }

@@ -862,6 +862,230 @@ def test_given_exact_variance_when_converting_then_require_the_complete_quotient
 @pytest.mark.parametrize(
     "test_case",
     (
+        BindCheckTestCase("mapped letters", "Été", True),
+        BindCheckTestCase("guarded letters", "İ", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_dynamic_patterns_when_folding_then_require_known_mappings(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        f"WITH t AS (SELECT '{test_case.sql}' AS a, 'é%' AS p) SELECT a ILIKE p AS matched FROM t"
+    )
+    options: ConvertOptions = ConvertOptions(no_config=True, target="databricks")
+    assert sqlbabel.convert(sql=sql, options=options).converted is test_case.expected_converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        BindCheckTestCase("one rounding digit", "0.000000001", True),
+        BindCheckTestCase("changed multiplier", "0.00000001", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_guarded_ratios_when_converting_then_preserve_the_rounding_digit(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        "WITH t AS (SELECT CAST(1 AS NUMBER(10,2)) AS a, CAST(3 AS NUMBER(10,2)) AS b) "
+        "SELECT DIV0(a,b) AS x, DIV0NULL(a,b) AS y FROM t"
+    )
+    reader: Conversion = sqlbabel.convert(sql=sql, options=ConvertOptions(no_config=True))
+    writer: ConvertOptions = ConvertOptions(no_config=True, dialect="duckdb", target="databricks")
+    assert reader.converted and "0.000000001" in reader.sql
+    program: str = reader.sql.replace("0.000000001", test_case.sql)
+    assert sqlbabel.convert(sql=program, options=writer).converted is test_case.expected_converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        BindCheckTestCase("signed key", "(-CAST(4 AS DECIMAL(1,0)))", True),
+        BindCheckTestCase("tied key", "CAST(4 AS DECIMAL(1,0))", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_ranked_subset_when_limiting_then_require_unique_positions(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        "WITH seed AS (SELECT 1 AS n), t AS (SELECT s.x AS units FROM "
+        f"(SELECT CAST(4 AS DECIMAL(1,0)) AS x UNION ALL SELECT {test_case.sql}) AS s(x)) "
+        "SELECT t.units AS units FROM t QUALIFY (CAST(row_number() OVER "
+        "(ORDER BY t.units) AS DECIMAL(18,0)) = CAST(1 AS DECIMAL(1,0))) "
+        "ORDER BY t.units LIMIT 1"
+    )
+    options: ConvertOptions = ConvertOptions(no_config=True, dialect="duckdb", target="databricks")
+    assert sqlbabel.convert(sql=sql, options=options).converted is test_case.expected_converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        BindCheckTestCase("quoted member", '$."flag"', True),
+        BindCheckTestCase("array index", "$[0]", True),
+        BindCheckTestCase("multiple matches", "$[*]", False),
+        BindCheckTestCase("invalid index", "$[", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_literal_documents_when_inspecting_then_distinguish_missing_and_null(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        'WITH "t" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS n, json(\'{"flag":null}\') AS "v" '
+        "UNION ALL SELECT CAST(2 AS DECIMAL(1,0)), json('[true]')) "
+        f"""SELECT list_transform([json_extract("t"."v", '{test_case.sql}')], lambda j: """
+        "(CASE WHEN j IS NULL THEN NULL ELSE json_type(j) = 'BOOLEAN' END))[1] AS found "
+        'FROM "t" ORDER BY n'
+    )
+    options: ConvertOptions = ConvertOptions(no_config=True, dialect="duckdb", target="databricks")
+    result: Conversion = sqlbabel.convert(sql=sql, options=options)
+    assert result.converted is test_case.expected_converted
+    assert ("THEN false" in result.sql) == (test_case.sql == '$."flag"')
+    assert ("THEN true" in result.sql) == (test_case.sql == "$[0]")
+    assert result.sql.count(" THEN ") == 2 * int(test_case.expected_converted)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        BindCheckTestCase("rank by count", "count(*)", True),
+        BindCheckTestCase("distinct count", "count(DISTINCT t.n)", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_grouped_windows_when_filtering_then_rank_after_having(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        "WITH t AS (SELECT CAST(1 AS DECIMAL(1,0)) AS n, 'a' AS g "
+        "UNION ALL SELECT CAST(2 AS DECIMAL(1,0)), 'a' "
+        "UNION ALL SELECT CAST(3 AS DECIMAL(1,0)), 'b') "
+        "SELECT t.g AS g, CAST(count(*) AS DECIMAL(18,0)) AS total FROM t GROUP BY t.g "
+        "HAVING (CAST(count(*) AS DECIMAL(18,0)) >= CAST(2 AS DECIMAL(1,0))) "
+        f"QUALIFY (CAST(rank() OVER (ORDER BY CAST({test_case.sql} AS DECIMAL(18,0)) DESC) "
+        "AS DECIMAL(18,0)) = CAST(1 AS DECIMAL(1,0))) ORDER BY t.g"
+    )
+    options: ConvertOptions = ConvertOptions(no_config=True, dialect="duckdb", target="databricks")
+    result: Conversion = sqlbabel.convert(sql=sql, options=options)
+    assert result.converted is test_case.expected_converted
+    assert (
+        0 <= result.sql.find("HAVING") < result.sql.find("WHERE") < result.sql.rfind("ORDER BY")
+    ) is test_case.expected_converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        BindCheckTestCase("both keys", "s.x, s.y", True),
+        BindCheckTestCase("tied key", "s.x", False),
+        BindCheckTestCase("hidden input", "t.x, t.y", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_limited_set_when_converting_then_require_a_total_order_on_visible_columns(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        "SELECT * FROM (WITH t AS (SELECT 1::DECIMAL(3,0) AS x, 'a' AS y "
+        "UNION ALL SELECT 1::DECIMAL(3,0), 'b') SELECT t.x, t.y FROM t "
+        "EXCEPT SELECT t.x, t.y FROM t WHERE t.y = 'c') AS s "
+        f"ORDER BY {test_case.sql} LIMIT 1"
+    )
+    options: ConvertOptions = ConvertOptions(no_config=True, dialect="duckdb", target="databricks")
+    assert sqlbabel.convert(sql=sql, options=options).converted is test_case.expected_converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        BindCheckTestCase("empty subset", "x >= ALL (SELECT x FROM t WHERE g = 'none')", True),
+        BindCheckTestCase("nullable subset", "x < ANY (SELECT x FROM t WHERE g = 'a')", True),
+        BindCheckTestCase(
+            "correlated exists", "EXISTS (SELECT i.x FROM t i WHERE i.g = t.g)", True
+        ),
+        BindCheckTestCase(
+            "correlated subset", "x < ANY (SELECT x FROM t i WHERE i.g = t.g)", False
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_filtered_subqueries_when_converting_then_bind_the_inner_scan(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        "WITH t AS (SELECT 'a' AS g, CAST(1 AS DECIMAL(5,0)) AS x "
+        "UNION ALL SELECT 'a', CAST(NULL AS DECIMAL(5,0))) "
+        f"SELECT {test_case.sql} AS r FROM t"
+    )
+    options: ConvertOptions = ConvertOptions(no_config=True, dialect="duckdb", target="databricks")
+    assert sqlbabel.convert(sql=sql, options=options).converted is test_case.expected_converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        BindCheckTestCase("two lines", "LINESTRING(0 0,5 12)", True),
+        BindCheckTestCase("degenerate member", "LINESTRING(0 0,0 0)", False),
+        BindCheckTestCase("unclosed ring", "POLYGON((0 0,1 0,1 1,0 1))", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_collection_when_measuring_length_then_validate_every_member(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        f"WITH t AS (SELECT 'GEOMETRYCOLLECTION(LINESTRING(0 0,3 4),{test_case.sql})' AS v) "
+        "SELECT ST_LENGTH(TO_GEOMETRY(v)) AS n FROM t"
+    )
+    options: ConvertOptions = ConvertOptions(no_config=True, compact=True)
+    route: Conversion = sqlbabel.convert(sql=sql, options=replace(options, target="databricks"))
+    assert route.converted is test_case.expected_converted
+    assert ("THEN CAST('18' AS DOUBLE)" in route.sql) is test_case.expected_converted
+    first: Conversion = sqlbabel.convert(sql=sql, options=options)
+    changed: str = first.sql.replace("list_distance(", "list_inner_product(")
+    assert changed != first.sql
+    assert not sqlbabel.convert(
+        sql=changed, options=replace(options, dialect="duckdb", target="databricks")
+    ).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        BindCheckTestCase("half unit", "'999.5'", True),
+        BindCheckTestCase("negative", "'-7'", True),
+        BindCheckTestCase("finer grid", "'1.25'", False),
+        BindCheckTestCase("outside bound", "'1000'", False),
+        BindCheckTestCase("invalid number", "'bad'", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_text_variance_when_converting_then_require_exact_sums_and_original_divisor(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        f"WITH t AS (SELECT '1' AS x UNION ALL SELECT {test_case.sql}) "
+        "SELECT VAR_SAMP(x) AS v FROM t"
+    )
+    options: ConvertOptions = ConvertOptions(no_config=True, compact=True)
+    first: Conversion = sqlbabel.convert(sql=sql, options=options)
+    route: Conversion = sqlbabel.convert(sql=sql, options=replace(options, target="databricks"))
+    assert first.converted and route.converted is test_case.expected_converted
+    assert ("CAST(COUNT(`X`) AS DOUBLE) - 1" in route.sql) is test_case.expected_converted
+    changed: str = first.sql.replace("AS DOUBLE) - 1", "AS DOUBLE) - 2")
+    assert changed != first.sql
+    assert not sqlbabel.convert(
+        sql=changed, options=replace(options, dialect="duckdb", target="databricks")
+    ).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         BindCheckTestCase(
             description="two calls need one temporary function",
             sql="SELECT gcd(12, 18) AS r, gcd(4, 6) AS s",

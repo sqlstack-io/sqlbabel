@@ -1557,6 +1557,26 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
             expected_sql: "WITH `t` AS (SELECT 45296123456L AS `v`) SELECT DATE_FORMAT(TIMESTAMP_MICROS(`t`.`v`), 'HH:mm:ss.SSSSSS') AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "nanosecond formatting pads an exact microsecond time",
+            query: "WITH t AS (SELECT CAST('12:34:56.123456' AS TIME_NS) AS v) SELECT strftime(make_timestamp_ns(epoch_ns(t.v)), '%H:%M:%S.%n') AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT 45296123456L AS `v`) SELECT DATE_FORMAT(TIMESTAMP_MICROS(`t`.`v`), 'HH:mm:ss.SSSSSSSSS') AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "preserve local time and normalize a negative zero offset",
+            query: r#"WITH t AS (SELECT '2024-02-29 13:14:15.123 -00:00' AS x) SELECT strftime(CAST(regexp_replace("t"."x", ' [+-][0-9:]+$', '') AS TIMESTAMP_NS), '%Y-%m-%d %H:%M:%S.%n') || ' ' || list_transform([replace(split_part("t"."x", ' ', 3), ':', '')], lambda tz: CASE WHEN tz IN ('+0000','-0000') THEN 'Z' ELSE left(tz, 3) || ':' || right(tz, 2) END)[1] AS r FROM t"#,
+            expected_sql: "WITH `t` AS (SELECT '2024-02-29 13:14:15.123 -00:00' AS `x`) SELECT CONCAT(DATE_FORMAT(CAST(REGEXP_REPLACE(`x`, ' [+-][0-9:]+$', '') AS TIMESTAMP_NTZ), 'yyyy-MM-dd HH:mm:ss.SSSSSSSSS'), ' ', CASE WHEN RIGHT(`x`, 6) IN ('+00:00', '-00:00') THEN 'Z' ELSE RIGHT(`x`, 6) END) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a binary literal does not change a time null test",
+            query: "WITH t AS (SELECT CAST('12:34:56.123456' AS TIME_NS) AS v, unhex('ABCD') AS b) SELECT (CASE WHEN t.v IS NOT NULL THEN true END) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT 45296123456L AS `v`, TO_BINARY(IF('ABCD' RLIKE '[^0-9a-fA-F]', '??', CONCAT(REPEAT('0', LENGTH('ABCD') % 2), 'ABCD')), 'HEX') AS `b`) SELECT CASE WHEN (`t`.`v` IS NOT NULL) THEN true END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a formatted null does not compare the two timestamp precisions",
+            query: "WITH t AS (SELECT '1970-01-01'::TIMESTAMP_NS AS v, '1970-01-01'::TIMESTAMPTZ AS z) SELECT strftime(timezone('UTC', CAST(NULL AS TIMESTAMPTZ)), '%S.%n') || ' Z' AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(TIMESTAMP_MICROS(0) AS TIMESTAMP_NTZ) AS `v`, TIMESTAMP_MICROS(0) AS `z`) SELECT (DATE_FORMAT(CAST(CAST(NULL AS TIMESTAMP) AS TIMESTAMP_NTZ), 'ss.SSSSSSSSS') || ' Z') AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "count skips nulls and the unique decimal key bounds its result",
             query: "WITH t AS (SELECT CAST(1 AS DECIMAL(1,0)) AS i, 'a' AS s UNION ALL SELECT CAST(2 AS DECIMAL(1,0)), NULL::VARCHAR) SELECT CAST(count(t.s) OVER (ORDER BY t.i NULLS LAST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS DECIMAL(2,0)) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i`, 'a' AS `s` UNION ALL SELECT CAST(CAST('2' AS INT) AS DECIMAL(1,0)) AS `i`, CAST(NULL AS STRING) AS `s`) SELECT CAST(COUNT(`s`) OVER (ORDER BY `i` ASC NULLS LAST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS DECIMAL(2,0)) AS `r` FROM `t`",
