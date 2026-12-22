@@ -694,6 +694,34 @@ def test_given_the_same_options_when_converting_then_the_report_is_the_command_l
 
 @pytest.mark.parametrize(
     "test_case",
+    (
+        BindCheckTestCase(
+            "ClickHouse character position", "SELECT positionUTF8('éABC', 'B') AS r", True
+        ),
+        BindCheckTestCase("ClickHouse normalization", "SELECT normalizeUTF8NFC('abc') AS r", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_clickhouse_when_converting_then_the_cli_and_python_apply_the_same_guards(
+    test_case: BindCheckTestCase, tmp_path: Path
+) -> None:
+    conversion: Conversion = sqlbabel.convert(
+        sql=test_case.sql, options=ConvertOptions(no_config=True, dialect="clickhouse")
+    )
+    assert conversion.report == command_report(
+        test_case.sql, ("--no-config", "--dialect", "clickhouse"), tmp_path
+    )
+    assert conversion.converted is test_case.expected_converted
+    if test_case.expected_converted:
+        assert duckdb.sql(conversion.sql).fetchall() == [(3,)]
+    else:
+        assert conversion.sql == ""
+        assert conversion.report["refusals"][0]["construct"] == "fn:NORMALIZEUTF8NFC"
+        assert conversion.diagnostics[0].code == "SBL0002"
+
+
+@pytest.mark.parametrize(
+    "test_case",
     (BindCheckTestCase("unknown input", "SELECT * FROM unknown_table", False),),
     ids=lambda case: case.description,
 )
@@ -908,6 +936,12 @@ def test_given_a_refusal_when_converting_then_the_diagnostic_is_typed(
 @pytest.mark.parametrize(
     "test_case",
     (
+        FailureTestCase(
+            description="ClickHouse has no conversion through DuckDB to another target",
+            sql="SELECT 1 AS one",
+            options=ConvertOptions(no_config=True, dialect="clickhouse", target="bigquery"),
+            expected_message="--dialect clickhouse takes only --target duckdb",
+        ),
         FailureTestCase(
             description="a configuration file that does not exist, as on the command line",
             sql="SELECT 1 AS one",

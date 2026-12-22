@@ -8,6 +8,7 @@ use sqlbabel_policy::policy::constants::{
 };
 
 use sqlbabel_policy::bigquery::main::bigquery_policy::bigquery_policy;
+use sqlbabel_policy::clickhouse::main::clickhouse_policy::clickhouse_policy;
 use sqlbabel_policy::databricks::main::databricks_policy::databricks_policy;
 use sqlbabel_policy::databricks::main::known_difference::known_difference as databricks_difference;
 use sqlbabel_policy::duckdb::constants::DATABRICKS_DIFFERENCES;
@@ -109,6 +110,19 @@ pub(crate) const POSTGRES_REPORTING: DialectReporting = DialectReporting {
     policy: postgres_policy,
     declared: &POSTGRES_SETTINGS,
     entry: postgres_difference,
+};
+/// Only the direct ClickHouse reader has recorded results.
+pub const CLICKHOUSE_TARGET_ERROR: &str = "--dialect clickhouse takes only --target duckdb";
+/// The fixed ClickHouse profile permits no session overrides or known differences.
+pub(crate) const CLICKHOUSE_REPORTING: DialectReporting = DialectReporting {
+    dialect: "clickhouse",
+    title: "ClickHouse",
+    rules: None,
+    profile: "clickhouse-default-v1",
+    options_error: "--dialect clickhouse takes no project, schema, override, verified-override or python-runtime option",
+    policy: clickhouse_policy,
+    declared: &[],
+    entry: |_| None,
 };
 /// How `convert` reads BigQuery GoogleSQL, which declares no session parameter.
 pub(crate) const BIGQUERY_REPORTING: DialectReporting = DialectReporting {

@@ -17,6 +17,8 @@ toml.workspace = true
 default = []
 # The policy of cases recorded on BigQuery, compiled in.
 bigquery = []
+# The policy of cases recorded on ClickHouse, compiled in.
+clickhouse = []
 # The policy of DuckDB cases whose BigQuery conversion is recorded on BigQuery, compiled in.
 duckdb = []
 # The policy of cases recorded on Databricks SQL, compiled in, and its known differences.
