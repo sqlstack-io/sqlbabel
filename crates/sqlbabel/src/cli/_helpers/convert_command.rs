@@ -72,8 +72,9 @@ use sqlbabel_convert::snowflake::analysis::models::{Analysis, ConversionChoices}
 use sqlbabel_convert::snowflake::session::main::configured_options::configured_options;
 
 use crate::cli::constants::{
-    BIGQUERY_REPORTING, DATABRICKS_REPORTING, DUCKDB_DATABRICKS_REPORTING, DUCKDB_REPORTING,
-    DUCKDB_SNOWFLAKE_REPORTING, POSTGRES_REPORTING, SQLITE_REPORTING,
+    BIGQUERY_REPORTING, CLICKHOUSE_REPORTING, DATABRICKS_REPORTING, DUCKDB_CLICKHOUSE_REPORTING,
+    DUCKDB_DATABRICKS_REPORTING, DUCKDB_REPORTING, DUCKDB_SNOWFLAKE_REPORTING, POSTGRES_REPORTING,
+    SQLITE_REPORTING,
 };
 use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
@@ -84,6 +85,7 @@ use sqlbabel_convert::bigquery::conversion::constants::{
 };
 use sqlbabel_convert::bigquery::conversion::main::with_bigquery_options::with_bigquery_options;
 use sqlbabel_convert::bigquery::conversion::models::BigqueryOptions;
+use sqlbabel_convert::clickhouse::analysis::main::analyze::analyze as analyze_clickhouse;
 use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_databricks;
 use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect as analyze_databricks_effect;
 use sqlbabel_convert::databricks::zones::constants::ZONE_RULES_DIVERGENCE;
@@ -1074,6 +1076,16 @@ pub(crate) fn databricks_report(
     })
 }
 
+/// Use the same single-statement analyzer and DuckDB binding check as ClickHouse replay.
+pub(crate) fn clickhouse_report(
+    arguments: &ConvertArguments,
+    sql: &str,
+) -> Result<ConvertReport, String> {
+    dialect_report(arguments, sql, &CLICKHOUSE_REPORTING, || {
+        Ok(analyze_clickhouse(sql).map(|converted| (converted.sql, converted.provenance)))
+    })
+}
+
 /// The report of BigQuery `sql`: converted by the BigQuery rules or refused; the Snowflake project options do not apply.
 pub(crate) fn bigquery_report(
     arguments: &ConvertArguments,
@@ -1110,6 +1122,7 @@ pub(crate) fn duckdb_report(
 ) -> Result<ConvertReport, String> {
     let (target, reporting) = match arguments.target {
         TargetDialect::Databricks => (Dialect::Databricks, &DUCKDB_DATABRICKS_REPORTING),
+        TargetDialect::Clickhouse => (Dialect::ClickHouse, &DUCKDB_CLICKHOUSE_REPORTING),
         TargetDialect::Snowflake => (Dialect::Snowflake, &DUCKDB_SNOWFLAKE_REPORTING),
         _ => (Dialect::BigQuery, &DUCKDB_REPORTING),
     };

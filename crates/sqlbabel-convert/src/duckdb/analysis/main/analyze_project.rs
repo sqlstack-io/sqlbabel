@@ -19,6 +19,10 @@ pub fn analyze_project(
     tables: &Map<String, Value>,
     (target, options): (Dialect, DuckdbOptions),
 ) -> Result<Converted, Refusal> {
+    #[cfg(feature = "clickhouse")]
+    if target == Dialect::ClickHouse {
+        return super::analyze_clickhouse::analyze_clickhouse(sql);
+    }
     #[cfg(feature = "databricks")]
     if target == Dialect::Databricks {
         return databricks_query(sql, Some(tables));

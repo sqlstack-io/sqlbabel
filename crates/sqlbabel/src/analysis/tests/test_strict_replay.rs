@@ -1,8 +1,6 @@
 use sqlbabel_policy::policy::models::EvidenceDialect;
 
-use crate::analysis::tests::helpers::{
-    strict_changes, strict_cli, strict_clickhouse, strict_snowflake,
-};
+use crate::analysis::tests::helpers::{strict_changes, strict_cli, strict_snowflake};
 use crate::analysis::tests::test_types::StrictReplayTestCase;
 use crate::cli::models::{SourceDialect, TargetDialect};
 
@@ -55,7 +53,7 @@ fn given_replay_cases_when_converting_in_strict_mode_then_each_outcome_matches_i
             description: "ClickHouse",
             dialect: EvidenceDialect::ClickHouse,
             policy_file: "policy-clickhouse.toml",
-            convert: strict_clickhouse,
+            convert: |case, _| strict_cli(case, SourceDialect::Clickhouse, TargetDialect::Duckdb),
             expected_changes: &[],
         },
     ];

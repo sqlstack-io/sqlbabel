@@ -11,6 +11,7 @@ use sqlbabel_convert::snowflake::session::main::configured_options::configured_o
 use sqlbabel_evidence::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
 use sqlbabel_evidence::cases::main::load_cases::load_cases;
 use sqlbabel_evidence::cases::models::LoadedCase;
+use sqlbabel_evidence::clickhouse::profile::main::clickhouse_evidence::clickhouse_evidence;
 use sqlbabel_evidence::databricks::profile::main::databricks_evidence::databricks_evidence;
 use sqlbabel_evidence::reverse::types::ReverseTarget;
 use sqlbabel_evidence::snowflake::profile::main::snowflake_evidence::snowflake_evidence;
@@ -32,7 +33,7 @@ pub(crate) fn load_evidence(paths: &EvidencePaths) -> Result<Evidence, String> {
     let policy = load_policy(&paths.evidence).map_err(|error| error.to_string())?;
     let cases = match policy.duckdb_target {
         DuckdbTarget::Bigquery => load_cases(&paths.cases, &policy),
-        DuckdbTarget::Databricks | DuckdbTarget::Snowflake => {
+        DuckdbTarget::ClickHouse | DuckdbTarget::Databricks | DuckdbTarget::Snowflake => {
             let mut source = policy.clone();
             source
                 .divergences
@@ -56,6 +57,7 @@ pub(crate) fn load_evidence(paths: &EvidencePaths) -> Result<Evidence, String> {
 pub(crate) fn reverse_target(target: DuckdbTarget) -> &'static dyn ReverseTarget {
     match target {
         DuckdbTarget::Bigquery => bigquery_evidence(),
+        DuckdbTarget::ClickHouse => clickhouse_evidence(),
         DuckdbTarget::Databricks => databricks_evidence(),
         DuckdbTarget::Snowflake => snowflake_evidence(),
     }

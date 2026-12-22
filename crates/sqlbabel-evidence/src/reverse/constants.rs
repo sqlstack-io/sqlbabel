@@ -1,3 +1,5 @@
+/// Only this server build has been checked against the ClickHouse writer profile.
+pub(crate) const CLICKHOUSE_VERSION: &str = "26.1.12.23";
 /// Limit the disposable copy a file-backed effect may create.
 pub(crate) const MAX_EFFECT_INPUT_BYTES: u64 = 1024 * 1024;
 /// DuckDB needs a first element to seed an unseeded reduction.

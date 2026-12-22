@@ -13,8 +13,8 @@ use crate::formats::main::is_utc_timestamp::is_utc_timestamp;
 use crate::results::_helpers::obligations::{case_forms, load_obligations};
 use crate::results::_helpers::uncredited::cover_problems;
 use crate::results::constants::{
-    ARGUMENT_TYPES_FILE, CAST_KEYWORD, CAST_OPEN, CAST_PREFIX, CONVERT_REFUSAL_HASH_PREFIX,
-    CORRECTED_FORM_SUBJECT, CORRECTED_FORMS_FILE, DATABRICKS_TARGET,
+    ARGUMENT_TYPES_FILE, CAST_KEYWORD, CAST_OPEN, CAST_PREFIX, CLICKHOUSE_TARGET,
+    CONVERT_REFUSAL_HASH_PREFIX, CORRECTED_FORM_SUBJECT, CORRECTED_FORMS_FILE, DATABRICKS_TARGET,
     DECLARED_CONVERT_REFUSAL_SUBJECT, DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE,
     DISTINCT_COLUMNS, DISTINCT_EXEMPTION_SUBJECT, DISTINCT_EXEMPTIONS_FILE, FORM_LINKS_SUBJECT,
     FUNCTION_LINKS_SUBJECT, FUNCTIONS_FAMILY, LINK_SUBJECTS, LINKS_FILE, MOVED_STATEMENTS_FILE,
@@ -372,7 +372,9 @@ pub(crate) fn load_files(
     let shared = directory
         .parent()
         .filter(|_| {
-            directory.ends_with(DATABRICKS_TARGET) || directory.ends_with(SNOWFLAKE_DIALECT)
+            directory.ends_with(DATABRICKS_TARGET)
+                || directory.ends_with(SNOWFLAKE_DIALECT)
+                || directory.ends_with(CLICKHOUSE_TARGET)
         })
         .unwrap_or(directory);
     let read = |name: &str| {
@@ -441,7 +443,7 @@ pub(crate) fn load_files(
         return Err(problems);
     }
     let argument_types = load_argument_types(
-        if directory.ends_with(SNOWFLAKE_DIALECT) {
+        if directory.ends_with(SNOWFLAKE_DIALECT) || directory.ends_with(CLICKHOUSE_TARGET) {
             shared
         } else {
             directory

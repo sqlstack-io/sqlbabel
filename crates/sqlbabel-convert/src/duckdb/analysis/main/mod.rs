@@ -5,6 +5,8 @@ pub(super) mod _one_statement;
 pub mod analyze;
 #[cfg(feature = "databricks")]
 pub mod analyze_catalogue_effect;
+#[cfg(feature = "clickhouse")]
+pub mod analyze_clickhouse;
 #[cfg(feature = "databricks")]
 pub mod analyze_databricks;
 #[cfg(feature = "databricks")]

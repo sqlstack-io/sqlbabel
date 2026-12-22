@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.135.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.134.0...v0.135.0) (2026-12-22)
+
+
+### Features
+
+* **clickhouse:** convert guarded queries to DuckDB from the CLI and Python ([#972](https://github.com/sqlstack-io/sqlbabel/issues/972)) ([2b31687](https://github.com/sqlstack-io/sqlbabel/commit/2b31687af9b57fe1d314a0b64dc56ae07fdd5623))
+
 ## [0.134.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.133.0...v0.134.0) (2026-12-22)
 
 

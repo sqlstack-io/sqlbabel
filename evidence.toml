@@ -8,16 +8,16 @@ commit = "2d720136e7c20dabb703715c94d056bd29bac85c"
 content_sha256 = "75360bc4148ad9e14c5aedd6e6401abe59e9a9bdb4ed288c54927d636802b285"
 
 [pins.clickhouse]
-commit = "47d941fd2fb36087474ca89976366534ffd8f50f"
-content_sha256 = "06e00cb5c30aa5e4408efe24ab81611d19d715249ad4f6f637b0ca39db4fb1df"
+commit = "ff52ee086fc30d9fc4d2f78dd1f5d223b14b9ae3"
+content_sha256 = "d188da5c1c4b5bce8fd3d9ca1a1de22cf572bbeefe86c53eb4f91849523113a2"
 
 [pins.databricks]
 commit = "8a116493b800175950fb272fe5742bcaf4350a7a"
 content_sha256 = "367e95648e86202818ab8bfb1ac95bea8d0aff4fb1decba118311dfbd3f18b21"
 
 [pins.duckdb]
-commit = "ca68c1263c7b5e08d1c27e5601eca01af9f71965"
-content_sha256 = "d34aef0dfe98d602e7edc2b8530da96dad76b1bf459a5bf584091ef0c2ba9654"
+commit = "7bbc8e4101a8a139a8c8528e670b03640ee1c3c4"
+content_sha256 = "33ba06412986f8fe2b69f0ccba8eaadeabad8633c2dede35bc00b8efe3873771"
 
 [pins.postgres]
 commit = "a2ffdff048cb44bf09d0dbca81cfac553a763399"

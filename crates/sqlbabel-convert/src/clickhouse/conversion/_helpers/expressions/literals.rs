@@ -187,6 +187,7 @@ pub(crate) fn raise(message: &str, data_type: ClickHouseType) -> String {
 pub(crate) fn rendered(emitted: &Emitted) -> String {
     match emitted.data_type {
         ClickHouseType::Nothing => "CAST(NULL AS VARCHAR)".to_owned(),
+        ClickHouseType::Uuid => format!("CAST({} AS VARCHAR)", emitted.sql),
         _ => emitted.sql.clone(),
     }
 }

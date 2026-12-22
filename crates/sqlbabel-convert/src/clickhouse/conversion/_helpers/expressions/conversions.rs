@@ -161,6 +161,13 @@ pub(crate) fn converted(
     if value.data_type == ClickHouseType::Nothing {
         return Err(refuse("no rule converts a bare NULL".to_owned()));
     }
+    if target == ClickHouseType::Uuid
+        && (value.data_type != ClickHouseType::String || mode.accurate())
+    {
+        return Err(refuse(
+            "only ordinary UUID conversions from String are supported".to_owned(),
+        ));
+    }
     let zero = zero_sql(target)
         .ok_or_else(|| refuse(format!("no rule gives the zero of {}", target.written())))?;
     let fallback = match (mode, default) {
@@ -234,6 +241,7 @@ pub(crate) fn converted(
 /// The DuckDB zero of `target`, `None` for a type with none a rule writes.
 fn zero_sql(target: ClickHouseType) -> Option<String> {
     match target {
+        ClickHouseType::Uuid => Some("UUID '00000000-0000-0000-0000-000000000000'".to_owned()),
         ClickHouseType::String => Some("''".to_owned()),
         ClickHouseType::FixedString { length } => Some(zero_padded("''", length as usize)),
         ClickHouseType::Date => Some(format!("DATE '{}'", DATE_RANGE.0)),
@@ -515,6 +523,38 @@ fn from_text(
                 target.written()
             ))),
         };
+    }
+    if target == ClickHouseType::Uuid {
+        let x = &value.sql;
+        if mode == Mode::Plain {
+            let canonical = matches!(&value.literal, Some(Literal::Text(text)) if text.len() == 36 && text.bytes().enumerate().all(|(i, b)| match i {
+                8 | 13 | 18 | 23 => b == b'-',
+                _ => b.is_ascii_hexdigit(),
+            }));
+            if !canonical {
+                return Err(refuse(
+                    "plain UUID conversion requires a canonical literal".to_owned(),
+                ));
+            }
+            return Ok(Emitted::typed(format!("CAST({x} AS UUID)"), target, false));
+        }
+        let hex = "[0-9a-fA-F]";
+        let pattern = format!("{hex}{{32}}|{hex}{{8}}-({hex}{{4}}-){{3}}{hex}{{12}}");
+        let invalid = raise(UNREAD_TEXT_ERROR, target);
+        let missing = if mode == Mode::Default {
+            fallback
+        } else {
+            "NULL"
+        };
+        let unread = if mode == Mode::Null { "NULL" } else { fallback };
+        let sql = format!(
+            "CASE WHEN {x} IS NULL THEN {missing} WHEN regexp_full_match({x}, '{pattern}') THEN CAST({x} AS UUID) WHEN octet_length(encode({x})) IN (32, 36) THEN {invalid} ELSE {unread} END"
+        );
+        return Ok(Emitted::typed(
+            sql,
+            target,
+            mode == Mode::Null || (value.nullable && mode != Mode::Default),
+        ));
     }
     if let ClickHouseType::DateTime64 { precision } = target {
         return Ok(datetime64_from_text(value, precision, (mode, fallback)));
@@ -949,19 +989,158 @@ fn whole_match(text: &str, target: ClickHouseType, pattern: &str) -> Option<bool
     }
 }
 
-/// The conversion a function name makes: its target, mode, and whether it takes a scale; `None` for a name no rule converts with.
-pub(crate) fn conversion_function(name: &str) -> Option<(ClickHouseType, Mode, bool)> {
-    let mut base_mode = (name, Mode::Plain);
+/// Split the conversion suffix from its case-sensitive function name.
+fn conversion_mode(name: &str) -> (&str, Mode) {
     for (suffix, mode) in [
         ("OrNull", Mode::Null),
         ("OrZero", Mode::Zero),
         ("OrDefault", Mode::Default),
     ] {
         if let Some(base) = name.strip_suffix(suffix) {
-            base_mode = (base, mode);
+            return (base, mode);
         }
     }
-    let (base, mode) = base_mode;
+    (name, Mode::Plain)
+}
+
+/// Parse a whole-second timestamp or four-digit year, guarding inputs ClickHouse may read differently even for `OrNull` and `OrZero`.
+pub(crate) fn parse_datetime(
+    name: &str,
+    arguments: &[Emitted],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let (base, mode) = conversion_mode(name);
+    let [value, rest @ ..] = arguments else {
+        return Err(refused_arguments(name));
+    };
+    if mode == Mode::Default
+        || value.data_type != ClickHouseType::String
+        || rest.iter().any(|arg| arg.nullable)
+    {
+        return Err(refused_arguments(name));
+    }
+    if mode == Mode::Plain && value.nullable {
+        return Err(outside_function(
+            name,
+            "parsing NULL depends on the input block".to_owned(),
+        ));
+    }
+    let (precision, format, rest) = match base {
+        "parseDateTimeBestEffort" | "parseDateTimeBestEffortUS" | "parseDateTime32BestEffort" => {
+            (None, None, rest)
+        }
+        "parseDateTime64BestEffort" | "parseDateTime64BestEffortUS" => {
+            let (precision, rest) = match rest {
+                [] => (DEFAULT_DATETIME64_PRECISION, rest),
+                [digits, ..] if digits.data_type != ClickHouseType::integer(false, 8) => {
+                    return Err(refused_arguments(name));
+                }
+                [digits, rest @ ..] => (
+                    integer_literal(digits)
+                        .filter(|p| (0..=i128::from(MAX_DATETIME64_PRECISION)).contains(p))
+                        .ok_or_else(|| refused_arguments(name))? as u8,
+                    rest,
+                ),
+            };
+            ((precision != 0).then_some(precision), None, rest)
+        }
+        "TO_UNIXTIME"
+        | "parseDateTime"
+        | "parseDateTime64"
+        | "parseDateTimeInJodaSyntax"
+        | "parseDateTime64InJodaSyntax" => {
+            let [pattern, rest @ ..] = rest else {
+                return Err(refused_arguments(name));
+            };
+            let Some(Literal::Text(pattern)) = &pattern.literal else {
+                return Err(refused_arguments(name));
+            };
+            let joda = base.ends_with("InJodaSyntax");
+            match (joda, pattern.as_str()) {
+                (true, "yyyy" | "yyyy-MM-dd HH:mm:ss")
+                | (false, "%Y" | "%Y-%m-%d %H:%i:%S" | "%Y-%m-%d %H:%M:%S") => (),
+                _ => return Err(refused_arguments(name)),
+            }
+            (
+                base.starts_with("parseDateTime64")
+                    .then_some(if joda { 0 } else { 6 }),
+                Some(pattern.as_str()),
+                rest,
+            )
+        }
+        _ => return Err(refused_arguments(name)),
+    };
+    let (zone, rest) = time_zone(name, rest)?;
+    if !rest.is_empty() {
+        return Err(refused_arguments(name));
+    }
+    let _rule = site.log.rule(CONVERSION_RULE);
+    let (target, (low, high)) = match (precision, zone) {
+        (None, None) => (ClickHouseType::DateTime, DATETIME_RANGE),
+        (Some(precision), None) => (ClickHouseType::DateTime64 { precision }, DATETIME64_RANGE),
+        (None, Some(zone)) => (ClickHouseType::ZonedDateTime { zone }, ZONED_DATETIME_WALLS),
+        (Some(precision), Some(zone)) => (
+            ClickHouseType::ZonedDateTime64 { precision, zone },
+            ZONED_DATETIME64_WALLS,
+        ),
+    };
+    let low = ZONES
+        .iter()
+        .find(|(known, _)| Some(*known) == zone)
+        .map_or(low, |(_, first)| low.max(first));
+    let x = &value.sql;
+    let full = format!(
+        "length({x}) = 19 AND regexp_full_match({x}, {})",
+        quoted_text(DATE_TIME_TEXT)
+    );
+    let invalid = match mode {
+        Mode::Null => "NULL".to_owned(),
+        Mode::Zero => zero_sql(target).ok_or_else(|| refused_arguments(name))?,
+        _ => raise(TIMESTAMP_TEXT_ERROR, target),
+    };
+    let mut sql = format!("CASE WHEN {x} IS NULL THEN NULL ");
+    let unread = if format.is_none() {
+        "(?i)[0-9]|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
+    } else {
+        "[0-9]"
+    };
+    sql.push_str(&format!(
+        "WHEN NOT regexp_matches({x}, '{unread}') THEN {invalid} "
+    ));
+    let (shape, wall) = match format {
+        Some("yyyy" | "%Y") => {
+            sql.push_str(&format!("WHEN {full} THEN {invalid} "));
+            (
+                format!("regexp_full_match({x}, '[0-9]{{4}}')"),
+                format!("TRY_CAST(concat({x}, '-01-01') AS TIMESTAMP)"),
+            )
+        }
+        Some("%Y-%m-%d %H:%M:%S") => {
+            sql.push_str(&format!("WHEN {full} OR length({x}) < 4 THEN {invalid} "));
+            (
+                format!(
+                    "regexp_full_match({x}, '[0-9]{{4}}-(0[1-9]|1[0-2])-[0-9]{{2}} ([01][0-9]|2[0-3]):[A-Za-z]+:[0-5][0-9]')"
+                ),
+                format!("try_strptime(concat(left({x}, 5), substr({x}, 9)), '%Y-%d %H:%B:%S')"),
+            )
+        }
+        _ => (full, format!("TRY_CAST({x} AS TIMESTAMP)")),
+    };
+    let instant = match zone {
+        Some(zone) => format!("timezone({}, {wall})", quoted_text(zone)),
+        None => wall.clone(),
+    };
+    sql.push_str(&format!("WHEN {shape} AND {wall} BETWEEN TIMESTAMP '{low}' AND TIMESTAMP '{high}' THEN {instant} ELSE {} END", raise(UNREAD_TEXT_ERROR, target)));
+    Ok(Emitted::typed(
+        sql,
+        target,
+        value.nullable || mode == Mode::Null,
+    ))
+}
+
+/// The conversion a function name makes: its target, mode, and whether it takes a scale; `None` for a name no rule converts with.
+pub(crate) fn conversion_function(name: &str) -> Option<(ClickHouseType, Mode, bool)> {
+    let (base, mode) = conversion_mode(name);
     let integer =
         |signed: bool, bits: u8| Some((ClickHouseType::integer(signed, bits), mode, false));
     let decimal = |precision: u8| {
@@ -988,6 +1167,7 @@ pub(crate) fn conversion_function(name: &str) -> Option<(ClickHouseType, Mode, b
         "toDecimal32" => decimal(9),
         "toDecimal64" => decimal(18),
         "toDecimal128" => decimal(38),
+        "toUUID" => Some((ClickHouseType::Uuid, mode, false)),
         "toDate" => Some((ClickHouseType::Date, mode, false)),
         "toDate32" => Some((ClickHouseType::Date32, mode, false)),
         "toDateTime" | "toDateTime32" => Some((ClickHouseType::DateTime, mode, false)),
@@ -1069,7 +1249,7 @@ pub(crate) fn conversion_call(
 }
 
 /// An optional constant time zone and the arguments after it: `None` for none or the session's UTC, else a zone of [`ZONES`]; a zone that varies by row, or one no rule takes, is refused.
-fn time_zone<'a>(
+pub(crate) fn time_zone<'a>(
     name: &str,
     rest: &'a [Emitted],
 ) -> Result<(Option<&'static str>, &'a [Emitted]), Refusal> {

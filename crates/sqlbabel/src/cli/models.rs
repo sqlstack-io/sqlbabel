@@ -554,6 +554,8 @@ pub enum SourceDialect {
     Snowflake,
     /// Databricks SQL: partial support, refusing anything no recorded result proves.
     Databricks,
+    /// ClickHouse SQL: a single query converted to DuckDB under the recorded UTC profile.
+    Clickhouse,
     /// PostgreSQL: partial support, refusing anything no recorded result proves.
     Postgres,
     /// SQLite: partial support, refusing anything no recorded result proves.
@@ -573,6 +575,8 @@ pub enum TargetDialect {
     Duckdb,
     /// BigQuery GoogleSQL.
     Bigquery,
+    /// ClickHouse SQL.
+    Clickhouse,
     /// Databricks SQL.
     Databricks,
     /// Snowflake SQL.

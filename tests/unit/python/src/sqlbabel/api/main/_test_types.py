@@ -183,6 +183,14 @@ class BindCheckTestCase:
 
 
 @dataclass(frozen=True)
+class ClickHouseRefusalTestCase:
+    description: str
+    sql: str
+    expected_construct: str
+    expected_code: str
+
+
+@dataclass(frozen=True)
 class MembershipTestCase:
     description: str
     sql: str
