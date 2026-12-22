@@ -11,6 +11,7 @@ use crate::duckdb::conversion::_helpers::databricks::cells::{cell_reader, geohas
 use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::date_pairs::date_pair;
+use crate::duckdb::conversion::_helpers::databricks::decimal_ratios::decimal_ratio;
 use crate::duckdb::conversion::_helpers::databricks::functions::{call, scalar};
 use crate::duckdb::conversion::_helpers::databricks::inline_text::{
     DISTANCE_DIGITS, character_distance, folded_similarity, phonetic_key, texts,
@@ -377,7 +378,7 @@ pub(super) fn expression(
         "paren" => {
             let value = field(understood(payload, kind, &["this"])?, "this");
             if value.get("case").is_some() {
-                for convert in [guarded_quotient, parsed_decimal] {
+                for convert in [guarded_quotient, decimal_ratio, parsed_decimal] {
                     if let Some(result) = convert(node, columns, log)? {
                         return Ok(result);
                     }

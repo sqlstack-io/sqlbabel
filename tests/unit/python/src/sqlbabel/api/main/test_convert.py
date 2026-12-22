@@ -765,6 +765,28 @@ def test_given_exact_variance_when_converting_then_require_the_complete_quotient
 @pytest.mark.parametrize(
     "test_case",
     (
+        BindCheckTestCase("one rounding digit", "0.000000001", True),
+        BindCheckTestCase("changed multiplier", "0.00000001", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_guarded_ratios_when_converting_then_preserve_the_rounding_digit(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        "WITH t AS (SELECT CAST(1 AS NUMBER(10,2)) AS a, CAST(3 AS NUMBER(10,2)) AS b) "
+        "SELECT DIV0(a,b) AS x, DIV0NULL(a,b) AS y FROM t"
+    )
+    reader: Conversion = sqlbabel.convert(sql=sql, options=ConvertOptions(no_config=True))
+    writer: ConvertOptions = ConvertOptions(no_config=True, dialect="duckdb", target="databricks")
+    assert reader.converted and "0.000000001" in reader.sql
+    program: str = reader.sql.replace("0.000000001", test_case.sql)
+    assert sqlbabel.convert(sql=program, options=writer).converted is test_case.expected_converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         BindCheckTestCase("signed key", "(-CAST(4 AS DECIMAL(1,0)))", True),
         BindCheckTestCase("tied key", "CAST(4 AS DECIMAL(1,0))", False),
     ),
