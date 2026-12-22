@@ -23,6 +23,7 @@ from scripts.compatibility.constants import (
     ARRAY,
     ARRAY_ELEMENT,
     ARRAY_INPUTS,
+    ARRAY_TEXT_OUTPUT,
     BAG,
     BIGQUERY,
     BIGQUERY_NUMERIC,
@@ -43,8 +44,10 @@ from scripts.compatibility.constants import (
     INT_VECTOR,
     JSON_EXPONENT_CALL,
     JSON_INPUT,
+    JSON_OBJECT_CALL,
     JSON_OBJECT_CAST,
     JSON_ORDER,
+    JSON_TEXT_CALL,
     JSON_TYPE_CALL,
     MAP_CHECK,
     MAP_OUTPUT,
@@ -807,7 +810,19 @@ def _typed_literal_sites(sql: str) -> set[str]:
             r"\[CAST\(([0-9]{1,9})\.([0-9]{1,5}) AS DECIMAL\((\d+),(\d+)\)\)\], lambda d: ",
             cell,
         )
-        if clock:
+        floating: re.Match[str] | None = re.match(
+            r"CAST\(list_transform\(\[CAST\(CAST\(([0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)"
+            r" AS DOUBLE\) AS DOUBLE\)\], lambda held_double: ",
+            cell,
+        )
+        if floating and 0 < float(floating[1]) < math.inf:
+            tags.update(
+                re.findall(
+                    r"json_fidelity#([a-f0-9]{12}): a FLOAT in a VARIANT that is negative zero",
+                    cell,
+                )
+            )
+        elif clock:
             tags.update(
                 re.findall(r"variant_typed_values#([a-f0-9]{12}): a value whose VARIANT text", cell)
             )
@@ -925,7 +940,13 @@ def _shape_sites(sql: str) -> set[str]:
             cell = cell.removeprefix(", ")
         else:
             return set()
-        if not re.fullmatch(rf"CAST\(NULL AS VARCHAR\)|'(?:{shape})'", cell):
+        if cell.startswith("'GEOMETRYCOLLECTION(") and cell.endswith(")'"):
+            members: list[str] = re.split(
+                r"(?<=\)),", cell.removeprefix("'GEOMETRYCOLLECTION(").removesuffix(")'")
+            )
+            if not all(re.fullmatch(shape, member) for member in members):
+                return set()
+        elif not re.fullmatch(rf"CAST\(NULL AS VARCHAR\)|'(?:{shape})'", cell):
             return set()
     tags: Counter[str] = Counter(
         re.findall(
@@ -937,7 +958,76 @@ def _shape_sites(sql: str) -> set[str]:
         tags.values()
     ):
         return set()
+    tags.update(
+        re.findall(
+            r"CASE WHEN CAST\(CAST\(1000 AS DECIMAL\(4,0\)\) AS DOUBLE\) = 0 THEN "
+            r"CAST\(CAST\('sqlbabel:100051#([a-f0-9]{12}): Division by zero' AS INTEGER\)",
+            projection,
+        )
+    )
     return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
+
+
+def _singleton_sites(sql: str) -> set[str]:
+    """The registered text writer gets a string, never a document requiring key sorting."""
+    tags: Counter[str] = Counter(
+        tag
+        for tag, _ in re.findall(
+            r"sqlbabel\.variant_text_v2\('#([a-f0-9]{12})', json_extract\("
+            r"""json_object\('([a-zA-Z0-9_/-]+)', '[^'\\]*'\), '\$\."\2"'\)\)""",
+            sql,
+        )
+    )
+    if not tags or tags.total() != sql.count(JSON_TEXT_CALL):
+        return set()
+    tags.update(
+        re.findall(
+            r"json_object\('[a-zA-Z0-9_/-]+', '[^'\\]*'\)\], lambda o: \(CASE WHEN "
+            r"o IS NULL OR json_type\(o\) = 'NULL' THEN NULL WHEN json_type\(o\) <> 'OBJECT' "
+            r"THEN CAST\(CAST\(CAST\('sqlbabel:100071#([a-f0-9]{12}): Failed to cast "
+            r"variant value to OBJECT",
+            sql,
+        )
+    )
+    return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
+
+
+def _array_text_sites(sql: str) -> set[str]:
+    """A singleton object anywhere in the array is already sorted by key."""
+    query, separator, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
+    match: re.Match[str] | None = re.match(
+        r"sqlbabel\.variant_json_text_v2\('#([a-f0-9]{12})', \(CASE WHEN "
+        r'\(\(list_transform\(\["INPUT"\."V"\], lambda j: ',
+        projection,
+    )
+    if (
+        not separator
+        or not match
+        or sql.count("#" + match[1]) != 1
+        or not projection.endswith(JSON_ORDER)
+    ):
+        return set()
+    inputs: re.Match[str] | None = re.fullmatch(
+        r'SELECT \* REPLACE \(CAST\("ORDINAL" AS DECIMAL\(\d+,0\)\) AS "ORDINAL"\) FROM \((.*)\)',
+        query,
+    )
+    if not inputs:
+        return set()
+    try:
+        for index, branch in enumerate(inputs[1].split(" UNION ALL SELECT ")):
+            cell: re.Match[str] | None = re.fullmatch(
+                (r'SELECT \d+ AS "ORDINAL", ' if not index else r"\d+, ")
+                + r"(?:json\('([^'\\]*)'\)|CAST\(NULL AS JSON\))"
+                + ("" if index else ' AS "V"'),
+                branch,
+            )
+            if not cell:
+                return set()
+            if cell[1] and cell[1].lstrip().startswith("["):
+                json.loads(cell[1], object_pairs_hook=_single_key)
+    except (ValueError, InputMismatch):
+        return set()
+    return {match[1]}
 
 
 def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
@@ -998,6 +1088,10 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
         return set()
     sql: str = source["sql"]
     target: str = program["sql"]
+    if JSON_TEXT_CALL in sql and JSON_OBJECT_CALL in sql:
+        return _singleton_sites(sql)
+    if ARRAY_TEXT_OUTPUT in target:
+        return _array_text_sites(sql)
     if DECIMAL_QUOTIENT in sql:
         return _quotient_sites(sql)
     vector: bool = VECTOR_CHECK in sql and VECTOR_LENGTH in sql

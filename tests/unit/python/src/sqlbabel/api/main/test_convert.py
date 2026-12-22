@@ -931,6 +931,34 @@ def test_given_filtered_subqueries_when_converting_then_bind_the_inner_scan(
 @pytest.mark.parametrize(
     "test_case",
     (
+        BindCheckTestCase("two lines", "LINESTRING(0 0,5 12)", True),
+        BindCheckTestCase("degenerate member", "LINESTRING(0 0,0 0)", False),
+        BindCheckTestCase("unclosed ring", "POLYGON((0 0,1 0,1 1,0 1))", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_collection_when_measuring_length_then_validate_every_member(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        f"WITH t AS (SELECT 'GEOMETRYCOLLECTION(LINESTRING(0 0,3 4),{test_case.sql})' AS v) "
+        "SELECT ST_LENGTH(TO_GEOMETRY(v)) AS n FROM t"
+    )
+    options: ConvertOptions = ConvertOptions(no_config=True, compact=True)
+    route: Conversion = sqlbabel.convert(sql=sql, options=replace(options, target="databricks"))
+    assert route.converted is test_case.expected_converted
+    assert ("THEN CAST('18' AS DOUBLE)" in route.sql) is test_case.expected_converted
+    first: Conversion = sqlbabel.convert(sql=sql, options=options)
+    changed: str = first.sql.replace("list_distance(", "list_inner_product(")
+    assert changed != first.sql
+    assert not sqlbabel.convert(
+        sql=changed, options=replace(options, dialect="duckdb", target="databricks")
+    ).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         BindCheckTestCase("half unit", "'999.5'", True),
         BindCheckTestCase("negative", "'-7'", True),
         BindCheckTestCase("finer grid", "'1.25'", False),

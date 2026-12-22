@@ -257,6 +257,29 @@ def test_given_literal_kinds_when_proving_guards_then_exclude_possible_dates(
 @pytest.mark.parametrize(
     "test_case",
     (
+        RouteVectorTestCase("same key", "text/plain", ("0123456789ab",)),
+        RouteVectorTestCase("other key", "text/html", ()),
+        RouteVectorTestCase("nested key", "text.plain", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_singleton_text_when_closing_sites_then_require_the_exact_path(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        "SELECT sqlbabel.variant_text_v2('#0123456789ab', "
+        f"json_extract(json_object('text/plain', 'hello'), '$.\"{test_case.value}\"'))"
+    )
+    row: Row = {"conversion": {"setup": ["writer"], "sql": sql}}
+    program: Row = {"registered_setup": ["writer"], "sql": "SELECT 'hello'"}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+    program["registered_setup"] = ["changed"]
+    assert not closed_sites(row=row, program=program, observed="rows")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         RouteCellTestCase("nested layout", "OBJECT", '{"a": {"b": [1]}}', '{"a":{"b":[1]}}', True),
         RouteCellTestCase("nested boolean", "OBJECT", '{"a":[1]}', '{"a":[true]}', False),
         RouteCellTestCase("components", "VECTOR", (1, 2.5), '["1.0","2.5"]', True),
