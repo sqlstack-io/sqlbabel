@@ -162,6 +162,9 @@ jobs:
       # container, which mounts the workspace at the same path, reads and writes it too.
       SCCACHE_DIR: ${{ github.workspace }}/.sccache-cache
       SCCACHE_CACHE_SIZE: 4G
+      # sccache's server exits after 10 idle minutes by default, which a long build step can leave
+      # it, and then has no hits to report; 0 keeps it running until the report step stops it.
+      SCCACHE_IDLE_TIMEOUT: "0"
     steps:
       - uses: actions/checkout@v4
         if: inputs.prebuilt-run-id == ''
@@ -294,10 +297,15 @@ jobs:
         run: >-
           bash "$GITHUB_WORKSPACE/.maturin-fallback/.github/scripts/maturin_from_pypi.sh" build
           --release --compression-level 9 --locked --out ../../dist
+      # sccache prints its hits as it stops its server. Failing to stop it, as when a server already
+      # exited on Windows, is no reason to fail wheels that built; the step runs only after every
+      # build step succeeded, so a failed build still fails the job.
       - name: Report sccache's hits
         if: inputs.prebuilt-run-id == '' && runner.os != 'Linux'
         shell: bash
-        run: '"${RUSTC_WRAPPER}" --stop-server'
+        run: >-
+          "${RUSTC_WRAPPER}" --stop-server
+          || echo "::warning::sccache --stop-server failed, so its hits are not reported"
       # The manylinux container writes the cache as root, and sccache keeps its files private.
       - name: Give the runner the container's cache files
         if: >-
