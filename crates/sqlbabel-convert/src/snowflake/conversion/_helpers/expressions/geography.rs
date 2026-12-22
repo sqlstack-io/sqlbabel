@@ -7,8 +7,8 @@ use sqlbabel_diagnostics::failures::constants::INVALID_AZIMUTH_ARGUMENT;
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::snowflake::conversion::_helpers::expressions::geometry::bounds;
 use crate::snowflake::conversion::_helpers::support::scope::Emitted;
+use sqlbabel_blocks::spatial::main::bounds::bounds;
 
 /// The spherical centroid points along the sum of unit edge normals weighted by arc length.
 fn rectangle_latitude() -> &'static str {

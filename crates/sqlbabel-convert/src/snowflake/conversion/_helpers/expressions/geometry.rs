@@ -2,7 +2,8 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::spatial::main::{coordinates::coordinates, valid_member::valid_member};
+use sqlbabel_blocks::spatial::main::bounds::bounds;
+use sqlbabel_blocks::spatial::main::valid_member::valid_member;
 use sqlbabel_blocks::spatial::main::{
     decode_shape::decode_shape, detects_format::detects_format, members::members,
     outside_shape_domain::outside_shape_domain, planar_measure::planar_measure as measure,
@@ -130,18 +131,6 @@ pub(crate) fn geometry_reader(
         _ if spherical => super::geography::measure(name, &sql),
         _ => Emitted::new(measure(name, &sql), SnowflakeType::Float),
     })
-}
-
-/// Only axis-aligned rectangles in cyclic vertex order may use bounding-box predicates.
-pub(super) fn bounds(wkt: &str) -> String {
-    let points = coordinates(wkt);
-    let unsupported = raised("Expected a planar point or axis-aligned rectangle");
-    format!(
-        "list_transform([{points}], lambda p: CASE WHEN starts_with({wkt},'POINT(') OR (starts_with({wkt},'POLYGON(') AND len(p) = 5 AND p[1] = p[5] AND len(list_distinct(p)) = 4 AND \
-        len(list_distinct(list_transform(p,lambda v: v[1]))) = 2 AND len(list_distinct(list_transform(p,lambda v: v[2]))) = 2 AND \
-        list_bool_and(list_transform([1,2,3,4],lambda i: p[i][1] = p[i+1][1] OR p[i][2] = p[i+1][2]))) \
-        THEN [least(p[1][1],p[-3][1]),least(p[1][2],p[-3][2]),greatest(p[1][1],p[-3][1]),greatest(p[1][2],p[-3][2])] ELSE {unsupported} END)[1]"
-    )
 }
 
 pub(super) fn within_distance(

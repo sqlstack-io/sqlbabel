@@ -25,14 +25,14 @@ const ANGLE_TOLERANCE: f64 = 1e-9;
 const HALF_TURN: u32 = 180;
 const MAX_COORDINATE: u32 = 80;
 
-fn invalid() -> Refusal {
+pub(super) fn invalid() -> Refusal {
     outside(
         "geometry",
         "expected a checked shape over canonical integer coordinates".to_owned(),
     )
 }
 
-fn vertices(text: &str, spherical: bool) -> Result<Vec<(i32, i32)>, Refusal> {
+pub(super) fn vertices(text: &str, spherical: bool) -> Result<Vec<(i32, i32)>, Refusal> {
     let (kind, body) = text.split_once('(').ok_or_else(invalid)?;
     let body = body.strip_suffix(')').ok_or_else(invalid)?;
     let body = if matches!(kind, "POLYGON") {
@@ -428,6 +428,10 @@ pub(super) fn shape_projection(
         return Ok(None);
     };
     let mut tree = normalized(node);
+    if let Some(result) = super::spatial_boxes::overlap(&tree, input)? {
+        let _rule = log.rule(CAST_RULE);
+        return Ok(Some(result));
+    }
     let mut stack = vec![&mut tree];
     let (shape, col) = loop {
         let Some(candidate) = stack.pop() else {
@@ -455,6 +459,9 @@ pub(super) fn shape_projection(
     *shape = formula("NULL")?;
     let _rule = log.rule(CAST_RULE);
     if let Ok(result) = projection(&tree, &key, values, (geo, id)) {
+        return Ok(Some(result));
+    }
+    if let Some(result) = super::spatial_boxes::derived(&tree, &key, values, (geo, id))? {
         return Ok(Some(result));
     }
     if values
