@@ -238,6 +238,17 @@ pub(super) fn key(item: &Value, input: &Input) -> Result<String, Refusal> {
             }
         }
     }
+    if item.get("column").is_none() {
+        let written = match node_kind(item) {
+            Some(("literal", _)) => "a select-list position".to_owned(),
+            Some((kind, _)) => format!("a {kind} expression"),
+            None => "an expression".to_owned(),
+        };
+        return Err(outside(
+            "group_by",
+            format!("grouping and ordering keys must name a column, not {written}"),
+        ));
+    }
     let (name, ty) = bound_column(&item["column"], input)?;
     if input.infinite.contains(&name) || matches!(ty, DuckdbType::Interval | DuckdbType::Double) {
         return Err(outside(
