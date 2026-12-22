@@ -1,4 +1,4 @@
-//! `toUnixTimestamp64Second`, `Milli`, `Micro` and `Nano`: a `DateTime64`'s ticks since 1970 in the unit, truncated toward zero; and `EXTRACT(part FROM date)`.
+//! Calendar fields, time buckets and signed Unix ticks in the UTC session.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -30,9 +30,90 @@ pub(crate) fn date_call(
         "toUnixTimestamp64Milli" => 3,
         "toUnixTimestamp64Micro" => 6,
         "toUnixTimestamp64Nano" => 9,
-        _ => return None,
+        _ => {
+            let [value] = arguments else {
+                return None;
+            };
+            let result = calendar(name, value)?;
+            let _rule = site.log.rule(CONVERSION_RULE);
+            return Some(Ok(result));
+        }
     };
     Some(unix_timestamp(name, digits, arguments, site))
+}
+
+/// Calendar operations on UTC DateTime; week starts before the Date epoch clamp to 1970.
+fn calendar(name: &str, value: &Emitted) -> Option<Emitted> {
+    if value.data_type != ClickHouseType::DateTime {
+        return None;
+    }
+    let x = &value.sql;
+    let uint = |bits| ClickHouseType::integer(false, bits);
+    let date = ClickHouseType::Date;
+    let timestamp = ClickHouseType::DateTime;
+    let week_start = |sql: String| {
+        format!(
+            "CASE WHEN {x} IS NOT NULL THEN greatest(DATE '1970-01-01', CAST({sql} AS DATE)) END"
+        )
+    };
+    let (sql, target) = match name {
+        "toYear" | "YEAR" => (format!("year({x})"), uint(16)),
+        "toQuarter" | "QUARTER" => (format!("quarter({x})"), uint(8)),
+        "toMonth" | "MONTH" => (format!("month({x})"), uint(8)),
+        "monthName" => (format!("monthname({x})"), ClickHouseType::String),
+        "toDayOfMonth" | "DAY" | "DAYOFMONTH" => (format!("day({x})"), uint(8)),
+        "toDayOfYear" | "DAYOFYEAR" => (format!("dayofyear({x})"), uint(16)),
+        "toDayOfWeek" | "DAYOFWEEK" => (format!("isodow({x})"), uint(8)),
+        "toISOWeek" => (format!("week({x})"), uint(8)),
+        "toISOYear" => (format!("isoyear({x})"), uint(16)),
+        "toHour" | "HOUR" => (format!("hour({x})"), uint(8)),
+        "toMinute" | "MINUTE" => (format!("minute({x})"), uint(8)),
+        "toSecond" | "SECOND" => (format!("second({x})"), uint(8)),
+        "toYYYYMM" => (format!("strftime({x}, '%Y%m')"), uint(32)),
+        "toYYYYMMDD" => (format!("strftime({x}, '%Y%m%d')"), uint(32)),
+        "toYYYYMMDDhhmmss" => (format!("strftime({x}, '%Y%m%d%H%M%S')"), uint(64)),
+        "toDaysSinceYearZero" | "TO_DAYS" => (
+            format!("date_diff('day', DATE '0000-01-01', {x})"),
+            uint(32),
+        ),
+        "toUnixTimestamp" => (format!("epoch({x})"), uint(32)),
+        "toStartOfDay" => (format!("date_trunc('day', {x})"), timestamp),
+        "toStartOfHour" => (format!("date_trunc('hour', {x})"), timestamp),
+        "toStartOfMinute" => (format!("date_trunc('minute', {x})"), timestamp),
+        "toStartOfFiveMinute" | "toStartOfFiveMinutes" => {
+            (format!("time_bucket(INTERVAL '5 minutes', {x})"), timestamp)
+        }
+        "toStartOfTenMinutes" => (
+            format!("time_bucket(INTERVAL '10 minutes', {x})"),
+            timestamp,
+        ),
+        "toStartOfFifteenMinutes" => (
+            format!("time_bucket(INTERVAL '15 minutes', {x})"),
+            timestamp,
+        ),
+        "toMonday" => (week_start(format!("date_trunc('week', {x})")), date),
+        "toStartOfWeek" => (
+            week_start(format!(
+                "CAST({x} AS DATE) - CAST(dayofweek({x}) AS INTEGER)"
+            )),
+            date,
+        ),
+        "toStartOfISOYear" => (week_start(format!("date_trunc('isoyear', {x})")), date),
+        "toStartOfMonth" => (format!("date_trunc('month', {x})"), date),
+        "toStartOfQuarter" => (format!("date_trunc('quarter', {x})"), date),
+        "toStartOfYear" => (format!("date_trunc('year', {x})"), date),
+        "toLastDayOfMonth" | "LAST_DAY" => (format!("last_day({x})"), date),
+        "toLastDayOfWeek" => (
+            format!("CAST({x} AS DATE) + CAST(6 - dayofweek({x}) AS INTEGER)"),
+            date,
+        ),
+        _ => return None,
+    };
+    Some(Emitted::typed(
+        format!("CAST({sql} AS {})", target.duckdb_name()),
+        target,
+        value.nullable,
+    ))
 }
 
 /// Unix ticks denote an instant even when a zone changes how ClickHouse displays it.
