@@ -783,6 +783,52 @@ def _literal_kind_sites(sql: str) -> set[str]:
     return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
 
 
+def _typed_literal_sites(sql: str) -> set[str]:
+    """Check the hex pairs, retained decimal digits and UTC millisecond inputs independently."""
+    query, separator, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
+    if not separator or not projection.endswith(JSON_ORDER):
+        return set()
+    tags: Counter[str] = Counter()
+    for branch in query.split(" UNION ALL SELECT "):
+        cell: str = re.sub(
+            r'^(?:SELECT )?CAST\(\d+ AS DECIMAL\(\d+,0\)\)(?: AS "ORDINAL")?, ', "", branch
+        )
+        clock: re.Match[str] | None = re.match(
+            r"list_transform\(\[CAST\('\d{4}-\d\d-\d\d(?: \d\d:\d\d:\d\d(?:\.\d{1,3})?"
+            r"(?:[+-]\d\d:\d\d)?)?' AS (?:DATE|TIMESTAMP|TIMESTAMP_NS|TIMESTAMPTZ)\)\], lambda t: ",
+            cell,
+        )
+        binary: re.Match[str] | None = re.match(
+            r"unhex\(list_transform\(\[(?:'(?:[0-9A-Fa-f]{2})*'|NULL)\], lambda src: ", cell
+        )
+        number: re.Match[str] | None = re.match(
+            r"sqlbabel\.json_checked_v7\('#([a-f0-9]{12})', CAST\(list_transform\("
+            r"\[CAST\(([0-9]{1,9})\.([0-9]{1,5}) AS DECIMAL\((\d+),(\d+)\)\)\], lambda d: ",
+            cell,
+        )
+        if clock:
+            tags.update(
+                re.findall(r"variant_typed_values#([a-f0-9]{12}): a value whose VARIANT text", cell)
+            )
+        elif binary:
+            tags.update(
+                re.findall(
+                    r"sqlbabel:100115#([a-f0-9]{12}): The following string is not a "
+                    r"legal hex-encoded value",
+                    cell,
+                )
+            )
+        elif (
+            number
+            and len(number[3]) == int(number[5])
+            and len(number[2] + number[3]) <= int(number[4])
+        ):
+            tags[number[1]] += 1
+        else:
+            return set()
+    return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
+
+
 def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     """The registered writer checks the full formula. Recheck its closed input domain."""
     source: Row = row["conversion"]
@@ -790,13 +836,15 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
         observed == ROWS
         and source.get("sql", "").startswith(JSON_INPUT)
         and source.get("setup") == program.get("registered_setup", [])
-        and JSON_TYPE_CALL in source["sql"]
         and (source["setup"] or not re.search(r"sqlbabel\.json_checked_v7\(", source["sql"]))
-        and re.search(r"CASE `\w+` WHEN |`\w+` RLIKE ", program["sql"])
+        and re.search(
+            r"CASE `\w+` WHEN |`\w+` RLIKE |CASE WHEN `\w+` IS NOT NULL THEN TRUE END",
+            program["sql"],
+        )
         and row.get("expected", {}).get("columns")
         and all(c["type_name"] == BOOLEAN for c in row["expected"]["columns"])
     ):
-        sites: set[str] = _literal_kind_sites(source["sql"])
+        sites: set[str] = _literal_kind_sites(source["sql"]) or _typed_literal_sites(source["sql"])
         if sites:
             return sites
     if (

@@ -1,6 +1,8 @@
 //! Inspect the type at a constant path of each literal document, keeping missing paths distinct from JSON null.
 
 use serde_json::Value;
+use sqlbabel_blocks::semi_structured::models::TypedSource;
+use sqlbabel_blocks::variants::main::json_typed_text::json_typed_text;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -11,10 +13,17 @@ use crate::duckdb::conversion::_helpers::databricks::json_types::{numeric_kind, 
 use crate::duckdb::conversion::_helpers::databricks::moments::{formula, matches_formula};
 use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::json_literals::{Node, document, located};
+use crate::duckdb::conversion::_helpers::expressions::temporal::{
+    calendar_date, naive_instant, zoned_instant,
+};
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{field, list, outside, understood};
-use crate::duckdb::conversion::constants::{INT64_DECIMAL_WIDTH, JSON_RULE, MAX_DECIMAL_PRECISION};
+use crate::duckdb::conversion::constants::{
+    INT64_DECIMAL_WIDTH, JSON_RULE, MAX_DECIMAL_PRECISION, MICROS_PER_MILLISECOND,
+    QUOTIENT_SITE_DIGITS,
+};
 use crate::duckdb::conversion::models::DuckdbType;
 
 fn invalid() -> Refusal {
@@ -22,6 +31,101 @@ fn invalid() -> Refusal {
         "json_type",
         "expected a guarded inspection of literal JSON documents".to_owned(),
     )
+}
+
+fn guard_tag(node: &Value) -> Option<&str> {
+    match node {
+        Value::Array(items) => items.iter().find_map(guard_tag),
+        Value::Object(fields) => fields.values().find_map(guard_tag),
+        Value::String(s) => {
+            let (tag, _) = s.split_once('#')?.1.split_once(':')?;
+            (tag.len() == QUOTIENT_SITE_DIGITS && tag.bytes().all(|b| b.is_ascii_hexdigit()))
+                .then_some(tag)
+        }
+        _ => None,
+    }
+}
+
+/// Only the JSON string type is observed. Prove the formatter cannot lose precision first.
+fn typed_clock(node: &Value) -> Result<Value, Refusal> {
+    let cast = &node["subscript"]["this"]["function"]["args"][0]["array"]["expressions"][0]["cast"];
+    let text = literal(&cast["this"])?;
+    let tag = guard_tag(node).ok_or_else(invalid)?;
+    let millis = |micros: i64| micros % MICROS_PER_MILLISECOND == 0;
+    let (ty, source) = if calendar_date(text).is_some() {
+        ("DATE", TypedSource::Date)
+    } else if zoned_instant(text).is_some_and(millis) {
+        ("TIMESTAMPTZ", TypedSource::TimestampLocal)
+    } else if let Some(us) = naive_instant(text).filter(|us| millis(*us)) {
+        if matches!(target_type(&cast["to"]), Ok(DuckdbType::Timestamp)) {
+            ("TIMESTAMP", TypedSource::Timestamp)
+        } else {
+            us.checked_mul(1_000).ok_or_else(invalid)?;
+            ("TIMESTAMP_NS", TypedSource::TimestampNanos)
+        }
+    } else {
+        return Err(invalid());
+    };
+    let expected = json_typed_text(
+        &format!("CAST('{text}' AS {ty})"),
+        source,
+        &ProvenanceLog::default(),
+    )
+    .replace("#?", &format!("#{tag}"));
+    if !matches_formula(node, &expected)? {
+        return Err(invalid());
+    }
+    Ok(cast["this"].clone())
+}
+
+fn typed_binary(node: &Value) -> Result<Value, Refusal> {
+    let arg = &node["function"]["args"][0]["subscript"]["this"]["function"]["args"][0]["array"]["expressions"]
+        [0];
+    let tag = guard_tag(node).ok_or_else(invalid)?;
+    let source = if arg.get("null").is_some() {
+        "NULL".to_owned()
+    } else {
+        let hex = literal(arg)?;
+        if !hex.len().is_multiple_of(2) || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(invalid());
+        }
+        format!("'{hex}'")
+    };
+    let expected = format!(
+        r#"unhex(list_transform([{source}], lambda src: CASE WHEN src IS NOT NULL THEN coalesce(CASE WHEN regexp_full_match(src, '(?:[0-9A-Fa-f]{{2}})*') THEN upper(src) END, CAST(CAST(CAST('sqlbabel:100115#{tag}: The following string is not a legal hex-encoded value' AS INTEGER) AS "NULL") AS VARCHAR)) END)[1])"#
+    );
+    if !matches_formula(node, &expected)? {
+        return Err(invalid());
+    }
+    formula(&format!("CAST({source} AS VARCHAR)"))
+}
+
+fn typed_decimal(node: &Value, arg: &Value, tag: &str) -> Result<Value, Refusal> {
+    let cast = &arg["subscript"]["this"]["function"]["args"][0]["array"]["expressions"][0]["cast"];
+    let DuckdbType::Decimal { precision, scale } = target_type(&cast["to"])? else {
+        return Err(invalid());
+    };
+    let text = cast["this"]["literal"]["value"]
+        .as_str()
+        .ok_or_else(invalid)?;
+    let (whole, fraction) = text.split_once('.').ok_or_else(invalid)?;
+    if whole.len() + fraction.len() > usize::from(precision)
+        || fraction.len() != usize::from(scale)
+        || !whole
+            .bytes()
+            .chain(fraction.bytes())
+            .all(|b| b.is_ascii_digit())
+    {
+        return Err(invalid());
+    }
+    let normalized = text.trim_end_matches('0').trim_end_matches('.');
+    let expected = format!(
+        "sqlbabel.json_checked_v7('{tag}', CAST(list_transform([CAST({text} AS DECIMAL({precision},{scale}))], lambda d: (CASE WHEN d = trunc(d) THEN CAST(CAST(trunc(d) AS DECIMAL(38,0)) AS VARCHAR) ELSE rtrim(CAST(d AS VARCHAR), '0') END))[1] AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$'])"
+    );
+    if !supported(normalized, false) || !matches_formula(node, &expected)? {
+        return Err(invalid());
+    }
+    formula(&format!("'{normalized}'"))
 }
 
 fn document_text(node: &Value, checked: bool) -> Result<Value, Refusal> {
@@ -42,6 +146,9 @@ fn document_text(node: &Value, checked: bool) -> Result<Value, Refusal> {
     }
     let tag = site(node).ok_or_else(invalid)?;
     let arg = &call["args"][1]["cast"]["this"];
+    if arg.get("subscript").is_some() {
+        return typed_decimal(node, arg, tag);
+    }
     let text = literal(arg)?;
     let normalized = text
         .strip_suffix(".0")
@@ -69,7 +176,7 @@ fn document_text(node: &Value, checked: bool) -> Result<Value, Refusal> {
     Ok(result)
 }
 
-fn rows(node: &Value, checked: bool) -> Result<Value, Refusal> {
+fn rows(node: &Value, checked: bool, clock: bool, binary: bool) -> Result<Value, Refusal> {
     let mut result = node.clone();
     let mut stack = vec![&mut result];
     while let Some(branch) = stack.pop() {
@@ -93,9 +200,15 @@ fn rows(node: &Value, checked: bool) -> Result<Value, Refusal> {
         } else {
             doc
         };
-        *value = document_text(value, checked)?;
+        *value = if clock {
+            typed_clock(value)?
+        } else if binary {
+            typed_binary(value)?
+        } else {
+            document_text(value, checked)?
+        };
     }
-    positional_rows(&result)?.ok_or_else(invalid)
+    Ok(result)
 }
 
 fn projection(expr: &Value, source: &str, key: &str, values: &[String]) -> Result<String, Refusal> {
@@ -190,10 +303,12 @@ pub(super) fn literal_kinds(
     } else {
         &mut tree
     };
-    if data.get("union").is_none() {
+    let clock = first["paren"]["this"].get("eq").is_some();
+    let binary = first["paren"]["this"].get("case").is_some();
+    if !clock && data.get("union").is_none() {
         return Ok(None);
     }
-    let Ok(normalized) = rows(data, checked) else {
+    let Ok(normalized) = rows(data, checked, clock, binary) else {
         return Ok(None);
     };
     *data = normalized;
@@ -218,7 +333,7 @@ pub(super) fn literal_kinds(
         &["name"],
     )?;
     select.get_mut("with").ok_or_else(invalid)?["ctes"][0]["this"] =
-        positional_rows(&tree)?.ok_or_else(invalid)?;
+        positional_rows(&tree)?.unwrap_or(tree);
     let (prefix, from, input) = bind_input(&select, log)?;
     let [(key, values)] = input.text_values.as_slice() else {
         return Err(invalid());
@@ -252,7 +367,20 @@ pub(super) fn literal_kinds(
         {
             return Err(invalid());
         }
-        let sql = projection(field(alias, "this"), &source, key, values)?;
+        let expr = field(alias, "this");
+        let sql = if clock || binary {
+            let expected = if clock {
+                format!("(json_type({source}) = 'VARCHAR')")
+            } else {
+                format!("(CASE WHEN {source} IS NOT NULL THEN true END)")
+            };
+            if !matches_formula(expr, &expected)? {
+                return Err(invalid());
+            }
+            format!("CASE WHEN `{key}` IS NOT NULL THEN TRUE END")
+        } else {
+            projection(expr, &source, key, values)?
+        };
         fields.push(format!("{sql} AS `{id}`"));
         columns.push((id, DuckdbType::Boolean));
     }
