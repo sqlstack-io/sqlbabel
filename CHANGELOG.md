@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.131.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.130.0...v0.131.0) (2026-12-22)
+
+
+### Features
+
+* package the SQLBabel crates for crates.io, with publishing off ([#941](https://github.com/sqlstack-io/sqlbabel/issues/941)) ([163c200](https://github.com/sqlstack-io/sqlbabel/commit/163c2004f9185e2139b2cbc869a9cb3a57805a6b))
+* translate catalogue and refreshed snapshot reads to Databricks ([#960](https://github.com/sqlstack-io/sqlbabel/issues/960)) ([d6b64bb](https://github.com/sqlstack-io/sqlbabel/commit/d6b64bbd3a33749f1e9ed34b18f6e545e57f7f9a))
+* translate checked JSON types, projections and array operations to Databricks ([#956](https://github.com/sqlstack-io/sqlbabel/issues/956)) ([b97058b](https://github.com/sqlstack-io/sqlbabel/commit/b97058b8921157f99f270359558d0aad68c2c277))
+* translate closed VARIANT writers and computed lookups to Databricks ([#962](https://github.com/sqlstack-io/sqlbabel/issues/962)) ([043308b](https://github.com/sqlstack-io/sqlbabel/commit/043308b74eccaf90bb58e64e36b612f165247744))
+* translate guarded window, division and calendar quotients to Databricks ([#952](https://github.com/sqlstack-io/sqlbabel/issues/952)) ([558f7e0](https://github.com/sqlstack-io/sqlbabel/commit/558f7e0cd9b5fd2c582fa622947575ccf17e9809))
+* translate ordered reads of closed database and schema snapshots to Databricks ([#957](https://github.com/sqlstack-io/sqlbabel/issues/957)) ([a8f097b](https://github.com/sqlstack-io/sqlbabel/commit/a8f097bdef2b72b4df1db5ac4fe182cc1c677bf2))
+* translate Snowflake staged queries, XML and guarded scalar expressions ([#954](https://github.com/sqlstack-io/sqlbabel/issues/954)) ([5d766eb](https://github.com/sqlstack-io/sqlbabel/commit/5d766eb7517c06bec6ae37d807f9de7c2e2ed2e0))
+
 ## [0.130.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.129.0...v0.130.0) (2026-12-21)
 
 
