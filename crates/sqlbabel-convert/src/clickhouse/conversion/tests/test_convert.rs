@@ -290,6 +290,26 @@ fn given_a_query_no_rule_covers_when_converted_then_the_refusal_names_its_constr
             expected_construct: "fn:PARSEDATETIME64BESTEFFORT",
         },
         ConstructTestCase {
+            description: "a folded precision that fits UInt8 but has type UInt16",
+            query: "SELECT parseDateTime64BestEffortOrNull(s, toUInt16(3), 'UTC') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:PARSEDATETIME64BESTEFFORTORNULL",
+        },
+        ConstructTestCase {
+            description: "a nullable precision makes even an OrZero result nullable",
+            query: "SELECT parseDateTime64BestEffortOrZero(s, toNullable(3)) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:PARSEDATETIME64BESTEFFORTORZERO",
+        },
+        ConstructTestCase {
+            description: "a nullable format changes the result type",
+            query: "SELECT parseDateTimeOrZero(s, toNullable('%Y')) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:PARSEDATETIMEORZERO",
+        },
+        ConstructTestCase {
+            description: "a nullable zone changes the result type",
+            query: "SELECT parseDateTimeBestEffortOrZero(s, toNullable('UTC')) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:PARSEDATETIMEBESTEFFORTORZERO",
+        },
+        ConstructTestCase {
             description: "a DateTime64 of nanoseconds, which DuckDB's TIMESTAMP does not hold",
             query: "SELECT toDateTime64(s, 9) AS r FROM input ORDER BY ordinal",
             expected_construct: "fn:TODATETIME64",

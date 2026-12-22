@@ -928,7 +928,10 @@ pub(crate) fn parse_datetime(
     let [value, rest @ ..] = arguments else {
         return Err(refused_arguments(name));
     };
-    if mode == Mode::Default || value.data_type != ClickHouseType::String {
+    if mode == Mode::Default
+        || value.data_type != ClickHouseType::String
+        || rest.iter().any(|arg| arg.nullable)
+    {
         return Err(refused_arguments(name));
     }
     if mode == Mode::Plain && value.nullable {
@@ -944,6 +947,9 @@ pub(crate) fn parse_datetime(
         "parseDateTime64BestEffort" | "parseDateTime64BestEffortUS" => {
             let (precision, rest) = match rest {
                 [] => (DEFAULT_DATETIME64_PRECISION, rest),
+                [digits, ..] if digits.data_type != ClickHouseType::integer(false, 8) => {
+                    return Err(refused_arguments(name));
+                }
                 [digits, rest @ ..] => (
                     integer_literal(digits)
                         .filter(|p| (0..=i128::from(MAX_DATETIME64_PRECISION)).contains(p))
