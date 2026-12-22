@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.133.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.132.1...v0.133.0) (2026-12-22)
+
+
+### Features
+
+* translate closed Databricks inputs and verify Snowflake route results ([#968](https://github.com/sqlstack-io/sqlbabel/issues/968)) ([81bd0da](https://github.com/sqlstack-io/sqlbabel/commit/81bd0da4ec510458d197c34b5251e72aa7b03e4f))
+
 ## [0.132.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.132.0...v0.132.1) (2026-12-22)
 
 

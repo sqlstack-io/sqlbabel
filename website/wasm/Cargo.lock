@@ -254,7 +254,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "sqlbabel-blocks"
-version = "0.132.1"
+version = "0.133.0"
 dependencies = [
  "serde_json",
  "sqlbabel-diagnostics",
@@ -264,7 +264,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-convert"
-version = "0.132.1"
+version = "0.133.0"
 dependencies = [
  "num-bigint",
  "serde",
@@ -280,7 +280,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-derive"
-version = "0.132.1"
+version = "0.133.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -289,7 +289,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-diagnostics"
-version = "0.132.1"
+version = "0.133.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -298,7 +298,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-format"
-version = "0.132.1"
+version = "0.133.0"
 dependencies = [
  "serde_json",
  "sqlbabel-parse",
@@ -308,7 +308,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-parse"
-version = "0.132.1"
+version = "0.133.0"
 dependencies = [
  "sqlbabel-syntax",
  "sqlbabel-syntax-snowflake",
@@ -316,7 +316,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-policy"
-version = "0.132.1"
+version = "0.133.0"
 dependencies = [
  "serde",
  "toml",
@@ -324,7 +324,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-semantics"
-version = "0.132.1"
+version = "0.133.0"
 dependencies = [
  "regex",
  "rustc-hash",
@@ -339,7 +339,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-syntax"
-version = "0.132.1"
+version = "0.133.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -351,7 +351,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-syntax-snowflake"
-version = "0.132.1"
+version = "0.133.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -364,7 +364,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-tokenize"
-version = "0.132.1"
+version = "0.133.0"
 dependencies = [
  "sqlbabel-syntax",
  "thiserror 1.0.69",
@@ -372,7 +372,7 @@ dependencies = [
 
 [[package]]
 name = "sqlbabel-wasm"
-version = "0.132.1"
+version = "0.133.0"
 dependencies = [
  "serde",
  "serde_json",
