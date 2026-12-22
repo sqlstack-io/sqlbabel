@@ -14,6 +14,8 @@ pub(crate) struct DatabricksInput {
     pub(crate) base_columns: Vec<(String, DuckdbType)>,
     /// Alias and sole column introduced by a lateral table function.
     pub(crate) generated: Option<(String, String)>,
+    /// A standalone integer series with signed 32-bit endpoints.
+    pub(crate) integer_series: bool,
     /// A named window local to this SELECT.
     pub(crate) window: Option<(String, serde_json::Value)>,
     /// The names and DuckDB types in projection order.

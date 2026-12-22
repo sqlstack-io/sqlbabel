@@ -914,6 +914,10 @@ fn bounded_position(window: &Value, input: &Input, digits: u8) -> bool {
 
 /// A unique DECIMAL(p,0) key bounds the row count by 2 × 10^p − 1, so p + 1 digits suffice.
 pub(super) fn bounded_count(input: &Input, digits: u8) -> bool {
+    const SERIES_COUNT_DIGITS: u8 = 10;
+    if input.integer_series && input.generated.is_none() && input.outer.is_none() {
+        return digits >= SERIES_COUNT_DIGITS;
+    }
     input.generated.is_none()
         && input.outer.is_none()
         && input.columns.iter().any(|(key, ty)| {
