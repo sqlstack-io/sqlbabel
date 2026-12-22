@@ -2930,6 +2930,50 @@ cases = ["cases/translation/functions/date-time.second.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.date-time.timeslot.t001"
+form = "ch.functions.date-time.timeslot"
+kind = "type_combination"
+target = "DateTime"
+note = "timeSlot with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.timeslot.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.timeslot.t002"
+form = "ch.functions.date-time.timeslot"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "timeSlot with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.timeslot.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.timezoneoffset.t001"
+form = "ch.functions.date-time.timezoneoffset"
+kind = "type_combination"
+target = "DateTime"
+note = "timeZoneOffset with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.timezoneoffset.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.timezoneoffset.t002"
+form = "ch.functions.date-time.timezoneoffset"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "timeZoneOffset with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.timezoneoffset.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.date-time.to-days.t001"
 form = "ch.functions.date-time.to-days"
 kind = "type_combination"
@@ -3213,6 +3257,28 @@ note = "toMonth with Nullable(DateTime) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/date-time.tomonth.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.tomonthnumsinceepoch.t001"
+form = "ch.functions.date-time.tomonthnumsinceepoch"
+kind = "type_combination"
+target = "DateTime"
+note = "toMonthNumSinceEpoch with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.tomonthnumsinceepoch.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.tomonthnumsinceepoch.t002"
+form = "ch.functions.date-time.tomonthnumsinceepoch"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "toMonthNumSinceEpoch with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.tomonthnumsinceepoch.toml#t002_null"]
 required = true
 
 [[obligation]]
@@ -3546,6 +3612,28 @@ cases = ["cases/translation/functions/date-time.tounixtimestamp.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.date-time.toweek.t001"
+form = "ch.functions.date-time.toweek"
+kind = "type_combination"
+target = "DateTime"
+note = "toWeek with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.toweek.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.toweek.t002"
+form = "ch.functions.date-time.toweek"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "toWeek with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.toweek.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.date-time.toyear.t001"
 form = "ch.functions.date-time.toyear"
 kind = "type_combination"
@@ -3565,6 +3653,50 @@ note = "toYear with Nullable(DateTime) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/date-time.toyear.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.toyearnumsinceepoch.t001"
+form = "ch.functions.date-time.toyearnumsinceepoch"
+kind = "type_combination"
+target = "DateTime"
+note = "toYearNumSinceEpoch with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.toyearnumsinceepoch.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.toyearnumsinceepoch.t002"
+form = "ch.functions.date-time.toyearnumsinceepoch"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "toYearNumSinceEpoch with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.toyearnumsinceepoch.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.toyearweek.t001"
+form = "ch.functions.date-time.toyearweek"
+kind = "type_combination"
+target = "DateTime"
+note = "toYearWeek with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.toyearweek.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.toyearweek.t002"
+form = "ch.functions.date-time.toyearweek"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "toYearWeek with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.toyearweek.toml#t002_null"]
 required = true
 
 [[obligation]]
@@ -3634,6 +3766,28 @@ cases = ["cases/translation/functions/date-time.toyyyymmddhhmmss.toml#t002_null"
 required = true
 
 [[obligation]]
+id = "ch.functions.date-time.week.t001"
+form = "ch.functions.date-time.week"
+kind = "type_combination"
+target = "DateTime"
+note = "WEEK with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.week.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.week.t002"
+form = "ch.functions.date-time.week"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "WEEK with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.week.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.date-time.year.t001"
 form = "ch.functions.date-time.year"
 kind = "type_combination"
@@ -3653,6 +3807,28 @@ note = "YEAR with Nullable(DateTime) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/date-time.year.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.yearweek.t001"
+form = "ch.functions.date-time.yearweek"
+kind = "type_combination"
+target = "DateTime"
+note = "YEARWEEK with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.yearweek.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.yearweek.t002"
+form = "ch.functions.date-time.yearweek"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "YEARWEEK with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.yearweek.toml#t002_null"]
 required = true
 
 [[obligation]]

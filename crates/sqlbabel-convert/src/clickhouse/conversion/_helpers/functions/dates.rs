@@ -66,6 +66,25 @@ fn calendar(name: &str, value: &Emitted) -> Option<Emitted> {
         "toDayOfWeek" | "DAYOFWEEK" => (format!("isodow({x})"), uint(8)),
         "toISOWeek" => (format!("week({x})"), uint(8)),
         "toISOYear" => (format!("isoyear({x})"), uint(16)),
+        "toWeek" | "WEEK" => (format!("strftime({x}, '%U')"), uint(8)),
+        // In mode zero, YEARWEEK assigns week zero to the year of the preceding Sunday.
+        "toYearWeek" | "YEARWEEK" => (
+            format!("strftime(CAST({x} AS DATE) - CAST(dayofweek({x}) AS INTEGER), '%Y%U')"),
+            uint(32),
+        ),
+        "toYearNumSinceEpoch" => (format!("year({x}) - 1970"), uint(16)),
+        "toMonthNumSinceEpoch" => (
+            format!("date_diff('month', DATE '1970-01-01', {x})"),
+            uint(32),
+        ),
+        "timeZoneOffset" => (
+            format!("CASE WHEN {x} IS NOT NULL THEN 0 END"),
+            ClickHouseType::integer(true, 32),
+        ),
+        "timeSlot" => (
+            format!("time_bucket(INTERVAL '30 minutes', {x})"),
+            timestamp,
+        ),
         "toHour" | "HOUR" => (format!("hour({x})"), uint(8)),
         "toMinute" | "MINUTE" => (format!("minute({x})"), uint(8)),
         "toSecond" | "SECOND" => (format!("second({x})"), uint(8)),
