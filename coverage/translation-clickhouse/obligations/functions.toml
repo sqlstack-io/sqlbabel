@@ -9376,6 +9376,116 @@ cases = ["cases/translation/functions/math.widthbucket.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.other.bytesize.t001"
+form = "ch.functions.other.bytesize"
+kind = "type_combination"
+target = "Int32"
+note = "byteSize with Int32 input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.bytesize.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.other.bytesize.t002"
+form = "ch.functions.other.bytesize"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "byteSize with Nullable(Int32) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.bytesize.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.other.countdigits.t001"
+form = "ch.functions.other.countdigits"
+kind = "type_combination"
+target = "Int32"
+note = "countDigits with Int32 input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.countdigits.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.other.countdigits.t002"
+form = "ch.functions.other.countdigits"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "countDigits with Nullable(Int32) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.countdigits.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.other.defaultvalueofargumenttype.t001"
+form = "ch.functions.other.defaultvalueofargumenttype"
+kind = "type_combination"
+target = "Int32"
+note = "defaultValueOfArgumentType with Int32 input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.defaultvalueofargumenttype.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.other.defaultvalueofargumenttype.t002"
+form = "ch.functions.other.defaultvalueofargumenttype"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "defaultValueOfArgumentType with Nullable(Int32) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.defaultvalueofargumenttype.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.other.identity.t001"
+form = "ch.functions.other.identity"
+kind = "type_combination"
+target = "Int32"
+note = "identity with Int32 input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.identity.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.other.identity.t002"
+form = "ch.functions.other.identity"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "identity with Nullable(Int32) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.identity.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.other.materialize.t001"
+form = "ch.functions.other.materialize"
+kind = "type_combination"
+target = "Int32"
+note = "materialize with Int32 input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.materialize.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.other.materialize.t002"
+form = "ch.functions.other.materialize"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "materialize with Nullable(Int32) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.materialize.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.rounding.ceiling.t001"
 form = "ch.functions.rounding.ceiling"
 kind = "type_combination"
@@ -12068,6 +12178,28 @@ note = "rtrim with Nullable(String) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/string.rtrim.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.space.t001"
+form = "ch.functions.string.space"
+kind = "type_combination"
+target = "UInt8"
+note = "space with UInt8 input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.space.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.space.t002"
+form = "ch.functions.string.space"
+kind = "null_argument"
+target = "Nullable(UInt8)"
+note = "space with Nullable(UInt8) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.space.toml#t002_null"]
 required = true
 
 [[obligation]]

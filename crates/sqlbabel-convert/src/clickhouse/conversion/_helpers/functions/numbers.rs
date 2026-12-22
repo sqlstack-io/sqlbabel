@@ -61,6 +61,41 @@ pub(crate) fn number_call(
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
     let converted = match name {
+        "identity" | "materialize" | "byteSize" | "defaultValueOfArgumentType" | "countDigits" => {
+            let [value] = arguments else { return None };
+            let ClickHouseType::Integer { bits, .. } = value.data_type else {
+                return None;
+            };
+            // Only a column can be replaced by its width or default without hiding an error.
+            if bits > MAX_INTEGER_BITS || !fixture_column(value, site) {
+                return None;
+            }
+            let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
+            Ok(match name {
+                "identity" | "materialize" => value.clone(),
+                "byteSize" => Emitted::typed(
+                    format!("CAST({} AS UBIGINT)", bits / 8 + u8::from(value.nullable)),
+                    ClickHouseType::integer(false, 64),
+                    false,
+                ),
+                "defaultValueOfArgumentType" => {
+                    let default = if value.nullable { "NULL" } else { "0" };
+                    Emitted::typed(
+                        format!("CAST({default} AS {})", value.data_type.duckdb_name()),
+                        value.data_type,
+                        value.nullable,
+                    )
+                }
+                _ => Emitted::typed(
+                    format!(
+                        "CAST(length(ltrim(CAST({} AS VARCHAR), '-')) AS UTINYINT)",
+                        value.sql
+                    ),
+                    ClickHouseType::integer(false, 8),
+                    value.nullable,
+                ),
+            })
+        }
         "abs" => abs(name, arguments, site),
         "toDecimalString" => decimal_string(name, arguments, site),
         "gcd" | "lcm" => common_factor(name, arguments, site),

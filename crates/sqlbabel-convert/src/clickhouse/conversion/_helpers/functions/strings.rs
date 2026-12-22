@@ -77,6 +77,14 @@ pub(crate) fn multi_search(
 /// A string function with a supported argument list, or `None` to continue dispatch.
 pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> Option<Emitted> {
     let (value, rest) = arguments.split_first()?;
+    if name == "space" && rest.is_empty() && value.data_type == ClickHouseType::integer(false, 8) {
+        let _rule = site.log.rule(STRING_RULE);
+        return Some(Emitted::typed(
+            format!("repeat(' ', CAST({} AS BIGINT))", value.sql),
+            ClickHouseType::String,
+            value.nullable,
+        ));
+    }
     if value.data_type != ClickHouseType::String {
         return None;
     }
