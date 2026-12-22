@@ -19,8 +19,8 @@ use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::{outside_function, quoted};
 use crate::clickhouse::conversion::_helpers::support::typing::{coerced, supertype};
 use crate::clickhouse::conversion::constants::{
-    ARGUMENT_ERROR, DIVISION_ERROR, FACTORIAL_ONE_BELOW, MAX_FACTORIAL, MAX_INTEGER_BITS,
-    NULL_RULE, NUMBER_FUNCTION_RULE,
+    ARGUMENT_ERROR, DIVISION_ERROR, DIVISION_RULE, FACTORIAL_ONE_BELOW, MAX_FACTORIAL,
+    MAX_INTEGER_BITS, NULL_RULE, NUMBER_FUNCTION_RULE,
 };
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
@@ -62,6 +62,7 @@ pub(crate) fn number_call(
 ) -> Option<Result<Emitted, Refusal>> {
     let converted = match name {
         "abs" => abs(name, arguments, site),
+        "gcd" | "lcm" => common_factor(name, arguments, site),
         "sign" => sign(name, arguments, site),
         "sqrt" => sqrt(name, arguments, site),
         "e" | "pi" if arguments.is_empty() => {
@@ -476,6 +477,39 @@ fn clamp(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, R
         false => format!("CASE {} ELSE {clamped} END", whens.join(" ")),
     };
     Ok(Emitted::typed(sql, result, nullable))
+}
+
+/// Both divisor orders must be valid before ClickHouse widens the operands, including zeros under fixture NULLs.
+fn common_factor(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [left, right] = exactly(name, arguments)?;
+    let unsupported = || outside_function(name, "no rule takes these integer operands".to_owned());
+    let ClickHouseType::Integer { signed, bits } = left.data_type else {
+        return Err(unsupported());
+    };
+    if right.data_type != left.data_type
+        || !integral(left)
+        || arguments.iter().any(|arg| {
+            (arg.nullable && !fixture_column(arg, site))
+                || range_of(arg)
+                    .is_none_or(|(lo, hi)| lo < i128::from(i32::MIN) || hi > i128::from(i32::MAX))
+        })
+    {
+        return Err(unsupported());
+    }
+    let result = ClickHouseType::integer(signed, (bits * 2).min(MAX_INTEGER_BITS));
+    let min = -(1i128 << (bits - 1));
+    let x = as_duckdb(left, "BIGINT");
+    let y = as_duckdb(right, "BIGINT");
+    let error = raise(DIVISION_ERROR, result);
+    let _rule = site.log.rule(DIVISION_RULE);
+    Ok(Emitted::typed(
+        format!(
+            "CASE WHEN coalesce({x}, 0) = 0 OR coalesce({y}, 0) = 0 OR ({x} = {min} AND {y} = -1) OR ({y} = {min} AND {x} = -1) THEN {error} ELSE CAST({name}({x}, {y}) AS {}) END",
+            result.duckdb_name()
+        ),
+        result,
+        left.nullable || right.nullable,
+    ))
 }
 
 /// `positiveModulo(x, y)` of signed integers: the remainder plus `|y|` when negative, in the unsigned type of `y`'s width; a zero `y` raises, or gives NULL in the `OrNull` form.

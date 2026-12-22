@@ -28,6 +28,7 @@ pub(crate) fn bit_call(
     }
     let converted = match name {
         "bitAnd" | "bitOr" | "bitXor" => logical(name, arguments, site),
+        "byteSwap" => byte_swap(name, arguments, site),
         "bitNot" => bit_not(name, arguments, site),
         "bitShiftLeft" => shift_left(name, arguments, site),
         "bitShiftRight" => shift_right(name, arguments, site),
@@ -99,6 +100,25 @@ fn logical(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted,
         _ => format!("xor({x}, {y})"),
     };
     Ok(Emitted::typed(sql, result, left.nullable || right.nullable))
+}
+
+/// Reverse pairs of hex digits at the operand width, restoring the sign only after reversal.
+fn byte_swap(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [value] = integers(name, arguments)?;
+    let bits = value.data_type.bits().ok_or_else(|| refused(name))?;
+    let x = in_type(value, value.data_type).ok_or_else(|| refused(name))?;
+    let digits = bits / 4;
+    let wide = format!(
+        "CAST(('0x' || array_to_string(list_reverse(regexp_extract_all(lpad(right(hex({x}), {digits}), {digits}, '0'), '..')), '')) AS HUGEINT)"
+    );
+    let sql = narrowed(
+        (&wide, "HUGEINT"),
+        (0, (1i128 << bits) - 1),
+        value.data_type,
+    )
+    .ok_or_else(|| refused(name))?;
+    let _rule = site.log.rule(BIT_RULE);
+    Ok(Emitted::typed(sql, value.data_type, value.nullable))
 }
 
 /// `bitNot(x)`: every bit of `x` flipped, in its type.
