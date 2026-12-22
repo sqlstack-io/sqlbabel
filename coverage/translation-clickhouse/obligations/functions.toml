@@ -3216,6 +3216,28 @@ cases = ["cases/translation/functions/date-time.last-day.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.date-time.millisecond.t001"
+form = "ch.functions.date-time.millisecond"
+kind = "type_combination"
+target = "DateTime64(6)"
+note = "MILLISECOND with DateTime64(6) input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.millisecond.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.millisecond.t002"
+form = "ch.functions.date-time.millisecond"
+kind = "null_argument"
+target = "Nullable(DateTime64(6))"
+note = "MILLISECOND with Nullable(DateTime64(6)) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.millisecond.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.date-time.minute.t001"
 form = "ch.functions.date-time.minute"
 kind = "type_combination"
@@ -3854,6 +3876,28 @@ cases = ["cases/translation/functions/date-time.tolastdayofweek.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.date-time.tomillisecond.t001"
+form = "ch.functions.date-time.tomillisecond"
+kind = "type_combination"
+target = "DateTime64(6)"
+note = "toMillisecond with DateTime64(6) input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.tomillisecond.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.tomillisecond.t002"
+form = "ch.functions.date-time.tomillisecond"
+kind = "null_argument"
+target = "Nullable(DateTime64(6))"
+note = "toMillisecond with Nullable(DateTime64(6)) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.tomillisecond.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.date-time.tominute.t001"
 form = "ch.functions.date-time.tominute"
 kind = "type_combination"
@@ -4294,6 +4338,50 @@ cases = ["cases/translation/functions/date-time.tostartofisoyear.toml#t002_null"
 required = true
 
 [[obligation]]
+id = "ch.functions.date-time.tostartofmicrosecond.t001"
+form = "ch.functions.date-time.tostartofmicrosecond"
+kind = "type_combination"
+target = "DateTime64(6)"
+note = "toStartOfMicrosecond with DateTime64(6) input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.tostartofmicrosecond.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.tostartofmicrosecond.t002"
+form = "ch.functions.date-time.tostartofmicrosecond"
+kind = "null_argument"
+target = "Nullable(DateTime64(6))"
+note = "toStartOfMicrosecond with Nullable(DateTime64(6)) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.tostartofmicrosecond.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.tostartofmillisecond.t001"
+form = "ch.functions.date-time.tostartofmillisecond"
+kind = "type_combination"
+target = "DateTime64(3)"
+note = "toStartOfMillisecond with DateTime64(3) input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.tostartofmillisecond.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.tostartofmillisecond.t002"
+form = "ch.functions.date-time.tostartofmillisecond"
+kind = "null_argument"
+target = "Nullable(DateTime64(3))"
+note = "toStartOfMillisecond with Nullable(DateTime64(3)) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.tostartofmillisecond.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.date-time.tostartofminute.t001"
 form = "ch.functions.date-time.tostartofminute"
 kind = "type_combination"
@@ -4357,6 +4445,28 @@ note = "toStartOfQuarter with Nullable(DateTime) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/date-time.tostartofquarter.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.tostartofsecond.t001"
+form = "ch.functions.date-time.tostartofsecond"
+kind = "type_combination"
+target = "DateTime64(6)"
+note = "toStartOfSecond with DateTime64(6) input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.tostartofsecond.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.tostartofsecond.t002"
+form = "ch.functions.date-time.tostartofsecond"
+kind = "null_argument"
+target = "Nullable(DateTime64(6))"
+note = "toStartOfSecond with Nullable(DateTime64(6)) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.tostartofsecond.toml#t002_null"]
 required = true
 
 [[obligation]]

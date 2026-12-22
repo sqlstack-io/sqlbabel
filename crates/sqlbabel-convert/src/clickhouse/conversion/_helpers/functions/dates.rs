@@ -173,8 +173,27 @@ fn shift(name: &str, value: &Emitted, count: &Emitted) -> Option<Emitted> {
     ))
 }
 
-/// Calendar operations on UTC DateTime; week starts before the Date epoch clamp to 1970.
+/// UTC calendar operations, excluding millisecond truncation of finer ticks because negative values round differently.
 fn calendar(name: &str, value: &Emitted) -> Option<Emitted> {
+    if let ClickHouseType::DateTime64 { precision } = value.data_type {
+        let x = &value.sql;
+        let (sql, target) = match name {
+            "toMillisecond" | "MILLISECOND" => (
+                format!("CAST(millisecond({x}) % 1000 AS USMALLINT)"),
+                ClickHouseType::integer(false, 16),
+            ),
+            "toStartOfSecond" => (format!("date_trunc('second', {x})"), value.data_type),
+            "toStartOfMicrosecond" => (x.clone(), ClickHouseType::DateTime64 { precision: 6 }),
+            "toStartOfMillisecond" if precision <= MILLISECOND_DIGITS => (
+                x.clone(),
+                ClickHouseType::DateTime64 {
+                    precision: MILLISECOND_DIGITS,
+                },
+            ),
+            _ => return None,
+        };
+        return Some(Emitted::typed(sql, target, value.nullable));
+    }
     if value.data_type != ClickHouseType::DateTime {
         return None;
     }
