@@ -133,19 +133,40 @@ fn shift(name: &str, value: &Emitted, count: &Emitted) -> Option<Emitted> {
     } else {
         (-1, name.strip_prefix("subtract")?)
     };
-    let seconds = sign
-        * match unit {
-            "Seconds" => 1,
-            "Minutes" => 60,
-            "Hours" => 3600,
-            "Days" => 86400,
-            "Weeks" => 604800,
-            _ => return None,
-        };
-    let ticks = format!(
-        "CAST(epoch({}) AS BIGINT) + CAST({} AS BIGINT) * ({seconds})",
-        value.sql, count.sql
-    );
+    let ticks = if matches!(unit, "Months" | "Quarters" | "Years") {
+        let months = sign
+            * match unit {
+                "Years" => 12,
+                "Quarters" => 3,
+                _ => 1,
+            };
+        let shifted = format!(
+            "({} + to_months(CAST({} AS INTEGER) * ({months})))",
+            value.sql, count.sql
+        );
+        // Calendar shifts clamp before the epoch and wrap above UInt32 within the calendar table.
+        let error = raise(
+            "calendar shift beyond 2299",
+            ClickHouseType::integer(true, 64),
+        );
+        format!(
+            "CASE WHEN year({shifted}) > 2299 THEN {error} WHEN {shifted} < TIMESTAMP '1970-01-01' THEN 0 ELSE CAST(epoch({shifted}) AS BIGINT) END"
+        )
+    } else {
+        let seconds = sign
+            * match unit {
+                "Seconds" => 1,
+                "Minutes" => 60,
+                "Hours" => 3600,
+                "Days" => 86400,
+                "Weeks" => 604800,
+                _ => return None,
+            };
+        format!(
+            "CAST(epoch({}) AS BIGINT) + CAST({} AS BIGINT) * ({seconds})",
+            value.sql, count.sql
+        )
+    };
     Some(Emitted::typed(
         format!("make_timestamp((({ticks}) & 4294967295) * 1000000)"),
         ClickHouseType::DateTime,
