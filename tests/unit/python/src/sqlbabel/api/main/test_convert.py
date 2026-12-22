@@ -765,6 +765,36 @@ def test_given_exact_variance_when_converting_then_require_the_complete_quotient
 @pytest.mark.parametrize(
     "test_case",
     (
+        BindCheckTestCase("half unit", "'999.5'", True),
+        BindCheckTestCase("negative", "'-7'", True),
+        BindCheckTestCase("finer grid", "'1.25'", False),
+        BindCheckTestCase("outside bound", "'1000'", False),
+        BindCheckTestCase("invalid number", "'bad'", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_text_variance_when_converting_then_require_exact_sums_and_original_divisor(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        f"WITH t AS (SELECT '1' AS x UNION ALL SELECT {test_case.sql}) "
+        "SELECT VAR_SAMP(x) AS v FROM t"
+    )
+    options: ConvertOptions = ConvertOptions(no_config=True, compact=True)
+    first: Conversion = sqlbabel.convert(sql=sql, options=options)
+    route: Conversion = sqlbabel.convert(sql=sql, options=replace(options, target="databricks"))
+    assert first.converted and route.converted is test_case.expected_converted
+    assert ("CAST(COUNT(`X`) AS DOUBLE) - 1" in route.sql) is test_case.expected_converted
+    changed: str = first.sql.replace("AS DOUBLE) - 1", "AS DOUBLE) - 2")
+    assert changed != first.sql
+    assert not sqlbabel.convert(
+        sql=changed, options=replace(options, dialect="duckdb", target="databricks")
+    ).converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         BindCheckTestCase(
             description="two calls need one temporary function",
             sql="SELECT gcd(12, 18) AS r, gcd(4, 6) AS s",
