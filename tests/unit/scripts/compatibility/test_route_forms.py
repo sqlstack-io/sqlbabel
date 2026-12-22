@@ -7,12 +7,14 @@ import duckdb
 import pyarrow as pa
 import pytest
 
-from scripts.compatibility._helpers.compose import _guard_gap, _policy_gap
+from scripts.compatibility._helpers.compose import _array_output_site, _guard_gap, _policy_gap
 from scripts.compatibility._helpers.receipts import digest
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_rows import (
+    _cell,
     _reviews,
     _same_engine_or_replayed,
+    closed_sites,
     compare_rows,
     difference_key,
     reviewed_warning,
@@ -21,6 +23,8 @@ from scripts.compatibility._helpers.route_rows import (
 from scripts.compatibility.constants import SUPPLEMENT
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
+    RouteArrayTestCase,
+    RouteCellTestCase,
     RouteDifferenceTestCase,
     RouteFormTestCase,
     RouteGuardTestCase,
@@ -28,7 +32,61 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteOrderTestCase,
     RoutePolicyTestCase,
     RouteReplayTestCase,
+    RouteVectorTestCase,
 )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("half units", "[0,2,-1.5]", ("0123456789ab",)),
+        RouteVectorTestCase("zero norm", "[0,0,0]", ()),
+        RouteVectorTestCase("wrong width", "[1,2]", ()),
+        RouteVectorTestCase("fraction", "[1,2,0.1]", ()),
+        RouteVectorTestCase("boolean", "[1,2,true]", ()),
+        RouteVectorTestCase("large", "[1,2,65537]", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_filtered_input_when_proving_vector_guards_then_check_every_row(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        'WITH "INPUT" AS (SELECT \'[1,2,3]\' AS "A" UNION ALL '
+        f"SELECT '{test_case.value}') SELECT sqlbabel.json_checked_v7('#0123456789ab', "
+        """CAST("INPUT"."A" AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$']), """
+        "CASE WHEN json_array_length(a) = 3 AND x THEN 'VECTOR requires the declared number' "
+        "ELSE 'VECTOR_NORMALIZE requires a nonzero norm' END FROM \"INPUT\" WHERE x"
+    )
+    row: Row = {"conversion": {"sql": sql, "setup": ["registered"]}}
+    program: Row = {"sql": "SELECT x", "registered_setup": ["registered"]}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteCellTestCase("components", "VECTOR", (1, 2.5), '["1.0","2.5"]', True),
+        RouteCellTestCase("short", "VECTOR", (1, 2.5), '["1.0"]', False),
+        RouteCellTestCase("order", "VECTOR", (1, 2.5), '["2.5","1"]', False),
+        RouteCellTestCase("decimal append", "appended_array", "[1.5]", "[1.50]", True),
+        RouteCellTestCase("typed append", "appended_array", "[true]", "[1]", False),
+        RouteCellTestCase("object append", "appended_array", '[{"k":1}]', '[{"j":1}]', False),
+        RouteCellTestCase("wrapped text", "appended_array", '["[1]"]', "[[1]]", False),
+        RouteCellTestCase("map layout", "VARIANT", '{ "a": 2 }', '{"a":2}', True),
+        RouteCellTestCase("map precedence", "VARIANT", '{"a":2}', '{"a":1}', False),
+        RouteCellTestCase("zip", "ARRAY", '[{ "$1": true }]', '[{"$1":true}]', True),
+        RouteCellTestCase("zip boolean", "ARRAY", '[{"$1":true}]', '[{"$1":1}]', False),
+        RouteCellTestCase("zip object", "ARRAY", '[{"$1":1}]', '[[["$1","int",1]]]', False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_nested_results_when_comparing_then_preserve_width_order_and_types(
+    test_case: RouteCellTestCase,
+) -> None:
+    left: object = _cell(value=test_case.source, kind=test_case.kind)
+    right: object = _cell(value=test_case.target, kind=test_case.kind)
+    assert (left == right) is test_case.expected_equal
 
 
 @pytest.mark.parametrize(
@@ -104,6 +162,136 @@ def test_given_unpaired_engine_when_rows_differ_then_report_the_mismatch_without
             connection=connection, row=row, receipt=receipt, results=tmp_path
         )
     assert observed == test_case.expected_observation
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteArrayTestCase("isolated", "new", 2, "rows"),
+        RouteArrayTestCase("changed setup", "new", 1, "requires_script"),
+        RouteArrayTestCase("wrong snapshot", "old", 2, "target_mismatch"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_catalogue_setup_when_replaying_then_isolate_the_snapshot(
+    test_case: RouteArrayTestCase, tmp_path: Path
+) -> None:
+    table: pa.Table = pa.table({"R": ["new"]})
+    with pa.ipc.new_file(str(tmp_path / "case.arrow"), table.schema) as writer:
+        writer.write_table(table)
+    source: Row = {
+        "outcome": "rows",
+        "error": None,
+        "duckdb_version": "v" + duckdb.__version__,
+        "arrow_sha256": digest((tmp_path / "case.arrow").read_bytes()),
+        "row_count": 1,
+        "columns": [{"name": "R", "type_name": "TEXT"}],
+    }
+    (tmp_path / "case.json").write_text(json.dumps(source))
+    setup: list[str] = ["CREATE TABLE items(R VARCHAR)", "INSERT INTO items VALUES ('new')"]
+    row: Row = {
+        "hash": "case",
+        "order": "Ordered",
+        "expected": source,
+        "conversion": {"sql": "SELECT R FROM items", "setup": setup},
+    }
+    target: Row = {"outcome": "rows", "columns": [{"name": "R", "type_name": "STRING"}]}
+    receipt: Row = {
+        "metadata": json.dumps(target),
+        SUPPLEMENT: {"rows": [(test_case.target,)], "target": "databricks"},
+        "closed_setup": setup[: test_case.setup_length],
+    }
+    with duckdb.connect() as connection:
+        connection.execute("CREATE TABLE items AS SELECT 'old' AS R")
+        observed, _ = compare_rows(
+            connection=connection, row=row, receipt=receipt, results=tmp_path
+        )
+        assert connection.execute("SELECT R FROM items").fetchall() == [("old",)]
+    assert observed == test_case.expected_observation
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteArrayTestCase("nested", '[["a",1],["a",1]]', 2, "rows"),
+        RouteArrayTestCase("type", '[["a","1"],["a",1]]', 2, "target_mismatch"),
+        RouteArrayTestCase("multiplicity", '[["a",1]]', 2, "target_mismatch"),
+        RouteArrayTestCase("other setup", '[["a",1],["a",1]]', 1, "requires_script"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_closed_arrays_when_replaying_then_require_registered_setup_and_exact_elements(
+    test_case: RouteArrayTestCase, tmp_path: Path
+) -> None:
+    table: pa.Table = pa.table({"R": ['[ ["a", 1], ["a", 1] ]']})
+    with pa.ipc.new_file(str(tmp_path / "case.arrow"), table.schema) as writer:
+        writer.write_table(table)
+    source: Row = {
+        "outcome": "rows",
+        "error": None,
+        "duckdb_version": "v" + duckdb.__version__,
+        "arrow_sha256": digest((tmp_path / "case.arrow").read_bytes()),
+        "row_count": 1,
+        "columns": [{"name": "R", "type_name": "ARRAY"}],
+    }
+    (tmp_path / "case.json").write_text(json.dumps(source))
+    setup: list[str] = ["CREATE SCHEMA sample", "CREATE MACRO sample.pair(x) AS [x, x]"]
+    row: Row = {
+        "hash": "case",
+        "order": "Ordered",
+        "expected": source,
+        "conversion": {
+            "sql": "SELECT to_json(sample.pair(json_array('a', 1))) AS R",
+            "setup": setup,
+        },
+    }
+    target: Row = {"outcome": "rows", "columns": [{"name": "R", "type_name": "STRING"}]}
+    receipt: Row = {
+        "metadata": json.dumps(target),
+        SUPPLEMENT: {"rows": [(test_case.target,)], "target": "databricks"},
+        "registered_setup": setup[: test_case.setup_length],
+    }
+    with duckdb.connect() as connection:
+        observed, _ = compare_rows(
+            connection=connection, row=row, receipt=receipt, results=tmp_path
+        )
+    assert observed == test_case.expected_observation
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteGuardTestCase("lost inner guard", "changed", (), "guard_transfer_unproved"),
+        RouteGuardTestCase("missing control", "failed", (), "guard_trigger_unproved"),
+        RouteGuardTestCase("retained and triggered", "failed", ("failed",), None),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_array_output_when_an_inner_guard_is_lost_then_refuse_credit(
+    test_case: RouteGuardTestCase,
+) -> None:
+    sql: str = (
+        "SELECT * REPLACE (CAST(sqlbabel.variant_json_text_v2('#0123456789ab', "
+        '"R") AS JSON) AS "R") FROM ('
+        "SELECT CASE WHEN x THEN '[1]' ELSE CAST('bad#abc: failed' AS INTEGER) END AS R FROM t)"
+    )
+    conversion: Row = {"setup": ["registered"], "sql": sql, "raises": ["0123456789ab", "abc"]}
+    row: Row = {
+        "conversion": conversion,
+        "expected": {"columns": [{"name": "R", "type_name": "ARRAY"}]},
+    }
+    program: Row = {
+        "registered_setup": ["registered"],
+        "sql": "SELECT CASE WHEN x THEN '[1]' ELSE "
+        f"RAISE_ERROR('bad#abc: {test_case.second_message}') END AS R FROM t",
+    }
+    proof: Row = {f"bad#abc: {message}": "receipt" for message in test_case.observed}
+    site: str | None = _array_output_site(row=row, program=program, observed="rows")
+    assert site == "0123456789ab"
+    assert (
+        _guard_gap(conversion=conversion, program=program, proof=proof, output_site=site)
+        == test_case.expected_gap
+    )
 
 
 @pytest.mark.parametrize(

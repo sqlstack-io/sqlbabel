@@ -4,6 +4,8 @@ use std::error::Error;
 use std::io::{self, BufRead, Write};
 
 use serde_json::{Value, json};
+use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
+use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -26,16 +28,28 @@ fn main() -> Result<(), Box<dyn Error>> {
             .map(|value| value.as_str().ok_or("invalid setup"))
             .collect::<Result<Vec<_>, _>>()?
             .join(";\n");
-        let Ok(program) = analyze_databricks_setup(&input, sql) else {
+        let registered = input.starts_with("CREATE SCHEMA") && *setup == helper_statements(&[sql]);
+        let converted = if registered {
+            analyze_databricks(&format!("{input};\n{sql}"))
+        } else {
+            analyze_databricks_setup(&input, sql)
+        };
+        let Ok(program) = converted else {
             continue;
         };
         if !program.setup.is_empty() || program.warning.is_some() {
             continue;
         }
-        let link = json!({
+        let mut link = json!({
             "mode": row["mode"], "ref": row["ref"], "sql": program.sql,
             "setup": program.setup, "provenance": program.provenance,
+            "profile": "dbx-default-v1",
         });
+        if registered {
+            link["registered_setup"] = source["setup"].clone();
+        } else {
+            link["closed_setup"] = source["setup"].clone();
+        }
         writeln!(out, "{link}")?;
     }
     out.flush()?;

@@ -38,7 +38,8 @@ pub(crate) fn declared_query(
             break;
         }
     }
-    if !plain(first["from"]["expressions"][0]["table"]["name"]["name"].as_str()?) {
+    let table = &first["from"]["expressions"][0]["table"]["name"];
+    if !plain(table["name"].as_str()?) && table["quoted"] != true {
         return None;
     }
     let _rule = log.rule(QUERY_RULE);
@@ -52,7 +53,7 @@ struct Project<'a> {
 
 struct Input {
     qualifier: String,
-    path: Option<String>,
+    path: Option<Vec<String>>,
     columns: Columns,
     unique_key: Option<String>,
 }
@@ -74,7 +75,7 @@ fn plain(name: &str) -> bool {
 
 fn name(node: &Value) -> Result<String, Refusal> {
     let value = identifier(node)?;
-    if !plain(&value) {
+    if !plain(&value) && node["quoted"] != true {
         return Err(outside(
             "identifier",
             format!("unsupported identifier `{value}`"),
@@ -87,7 +88,8 @@ impl Project<'_> {
     fn quote(&self, key: &str) -> Result<String, Refusal> {
         match self.target {
             Dialect::Snowflake => super::snowflake::quoted(key),
-            _ => Ok(format!("`{key}`")),
+            Dialect::BigQuery if !plain(key) => Ok(super::super::support::text::quoted(key)),
+            _ => Ok(format!("`{}`", key.replace('`', "``"))),
         }
     }
 
@@ -111,46 +113,48 @@ impl Project<'_> {
             "table",
             &["name", "schema", "catalog", "alias"],
         )?;
-        let path = ["catalog", "schema", "name"]
+        let parts = ["catalog", "schema", "name"]
             .into_iter()
             .map(|key| field(table, key))
             .filter(|part| !part.is_null())
             .map(name)
-            .collect::<Result<Vec<_>, _>>()?
-            .join(".");
-        let (declared, columns, unique_key) = if let Some((key, columns, unique_key)) = ctes
+            .collect::<Result<Vec<_>, _>>()?;
+        let path = parts.join(".");
+        let (relation, columns, unique_key) = if let Some((key, columns, unique_key)) = ctes
             .iter()
-            .find(|(key, ..)| key.eq_ignore_ascii_case(&path))
+            .find(|(key, ..)| parts.len() == 1 && key.eq_ignore_ascii_case(&path))
         {
-            (key, columns.clone(), unique_key.clone())
+            (self.quote(key)?, columns.clone(), unique_key.clone())
         } else {
             let (declared, columns) = self
                 .tables
                 .iter()
-                .find(|(key, _)| key.eq_ignore_ascii_case(&path))
+                .find(|(key, _)| {
+                    key.eq_ignore_ascii_case(&path) && key.split('.').count() == parts.len()
+                })
                 .ok_or_else(|| {
                     unresolved_node(
                         "table",
                         format!("`{path}` is not declared in the project's sources"),
                     )
                 })?;
-            (declared, declared_columns(columns)?, None)
+            let relation = declared
+                .split('.')
+                .map(|key| self.quote(key))
+                .collect::<Result<Vec<_>, _>>()?
+                .join(".");
+            (relation, declared_columns(columns)?, None)
         };
         let qualifier = match field(table, "alias") {
             Value::Null => name(field(table, "name"))?,
             alias => name(alias)?,
         };
-        let relation = declared
-            .split('.')
-            .map(|key| self.quote(key))
-            .collect::<Result<Vec<_>, _>>()?
-            .join(".");
         let sql = format!("{relation} AS {}", self.quote(&qualifier)?);
         Ok((
             sql,
             Input {
                 qualifier,
-                path: field(table, "alias").is_null().then_some(path),
+                path: field(table, "alias").is_null().then_some(parts),
                 columns,
                 unique_key,
             },
@@ -364,7 +368,7 @@ impl Project<'_> {
                 };
                 let (sum, result) = self.exact_sum(&reference, ty)?;
                 if let Some((key, spelling)) = source {
-                    let label = sum_label(&spelling);
+                    let label = format!("sum({spelling})");
                     if target == Dialect::BigQuery {
                         if warning.is_some() {
                             return Err(outside(
@@ -1094,33 +1098,39 @@ impl Project<'_> {
             let Some((last, parts)) = list(fields, "parts").split_last() else {
                 return Err(refused("column", "empty column path".to_owned()));
             };
-            let prefix = parts
-                .iter()
-                .map(name)
-                .collect::<Result<Vec<_>, _>>()?
-                .join(".");
-            (name(last)?, Some(prefix))
+            (
+                name(last)?,
+                parts.iter().map(name).collect::<Result<Vec<_>, _>>()?,
+            )
         } else {
             let fields = understood(&node["column"], "column", &["name", "table"])?;
             let key = name(field(fields, "name"))?;
             let prefix = match field(fields, "table") {
-                Value::Null => None,
-                table => Some(name(table)?),
+                Value::Null => Vec::new(),
+                table => vec![name(table)?],
             };
             (key, prefix)
         };
         let spelling = prefix
-            .as_ref()
-            .map_or_else(|| key.clone(), |p| format!("{p}.{key}"));
+            .iter()
+            .chain([&key])
+            .map(|part| label_part(part))
+            .collect::<Vec<_>>()
+            .join(".");
         let mut found = None;
         for input in inputs {
-            if let Some(p) = &prefix
-                && !input.qualifier.eq_ignore_ascii_case(p)
-                && !input
-                    .path
-                    .as_ref()
-                    .is_some_and(|path| path.eq_ignore_ascii_case(p))
-            {
+            let matches = match prefix.as_slice() {
+                [] => true,
+                [table] => input.qualifier.eq_ignore_ascii_case(table),
+                parts => input.path.as_ref().is_some_and(|path| {
+                    path.len() == parts.len()
+                        && path
+                            .iter()
+                            .zip(parts)
+                            .all(|(a, b)| a.eq_ignore_ascii_case(b))
+                }),
+            };
+            if !matches {
                 continue;
             }
             if let Some((column, ty)) = input
@@ -1263,10 +1273,10 @@ fn unique(columns: &Columns) -> Result<(), Refusal> {
 fn declared_columns(columns: &Value) -> Result<Columns, Refusal> {
     let mut input = Columns::new();
     for entry in columns.as_array().into_iter().flatten() {
-        let Some(key) = entry[0].as_str().filter(|key| plain(key)) else {
+        let Some(key) = entry[0].as_str().filter(|key| !key.is_empty()) else {
             return Err(outside(
                 "column",
-                "expected a plain source column".to_owned(),
+                "expected a nonempty source column".to_owned(),
             ));
         };
         let spelling = entry[1].as_str().unwrap_or_default();
@@ -1311,13 +1321,10 @@ fn source_type(spelling: &str) -> Option<DuckdbType> {
 }
 
 /// DuckDB quotes every keyword class in implicit result names, even unreserved words.
-fn sum_label(spelling: &str) -> String {
-    let parts = spelling.split('.').map(|part| {
-        if sqlbabel_parse::duckdb::classify(part) == Default::default() {
-            part.to_owned()
-        } else {
-            format!("\"{part}\"")
-        }
-    });
-    format!("sum({})", parts.collect::<Vec<_>>().join("."))
+fn label_part(part: &str) -> String {
+    if plain(part) && sqlbabel_parse::duckdb::classify(part) == Default::default() {
+        part.to_owned()
+    } else {
+        format!("\"{}\"", part.replace('"', "\"\""))
+    }
 }

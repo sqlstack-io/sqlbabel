@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.132.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.132.0...v0.132.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* preserve quoted DuckDB column names in declared queries ([#964](https://github.com/sqlstack-io/sqlbabel/issues/964)) ([75bf31a](https://github.com/sqlstack-io/sqlbabel/commit/75bf31a1a65560c14fe1aa40f07c84ad89b58af7))
+* **python:** install NumPy for DuckDB function registration with the runtime extra ([#965](https://github.com/sqlstack-io/sqlbabel/issues/965)) ([fdfc1de](https://github.com/sqlstack-io/sqlbabel/commit/fdfc1dea6511c8908e519b6645614b709effda11))
+
 ## [0.132.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.131.0...v0.132.0) (2026-12-22)
 
 

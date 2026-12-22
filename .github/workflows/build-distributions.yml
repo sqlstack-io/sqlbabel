@@ -417,6 +417,23 @@ jobs:
           thread.start()
           thread.join()
           assert found == [True, "SBL0107"], found'
+          # Exercise the extra on the local wheels after checking the base install in isolation.
+          "${python[@]}" -c 'import importlib.util; assert importlib.util.find_spec("numpy") is None'
+          "${python[@]}" -m pip install 'sqlbabel[runtime]'
+          "${python[@]}" - <<'PY'
+          import hashlib
+          import duckdb
+          import sqlbabel
+
+          result = sqlbabel.convert(
+              sql="SELECT SHA2('abc', 224) AS digest",
+              options=sqlbabel.ConvertOptions(no_config=True, python_runtime=True),
+          )
+          assert result.converted, result.report
+          with duckdb.connect() as db:
+              sqlbabel.register_functions(connection=db, functions=result.report["python_functions"], handlers={})
+              assert db.execute(result.sql).fetchone() == (hashlib.sha224(b"abc").hexdigest(),)
+          PY
       # A transient network error in the upload would otherwise cost the whole build, so it retries
       # once, replacing any artifact the failed attempt left behind.
       - id: upload-wheel
