@@ -7,6 +7,21 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
     let test_cases = [
         ConvertTestCase {
+            description: "a left join preserves every matching right row",
+            query: "WITH t(i,x) AS (VALUES (1,2),(2,2),(3,NULL)) SELECT a.i AS l,b.i AS r FROM t a LEFT JOIN t b ON a.x=b.x ORDER BY ALL",
+            expected_sql: "LEFT ALL JOIN",
+        },
+        ConvertTestCase {
+            description: "a moving sum widens before computing the frame",
+            query: "WITH t(i,x) AS (VALUES (1,2),(2,NULL)) SELECT sum(x) OVER (ORDER BY i ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM t ORDER BY i",
+            expected_sql: "sumOrNull(toInt128(`src`.`x`)) OVER (ORDER BY `src`.`i` ASC NULLS LAST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)",
+        },
+        ConvertTestCase {
+            description: "order the whole union, not the second arm",
+            query: "SELECT 2 AS a UNION SELECT 1 AS b ORDER BY ALL",
+            expected_sql: "AS `combined` ORDER BY `a` ASC NULLS LAST",
+        },
+        ConvertTestCase {
             description: "row counts include NULLs and column counts skip them",
             query: "WITH t(x) AS (VALUES (1), (NULL)) SELECT count(*) AS n, count(x) AS present FROM t WHERE false",
             expected_sql: "toInt64(count(*)) AS `n`, toInt64(count(`src`.`x`)) AS `present`",
@@ -55,6 +70,16 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
 #[test]
 fn given_unproven_inputs_when_converting_then_refuse() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a row number can distinguish tied rows",
+            query: "WITH t(i,x) AS (VALUES (1,2),(2,2)) SELECT row_number() OVER (ORDER BY x) AS r FROM t ORDER BY i",
+            expected_reason: "window rank",
+        },
+        RefuseTestCase {
+            description: "a union requires compatible input types",
+            query: "SELECT 1 AS a UNION SELECT '1' AS b",
+            expected_reason: "union types",
+        },
         RefuseTestCase {
             description: "overflow in the second input row",
             query: "WITH t(x) AS (VALUES (1), (2147483647)) SELECT x + 1 AS r FROM t",
