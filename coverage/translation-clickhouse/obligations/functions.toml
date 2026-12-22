@@ -2798,6 +2798,72 @@ cases = ["cases/translation/functions/date-time.addweeks.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.date-time.date-diff.t001"
+form = "ch.functions.date-time.date-diff"
+kind = "type_combination"
+target = "DateTime, DateTime"
+note = "DATE_DIFF with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.date-diff.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.date-diff.t002"
+form = "ch.functions.date-time.date-diff"
+kind = "null_argument"
+target = "Nullable(DateTime), Nullable(DateTime)"
+note = "DATE_DIFF with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.date-diff.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.date-diff.datediff.t001"
+form = "ch.functions.date-time.date-diff.datediff"
+kind = "type_combination"
+target = "DateTime, DateTime"
+note = "date_diff with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.date-diff.datediff.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.date-diff.datediff.t002"
+form = "ch.functions.date-time.date-diff.datediff"
+kind = "null_argument"
+target = "Nullable(DateTime), Nullable(DateTime)"
+note = "date_diff with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.date-diff.datediff.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.datediff.t001"
+form = "ch.functions.date-time.datediff"
+kind = "type_combination"
+target = "DateTime, DateTime"
+note = "dateDiff with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.datediff.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.datediff.t002"
+form = "ch.functions.date-time.datediff"
+kind = "null_argument"
+target = "Nullable(DateTime), Nullable(DateTime)"
+note = "dateDiff with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.datediff.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.date-time.day.t001"
 form = "ch.functions.date-time.day"
 kind = "type_combination"
@@ -3150,6 +3216,28 @@ cases = ["cases/translation/functions/date-time.subtractweeks.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.date-time.timediff.t001"
+form = "ch.functions.date-time.timediff"
+kind = "type_combination"
+target = "DateTime, DateTime"
+note = "timeDiff with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.timediff.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.timediff.t002"
+form = "ch.functions.date-time.timediff"
+kind = "null_argument"
+target = "Nullable(DateTime), Nullable(DateTime)"
+note = "timeDiff with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.timediff.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.date-time.timeslot.t001"
 form = "ch.functions.date-time.timeslot"
 kind = "type_combination"
@@ -3169,6 +3257,72 @@ note = "timeSlot with Nullable(DateTime) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/date-time.timeslot.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.timestamp-diff.t001"
+form = "ch.functions.date-time.timestamp-diff"
+kind = "type_combination"
+target = "DateTime, DateTime"
+note = "TIMESTAMP_DIFF with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.timestamp-diff.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.timestamp-diff.t002"
+form = "ch.functions.date-time.timestamp-diff"
+kind = "null_argument"
+target = "Nullable(DateTime), Nullable(DateTime)"
+note = "TIMESTAMP_DIFF with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.timestamp-diff.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.timestamp-diff.datediff.t001"
+form = "ch.functions.date-time.timestamp-diff.datediff"
+kind = "type_combination"
+target = "DateTime, DateTime"
+note = "timestamp_diff with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.timestamp-diff.datediff.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.timestamp-diff.datediff.t002"
+form = "ch.functions.date-time.timestamp-diff.datediff"
+kind = "null_argument"
+target = "Nullable(DateTime), Nullable(DateTime)"
+note = "timestamp_diff with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.timestamp-diff.datediff.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.timestampdiff.t001"
+form = "ch.functions.date-time.timestampdiff"
+kind = "type_combination"
+target = "DateTime, DateTime"
+note = "timestampDiff with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.timestampdiff.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.timestampdiff.t002"
+form = "ch.functions.date-time.timestampdiff"
+kind = "null_argument"
+target = "Nullable(DateTime), Nullable(DateTime)"
+note = "timestampDiff with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.timestampdiff.toml#t002_null"]
 required = true
 
 [[obligation]]

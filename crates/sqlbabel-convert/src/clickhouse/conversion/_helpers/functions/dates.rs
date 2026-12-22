@@ -14,7 +14,7 @@ use crate::clickhouse::conversion::_helpers::support::tree::{
 use crate::clickhouse::conversion::constants::{
     CONVERSION_RULE, DATETIME64_RANGE, MILLISECOND_DIGITS,
 };
-use crate::clickhouse::conversion::models::{ClickHouseType, Emitted};
+use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
 /// A date function by name, `None` for a name no rule here converts.
 pub(crate) fn date_call(
@@ -33,7 +33,24 @@ pub(crate) fn date_call(
         _ => {
             let result = match arguments {
                 [value] => calendar(name, value)?,
+                [start, end] if name == "timeDiff" => difference("second", start, end)?,
                 [value, count] => shift(name, value, count)?,
+                [unit, start, end]
+                    if matches!(
+                        name,
+                        "dateDiff"
+                            | "DATE_DIFF"
+                            | "date_diff"
+                            | "timestampDiff"
+                            | "TIMESTAMP_DIFF"
+                            | "timestamp_diff"
+                    ) =>
+                {
+                    let Some(Literal::Text(unit)) = &unit.literal else {
+                        return None;
+                    };
+                    difference(unit, start, end)?
+                }
                 _ => return None,
             };
             let _rule = site.log.rule(CONVERSION_RULE);
@@ -41,6 +58,28 @@ pub(crate) fn date_call(
         }
     };
     Some(unix_timestamp(name, digits, arguments, site))
+}
+
+/// Count unit boundaries crossed, including Monday boundaries rather than whole seven-day spans.
+fn difference(unit: &str, start: &Emitted, end: &Emitted) -> Option<Emitted> {
+    if start.data_type != ClickHouseType::DateTime || end.data_type != ClickHouseType::DateTime {
+        return None;
+    }
+    let (a, b) = (&start.sql, &end.sql);
+    let sql = match unit {
+        "week" => {
+            format!("(date_diff('day', date_trunc('week', {a}), date_trunc('week', {b})) // 7)")
+        }
+        "nanosecond" => format!("(date_diff('second', {a}, {b}) * 1000000000)"),
+        "year" | "quarter" | "month" | "day" | "hour" | "minute" | "second" | "millisecond"
+        | "microsecond" => format!("date_diff('{unit}', {a}, {b})"),
+        _ => return None,
+    };
+    Some(Emitted::typed(
+        sql,
+        ClickHouseType::integer(true, 64),
+        start.nullable || end.nullable,
+    ))
 }
 
 /// UTC DateTime wraps at 32 bits. Byte counts keep even week shifts inside the calendar table.
