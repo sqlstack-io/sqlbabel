@@ -34,6 +34,12 @@ pub(crate) fn date_call(
             let result = match arguments {
                 [value] => calendar(name, value)?,
                 [start, end] if name == "timeDiff" => difference("second", start, end)?,
+                [unit, value] if matches!(name, "dateTrunc" | "DATE_TRUNC" | "dateName") => {
+                    let Some(Literal::Text(unit)) = &unit.literal else {
+                        return None;
+                    };
+                    calendar_part(name, unit, value)?
+                }
                 [value, count] => shift(name, value, count)?,
                 [unit, start, end]
                     if matches!(
@@ -58,6 +64,41 @@ pub(crate) fn date_call(
         }
     };
     Some(unix_timestamp(name, digits, arguments, site))
+}
+
+/// The named part is text, while truncation returns a Date for weeks and larger units.
+fn calendar_part(name: &str, unit: &str, value: &Emitted) -> Option<Emitted> {
+    if name == "dateName" {
+        let field = match unit {
+            "year" => "toYear",
+            "quarter" => "toQuarter",
+            "month" => "monthName",
+            "week" => "toISOWeek",
+            "day" => "toDayOfMonth",
+            "hour" => "toHour",
+            "minute" => "toMinute",
+            "second" => "toSecond",
+            _ => return None,
+        };
+        let part = calendar(field, value)?;
+        return Some(Emitted::typed(
+            format!("CAST({} AS VARCHAR)", part.sql),
+            ClickHouseType::String,
+            part.nullable,
+        ));
+    }
+    let bucket = match unit {
+        "year" => "toStartOfYear",
+        "quarter" => "toStartOfQuarter",
+        "month" => "toStartOfMonth",
+        "week" => "toMonday",
+        "day" => "toStartOfDay",
+        "hour" => "toStartOfHour",
+        "minute" => "toStartOfMinute",
+        "second" if value.data_type == ClickHouseType::DateTime => return Some(value.clone()),
+        _ => return None,
+    };
+    calendar(bucket, value)
 }
 
 /// Count unit boundaries crossed, including Monday boundaries rather than whole seven-day spans.
