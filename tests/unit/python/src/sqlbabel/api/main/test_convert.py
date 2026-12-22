@@ -765,6 +765,24 @@ def test_given_exact_variance_when_converting_then_require_the_complete_quotient
 @pytest.mark.parametrize(
     "test_case",
     (
+        BindCheckTestCase("mapped letters", "Été", True),
+        BindCheckTestCase("guarded letters", "İ", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_dynamic_patterns_when_folding_then_require_known_mappings(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        f"WITH t AS (SELECT '{test_case.sql}' AS a, 'é%' AS p) SELECT a ILIKE p AS matched FROM t"
+    )
+    options: ConvertOptions = ConvertOptions(no_config=True, target="databricks")
+    assert sqlbabel.convert(sql=sql, options=options).converted is test_case.expected_converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         BindCheckTestCase("one rounding digit", "0.000000001", True),
         BindCheckTestCase("changed multiplier", "0.00000001", False),
     ),
