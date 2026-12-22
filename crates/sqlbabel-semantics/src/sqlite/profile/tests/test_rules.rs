@@ -2,9 +2,11 @@ use sqlbabel_syntax::Dialect;
 
 use crate::dialects::constants::SQLITE;
 use crate::lineage::tests::helpers::{
-    assert_shadowing_outputs, found_findings, owned_findings, typed_duckdb_shop_schema,
+    found_findings, owned_findings, shadowing_readings, typed_duckdb_shop_schema,
 };
-use crate::lineage::tests::test_types::{QueryFindingsTestCase, ShadowingReadings};
+use crate::lineage::tests::test_types::{
+    QueryFindingsTestCase, ShadowingReadings, ShadowingTestCase,
+};
 use crate::sqlite::profile::tests::helpers::sqlite_findings;
 
 const LIKELIHOOD_MESSAGE: &str =
@@ -481,10 +483,11 @@ fn given_a_neighbour_sqlite_3_54_1_accepts_when_checking_then_no_rule_is_found()
 fn given_a_sqlite_output_named_like_its_input_when_checking_grouping_then_the_name_reads_as_the_engine_reads_it()
  {
     let schema = typed_duckdb_shop_schema();
-    assert_shadowing_outputs(
-        &|sql| found_findings(sql, (Dialect::SQLite, &SQLITE, &schema)),
-        "quantity",
-        &ShadowingReadings {
+    let test_cases = [ShadowingTestCase {
+        description: "SUM(quantity) AS quantity beside its input column",
+        column: "quantity",
+        expected_readings: ShadowingReadings {
+            plain_names: None,
             order_expression: None,
             having: None,
             duplicate_order: None,
@@ -492,5 +495,16 @@ fn given_a_sqlite_output_named_like_its_input_when_checking_grouping_then_the_na
             duplicate_having: None,
             grouped_duplicate_order: None,
         },
-    );
+    }];
+    for test_case in test_cases {
+        assert_eq!(
+            shadowing_readings(
+                &|sql| found_findings(sql, (Dialect::SQLite, &SQLITE, &schema)),
+                test_case.column
+            ),
+            test_case.expected_readings,
+            "{}",
+            test_case.description
+        );
+    }
 }

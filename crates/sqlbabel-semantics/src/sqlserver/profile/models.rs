@@ -101,8 +101,8 @@ impl DialectRules for SqlServerRules {
         false
     }
 
+    /// SQL Server's reading is not confirmed on the engine, so no clause reads a shadowing output.
     fn shadowing_outputs(&self) -> ShadowingOutputs {
-        // SQL Server's reading is not confirmed on the engine, so no clause reads a shadowing output.
         ShadowingOutputs {
             order_names: false,
             order_expressions: false,

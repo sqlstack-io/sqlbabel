@@ -326,8 +326,8 @@ impl DialectRules for SharedRules {
         false
     }
 
+    /// The shared rules read no shadowing output.
     fn shadowing_outputs(&self) -> ShadowingOutputs {
-        // The shared rules read no shadowing output.
         ShadowingOutputs {
             order_names: false,
             order_expressions: false,

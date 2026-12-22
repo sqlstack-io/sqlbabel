@@ -129,101 +129,73 @@ pub(crate) fn owned_findings(
         .collect()
 }
 
-/// Asserts how `findings` reads a name the output `SUM(column) AS column` shares with its input column.
-pub(crate) fn assert_shadowing_outputs(
+/// How `findings` reads each case where the output `SUM(column) AS column` shares a name with its input column.
+pub(crate) fn shadowing_readings(
     findings: &dyn Fn(&str) -> Vec<FoundFinding>,
     column: &str,
-    readings: &ShadowingReadings,
-) {
+) -> ShadowingReadings {
     let aggregate: String = format!("SELECT status, SUM({column}) AS {column}");
+    let grouped: String = format!("{aggregate} FROM orders GROUP BY status");
     let twice: String =
         format!("{aggregate}, -MAX({column}) AS {column} FROM orders GROUP BY status");
-    let test_cases: [(&str, String, Option<&str>); 11] = [
-        (
-            "a bare ORDER BY name sorts by the aggregate output it names",
-            format!("{aggregate} FROM orders GROUP BY status ORDER BY {column}"),
-            None,
-        ),
-        (
-            "a bare ORDER BY name with a direction sorts by the output",
-            format!("{aggregate} FROM orders GROUP BY status ORDER BY status, {column} DESC"),
-            None,
-        ),
-        (
-            "a parenthesized ORDER BY name sorts by the output",
-            format!("{aggregate} FROM orders GROUP BY status ORDER BY ({column})"),
-            None,
-        ),
-        (
-            "WHERE reads the input column the output shadows",
+    let read = |sqls: &[String]| -> Option<&'static str> {
+        let codes: Vec<Option<&'static str>> = sqls
+            .iter()
+            .map(|sql| finding_code(findings(sql), sql, column))
+            .collect();
+        [codes[0], Some("differs between cases")]
+            [usize::from(codes.iter().any(|code| *code != codes[0]))]
+    };
+    ShadowingReadings {
+        plain_names: read(&[
+            format!("{grouped} ORDER BY {column}"),
+            format!("{grouped} ORDER BY status, {column} DESC"),
+            format!("{grouped} ORDER BY ({column})"),
             format!("{aggregate} FROM orders WHERE {column} > 3 GROUP BY status"),
-            None,
+        ]),
+        order_expression: read(&[
+            format!("{grouped} ORDER BY {column} + 0"),
+            format!("{grouped} ORDER BY {column} + {column}"),
+        ]),
+        having: read(&[
+            format!("{grouped} HAVING {column} > 3"),
+            format!("{grouped} HAVING {column} > 3 AND {column} < 100"),
+        ]),
+        duplicate_order: read(&[format!("{twice} ORDER BY {column}")]),
+        equal_duplicate_order: read(&[format!(
+            "{aggregate}, SUM({column}) AS {column} FROM orders GROUP BY status ORDER BY {column}"
+        )]),
+        duplicate_having: read(&[format!("{twice} HAVING {column} > 3")]),
+        grouped_duplicate_order: read(&[format!(
+            "SELECT {column}, -SUM({column}) AS {column} FROM orders GROUP BY {column} ORDER BY {column}"
+        )]),
+    }
+}
+
+/// The code of the one finding `found` holds, with its message, at the first `column` of `sql`'s last ORDER BY or HAVING; a marker for anything else.
+fn finding_code(found: Vec<FoundFinding>, sql: &str, column: &str) -> Option<&'static str> {
+    let clause: usize = sql
+        .rfind("ORDER BY")
+        .max(sql.rfind("HAVING"))
+        .unwrap_or_default();
+    let start: usize = clause + sql[clause..].find(column).unwrap_or_default();
+    let messages: [(&'static str, String); 2] = [
+        (
+            "E221",
+            format!("Ambiguous output column '{column}' named by 2 select items"),
         ),
         (
-            "a name inside an ORDER BY expression",
-            format!("{aggregate} FROM orders GROUP BY status ORDER BY {column} + 0"),
-            readings.order_expression,
-        ),
-        (
-            "HAVING on a name whose input column is not grouped",
-            format!("{aggregate} FROM orders GROUP BY status HAVING {column} > 3"),
-            readings.having,
-        ),
-        (
-            "a name used twice inside an ORDER BY expression",
-            format!("{aggregate} FROM orders GROUP BY status ORDER BY {column} + {column}"),
-            readings.order_expression,
-        ),
-        (
-            "HAVING on a name used twice whose input column is not grouped",
-            format!(
-                "{aggregate} FROM orders GROUP BY status HAVING {column} > 3 AND {column} < 100"
-            ),
-            readings.having,
-        ),
-        (
-            "ORDER BY a grouped name a bare column and an alias share",
-            format!(
-                "SELECT {column}, -SUM({column}) AS {column} FROM orders GROUP BY {column} ORDER BY {column}"
-            ),
-            readings.grouped_duplicate_order,
-        ),
-        (
-            "ORDER BY a name two different outputs share",
-            format!("{twice} ORDER BY {column}"),
-            readings.duplicate_order,
-        ),
-        (
-            "HAVING on a name two different outputs share",
-            format!("{twice} HAVING {column} > 3"),
-            readings.duplicate_having,
+            "E230",
+            "Column must be grouped or used in an aggregate function".to_owned(),
         ),
     ];
-    let equal: (&str, String, Option<&str>) = (
-        "ORDER BY a name two equal outputs share",
-        format!(
-            "{aggregate}, SUM({column}) AS {column} FROM orders GROUP BY status ORDER BY {column}"
-        ),
-        readings.equal_duplicate_order,
-    );
-    for (description, sql, code) in test_cases.into_iter().chain([equal]) {
-        let expected: Vec<FoundFinding> = match code {
-            None => Vec::new(),
-            Some(code) => {
-                let message: String = match code {
-                    "E221" => format!("Ambiguous output column '{column}' named by 2 select items"),
-                    _ => "Column must be grouped or used in an aggregate function".to_owned(),
-                };
-                let clause: usize = sql
-                    .rfind("ORDER BY")
-                    .max(sql.rfind("HAVING"))
-                    .unwrap_or_default();
-                let start: usize = clause + sql[clause..].find(column).unwrap_or_default();
-                vec![(if code == "E221" { "E221" } else { "E230" }, message, start)]
-            }
-        };
-        assert_eq!(findings(&sql), expected, "{description}: {sql}");
-    }
+    let code: Option<&'static str> = found.first().map(|finding| finding.0);
+    let expected: Vec<FoundFinding> = messages
+        .into_iter()
+        .filter(|(known, _)| Some(*known) == code)
+        .map(|(known, message)| (known, message, start))
+        .collect();
+    [Some("unexpected findings"), code][usize::from(found == expected)]
 }
 
 /// A source column as `RELATION.column`, a quoted column in quotes.

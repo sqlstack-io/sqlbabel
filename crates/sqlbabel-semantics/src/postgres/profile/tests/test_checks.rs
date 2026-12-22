@@ -4,9 +4,11 @@ use crate::dialects::constants::POSTGRES;
 use crate::lineage::_helpers::findings::statement::statement_findings;
 use crate::lineage::models::LineageContext;
 use crate::lineage::tests::helpers::{
-    assert_shadowing_outputs, found_findings, owned_findings, typed_duckdb_shop_schema,
+    found_findings, owned_findings, shadowing_readings, typed_duckdb_shop_schema,
 };
-use crate::lineage::tests::test_types::{QueryFindingsTestCase, ShadowingReadings};
+use crate::lineage::tests::test_types::{
+    QueryFindingsTestCase, ShadowingReadings, ShadowingTestCase,
+};
 use crate::postgres::profile::tests::helpers::{
     native_postgres_statement, typed_postgres_shop_schema,
 };
@@ -610,10 +612,11 @@ fn given_row_values_and_bytea_date_add_or_regexp_replace_calls_when_checking_the
 fn given_a_postgres_output_named_like_its_input_when_checking_grouping_then_the_name_reads_as_the_engine_reads_it()
  {
     let schema = typed_postgres_shop_schema();
-    assert_shadowing_outputs(
-        &|sql| found_findings(sql, (Dialect::PostgreSQL, &POSTGRES, &schema)),
-        "quantity",
-        &ShadowingReadings {
+    let test_cases = [ShadowingTestCase {
+        description: "SUM(quantity) AS quantity beside its input column",
+        column: "quantity",
+        expected_readings: ShadowingReadings {
+            plain_names: None,
             order_expression: Some("E230"),
             having: Some("E230"),
             duplicate_order: Some("E221"),
@@ -621,5 +624,16 @@ fn given_a_postgres_output_named_like_its_input_when_checking_grouping_then_the_
             duplicate_having: Some("E230"),
             grouped_duplicate_order: Some("E221"),
         },
-    );
+    }];
+    for test_case in test_cases {
+        assert_eq!(
+            shadowing_readings(
+                &|sql| found_findings(sql, (Dialect::PostgreSQL, &POSTGRES, &schema)),
+                test_case.column
+            ),
+            test_case.expected_readings,
+            "{}",
+            test_case.description
+        );
+    }
 }

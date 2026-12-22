@@ -109,8 +109,8 @@ impl DialectRules for ClickHouseRules {
         false
     }
 
+    /// ClickHouse checks names only, so the grouping check does not run.
     fn shadowing_outputs(&self) -> ShadowingOutputs {
-        // ClickHouse checks names only, so the grouping check does not run.
         ShadowingOutputs {
             order_names: false,
             order_expressions: false,

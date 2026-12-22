@@ -1251,7 +1251,6 @@ fn grouping(
     for (expression, named, reading) in read {
         let mut lambdas: Vec<(usize, Vec<String>)> = vec![(0, Vec::new())];
         let top: &Expression = unparenthesized(unalias(expression));
-        // Each pending node, its lambda frame, and whether it lies inside an output a name read.
         let mut pending: Vec<(&Expression, usize, bool)> = vec![(unalias(expression), 0, false)];
         let mut expanded: FxHashSet<String> = FxHashSet::default();
         while let Some((current, frame, inside)) = pending.pop() {
