@@ -3150,6 +3150,28 @@ cases = ["cases/translation/functions/date-time.date-diff.datediff.toml#t002_nul
 required = true
 
 [[obligation]]
+id = "ch.functions.date-time.date-format.t001"
+form = "ch.functions.date-time.date-format"
+kind = "type_combination"
+target = "DateTime"
+note = "DATE_FORMAT with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.date-format.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.date-format.t002"
+form = "ch.functions.date-time.date-format"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "DATE_FORMAT with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.date-format.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.date-time.date-trunc.t001"
 form = "ch.functions.date-time.date-trunc"
 kind = "type_combination"
@@ -3323,6 +3345,116 @@ note = "DAYOFYEAR with Nullable(DateTime) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/date-time.dayofyear.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.formatdatetime.t001"
+form = "ch.functions.date-time.formatdatetime"
+kind = "type_combination"
+target = "DateTime"
+note = "formatDateTime with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.formatdatetime.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.formatdatetime.t002"
+form = "ch.functions.date-time.formatdatetime"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "formatDateTime with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.formatdatetime.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.formatdatetimeinjodasyntax.t001"
+form = "ch.functions.date-time.formatdatetimeinjodasyntax"
+kind = "type_combination"
+target = "DateTime"
+note = "formatDateTimeInJodaSyntax with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.formatdatetimeinjodasyntax.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.formatdatetimeinjodasyntax.t002"
+form = "ch.functions.date-time.formatdatetimeinjodasyntax"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "formatDateTimeInJodaSyntax with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.formatdatetimeinjodasyntax.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.from-unixtime.t001"
+form = "ch.functions.date-time.from-unixtime"
+kind = "type_combination"
+target = "UInt32"
+note = "FROM_UNIXTIME with UInt32 input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.from-unixtime.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.from-unixtime.t002"
+form = "ch.functions.date-time.from-unixtime"
+kind = "null_argument"
+target = "Nullable(UInt32)"
+note = "FROM_UNIXTIME with Nullable(UInt32) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.from-unixtime.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.fromunixtimestamp.t001"
+form = "ch.functions.date-time.fromunixtimestamp"
+kind = "type_combination"
+target = "UInt32"
+note = "fromUnixTimestamp with UInt32 input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.fromunixtimestamp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.fromunixtimestamp.t002"
+form = "ch.functions.date-time.fromunixtimestamp"
+kind = "null_argument"
+target = "Nullable(UInt32)"
+note = "fromUnixTimestamp with Nullable(UInt32) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.fromunixtimestamp.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.fromunixtimestampinjodasyntax.t001"
+form = "ch.functions.date-time.fromunixtimestampinjodasyntax"
+kind = "type_combination"
+target = "UInt32"
+note = "fromUnixTimestampInJodaSyntax with UInt32 input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.fromunixtimestampinjodasyntax.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.fromunixtimestampinjodasyntax.t002"
+form = "ch.functions.date-time.fromunixtimestampinjodasyntax"
+kind = "null_argument"
+target = "Nullable(UInt32)"
+note = "fromUnixTimestampInJodaSyntax with Nullable(UInt32) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.fromunixtimestampinjodasyntax.toml#t002_null"]
 required = true
 
 [[obligation]]

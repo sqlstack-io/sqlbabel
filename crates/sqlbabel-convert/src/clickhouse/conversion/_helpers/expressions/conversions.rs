@@ -1115,7 +1115,7 @@ pub(crate) fn parse_datetime(
             )
         }
         Some("%Y-%m-%d %H:%M:%S") => {
-            sql.push_str(&format!("WHEN {full} THEN {invalid} "));
+            sql.push_str(&format!("WHEN {full} OR length({x}) < 4 THEN {invalid} "));
             (
                 format!(
                     "regexp_full_match({x}, '[0-9]{{4}}-(0[1-9]|1[0-2])-[0-9]{{2}} ([01][0-9]|2[0-3]):[A-Za-z]+:[0-5][0-9]')"

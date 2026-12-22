@@ -34,6 +34,32 @@ pub(crate) fn date_call(
             let result = match arguments {
                 [value] => calendar(name, value)?,
                 [start, end] if matches!(name, "timeDiff") => difference("second", start, end)?,
+                [value, pattern]
+                    if matches!(
+                        name,
+                        "formatDateTime" | "DATE_FORMAT" | "formatDateTimeInJodaSyntax"
+                    ) =>
+                {
+                    let Some(Literal::Text(text)) = &pattern.literal else {
+                        return None;
+                    };
+                    if pattern.nullable || value.data_type != ClickHouseType::DateTime {
+                        return None;
+                    }
+                    let format = match (name.ends_with("InJodaSyntax"), text.as_str()) {
+                        (true, "yyyy-MM-dd HH:mm:ss") | (false, "%Y-%m-%d %H:%i:%S") => {
+                            "%Y-%m-%d %H:%M:%S"
+                        }
+                        (true, "yyyy-MM-dd") | (false, "%Y-%m-%d") => "%Y-%m-%d",
+                        (true, "yyyy") | (false, "%Y") => "%Y",
+                        _ => return None,
+                    };
+                    Emitted::typed(
+                        format!("strftime({}, '{format}')", value.sql),
+                        ClickHouseType::String,
+                        value.nullable,
+                    )
+                }
                 [unit, value] if matches!(name, "dateTrunc" | "DATE_TRUNC" | "dateName") => {
                     let Some(Literal::Text(unit)) = &unit.literal else {
                         return None;
@@ -220,6 +246,18 @@ fn shift(name: &str, value: &Emitted, count: &Emitted) -> Option<Emitted> {
 
 /// UTC calendar operations, excluding millisecond truncation of finer ticks because negative values round differently.
 fn calendar(name: &str, value: &Emitted) -> Option<Emitted> {
+    if value.data_type == ClickHouseType::integer(false, 32)
+        && matches!(
+            name,
+            "fromUnixTimestamp" | "FROM_UNIXTIME" | "fromUnixTimestampInJodaSyntax"
+        )
+    {
+        return Some(Emitted::typed(
+            format!("make_timestamp(CAST({} AS BIGINT) * 1000000)", value.sql),
+            ClickHouseType::DateTime,
+            value.nullable,
+        ));
+    }
     if let ClickHouseType::DateTime64 { precision } = value.data_type {
         let x = &value.sql;
         let (sql, target) = match name {
