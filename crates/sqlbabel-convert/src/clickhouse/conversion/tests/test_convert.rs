@@ -142,6 +142,26 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_cli
             expected_types: &[ClickHouseType::DateTime64 { precision: 3 }],
         },
         ConvertTestCase {
+            description: "a month name in the minute position overrides the numeric month",
+            query: "SELECT parseDateTime64OrNull(s, '%Y-%m-%d %H:%M:%S') AS r FROM input ORDER BY ordinal",
+            expected_sql: &[
+                "try_strptime(concat(left(\"s\", 5), substr(\"s\", 9)), '%Y-%d %H:%B:%S')",
+            ],
+            expected_types: &[ClickHouseType::DateTime64 { precision: 6 }],
+        },
+        ConvertTestCase {
+            description: "best effort with zero precision returns DateTime rather than DateTime64(0)",
+            query: "SELECT parseDateTime64BestEffortOrZero(s, 0, 'UTC') AS r FROM input ORDER BY ordinal",
+            expected_sql: &["TIMESTAMP '1970-01-01 00:00:00'"],
+            expected_types: &[ClickHouseType::DateTime],
+        },
+        ConvertTestCase {
+            description: "whole-second Joda patterns infer scale zero",
+            query: "SELECT parseDateTime64InJodaSyntax(s, 'yyyy-MM-dd HH:mm:ss') AS r FROM input ORDER BY ordinal",
+            expected_sql: &["TRY_CAST(\"s\" AS TIMESTAMP)"],
+            expected_types: &[ClickHouseType::DateTime64 { precision: 0 }],
+        },
+        ConvertTestCase {
             description: "a zoned DateTime reads its text as a wall time in the zone",
             query: "SELECT toDateTime(s, 'Asia/Kolkata') AS r FROM input ORDER BY ordinal",
             expected_sql: &["timezone('Asia/Kolkata', CAST(\"s\" AS TIMESTAMP))"],
@@ -253,6 +273,21 @@ fn given_a_query_no_rule_covers_when_converted_then_the_refusal_names_its_constr
             description: "a FixedString read as a Decimal, which ClickHouse does not read as it reads a String",
             query: "SELECT toDecimal32OrZero(f, 2) AS r FROM input ORDER BY ordinal",
             expected_construct: "fn:TODECIMAL32ORZERO",
+        },
+        ConstructTestCase {
+            description: "plain parsing of a nullable string depends on the rest of the block",
+            query: "SELECT parseDateTimeBestEffort(toNullable(s)) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:PARSEDATETIMEBESTEFFORT",
+        },
+        ConstructTestCase {
+            description: "a date format supplied by a column",
+            query: "SELECT parseDateTimeOrNull(s, s) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:PARSEDATETIMEORNULL",
+        },
+        ConstructTestCase {
+            description: "a best effort parser with nanosecond precision",
+            query: "SELECT parseDateTime64BestEffort(s, 9) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:PARSEDATETIME64BESTEFFORT",
         },
         ConstructTestCase {
             description: "a DateTime64 of nanoseconds, which DuckDB's TIMESTAMP does not hold",

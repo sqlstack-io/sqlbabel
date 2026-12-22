@@ -4,7 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::clickhouse::conversion::_helpers::expressions::conversions::{
-    accurate_call, conversion_call, conversion_function, same_value,
+    accurate_call, conversion_call, conversion_function, parse_datetime, same_value,
 };
 use crate::clickhouse::conversion::_helpers::expressions::dispatch::{distinct, expression};
 use crate::clickhouse::conversion::_helpers::expressions::literals::{condition, predicate};
@@ -158,6 +158,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             conditional(&branches, otherwise, site, &name)
         }
         "concat" => concat_call(&name, &arguments, site),
+        _ if name.starts_with("parseDateTime") => parse_datetime(&name, &arguments, site),
         "toStringCutToZero" => cut_to_zero(&name, &arguments, site),
         "accurateCast" | "accurateCastOrNull" | "accurateCastOrDefault" => {
             accurate_call(&name, &arguments, site)
