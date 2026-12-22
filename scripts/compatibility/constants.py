@@ -227,13 +227,16 @@ CONTRACT: str = "contract"
 METADATA_HASH: str = "metadata_sha256"
 ROUTE_MANIFEST: str = "d5fdc219341c4bb0d744bcd6d1a7e485ad5229ce05b16955c73bf88e34fb193e"
 ROUTE_CONTROLS: str = "62e43d1b7853982a3eb3404cdb000e6efc68f171cc801efdbb00115eeb1f4f39"
-ROUTE_EFFECTS: str = "c2d42ea15d6d01a17f67968e99f880f7c287aa8534740a4f645b65d19558d241"
+ROUTE_EFFECTS: str = "7f809e766dc8378a03cfa37c4e8742233aa7b5e05c6cc179d3e4dd540845bd8f"
 EFFECT_DONE: str = "done"
 BEFORE: str = "before"
 AFFECTED_ROWS: str = "affected_rows"
-COMMENTS: str = "comments"
-COMMENT_FIELDS: tuple[str, str] = ("NAME", "DESCRIPTION")
-COMMENT_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
+CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
+    "comments": ("NAME", "DESCRIPTION"),
+    "sequences": ("NAME", "START_VALUE", "INCREMENT", "NEXT_VALUE", "ORDERED", "COMMENT"),
+    "tables": ("NAME", "KIND"),
+}
+CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
 ROUTE_REPLAY: str = "bef0962beb8c8171a20888b963c49078c30d1650a768c60200fbeb17ebe54625"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
 ROUTE_OBSERVATIONS: str = "64adbdfe10c24ec210fa291e03b4645504d54e1bfcc6e892d69099d145ffee7b"

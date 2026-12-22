@@ -1,3 +1,10 @@
+pub(crate) struct CatalogueTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) statements: &'static [&'static str],
+    pub(crate) probes: &'static [(&'static str, &'static str)],
+    pub(crate) expected_sql: Option<&'static str>,
+}
+
 pub(crate) struct MetricTestCase {
     pub(crate) description: &'static str,
     pub(crate) setup: Option<String>,

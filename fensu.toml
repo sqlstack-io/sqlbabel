@@ -62,7 +62,7 @@ reason = "crates.io needs a dev-dependency published first, and sqlbabel-syntax-
 
 [[targets.rust.rule_exceptions]]
 rule = "FPRSL105"
-path = "crates/sqlbabel-convert/src/duckdb/analysis/main/analyze_table_comments.rs"
+path = "crates/sqlbabel-convert/src/duckdb/analysis/main/analyze_catalogue_effect.rs"
 reason = "crates/sqlbabel/examples/route_setup.rs imports this entry, but FPRSL105 does not count Cargo example targets as importers"
 
 # The playground engine, website/wasm, imports these two Snowflake conversion entries. fensu reads

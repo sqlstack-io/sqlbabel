@@ -79,6 +79,13 @@ def test_given_an_inline_result_when_recording_then_the_answer_is_written_once(
             "a successful delete", {"state": "SUCCEEDED", "command": "DELETE"}, "SUCCEEDED"
         ),
         EffectTestCase(
+            "a table copy declares a count column but returns no count",
+            {"state": "SUCCEEDED", "command": "CREATE"},
+            "SUCCEEDED",
+            "CREATE TABLE extra AS SELECT 1 AS x",
+            count_column=True,
+        ),
+        EffectTestCase(
             "an error still needs both probes",
             {
                 "state": "FAILED",
@@ -109,13 +116,18 @@ def test_given_an_effect_when_recording_then_both_probes_share_one_disposable_sc
     client.require.side_effect = [VERSION, *SETTINGS, {}, {}, probe, probe, {}]
     client.execute.return_value = {
         "statement_id": "statement-two",
-        "manifest": {"schema": {"column_count": 0}, "total_row_count": 0},
+        "manifest": {
+            "schema": {"columns": [{"name": "num_affected_rows"}]}
+            if test_case.count_column
+            else {"column_count": 0},
+            "total_row_count": 0,
+        },
         "status": {
             "state": test_case.expected_state,
             "error": {"message": "[INVALID_ARGUMENT] bad value SQLSTATE: 22023"},
         },
     }
-    sql: str = "DELETE FROM items WHERE x = 2"
+    sql: str = test_case.sql
     pending: Path = tmp_path / "example.json"
     pending.write_text(
         json.dumps(

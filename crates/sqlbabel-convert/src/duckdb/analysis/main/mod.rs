@@ -19,5 +19,5 @@ pub mod analyze_effect;
 pub mod analyze_project;
 pub mod analyze_snowflake;
 #[cfg(feature = "databricks")]
-pub mod analyze_table_comments;
+pub mod analyze_catalogue_effect;
 pub mod typed_calls;

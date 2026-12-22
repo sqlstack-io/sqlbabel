@@ -17,6 +17,8 @@ class EffectTestCase:
     description: str
     expected: dict[str, object]
     expected_state: str
+    sql: str = "DELETE FROM items WHERE x = 2"
+    count_column: bool = False
 
 
 @dataclass(frozen=True)

@@ -5,35 +5,52 @@ use std::io::{self, BufRead, Write};
 
 use serde_json::{Value, json};
 use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
+use sqlbabel_convert::duckdb::analysis::main::analyze_catalogue_effect::analyze_catalogue_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
-use sqlbabel_convert::duckdb::analysis::main::analyze_table_comments::analyze_table_comments;
 
 fn effect_link(row: &Value) -> Option<Value> {
     let source = &row["conversion"];
-    let [probe, rest @ ..] = row["effect"]["state"].as_array()?.as_slice() else {
-        return None;
-    };
-    let table = probe["table"].as_str()?;
-    if *probe != json!({"table": table})
-        || !source["python"].is_null()
-        || row["overrides"] != json!([])
+    let mut probes = Vec::new();
+    let names;
+    let mut state = row["effect"]["state"].as_array()?.as_slice();
+    if let [probe, rest @ ..] = state
+        && probe["catalogue"] == "sequences"
     {
+        let pair: [String; 2] = serde_json::from_value(probe["names"].clone()).ok()?;
+        if *probe != json!({"catalogue":"sequences","names":pair}) {
+            return None;
+        }
+        names = pair.join(",");
+        probes.push(("sequences", names.as_str()));
+        state = rest;
+    }
+    for probe in state {
+        if *probe == json!({"catalogue":"tables"}) {
+            probes.push(("tables", ""));
+            continue;
+        }
+        let table = probe["table"].as_str()?;
+        if *probe == json!({"table":table}) {
+            probes.push(("table", table));
+        } else if *probe == json!({"table":table,"catalogue":"comments"}) {
+            probes.push(("comments", table));
+        } else {
+            return None;
+        }
+    }
+    if !source["python"].is_null() || row["overrides"] != json!([]) {
         return None;
     }
     let setup: Vec<String> = serde_json::from_value(source["setup"].clone()).ok()?;
     let statements: Vec<String> = serde_json::from_value(source["statements"].clone()).ok()?;
-    let program = match rest {
-        [] => analyze_databricks_effect((&setup, &statements), &[table.to_owned()]),
-        [catalogue] => {
-            let relation = catalogue["table"].as_str()?;
-            if *catalogue != json!({"table":relation,"catalogue":"comments"}) {
-                return None;
-            }
-            analyze_table_comments((&setup, &statements), (table, relation))
+    let program = match probes.as_slice() {
+        &[("table", table)] => {
+            analyze_databricks_effect((&setup, &statements), &[table.to_owned()])
+                .or_else(|_| analyze_catalogue_effect((&setup, &statements), &probes))
         }
-        _ => return None,
+        _ => analyze_catalogue_effect((&setup, &statements), &probes),
     }
     .ok()?;
     Some(json!({

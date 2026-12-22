@@ -1,14 +1,98 @@
 //! Bind closed writes to their declared tables and key domains.
 
+use crate::duckdb::analysis::main::analyze_catalogue_effect::analyze_catalogue_effect;
 use crate::duckdb::analysis::main::analyze_databricks_comments::analyze_databricks_comments;
 use crate::duckdb::analysis::main::analyze_databricks_copy_schema::analyze_databricks_copy_schema;
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use crate::duckdb::analysis::main::analyze_databricks_returning::analyze_databricks_returning;
-use crate::duckdb::analysis::main::analyze_table_comments::analyze_table_comments;
 use crate::duckdb::conversion::tests::test_types::{
-    EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase, ObservedWriteTestCase,
-    RefuseTestCase, ReturningTestCase,
+    CatalogueTestCase, EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase,
+    ObservedWriteTestCase, RefuseTestCase, ReturningTestCase,
 };
+
+#[test]
+fn given_a_private_inventory_when_writing_then_require_closed_dependencies() {
+    let test_cases = [
+        CatalogueTestCase {
+            description: "a private scalar macro binds to its own calls",
+            statements: &[
+                r#"CREATE MACRO "EXTRA"(x DECIMAL(38,0)) AS (x + 3)::DECIMAL(38,0)"#,
+                r#"INSERT INTO "ITEMS" SELECT 7, "EXTRA"(8)"#,
+            ],
+            probes: &[("table", "items")],
+            expected_sql: Some("INSERT INTO `ITEMS` SELECT 7, `sqb_EXTRA`(8)"),
+        },
+        CatalogueTestCase {
+            description: "a different function name stays unbound",
+            statements: &[
+                r#"CREATE MACRO "EXTRA"(x DECIMAL(38,0)) AS (x + 3)::DECIMAL(38,0)"#,
+                r#"INSERT INTO "ITEMS" SELECT 7, "OTHER"(8)"#,
+            ],
+            probes: &[("table", "items")],
+            expected_sql: None,
+        },
+        CatalogueTestCase {
+            description: "the unconsumed sequence starts at its first value",
+            statements: &[r#"CREATE SEQUENCE "IDS" START 7 INCREMENT 3"#],
+            probes: &[("sequences", "ids,other"), ("table", "items")],
+            expected_sql: Some("INSERT INTO `_sequence_state_1` VALUES ('IDS', '7', '3', NULL)"),
+        },
+        CatalogueTestCase {
+            description: "a sequence cannot be dropped before creation",
+            statements: &[r#"DROP SEQUENCE "IDS""#],
+            probes: &[("sequences", "ids,other"), ("table", "items")],
+            expected_sql: None,
+        },
+        CatalogueTestCase {
+            description: "the original name is restored from the renamed table",
+            statements: &[
+                r#"ALTER TABLE "ITEMS" RENAME TO "ARCHIVED""#,
+                r#"CREATE TABLE "ITEMS" AS SELECT * FROM "ARCHIVED" LIMIT 0"#,
+            ],
+            probes: &[("tables", ""), ("table", "items")],
+            expected_sql: Some("CREATE TABLE `ITEMS` AS SELECT * FROM `ARCHIVED` LIMIT 0"),
+        },
+        CatalogueTestCase {
+            description: "the probe cannot read a missing name after the rename",
+            statements: &[r#"ALTER TABLE "ITEMS" RENAME TO "ARCHIVED""#],
+            probes: &[("tables", ""), ("table", "items")],
+            expected_sql: None,
+        },
+        CatalogueTestCase {
+            description: "a table copy cannot read an external source",
+            statements: &[r#"CREATE TABLE "COPY" AS SELECT * FROM "OTHER""#],
+            probes: &[("tables", ""), ("table", "items")],
+            expected_sql: None,
+        },
+        CatalogueTestCase {
+            description: "a compound transaction cannot become separate renames",
+            statements: &[
+                r#"BEGIN TRANSACTION; ALTER TABLE "ITEMS" RENAME TO "OLD"; ALTER TABLE "OLD" RENAME TO "ITEMS"; COMMIT"#,
+            ],
+            probes: &[("tables", ""), ("table", "items")],
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let setup =
+            [r#"CREATE TABLE "ITEMS" ("ID" DECIMAL(38,0), "QTY" DECIMAL(38,0))"#.to_owned()];
+        let statements = test_case
+            .statements
+            .iter()
+            .map(|s| s.to_string())
+            .collect::<Vec<_>>();
+        let result = analyze_catalogue_effect((&setup, &statements), test_case.probes).ok();
+        assert_eq!(
+            result
+                .as_ref()
+                .and_then(|p| p.statements.last())
+                .map(String::as_str),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_a_view_comment_when_the_view_or_comment_is_ambiguous_then_refuse() {
@@ -31,7 +115,10 @@ fn given_a_view_comment_when_the_view_or_comment_is_ambiguous_then_refuse() {
             test_case.query.to_owned(),
         ];
         let statements = ["COMMENT ON VIEW counts IS ''".to_owned()];
-        let result = analyze_table_comments((&setup, &statements), ("items", "counts"));
+        let result = analyze_catalogue_effect(
+            (&setup, &statements),
+            &[("table", "items"), ("comments", "counts")],
+        );
         assert_eq!(
             result.err().map(|refusal| refusal.reason).as_deref(),
             Some(test_case.expected_reason),

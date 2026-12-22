@@ -31,10 +31,9 @@ from scripts.compatibility.constants import (
     BIGQUERY_NUMERIC,
     BINARY,
     BOOLEAN,
+    CATALOGUE_FIELDS,
+    CATALOGUE_TYPES,
     CLOSED_SETUP,
-    COMMENT_FIELDS,
-    COMMENT_TYPES,
-    COMMENTS,
     DATABRICKS,
     DATABRICKS_ARRAY,
     DECIMAL_QUOTIENT,
@@ -1220,23 +1219,29 @@ def effect_key(*, row: Row, program: Row) -> str:
 
 
 def _snapshot(
-    *, cursor: duckdb.DuckDBPyConnection, data: bytes, source: Row, target: Row, comments: bool
+    *,
+    cursor: duckdb.DuckDBPyConnection,
+    data: bytes,
+    source: Row,
+    target: Row,
+    catalogue: str | None,
 ) -> bool:
     original: pyarrow.Table = _table(data=data, metadata=source)
     if len(source["columns"]) != len(target["columns"]) or len(cursor.description) != len(
         source["columns"]
     ):
         return False
-    if comments and tuple(original.column_names) != COMMENT_FIELDS:
+    fields: tuple[str, ...] | None = CATALOGUE_FIELDS.get(catalogue) if catalogue else None
+    if catalogue is not None and (not fields or tuple(original.column_names) != fields):
         return False
     for position, (first, middle, last) in enumerate(
         zip(source["columns"], cursor.description, target["columns"], strict=True)
     ):
-        if comments:
+        if fields:
             if not (
-                first["name"] == last["name"] == COMMENT_FIELDS[position]
-                and middle[0] == COMMENT_FIELDS[position].lower()
-                and (first["type_name"], str(middle[1]), last["type_text"]) == COMMENT_TYPES
+                first["name"] == last["name"] == fields[position]
+                and middle[0] == fields[position].lower()
+                and (first["type_name"], str(middle[1]), last["type_text"]) == CATALOGUE_TYPES
             ):
                 return False
             continue
@@ -1252,7 +1257,7 @@ def _snapshot(
     actual: list[tuple] = []
     for record in target["rows"]:
         actual.append(
-            tuple(record) if comments else tuple(None if v is None else Decimal(v) for v in record)
+            tuple(record) if fields else tuple(None if v is None else Decimal(v) for v in record)
         )
     expected: list[tuple] = _values(original)
     return (
@@ -1300,7 +1305,7 @@ def replay_effect(*, row: Row, program: Row, receipt: Row, results: Path) -> str
                     data=prefix.with_suffix(f".p{position}.{phase}.arrow").read_bytes(),
                     source=state[phase],
                     target=target,
-                    comments=spec.get("catalogue") == COMMENTS,
+                    catalogue=spec.get("catalogue"),
                 ):
                     return "state_mismatch"
                 nonempty |= state[phase]["row_count"] > 0
