@@ -73,7 +73,6 @@ pub(crate) fn search(
         };
         return Some(string(format!("regexp_replace({x}, {y}, {}{flag})", z.sql)));
     }
-    // For a single character, ClickHouse can read the next row's first character on empty input.
     if matches!(
         name,
         "hasSubsequenceUTF8" | "hasSubsequenceCaseInsensitiveUTF8"
@@ -81,7 +80,6 @@ pub(crate) fn search(
     {
         return None;
     }
-    // Only ASCII guarantees identical case mappings and byte and character offsets.
     let guarded;
     let (name, x) = match name {
         "startsWithCaseInsensitiveUTF8"
@@ -101,7 +99,11 @@ pub(crate) fn search(
     let word = !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric());
     Some(match name {
         "ilike" | "notILike" if s.is_ascii() && !s.contains('\\') => {
-            let op = if name == "ilike" { "LIKE" } else { "NOT LIKE" };
+            let op = if matches!(name, "ilike") {
+                "LIKE"
+            } else {
+                "NOT LIKE"
+            };
             predicate(format!("({} {op} {})", folded(x), folded(y)), nullable)
         }
         "like" if !s.contains('\\') => predicate(format!("({x} LIKE {y})"), nullable),
@@ -124,7 +126,7 @@ pub(crate) fn search(
         "hasSubsequence" | "hasSubsequenceUTF8" | "hasSubsequenceCaseInsensitive" if word => {
             let parts: Vec<_> = s.chars().map(|c| c.to_string()).collect();
             let pattern = parts.join(".*");
-            let (input, pattern) = if name == "hasSubsequenceCaseInsensitive" {
+            let (input, pattern) = if matches!(name, "hasSubsequenceCaseInsensitive") {
                 (folded(x), pattern.to_ascii_lowercase())
             } else {
                 (x.clone(), pattern)

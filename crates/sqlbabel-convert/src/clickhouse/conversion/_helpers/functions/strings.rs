@@ -149,7 +149,6 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> 
             } else {
                 x.clone()
             };
-            // Invalid Base64 returns empty text for try variants. Invalid UTF-8 must still raise.
             let decoded = format!("decode(from_base64({encoded}))");
             if name.starts_with("try") {
                 text(format!(
