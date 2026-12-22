@@ -1,17 +1,23 @@
 //! String functions over UTF-8, counting bytes or code points rather than grapheme clusters.
 
-use crate::clickhouse::conversion::_helpers::expressions::literals::predicate;
+use crate::clickhouse::conversion::_helpers::expressions::literals::{predicate, raise};
 use crate::clickhouse::conversion::_helpers::functions::json::json_call;
 use crate::clickhouse::conversion::_helpers::functions::search::{byte_position, search};
 use crate::clickhouse::conversion::_helpers::functions::urls::url_call;
 use crate::clickhouse::conversion::_helpers::support::integers::integer_literal;
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
-use crate::clickhouse::conversion::constants::{MAX_REPEAT, STRING_RULE};
+use crate::clickhouse::conversion::constants::{MAX_REPEAT, STRING_RULE, UNREAD_TEXT_ERROR};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
 /// A constant count whose value and nullability survive insertion into the target SQL.
 fn size_literal(value: &Emitted) -> Option<i128> {
     integer_literal(value).filter(|n| !value.nullable && (0..=i128::from(i32::MAX)).contains(n))
+}
+
+/// Restrict byte offsets and case mappings to text where DuckDB agrees character for character.
+fn ascii_text(x: &str) -> String {
+    let error = raise(UNREAD_TEXT_ERROR, ClickHouseType::String);
+    format!("CASE WHEN octet_length(encode({x})) <> length({x}) THEN {error} ELSE {x} END")
 }
 
 /// A string function with a supported argument list, or `None` to continue dispatch.
@@ -30,6 +36,13 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> 
         return Some(result);
     }
     let x = &value.sql;
+    let slice_input = || {
+        if name.ends_with("UTF8") {
+            x.clone()
+        } else {
+            ascii_text(x)
+        }
+    };
     let nullable = arguments.iter().any(|arg| arg.nullable);
     let text = |sql| Emitted::typed(sql, ClickHouseType::String, nullable);
     let count = |sql: String| {
@@ -72,19 +85,40 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> 
         ("reverseUTF8", []) => text(format!(
             "array_to_string(list_reverse(string_split({x}, '')), '')"
         )),
-        ("leftUTF8", [size]) => text(format!("left({x}, {})", size_literal(size)?)),
-        ("rightUTF8", [size]) => text(format!("right({x}, {})", size_literal(size)?)),
+        ("basename", []) => text(format!(
+            "list_last(string_split(replace({x}, chr(92), '/'), '/'))"
+        )),
+        ("lowerUTF8", []) => text(format!("lower({})", ascii_text(x))),
+        ("upperUTF8", []) => text(format!("upper({})", ascii_text(x))),
+        ("leftUTF8" | "rightUTF8" | "left" | "right", [size]) => {
+            let op = name.trim_end_matches("UTF8");
+            let input = slice_input();
+            text(format!("{op}({input}, {})", size_literal(size)?))
+        }
         ("repeat", [size]) => {
             let n = size_literal(size).filter(|n| *n <= MAX_REPEAT)?;
             text(format!("repeat({x}, {n})"))
         }
-        ("substringUTF8", [offset, size]) => {
+        ("substringUTF8" | "substring" | "substr" | "mid" | "byteSlice", [offset, size]) => {
             let start = size_literal(offset)?;
             let n = size_literal(size)?;
             if start == 0 {
                 return None;
             }
-            text(format!("substring({x}, {start}, {n})"))
+            let input = slice_input();
+            text(format!("substring({input}, {start}, {n})"))
+        }
+        ("overlay" | "overlayUTF8", [replacement, offset, size])
+            if replacement.data_type == ClickHouseType::String =>
+        {
+            let start = size_literal(offset).filter(|n| *n > 0)?;
+            let end = start + size_literal(size)?;
+            let input = slice_input();
+            text(format!(
+                "(left({input}, {}) || {} || substring({input}, {end}))",
+                start - 1,
+                replacement.sql
+            ))
         }
         (
             "concatWithSeparator" | "concatWithSeparatorAssumeInjective" | "concat_ws",
@@ -97,14 +131,18 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> 
             let parts: Vec<_> = rest.iter().map(|arg| arg.sql.as_str()).collect();
             text(format!("({})", parts.join(&format!(" || {x} || "))))
         }
-        ("leftPadUTF8" | "rightPadUTF8", [size, pad]) if matches!(&pad.literal,Some(Literal::Text(s)) if !s.is_empty()) =>
+        (
+            "leftPadUTF8" | "rightPadUTF8" | "leftPad" | "rightPad" | "lpad" | "rpad",
+            [size, pad],
+        ) if matches!(&pad.literal,Some(Literal::Text(s)) if !s.is_empty() && (name.ends_with("UTF8") || s.is_ascii())) =>
         {
             let n = size_literal(size).filter(|n| *n <= MAX_REPEAT)?;
             let op = match name {
-                "leftPadUTF8" => "lpad",
+                "leftPadUTF8" | "leftPad" | "lpad" => "lpad",
                 _ => "rpad",
             };
-            text(format!("{op}({x}, {n}, {})", pad.sql))
+            let input = slice_input();
+            text(format!("{op}({input}, {n}, {})", pad.sql))
         }
         ("substringIndex" | "substringIndexUTF8" | "SUBSTRING_INDEX", [delimiter, size]) if matches!(&delimiter.literal,Some(Literal::Text(s)) if s.len()==1 || matches!(name,"substringIndexUTF8") && s.chars().count()==1) =>
         {
@@ -124,6 +162,9 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> 
                 "positionUTF8" => count(format!("instr({x}, {y})")),
                 "position" => count(byte_position(x, y)),
                 "locate" => count(byte_position(y, x)),
+                "editDistance" | "levenshteinDistance" => {
+                    count(format!("levenshtein({}, {})", ascii_text(x), ascii_text(y)))
+                }
                 "editDistanceUTF8" | "levenshteinDistanceUTF8" => count(format!(
                     "CASE WHEN {x} = '' THEN octet_length(encode({y})) WHEN {y} = '' THEN octet_length(encode({x})) ELSE levenshtein({x}, {y}) END"
                 )),

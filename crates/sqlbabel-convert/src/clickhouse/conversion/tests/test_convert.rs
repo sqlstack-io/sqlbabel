@@ -32,6 +32,20 @@ const UINT64: ClickHouseType = ClickHouseType::Integer {
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_clickhouse_does() {
     let test_cases = [
         ConvertTestCase {
+            description: "unrecognised escapes preserve the path separator, while a null escape contributes no text",
+            query: r"SELECT 'a/b\c\N\X41\x41\/\=' AS r FROM input ORDER BY ordinal",
+            expected_sql: &[r"'a/b\c\X41A/='"],
+            expected_types: &[ClickHouseType::String],
+        },
+        ConvertTestCase {
+            description: "a byte substring guards against splitting a UTF-8 code point",
+            query: "SELECT substring(s, 2, 3) AS r FROM input ORDER BY ordinal",
+            expected_sql: &[
+                r#"substring(CASE WHEN octet_length(encode("s")) <> length("s") THEN CAST(error("#,
+            ],
+            expected_types: &[ClickHouseType::String],
+        },
+        ConvertTestCase {
             description: "a constant narrowed into a smaller integer wraps at convert time",
             query: "SELECT toInt8(300) AS r FROM input ORDER BY ordinal",
             expected_sql: &["SELECT CAST(44 AS TINYINT) AS \"r\""],
@@ -255,8 +269,8 @@ fn given_a_query_no_rule_covers_when_converted_then_the_refusal_names_its_constr
             expected_construct: "fn:REPEAT",
         },
         ConstructTestCase {
-            description: "a byte substring can split a UTF-8 code point",
-            query: "SELECT substring(s, 2, 3) AS r FROM input ORDER BY ordinal",
+            description: "a byte substring with a variable offset",
+            query: "SELECT substring(s, x1, 3) AS r FROM input ORDER BY ordinal",
             expected_construct: "fn:SUBSTRING",
         },
         ConstructTestCase {

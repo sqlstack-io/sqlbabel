@@ -51,7 +51,7 @@ fn decode_body(body: &str, quote: char) -> String {
             'a' => decoded.push('\u{0007}'),
             'v' => decoded.push('\u{000B}'),
             'e' => decoded.push('\u{001B}'),
-            'x' | 'X' => {
+            'x' => {
                 let digits: String = (0..HEX_ESCAPE_DIGITS)
                     .filter_map(|_| characters.next_if(char::is_ascii_hexdigit))
                     .collect();
@@ -68,8 +68,12 @@ fn decode_body(body: &str, quote: char) -> String {
                     }
                 }
             }
-            'N' => decoded.push_str("\\N"),
-            other => decoded.push(other),
+            'N' => {}
+            '\\' | '\'' | '"' | '`' | '/' | '=' => decoded.push(escaped),
+            other => {
+                decoded.push('\\');
+                decoded.push(other);
+            }
         }
     }
     decoded
