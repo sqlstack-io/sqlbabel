@@ -40,6 +40,7 @@ from scripts.compatibility.constants import (
     CANDIDATE,
     CASE_MAPPING,
     CLOCK,
+    CLOSED_SETUP,
     CURRENT_TIME,
     DATABRICKS,
     DIRECT_ONLY,
@@ -292,7 +293,8 @@ def _replay_inputs(
         else None
     )
     setup: list[str] = row["conversion"]["setup"]
-    if not controls or (setup and setup != program.get("registered_setup")) or program["setup"]:
+    setup_key: str = CLOSED_SETUP if CLOSED_SETUP in program else "registered_setup"
+    if not controls or (setup and setup != program.get(setup_key)) or program["setup"]:
         return row, link, supplemental
     reader: str = ";\n".join([*setup, row["conversion"]["sql"]])
     pair: tuple[str, str, str] = program["profile"], digest(reader.encode()), key
@@ -308,7 +310,7 @@ def _replay_inputs(
     if ordinary := probes[0]["ordinary"]:
         supplemental = control_receipt(result=ordinary, source=ordinary.get("source", row["hash"]))
         if setup:
-            supplemental["registered_setup"] = setup
+            supplemental[setup_key] = setup
         supplemental["rechecked"] = bool(ordinary.get("source"))
         link = {**link, "state": DIRECT_ONLY}
     if clock := proof.get("clock"):

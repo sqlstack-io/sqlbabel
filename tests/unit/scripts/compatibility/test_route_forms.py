@@ -167,6 +167,52 @@ def test_given_unpaired_engine_when_rows_differ_then_report_the_mismatch_without
 @pytest.mark.parametrize(
     "test_case",
     (
+        RouteArrayTestCase("isolated", "new", 2, "rows"),
+        RouteArrayTestCase("changed setup", "new", 1, "requires_script"),
+        RouteArrayTestCase("wrong snapshot", "old", 2, "target_mismatch"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_catalogue_setup_when_replaying_then_isolate_the_snapshot(
+    test_case: RouteArrayTestCase, tmp_path: Path
+) -> None:
+    table: pa.Table = pa.table({"R": ["new"]})
+    with pa.ipc.new_file(str(tmp_path / "case.arrow"), table.schema) as writer:
+        writer.write_table(table)
+    source: Row = {
+        "outcome": "rows",
+        "error": None,
+        "duckdb_version": "v" + duckdb.__version__,
+        "arrow_sha256": digest((tmp_path / "case.arrow").read_bytes()),
+        "row_count": 1,
+        "columns": [{"name": "R", "type_name": "TEXT"}],
+    }
+    (tmp_path / "case.json").write_text(json.dumps(source))
+    setup: list[str] = ["CREATE TABLE items(R VARCHAR)", "INSERT INTO items VALUES ('new')"]
+    row: Row = {
+        "hash": "case",
+        "order": "Ordered",
+        "expected": source,
+        "conversion": {"sql": "SELECT R FROM items", "setup": setup},
+    }
+    target: Row = {"outcome": "rows", "columns": [{"name": "R", "type_name": "STRING"}]}
+    receipt: Row = {
+        "metadata": json.dumps(target),
+        SUPPLEMENT: {"rows": [(test_case.target,)], "target": "databricks"},
+        "closed_setup": setup[: test_case.setup_length],
+    }
+    with duckdb.connect() as connection:
+        connection.execute("CREATE TABLE items AS SELECT 'old' AS R")
+        observed, _ = compare_rows(
+            connection=connection, row=row, receipt=receipt, results=tmp_path
+        )
+        assert connection.execute("SELECT R FROM items").fetchall() == [("old",)]
+    assert observed == test_case.expected_observation
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         RouteArrayTestCase("nested", '[["a",1],["a",1]]', 2, "rows"),
         RouteArrayTestCase("type", '[["a","1"],["a",1]]', 2, "target_mismatch"),
         RouteArrayTestCase("multiplicity", '[["a",1]]', 2, "target_mismatch"),

@@ -43,10 +43,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         let mut link = json!({
             "mode": row["mode"], "ref": row["ref"], "sql": program.sql,
             "setup": program.setup, "provenance": program.provenance,
+            "profile": "dbx-default-v1",
         });
         if registered {
             link["registered_setup"] = source["setup"].clone();
-            link["profile"] = json!("dbx-default-v1");
+        } else {
+            link["closed_setup"] = source["setup"].clone();
         }
         writeln!(out, "{link}")?;
     }

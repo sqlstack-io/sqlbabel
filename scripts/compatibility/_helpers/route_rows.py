@@ -28,6 +28,7 @@ from scripts.compatibility.constants import (
     BIGQUERY_NUMERIC,
     BINARY,
     BOOLEAN,
+    CLOSED_SETUP,
     DATABRICKS,
     DATABRICKS_ARRAY,
     EMPTY,
@@ -245,12 +246,22 @@ def _same_engine_or_replayed(*, row: Row, columns: list[tuple]) -> bool:
 def compare_rows(
     *, connection: duckdb.DuckDBPyConnection, row: Row, receipt: Row, results: Path
 ) -> tuple[str, str | None]:
+    """Replay catalogue changes in a fresh database because cursors share persistent tables."""
     if not row["conversion"]["setup"]:
         return _compare(connection=connection, row=row, receipt=receipt, results=results)
     setup: list[str] = row["conversion"]["setup"]
-    if len(setup) > 1 and receipt.get("registered_setup") != setup:
+    catalogue: bool = CLOSED_SETUP in receipt
+    if catalogue and receipt[CLOSED_SETUP] != setup:
         return "requires_script", None
-    with connection.cursor() as isolated:
+    if not catalogue and len(setup) > 1 and receipt.get("registered_setup") != setup:
+        return "requires_script", None
+    with (
+        duckdb.connect(config={"enable_external_access": False})
+        if catalogue
+        else connection.cursor()
+    ) as isolated:
+        if catalogue:
+            isolated.execute(REPLAY_SESSION)
         for statement in setup:
             isolated.execute(statement)
         return _compare(connection=isolated, row=row, receipt=receipt, results=results)
