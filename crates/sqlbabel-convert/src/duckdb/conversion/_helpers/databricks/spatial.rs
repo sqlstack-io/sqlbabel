@@ -1,6 +1,8 @@
 //! Scalar projections of checked, canonical WKT values in closed inputs.
 
 use serde_json::Value;
+use sqlbabel_blocks::spatial::main::make_point::make_point;
+use sqlbabel_blocks::spatial::main::point_bytes::point_bytes;
 use sqlbabel_blocks::spatial::main::{
     decode_shape::decode_shape, planar_measure::planar_measure,
     spherical_measure::spherical_measure,
@@ -89,7 +91,7 @@ fn shape_column(node: &Value) -> Option<&Value> {
     raw["subscript"]["this"]["function"]["args"][0]["array"]["expressions"][0].get("column")
 }
 
-fn reference(node: &Value, source: &str, tag: &str) -> Result<(bool, i32), Refusal> {
+fn reference(node: &Value, source: &str) -> Result<(bool, i32), Refusal> {
     let raw = format!(
         r"list_transform([{source}], lambda raw: IF(regexp_matches(raw, '^\s*[\{{\[]'), raw, upper(raw)))[1]"
     );
@@ -105,8 +107,7 @@ fn reference(node: &Value, source: &str, tag: &str) -> Result<(bool, i32), Refus
                 format!("coalesce(g[2],{id}) = {id} AND "),
             )
         };
-        let expected =
-            decode_shape((&raw, &srid, &guard), name, geo, false).replace("#?", &format!("#{tag}"));
+        let expected = decode_shape((&raw, &srid, &guard), name, geo, false);
         if matches_formula(node, &expected)? {
             return Ok((geo, id));
         }
@@ -273,18 +274,160 @@ fn projection(
     Err(invalid())
 }
 
+fn normalized(node: &Value) -> Value {
+    let mut tree = node.clone();
+    let mut stack = vec![&mut tree];
+    while let Some(value) = stack.pop() {
+        match value {
+            Value::Array(items) => stack.extend(items),
+            Value::Object(fields) => stack.extend(fields.values_mut()),
+            Value::String(s) if s.starts_with("sqlbabel:") => {
+                if let Some(tag) = guard_tag(&Value::String(s.clone())) {
+                    *s = s.replace(&format!("#{tag}:"), "#?:");
+                }
+            }
+            _ => {}
+        }
+    }
+    tree
+}
+
+fn point_read(
+    node: &Value,
+    shape: &str,
+    id: i32,
+    coordinates: (&str, &str),
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let (x, y) = coordinates;
+    let missing = format!("{x} IS NULL OR {y} IS NULL");
+    if matches_formula(node, &format!("({shape} IS NULL)"))? {
+        return Ok(Some((format!("({missing})"), DuckdbType::Boolean)));
+    }
+    if matches_formula(node, &format!("CAST(({shape})['srid'] AS DECIMAL(38,0))"))? {
+        return Ok(Some((
+            format!("CASE WHEN {missing} THEN NULL ELSE CAST({id} AS DECIMAL(38,0)) END"),
+            DuckdbType::Decimal {
+                precision: MAX_DECIMAL_PRECISION,
+                scale: 0,
+            },
+        )));
+    }
+    for (name, axis) in [("ST_X", x), ("ST_Y", y)] {
+        if matches_formula(node, &planar_measure(name, shape))? {
+            return Ok(Some((
+                format!("CASE WHEN {missing} THEN NULL ELSE {axis} END"),
+                DuckdbType::Double,
+            )));
+        }
+    }
+    Ok(None)
+}
+
+fn point_round_trip(
+    node: &Value,
+    key: &str,
+    id: i32,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let axis = |i| {
+        format!("CAST(SPLIT_PART(SUBSTR(`{key}`, 7, LENGTH(`{key}`) - 7), ' ', {i}) AS DOUBLE)")
+    };
+    let coords = (&*axis(1), &*axis(2));
+    for srid in [0, 3857, 4326] {
+        let assigned = format!(
+            "list_transform([NULL], lambda g: CASE WHEN g IS NOT NULL THEN struct_pack(wkt := g['wkt'], srid := {srid}) END)[1]"
+        );
+        if let Some(value) = point_read(node, &assigned, srid, coords)? {
+            return Ok(Some(value));
+        }
+    }
+    for extended in [false, true] {
+        let bytes = point_bytes("NULL", extended);
+        if matches_formula(node, &format!("({bytes} IS NULL)"))? {
+            return Ok(Some((format!("(`{key}` IS NULL)"), DuckdbType::Boolean)));
+        }
+        if matches_formula(
+            node,
+            &format!("(CASE WHEN {bytes} IS NOT NULL THEN 'BINARY' END)"),
+        )? {
+            return Ok(Some((
+                format!("CASE WHEN `{key}` IS NOT NULL THEN 'BINARY' END"),
+                DuckdbType::Varchar,
+            )));
+        }
+        let decoded = decode_shape(
+            (&format!("hex({bytes})"), "coalesce(g[2],0)", ""),
+            "TO_GEOMETRY",
+            false,
+            false,
+        );
+        if let Some(value) = point_read(node, &decoded, if extended { id } else { 0 }, coords)? {
+            return Ok(Some(value));
+        }
+    }
+    Ok(None)
+}
+
+fn numeric_point(
+    node: &Value,
+    input: &DatabricksInput,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Some((_, table)) = &input.relation else {
+        return Ok(None);
+    };
+    let [(x, xs), (y, ys)] = input.numeric_values.as_slice() else {
+        return Ok(None);
+    };
+    if ![x, y]
+        .iter()
+        .all(|k| input.columns.contains(&((*k).clone(), DuckdbType::Double)))
+        || !xs.iter().chain(ys).flatten().all(|v| {
+            v.abs() <= f64::from(MAX_COORDINATE)
+                && v.fract() == DOUBLE_ZERO
+                && !(v.is_sign_negative() && *v == DOUBLE_ZERO)
+        })
+    {
+        return Ok(None);
+    }
+    let node = normalized(node);
+    for geo in [false, true] {
+        let shape = make_point(
+            &format!("\"{table}\".\"{x}\""),
+            &format!("\"{table}\".\"{y}\""),
+            geo,
+        );
+        if let Some(value) = point_read(
+            &node,
+            &shape,
+            if geo { 4326 } else { 0 },
+            (&format!("`{x}`"), &format!("`{y}`")),
+        )? {
+            return Ok(Some(value));
+        }
+    }
+    Ok(None)
+}
+
 pub(super) fn shape_projection(
     node: &Value,
     input: &DatabricksInput,
     log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
     if input.text_values.is_empty() {
+        if matches!(input.numeric_values.as_slice(), [_, _])
+            && (node.get("subscript").is_some()
+                || node.get("paren").is_some()
+                || node["cast"]["this"].get("subscript").is_some())
+            && let Some(result) = numeric_point(node, input)?
+        {
+            let _rule = log.rule(CAST_RULE);
+            return Ok(Some(result));
+        }
         return Ok(None);
     }
-    let Some(tag) = guard_tag(node) else {
+    let Some(_) = guard_tag(node) else {
         return Ok(None);
     };
-    let mut tree = node.clone();
+    let mut tree = normalized(node);
     let mut stack = vec![&mut tree];
     let (shape, col) = loop {
         let Some(candidate) = stack.pop() else {
@@ -306,10 +449,19 @@ pub(super) fn shape_projection(
     let Some((_, values)) = input.text_values.iter().find(|(k, _)| k == &key) else {
         return Ok(None);
     };
-    let Ok((geo, id)) = reference(shape, &qualified(&col)?, tag) else {
+    let Ok((geo, id)) = reference(shape, &qualified(&col)?) else {
         return Ok(None);
     };
     *shape = formula("NULL")?;
     let _rule = log.rule(CAST_RULE);
-    projection(&tree, &key, values, (geo, id)).map(Some)
+    if let Ok(result) = projection(&tree, &key, values, (geo, id)) {
+        return Ok(Some(result));
+    }
+    if values
+        .iter()
+        .all(|v| vertices(v, geo).is_ok_and(|p| p.len() == 1))
+    {
+        return point_round_trip(&tree, &key, id);
+    }
+    Err(invalid())
 }

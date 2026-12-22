@@ -7,6 +7,7 @@ use sqlbabel_blocks::spatial::main::{
     decode_shape::decode_shape, detects_format::detects_format, members::members,
     outside_shape_domain::outside_shape_domain, planar_measure::planar_measure as measure,
 };
+use sqlbabel_blocks::spatial::main::{make_point::make_point, point_bytes::point_bytes};
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::failures::constants::{
     INCOMPATIBLE_SRID, NOT_A_LINE, POINT_INDEX_OUT_OF_RANGE,
@@ -108,7 +109,10 @@ pub(crate) fn geometry_reader(
             super::objects::semi_structured(format!("ST_AsGeoJSON(({sql})['wkt']::GEOMETRY)"))
         }
         "ST_ASWKT" | "ST_ASTEXT" => Emitted::new(format!("({sql})['wkt']"), SnowflakeType::Varchar),
-        "ST_ASWKB" | "ST_ASBINARY" | "ST_ASEWKB" => point_bytes(&sql, matches!(name, "ST_ASEWKB")),
+        "ST_ASWKB" | "ST_ASBINARY" | "ST_ASEWKB" => Emitted::new(
+            point_bytes(&sql, matches!(name, "ST_ASEWKB")),
+            SnowflakeType::Binary,
+        ),
         "ST_ASEWKT" => Emitted::new(
             format!(
                 "list_transform([{sql}], lambda g: 'SRID=' || g['srid'] || ';' || g['wkt'])[1]"
@@ -126,22 +130,6 @@ pub(crate) fn geometry_reader(
         _ if spherical => super::geography::measure(name, &sql),
         _ => Emitted::new(measure(name, &sql), SnowflakeType::Float),
     })
-}
-
-/// EWKB sets the SRID flag in the type word and inserts the little-endian SRID before the coordinates.
-fn point_bytes(sql: &str, extended: bool) -> Emitted {
-    let unsupported = raised("Expected a point for binary output");
-    let value = if extended {
-        "list_transform([lpad(hex(g['srid']),8,'0')],lambda h: unhex('0101000020' || substr(h,7,2) || substr(h,5,2) || substr(h,3,2) || substr(h,1,2) || substr(hex(g['wkt']::GEOMETRY::BLOB),11)))[1]"
-    } else {
-        "g['wkt']::GEOMETRY::BLOB"
-    };
-    Emitted::new(
-        format!(
-            "list_transform([{sql}],lambda g: CASE WHEN g IS NULL THEN NULL WHEN starts_with(g['wkt'],'POINT(') THEN {value} ELSE {unsupported} END)[1]"
-        ),
-        SnowflakeType::Binary,
-    )
 }
 
 /// Only axis-aligned rectangles in cyclic vertex order may use bounding-box predicates.
@@ -350,7 +338,6 @@ pub(crate) fn geometry(
             )));
         }
         ("ST_MAKEGEOMPOINT" | "ST_MAKEPOINT", [x, y]) => {
-            let unsupported = outside_shape_domain(geographic);
             let number = |v| {
                 let n = convert_expression(v, site)?;
                 match n.data_type {
@@ -359,20 +346,7 @@ pub(crate) fn geometry(
                 }
             };
             let (x, y) = (number(x)?, number(y)?);
-            let (domain, srid) = if geographic {
-                (
-                    "list_bool_and(list_transform([pt[1],pt[2]],lambda n: abs(n) < 81 AND n = trunc(n) AND (n <> 0 OR NOT signbit(n))))",
-                    4326,
-                )
-            } else {
-                (
-                    "pt[1] = trunc(pt[1]) AND pt[2] = trunc(pt[2]) AND abs(pt[1]) < 1e12 AND abs(pt[2]) < 1e12",
-                    0,
-                )
-            };
-            return Ok(Some(format!(
-                "list_transform([row({x},{y})],lambda pt: CASE WHEN pt[1] IS NULL OR pt[2] IS NULL THEN NULL WHEN {domain} THEN struct_pack(wkt := 'POINT(' || pt[1]::BIGINT || ' ' || pt[2]::BIGINT || ')', srid := {srid}) ELSE {unsupported} END)[1]"
-            )));
+            return Ok(Some(make_point(&x, &y, geographic)));
         }
         ("ST_MAKEGEOMPOINT" | "ST_MAKEPOINT" | "ST_SETSRID", _) => return Err(invalid()),
         _ => {}
