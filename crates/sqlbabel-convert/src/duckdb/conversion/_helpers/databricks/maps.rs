@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     expression, guard_failure, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::map_cat::map_cat;
 use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::support::tree::{list, outside, understood};
@@ -171,6 +172,10 @@ pub(super) fn map_projection(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    if let Ok(sql) = map_cat(node, input, true) {
+        let _rule = log.rule(LIST_RULE);
+        return Ok(Some((sql, DuckdbType::Boolean)));
+    }
     if let Ok((op, [map, key])) = scalar(&node["function"])
         && matches!(op.as_str(), "map_contains")
         && map.get("subscript").is_some()

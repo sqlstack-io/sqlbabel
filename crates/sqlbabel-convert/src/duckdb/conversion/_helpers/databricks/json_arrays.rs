@@ -7,12 +7,20 @@ use sqlbabel_blocks::arrays::main::json_array_reverse::json_array_reverse;
 use sqlbabel_blocks::arrays::main::json_array_slice::json_array_slice;
 use sqlbabel_blocks::arrays::main::json_to_array::json_to_array;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+use sqlbabel_blocks::semi_structured::main::json_decimal::json_decimal;
+use sqlbabel_blocks::variants::main::json_array_cat::json_array_cat;
 use sqlbabel_blocks::variants::main::json_array_compact::json_array_compact;
+use sqlbabel_blocks::variants::main::json_array_construct::json_array_construct;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::string_literal;
+use crate::duckdb::conversion::_helpers::databricks::json_containers::checked;
+use crate::duckdb::conversion::_helpers::databricks::json_types::{site, supported};
 use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
+use crate::duckdb::conversion::_helpers::databricks::series::integer;
+use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::tree::outside;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
@@ -38,6 +46,203 @@ fn elements(value: &Value) -> Result<String, Refusal> {
 
 fn render(array: &str) -> String {
     format!("CONCAT('[', ARRAY_JOIN({array}, ','), ']')")
+}
+
+fn whole(cast: &Value) -> Result<(String, i64), Refusal> {
+    let n = integer(&cast["this"]).ok_or_else(invalid)?;
+    let DuckdbType::Decimal {
+        precision,
+        scale: 0,
+    } = target_type(&cast["to"])?
+    else {
+        return Err(invalid());
+    };
+    if n.unsigned_abs().to_string().len() > usize::from(precision) {
+        return Err(invalid());
+    }
+    Ok((format!("CAST({n} AS DECIMAL({precision},0))"), n))
+}
+
+fn endpoint(arg: &Value) -> Result<(String, i64), Refusal> {
+    let value = &arg["named_argument"]["value"]["cast"]["this"]["cast"]["this"];
+    let (sql, n) = if let Some(negative) = value.pointer("/paren/this/neg/this/cast") {
+        let (sql, n) = whole(negative)?;
+        (format!("(-{sql})"), -n)
+    } else {
+        whole(&value["cast"])?
+    };
+    Ok((format!("CAST({sql} AS BIGINT)"), n))
+}
+
+fn bounded_decimal(precision: u8, scale: u8) -> bool {
+    const WHOLE_DIGITS: u8 = 9;
+    const FRACTION_DIGITS: u8 = 5;
+    (1..=FRACTION_DIGITS).contains(&scale) && precision - scale <= WHOLE_DIGITS
+}
+
+fn appended_value(
+    node: &Value,
+    input: &DatabricksInput,
+    relation: &str,
+) -> Result<(String, String), Refusal> {
+    let arg = &node["function"]["args"][0];
+    if let Ok(text) = literal(arg)
+        && text.starts_with('{')
+        && supported(text, false)
+    {
+        return Ok((
+            format!("json('{}')", text.replace('\'', "''")),
+            string_literal(text),
+        ));
+    }
+    if let Some(cast) = arg.pointer("/cast/this/cast") {
+        let (sql, n) = whole(cast)?;
+        return Ok((format!("json(CAST({sql} AS VARCHAR))"), format!("'{n}'")));
+    }
+    for boolean in ["TRUE", "FALSE"] {
+        let sql = format!("to_json({boolean})");
+        if matches_formula(node, &sql)? {
+            return Ok((sql, format!("'{}'", boolean.to_ascii_lowercase())));
+        }
+    }
+    let log = ProvenanceLog::default();
+    for (key, ty) in &input.columns {
+        let col = format!(r#""{relation}"."{key}""#);
+        let x = format!("`{relation}`.`{key}`");
+        match ty {
+            DuckdbType::Varchar if matches_formula(node, &format!("to_json({col})"))? => {
+                let (_, values) = input
+                    .text_values
+                    .iter()
+                    .find(|(k, _)| k == key)
+                    .ok_or_else(invalid)?;
+                let (_, rows) = input.cast_values.first().ok_or_else(invalid)?;
+                if values.len() != rows.len()
+                    || values.iter().any(|v| v.chars().any(char::is_control))
+                {
+                    return Err(invalid());
+                }
+                return Ok((
+                    format!("to_json({col})"),
+                    format!("SUBSTRING(TO_JSON(ARRAY({x})), 2, LENGTH(TO_JSON(ARRAY({x}))) - 2)"),
+                ));
+            }
+            DuckdbType::Decimal { precision, scale } if bounded_decimal(*precision, *scale) => {
+                let sql = json_decimal(&col, (*precision, *scale), &log);
+                if let Some(tag) = site(node)
+                    && matches_formula(node, &sql.replace("#?", tag))?
+                    && input
+                        .cast_values
+                        .iter()
+                        .any(|(k, vs)| k == key && vs.iter().all(Option::is_some))
+                {
+                    return Ok((sql, format!("RTRIM('.', RTRIM('0', CAST({x} AS STRING)))")));
+                }
+            }
+            _ => {}
+        }
+    }
+    Err(invalid())
+}
+
+/// TO_ARRAY propagates SQL NULL before the singleton constructor checks its element.
+pub(super) fn singleton(expr: &Value, input: &DatabricksInput) -> Result<String, Refusal> {
+    let (relation, _) = input.relation.as_ref().ok_or_else(invalid)?;
+    let log = ProvenanceLog::default();
+    for (key, ty) in &input.columns {
+        let col = format!(r#""{relation}"."{key}""#);
+        let x = format!("`{relation}`.`{key}`");
+        let (item, array) = match ty {
+            DuckdbType::Varchar => {
+                let Some((_, values)) = input.text_values.iter().find(|(k, _)| k == key) else {
+                    continue;
+                };
+                if values.iter().any(|v| v.chars().any(char::is_control)) {
+                    continue;
+                }
+                (format!("to_json({col})"), format!("TO_JSON(ARRAY({x}))"))
+            }
+            DuckdbType::Decimal { precision, scale } if bounded_decimal(*precision, *scale) => {
+                let item = json_decimal(&col, (*precision, *scale), &log);
+                (
+                    item,
+                    format!("CONCAT('[', RTRIM('.', RTRIM('0', CAST({x} AS STRING))), ']')"),
+                )
+            }
+            _ => continue,
+        };
+        let wrapped = json_array_construct(&[item], false, &log);
+        let expected = identify_raises(&format!(
+            "(CASE WHEN {col} IS NULL THEN NULL ELSE {wrapped} END)"
+        ))
+        .0;
+        if matches_formula(expr, &expected)? {
+            return Ok(format!("CASE WHEN {x} IS NULL THEN NULL ELSE {array} END"));
+        }
+    }
+    Err(invalid())
+}
+
+/// Keep each value as JSON text. A common array element type would coerce mixed scalars.
+pub(super) fn appended(expr: &Value, input: &DatabricksInput) -> Result<String, Refusal> {
+    let (relation, _) = input.relation.as_ref().ok_or_else(invalid)?;
+    fn args(node: &Value) -> Option<&Vec<Value>> {
+        node.pointer("/subscript/this/function/args/0/array/expressions/0/function/args")
+            .and_then(Value::as_array)
+    }
+    let outer = args(expr).ok_or_else(invalid)?;
+    let (pair, slice) = match outer.as_slice() {
+        [base, start, stop] => (
+            args(&base["named_argument"]["value"]["cast"]["this"]).ok_or_else(invalid)?,
+            Some((endpoint(start)?, endpoint(stop)?)),
+        ),
+        _ => (outer, None),
+    };
+    let [base, single] = pair.as_slice() else {
+        return Err(invalid());
+    };
+    let value = single.pointer("/named_argument/value/cast/this/subscript/this/function/args/0/array/expressions/0/array/expressions/0/cast/this").ok_or_else(invalid)?;
+    let (item, target) = appended_value(value, input, relation)?;
+    let log = ProvenanceLog::default();
+    let rhs = json_array_construct(&[item], false, &log);
+    let tag = site(base).ok_or_else(invalid)?;
+    for (key, values) in &input.text_values {
+        let lhs = checked(tag, &format!(r#""{relation}"."{key}""#));
+        let mut expected = identify_raises(&json_array_cat((&lhs, &rhs), &log)).0;
+        if let Some(((lo, _), (hi, _))) = &slice {
+            expected = identify_raises(&json_array_slice((&expected, lo, hi), &log)).0;
+        }
+        if !matches_formula(expr, &expected)? {
+            continue;
+        }
+        if values.is_empty() || !input.columns.contains(&(key.clone(), DuckdbType::Varchar)) {
+            return Err(invalid());
+        }
+        let mut cases = format!("CASE `{relation}`.`{key}`");
+        for text in values {
+            if !supported(text, false) {
+                return Err(invalid());
+            }
+            let array: Value = serde_json::from_str(text).map_err(|_| invalid())?;
+            let mut items = format!("ARRAY_APPEND({}, {target})", elements(&array)?);
+            if let Some(((_, lo), (_, hi))) = &slice {
+                let len = array.as_array().ok_or_else(invalid)?.len() as i64 + 1;
+                let bound = |i: i64| if i < 0 { (len + i).max(0) } else { i.min(len) };
+                items = format!(
+                    "SLICE({items}, {}, {})",
+                    bound(*lo) + 1,
+                    (bound(*hi) - bound(*lo)).max(0)
+                );
+            }
+            cases.push_str(&format!(
+                " WHEN {} THEN {}",
+                string_literal(text),
+                render(&items)
+            ));
+        }
+        return Ok(format!("{cases} END"));
+    }
+    Err(invalid())
 }
 
 /// A negative offset counts from the end. Filtering zero-based indices clamps slice bounds naturally.

@@ -8,6 +8,7 @@ use sqlbabel_syntax::ExpressionWalk;
 use crate::duckdb::conversion::_helpers::databricks::aggregates::{
     direct_aggregate, distinct_keys, grouping, grouping_mask, projection, qualify,
 };
+use crate::duckdb::conversion::_helpers::databricks::bitmap_positions::bitmap_positions;
 use crate::duckdb::conversion::_helpers::databricks::casts::{signed_result, text_values};
 use crate::duckdb::conversion::_helpers::databricks::clock_precision::{
     clock_precision, epoch_result,
@@ -117,14 +118,15 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         }
         return select_body(select, log);
     }
+    if let Ok(result) = bitmap_positions(node, log) {
+        return Ok(result);
+    }
     for render in [file_query, json_rows, sketch_query, histogram] {
         if let Some(result) = render(&node["select"], log)? {
             return Ok(result);
         }
     }
-    if node["select"]["expressions"][0]["alias"]["this"]
-        .get("subquery")
-        .is_some()
+    if node["select"]["expressions"][0]["alias"]["this"]["subquery"].is_object()
         && let Ok(result) = metric(&node["select"], None, log)
     {
         return Ok(result);

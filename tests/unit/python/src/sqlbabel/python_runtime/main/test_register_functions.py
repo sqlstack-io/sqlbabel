@@ -489,9 +489,9 @@ def test_given_a_qualified_call_no_schema_function_answers_when_converting_then_
     "test_case",
     (
         RuntimeExtraTestCase(
-            description="the runtime extra pins the duckdb register_functions checks for",
+            description="the runtime extra pins DuckDB and includes NumPy for function registration",
             extra="runtime",
-            expected_requirements=(f"duckdb=={PINNED_DUCKDB_VERSION}",),
+            expected_requirements=(f"duckdb=={PINNED_DUCKDB_VERSION}", "numpy"),
         ),
     ),
     ids=lambda case: case.description,

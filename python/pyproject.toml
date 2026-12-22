@@ -11,12 +11,12 @@ license = "Apache-2.0 AND MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES"]
 dynamic = ["version"]
 # The `sqlbabel` command, as a native executable built from the same sources.
-dependencies = ["sqlbabel-cli==0.132.0"]  # x-release-please-version
+dependencies = ["sqlbabel-cli==0.132.1"]  # x-release-please-version
 
 [project.optional-dependencies]
 # `register_functions` runs Python functions only on the duckdb release SQLBabel links; it must
-# equal PINNED_DUCKDB_VERSION in python_runtime/constants.py.
-runtime = ["duckdb==2.0.1"]
+# equal PINNED_DUCKDB_VERSION in python_runtime/constants.py. DuckDB needs NumPy to register them.
+runtime = ["duckdb==2.0.1", "numpy"]
 
 [tool.maturin]
 manifest-path = "../crates/sqlbabel-python/Cargo.toml"

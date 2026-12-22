@@ -246,7 +246,10 @@ def replay_controls(
             proof["clock"] = {"sql": reader, "result": result, "key": item["databricks"]}
             continue
         try:
-            connection.execute(reader).fetchall()
+            with connection.cursor() as isolated:
+                for statement in row["conversion"]["setup"]:
+                    isolated.execute(statement)
+                isolated.execute(reader).fetchall()
         except duckdb.ConversionException as exc:
             message: str = (
                 result["error"]

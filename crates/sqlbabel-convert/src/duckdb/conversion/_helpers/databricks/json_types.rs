@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::macros::constants::{
-    JSON_CHECKED_V7, JSON_EXPONENT_V1, VARIANT_JSON_TEXT_V2, VARIANT_TEXT_V2,
+    JSON_CHECKED_V7, JSON_EXPONENT_V1, VARIANT_FLOAT_V1, VARIANT_JSON_TEXT_V2, VARIANT_TEXT_V2,
 };
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -13,6 +13,7 @@ use crate::duckdb::conversion::_helpers::databricks::json_arrays::array_projecti
 use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
 use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit};
 use crate::duckdb::conversion::_helpers::databricks::variant_writers::writer_query;
+use crate::duckdb::conversion::_helpers::databricks::vectors::vector_query;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{field, list, outside, understood};
@@ -54,7 +55,7 @@ fn integer_numbers_only(value: &Value) -> bool {
 }
 
 /// Canonical containers rule out duplicate keys and lossy numeric reformatting.
-fn supported(text: &str, exponent: bool) -> bool {
+pub(super) fn supported(text: &str, exponent: bool) -> bool {
     const INTEGER_DIGITS: usize = 18;
     const WHOLE_DIGITS: usize = 9;
     const FRACTION_DIGITS: usize = 5;
@@ -158,7 +159,14 @@ pub(crate) fn json_query(
     let mut select = understood(
         &node["select"],
         "select",
-        &["with", "from", "expressions", "order_by"],
+        &[
+            "with",
+            "from",
+            "expressions",
+            "order_by",
+            "group_by",
+            "where_clause",
+        ],
     )?
     .clone();
     let with = understood(field(&select, "with"), "with", &["ctes"])?;
@@ -175,6 +183,14 @@ pub(crate) fn json_query(
         select.get_mut("with").ok_or_else(invalid)?["ctes"][0]["this"] = rows;
     }
     let (prefix, from, input) = bind_input(&select, log)?;
+    if matches!(helper, JSON_CHECKED_V7 | VARIANT_FLOAT_V1)
+        && let Ok((sql, columns)) = vector_query(&select, (&input, &from), helper, log)
+    {
+        return Ok((format!("{prefix}{sql}"), columns));
+    }
+    if helper == VARIANT_FLOAT_V1 || input.grouped || input.filtered {
+        return Err(invalid());
+    }
     let [(key, values)] = input.text_values.as_slice() else {
         return Err(invalid());
     };
