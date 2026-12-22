@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::spatial::constants::GEOHASH_DIGITS;
+use sqlbabel_blocks::spatial::main::coordinates::coordinates;
 use sqlbabel_blocks::spatial::main::geohash::geohash as decode_geohash;
 use sqlbabel_blocks::spatial::main::geohash_axis::geohash_axis;
 use sqlbabel_diagnostics::failures::constants::{INVALID_GEOHASH_PRECISION, UNSUPPORTED_SRID};
@@ -13,7 +14,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::casts::number_literal_text;
 use crate::snowflake::conversion::_helpers::expressions::geometry::{
-    bounds, coordinates, direct_geography, geometry,
+    bounds, direct_geography, geometry,
 };
 use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::builtin;

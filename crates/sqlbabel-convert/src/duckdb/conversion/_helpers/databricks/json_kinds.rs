@@ -33,7 +33,7 @@ fn invalid() -> Refusal {
     )
 }
 
-fn guard_tag(node: &Value) -> Option<&str> {
+pub(super) fn guard_tag(node: &Value) -> Option<&str> {
     match node {
         Value::Array(items) => items.iter().find_map(guard_tag),
         Value::Object(fields) => fields.values().find_map(guard_tag),

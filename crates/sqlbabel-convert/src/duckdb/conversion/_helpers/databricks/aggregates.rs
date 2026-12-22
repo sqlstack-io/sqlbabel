@@ -33,6 +33,7 @@ use crate::duckdb::conversion::_helpers::databricks::ordering::{
 };
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
 use crate::duckdb::conversion::_helpers::databricks::sketches::percentile;
+use crate::duckdb::conversion::_helpers::databricks::spatial::shape_projection;
 use crate::duckdb::conversion::_helpers::databricks::unions::union_projection;
 use crate::duckdb::conversion::_helpers::databricks::variants::variant_projection;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
@@ -475,6 +476,7 @@ pub(super) fn projection(
     for project in [
         union_projection,
         point_projection,
+        shape_projection,
         mixed_extreme,
         guarded_median,
         guarded_mode,
