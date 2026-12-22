@@ -12,6 +12,18 @@ use crate::parse::tests::test_types::{
 fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
     let test_cases = [
         VerdictTestCase {
+            description: "a partial hex escape is a syntax error",
+            sql: r"SELECT '\x1'",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a byte outside UTF-8 cannot be represented by a text literal",
+            sql: r"SELECT '\x80'",
+            expected_verdict: ExpectedVerdict::Accepted {
+                gap: Some("non_utf8_literal"),
+            },
+        },
+        VerdictTestCase {
             description: "the ternary operator is a call to if",
             sql: "SELECT a ? b : c FROM t",
             expected_verdict: ExpectedVerdict::Accepted { gap: None },
@@ -469,6 +481,12 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
 #[test]
 fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
     let test_cases = [
+        ValueTestCase {
+            description: "hex bytes form UTF-8 characters while escaped backslashes stay literal",
+            sql: r"SELECT 'a/\xC3\xA9\xF0\x9F\x90\x8B\\x1'",
+            pointer: "/0/select/expressions/0/literal/value",
+            expected_json: r#""a/é🐋\\x1""#,
+        },
         ValueTestCase {
             description: "* binds tighter than +",
             sql: "SELECT 1 + 2 * 3",
