@@ -23,7 +23,7 @@ from scripts.compatibility._helpers.receipts import (
 )
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
-from scripts.compatibility._helpers.route_rows import compare_rows, reviewed_warning
+from scripts.compatibility._helpers.route_rows import closed_sites, compare_rows, reviewed_warning
 from scripts.compatibility._helpers.writers import (
     attach_supplements,
     reader_rows,
@@ -43,10 +43,14 @@ from scripts.compatibility.constants import (
     CURRENT_TIME,
     DATABRICKS,
     DIRECT_ONLY,
+    FROZEN_JSON,
     FROZEN_PERCENTILE,
+    FROZEN_SORT,
     LOUD,
     MATCH,
+    REVIEWED_JSON,
     REVIEWED_PERCENTILE,
+    REVIEWED_SORT,
     ROWS,
     SHAPE_ONLY,
     SNOWFLAKE,
@@ -93,16 +97,30 @@ def _gap(
 
 
 def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
-    """The reviewed percentile edit changed only PERCENTILE_CONT, not MEDIAN."""
+    """Keep only unaffected uses of reviewed policy edits."""
     current: Row = tomllib.loads(path.read_text())["divergences"]
     historical: Row = tomllib.loads(frozen.decode())["divergences"]
     rules: Row = {k: rule for k, rule in current.items() if historical.get(k) == rule}
-    name: str = "percentile_interpolation"
-    if (
-        fingerprint(historical.get(name, {})) == FROZEN_PERCENTILE
-        and fingerprint(current.get(name, {})) == REVIEWED_PERCENTILE
+    for name, before, after, uses in (
+        ("percentile_interpolation", FROZEN_PERCENTILE, REVIEWED_PERCENTILE, [["fn:MEDIAN"]]),
+        ("array_sort_order", FROZEN_SORT, REVIEWED_SORT, [["fn:ARRAY_SORT"]]),
+        (
+            "json_fidelity",
+            FROZEN_JSON,
+            REVIEWED_JSON,
+            [
+                ["fn:PARSE_JSON"],
+                ["fn:PARSE_JSON", "node:cast"],
+                ["fn:ARRAY_UNION_AGG", "fn:PARSE_JSON"],
+                ["fn:ARRAY_CONSTRUCT", "fn:PARSE_JSON"],
+            ],
+        ),
     ):
-        rules[name] = {**current[name], "verified_uses": ["fn:MEDIAN"]}
+        if (
+            fingerprint(historical.get(name, {})) == before
+            and fingerprint(current.get(name, {})) == after
+        ):
+            rules[name] = {**current[name], "verified_uses": uses}
     return rules
 
 
@@ -130,12 +148,17 @@ def _array_output_site(*, row: Row, program: Row, observed: str) -> str | None:
 
 
 def _guard_gap(
-    *, conversion: Row, program: Row, proof: Row, output_site: str | None = None
+    *,
+    conversion: Row,
+    program: Row,
+    proof: Row,
+    output_site: str | None = None,
+    closed: set[str] | None = None,
 ) -> str | None:
     if not conversion["raises"]:
         return None
     for tag in conversion["raises"]:
-        if tag == output_site:
+        if tag == output_site or (closed and tag in closed):
             continue
         pattern: str = rf"CAST\('([^']*#{re.escape(tag)}:[^']*)' AS INTEGER\)"
         messages: list[str] = re.findall(pattern, conversion["sql"])
@@ -178,6 +201,7 @@ def _policy_gap(
         program=program,
         proof=proof,
         output_site=_array_output_site(row=row, program=program, observed=observed),
+        closed=closed_sites(row=row, program=program, observed=observed),
     )
     if guard:
         return guard
@@ -197,9 +221,8 @@ def _policy_gap(
         return "combined_policy_unproved"
     for notice in first:
         policy: Row = reader_rules.get(notice, {})
-        if (
-            policy.get("default") != ALLOW
-            or policy.get("verified_uses", first[notice]) != first[notice]
+        if policy.get("default") != ALLOW or first[notice] not in policy.get(
+            "verified_uses", [first[notice]]
         ):
             return "reader_notice_unproved"
         if policy["failure"] == LOUD:
@@ -272,7 +295,10 @@ def _replay_inputs(
     pair: tuple[str, str, str] = program["profile"], digest(reader.encode()), key
     probes: list[Row] = controls.get(pair, [])
     if setup:
-        probes = [p for p in probes if p["ordinary"] and p["ordinary"].get("source") == row["hash"]]
+        bound: list[Row] = [
+            p for p in probes if p["ordinary"] and p["ordinary"].get("source") == row["hash"]
+        ]
+        probes = bound + [p for p in probes if bound and p.get("source") == row["hash"]]
     if not probes:
         return row, link, supplemental
     proof: Row = replay_controls(connection=connection, row=row, program=program, controls=probes)

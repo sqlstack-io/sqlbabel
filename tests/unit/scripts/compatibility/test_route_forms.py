@@ -11,8 +11,10 @@ from scripts.compatibility._helpers.compose import _array_output_site, _guard_ga
 from scripts.compatibility._helpers.receipts import digest
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_rows import (
+    _cell,
     _reviews,
     _same_engine_or_replayed,
+    closed_sites,
     compare_rows,
     difference_key,
     reviewed_warning,
@@ -22,6 +24,7 @@ from scripts.compatibility.constants import SUPPLEMENT
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
     RouteArrayTestCase,
+    RouteCellTestCase,
     RouteDifferenceTestCase,
     RouteFormTestCase,
     RouteGuardTestCase,
@@ -29,7 +32,55 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteOrderTestCase,
     RoutePolicyTestCase,
     RouteReplayTestCase,
+    RouteVectorTestCase,
 )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("half units", "[0,2,-1.5]", ("0123456789ab",)),
+        RouteVectorTestCase("zero norm", "[0,0,0]", ()),
+        RouteVectorTestCase("wrong width", "[1,2]", ()),
+        RouteVectorTestCase("fraction", "[1,2,0.1]", ()),
+        RouteVectorTestCase("boolean", "[1,2,true]", ()),
+        RouteVectorTestCase("large", "[1,2,65537]", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_filtered_input_when_proving_vector_guards_then_check_every_row(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        'WITH "INPUT" AS (SELECT \'[1,2,3]\' AS "A" UNION ALL '
+        f"SELECT '{test_case.value}') SELECT sqlbabel.json_checked_v7('#0123456789ab', "
+        """CAST("INPUT"."A" AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$']), """
+        "CASE WHEN json_array_length(a) = 3 AND x THEN 'VECTOR requires the declared number' "
+        "ELSE 'VECTOR_NORMALIZE requires a nonzero norm' END FROM \"INPUT\" WHERE x"
+    )
+    row: Row = {"conversion": {"sql": sql, "setup": ["registered"]}}
+    program: Row = {"sql": "SELECT x", "registered_setup": ["registered"]}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteCellTestCase("components", "VECTOR", (1, 2.5), '["1.0","2.5"]', True),
+        RouteCellTestCase("short", "VECTOR", (1, 2.5), '["1.0"]', False),
+        RouteCellTestCase("order", "VECTOR", (1, 2.5), '["2.5","1"]', False),
+        RouteCellTestCase("zip", "ARRAY", '[{ "$1": true }]', '[{"$1":true}]', True),
+        RouteCellTestCase("zip boolean", "ARRAY", '[{"$1":true}]', '[{"$1":1}]', False),
+        RouteCellTestCase("zip object", "ARRAY", '[{"$1":1}]', '[[["$1","int",1]]]', False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_nested_results_when_comparing_then_preserve_width_order_and_types(
+    test_case: RouteCellTestCase,
+) -> None:
+    left: object = _cell(value=test_case.source, kind=test_case.kind)
+    right: object = _cell(value=test_case.target, kind=test_case.kind)
+    assert (left == right) is test_case.expected_equal
 
 
 @pytest.mark.parametrize(
