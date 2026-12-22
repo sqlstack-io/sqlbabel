@@ -13,13 +13,13 @@ use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, flag, identifier, list, node_kind, refused, understood,
+    Payload, field, flag, identifier, list, node_kind, refused, understood,
 };
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION,
-    MICROS_PER_DAY, QUERY_RULE,
+    CLICKHOUSE_JOIN_SETTINGS, MICROS_PER_DAY, QUERY_RULE, WINDOW_RULE,
 };
-use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
 fn unsupported(kind: &str) -> Refusal {
     refused(
@@ -35,7 +35,16 @@ fn quoted(name: &str) -> Result<String, Refusal> {
     Ok(format!("`{}`", name.replace('`', "``")))
 }
 
+/// ClickHouse has no nullable array, so a list column holds only non-NULL lists.
 fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
+    if let DuckdbType::List(element) = ty {
+        let inner = typed("x", element.get())?;
+        let name = inner
+            .strip_prefix("CAST(x AS ")
+            .and_then(|s| s.strip_suffix(')'))
+            .ok_or_else(|| unsupported("type"))?;
+        return Ok(format!("CAST({value} AS Array({name}))"));
+    }
     let name = match ty {
         DuckdbType::Signed { bits: 8 } => "Int8",
         DuckdbType::Signed { bits: 16 } => "Int16",
@@ -63,7 +72,10 @@ fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
         }
         inner = &payload["this"];
     }
-    if !matches!(node_kind(inner), Some(("literal" | "null" | "boolean", _))) {
+    if !matches!(
+        node_kind(inner),
+        Some(("literal" | "null" | "boolean" | "array", _))
+    ) {
         return Err(unsupported("literal"));
     }
     let mut value = expression(
@@ -76,8 +88,22 @@ fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
             aggregates: false,
         },
     )?;
-    value.sql = match (&value.constant, value.data_type) {
+    value.sql = rendered(value.constant.as_ref(), value.data_type)?;
+    Ok(value)
+}
+
+fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refusal> {
+    Ok(match (constant, ty) {
+        (Some(Constant::Null), DuckdbType::List(_)) => return Err(unsupported("NULL list")),
         (Some(Constant::Null), _) => "NULL".to_owned(),
+        (Some(Constant::List(items)), DuckdbType::List(element)) => {
+            let element = element.get();
+            let cells = items
+                .iter()
+                .map(|item| rendered(Some(item), element).and_then(|sql| typed(&sql, element)))
+                .collect::<Result<Vec<_>, _>>()?;
+            format!("[{}]", cells.join(", "))
+        }
         (Some(Constant::Int(n)), DuckdbType::Signed { .. }) => n.to_string(),
         (Some(Constant::Decimal(n)), DuckdbType::Decimal { scale, .. }) => {
             format!("'{}'", decimal_text(*n, scale))
@@ -91,8 +117,7 @@ fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
             format!("'{}'", s.replace('\\', "\\\\").replace('\'', "\\'"))
         }
         _ => return Err(unsupported("literal")),
-    };
-    Ok(value)
+    })
 }
 
 fn temporal_text(sql: &str) -> Result<&str, Refusal> {
@@ -205,25 +230,43 @@ fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, Str
     if with.is_null() && from.is_null() {
         return Ok((Input::default(), String::new()));
     }
-    if with.is_null() {
-        return Err(unsupported("from"));
-    }
-    let (name, columns, rows) = typed_input::input(with, log, literal, unsupported)?;
     let from = understood(from, "from", &["expressions"])?;
     let [table] = list(from, "expressions") else {
         return Err(unsupported("from"));
     };
-    let table = understood(&table["table"], "table", &["name", "alias"])?;
-    if !identifier(field(table, "name"))?.eq_ignore_ascii_case(&name) {
+    let derived;
+    let (with, alias) = if with.is_null() {
+        let Some(subquery) = table.get("subquery") else {
+            return Err(unsupported("from"));
+        };
+        let sub = understood(subquery, "subquery", &["this", "alias", "column_aliases"])?;
+        derived = serde_json::json!({"ctes":[{
+            "alias": field(sub, "alias"), "columns": list(sub, "column_aliases"),
+            "this": field(sub, "this")
+        }]});
+        (&derived, None)
+    } else {
+        let table = understood(&table["table"], "table", &["name", "alias"])?;
+        let alias = field(table, "alias");
+        (
+            with,
+            (!alias.is_null()).then(|| identifier(alias)).transpose()?,
+        )
+    };
+    let (name, columns, rows) = typed_input::input(with, log, literal, unsupported)?;
+    if let Some(table) = table.get("table")
+        && !identifier(&table["name"])?.eq_ignore_ascii_case(&name)
+    {
         return Err(unsupported("table"));
     }
-    let alias = field(table, "alias");
-    let alias = (!alias.is_null()).then(|| identifier(alias)).transpose()?;
     let distinct = distinct(&columns, &rows)?;
     let mut selects: Vec<String> = Vec::new();
     for row in &rows {
         let mut cells: Vec<String> = Vec::new();
         for (value, (column, ty)) in row.iter().zip(&columns) {
+            if matches!(ty, DuckdbType::List(_)) && matches!(value.constant, Some(Constant::Null)) {
+                return Err(unsupported("NULL list"));
+            }
             cells.push(format!(
                 "{} AS {}",
                 typed(&value.sql, *ty)?,
@@ -241,7 +284,7 @@ fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, Str
     };
     Ok((
         Input { scope, rows },
-        format!(" FROM ({}) AS `src`", selects.join(" UNION ALL ")),
+        format!("({})", selects.join(" UNION ALL ")),
     ))
 }
 
@@ -583,6 +626,16 @@ fn call(
         ("coalesce" | "ifnull", [(a, x), (b, y)]) if x == y => {
             Ok((format!("coalesce({a}, {b})"), *x))
         }
+        ("length" | "len" | "array_length", [(s, DuckdbType::List(_))]) => {
+            Ok((format!("toInt64(length({s}))"), DuckdbType::BIGINT))
+        }
+        (
+            "list_extract" | "list_element" | "array_extract",
+            [
+                (s, DuckdbType::List(element)),
+                (i, DuckdbType::Signed { .. }),
+            ],
+        ) => element_at((s, *element), (i, &list(call, "args")[1]), input, log),
         ("length" | "char_length" | "character_length", [(s, ty)]) if *ty == text => {
             Ok((format!("toInt64(lengthUTF8({s}))"), DuckdbType::BIGINT))
         }
@@ -619,6 +672,17 @@ fn scalar(
         )) => {
             let sql = predicate(node, input, log)?;
             return Ok((format!("toBool({sql})"), DuckdbType::Boolean));
+        }
+        Some(("subscript", payload)) => {
+            let node = understood(payload, "subscript", &["this", "index"])?;
+            let (s, ty) = scalar(field(node, "this"), input, log)?;
+            let (i, index) = scalar(field(node, "index"), input, log)?;
+            return match (ty, index) {
+                (DuckdbType::List(element), DuckdbType::Signed { .. }) => {
+                    element_at((&s, element), (&i, field(node, "index")), input, log)
+                }
+                _ => Err(unsupported("subscript")),
+            };
         }
         Some(("paren", payload)) => {
             let inner = understood(payload, "paren", &["this"])?;
@@ -668,6 +732,24 @@ fn scalar(
     }
     let value = literal(node, log)?;
     Ok((typed(&value.sql, value.data_type)?, value.data_type))
+}
+
+/// DuckDB's 1-based element, from the end when negative; zero and NULL indexes read none, so refuse.
+fn element_at(
+    (list, element): (&str, Element),
+    (index, node): (&str, &Value),
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    if input
+        .values(node, log)?
+        .iter()
+        .any(|i| !matches!(i, Constant::Int(n) if *n != 0 && i64::try_from(*n).is_ok()))
+    {
+        return Err(unsupported("list index"));
+    }
+    let ty = element.get();
+    Ok((typed(&format!("arrayElement({list}, {index})"), ty)?, ty))
 }
 
 fn predicate(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
@@ -727,7 +809,12 @@ fn predicate(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<String,
     }
 }
 
-fn count(node: &Value, scope: &Scope, log: &ProvenanceLog) -> Result<String, Refusal> {
+fn aggregate(
+    node: &Value,
+    scope: &Scope,
+    log: &ProvenanceLog,
+    over: &str,
+) -> Result<(String, DuckdbType), Refusal> {
     let _rule = log.rule(AGGREGATE_RULE);
     let Some((kind @ ("function" | "aggregate_function"), payload)) = node_kind(node) else {
         return Err(unsupported("aggregate"));
@@ -737,41 +824,359 @@ fn count(node: &Value, scope: &Scope, log: &ProvenanceLog) -> Result<String, Ref
     let [arg] = list(call, "args") else {
         return Err(unsupported(name));
     };
-    if !name.eq_ignore_ascii_case("count")
-        || !matches!(field(call, "set_quantifier").as_str(), Some("none"))
-    {
+    if !matches!(field(call, "set_quantifier").as_str(), Some("none")) {
         return Err(unsupported(name));
     }
-    let sql = if let Some(star) = arg.get("star") {
+    if let Some(star) = arg.get("star")
+        && name.eq_ignore_ascii_case("count")
+    {
         understood(star, "star", &[])?;
-        "*".to_owned()
-    } else {
-        let (name, _) = typed_input::column(arg, scope, unsupported)?;
-        format!("`src`.{}", quoted(name)?)
-    };
-    Ok(format!("toInt64(count({sql}))"))
+        return Ok((format!("toInt64(count(*){over})"), DuckdbType::BIGINT));
+    }
+    let (column, ty) = typed_input::column(arg, scope, unsupported)?;
+    let sql = format!("`src`.{}", quoted(column)?);
+    match name.to_ascii_lowercase().as_str() {
+        "count" => Ok((format!("toInt64(count({sql}){over})"), DuckdbType::BIGINT)),
+        "min" => Ok((format!("minOrNull({sql}){over}"), *ty)),
+        "max" => Ok((format!("maxOrNull({sql}){over}"), *ty)),
+        "sum" => match ty {
+            DuckdbType::Signed { .. } => Ok((
+                format!("sumOrNull(toInt128({sql})){over}"),
+                DuckdbType::Hugeint,
+            )),
+            DuckdbType::Decimal { scale, .. } => Ok((
+                format!("sumOrNull(toDecimal128({sql}, {scale})){over}"),
+                DuckdbType::Decimal {
+                    precision: 38,
+                    scale: *scale,
+                },
+            )),
+            _ => Err(unsupported(name)),
+        },
+        _ => Err(unsupported(name)),
+    }
 }
 
+fn order_key(entry: &Value, scope: &Scope) -> Result<(String, String), Refusal> {
+    let ordered = understood(entry, "ordered", &["this", "desc", "nulls_first"])?;
+    let (name, _) = typed_input::column(field(ordered, "this"), scope, unsupported)?;
+    let direction = if flag(ordered, "desc") { "DESC" } else { "ASC" };
+    let nulls = if flag(ordered, "nulls_first") {
+        "FIRST"
+    } else {
+        "LAST"
+    };
+    Ok((
+        name.clone(),
+        format!("`src`.{} {direction} NULLS {nulls}", quoted(name)?),
+    ))
+}
+
+fn window(
+    payload: &Value,
+    scope: &Scope,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let _rule = log.rule(WINDOW_RULE);
+    let node = understood(payload, "window_function", &["this", "over"])?;
+    let spec = understood(
+        field(node, "over"),
+        "over",
+        &["partition_by", "order_by", "frame"],
+    )?;
+    let mut parts: Vec<String> = Vec::new();
+    let mut partition: Vec<String> = Vec::new();
+    for col in list(spec, "partition_by") {
+        let (name, _) = typed_input::column(col, scope, unsupported)?;
+        partition.push(format!("`src`.{}", quoted(name)?));
+    }
+    if !partition.is_empty() {
+        parts.push(format!("PARTITION BY {}", partition.join(", ")));
+    }
+    let order = list(spec, "order_by");
+    let mut unique = false;
+    if !order.is_empty() {
+        let mut keys: Vec<String> = Vec::new();
+        for entry in order {
+            let (name, sql) = order_key(entry, scope)?;
+            unique |= scope.distinct.contains(&name);
+            keys.push(sql);
+        }
+        parts.push(format!("ORDER BY {}", keys.join(", ")));
+    }
+    let this = field(node, "this");
+    let Some((kind @ ("function" | "aggregate_function"), call)) = node_kind(this) else {
+        return Err(unsupported("window"));
+    };
+    let call = understood(call, kind, &["name", "args", "set_quantifier"])?;
+    let name = field(call, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let frame = field(spec, "frame");
+    if matches!(name.as_str(), "row_number" | "rank" | "dense_rank") {
+        if order.is_empty()
+            || (matches!(name.as_str(), "row_number") && !unique)
+            || !frame.is_null()
+            || !list(call, "args").is_empty()
+            || !matches!(field(call, "set_quantifier").as_str(), Some("none"))
+        {
+            return Err(unsupported("window rank"));
+        }
+        return Ok((
+            format!("toInt64({name}() OVER ({}))", parts.join(" ")),
+            DuckdbType::BIGINT,
+        ));
+    }
+    if !frame.is_null() {
+        let frame = understood(
+            frame,
+            "frame",
+            &[
+                "kind",
+                "start",
+                "end",
+                "kind_text",
+                "start_side_text",
+                "end_side_text",
+            ],
+        )?;
+        if !unique
+            || !matches!(field(frame, "kind").as_str(), Some("Rows"))
+            || !matches!(field(frame, "end").as_str(), Some("CurrentRow"))
+        {
+            return Err(unsupported("window frame"));
+        }
+        let start = field(frame, "start");
+        let start = if matches!(start.as_str(), Some("UnboundedPreceding")) {
+            "UNBOUNDED".to_owned()
+        } else {
+            let Some(Constant::Int(n)) = literal(&start["Preceding"], log)?.constant else {
+                return Err(unsupported("window frame"));
+            };
+            match i32::try_from(n) {
+                Ok(n) if n >= 0 => n.to_string(),
+                _ => return Err(unsupported("window frame")),
+            }
+        };
+        parts.push(format!("ROWS BETWEEN {start} PRECEDING AND CURRENT ROW"));
+    } else if !order.is_empty() && !unique {
+        return Err(unsupported("window order"));
+    }
+    aggregate(this, scope, log, &format!(" OVER ({})", parts.join(" ")))
+}
+
+/// Whether any SELECT in the tree joins, so the statement must set ClickHouse's join_use_nulls itself.
+fn joins(node: &Value) -> bool {
+    match node {
+        Value::Object(map) => map.iter().any(|(key, value)| {
+            (matches!(key.as_str(), "joins") && value.as_array().is_some_and(|j| !j.is_empty()))
+                || joins(value)
+        }),
+        Value::Array(items) => items.iter().any(joins),
+        _ => false,
+    }
+}
+
+/// ClickHouse arrays come back as text no comparator types, so lists stay inputs only.
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+    let (mut sql, columns) = statement(node, log)?;
+    if columns
+        .iter()
+        .any(|(_, ty)| matches!(ty, DuckdbType::List(_)))
+    {
+        return Err(unsupported("list result"));
+    }
+    if joins(node) {
+        sql.push_str(CLICKHOUSE_JOIN_SETTINGS);
+    }
+    Ok((sql, columns))
+}
+
+fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let _rule = log.rule(QUERY_RULE);
+    if let Some(union) = node.get("union") {
+        let op = understood(
+            union,
+            "union",
+            &["left", "right", "all", "distinct", "with", "order_by"],
+        )?;
+        let with = field(op, "with");
+        let (left, columns) = block(field(op, "left"), with, log)?;
+        let (right, other) = block(field(op, "right"), with, log)?;
+        if columns.iter().map(|c| c.1).ne(other.iter().map(|c| c.1)) {
+            return Err(unsupported("union types"));
+        }
+        let mode = if flag(op, "all") { "ALL" } else { "DISTINCT" };
+        let mut sql = format!("SELECT * FROM (({left}) UNION {mode} ({right})) AS `combined`");
+        if !field(op, "order_by").is_null() {
+            sql.push_str(&order_all(field(op, "order_by"), &columns)?);
+        }
+        return Ok((sql, columns));
+    }
+    block(node, &Value::Null, log)
+}
+
+fn order_all(order: &Value, columns: &Columns) -> Result<String, Refusal> {
+    let order = understood(order, "order_by", &["all"])?;
+    understood(field(order, "all"), "all", &[])?;
+    let mut keys: Vec<String> = Vec::new();
+    for (name, _) in columns {
+        keys.push(format!("{} ASC NULLS LAST", quoted(name)?));
+    }
+    Ok(format!(" ORDER BY {}", keys.join(", ")))
+}
+
+fn joined(node: &Value, input: &Input, source: &str) -> Result<(String, Columns), Refusal> {
     let select = understood(
-        &node["select"],
+        node,
         "select",
+        &["with", "from", "joins", "expressions", "order_by"],
+    )?;
+    let [join] = list(select, "joins") else {
+        return Err(unsupported("joins"));
+    };
+    let join = understood(
+        join,
+        "join",
         &[
-            "with",
-            "from",
-            "expressions",
-            "where_clause",
-            "order_by",
-            "limit",
-            "offset",
+            "kind",
+            "this",
+            "on",
+            "use_outer_keyword",
+            "use_inner_keyword",
         ],
     )?;
-    let (input, mut tail) = source(field(select, "with"), field(select, "from"), log)?;
+    let kind = match field(join, "kind").as_str() {
+        Some("Inner") => "INNER",
+        Some("Left") => "LEFT",
+        _ => return Err(unsupported("join")),
+    };
+    let table = understood(&field(join, "this")["table"], "table", &["name", "alias"])?;
+    let left = &input.scope;
+    let right = identifier(field(table, "alias"))?;
+    let relation = identifier(field(table, "name"))?;
+    if !left
+        .relation
+        .as_ref()
+        .is_some_and(|n| n.eq_ignore_ascii_case(&relation))
+        || left
+            .alias
+            .as_ref()
+            .is_none_or(|a| a.eq_ignore_ascii_case(&right))
+    {
+        return Err(unsupported("join source"));
+    }
+    let right = Scope {
+        alias: Some(right),
+        columns: left.columns.clone(),
+        ..Scope::default()
+    };
+    let read = |col: &Value| {
+        if col["column"]["table"].is_null() {
+            return Err(unsupported("join qualifier"));
+        }
+        let (side, (name, ty)) = match typed_input::column(col, left, unsupported) {
+            Ok(column) => ("src", column),
+            Err(_) => ("rhs", typed_input::column(col, &right, unsupported)?),
+        };
+        Ok((side, name, *ty))
+    };
+    let eq = understood(&field(join, "on")["eq"], "eq", &["left", "right"])?;
+    let (a, x, tx) = read(field(eq, "left"))?;
+    let (b, y, ty) = read(field(eq, "right"))?;
+    if a == b || tx != ty {
+        return Err(unsupported("join key"));
+    }
+    let mut columns: Columns = Vec::new();
+    let mut items: Vec<String> = Vec::new();
+    for item in list(select, "expressions") {
+        let (col, alias) = if let Some(alias) = item.get("alias") {
+            let alias = understood(alias, "alias", &["this", "alias"])?;
+            (
+                field(alias, "this"),
+                Some(identifier(field(alias, "alias"))?),
+            )
+        } else {
+            (item, None)
+        };
+        let (side, name, ty) = read(col)?;
+        let output = alias.unwrap_or_else(|| name.clone());
+        if columns.iter().any(|(n, _)| n.eq_ignore_ascii_case(&output)) {
+            return Err(unsupported("duplicate result name"));
+        }
+        items.push(format!(
+            "`{side}`.{} AS {}",
+            quoted(name)?,
+            quoted(&output)?
+        ));
+        columns.push((output, ty));
+    }
+    let mut sql = format!(
+        "SELECT {} FROM {source} AS `src` {kind} ALL JOIN {source} AS `rhs` ON `{a}`.{} = `{b}`.{}",
+        items.join(", "),
+        quoted(x)?,
+        quoted(y)?
+    );
+    if !field(select, "order_by").is_null() {
+        sql.push_str(&order_all(field(select, "order_by"), &columns)?);
+    }
+    Ok((sql, columns))
+}
+
+/// HAVING one aggregate above an integer literal.
+fn having_clause(having: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
+    let clause = understood(having, "having", &["this"])?;
+    let cmp = understood(&field(clause, "this")["gt"], "gt", &["left", "right"])?;
+    let (sql, ty) = aggregate(field(cmp, "left"), &input.scope, log, "")?;
+    let Some(Constant::Int(n)) = literal(field(cmp, "right"), log)?.constant else {
+        return Err(unsupported("having"));
+    };
+    if !matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Hugeint) || i64::try_from(n).is_err() {
+        return Err(unsupported("having"));
+    }
+    Ok(format!(" HAVING {sql} > {n}"))
+}
+
+/// LIMIT and OFFSET literals; refused over an unordered relation, whose rows have no fixed order.
+fn bounds(select: &Payload, open: bool, log: &ProvenanceLog) -> Result<String, Refusal> {
+    let mut tail = String::new();
+    for clause in ["limit", "offset"] {
+        let bound = field(select, clause);
+        if bound.is_null() {
+            continue;
+        }
+        let bound = understood(bound, clause, &["this"])?;
+        let Some(Constant::Int(n)) = literal(field(bound, "this"), log)?.constant else {
+            return Err(unsupported(clause));
+        };
+        if !(0..=i128::from(i64::MAX)).contains(&n) || open || field(select, "limit").is_null() {
+            return Err(unsupported(clause));
+        }
+        tail.push_str(&format!(" {} {n}", clause.to_ascii_uppercase()));
+    }
+    Ok(tail)
+}
+
+/// A SELECT list with what later clauses check against it.
+struct Projection {
+    columns: Columns,
+    items: Vec<String>,
+    shadowed: Vec<String>,
+    aggregates: usize,
+}
+
+/// Convert each SELECT item, keeping grouped items to the key or aggregates.
+fn projection(
+    select: &Payload,
+    input: &Input,
+    key: Option<&String>,
+    log: &ProvenanceLog,
+) -> Result<Projection, Refusal> {
     let mut columns: Columns = Vec::new();
     let mut items: Vec<String> = Vec::new();
     let mut shadowed: Vec<String> = Vec::new();
-    let mut counts = 0;
+    let mut aggregates: usize = 0;
     for item in list(select, "expressions") {
         let (value, name) = if let Some(alias) = item.get("alias") {
             let alias = understood(alias, "alias", &["this", "alias"])?;
@@ -795,66 +1200,145 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             shadowed.push(name.clone());
         }
         let (sql, ty) = if matches!(node_kind(value), Some(("function" | "aggregate_function", payload))
-            if payload["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case("count")))
+            if payload["name"].as_str().is_some_and(|n| matches!(n.to_ascii_lowercase().as_str(), "count" | "sum" | "min" | "max")))
         {
-            counts += 1;
-            (count(value, &input.scope, log)?, DuckdbType::BIGINT)
+            aggregates += 1;
+            aggregate(value, &input.scope, log, "")?
+        } else if let Some(payload) = value.get("window_function") {
+            if key.is_some() {
+                return Err(unsupported("grouped window"));
+            }
+            window(payload, &input.scope, log)?
         } else {
-            scalar(value, &input, log)?
+            if let Some(key) = key
+                && &typed_input::column(value, &input.scope, unsupported)?.0 != key
+            {
+                return Err(unsupported("group_by"));
+            }
+            scalar(value, input, log)?
         };
         items.push(format!("{sql} AS {}", quoted(&name)?));
         columns.push((name, ty));
     }
-    if counts != 0 && counts != items.len() {
+    if key.is_none() && aggregates != 0 && aggregates != items.len() {
         return Err(unsupported("mixed aggregate"));
     }
+    Ok(Projection {
+        columns,
+        items,
+        shadowed,
+        aggregates,
+    })
+}
+
+fn block(
+    node: &Value,
+    inherited: &Value,
+    log: &ProvenanceLog,
+) -> Result<(String, Columns), Refusal> {
+    let select = understood(
+        &node["select"],
+        "select",
+        &[
+            "with",
+            "from",
+            "joins",
+            "expressions",
+            "where_clause",
+            "group_by",
+            "having",
+            "distinct",
+            "order_by",
+            "limit",
+            "offset",
+        ],
+    )?;
+    let with = match (field(select, "with"), inherited) {
+        (own, Value::Null) => own,
+        (Value::Null, parent) => parent,
+        _ => return Err(unsupported("nested with")),
+    };
+    let (input, from) = source(with, field(select, "from"), log)?;
+    if !list(select, "joins").is_empty() {
+        return joined(&node["select"], &input, &from);
+    }
+    let mut tail = if from.is_empty() {
+        String::new()
+    } else {
+        format!(" FROM {from} AS `src`")
+    };
+    let group = field(select, "group_by");
+    let key = if group.is_null() {
+        None
+    } else {
+        let group = understood(group, "group_by", &["expressions"])?;
+        let [node] = list(group, "expressions") else {
+            return Err(unsupported("group_by"));
+        };
+        Some(&typed_input::column(node, &input.scope, unsupported)?.0)
+    };
+    let distinct = flag(select, "distinct");
+    let Projection {
+        columns,
+        items,
+        shadowed,
+        aggregates,
+    } = projection(select, &input, key, log)?;
     let filter = field(select, "where_clause");
     if !filter.is_null() {
         let filter = understood(filter, "where", &["this"])?;
         let sql = predicate(field(filter, "this"), &input, log)?;
         tail.push_str(&format!(" WHERE {sql}"));
     }
+    if let Some(key) = key {
+        if shadowed.iter().any(|n| n.eq_ignore_ascii_case(key)) {
+            return Err(unsupported("shadowed group key"));
+        }
+        tail.push_str(&format!(" GROUP BY `src`.{}", quoted(key)?));
+    }
+    let having = field(select, "having");
+    if !having.is_null() {
+        if key.is_none() {
+            return Err(unsupported("having"));
+        }
+        tail.push_str(&having_clause(having, &input, log)?);
+    }
     let order = field(select, "order_by");
-    if !order.is_null() {
+    if !order["all"].is_null() {
+        tail.push_str(&order_all(order, &columns)?);
+    } else if !order.is_null() {
         let order = understood(order, "order_by", &["expressions"])?;
         let mut keys: Vec<String> = Vec::new();
         let mut unique = false;
         for entry in list(order, "expressions") {
-            let key = understood(entry, "ordered", &["this", "desc", "nulls_first"])?;
-            let (name, _) = typed_input::column(field(key, "this"), &input.scope, unsupported)?;
-            if shadowed.iter().any(|n| n.eq_ignore_ascii_case(name)) {
+            let (name, sql) = order_key(entry, &input.scope)?;
+            if shadowed.iter().any(|n| n.eq_ignore_ascii_case(&name)) {
                 return Err(unsupported("shadowed order key"));
             }
-            unique |= input.scope.distinct.contains(name);
-            let direction = if flag(key, "desc") { "DESC" } else { "ASC" };
-            let nulls = if flag(key, "nulls_first") {
-                "FIRST"
-            } else {
-                "LAST"
-            };
-            keys.push(format!("`src`.{} {direction} NULLS {nulls}", quoted(name)?));
+            if let Some(group) = key
+                && group != &name
+            {
+                return Err(unsupported("group order"));
+            }
+            if distinct && !columns.iter().any(|(n, _)| n.eq_ignore_ascii_case(&name)) {
+                return Err(unsupported("distinct order"));
+            }
+            unique |= key.is_some()
+                || input.scope.distinct.contains(&name)
+                || (distinct && columns.len() == 1);
+            keys.push(sql);
         }
-        if !unique || counts != 0 {
+        if !unique || (aggregates != 0 && key.is_none()) {
             return Err(unsupported("order_by"));
         }
         tail.push_str(&format!(" ORDER BY {}", keys.join(", ")));
     }
-    for clause in ["limit", "offset"] {
-        let bound = field(select, clause);
-        if bound.is_null() {
-            continue;
-        }
-        let bound = understood(bound, clause, &["this"])?;
-        let Some(Constant::Int(n)) = literal(field(bound, "this"), log)?.constant else {
-            return Err(unsupported(clause));
-        };
-        if !(0..=i128::from(i64::MAX)).contains(&n)
-            || (order.is_null() && counts == 0 && input.scope.relation.is_some())
-            || field(select, "limit").is_null()
-        {
-            return Err(unsupported(clause));
-        }
-        tail.push_str(&format!(" {} {n}", clause.to_ascii_uppercase()));
-    }
-    Ok((format!("SELECT {}{tail}", items.join(", ")), columns))
+    let open =
+        order.is_null() && (aggregates == 0 || key.is_some()) && input.scope.relation.is_some();
+    tail.push_str(&bounds(select, open, log)?);
+    let qualifier = if distinct { "DISTINCT " } else { "" };
+    Ok((
+        format!("SELECT {qualifier}{}{tail}", items.join(", ")),
+        columns,
+    ))
 }

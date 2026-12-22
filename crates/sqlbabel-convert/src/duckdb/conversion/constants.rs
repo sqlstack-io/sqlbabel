@@ -365,6 +365,8 @@ pub const MICROS_PER_DAY: i64 = 86_400_000_000;
 pub const CLICKHOUSE_DECIMAL_PRECISION: u8 = 19;
 /// Widest ClickHouse decimal operand: products stay within this precision as well.
 pub const CLICKHOUSE_DECIMAL_OPERAND_PRECISION: u8 = 18;
+/// Query settings a ClickHouse join needs: unmatched outer-join columns read NULL, not a default.
+pub const CLICKHOUSE_JOIN_SETTINGS: &str = " SETTINGS join_use_nulls = 1";
 /// The statement API saturates Databricks day-time intervals outside signed nanoseconds.
 pub const MAX_INTERVAL_MICROS: i64 = i64::MAX / 1_000;
 /// The days DuckDB counts in a month where it carries days into months.
