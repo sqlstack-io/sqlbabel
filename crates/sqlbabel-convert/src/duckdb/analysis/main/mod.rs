@@ -4,6 +4,8 @@ pub(super) mod _databricks_query;
 pub(super) mod _one_statement;
 pub mod analyze;
 #[cfg(feature = "databricks")]
+pub mod analyze_catalogue_effect;
+#[cfg(feature = "databricks")]
 pub mod analyze_databricks;
 #[cfg(feature = "databricks")]
 pub mod analyze_databricks_comments;
@@ -18,6 +20,4 @@ pub mod analyze_databricks_setup;
 pub mod analyze_effect;
 pub mod analyze_project;
 pub mod analyze_snowflake;
-#[cfg(feature = "databricks")]
-pub mod analyze_catalogue_effect;
 pub mod typed_calls;
