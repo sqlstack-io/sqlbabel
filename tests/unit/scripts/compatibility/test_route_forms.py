@@ -88,6 +88,13 @@ def test_given_json_projection_when_proving_guards_then_check_all_literal_rows(
     program: Row = {"sql": "SELECT x", "registered_setup": ["registered"]}
     assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
 
+    row["conversion"]["sql"] = (
+        'WITH "INPUT" AS (SELECT * REPLACE (CAST("ORDINAL" AS DECIMAL(1,0)) AS "ORDINAL") '
+        'FROM (SELECT 1 AS "ORDINAL", \'{}\' AS "A" '
+        f"UNION ALL SELECT 2, '{test_case.value}')) SELECT " + sql.split(") SELECT ")[-1]
+    )
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+
 
 @pytest.mark.parametrize(
     "test_case",
@@ -383,6 +390,12 @@ def test_given_shared_guard_id_when_composing_then_require_each_exact_trigger(
         RoutePolicyTestCase("empty is not a witness", "empty", (), "reader_not_exact"),
         RoutePolicyTestCase("different values", "target_mismatch", (), "reader_not_exact"),
         RoutePolicyTestCase("unchanged loud guard", "rows", ("numeric_range",), None),
+        RoutePolicyTestCase(
+            "a reviewed sum does not cover another use",
+            "rows",
+            ("limited",),
+            "reader_notice_unproved",
+        ),
         RoutePolicyTestCase("missing policy", "rows", ("unknown",), "reader_notice_unproved"),
         RoutePolicyTestCase("unfixed clock", "rows", ("current_time",), "reader_clock_unproved"),
     ),
@@ -402,6 +415,7 @@ def test_given_shape_only_when_replayed_then_require_nonempty_rows_and_verified_
     }
     rules: Row = {
         "numeric_range": {"default": "allow", "failure": "loud"},
+        "limited": {"default": "allow", "failure": "loud", "verified_uses": [["fn:SUM"]]},
         "current_time": {"default": "allow", "failure": "value"},
     }
     assert (

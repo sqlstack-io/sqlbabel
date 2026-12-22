@@ -292,6 +292,14 @@ fn formatted_null(item: &Value) -> bool {
     clock["cast"]["this"].get("null").is_some()
 }
 
+fn null_test(item: &Value) -> bool {
+    let value = &item["alias"]["this"]["paren"]["this"]["case"];
+    matches!(value["whens"].as_array().map(Vec::as_slice), Some([pair])
+        if pair[0]["is_null"]["this"].get("column").is_some()
+            && pair[1].get("boolean").is_some()
+            && value["else_"].is_null() && value["this"].is_null())
+}
+
 fn literal_clock_row(node: &Value) -> bool {
     let Ok(_) = understood(node, "select", &["expressions", "with", "from"]) else {
         return false;
@@ -303,9 +311,9 @@ fn literal_clock_row(node: &Value) -> bool {
         return false;
     };
     list(row, "expressions").iter().all(|item| {
-        item["alias"]["this"]["cast"]["this"]
-            .get("literal")
-            .is_some()
+        let value = &item["alias"]["this"];
+        value["cast"]["this"].get("literal").is_some()
+            || matches!(scalar(&value["function"]), Ok((op, [_])) if op == "unhex")
     })
 }
 
@@ -313,7 +321,8 @@ fn literal_clock_row(node: &Value) -> bool {
 pub(super) fn exact_clock_inputs(node: &Value) -> Option<Payload> {
     let select = node.as_object()?;
     let items = list(select, "expressions");
-    let nulls = items.iter().all(formatted_null) && literal_clock_row(node);
+    let nulls = (items.iter().all(formatted_null) || items.iter().all(null_test))
+        && literal_clock_row(node);
     if !nulls && !items.iter().all(clock_consumer) {
         return None;
     }
@@ -324,6 +333,12 @@ pub(super) fn exact_clock_inputs(node: &Value) -> Option<Payload> {
         match value {
             Value::Array(items) => stack.extend(items),
             Value::Object(fields) => {
+                if nulls
+                    && let Some(call) = fields.get("function")
+                    && matches!(scalar(call), Ok((op, [_])) if op == "unhex")
+                {
+                    continue;
+                }
                 if fields.get("function").is_some_and(|call| {
                     let Ok((op, args)) = scalar(call) else {
                         return true;

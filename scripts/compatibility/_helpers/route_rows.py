@@ -36,6 +36,7 @@ from scripts.compatibility.constants import (
     FIXED,
     FLOAT_VECTOR,
     INT_VECTOR,
+    JSON_EXPONENT_CALL,
     JSON_INPUT,
     JSON_OBJECT_CAST,
     JSON_ORDER,
@@ -557,13 +558,16 @@ def _map_sites(sql: str) -> set[str]:
 
 
 def _projection_input(*, query: str, cast_object: bool) -> bool:
+    positional: re.Match[str] | None = re.fullmatch(
+        r'SELECT \* REPLACE \(CAST\("ORDINAL" AS DECIMAL\(\d+,0\)\) AS "ORDINAL"\) FROM \((.*)\)',
+        query,
+    )
+    if positional:
+        query = positional[1]
+    ordinal: str = r"\d+" if positional else r"CAST\(\d+ AS DECIMAL\(\d+,0\)\)"
     for i, branch in enumerate(query.split(" UNION ALL SELECT ")):
         match: re.Match[str] | None = re.fullmatch(
-            (
-                r'SELECT CAST\(\d+ AS DECIMAL\(\d+,0\)\) AS "ORDINAL", '
-                if not i
-                else r"CAST\(\d+ AS DECIMAL\(\d+,0\)\), "
-            )
+            (f'SELECT {ordinal} AS "ORDINAL", ' if not i else f"{ordinal}, ")
             + r"(?:'([^']*)'|CAST\(NULL AS VARCHAR\))"
             + ("" if i else ' AS "A"'),
             branch,
@@ -604,7 +608,7 @@ def _json_projection_sites(sql: str) -> set[str]:
     )
     if (
         not tags
-        or JSON_TYPE_CALL not in projection
+        or (JSON_TYPE_CALL not in projection and JSON_EXPONENT_CALL not in projection)
         or not _projection_input(query=query, cast_object=JSON_OBJECT_CAST in projection)
     ):
         return set()

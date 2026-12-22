@@ -45,11 +45,13 @@ from scripts.compatibility.constants import (
     DATABRICKS,
     DIRECT_ONLY,
     FROZEN_JSON,
+    FROZEN_NUMERIC_RANGE,
     FROZEN_PERCENTILE,
     FROZEN_SORT,
     LOUD,
     MATCH,
     REVIEWED_JSON,
+    REVIEWED_NUMERIC_RANGE,
     REVIEWED_PERCENTILE,
     REVIEWED_SORT,
     ROWS,
@@ -105,6 +107,18 @@ def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
     for name, before, after, uses in (
         ("percentile_interpolation", FROZEN_PERCENTILE, REVIEWED_PERCENTILE, [["fn:MEDIAN"]]),
         ("array_sort_order", FROZEN_SORT, REVIEWED_SORT, [["fn:ARRAY_SORT"]]),
+        (
+            "numeric_range",
+            FROZEN_NUMERIC_RANGE,
+            REVIEWED_NUMERIC_RANGE,
+            [
+                ["fn:SUM"],
+                ["fn:GREATEST_IGNORE_NULLS"],
+                ["fn:LEAST_IGNORE_NULLS"],
+                ["node:add"],
+                ["node:gt", "node:gte", "node:lt", "node:lte", "node:neq"],
+            ],
+        ),
         (
             "json_fidelity",
             FROZEN_JSON,
