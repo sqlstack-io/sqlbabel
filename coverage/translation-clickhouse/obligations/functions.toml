@@ -4118,6 +4118,182 @@ cases = ["cases/translation/functions/in.toml#t001"]
 required = true
 
 [[obligation]]
+id = "ch.functions.ip-address.inet-aton.t001"
+form = "ch.functions.ip-address.inet-aton"
+kind = "type_combination"
+target = "String"
+note = "INET_ATON with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ip-address.inet-aton.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ip-address.inet-aton.t002"
+form = "ch.functions.ip-address.inet-aton"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "INET_ATON with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ip-address.inet-aton.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ip-address.inet-ntoa.t001"
+form = "ch.functions.ip-address.inet-ntoa"
+kind = "type_combination"
+target = "UInt32"
+note = "INET_NTOA with UInt32 input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ip-address.inet-ntoa.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ip-address.inet-ntoa.t002"
+form = "ch.functions.ip-address.inet-ntoa"
+kind = "null_argument"
+target = "Nullable(UInt32)"
+note = "INET_NTOA with Nullable(UInt32) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ip-address.inet-ntoa.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ip-address.ipv4numtostring.t001"
+form = "ch.functions.ip-address.ipv4numtostring"
+kind = "type_combination"
+target = "UInt32"
+note = "IPv4NumToString with UInt32 input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ip-address.ipv4numtostring.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ip-address.ipv4numtostring.t002"
+form = "ch.functions.ip-address.ipv4numtostring"
+kind = "null_argument"
+target = "Nullable(UInt32)"
+note = "IPv4NumToString with Nullable(UInt32) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ip-address.ipv4numtostring.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ip-address.ipv4numtostringclassc.t001"
+form = "ch.functions.ip-address.ipv4numtostringclassc"
+kind = "type_combination"
+target = "UInt32"
+note = "IPv4NumToStringClassC with UInt32 input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ip-address.ipv4numtostringclassc.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ip-address.ipv4numtostringclassc.t002"
+form = "ch.functions.ip-address.ipv4numtostringclassc"
+kind = "null_argument"
+target = "Nullable(UInt32)"
+note = "IPv4NumToStringClassC with Nullable(UInt32) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ip-address.ipv4numtostringclassc.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ip-address.ipv4stringtonum.t001"
+form = "ch.functions.ip-address.ipv4stringtonum"
+kind = "type_combination"
+target = "String"
+note = "IPv4StringToNum with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ip-address.ipv4stringtonum.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ip-address.ipv4stringtonum.t002"
+form = "ch.functions.ip-address.ipv4stringtonum"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "IPv4StringToNum with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ip-address.ipv4stringtonum.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ip-address.ipv4stringtonumordefault.t001"
+form = "ch.functions.ip-address.ipv4stringtonumordefault"
+kind = "type_combination"
+target = "String"
+note = "IPv4StringToNumOrDefault with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ip-address.ipv4stringtonumordefault.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ip-address.ipv4stringtonumordefault.t002"
+form = "ch.functions.ip-address.ipv4stringtonumordefault"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "IPv4StringToNumOrDefault with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ip-address.ipv4stringtonumordefault.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ip-address.ipv4stringtonumornull.t001"
+form = "ch.functions.ip-address.ipv4stringtonumornull"
+kind = "type_combination"
+target = "String"
+note = "IPv4StringToNumOrNull with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ip-address.ipv4stringtonumornull.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ip-address.ipv4stringtonumornull.t002"
+form = "ch.functions.ip-address.ipv4stringtonumornull"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "IPv4StringToNumOrNull with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ip-address.ipv4stringtonumornull.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ip-address.isipv4string.t001"
+form = "ch.functions.ip-address.isipv4string"
+kind = "type_combination"
+target = "String"
+note = "isIPv4String with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ip-address.isipv4string.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ip-address.isipv4string.t002"
+form = "ch.functions.ip-address.isipv4string"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "isIPv4String with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ip-address.isipv4string.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.logical.and.t001"
 form = "ch.functions.logical.and"
 kind = "type_combination"
