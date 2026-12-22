@@ -48,22 +48,25 @@ fn mac(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
     let number = ClickHouseType::integer(false, 64);
     let x = &value.sql;
     let _rule = site.log.rule(ENCODING_RULE);
-    if name == "MACNumToString" && value.data_type == number {
-        return Ok(Emitted::typed(
-            format!(
-                "array_to_string(regexp_extract_all(lpad(right(hex({x}), 12), 12, '0'), '..'), ':')"
-            ),
-            ClickHouseType::String,
-            value.nullable,
-        ));
-    }
-    if name == "MACNumToString" || value.data_type != ClickHouseType::String {
-        return Err(outside_function(
-            name,
-            "expected UInt64 to format or String to read".to_owned(),
-        ));
-    }
-    let width = if name == "MACStringToOUI" { 8 } else { 17 };
+    let width = match (name, value.data_type) {
+        ("MACNumToString", ty) if ty == number => {
+            return Ok(Emitted::typed(
+                format!(
+                    "array_to_string(regexp_extract_all(lpad(right(hex({x}), 12), 12, '0'), '..'), ':')"
+                ),
+                ClickHouseType::String,
+                value.nullable,
+            ));
+        }
+        ("MACStringToOUI", ClickHouseType::String) => 8,
+        ("MACStringToNum", ClickHouseType::String) => 17,
+        _ => {
+            return Err(outside_function(
+                name,
+                "expected UInt64 to format or String to read".to_owned(),
+            ));
+        }
+    };
     let bytes = format!("octet_length(encode({x}))");
     let digits = format!("regexp_replace(left({x}, {width}), '[:-]', '', 'g')");
     let pattern = format!("([0-9a-fA-F]{{2}}[:-]){{{}}}[0-9a-fA-F]{{2}}", width / 3);

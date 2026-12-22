@@ -74,37 +74,38 @@ pub(crate) fn multi_search(
     ))
 }
 
+/// Text from a single integer. Wider JSON integers may be quoted by the output settings.
+fn integer_text(name: &str, arguments: &[Emitted], site: Site<'_>) -> Option<Emitted> {
+    let [value] = arguments else { return None };
+    let sql = match (name, value.data_type) {
+        (
+            "toJSONString",
+            ClickHouseType::Integer {
+                bits: 8 | 16 | 32, ..
+            },
+        ) => {
+            format!("CAST({} AS VARCHAR)", value.sql)
+        }
+        (
+            "space",
+            ClickHouseType::Integer {
+                signed: false,
+                bits: 8,
+            },
+        ) => {
+            format!("repeat(' ', CAST({} AS BIGINT))", value.sql)
+        }
+        _ => return None,
+    };
+    let _rule = site.log.rule(STRING_RULE);
+    Some(Emitted::typed(sql, ClickHouseType::String, value.nullable))
+}
+
 /// A string function with a supported argument list, or `None` to continue dispatch.
 pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> Option<Emitted> {
     let (value, rest) = arguments.split_first()?;
-    // Wider integers can be quoted according to the output format settings.
-    if name == "toJSONString"
-        && rest.is_empty()
-        && matches!(
-            value.data_type,
-            ClickHouseType::Integer {
-                bits: 8 | 16 | 32,
-                ..
-            }
-        )
-    {
-        let _rule = site.log.rule(STRING_RULE);
-        return Some(Emitted::typed(
-            format!("CAST({} AS VARCHAR)", value.sql),
-            ClickHouseType::String,
-            value.nullable,
-        ));
-    }
-    if name == "space" && rest.is_empty() && value.data_type == ClickHouseType::integer(false, 8) {
-        let _rule = site.log.rule(STRING_RULE);
-        return Some(Emitted::typed(
-            format!("repeat(' ', CAST({} AS BIGINT))", value.sql),
-            ClickHouseType::String,
-            value.nullable,
-        ));
-    }
     if value.data_type != ClickHouseType::String {
-        return None;
+        return integer_text(name, arguments, site);
     }
     if name.starts_with("JSON")
         || name.starts_with("simpleJSON")

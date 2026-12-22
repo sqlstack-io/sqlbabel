@@ -66,7 +66,6 @@ pub(crate) fn number_call(
             let ClickHouseType::Integer { bits, .. } = value.data_type else {
                 return None;
             };
-            // Only a column can be replaced by its width or default without hiding an error.
             if bits > MAX_INTEGER_BITS || !fixture_column(value, site) {
                 return None;
             }

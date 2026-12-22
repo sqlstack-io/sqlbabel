@@ -172,9 +172,8 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         }
         "concat" => concat_call(&name, &arguments, site),
         "str_to_date" => parse_datetime("parseDateTimeOrNull", &arguments, site),
-        _ if name == "TO_UNIXTIME" || name.starts_with("parseDateTime") => {
-            parse_datetime(&name, &arguments, site)
-        }
+        "TO_UNIXTIME" => parse_datetime(&name, &arguments, site),
+        _ if name.starts_with("parseDateTime") => parse_datetime(&name, &arguments, site),
         "concatAssumeInjective"
             if matches!(arguments.as_slice(), [_, _, ..])
                 && arguments
