@@ -367,8 +367,6 @@ pub const CLICKHOUSE_DECIMAL_PRECISION: u8 = 19;
 pub const CLICKHOUSE_DECIMAL_OPERAND_PRECISION: u8 = 18;
 /// Query settings a ClickHouse join needs: unmatched outer-join columns read NULL, not a default.
 pub const CLICKHOUSE_JOIN_SETTINGS: &str = " SETTINGS join_use_nulls = 1";
-/// The most digits a JSON integer may have where DuckDB and ClickHouse print it alike.
-pub const JSON_INTEGER_DIGITS: usize = 19;
 /// One more than the digits a JSON path index may have.
 pub const JSON_INDEX_DIGITS: usize = 10;
 /// The statement API saturates Databricks day-time intervals outside signed nanoseconds.

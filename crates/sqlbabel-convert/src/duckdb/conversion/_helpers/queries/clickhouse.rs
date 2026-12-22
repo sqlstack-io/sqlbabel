@@ -17,8 +17,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION,
-    CLICKHOUSE_JOIN_SETTINGS, JSON_INDEX_DIGITS, JSON_INTEGER_DIGITS, MICROS_PER_DAY, QUERY_RULE,
-    WINDOW_RULE,
+    CLICKHOUSE_JOIN_SETTINGS, JSON_INDEX_DIGITS, MICROS_PER_DAY, QUERY_RULE, WINDOW_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -897,35 +896,48 @@ fn member(input: &Input, column: &str, name: &str) -> Result<(String, DuckdbType
     Ok((typed(&read, *ty)?, *ty))
 }
 
-/// Refuse JSON unless standard with integers only: the only numbers DuckDB and ClickHouse print alike.
+/// Refuse JSON unless standard with whole integers only: the numbers DuckDB and ClickHouse print alike.
 fn plain_json(text: &str) -> Result<(), Refusal> {
     if let Err(_error) = serde_json::from_str::<Value>(text) {
         return Err(unsupported("JSON text"));
     }
     let mut in_string = false;
     let mut escaped = false;
-    let mut digits: usize = 0;
-    for c in text.chars() {
+    let mut number = String::new();
+    for c in text.chars().chain([' ']) {
         if in_string {
             escaped = !escaped && c == '\\';
             in_string = escaped || c != '"';
             continue;
         }
-        match c {
-            '"' => in_string = true,
-            '0'..='9' => digits += 1,
-            '.' | 'e' | 'E' if digits > 0 => return Err(unsupported("JSON number")),
-            _ => digits = 0,
+        if c == '-' || c.is_ascii_digit() {
+            number.push(c);
+            continue;
         }
-        if digits > JSON_INTEGER_DIGITS {
+        if matches!(c, '.' | 'e' | 'E') && !number.is_empty() {
             return Err(unsupported("JSON number"));
         }
+        if !number.is_empty() {
+            json_integer(&number)?;
+            number.clear();
+        }
+        in_string = c == '"';
     }
     Ok(())
 }
 
+/// Refuse a JSON integer outside Int64 when negative or outside UInt64 otherwise, which ClickHouse cannot parse.
+fn json_integer(token: &str) -> Result<(), Refusal> {
+    let fits = if token.starts_with('-') {
+        token.parse::<i64>().map(|_| ())
+    } else {
+        token.parse::<u64>().map(|_| ())
+    };
+    fits.map_err(|_| unsupported("JSON number"))
+}
+
 /// A `$.key` or `$.key[n]` path as ClickHouse JSON accessor arguments, whose indexes count from one.
-fn json_path(path: &str) -> Result<String, Refusal> {
+fn json_path(path: &str) -> Result<(String, Option<u32>), Refusal> {
     let rest = path
         .strip_prefix("$.")
         .ok_or_else(|| unsupported("JSON path"))?;
@@ -951,10 +963,7 @@ fn json_path(path: &str) -> Result<String, Refusal> {
     {
         return Err(unsupported("JSON path"));
     }
-    Ok(match index {
-        Some(n) => format!("'{key}', {n}"),
-        None => format!("'{key}'"),
-    })
+    Ok((format!("'{key}'"), index))
 }
 
 /// json_extract and json_extract_string at a simple path: a missing path reads NULL, a null value `null`.
@@ -971,7 +980,11 @@ fn json_read(
     let Some(Constant::Text(path)) = literal(path, log)?.constant else {
         return Err(unsupported("JSON path"));
     };
-    let at = json_path(&path)?;
+    let (key, index) = json_path(&path)?;
+    let at = match index {
+        Some(n) => format!("{key}, {n}"),
+        None => key.clone(),
+    };
     for value in input.values(document, log)? {
         match value {
             Constant::Null => {}
@@ -979,7 +992,10 @@ fn json_read(
             _ => return Err(unsupported("JSON text")),
         }
     }
-    let has = format!("JSONHas({j}, {at})");
+    let has = match index {
+        Some(_) => format!("(JSONType({j}, {key}) = 'Array' AND JSONHas({j}, {at}))"),
+        None => format!("JSONHas({j}, {at})"),
+    };
     if matches!(name, "json_extract") {
         let raw = format!("if({has}, JSONExtractRaw({j}, {at}), NULL)");
         return Ok((typed(&raw, DuckdbType::Json)?, DuckdbType::Json));
