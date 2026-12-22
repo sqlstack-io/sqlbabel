@@ -199,7 +199,7 @@ forms = ["ch.expressions.operator.not-between-and"]
 constructs = ["node:is_null"]
 forms = ["ch.expressions.operator.is-null", "ch.expressions.operator.is-not-null"]
 
-# CASE, searched or simple, and the conditional operator, which the tree reads as a call of if().
+# CASE, searched or simple, and the conditional operator.
 [[link]]
 constructs = ["node:case"]
 forms = ["ch.expressions.operator.case-when-then-end"]
@@ -209,7 +209,7 @@ constructs = ["spelling:case_searched", "spelling:case_simple"]
 reason = "Both CASE shapes, with and without an operand, are the one CASE form's grammar, which links by node:case."
 
 [[link]]
-constructs = ["spelling:op_question"]
+constructs = ["node:if_func", "spelling:op_question"]
 forms = ["ch.expressions.operator.colon"]
 
 # Lambdas, subscripts, intervals, arrays and tuples.
@@ -260,7 +260,7 @@ forms = ["ch.expressions.syntax.string-literal"]
 shell = true
 
 [[link]]
-constructs = ["spelling:heredoc"]
+constructs = ["node:heredoc", "spelling:heredoc"]
 forms = ["ch.expressions.syntax.heredoc"]
 
 [[link]]

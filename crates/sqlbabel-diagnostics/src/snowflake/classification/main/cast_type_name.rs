@@ -61,7 +61,8 @@ pub fn cast_type_name(data_type: &DataType) -> String {
         | DataType::Range { .. }
         | DataType::Vertica { .. }
         | DataType::Oracle { .. }
-        | DataType::Hana { .. } => "UNKNOWN",
+        | DataType::Hana { .. }
+        | DataType::ClickHouse { .. } => "UNKNOWN",
     };
     name.to_owned()
 }

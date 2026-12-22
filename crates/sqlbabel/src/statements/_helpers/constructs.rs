@@ -278,6 +278,14 @@ fn sql_constructs(
             keys.extend(sqlite_tree_spellings(statement));
         }
         let type_name: fn(&DataType) -> String = match case.source_dialect {
+            EvidenceDialect::ClickHouse => |ty| match ty {
+                DataType::ClickHouse { clickhouse_type } => {
+                    clickhouse_type.name.to_ascii_uppercase()
+                }
+                DataType::Struct { .. } => "TUPLE".to_owned(),
+                DataType::Nullable { .. } => "NULLABLE".to_owned(),
+                _ => cast_type_name(ty),
+            },
             EvidenceDialect::Databricks => databricks_cast_type_name,
             EvidenceDialect::Duckdb => |ty| match ty {
                 DataType::Bit { .. } => "BIT".to_owned(),

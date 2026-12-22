@@ -245,6 +245,9 @@ pub enum OperatorSpelling {
     /// DuckDB: the `!~` operator for the negated `regexp_matches` call.
     #[serde(rename = "!~")]
     BangTilde,
+    /// ClickHouse: `t.N` for the `tupleElement` call.
+    #[serde(rename = ".")]
+    TupleIndex,
 }
 
 /// The payload of every binary operator variant: arithmetic, comparison, logical, bitwise.

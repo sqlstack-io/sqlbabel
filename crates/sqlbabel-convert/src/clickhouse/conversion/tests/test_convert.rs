@@ -180,9 +180,15 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_cli
         },
         ConvertTestCase {
             description: "a UInt8 or Bool condition chooses a branch",
-            query: "SELECT if(s = 'a', 1, 2) AS r, multiIf(true, 1, 2) AS q FROM input ORDER BY ordinal",
+            query: "SELECT if(s = 'a', 1, 2) AS r, multiIf(true, 1, 2) AS q, (s == 'a') ? 4 : 7 AS v FROM input ORDER BY ordinal",
             expected_sql: &["CASE WHEN "],
-            expected_types: &[UINT8, UINT8],
+            expected_types: &[UINT8, UINT8, UINT8],
+        },
+        ConvertTestCase {
+            description: "a structured cast keeps the nullable target for a nullable input",
+            query: "SELECT CAST(n AS Nullable(Int32)) AS r FROM input ORDER BY ordinal",
+            expected_sql: &["AS INTEGER)"],
+            expected_types: &[INT32],
         },
         ConvertTestCase {
             description: "a whole float is written without DuckDB's .0",

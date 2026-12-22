@@ -2260,14 +2260,6 @@ grammar = [
 reason = "the page's markdown escapes the optional brackets as `\\[ ... \\]`; they are the optional-part brackets, not tokens"
 
 [[reading]]
-form = "ch.functions.array.arrayfold"
-grammar_sha256 = "87126017381abdd3438e1e46fa809a07c2188c03cef36b8eea36d74fe95bdc07"
-grammar = [
-  "arrayFold ( <lambda_function> , <arr1> [ , <arr2> , <arr3> , ... <arr_n> ] , <acc> )",
-]
-reason = "the page writes the first argument as `\u03bb(acc, x1 [, x2, x3, ... x_n])`, the signature of a lambda whose body it leaves out; the argument is one lambda expression"
-
-[[reading]]
 form = "ch.functions.aggregate.combinators.ordefault"
 grammar_sha256 = "b7154efde7012f95c63b18339b0294363df83ff79ed191986ec468646fb93289"
 grammar = [
@@ -2808,3 +2800,1301 @@ grammar = [
 reason = "WHERE and PREWHERE each take the condition; the bracket `[ WHERE | PREWHERE <expr> ]` binds it to PREWHERE alone"
 
 # --- end of readings of documented notation ---
+
+[[suppress]]
+form = "ch.expressions.type.string.string-aliases"
+kind = "negative_neighbour"
+target = "<n> in [ ( <n> ) ]"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT CAST ( NULL AS Nullable ( VARCHAR ( 'x' ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.string.string-aliases"
+kind = "required_operand_missing"
+target = "<n> in [ ( <n> ) ]"
+note = "omit <n>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( VARCHAR ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.string.string"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required VARYING after CHARACTER"
+reason = "ClickHouse accepts CHARACTER alone in Nullable(CHARACTER), even though the String page lists only the longer spelling."
+
+[[suppress]]
+form = "ch.expressions.type.string.string"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required VARYING after NCHAR"
+reason = "ClickHouse accepts NCHAR alone in Nullable(NCHAR), even though the String page lists only the longer spelling."
+
+[[suppress]]
+form = "ch.expressions.type.string.string-aliases"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required VARYING after CHARACTER"
+reason = "ClickHouse accepts CHARACTER alone in Nullable(CHARACTER), even though the String page lists only the longer spelling."
+
+[[suppress]]
+form = "ch.expressions.type.string.string-aliases"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required VARYING after NCHAR"
+reason = "ClickHouse accepts NCHAR alone in Nullable(NCHAR), even though the String page lists only the longer spelling."
+
+[[limit]]
+form = "ch.functions.string-search.multifuzzymatchallindices"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAllIndices"
+sql = "SELECT multiFuzzyMatchAllIndices('abc', 1, ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multifuzzymatchallindices"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAllIndices"
+sql = "SELECT multiFuzzyMatchAllIndices('abc', 1, ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multifuzzymatchany"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAny"
+sql = "SELECT multiFuzzyMatchAny('abc', 1, ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multifuzzymatchany"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAny"
+sql = "SELECT multiFuzzyMatchAny('abc', 1, ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multifuzzymatchanyindex"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAnyIndex"
+sql = "SELECT multiFuzzyMatchAnyIndex('abc', 1, ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multifuzzymatchanyindex"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAnyIndex"
+sql = "SELECT multiFuzzyMatchAnyIndex('abc', 1, ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multimatchallindices"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiMatchAllIndices"
+sql = "SELECT multiMatchAllIndices('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multimatchallindices"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiMatchAllIndices"
+sql = "SELECT multiMatchAllIndices('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multimatchany"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiMatchAny"
+sql = "SELECT multiMatchAny('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multimatchany"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiMatchAny"
+sql = "SELECT multiMatchAny('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multimatchanyindex"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiMatchAnyIndex"
+sql = "SELECT multiMatchAnyIndex('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multimatchanyindex"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiMatchAnyIndex"
+sql = "SELECT multiMatchAnyIndex('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchallpositions"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositions"
+sql = "SELECT multiSearchAllPositions('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchallpositions"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositions"
+sql = "SELECT multiSearchAllPositions('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchallpositionscaseinsensitive"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsCaseInsensitive"
+sql = "SELECT multiSearchAllPositionsCaseInsensitive('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchallpositionscaseinsensitive"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsCaseInsensitive"
+sql = "SELECT multiSearchAllPositionsCaseInsensitive('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchallpositionscaseinsensitiveutf8"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsCaseInsensitiveUTF8"
+sql = "SELECT multiSearchAllPositionsCaseInsensitiveUTF8('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchallpositionscaseinsensitiveutf8"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsCaseInsensitiveUTF8"
+sql = "SELECT multiSearchAllPositionsCaseInsensitiveUTF8('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchallpositionsutf8"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsUTF8"
+sql = "SELECT multiSearchAllPositionsUTF8('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchallpositionsutf8"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsUTF8"
+sql = "SELECT multiSearchAllPositionsUTF8('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchany"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchAny"
+sql = "SELECT multiSearchAny('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchany"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchAny"
+sql = "SELECT multiSearchAny('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchanycaseinsensitive"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyCaseInsensitive"
+sql = "SELECT multiSearchAnyCaseInsensitive('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchanycaseinsensitive"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchAnyCaseInsensitive"
+sql = "SELECT multiSearchAnyCaseInsensitive('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchanycaseinsensitiveutf8"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyCaseInsensitiveUTF8"
+sql = "SELECT multiSearchAnyCaseInsensitiveUTF8('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchanycaseinsensitiveutf8"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchAnyCaseInsensitiveUTF8"
+sql = "SELECT multiSearchAnyCaseInsensitiveUTF8('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchanyutf8"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyUTF8"
+sql = "SELECT multiSearchAnyUTF8('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchanyutf8"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchAnyUTF8"
+sql = "SELECT multiSearchAnyUTF8('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstindex"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndex"
+sql = "SELECT multiSearchFirstIndex('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstindex"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndex"
+sql = "SELECT multiSearchFirstIndex('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstindexcaseinsensitive"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexCaseInsensitive"
+sql = "SELECT multiSearchFirstIndexCaseInsensitive('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstindexcaseinsensitive"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexCaseInsensitive"
+sql = "SELECT multiSearchFirstIndexCaseInsensitive('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstindexcaseinsensitiveutf8"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexCaseInsensitiveUTF8"
+sql = "SELECT multiSearchFirstIndexCaseInsensitiveUTF8('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstindexcaseinsensitiveutf8"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexCaseInsensitiveUTF8"
+sql = "SELECT multiSearchFirstIndexCaseInsensitiveUTF8('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstindexutf8"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexUTF8"
+sql = "SELECT multiSearchFirstIndexUTF8('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstindexutf8"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexUTF8"
+sql = "SELECT multiSearchFirstIndexUTF8('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstposition"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPosition"
+sql = "SELECT multiSearchFirstPosition('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstposition"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPosition"
+sql = "SELECT multiSearchFirstPosition('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstpositioncaseinsensitive"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionCaseInsensitive"
+sql = "SELECT multiSearchFirstPositionCaseInsensitive('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstpositioncaseinsensitive"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionCaseInsensitive"
+sql = "SELECT multiSearchFirstPositionCaseInsensitive('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstpositioncaseinsensitiveutf8"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionCaseInsensitiveUTF8"
+sql = "SELECT multiSearchFirstPositionCaseInsensitiveUTF8('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstpositioncaseinsensitiveutf8"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionCaseInsensitiveUTF8"
+sql = "SELECT multiSearchFirstPositionCaseInsensitiveUTF8('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstpositionutf8"
+kind = "positive"
+target = "pattern array"
+note = "two literal search patterns in a single array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionUTF8"
+sql = "SELECT multiSearchFirstPositionUTF8('abc', ['zz', 'bc'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.multisearchfirstpositionutf8"
+kind = "negative_neighbour"
+target = "pattern array"
+note = "a search array without its closing bracket"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionUTF8"
+sql = "SELECT multiSearchFirstPositionUTF8('abc', ['zz', 'bc')"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.json.dynamicelement"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.json-functions / dynamicElement"
+sql = "SELECT dynamicElement(CAST(1 AS Dynamic), 'UInt8')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.jsonmergepatch"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.json-functions / JSONMergePatch"
+sql = "SELECT jsonMergePatch('{\"x\":1}', '{\"x\":2}')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.simplejsonextractbool"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractBool"
+sql = "SELECT simpleJSONExtractBool('{\"x\":true}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.simplejsonextractfloat"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractFloat"
+sql = "SELECT simpleJSONExtractFloat('{\"x\":2.5}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.simplejsonextractint"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractInt"
+sql = "SELECT simpleJSONExtractInt('{\"x\":2}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.simplejsonextractraw"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractRaw"
+sql = "SELECT simpleJSONExtractRaw('{\"x\":2}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.simplejsonextractstring"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractString"
+sql = "SELECT simpleJSONExtractString('{\"x\":\"abc\"}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.simplejsonextractuint"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractUInt"
+sql = "SELECT simpleJSONExtractUInt('{\"x\":2}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.simplejsonhas"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONHas"
+sql = "SELECT simpleJSONHas('{\"x\":2}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.visitparamextractbool"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractBool"
+sql = "SELECT visitParamExtractBool('{\"x\":true}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.visitparamextractfloat"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractFloat"
+sql = "SELECT visitParamExtractFloat('{\"x\":2.5}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.visitparamextractint"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractInt"
+sql = "SELECT visitParamExtractInt('{\"x\":2}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.visitparamextractraw"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractRaw"
+sql = "SELECT visitParamExtractRaw('{\"x\":2}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.visitparamextractstring"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractString"
+sql = "SELECT visitParamExtractString('{\"x\":\"abc\"}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.visitparamextractuint"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONExtractUInt"
+sql = "SELECT visitParamExtractUInt('{\"x\":2}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.json.visitparamhas"
+kind = "positive"
+target = "field name"
+note = "a literal field selector for a populated JSON object"
+anchor = "doc.functions.json-functions / simpleJSONHas"
+sql = "SELECT visitParamHas('{\"x\":2}', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.formatreadabletimedelta"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / formatReadableTimeDelta"
+sql = "SELECT formatReadableTimeDelta(125, 'minutes', 'seconds')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.getmergetreesetting"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / getMergeTreeSetting"
+sql = "SELECT getMergeTreeSetting('index_granularity')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.getserversetting"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / getServerSetting"
+sql = "SELECT getServerSetting('max_connections')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.getsetting"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / getSetting"
+sql = "SELECT getSetting('max_threads')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.getsettingordefault"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / getSettingOrDefault"
+sql = "SELECT getSettingOrDefault('max_threads', 2)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.initializeaggregation"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / initializeAggregation"
+sql = "SELECT initializeAggregation('sumState', toUInt64(4))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.lowcardinalityindices"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / lowCardinalityIndices"
+sql = "SELECT lowCardinalityIndices(toLowCardinality('a'))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.lowcardinalitykeys"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / lowCardinalityKeys"
+sql = "SELECT lowCardinalityKeys(toLowCardinality('a'))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.partitionid"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / partitionId"
+sql = "SELECT partitionId(1, 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.partitionid.partitionid"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / partitionId"
+sql = "SELECT partitionID(1, 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.variantelement"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.other-functions / variantElement"
+sql = "SELECT variantElement(CAST(1 AS Variant(UInt8, String)), 'UInt8', 2)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.splitting-merging.tokens"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.splitting-merging-functions / tokens"
+sql = "SELECT tokens('abc def', 'splitByNonAlpha')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-replace.printf"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.string-replace-functions / printf"
+sql = "SELECT printf('%s:%s', 'abc', 'def')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.url.cuturlparameter"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.url-functions / cutURLParameter"
+sql = "SELECT cutURLParameter('https://example.com/?x=2&y=3', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.url.extracturlparameter"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.url-functions / extractURLParameter"
+sql = "SELECT extractURLParameter('https://example.com/?x=2&y=3', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.uuid.uuidstringtonum"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.uuid-functions / UUIDStringToNum"
+sql = "SELECT UUIDStringToNum('00000000-0000-4000-8000-000000000001', 2)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.uuid.uuidtonum"
+kind = "positive"
+target = "typed arguments"
+note = "literal arguments with the documented operand types"
+anchor = "doc.functions.uuid-functions / UUIDToNum"
+sql = "SELECT UUIDToNum(toUUID('00000000-0000-4000-8000-000000000001'), 2)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.date-time.age"
+kind = "positive"
+target = "calendar arguments"
+note = "a concrete date unit spanning leap day"
+anchor = "doc.functions.date-time-functions / age"
+sql = "SELECT age('day', toDateTime('2024-02-28 01:00:00'), toDateTime('2024-03-01 01:00:00'), 'UTC')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.date-time.timeslots"
+kind = "positive"
+target = "calendar arguments"
+note = "a timestamp with duration and slot size in seconds"
+anchor = "doc.functions.date-time-functions / timeSlots"
+sql = "SELECT timeSlots(toDateTime('2024-02-29 15:00:00'), toUInt32(3600), toUInt32(900))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.date-time.yyyymmddhhmmsstodatetime"
+kind = "positive"
+target = "calendar arguments"
+note = "a packed leap day with hours, minutes and seconds"
+anchor = "doc.functions.date-time-functions / YYYYMMDDhhmmssToDateTime"
+sql = "SELECT YYYYMMDDhhmmssToDateTime(20240229154530, 'UTC')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.date-time.yyyymmddhhmmsstodatetime64"
+kind = "positive"
+target = "calendar arguments"
+note = "a packed leap day with precision and time zone"
+anchor = "doc.functions.date-time-functions / YYYYMMDDhhmmssToDateTime64"
+sql = "SELECT YYYYMMDDhhmmssToDateTime64(20240229154530, 3, 'UTC')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.date-time.yyyymmddtodate"
+kind = "positive"
+target = "calendar arguments"
+note = "a packed leap day"
+anchor = "doc.functions.date-time-functions / YYYYMMDDToDate"
+sql = "SELECT YYYYMMDDToDate(20240229)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.date-time.yyyymmddtodate32"
+kind = "positive"
+target = "calendar arguments"
+note = "a packed leap day"
+anchor = "doc.functions.date-time-functions / YYYYMMDDToDate32"
+sql = "SELECT YYYYMMDDToDate32(20240229)"
+context = "raw"
+expect = "accept"
+
+[[reading]]
+form = "ch.functions.date-time.nowinblock"
+grammar_sha256 = "6c70994976a3760fd1fa6c738a2ecb1f78f1e5a7261f4d46984d876b621223d4"
+grammar = ["nowInBlock ( [ <timezone> ] )", "nowInBlock64 ( [ <scale> [ , <timezone> ] ] )"]
+reason = "The scale overload in src/Functions/nowInBlock64.cpp documents nowInBlock but registers nowInBlock64. Only nowInBlock64 takes scale; nowInBlock accepts an optional time zone."
+
+[[reading]]
+form = "ch.functions.date-time.servertimezone"
+grammar_sha256 = "a0c7a01b122e0fbbc8d5746955b34d8370cfc2d5b04fb4148c88fbb09085b4d2"
+grammar = ["serverTimeZone ( )", "serverTimezone ( )"]
+reason = "The page lists serverTimezone as the primary spelling and serverTimeZone as an alias. Exercise both spellings."
+
+[[reading]]
+form = "ch.functions.date-time.timezoneof"
+grammar_sha256 = "92249f4b4951623f840e3356ef81933e651f2688ca671993d23f327d75644b96"
+grammar = ["timeZoneOf ( <datetime> )", "timezoneOf ( <datetime> )"]
+reason = "The page lists timezoneOf as the primary spelling and timeZoneOf as an alias. Exercise both spellings."
+
+[[reading]]
+form = "ch.functions.date-time.timezoneoffset"
+grammar_sha256 = "2e8d760503faf90f6bb07cb7dbb84f37b3751b5db67238dec2458a08e07743ec"
+grammar = ["timeZoneOffset ( <datetime> )", "timezoneOffset ( <datetime> )"]
+reason = "The page lists timezoneOffset as the primary spelling and timeZoneOffset as an alias. Exercise both spellings."
+
+[[reading]]
+form = "ch.functions.date-time.totimezone"
+grammar_sha256 = "7d04efc9cdd6cbc9eff4e017072ae05e1380e3a990fb2d3b3f198b2244608f53"
+grammar = ["toTimeZone ( <datetime> , <timezone> )", "toTimezone ( <datetime> , <timezone> )"]
+reason = "The page lists toTimezone as the primary spelling and toTimeZone as an alias. Exercise both spellings."
+
+[[reading]]
+form = "ch.functions.tuple.tupleconcat"
+grammar_sha256 = "ed31c84aaeefecbaac41f645e527a9e6e530ea3b46fe77e135a7daaa476de1d7"
+grammar = ["tupleConcat ( <tuple1> )"]
+reason = "The comma before the ellipsis separates further tuples. The optional tail is exercised explicitly below. Leaving the comma at the end of the argument list gives syntax error 62."
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "option_present"
+target = "[ , <tuple2> , [ ... ] ]"
+note = ""
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat((8, 9), (2, 3))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "option_absent"
+target = "[ , <tuple2> , [ ... ] ]"
+note = ""
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat ( ( 8 , 9 ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "required_operand_missing"
+target = "<tuple2> in [ , <tuple2> , [ ... ] ]"
+note = "omit <tuple2>"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat((8, 9), , (4, 5))"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "operand_type_class"
+target = "<tuple2> in [ , <tuple2> , [ ... ] ]"
+note = "a valid operand"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat((8, 9), (2, 3))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "positive"
+target = "tuple separator"
+note = "three tuple arguments"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat ( ( 8 , 9 ) , ( 2 , 3 ) , ( 4 , 5 ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.tuple.tupleconcat"
+kind = "negative_neighbour"
+target = "tuple separator"
+note = "a trailing comma without a further tuple"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+sql = "SELECT tupleConcat((8, 9), (2, 3), )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.array.arrayall"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayAll"
+sql = "SELECT arrayAll((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayavg"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayAvg"
+sql = "SELECT arrayAvg((x, y) -> x + y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayelementornull"
+kind = "positive"
+target = "typed arguments"
+note = "an array with an out-of-bounds index"
+anchor = "doc.functions.array-functions / arrayElementOrNull"
+sql = "SELECT arrayElementOrNull([1, 2], 3)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayexists"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayExists"
+sql = "SELECT arrayExists((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayfill"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayFill"
+sql = "SELECT arrayFill((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayfilter"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayFilter"
+sql = "SELECT arrayFilter((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayfirst"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayFirst"
+sql = "SELECT arrayFirst((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayfirstindex"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayFirstIndex"
+sql = "SELECT arrayFirstIndex((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayfirstornull"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayFirstOrNull"
+sql = "SELECT arrayFirstOrNull((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraylast"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayLast"
+sql = "SELECT arrayLast((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraylastindex"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayLastIndex"
+sql = "SELECT arrayLastIndex((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraylastornull"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayLastOrNull"
+sql = "SELECT arrayLastOrNull((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraymax"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayMax"
+sql = "SELECT arrayMax((x, y) -> x + y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraymin"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayMin"
+sql = "SELECT arrayMin((x, y) -> x + y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraypartialreversesort"
+kind = "positive"
+target = "typed arguments"
+note = "the limit before the source array"
+anchor = "doc.functions.array-functions / arrayPartialReverseSort"
+sql = "SELECT arrayPartialReverseSort(2, [3, 1, 2])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraypartialreversesort"
+kind = "positive"
+target = "typed arguments"
+note = "a lambda before the limit and array"
+anchor = "doc.functions.array-functions / arrayPartialReverseSort"
+sql = "SELECT arrayPartialReverseSort(x -> -x, 2, [3, 1, 2])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraypartialsort"
+kind = "positive"
+target = "typed arguments"
+note = "the limit before the source array"
+anchor = "doc.functions.array-functions / arrayPartialSort"
+sql = "SELECT arrayPartialSort(2, [3, 1, 2])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraypartialsort"
+kind = "positive"
+target = "typed arguments"
+note = "a lambda before the limit and array"
+anchor = "doc.functions.array-functions / arrayPartialSort"
+sql = "SELECT arrayPartialSort(x -> -x, 2, [3, 1, 2])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayproduct"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayProduct"
+sql = "SELECT arrayProduct((x, y) -> x + y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayreversefill"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayReverseFill"
+sql = "SELECT arrayReverseFill((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayreversesplit"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arrayReverseSplit"
+sql = "SELECT arrayReverseSplit((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arraysplit"
+kind = "positive"
+target = "typed arguments"
+note = "a two-argument lambda with two arrays"
+anchor = "doc.functions.array-functions / arraySplit"
+sql = "SELECT arraySplit((x, y) -> x > y, [1, 3], [2, 1])"
+context = "raw"
+expect = "accept"
+
+[[reading]]
+form = "ch.functions.tuple-map.mapcontains"
+grammar_sha256 = "4836129063c57a6fad691e1c696cd7f3b5230c537bf30174428109ec814416e6"
+grammar = ["mapContains ( <map> , <key> )", "mapContainsKey ( <map> , <key> )"]
+reason = "The section names mapContainsKey and lists mapContains as its alias. Exercise both spellings."
+
+[[limit]]
+form = "ch.functions.tuple.tupleelement"
+kind = "positive"
+target = "typed arguments"
+note = "a named tuple field selected by string literal"
+anchor = "doc.functions.tuple-functions / tupleElement"
+sql = "SELECT tupleElement(CAST((2, 3) AS Tuple(a UInt8, b UInt8)), 'b')"
+context = "raw"
+expect = "accept"
+
+[[reading]]
+form = "ch.functions.array.arrayfold"
+grammar_sha256 = "87126017381abdd3438e1e46fa809a07c2188c03cef36b8eea36d74fe95bdc07"
+grammar = ["arrayFold ( <lambda_function> , <arr1> , <acc> )"]
+reason = "The lambda takes one parameter per input array after its accumulator. Test the repeated list separately so the number of parameters follows the number of arrays."
+
+[[limit]]
+form = "ch.functions.array.arrayfold"
+kind = "option_present"
+target = "[ , <arr2> , <arr3> , ... <arr_n> ]"
+note = "the list continued at least once"
+anchor = "doc.functions.array-functions / arrayFold"
+sql = "SELECT arrayFold((s, x, y) -> s + x * y, [1, 2], [3, 4], toUInt64(0))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayfold"
+kind = "option_absent"
+target = "[ , <arr2> , <arr3> , ... <arr_n> ]"
+note = ""
+anchor = "doc.functions.array-functions / arrayFold"
+sql = "SELECT arrayFold ( ( acc , x ) -> acc + x , [ 1 , 2 ] , toUInt64 ( 0 ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.arrayfold"
+kind = "positive"
+target = "three arrays"
+note = "a lambda with an accumulator and three array parameters"
+anchor = "doc.functions.array-functions / arrayFold"
+sql = "SELECT arrayFold((s, x, y, z) -> s + x * y + z, [1, 2], [3, 4], [5, 6], toUInt64(0))"
+context = "raw"
+expect = "accept"
+
+[[reading]]
+form = "ch.functions.array.reverse"
+grammar_sha256 = "ddc4a0d6c1f8d78b3787cc595eb58d6ab00dba817bf57235a31d88d3e895c104"
+grammar = ["reverse ( { <arr> | <str> } )"]
+reason = "The choice is between the two arguments inside the parentheses. Both alternatives require the function name and both parentheses."
+
+[[limit]]
+form = "ch.functions.array.reverse"
+kind = "alternative"
+target = "{ reverse ( <arr> | <str> ) } → reverse ( <arr>"
+note = ""
+anchor = "doc.functions.array-functions / reverse"
+sql = "SELECT reverse ( [ 1 , 2 ] )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.reverse"
+kind = "alternative"
+target = "{ reverse ( <arr> | <str> ) } → <str> )"
+note = ""
+anchor = "doc.functions.array-functions / reverse"
+sql = "SELECT reverse ( 'abc' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.array.reverse"
+kind = "required_operand_missing"
+target = "<str>"
+note = "omit <str>"
+anchor = "doc.functions.array-functions / reverse"
+sql = "SELECT reverse ( , )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.array.reverse"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required reverse after "
+anchor = "doc.functions.array-functions / reverse"
+sql = "SELECT ( [ 1 , 2 ]"
+context = "raw"
+expect = "reject"
+
+[[reading]]
+form = "ch.functions.geo.h3.h3unidirectionaledgeisvalid"
+grammar_sha256 = "a3fe8720298e834dae7934431c475f5d34c8efcf05af88710c27c12446579042"
+grammar = ["h3UnidirectionalEdgeIsValid ( <index> )"]
+reason = "ClickHouse 26.1 registers h3UnidirectionalEdgeIsValid in system.functions. The spelling h3UnidirectionalEdgeisValid in the syntax block returns UNKNOWN_FUNCTION (46)."
+
+[[reading]]
+form = "ch.functions.geo.svg"
+grammar_sha256 = "44795d02f47cdf962265bf524023ee05702a9d4ad3285a1747e74278a9019c59"
+grammar = ["svg ( <geometry> , [ <style> ] )", "SVG ( <geometry> , [ <style> ] )"]
+reason = "ClickHouse 26.1 registers svg and SVG in system.functions. The spelling Svg in the syntax block returns UNKNOWN_FUNCTION (46)."

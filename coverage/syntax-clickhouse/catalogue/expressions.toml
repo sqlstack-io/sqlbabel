@@ -817,9 +817,9 @@ source = "doc.data-types.dynamic"
 anchor = "Syntax"
 kind = "special"
 grammar = [
-  "<column_name> Dynamic ( <max_types> = <n> )",
+  "<column_name> Dynamic [ ( max_types = <n> ) ]",
 ]
-grammar_sha256 = "9d98f370f137c8cde2ad057f9acf54dfc79e373ec36578c421ba05fb20bfdca3"
+grammar_sha256 = "6112feb40c9a6e439939347c414d3d77ee71b7eb2d0bb5f96e186a3ba5c5dd46"
 uses = []
 status = "catalogued"
 
@@ -1039,8 +1039,14 @@ anchor = "Syntax"
 kind = "special"
 grammar = [
   "<column_name> JSON ( max_dynamic_paths = <n> , max_dynamic_types = <m> , <some> . <path> <type_name> , SKIP <path> . <to> . <skip> , SKIP REGEXP 'paths_regexp' )",
+  "<column_name> JSON",
+  "<column_name> JSON ( max_dynamic_paths = <n> )",
+  "<column_name> JSON ( max_dynamic_types = <m> )",
+  "<column_name> JSON ( <some> . <path> <type_name> )",
+  "<column_name> JSON ( SKIP <path> . <to> . <skip> )",
+  "<column_name> JSON ( SKIP REGEXP 'paths_regexp' )",
 ]
-grammar_sha256 = "e10a6dc0976620e48d737cc062699aeb2ea499e7eb01b1565f6cfad6e13c8306"
+grammar_sha256 = "f1b6f921884082fc88e79d323a74c04f323bd6cf541150900f83ac5f49371607"
 uses = []
 status = "catalogued"
 
@@ -1206,15 +1212,10 @@ grammar = [
   "NATIONAL CHAR",
   "BINARY LARGE OBJECT",
   "BINARY VARYING",
-  "VARCHAR2",
   "NCHAR LARGE OBJECT",
   "NCHAR VARYING",
-  "NCHAR",
-  "NVARCHAR",
-  "CHARACTER",
-  "BYTEA",
 ]
-grammar_sha256 = "d4d76e628486baec3735cb5cc3708ac89567c5167a92d4f6fbb03407340bad9d"
+grammar_sha256 = "efc54dcaea77ac85a36659bfb7a351ad3f7b72dd04296355983b9cb2cab3e210"
 uses = []
 status = "catalogued"
 
@@ -1233,7 +1234,7 @@ grammar = [
   "MEDIUMBLOB",
   "TINYBLOB",
   "BLOB",
-  "VARCHAR",
+  "VARCHAR [ ( <n> ) ]",
   "CHAR",
   "CHAR LARGE OBJECT",
   "CHAR VARYING",
@@ -1249,7 +1250,7 @@ grammar = [
   "BINARY LARGE OBJECT",
   "BINARY VARYING",
 ]
-grammar_sha256 = "593c1ba8fc30a7bc0412328f814136e7edb789040aaec1366eb125adb3104cf1"
+grammar_sha256 = "784b88c537f75617c8eb726ee91532e0353c0f1a939c3ec387bd6be052203e8c"
 uses = []
 status = "catalogued"
 
