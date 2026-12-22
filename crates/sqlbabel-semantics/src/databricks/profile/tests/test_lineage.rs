@@ -789,6 +789,7 @@ fn given_a_databricks_output_named_like_its_input_when_checking_grouping_then_th
             duplicate_order: Some("E221"),
             equal_duplicate_order: Some("E221"),
             duplicate_having: Some("E221"),
+            grouped_duplicate_order: None,
         },
     );
 }

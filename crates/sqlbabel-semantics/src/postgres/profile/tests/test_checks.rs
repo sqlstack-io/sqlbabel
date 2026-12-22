@@ -614,6 +614,7 @@ fn given_a_postgres_output_named_like_its_input_when_checking_grouping_then_the_
             duplicate_order: Some("E221"),
             equal_duplicate_order: None,
             duplicate_having: Some("E230"),
+            grouped_duplicate_order: Some("E221"),
         },
     );
 }

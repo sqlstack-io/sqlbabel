@@ -318,6 +318,14 @@ fn read_output<'s>(
             .find(|(_, aliased)| *aliased)
             .or(outputs.last()),
         (_, DuplicateOutputs::AmbiguousUnlessEqual) if equal() => outputs.first(),
+        (_, DuplicateOutputs::AmbiguousAliases) => {
+            let mut aliased = outputs.iter().filter(|(_, aliased)| *aliased);
+            match (aliased.next(), aliased.next()) {
+                (None, _) => outputs.first(),
+                (Some(only), None) => Some(only),
+                (Some(_), Some(_)) => None,
+            }
+        }
         _ => None,
     };
     let (output, aliased) = chosen.ok_or(())?;
@@ -1235,9 +1243,40 @@ fn grouping(
     for (expression, named, reading) in read {
         let mut lambdas: Vec<(usize, Vec<String>)> = vec![(0, Vec::new())];
         let top: &Expression = unparenthesized(unalias(expression));
-        let mut pending: Vec<(&Expression, usize)> = vec![(unalias(expression), 0)];
+        // Each pending node, its lambda frame, and whether it lies inside an output a name read.
+        let mut pending: Vec<(&Expression, usize, bool)> = vec![(unalias(expression), 0, false)];
         let mut expanded: FxHashSet<String> = FxHashSet::default();
-        while let Some((current, frame)) = pending.pop() {
+        while let Some((current, frame, inside)) = pending.pop() {
+            if let Expression::Column(column) = current
+                && !inside
+                && column.table.is_none()
+                && named
+                && !lambda_parameter(column, (&lambdas, frame), level)
+                && match reading {
+                    OutputReading::Aliases => false,
+                    OutputReading::TopName => std::ptr::eq(current, top),
+                    OutputReading::Every => true,
+                    OutputReading::Ungrouped => !grouped(&column_key(column, level)),
+                }
+                && let Some(sharing) = outputs.get(&level.key(&column.name))
+            {
+                match read_output(sharing, shadowing.duplicates, level) {
+                    Err(()) => {
+                        let message: String = format!(
+                            "Ambiguous output column '{}' named by {} select items",
+                            column.name.name,
+                            sharing.len()
+                        );
+                        findings.push(rule("E221", message, current, node));
+                        break;
+                    }
+                    Ok(Some(output)) => {
+                        pending.push((output, frame, true));
+                        continue;
+                    }
+                    Ok(None) => {}
+                }
+            }
             if query_start(current)
                 || is_aggregate(current)
                 || matches!(current, Expression::WithinGroup(group) if is_aggregate(&group.this))
@@ -1257,7 +1296,7 @@ fn grouping(
                     .map(|name| level.key(name))
                     .collect();
                 lambdas.push((frame, names));
-                pending.push((&lambda.body, lambdas.len() - 1));
+                pending.push((&lambda.body, lambdas.len() - 1, inside));
                 continue;
             }
             if let Expression::Column(column) = current {
@@ -1265,34 +1304,6 @@ fn grouping(
                     continue;
                 }
                 let name: String = level.key(&column.name);
-                let shadows: bool = column.table.is_none()
-                    && named
-                    && !expanded.contains(&name)
-                    && match reading {
-                        OutputReading::Aliases => false,
-                        OutputReading::TopName => std::ptr::eq(current, top),
-                        OutputReading::Every => true,
-                        OutputReading::Ungrouped => !grouped(&column_key(column, level)),
-                    };
-                if shadows && let Some(sharing) = outputs.get(&name) {
-                    match read_output(sharing, shadowing.duplicates, level) {
-                        Err(()) => {
-                            let message: String = format!(
-                                "Ambiguous output column '{}' named by {} select items",
-                                column.name.name,
-                                sharing.len()
-                            );
-                            findings.push(rule("E221", message, current, node));
-                            break;
-                        }
-                        Ok(Some(output)) => {
-                            expanded.insert(name);
-                            pending.push((output, frame));
-                            continue;
-                        }
-                        Ok(None) => {}
-                    }
-                }
                 if grouped(&column_key(column, level))
                     || keyword_function(column, level.scope, level.context)
                 {
@@ -1303,7 +1314,7 @@ fn grouping(
                     && let Some(alias) = aliases.get(&name)
                 {
                     if expanded.insert(name) {
-                        pending.push((alias, frame));
+                        pending.push((alias, frame, inside));
                     }
                     continue;
                 }
@@ -1316,19 +1327,19 @@ fn grouping(
                         .this
                         .children()
                         .into_iter()
-                        .map(|child| (child, frame)),
+                        .map(|child| (child, frame, inside)),
                 );
                 pending.extend(
                     current
                         .children()
                         .into_iter()
                         .filter(|child| !std::ptr::eq(*child, &window.this))
-                        .map(|child| (child, frame)),
+                        .map(|child| (child, frame, inside)),
                 );
             } else {
                 let mut children: Vec<&Expression> = current.children();
                 children.reverse();
-                pending.extend(children.into_iter().map(|child| (child, frame)));
+                pending.extend(children.into_iter().map(|child| (child, frame, inside)));
             }
         }
     }

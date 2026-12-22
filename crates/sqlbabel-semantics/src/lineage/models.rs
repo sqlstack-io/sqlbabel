@@ -501,6 +501,8 @@ pub(crate) enum DuplicateOutputs {
     Ambiguous,
     /// The one expression they all give; differing ones make the name ambiguous.
     AmbiguousUnlessEqual,
+    /// The one aliased output; two aliases make the name ambiguous, bare columns aside.
+    AmbiguousAliases,
     /// The last aliased output, bare columns aside.
     LastAlias,
     /// The first output.

@@ -318,6 +318,7 @@ fn given_a_snowflake_output_named_like_its_input_when_checking_grouping_then_the
             duplicate_order: Some("E221"),
             equal_duplicate_order: Some("E221"),
             duplicate_having: Some("E230"),
+            grouped_duplicate_order: Some("E221"),
         },
     );
 }

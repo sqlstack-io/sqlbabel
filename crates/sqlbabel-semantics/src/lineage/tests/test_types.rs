@@ -162,4 +162,6 @@ pub(crate) struct ShadowingReadings {
     pub(crate) equal_duplicate_order: Option<&'static str>,
     /// `HAVING v > 3` beside `SUM(v) AS v, -MAX(v) AS v`.
     pub(crate) duplicate_having: Option<&'static str>,
+    /// `ORDER BY v` beside a bare `v` and `-SUM(v) AS v`, grouped by the input `v`.
+    pub(crate) grouped_duplicate_order: Option<&'static str>,
 }

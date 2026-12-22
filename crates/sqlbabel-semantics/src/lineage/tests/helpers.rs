@@ -138,7 +138,7 @@ pub(crate) fn assert_shadowing_outputs(
     let aggregate: String = format!("SELECT status, SUM({column}) AS {column}");
     let twice: String =
         format!("{aggregate}, -MAX({column}) AS {column} FROM orders GROUP BY status");
-    let test_cases: [(&str, String, Option<&str>); 8] = [
+    let test_cases: [(&str, String, Option<&str>); 11] = [
         (
             "a bare ORDER BY name sorts by the aggregate output it names",
             format!("{aggregate} FROM orders GROUP BY status ORDER BY {column}"),
@@ -170,6 +170,25 @@ pub(crate) fn assert_shadowing_outputs(
             readings.having,
         ),
         (
+            "a name used twice inside an ORDER BY expression",
+            format!("{aggregate} FROM orders GROUP BY status ORDER BY {column} + {column}"),
+            readings.order_expression,
+        ),
+        (
+            "HAVING on a name used twice whose input column is not grouped",
+            format!(
+                "{aggregate} FROM orders GROUP BY status HAVING {column} > 3 AND {column} < 100"
+            ),
+            readings.having,
+        ),
+        (
+            "ORDER BY a grouped name a bare column and an alias share",
+            format!(
+                "SELECT {column}, -SUM({column}) AS {column} FROM orders GROUP BY {column} ORDER BY {column}"
+            ),
+            readings.grouped_duplicate_order,
+        ),
+        (
             "ORDER BY a name two different outputs share",
             format!("{twice} ORDER BY {column}"),
             readings.duplicate_order,
@@ -195,7 +214,11 @@ pub(crate) fn assert_shadowing_outputs(
                     "E221" => format!("Ambiguous output column '{column}' named by 2 select items"),
                     _ => "Column must be grouped or used in an aggregate function".to_owned(),
                 };
-                let start: usize = sql.rfind(column).unwrap_or_default();
+                let clause: usize = sql
+                    .rfind("ORDER BY")
+                    .max(sql.rfind("HAVING"))
+                    .unwrap_or_default();
+                let start: usize = clause + sql[clause..].find(column).unwrap_or_default();
                 vec![(if code == "E221" { "E221" } else { "E230" }, message, start)]
             }
         };
