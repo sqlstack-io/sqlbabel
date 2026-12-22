@@ -66,6 +66,21 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             expected_reason: "division",
         },
         RefuseTestCase {
+            description: "a NULL dividend does not protect intDiv from zero",
+            query: "WITH t(i,x,y) AS (VALUES (1,NULL,0),(2,5,2)) SELECT x // y AS r FROM t ORDER BY i",
+            expected_reason: "division",
+        },
+        RefuseTestCase {
+            description: "a NULL dividend does not protect modulo from zero",
+            query: "WITH t(i,x,y) AS (VALUES (1,NULL,0),(2,5,2)) SELECT x % y AS r FROM t ORDER BY i",
+            expected_reason: "division",
+        },
+        RefuseTestCase {
+            description: "different fractional spellings tie at the limit",
+            query: "WITH t(i,x) AS (VALUES (0,TIMESTAMP '2024-02-01 01:01:02.0'),(1,TIMESTAMP '2024-02-01 01:01:02.00'),(2,TIMESTAMP '2024-02-01 01:01:01.000')) SELECT i FROM t ORDER BY x LIMIT 2",
+            expected_reason: "order_by",
+        },
+        RefuseTestCase {
             description: "a non-ASCII case mapping",
             query: "WITH t(x) AS (VALUES ('OK'), ('É')) SELECT lower(x) AS r FROM t",
             expected_reason: "non-ASCII",
