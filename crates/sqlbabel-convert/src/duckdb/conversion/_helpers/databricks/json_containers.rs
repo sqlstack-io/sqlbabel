@@ -20,7 +20,7 @@ use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::constants::JSON_NULL;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
-fn checked(tag: &str, source: &str) -> String {
+pub(super) fn checked(tag: &str, source: &str) -> String {
     format!(
         "sqlbabel.json_checked_v7('{tag}', CAST({source} AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$'])"
     )

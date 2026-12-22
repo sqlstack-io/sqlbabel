@@ -68,4 +68,5 @@ pub(crate) mod variant_documents;
 pub(crate) mod variant_objects;
 pub(crate) mod variant_writers;
 pub(crate) mod variants;
+pub(crate) mod vectors;
 pub(crate) mod views;
