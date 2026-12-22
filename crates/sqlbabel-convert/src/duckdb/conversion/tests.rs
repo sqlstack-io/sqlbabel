@@ -4,6 +4,9 @@
 mod helpers;
 #[path = "tests/test_aggregates.rs"]
 mod test_aggregates;
+#[cfg(feature = "clickhouse")]
+#[path = "tests/test_clickhouse.rs"]
+mod test_clickhouse;
 #[path = "tests/test_convert.rs"]
 mod test_convert;
 #[cfg(feature = "databricks")]

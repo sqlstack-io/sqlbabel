@@ -16,7 +16,7 @@ use crate::results::main::load_result::load_result;
 use crate::results::models::{RecordedOutcome, SessionDefaults, StoredResult};
 use crate::reverse::_helpers::file_input::replay_sql;
 use crate::reverse::_helpers::source_members::source_members;
-use crate::reverse::constants::{STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
+use crate::reverse::constants::{CLICKHOUSE_VERSION, STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
 use crate::reverse::models::ReverseJudged;
 use crate::reverse::types::ReverseTarget;
 use crate::verify::main::case_comparator::case_comparator;
@@ -91,6 +91,16 @@ pub(crate) fn reverse_judge(
             return judged(Verdict::Failed { reason }, None, false);
         }
     };
+    if policy.duckdb_target == DuckdbTarget::ClickHouse
+        && (stored.metadata.warehouse_version != CLICKHOUSE_VERSION
+            || stored.metadata.effective_parameters.is_none()
+            || stored.metadata.session_parameters != case.session_parameters)
+    {
+        let reason = format!(
+            "expected the ClickHouse {CLICKHOUSE_VERSION} writer session and its measured settings"
+        );
+        return judged(Verdict::Failed { reason }, None, true);
+    }
     let unproven = match session_check(case, &stored.metadata, defaults) {
         SessionCheck::Mismatch(reason) => return judged(Verdict::Failed { reason }, None, false),
         SessionCheck::Matches => false,

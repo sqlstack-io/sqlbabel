@@ -476,14 +476,14 @@ endif
 	  uv run python -m scripts.check_sql_sizes $(DIALECT_SQL_SIZES) --baseline $(DIALECT_SQL_SIZE_BASELINE) \
 	    --allowances $(SQL_SIZE_ALLOWANCES) $$against; fi
 ifeq ($(DIALECT),duckdb)
-	$(MAKE) verify-duckdb-databricks verify-duckdb-snowflake
+	$(MAKE) verify-duckdb-clickhouse verify-duckdb-databricks verify-duckdb-snowflake
 endif
 
-.PHONY: verify-duckdb-databricks verify-duckdb-snowflake
+.PHONY: verify-duckdb-clickhouse verify-duckdb-databricks verify-duckdb-snowflake
 DUCKDB_TARGET_POLICY = crates/sqlbabel-policy/policy-duckdb-$*.toml
 DUCKDB_TARGET_PATHS = --evidence $(DUCKDB_TARGET_POLICY) --cases $(call convert_dir,duckdb,cases) \
   --results $(call convert_dir,duckdb,$*/results)
-verify-duckdb-databricks verify-duckdb-snowflake: verify-duckdb-%: python-module gate-build
+verify-duckdb-clickhouse verify-duckdb-databricks verify-duckdb-snowflake: verify-duckdb-%: python-module gate-build
 	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel verify --strict-errors \
 	  $(DUCKDB_TARGET_PATHS) --translation-statements target/translation-statements-duckdb-$*.json \
 	  --json > target/verify-duckdb-$*.json

@@ -47,6 +47,8 @@ pub enum DuckdbTarget {
     /// BigQuery GoogleSQL.
     #[default]
     Bigquery,
+    /// ClickHouse SQL.
+    ClickHouse,
     /// Databricks SQL.
     Databricks,
     /// Snowflake SQL.

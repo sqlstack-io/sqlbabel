@@ -1,0 +1,66 @@
+# DuckDB runs the source query. ClickHouse 26.1.12.23 runs its conversion.
+schema_version = 2
+source_dialect = "duckdb"
+duckdb_target = "clickhouse"
+
+[comparator]
+column_names = "exact"
+null_order = "nulls_last"
+timestamp_tz = "instant"
+
+[comparator.float_ulps]
+float32 = 0
+float64 = 0
+
+[[comparator.type_equality]]
+snowflake = "INT8"
+duckdb = "TINYINT"
+reason = "Both are signed 8-bit integers."
+
+[[comparator.type_equality]]
+snowflake = "INT16"
+duckdb = "SMALLINT"
+reason = "Both are signed 16-bit integers."
+
+[[comparator.type_equality]]
+snowflake = "INT32"
+duckdb = "INTEGER"
+reason = "Both are signed 32-bit integers."
+
+[[comparator.type_equality]]
+snowflake = "INT64"
+duckdb = "BIGINT"
+reason = "Both are signed 64-bit integers."
+
+[[comparator.type_equality]]
+snowflake = "BOOL"
+duckdb = "BOOLEAN"
+reason = "The same true and false values."
+
+[[comparator.type_equality]]
+snowflake = "STRING"
+duckdb = "VARCHAR"
+reason = "Compare UTF-8 text byte for byte."
+
+# The profile name comes from the shared DuckDB inputs.
+[session_profiles.bigquery-default-v1]
+description = "DuckDB and ClickHouse in UTC with explicit NULL ordering and binary text comparison."
+duckdb_time_zone = "UTC"
+
+[session_profiles.bigquery-default-v1.snowflake]
+TIMEZONE = "UTC"
+SESSION_TIMEZONE = "UTC"
+JOIN_USE_NULLS = 1
+TRANSFORM_NULL_IN = 0
+DECIMAL_CHECK_OVERFLOW = 1
+CAST_KEEP_NULLABLE = 1
+USE_QUERY_CACHE = 0
+UNION_DEFAULT_MODE = ""
+
+[edge_cases.translation]
+description = "Each DuckDB form has a typed input."
+required = ["type-combination"]
+
+[edge_cases.effect]
+description = "Keep effect cases visible when the target refuses them."
+required = ["effect"]
