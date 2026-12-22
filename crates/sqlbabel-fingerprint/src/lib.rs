@@ -4,6 +4,8 @@
 
 #[cfg(feature = "bigquery")]
 pub(crate) mod bigquery;
+#[cfg(feature = "clickhouse")]
+pub(crate) mod clickhouse;
 #[cfg(feature = "databricks")]
 pub(crate) mod databricks;
 pub(crate) mod dialects;

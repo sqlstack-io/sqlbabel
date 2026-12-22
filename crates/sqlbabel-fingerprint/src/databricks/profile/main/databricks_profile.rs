@@ -17,5 +17,6 @@ pub(crate) fn databricks_profile() -> FingerprintProfile {
                 uppers[index] == *word && uppers.get(index + 1).is_some_and(|after| after == next)
             })
         },
+        parse: None,
     }
 }
