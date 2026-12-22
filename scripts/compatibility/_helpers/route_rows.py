@@ -830,6 +830,43 @@ def _typed_literal_sites(sql: str) -> set[str]:
     return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
 
 
+def _point_sites(sql: str) -> set[str]:
+    """Point constructors and their binary encodings preserve both coordinates."""
+    query, separator, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
+    if not separator or not projection.endswith(' FROM "INPUT"'):
+        return set()
+    cells: str = re.sub(r'^SELECT CAST\(\d+ AS DECIMAL\(\d+,0\)\) AS "ORDINAL", ', "", query)
+    number: str = r"(?:0|-?[1-9]|-?[1-7][0-9]|-?80)"
+    tags: Counter[str] = Counter(
+        re.findall(
+            r"CAST\('sqlbabel:10028[12]#([a-f0-9]{12}): Not a point' AS INTEGER\)", projection
+        )
+    )
+    if re.fullmatch(rf"'POINT\({number} {number}\)' AS \"V\"", cells):
+        parsed: list[str] = re.findall(
+            r"CAST\('sqlbabel:100256#([a-f0-9]{12}): Error parsing geometry input' AS INTEGER\)",
+            projection,
+        )
+        direct: int = projection.count(
+            'list_transform(["INPUT"."V"], lambda raw: IF(regexp_matches(raw, '
+        )
+        binary: int = projection.count(
+            'hex(list_transform([list_transform([list_transform(["INPUT"."V"]'
+        )
+        if (
+            not direct
+            or direct + binary != len(parsed)
+            or binary != projection.count("Expected a point for binary output")
+        ):
+            return set()
+        tags.update(parsed)
+    elif not re.fullmatch(
+        rf'CAST\({number} AS DOUBLE\) AS "X", CAST\({number} AS DOUBLE\) AS "Y"', cells
+    ) or not projection.count('row("INPUT"."X","INPUT"."Y")],lambda pt:'):
+        return set()
+    return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
+
+
 def _shape_sites(sql: str) -> set[str]:
     """A canonical WKT literal parses before the reader checks the shape's domain."""
     query, separator, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
@@ -876,10 +913,10 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
         and not source.get("setup")
         and not program.get("registered_setup")
         and source.get("sql", "").startswith(JSON_INPUT)
-        and GEOMETRY_GUARD in source["sql"]
+        and (GEOMETRY_GUARD in source["sql"] or re.search(r"sqlbabel:10028[12]#", source["sql"]))
         and program["sql"].startswith("WITH `INPUT` AS (SELECT ")
     ):
-        return _shape_sites(source["sql"])
+        return _shape_sites(source["sql"]) | _point_sites(source["sql"])
     if (
         observed == ROWS
         and source.get("sql", "").startswith(JSON_INPUT)
