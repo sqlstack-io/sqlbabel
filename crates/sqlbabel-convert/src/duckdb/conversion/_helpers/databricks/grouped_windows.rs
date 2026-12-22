@@ -89,6 +89,9 @@ fn window(node: &Value, input: &Input, groups: &[String]) -> Result<(String, Duc
         }
         parts.push(column);
     }
+    if parts.is_empty() && matches!(op.as_str(), "max" | "sum") {
+        parts.push("1".to_owned());
+    }
     let mut spec = String::new();
     if !parts.is_empty() {
         spec = format!("PARTITION BY {}", parts.join(", "));
