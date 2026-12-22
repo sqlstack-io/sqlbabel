@@ -22,7 +22,7 @@ use crate::duckdb::conversion::constants::{
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 const ANGLE_TOLERANCE: f64 = 1e-9;
-const HALF_TURN: u32 = 180;
+pub(super) const HALF_TURN: u32 = 180;
 const MAX_COORDINATE: u32 = 80;
 
 pub(super) fn invalid() -> Refusal {
@@ -413,6 +413,10 @@ pub(super) fn shape_projection(
     log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
     if input.text_values.is_empty() {
+        if let Some(result) = super::spatial_lengths::haversine(node, input)? {
+            let _rule = log.rule(CAST_RULE);
+            return Ok(Some(result));
+        }
         if matches!(input.numeric_values.as_slice(), [_, _])
             && (node.get("subscript").is_some()
                 || node.get("paren").is_some()
@@ -459,6 +463,9 @@ pub(super) fn shape_projection(
     *shape = formula("NULL")?;
     let _rule = log.rule(CAST_RULE);
     if let Ok(result) = projection(&tree, &key, values, (geo, id)) {
+        return Ok(Some(result));
+    }
+    if let Some(result) = super::spatial_lengths::measurement(&tree, &key, values, geo)? {
         return Ok(Some(result));
     }
     if let Some(result) = super::spatial_boxes::derived(&tree, &key, values, (geo, id))? {

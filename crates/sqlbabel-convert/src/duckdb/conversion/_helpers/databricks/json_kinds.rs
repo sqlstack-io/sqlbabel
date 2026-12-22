@@ -176,7 +176,36 @@ fn document_text(node: &Value, checked: bool) -> Result<Value, Refusal> {
     Ok(result)
 }
 
-fn rows(node: &Value, checked: bool, clock: bool, binary: bool) -> Result<Value, Refusal> {
+fn typed_float(node: &Value) -> Result<Value, Refusal> {
+    let arg = &node["cast"]["this"]["subscript"]["this"]["function"]["args"][0]["array"]["expressions"]
+        [0];
+    let text = arg["cast"]["this"]["cast"]["this"]["literal"]["value"]
+        .as_str()
+        .ok_or_else(invalid)?;
+    let number = text.parse::<f64>().map_err(|_| invalid())?;
+    if !number.is_normal()
+        || !text
+            .bytes()
+            .all(|b| b.is_ascii_digit() || matches!(b, b'.' | b'e' | b'E' | b'+' | b'-'))
+    {
+        return Err(invalid());
+    }
+    let tag = guard_tag(node).ok_or_else(invalid)?;
+    let expected = format!(
+        r#"CAST(list_transform([CAST(CAST({text} AS DOUBLE) AS DOUBLE)], lambda held_double: (CASE WHEN held_double = 0 AND signbit(held_double) THEN CAST(CAST(CAST('json_fidelity#{tag}: a FLOAT in a VARIANT that is negative zero' AS INTEGER) AS "NULL") AS JSON) ELSE to_json(held_double) END))[1] AS VARIANT)"#
+    );
+    if !matches_formula(node, &expected)? {
+        return Err(invalid());
+    }
+    formula(&format!("'{text}'"))
+}
+
+fn rows(
+    node: &Value,
+    checked: bool,
+    clock: bool,
+    (binary, float): (bool, bool),
+) -> Result<Value, Refusal> {
     let mut result = node.clone();
     let mut nullable = false;
     let mut stack = vec![&mut result];
@@ -203,6 +232,8 @@ fn rows(node: &Value, checked: bool, clock: bool, binary: bool) -> Result<Value,
         };
         *value = if clock {
             typed_clock(value)?
+        } else if float {
+            typed_float(value)?
         } else if binary {
             let text = typed_binary(value)?;
             nullable |= text["cast"]["this"].get("null").is_some();
@@ -311,10 +342,11 @@ pub(super) fn literal_kinds(
     };
     let clock = first["paren"]["this"].get("eq").is_some();
     let binary = first["paren"]["this"].get("case").is_some();
+    let float = first["subscript"]["this"]["function"]["args"][0]["array"]["expressions"][0]["cast"]["this"].get("column").is_some();
     if !clock && data.get("union").is_none() {
         return Ok(None);
     }
-    let Ok(normalized) = rows(data, checked, clock, binary) else {
+    let Ok(normalized) = rows(data, checked, clock, (binary, float)) else {
         return Ok(None);
     };
     *data = normalized;
@@ -374,9 +406,13 @@ pub(super) fn literal_kinds(
             return Err(invalid());
         }
         let expr = field(alias, "this");
-        let sql = if clock || binary {
+        let sql = if clock || binary || float {
             let expected = if clock {
                 format!("(json_type({source}) = 'VARCHAR')")
+            } else if float {
+                format!(
+                    "list_transform([CAST({source} AS JSON)], lambda v: json_type(v) IN ('DOUBLE', 'BIGINT', 'UBIGINT'))[1]"
+                )
             } else {
                 format!("(CASE WHEN {source} IS NOT NULL THEN true END)")
             };
