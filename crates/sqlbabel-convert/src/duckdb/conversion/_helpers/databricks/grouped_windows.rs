@@ -11,7 +11,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     bound_column, expression, name,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
-use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
+use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, same};
 use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_term};
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
@@ -89,9 +89,6 @@ fn window(node: &Value, input: &Input, groups: &[String]) -> Result<(String, Duc
         }
         parts.push(column);
     }
-    if parts.is_empty() && matches!(op.as_str(), "max" | "sum") {
-        parts.push("1".to_owned());
-    }
     let mut spec = String::new();
     if !parts.is_empty() {
         spec = format!("PARTITION BY {}", parts.join(", "));
@@ -141,6 +138,37 @@ fn window(node: &Value, input: &Input, groups: &[String]) -> Result<(String, Duc
     }
 }
 
+fn projected(node: &Value, items: &[Value]) -> Result<String, Refusal> {
+    let item = items
+        .iter()
+        .find(|item| same(&item["alias"]["this"], node))
+        .ok_or_else(invalid)?;
+    Ok(format!("`{}`", name(&item["alias"]["alias"])?))
+}
+
+/// Resolve both sides against the already computed SELECT list, outside the window stage.
+fn majority(node: &Value, items: &[Value]) -> Result<String, Refusal> {
+    let condition = &node["paren"]["this"]["or"];
+    let gt = &condition["left"]["paren"]["this"]["gt"];
+    let total = &gt["right"];
+    let n = &condition["right"]["paren"]["this"]["eq"]["left"];
+    let mut shape = node.clone();
+    if !count(n)? || total["cast"]["this"].get("window_function").is_none() {
+        return Err(invalid());
+    }
+    shape["paren"]["this"]["or"]["left"]["paren"]["this"]["gt"]["right"] =
+        serde_json::json!({"literal":{"literal_type":"number","value":"0"}});
+    if !matches_formula(
+        &shape,
+        "((CAST((CAST(CAST(count(*) AS DECIMAL(18,0)) AS DECIMAL(38,0)) * CAST(2 AS DECIMAL(38,0))) AS DECIMAL(19,0)) > 0) OR (CAST(count(*) AS DECIMAL(18,0)) = CAST(1 AS DECIMAL(1,0))))",
+    )? {
+        return Err(invalid());
+    }
+    let count = projected(n, items)?;
+    let total = projected(total, items)?;
+    Ok(format!("{count} * 2 > {total} OR {count} = 1"))
+}
+
 fn predicate(
     node: &Value,
     input: &Input,
@@ -152,22 +180,6 @@ fn predicate(
     understood(test, kind, &["left", "right"])?;
     let left = &test["left"];
     let right = &test["right"];
-    if matches!(kind, "or") {
-        return Ok(format!(
-            "({} OR {})",
-            predicate(left, input, groups, log)?,
-            predicate(right, input, groups, log)?
-        ));
-    }
-    if matches!(kind, "gt")
-        && matches_formula(
-            left,
-            "CAST((CAST(CAST(count(*) AS DECIMAL(18,0)) AS DECIMAL(38,0)) * CAST(2 AS DECIMAL(38,0))) AS DECIMAL(19,0))",
-        )?
-    {
-        let (total, _) = window(right, input, groups)?;
-        return Ok(format!("COUNT(*) * 2 > {total}"));
-    }
     let op = match kind {
         "eq" => "=",
         "gte" => ">=",
@@ -284,7 +296,8 @@ pub(super) fn filtered_windows(
     if !projected_window && test["cast"]["this"].get("window_function").is_none() {
         return Err(invalid());
     }
-    let (suffix, filter) = clauses(node, &input, &groups, log)?;
+    let (suffix, extra, filter) = clauses(node, &input, &groups, log)?;
+    fields.extend(extra);
     if log.divergence_mark() > 0 {
         return Err(invalid());
     }
@@ -295,7 +308,7 @@ pub(super) fn filtered_windows(
         .join(", ");
     let order = output_order(node, &input, &keys)?;
     let sql = format!(
-        "{prefix}SELECT {output} FROM (SELECT {}, {filter} AS `__keep`{from}{suffix}) AS `ranked` WHERE `__keep`{order}",
+        "{prefix}SELECT {output} FROM (SELECT {}{from}{suffix}) AS `ranked` WHERE {filter}{order}",
         fields.join(", ")
     );
     Ok(Some((sql, columns)))
@@ -306,7 +319,7 @@ fn clauses(
     input: &Input,
     groups: &[String],
     log: &ProvenanceLog,
-) -> Result<(String, String), Refusal> {
+) -> Result<(String, Option<String>, String), Refusal> {
     let clause = understood(&node["qualify"], "qualify", &["this"])?;
     let test = field(clause, "this");
     let mut suffix = String::new();
@@ -319,6 +332,13 @@ fn clauses(
                 return Err(invalid());
             }
             suffix.push_str(&format!(" HAVING {}", predicate(test, input, groups, log)?));
+        }
+        if test["paren"]["this"].get("or").is_some() {
+            return Ok((
+                suffix,
+                None,
+                majority(test, node["expressions"].as_array().ok_or_else(invalid)?)?,
+            ));
         }
         predicate(test, input, groups, log)?
     } else if node["having"].is_null()
@@ -333,7 +353,11 @@ fn clauses(
     } else {
         return Err(invalid());
     };
-    Ok((suffix, filter))
+    Ok((
+        suffix,
+        Some(format!("{filter} AS `__keep`")),
+        "`__keep`".to_owned(),
+    ))
 }
 
 fn output_order(node: &Value, input: &Input, keys: &[String]) -> Result<String, Refusal> {
