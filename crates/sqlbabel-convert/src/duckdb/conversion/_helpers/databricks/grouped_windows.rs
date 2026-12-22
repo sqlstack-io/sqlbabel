@@ -67,74 +67,122 @@ fn reduction(node: &Value, input: &Input) -> Result<(String, DuckdbType), Refusa
     Ok((format!("CAST(SUM(`{column}`) AS DECIMAL({digits},0))"), ty))
 }
 
-fn window(node: &Value, input: &Input, groups: &[String]) -> Result<(String, DuckdbType), Refusal> {
-    let (value, ty) = if let Some(cast) = node.get("cast") {
-        understood(cast, "cast", &["this", "to"])?;
-        (&cast["this"], Some(target_type(&cast["to"])?))
-    } else {
-        (node, None)
-    };
-    let fields = understood(
-        &value["window_function"],
-        "window_function",
-        &["this", "over"],
-    )?;
-    let (op, args) = scalar(&field(fields, "this")["function"])?;
-    let over = understood(field(fields, "over"), "over", &["partition_by", "order_by"])?;
-    let mut parts: Vec<String> = Vec::new();
-    for column in list(over, "partition_by") {
-        let column = key(column, input)?;
-        if !groups.contains(&column) {
-            return Err(invalid());
+/// Databricks needs the grouped reductions materialized before combining different window partitions.
+#[derive(Default)]
+struct Groups {
+    keys: Vec<String>,
+    metrics: Vec<String>,
+}
+
+impl Groups {
+    fn metric(&mut self, sql: String) -> String {
+        let index = self
+            .metrics
+            .iter()
+            .position(|x| x == &sql)
+            .unwrap_or_else(|| {
+                self.metrics.push(sql);
+                self.metrics.len() - 1
+            });
+        format!("`__metric{index}`")
+    }
+
+    fn source(&self, from: String, suffix: &str) -> String {
+        if self.keys.is_empty() {
+            return from;
         }
-        parts.push(column);
+        let mut terms = self.keys.clone();
+        terms.extend(
+            self.metrics
+                .iter()
+                .enumerate()
+                .map(|(i, x)| format!("{x} AS `__metric{i}`")),
+        );
+        format!(
+            " FROM (SELECT {}{from}{suffix}) AS `grouped`",
+            terms.join(", ")
+        )
     }
-    let mut spec = String::new();
-    if !parts.is_empty() {
-        spec = format!("PARTITION BY {}", parts.join(", "));
-    }
-    match (op.as_str(), args, list(over, "order_by"), ty) {
-        (
-            "rank",
-            [],
-            [term],
-            Some(
-                target @ DuckdbType::Decimal {
-                    precision,
-                    scale: 0,
-                },
-            ),
-        ) if bounded_count(input, precision) => {
-            let term = understood(term, "order_by", &["this", "desc", "nulls_first"])?;
-            let (metric, _) = reduction(field(term, "this"), input)?;
-            let order = order_term(&metric, flag(term, "desc"), flag(term, "nulls_first"));
-            if !spec.is_empty() {
-                spec.push(' ');
+
+    fn window(&mut self, node: &Value, input: &Input) -> Result<(String, DuckdbType), Refusal> {
+        let (value, ty) = if let Some(cast) = node.get("cast") {
+            understood(cast, "cast", &["this", "to"])?;
+            (&cast["this"], Some(target_type(&cast["to"])?))
+        } else {
+            (node, None)
+        };
+        let fields = understood(
+            &value["window_function"],
+            "window_function",
+            &["this", "over"],
+        )?;
+        let (op, args) = scalar(&field(fields, "this")["function"])?;
+        let over = understood(field(fields, "over"), "over", &["partition_by", "order_by"])?;
+        let mut parts: Vec<String> = Vec::new();
+        for column in list(over, "partition_by") {
+            let column = key(column, input)?;
+            if !self.keys.contains(&column) {
+                return Err(invalid());
             }
-            Ok((
-                format!("CAST(RANK() OVER ({spec}ORDER BY {order}) AS DECIMAL({precision},0))"),
+            parts.push(column);
+        }
+        let mut spec = String::new();
+        if !parts.is_empty() {
+            spec = format!("PARTITION BY {}", parts.join(", "));
+        }
+        match (op.as_str(), args, list(over, "order_by"), ty) {
+            (
+                "rank",
+                [],
+                [term],
+                Some(
+                    target @ DuckdbType::Decimal {
+                        precision,
+                        scale: 0,
+                    },
+                ),
+            ) if bounded_count(input, precision) => {
+                let term = understood(term, "order_by", &["this", "desc", "nulls_first"])?;
+                let (metric, _) = reduction(field(term, "this"), input)?;
+                let order = order_term(
+                    &self.metric(metric),
+                    flag(term, "desc"),
+                    flag(term, "nulls_first"),
+                );
+                if !spec.is_empty() {
+                    spec.push(' ');
+                }
+                Ok((
+                    format!("CAST(RANK() OVER ({spec}ORDER BY {order}) AS DECIMAL({precision},0))"),
+                    target,
+                ))
+            }
+            (
+                "sum",
+                [arg],
+                [],
+                Some(
+                    target @ DuckdbType::Decimal {
+                        precision,
+                        scale: 0,
+                    },
+                ),
+            ) if count(arg)? && bounded_count(input, precision) => Ok((
+                format!(
+                    "CAST(SUM({}) OVER ({spec}) AS DECIMAL({precision},0))",
+                    self.metric(reduction(arg, input)?.0)
+                ),
                 target,
-            ))
+            )),
+            ("max", [arg], [], None) => {
+                let (metric, target) = reduction(arg, input)?;
+                Ok((
+                    format!("MAX({}) OVER ({spec})", self.metric(metric)),
+                    target,
+                ))
+            }
+            _ => Err(invalid()),
         }
-        (
-            "sum",
-            [arg],
-            [],
-            Some(
-                target @ DuckdbType::Decimal {
-                    precision,
-                    scale: 0,
-                },
-            ),
-        ) if count(arg)? && bounded_count(input, precision) => Ok((
-            format!("CAST(SUM(COUNT(*)) OVER ({spec}) AS DECIMAL({precision},0))"),
-            target,
-        )),
-        ("max", [arg], [], None) => {
-            let (metric, target) = reduction(arg, input)?;
-            Ok((format!("MAX({metric}) OVER ({spec})"), target))
-        }
-        _ => Err(invalid()),
     }
 }
 
@@ -169,34 +217,36 @@ fn majority(node: &Value, items: &[Value]) -> Result<String, Refusal> {
     Ok(format!("{count} * 2 > {total} OR {count} = 1"))
 }
 
-fn predicate(
-    node: &Value,
-    input: &Input,
-    groups: &[String],
-    log: &ProvenanceLog,
-) -> Result<String, Refusal> {
-    let inner = understood(&node["paren"], "paren", &["this"])?;
-    let (kind, test) = node_kind(field(inner, "this")).ok_or_else(invalid)?;
-    understood(test, kind, &["left", "right"])?;
-    let left = &test["left"];
-    let right = &test["right"];
-    let op = match kind {
-        "eq" => "=",
-        "gte" => ">=",
-        _ => return Err(invalid()),
-    };
-    let sql = if count(left)? {
-        "COUNT(*)".to_owned()
-    } else {
-        window(left, input, groups)?.0
-    };
-    if right["cast"]["this"].get("literal").is_none() {
-        return Err(invalid());
+impl Groups {
+    fn predicate(
+        &mut self,
+        node: &Value,
+        input: &Input,
+        log: &ProvenanceLog,
+    ) -> Result<String, Refusal> {
+        let inner = understood(&node["paren"], "paren", &["this"])?;
+        let (kind, test) = node_kind(field(inner, "this")).ok_or_else(invalid)?;
+        understood(test, kind, &["left", "right"])?;
+        let left = &test["left"];
+        let right = &test["right"];
+        let op = match kind {
+            "eq" => "=",
+            "gte" => ">=",
+            _ => return Err(invalid()),
+        };
+        let sql = if count(left)? {
+            "COUNT(*)".to_owned()
+        } else {
+            self.window(left, input)?.0
+        };
+        if right["cast"]["this"].get("literal").is_none() {
+            return Err(invalid());
+        }
+        let (bound, DuckdbType::Decimal { scale: 0, .. }) = expression(right, input, log)? else {
+            return Err(invalid());
+        };
+        Ok(format!("{sql} {op} {bound}"))
     }
-    let (bound, DuckdbType::Decimal { scale: 0, .. }) = expression(right, input, log)? else {
-        return Err(invalid());
-    };
-    Ok(format!("{sql} {op} {bound}"))
 }
 
 pub(super) fn filtered_windows(
@@ -237,7 +287,7 @@ pub(super) fn filtered_windows(
         return Err(invalid());
     }
     let _rule = log.rule(WINDOW_RULE);
-    let mut groups: Vec<String> = Vec::new();
+    let mut groups = Groups::default();
     if input.grouped {
         let _aggregate = log.rule(AGGREGATE_RULE);
         let group = understood(&node["group_by"], "group_by", &["expressions"])?;
@@ -245,9 +295,14 @@ pub(super) fn filtered_windows(
             if term.get("column").is_none() {
                 return Err(invalid());
             }
-            groups.push(key(term, &input)?);
+            let column = key(term, &input)?;
+            if column.to_ascii_lowercase().starts_with("`__metric") || groups.keys.contains(&column)
+            {
+                return Err(invalid());
+            }
+            groups.keys.push(column);
         }
-        if groups.is_empty() {
+        if groups.keys.is_empty() {
             return Err(invalid());
         }
     }
@@ -268,7 +323,7 @@ pub(super) fn filtered_windows(
         let value = field(alias, "this");
         let (sql, ty) = if let Some(col) = value.get("column") {
             let (source, ty) = bound_column(col, &input)?;
-            if source != id || input.grouped && !groups.contains(&key(value, &input)?) {
+            if source != id || input.grouped && !groups.keys.contains(&key(value, &input)?) {
                 return Err(invalid());
             }
             keys.push(id.clone());
@@ -284,10 +339,11 @@ pub(super) fn filtered_windows(
             }
             projection(value, &input, log)?
         } else if count(value)? {
-            reduction(value, &input)?
+            let (sql, ty) = reduction(value, &input)?;
+            (groups.metric(sql), ty)
         } else {
             projected_window = true;
-            window(value, &input, &groups)?
+            groups.window(value, &input)?
         };
         fields.push(format!("{sql} AS `{id}`"));
         columns.push((id, ty));
@@ -296,7 +352,8 @@ pub(super) fn filtered_windows(
     if !projected_window && test["cast"]["this"].get("window_function").is_none() {
         return Err(invalid());
     }
-    let (suffix, extra, filter) = clauses(node, &input, &groups, log)?;
+    let (suffix, extra, filter) = groups.clauses(node, &input, log)?;
+    let from = groups.source(from, &suffix);
     fields.extend(extra);
     if log.divergence_mark() > 0 {
         return Err(invalid());
@@ -308,56 +365,63 @@ pub(super) fn filtered_windows(
         .join(", ");
     let order = output_order(node, &input, &keys)?;
     let sql = format!(
-        "{prefix}SELECT {output} FROM (SELECT {}{from}{suffix}) AS `ranked` WHERE {filter}{order}",
+        "{prefix}SELECT {output} FROM (SELECT {}{from}) AS `ranked` WHERE {filter}{order}",
         fields.join(", ")
     );
     Ok(Some((sql, columns)))
 }
 
-fn clauses(
-    node: &Value,
-    input: &Input,
-    groups: &[String],
-    log: &ProvenanceLog,
-) -> Result<(String, Option<String>, String), Refusal> {
-    let clause = understood(&node["qualify"], "qualify", &["this"])?;
-    let test = field(clause, "this");
-    let mut suffix = String::new();
-    let filter = if input.grouped {
-        suffix = format!(" GROUP BY {}", groups.join(", "));
-        if !node["having"].is_null() {
-            let having = understood(&node["having"], "having", &["this"])?;
-            let test = field(having, "this");
-            if !count(&test["paren"]["this"]["gte"]["left"])? {
+impl Groups {
+    fn clauses(
+        &mut self,
+        node: &Value,
+        input: &Input,
+        log: &ProvenanceLog,
+    ) -> Result<(String, Option<String>, String), Refusal> {
+        let clause = understood(&node["qualify"], "qualify", &["this"])?;
+        let test = field(clause, "this");
+        let mut suffix = String::new();
+        let filter = if input.grouped {
+            suffix = format!(" GROUP BY {}", self.keys.join(", "));
+            if !node["having"].is_null() {
+                let having = understood(&node["having"], "having", &["this"])?;
+                let test = field(having, "this");
+                if !count(&test["paren"]["this"]["gte"]["left"])? {
+                    return Err(invalid());
+                }
+                suffix.push_str(&format!(" HAVING {}", self.predicate(test, input, log)?));
+            }
+            if test["paren"]["this"].get("or").is_some() {
+                return Ok((
+                    suffix,
+                    None,
+                    majority(test, node["expressions"].as_array().ok_or_else(invalid)?)?,
+                ));
+            }
+            if count(&test["paren"]["this"]["eq"]["left"])?
+                || count(&test["paren"]["this"]["gte"]["left"])?
+            {
                 return Err(invalid());
             }
-            suffix.push_str(&format!(" HAVING {}", predicate(test, input, groups, log)?));
-        }
-        if test["paren"]["this"].get("or").is_some() {
-            return Ok((
-                suffix,
-                None,
-                majority(test, node["expressions"].as_array().ok_or_else(invalid)?)?,
-            ));
-        }
-        predicate(test, input, groups, log)?
-    } else if node["having"].is_null()
-        && test["paren"]["this"]["eq"]["left"]["column"]["table"].is_object()
-        && test["paren"]["this"]["eq"]["right"]["cast"]["this"]
-            .get("literal")
-            .is_some()
-    {
-        expression(test, input, log)?.0
-    } else if node["having"].is_null() {
-        qualify(test, input, log)?
-    } else {
-        return Err(invalid());
-    };
-    Ok((
-        suffix,
-        Some(format!("{filter} AS `__keep`")),
-        "`__keep`".to_owned(),
-    ))
+            self.predicate(test, input, log)?
+        } else if node["having"].is_null()
+            && test["paren"]["this"]["eq"]["left"]["column"]["table"].is_object()
+            && test["paren"]["this"]["eq"]["right"]["cast"]["this"]
+                .get("literal")
+                .is_some()
+        {
+            expression(test, input, log)?.0
+        } else if node["having"].is_null() {
+            qualify(test, input, log)?
+        } else {
+            return Err(invalid());
+        };
+        Ok((
+            suffix,
+            Some(format!("{filter} AS `__keep`")),
+            "`__keep`".to_owned(),
+        ))
+    }
 }
 
 fn output_order(node: &Value, input: &Input, keys: &[String]) -> Result<String, Refusal> {
