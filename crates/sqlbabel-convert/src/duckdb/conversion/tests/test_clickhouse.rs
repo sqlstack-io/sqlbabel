@@ -21,6 +21,21 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             query: "WITH t(x) AS (VALUES (1),(NULL)) SELECT x IS NULL AS r FROM t",
             expected_sql: "toBool(`src`.`x` IS NULL)",
         },
+        ConvertTestCase {
+            description: "the last Date32 day is day 365",
+            query: "SELECT dayofyear(DATE '2299-12-31') AS r",
+            expected_sql: "dateDiff('day', toDate32(",
+        },
+        ConvertTestCase {
+            description: "invalid text becomes a typed NULL",
+            query: "WITH t(x) AS (VALUES ('12'), ('bad'), (NULL)) SELECT TRY_CAST(x AS INTEGER) AS r FROM t",
+            expected_sql: "toInt32OrNull(`src`.`x`)",
+        },
+        ConvertTestCase {
+            description: "nullable comparisons feed a searched CASE",
+            query: "WITH t(x) AS (VALUES (1), (NULL)) SELECT CASE WHEN x > 0 THEN x ELSE 0 END AS r FROM t",
+            expected_sql: "if((`src`.`x` > ",
+        },
     ];
     for test_case in test_cases {
         let result = analyze_clickhouse(test_case.query);
@@ -35,6 +50,26 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
 #[test]
 fn given_unproven_inputs_when_converting_then_refuse() {
     let test_cases = [
+        RefuseTestCase {
+            description: "overflow in the second input row",
+            query: "WITH t(x) AS (VALUES (1), (2147483647)) SELECT x + 1 AS r FROM t",
+            expected_reason: "overflow",
+        },
+        RefuseTestCase {
+            description: "integer division by zero",
+            query: "SELECT 3 // 0 AS r",
+            expected_reason: "division",
+        },
+        RefuseTestCase {
+            description: "a non-ASCII case mapping",
+            query: "WITH t(x) AS (VALUES ('OK'), ('É')) SELECT lower(x) AS r FROM t",
+            expected_reason: "non-ASCII",
+        },
+        RefuseTestCase {
+            description: "a millisecond timestamp is not a microsecond timestamp",
+            query: "SELECT TIMESTAMP_MS '2024-02-29 10:11:12.345' AS r",
+            expected_reason: "timestamp precision",
+        },
         RefuseTestCase {
             description: "external table",
             query: "SELECT count(*) AS n FROM external_table",
