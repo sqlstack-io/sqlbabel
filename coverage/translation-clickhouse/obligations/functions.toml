@@ -2820,6 +2820,50 @@ cases = ["cases/translation/functions/date-time.addhours.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.date-time.addmicroseconds.t001"
+form = "ch.functions.date-time.addmicroseconds"
+kind = "type_combination"
+target = "DateTime, UInt8"
+note = "addMicroseconds with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.addmicroseconds.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.addmicroseconds.t002"
+form = "ch.functions.date-time.addmicroseconds"
+kind = "null_argument"
+target = "Nullable(DateTime), Nullable(Int8)"
+note = "addMicroseconds with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.addmicroseconds.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.addmilliseconds.t001"
+form = "ch.functions.date-time.addmilliseconds"
+kind = "type_combination"
+target = "DateTime, UInt8"
+note = "addMilliseconds with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.addmilliseconds.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.addmilliseconds.t002"
+form = "ch.functions.date-time.addmilliseconds"
+kind = "null_argument"
+target = "Nullable(DateTime), Nullable(Int8)"
+note = "addMilliseconds with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.addmilliseconds.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.date-time.addminutes.t001"
 form = "ch.functions.date-time.addminutes"
 kind = "type_combination"
@@ -3389,6 +3433,50 @@ note = "subtractHours with Nullable(DateTime) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/date-time.subtracthours.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.subtractmicroseconds.t001"
+form = "ch.functions.date-time.subtractmicroseconds"
+kind = "type_combination"
+target = "DateTime, UInt8"
+note = "subtractMicroseconds with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.subtractmicroseconds.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.subtractmicroseconds.t002"
+form = "ch.functions.date-time.subtractmicroseconds"
+kind = "null_argument"
+target = "Nullable(DateTime), Nullable(Int8)"
+note = "subtractMicroseconds with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.subtractmicroseconds.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.subtractmilliseconds.t001"
+form = "ch.functions.date-time.subtractmilliseconds"
+kind = "type_combination"
+target = "DateTime, UInt8"
+note = "subtractMilliseconds with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.subtractmilliseconds.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.subtractmilliseconds.t002"
+form = "ch.functions.date-time.subtractmilliseconds"
+kind = "null_argument"
+target = "Nullable(DateTime), Nullable(Int8)"
+note = "subtractMilliseconds with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.subtractmilliseconds.toml#t002_null"]
 required = true
 
 [[obligation]]

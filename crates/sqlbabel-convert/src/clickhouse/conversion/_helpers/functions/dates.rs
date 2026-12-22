@@ -133,6 +133,20 @@ fn shift(name: &str, value: &Emitted, count: &Emitted) -> Option<Emitted> {
     } else {
         (-1, name.strip_prefix("subtract")?)
     };
+    if matches!(unit, "Milliseconds" | "Microseconds") {
+        let (precision, micros) = match unit {
+            "Milliseconds" => (MILLISECOND_DIGITS, 1000 * sign),
+            _ => (6, sign),
+        };
+        return Some(Emitted::typed(
+            format!(
+                "make_timestamp(epoch_us({}) + CAST({} AS BIGINT) * ({micros}))",
+                value.sql, count.sql
+            ),
+            ClickHouseType::DateTime64 { precision },
+            value.nullable || count.nullable,
+        ));
+    }
     let ticks = if matches!(unit, "Months" | "Quarters" | "Years") {
         let months = sign
             * match unit {
