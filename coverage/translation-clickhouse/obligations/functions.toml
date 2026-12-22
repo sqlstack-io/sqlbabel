@@ -14445,3 +14445,487 @@ catches = "a NULL argument returning a value, or raising where ClickHouse return
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/type-conversion.touuidorzero.toml#t002_null"]
 required = true
+
+[[obligation]]
+id = "ch.functions.url.cutfragment.t001"
+form = "ch.functions.url.cutfragment"
+kind = "type_combination"
+target = "String"
+note = "cutFragment with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.cutfragment.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.cutfragment.t002"
+form = "ch.functions.url.cutfragment"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "cutFragment with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.cutfragment.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.cutquerystring.t001"
+form = "ch.functions.url.cutquerystring"
+kind = "type_combination"
+target = "String"
+note = "cutQueryString with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.cutquerystring.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.cutquerystring.t002"
+form = "ch.functions.url.cutquerystring"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "cutQueryString with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.cutquerystring.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.cutquerystringandfragment.t001"
+form = "ch.functions.url.cutquerystringandfragment"
+kind = "type_combination"
+target = "String"
+note = "cutQueryStringAndFragment with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.cutquerystringandfragment.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.cutquerystringandfragment.t002"
+form = "ch.functions.url.cutquerystringandfragment"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "cutQueryStringAndFragment with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.cutquerystringandfragment.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.cutwww.t001"
+form = "ch.functions.url.cutwww"
+kind = "type_combination"
+target = "String"
+note = "cutWWW with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.cutwww.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.cutwww.t002"
+form = "ch.functions.url.cutwww"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "cutWWW with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.cutwww.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.decodeurlcomponent.t001"
+form = "ch.functions.url.decodeurlcomponent"
+kind = "type_combination"
+target = "String"
+note = "decodeURLComponent with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.decodeurlcomponent.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.decodeurlcomponent.t002"
+form = "ch.functions.url.decodeurlcomponent"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "decodeURLComponent with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.decodeurlcomponent.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.decodeurlformcomponent.t001"
+form = "ch.functions.url.decodeurlformcomponent"
+kind = "type_combination"
+target = "String"
+note = "decodeURLFormComponent with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.decodeurlformcomponent.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.decodeurlformcomponent.t002"
+form = "ch.functions.url.decodeurlformcomponent"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "decodeURLFormComponent with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.decodeurlformcomponent.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.domain.t001"
+form = "ch.functions.url.domain"
+kind = "type_combination"
+target = "String"
+note = "domain with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.domain.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.domain.t002"
+form = "ch.functions.url.domain"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "domain with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.domain.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.domainrfc.t001"
+form = "ch.functions.url.domainrfc"
+kind = "type_combination"
+target = "String"
+note = "domainRFC with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.domainrfc.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.domainrfc.t002"
+form = "ch.functions.url.domainrfc"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "domainRFC with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.domainrfc.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.domainwithoutwww.t001"
+form = "ch.functions.url.domainwithoutwww"
+kind = "type_combination"
+target = "String"
+note = "domainWithoutWWW with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.domainwithoutwww.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.domainwithoutwww.t002"
+form = "ch.functions.url.domainwithoutwww"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "domainWithoutWWW with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.domainwithoutwww.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.domainwithoutwwwrfc.t001"
+form = "ch.functions.url.domainwithoutwwwrfc"
+kind = "type_combination"
+target = "String"
+note = "domainWithoutWWWRFC with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.domainwithoutwwwrfc.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.domainwithoutwwwrfc.t002"
+form = "ch.functions.url.domainwithoutwwwrfc"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "domainWithoutWWWRFC with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.domainwithoutwwwrfc.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.encodeurlcomponent.t001"
+form = "ch.functions.url.encodeurlcomponent"
+kind = "type_combination"
+target = "String"
+note = "encodeURLComponent with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.encodeurlcomponent.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.encodeurlcomponent.t002"
+form = "ch.functions.url.encodeurlcomponent"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "encodeURLComponent with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.encodeurlcomponent.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.encodeurlformcomponent.t001"
+form = "ch.functions.url.encodeurlformcomponent"
+kind = "type_combination"
+target = "String"
+note = "encodeURLFormComponent with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.encodeurlformcomponent.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.encodeurlformcomponent.t002"
+form = "ch.functions.url.encodeurlformcomponent"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "encodeURLFormComponent with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.encodeurlformcomponent.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.fragment.t001"
+form = "ch.functions.url.fragment"
+kind = "type_combination"
+target = "String"
+note = "fragment with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.fragment.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.fragment.t002"
+form = "ch.functions.url.fragment"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "fragment with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.fragment.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.path.t001"
+form = "ch.functions.url.path"
+kind = "type_combination"
+target = "String"
+note = "path with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.path.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.path.t002"
+form = "ch.functions.url.path"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "path with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.path.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.pathfull.t001"
+form = "ch.functions.url.pathfull"
+kind = "type_combination"
+target = "String"
+note = "pathFull with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.pathfull.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.pathfull.t002"
+form = "ch.functions.url.pathfull"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "pathFull with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.pathfull.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.port.t001"
+form = "ch.functions.url.port"
+kind = "type_combination"
+target = "String"
+note = "port with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.port.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.port.t002"
+form = "ch.functions.url.port"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "port with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.port.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.portrfc.t001"
+form = "ch.functions.url.portrfc"
+kind = "type_combination"
+target = "String"
+note = "portRFC with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.portrfc.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.portrfc.t002"
+form = "ch.functions.url.portrfc"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "portRFC with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.portrfc.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.protocol.t001"
+form = "ch.functions.url.protocol"
+kind = "type_combination"
+target = "String"
+note = "protocol with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.protocol.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.protocol.t002"
+form = "ch.functions.url.protocol"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "protocol with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.protocol.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.querystring.t001"
+form = "ch.functions.url.querystring"
+kind = "type_combination"
+target = "String"
+note = "queryString with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.querystring.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.querystring.t002"
+form = "ch.functions.url.querystring"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "queryString with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.querystring.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.querystringandfragment.t001"
+form = "ch.functions.url.querystringandfragment"
+kind = "type_combination"
+target = "String"
+note = "queryStringAndFragment with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.querystringandfragment.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.querystringandfragment.t002"
+form = "ch.functions.url.querystringandfragment"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "queryStringAndFragment with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.querystringandfragment.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.topleveldomain.t001"
+form = "ch.functions.url.topleveldomain"
+kind = "type_combination"
+target = "String"
+note = "topLevelDomain with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.topleveldomain.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.topleveldomain.t002"
+form = "ch.functions.url.topleveldomain"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "topLevelDomain with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.topleveldomain.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.topleveldomainrfc.t001"
+form = "ch.functions.url.topleveldomainrfc"
+kind = "type_combination"
+target = "String"
+note = "topLevelDomainRFC with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.topleveldomainrfc.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.url.topleveldomainrfc.t002"
+form = "ch.functions.url.topleveldomainrfc"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "topLevelDomainRFC with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/url.topleveldomainrfc.toml#t002_null"]
+required = true

@@ -38,6 +38,8 @@ pub const NUMBER_FUNCTION_RULE: &str = "rule.clickhouse.number_function";
 pub const STRING_RULE: &str = "rule.clickhouse.strings";
 /// ClickHouse rejects larger repeat counts with TOO_LARGE_STRING_SIZE.
 pub const MAX_REPEAT: i128 = 1_000_000;
+/// HTTP URLs with DNS names, optional numeric port, path, query and fragment, with no user info.
+pub const HTTP_URL: &str = r"https?://(?:[a-z0-9-]+\.)+[a-z]+(?::[0-9]{1,5})?(?:/[a-zA-Z0-9_./%~-]*)?(?:\?[a-zA-Z0-9_.%&=+~-]*)?(?:#[a-zA-Z0-9_.%~-]*)?";
 /// `hex`, `bin`, `unhex`, `unbin` and `char` at the width of their operand types.
 pub const ENCODING_RULE: &str = "rule.clickhouse.encoding";
 

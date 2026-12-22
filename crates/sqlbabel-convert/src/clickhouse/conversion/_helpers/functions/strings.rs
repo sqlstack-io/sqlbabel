@@ -2,6 +2,7 @@
 
 use crate::clickhouse::conversion::_helpers::expressions::literals::predicate;
 use crate::clickhouse::conversion::_helpers::functions::search::{byte_position, search};
+use crate::clickhouse::conversion::_helpers::functions::urls::url_call;
 use crate::clickhouse::conversion::_helpers::support::integers::integer_literal;
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::constants::{MAX_REPEAT, STRING_RULE};
@@ -156,6 +157,7 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> 
                 _ => search(name, value, from, Some(to))?,
             }
         }
+        (_, []) => url_call(name, value)?,
         _ => return None,
     };
     let _rule = site.log.rule(STRING_RULE);

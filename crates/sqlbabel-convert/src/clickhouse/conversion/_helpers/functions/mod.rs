@@ -6,3 +6,4 @@ pub(crate) mod numbers;
 pub(crate) mod rounding;
 pub(crate) mod search;
 pub(crate) mod strings;
+pub(crate) mod urls;
