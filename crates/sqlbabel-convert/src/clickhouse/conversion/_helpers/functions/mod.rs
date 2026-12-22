@@ -4,3 +4,4 @@ pub(crate) mod dates;
 pub(crate) mod encoding;
 pub(crate) mod numbers;
 pub(crate) mod rounding;
+pub(crate) mod strings;

@@ -14,6 +14,7 @@ use crate::clickhouse::conversion::_helpers::expressions::operators::{
 };
 use crate::clickhouse::conversion::_helpers::expressions::strings::{concat_call, cut_to_zero};
 use crate::clickhouse::conversion::_helpers::functions::numbers::number_call;
+use crate::clickhouse::conversion::_helpers::functions::strings::string_call;
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::{
     field, list, outside_function, refused_function, understood,
@@ -158,12 +159,22 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             conditional(&branches, otherwise, site, &name)
         }
         "concat" => concat_call(&name, &arguments, site),
+        "concatAssumeInjective"
+            if matches!(arguments.as_slice(), [_, _, ..])
+                && arguments
+                    .iter()
+                    .all(|arg| arg.data_type == ClickHouseType::String) =>
+        {
+            concat_call(&name, &arguments, site)
+        }
         "toStringCutToZero" => cut_to_zero(&name, &arguments, site),
         "accurateCast" | "accurateCastOrNull" | "accurateCastOrDefault" => {
             accurate_call(&name, &arguments, site)
         }
         _ => match (
-            number_call(&name, &arguments, site),
+            string_call(&name, &arguments, site)
+                .map(Ok)
+                .or_else(|| number_call(&name, &arguments, site)),
             conversion_function(&name),
         ) {
             (Some(converted), _) => converted,

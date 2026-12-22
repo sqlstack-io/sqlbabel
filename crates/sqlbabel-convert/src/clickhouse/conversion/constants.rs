@@ -34,8 +34,10 @@ pub const CONVERSION_RULE: &str = "rule.clickhouse.conversion";
 pub const ROUNDING_RULE: &str = "rule.clickhouse.rounding";
 /// Number functions DuckDB computes exactly as ClickHouse: `abs`, `sign`, `sqrt`, `gcd`, `isNaN` and kin.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.clickhouse.number_function";
-/// `LIKE` against a constant pattern and `||`.
+/// String operators and functions over UTF-8 text, with byte and code point positions kept separate.
 pub const STRING_RULE: &str = "rule.clickhouse.strings";
+/// ClickHouse rejects larger repeat counts with TOO_LARGE_STRING_SIZE.
+pub const MAX_REPEAT: i128 = 1_000_000;
 /// `hex`, `bin`, `unhex`, `unbin` and `char` at the width of their operand types.
 pub const ENCODING_RULE: &str = "rule.clickhouse.encoding";
 

@@ -250,6 +250,16 @@ fn given_a_query_no_rule_covers_when_converted_then_the_refusal_names_its_constr
             expected_construct: "node:eq",
         },
         ConstructTestCase {
+            description: "repeat beyond ClickHouse's maximum count",
+            query: "SELECT repeat(s, 1000001) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:REPEAT",
+        },
+        ConstructTestCase {
+            description: "a byte substring can split a UTF-8 code point",
+            query: "SELECT substring(s, 2, 3) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:SUBSTRING",
+        },
+        ConstructTestCase {
             description: "a FixedString read as a Decimal, which ClickHouse does not read as it reads a String",
             query: "SELECT toDecimal32OrZero(f, 2) AS r FROM input ORDER BY ordinal",
             expected_construct: "fn:TODECIMAL32ORZERO",

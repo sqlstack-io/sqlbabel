@@ -1,0 +1,139 @@
+//! String functions over UTF-8, counting bytes or code points rather than grapheme clusters.
+
+use crate::clickhouse::conversion::_helpers::expressions::literals::predicate;
+use crate::clickhouse::conversion::_helpers::support::integers::integer_literal;
+use crate::clickhouse::conversion::_helpers::support::scope::Site;
+use crate::clickhouse::conversion::constants::{MAX_REPEAT, STRING_RULE};
+use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
+
+/// A constant count whose value and nullability survive insertion into the target SQL.
+fn size_literal(value: &Emitted) -> Option<i128> {
+    integer_literal(value).filter(|n| !value.nullable && (0..=i128::from(i32::MAX)).contains(n))
+}
+
+/// A string function with a supported argument list, or `None` to continue dispatch.
+pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> Option<Emitted> {
+    let (value, rest) = arguments.split_first()?;
+    if value.data_type != ClickHouseType::String {
+        return None;
+    }
+    let x = &value.sql;
+    let nullable = arguments.iter().any(|arg| arg.nullable);
+    let text = |sql| Emitted::typed(sql, ClickHouseType::String, nullable);
+    let count = |sql: String| {
+        Emitted::typed(
+            format!("CAST(({sql}) AS UBIGINT)"),
+            ClickHouseType::integer(false, 64),
+            nullable,
+        )
+    };
+    let converted = match (name, rest) {
+        ("length" | "OCTET_LENGTH", []) => count(format!("octet_length(encode({x}))")),
+        ("lengthUTF8" | "CHAR_LENGTH" | "CHARACTER_LENGTH", []) => count(format!("length({x})")),
+        ("empty", []) => predicate(format!("({x} = '')"), nullable),
+        ("notEmpty", []) => predicate(format!("({x} <> '')"), nullable),
+        ("ascii", []) => Emitted::typed(
+            format!(
+                "CASE WHEN {x} = '' THEN 0 ELSE CAST(('0x' || left(hex({x}), 2)) AS INTEGER) END"
+            ),
+            ClickHouseType::integer(true, 32),
+            nullable,
+        ),
+        ("isValidUTF8", []) => predicate(format!("({x} IS NOT NULL OR NULL)"), nullable),
+        ("toValidUTF8", []) => value.clone(),
+        ("normalizeUTF8NFC", []) => text(format!("nfc_normalize({x})")),
+        ("lower" | "lcase", []) => text(format!(
+            "translate({x}, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')"
+        )),
+        ("upper" | "ucase", []) => text(format!(
+            "translate({x}, 'abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
+        )),
+        ("trim" | "trimBoth", []) => text(format!("trim({x}, ' ')")),
+        ("ltrim" | "trimLeft", []) => text(format!("ltrim({x}, ' ')")),
+        ("rtrim" | "trimRight", []) => text(format!("rtrim({x}, ' ')")),
+        ("base64Encode" | "TO_BASE64", []) => text(format!("to_base64(encode({x}))")),
+        ("base64URLEncode", []) => text(format!(
+            "rtrim(translate(to_base64(encode({x})), '+/', '-_'), '=')"
+        )),
+        ("firstLine", []) => text(format!(
+            "split_part(split_part({x}, chr(10), 1), chr(13), 1)"
+        )),
+        ("reverseUTF8", []) => text(format!(
+            "array_to_string(list_reverse(string_split({x}, '')), '')"
+        )),
+        ("leftUTF8", [size]) => text(format!("left({x}, {})", size_literal(size)?)),
+        ("rightUTF8", [size]) => text(format!("right({x}, {})", size_literal(size)?)),
+        ("repeat", [size]) => {
+            let n = size_literal(size).filter(|n| *n <= MAX_REPEAT)?;
+            text(format!("repeat({x}, {n})"))
+        }
+        ("substringUTF8", [offset, size]) => {
+            let start = size_literal(offset)?;
+            let n = size_literal(size)?;
+            if start == 0 {
+                return None;
+            }
+            text(format!("substring({x}, {start}, {n})"))
+        }
+        (
+            "concatWithSeparator" | "concatWithSeparatorAssumeInjective" | "concat_ws",
+            [_, _, ..],
+        ) if matches!(value.literal, Some(Literal::Text(_)))
+            && rest
+                .iter()
+                .all(|arg| arg.data_type == ClickHouseType::String) =>
+        {
+            let parts: Vec<_> = rest.iter().map(|arg| arg.sql.as_str()).collect();
+            text(format!("({})", parts.join(&format!(" || {x} || "))))
+        }
+        (_, [needle]) if needle.data_type == ClickHouseType::String => {
+            let y = &needle.sql;
+            match name {
+                "startsWith" | "startsWithUTF8" => {
+                    predicate(format!("starts_with({x}, {y})"), nullable)
+                }
+                "endsWith" | "endsWithUTF8" => predicate(format!("ends_with({x}, {y})"), nullable),
+                "positionUTF8" => count(format!("instr({x}, {y})")),
+                "position" => count(format!(
+                    "CASE WHEN instr({x}, {y}) = 0 THEN 0 ELSE octet_length(encode(left({x}, instr({x}, {y}) - 1))) + 1 END"
+                )),
+                "countSubstrings" if matches!(&needle.literal,Some(Literal::Text(s)) if !s.is_empty()) => {
+                    count(format!("len(string_split({x}, {y})) - 1"))
+                }
+                _ => return None,
+            }
+        }
+        (_, [from, to]) => {
+            let (Some(Literal::Text(source)), Some(Literal::Text(target))) =
+                (&from.literal, &to.literal)
+            else {
+                return None;
+            };
+            if source.is_empty() {
+                return None;
+            }
+            let (y, z) = (&from.sql, &to.sql);
+            match name {
+                "replace" | "replaceAll" => text(format!("replace({x}, {y}, {z})")),
+                "replaceOne" => text(format!(
+                    "CASE WHEN instr({x}, {y}) = 0 THEN {x} ELSE left({x}, instr({x}, {y}) - 1) || {z} || substring({x}, instr({x}, {y}) + length({y})) END"
+                )),
+                "translate" | "translateUTF8"
+                    if source.is_ascii()
+                        && target.is_ascii()
+                        && source.len() == target.len()
+                        && source
+                            .bytes()
+                            .enumerate()
+                            .all(|(i, b)| !source.as_bytes()[..i].contains(&b)) =>
+                {
+                    text(format!("translate({x}, {y}, {z})"))
+                }
+                _ => return None,
+            }
+        }
+        _ => return None,
+    };
+    let _rule = site.log.rule(STRING_RULE);
+    Some(converted)
+}
