@@ -24,6 +24,7 @@ use crate::duckdb::conversion::_helpers::databricks::grouped::histogram;
 use crate::duckdb::conversion::_helpers::databricks::grouped_windows::filtered_windows;
 use crate::duckdb::conversion::_helpers::databricks::interval_results::interval_result;
 use crate::duckdb::conversion::_helpers::databricks::json::{json_rows, shape_input};
+use crate::duckdb::conversion::_helpers::databricks::json_kinds::literal_kinds;
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
 use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
 use crate::duckdb::conversion::_helpers::databricks::metrics::metric;
@@ -53,6 +54,9 @@ use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let _rule = log.rule(QUERY_RULE);
+    if let Some(result) = literal_kinds(node, false, log)? {
+        return Ok(result);
+    }
     let normalized = node["select"]["expressions"][0]["alias"]["this"]
         .get("function")
         .and_then(|_| normalized_lists(node));

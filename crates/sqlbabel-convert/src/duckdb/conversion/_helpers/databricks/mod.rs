@@ -37,6 +37,7 @@ pub(crate) mod joined_mutations;
 pub(crate) mod json;
 pub(crate) mod json_arrays;
 pub(crate) mod json_containers;
+pub(crate) mod json_kinds;
 pub(crate) mod json_pairs;
 pub(crate) mod json_types;
 pub(crate) mod lambdas;

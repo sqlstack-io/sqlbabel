@@ -1,0 +1,264 @@
+//! Inspect the type at a constant path of each literal document, keeping missing paths distinct from JSON null.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::databricks::expressions::{name, string_literal};
+use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::json_types::{numeric_kind, site, supported};
+use crate::duckdb::conversion::_helpers::databricks::moments::{formula, matches_formula};
+use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit};
+use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::expressions::json_literals::{Node, document, located};
+use crate::duckdb::conversion::_helpers::support::scope::Columns;
+use crate::duckdb::conversion::_helpers::support::tree::{field, list, outside, understood};
+use crate::duckdb::conversion::constants::{INT64_DECIMAL_WIDTH, JSON_RULE, MAX_DECIMAL_PRECISION};
+use crate::duckdb::conversion::models::DuckdbType;
+
+fn invalid() -> Refusal {
+    outside(
+        "json_type",
+        "expected a guarded inspection of literal JSON documents".to_owned(),
+    )
+}
+
+fn document_text(node: &Value, checked: bool) -> Result<Value, Refusal> {
+    if node.get("cast").is_some() && matches_formula(node, "CAST(NULL AS JSON)")? {
+        return formula("CAST(NULL AS VARCHAR)");
+    }
+    let call = &node["function"];
+    if let Ok((op, [arg])) = scalar(call)
+        && matches!(op.as_str(), "json")
+        && (supported(literal(arg)?, false)
+            || serde_json::from_str::<Value>(literal(arg)?)
+                .is_ok_and(|v| v.is_object() || v.is_array()))
+    {
+        return Ok(arg.clone());
+    }
+    if !checked {
+        return Err(invalid());
+    }
+    let tag = site(node).ok_or_else(invalid)?;
+    let arg = &call["args"][1]["cast"]["this"];
+    let text = literal(arg)?;
+    let normalized = text
+        .strip_suffix(".0")
+        .filter(|n| {
+            n.len() <= usize::from(INT64_DECIMAL_WIDTH)
+                && n.parse::<i64>().is_ok_and(|v| v.to_string() == *n)
+        })
+        .unwrap_or(text);
+    let wide = (20..=usize::from(MAX_DECIMAL_PRECISION)).contains(&text.len())
+        && !text.starts_with('0')
+        && text.bytes().all(|b| b.is_ascii_digit());
+    if !(supported(normalized, false) || wide)
+        || !matches_formula(
+            node,
+            &format!(
+                "sqlbabel.json_checked_v7('{tag}', CAST('{}' AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$'])",
+                text.replace('\'', "''")
+            ),
+        )?
+    {
+        return Err(invalid());
+    }
+    let mut result = arg.clone();
+    result["literal"]["value"] = Value::from(normalized);
+    Ok(result)
+}
+
+fn rows(node: &Value, checked: bool) -> Result<Value, Refusal> {
+    let mut result = node.clone();
+    let mut stack = vec![&mut result];
+    while let Some(branch) = stack.pop() {
+        if branch.get("union").is_some() {
+            let union = &mut branch["union"];
+            for (key, child) in union.as_object_mut().into_iter().flatten() {
+                if matches!(key.as_str(), "left" | "right") {
+                    stack.push(child);
+                }
+            }
+            continue;
+        }
+        let cells = branch["select"]["expressions"]
+            .as_array_mut()
+            .ok_or_else(invalid)?;
+        let [_, doc] = cells.as_mut_slice() else {
+            return Err(invalid());
+        };
+        let value = if doc.get("alias").is_some() {
+            &mut doc["alias"]["this"]
+        } else {
+            doc
+        };
+        *value = document_text(value, checked)?;
+    }
+    positional_rows(&result)?.ok_or_else(invalid)
+}
+
+fn projection(expr: &Value, source: &str, key: &str, values: &[String]) -> Result<String, Refusal> {
+    if expr.get("paren").is_some()
+        && let Some(sql) = numeric_kind(expr, source, &format!("`{key}`"), None)?
+    {
+        return Ok(sql);
+    }
+    let args = &expr["subscript"]["this"]["function"]["args"];
+    let value = &args[0]["array"]["expressions"][0];
+    let (arg, path) = if let Ok((op, [_, p])) = scalar(&value["function"])
+        && matches!(op.as_str(), "json_extract")
+    {
+        let path = literal(p)?;
+        let member = path
+            .strip_prefix("$.\"")
+            .and_then(|s| s.strip_suffix('"'))
+            .is_some_and(|s| {
+                !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+            });
+        let index = path
+            .strip_prefix("$[")
+            .and_then(|s| s.strip_suffix(']'))
+            .is_some_and(|s| s.parse::<u32>().is_ok_and(|n| n.to_string() == s));
+        if !member && !index {
+            return Err(invalid());
+        }
+        (format!("json_extract({source}, '{path}')"), path)
+    } else {
+        (source.to_owned(), "$")
+    };
+    let test = |body: &str| {
+        matches_formula(
+            expr,
+            &format!(
+                "list_transform([{arg}], lambda j: (CASE WHEN j IS NULL THEN NULL {body} END))[1]"
+            ),
+        )
+    };
+    let kind = if test("ELSE json_type(j) = 'ARRAY'")? {
+        "ARRAY"
+    } else if test("ELSE json_type(j) = 'BOOLEAN'")? {
+        "BOOLEAN"
+    } else {
+        let error = &args[1]["lambda"]["body"]["paren"]["this"]["case"]["whens"][1][1];
+        let message = literal(&error["cast"]["this"]["cast"]["this"])?;
+        if message.contains('\'')
+            || !test(&format!(
+                r#"WHEN (json_type(j) = 'VARCHAR' AND regexp_full_match(json_extract_string(j, '$'), '[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}( [0-9]{{2}}:[0-9]{{2}}:[0-9]{{2}}\.[0-9]{{3}}( Z)?)?')) THEN CAST(CAST('{message}' AS INTEGER) AS "NULL") ELSE false"#
+            ))?
+        {
+            return Err(invalid());
+        }
+        "TEMPORAL"
+    };
+    let mut sql = format!("CASE `{key}`");
+    for text in values {
+        let doc = document(text).ok_or_else(invalid)?;
+        let Some(v) = located(&doc, path).ok_or_else(invalid)? else {
+            continue;
+        };
+        let found = match (kind, v) {
+            ("ARRAY", Node::Array(_)) => true,
+            ("BOOLEAN", Node::Scalar(s)) => matches!(s.as_str(), "true" | "false"),
+            ("TEMPORAL", Node::Scalar(s)) if s.starts_with('"') && s.contains('-') => {
+                return Err(invalid());
+            }
+            _ => false,
+        };
+        sql.push_str(&format!(" WHEN {} THEN {found}", string_literal(text)));
+    }
+    Ok(format!("{sql} WHEN NULL THEN CAST(NULL AS BOOLEAN) END"))
+}
+
+pub(super) fn literal_kinds(
+    node: &Value,
+    checked: bool,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, Columns)>, Refusal> {
+    let query = &node["select"];
+    let first = &query["expressions"][0]["alias"]["this"];
+    if first.get("subscript").is_none() && first.get("paren").is_none() {
+        return Ok(None);
+    }
+    let cte = &query["with"]["ctes"][0];
+    let mut tree = cte["this"].clone();
+    let data = if tree["select"]["expressions"][0]["star"]["replace"].is_array() {
+        let Some(child) = tree.pointer_mut("/select/from/expressions/0/subquery/this") else {
+            return Ok(None);
+        };
+        child
+    } else {
+        &mut tree
+    };
+    if data.get("union").is_none() {
+        return Ok(None);
+    }
+    let Ok(normalized) = rows(data, checked) else {
+        return Ok(None);
+    };
+    *data = normalized;
+    let _rule = log.rule(JSON_RULE);
+    let mut select = understood(
+        query,
+        "select",
+        &["expressions", "with", "from", "order_by"],
+    )?
+    .clone();
+    let relation = name(&cte["alias"])?;
+    understood(cte, "cte", &["alias", "this"])?;
+    if !matches!(
+        query["with"]["ctes"].as_array().map(Vec::as_slice),
+        Some([_])
+    ) {
+        return Err(invalid());
+    }
+    understood(
+        &query["from"]["expressions"][0]["table"],
+        "table",
+        &["name"],
+    )?;
+    select.get_mut("with").ok_or_else(invalid)?["ctes"][0]["this"] =
+        positional_rows(&tree)?.ok_or_else(invalid)?;
+    let (prefix, from, input) = bind_input(&select, log)?;
+    let [(key, values)] = input.text_values.as_slice() else {
+        return Err(invalid());
+    };
+    let [
+        (ordinal, DuckdbType::Decimal { scale: 0, .. }),
+        (document, DuckdbType::Varchar),
+    ] = input.columns.as_slice()
+    else {
+        return Err(invalid());
+    };
+    if document != key {
+        return Err(invalid());
+    }
+    if let Some(terms) = query["order_by"]["expressions"].as_array() {
+        for term in terms {
+            if name(&term["this"]["column"]["name"])? != *ordinal {
+                return Err(invalid());
+            }
+        }
+    }
+    let source = format!("\"{relation}\".\"{key}\"");
+    let mut columns = Columns::new();
+    let mut fields: Vec<String> = Vec::new();
+    for item in list(&select, "expressions") {
+        let alias = understood(&item["alias"], "alias", &["this", "alias"])?;
+        let id = name(field(alias, "alias"))?;
+        if columns
+            .iter()
+            .any(|(other, _)| id.eq_ignore_ascii_case(other))
+        {
+            return Err(invalid());
+        }
+        let sql = projection(field(alias, "this"), &source, key, values)?;
+        fields.push(format!("{sql} AS `{id}`"));
+        columns.push((id, DuckdbType::Boolean));
+    }
+    let order = order_and_limit(&select, &input, &columns, log)?;
+    Ok(Some((
+        format!("{prefix}SELECT {}{from}{order}", fields.join(", ")),
+        columns,
+    )))
+}

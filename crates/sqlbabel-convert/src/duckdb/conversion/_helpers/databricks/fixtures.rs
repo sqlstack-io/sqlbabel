@@ -162,7 +162,8 @@ fn submicro_inputs(node: &Value) -> Option<Payload> {
         matches!(scalar(&item["alias"]["this"]["cast"]["this"]["function"]), Ok((op, [arg]))
             if matches!(op.as_str(), "hour" | "minute" | "second") && arg.get("column").is_some())
     });
-    if !compare && !time_parts {
+    let nulls = items.iter().all(null_test);
+    if !compare && !time_parts && !nulls {
         for item in items {
             if whole_second_format(&item["alias"]["this"]) {
                 continue;
@@ -222,7 +223,9 @@ fn submicro_inputs(node: &Value) -> Option<Payload> {
             let Ok(_) = understood(&cast["to"], "type", &["data_type", "name", "spelling"]) else {
                 return None;
             };
-            if time_parts {
+            if time_parts
+                || nulls && unit_type(&cast["to"]) == Some((DuckdbType::Time, NANOSECOND_DIGITS))
+            {
                 *cast = whole_time(cast)?;
                 continue;
             }

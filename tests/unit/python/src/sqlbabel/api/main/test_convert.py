@@ -827,6 +827,34 @@ def test_given_a_ranked_subset_when_limiting_then_require_unique_positions(
 @pytest.mark.parametrize(
     "test_case",
     (
+        BindCheckTestCase("quoted member", '$."flag"', True),
+        BindCheckTestCase("array index", "$[0]", True),
+        BindCheckTestCase("multiple matches", "$[*]", False),
+        BindCheckTestCase("invalid index", "$[", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_literal_documents_when_inspecting_then_distinguish_missing_and_null(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        'WITH "t" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS n, json(\'{"flag":null}\') AS "v" '
+        "UNION ALL SELECT CAST(2 AS DECIMAL(1,0)), json('[true]')) "
+        f"""SELECT list_transform([json_extract("t"."v", '{test_case.sql}')], lambda j: """
+        "(CASE WHEN j IS NULL THEN NULL ELSE json_type(j) = 'BOOLEAN' END))[1] AS found "
+        'FROM "t" ORDER BY n'
+    )
+    options: ConvertOptions = ConvertOptions(no_config=True, dialect="duckdb", target="databricks")
+    result: Conversion = sqlbabel.convert(sql=sql, options=options)
+    assert result.converted is test_case.expected_converted
+    if result.converted:
+        assert ("THEN false" if "flag" in test_case.sql else "THEN true") in result.sql
+        assert result.sql.count(" THEN ") == 2
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         BindCheckTestCase("rank by count", "count(*)", True),
         BindCheckTestCase("distinct count", "count(DISTINCT t.n)", False),
     ),
