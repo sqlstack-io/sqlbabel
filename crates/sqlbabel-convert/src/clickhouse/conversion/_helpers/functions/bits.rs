@@ -31,6 +31,7 @@ pub(crate) fn bit_call(
         "bitNot" => bit_not(name, arguments, site),
         "bitShiftLeft" => shift_left(name, arguments, site),
         "bitShiftRight" => shift_right(name, arguments, site),
+        "bitRotateLeft" | "bitRotateRight" => rotate(name, arguments, site),
         "bitTest" | "bitTestAll" | "bitTestAny" => test(name, arguments, site),
         "bitCount" => bit_count(name, arguments, site),
         "bitHammingDistance" => hamming(name, arguments, site),
@@ -157,6 +158,40 @@ fn guarded(whens: &[String], value: Emitted) -> Emitted {
             ..value
         },
     }
+}
+
+/// ClickHouse uses an arithmetic right shift for signed values, even inside a rotation.
+fn rotate(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [value, shift] = integers(name, arguments)?;
+    let result = combined(value.data_type, shift.data_type).ok_or_else(|| refused(name))?;
+    let (Some(bits @ (32 | 64)), Some((_, high)), Some(false)) =
+        (result.bits(), range_of(shift), shift.data_type.signed())
+    else {
+        return Err(refused(name));
+    };
+    if high >= i128::from(bits) {
+        return Err(refused(name));
+    }
+    let x = in_type(value, result).ok_or_else(|| refused(name))?;
+    let n = as_duckdb(shift, "INTEGER");
+    let complement = format!("(({bits} - {n}) % {bits})");
+    let (left, right) = match name {
+        "bitRotateLeft" => (n, complement),
+        _ => (complement, n),
+    };
+    let wide = format!("CAST({x} AS HUGEINT) * (1::HUGEINT << {left})");
+    let (low, high) = result.range().ok_or_else(|| refused(name))?;
+    let range = (low << (bits - 1), high << (bits - 1));
+    let wrapped = narrowed((&wide, "HUGEINT"), range, result).ok_or_else(|| refused(name))?;
+    let _rule = site.log.rule(BIT_RULE);
+    Ok(Emitted::typed(
+        format!(
+            "CAST({wrapped} | ({x} >> {right}) AS {})",
+            result.duckdb_name()
+        ),
+        result,
+        value.nullable || shift.nullable,
+    ))
 }
 
 /// `bitShiftLeft(x, n)`: `x * 2^n` wrapped into the combined type, 0 for `n` of its width or more, raising for a negative `n`.
