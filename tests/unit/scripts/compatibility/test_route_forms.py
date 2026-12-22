@@ -71,6 +71,35 @@ def test_given_variance_when_proving_divisor_then_require_the_same_guarded_count
 @pytest.mark.parametrize(
     "test_case",
     (
+        RouteVectorTestCase("safe fold", "Été", ("0123456789ab",)),
+        RouteVectorTestCase("guarded character", "İ", ()),
+        RouteVectorTestCase("sharp s", "ß", ()),
+        RouteVectorTestCase("computed input", "a' || 'b", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_folded_text_when_closing_sites_then_require_safe_literal_rows(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
+        f"'{test_case.value}' AS \"A\", 'a%' AS \"P\") "
+        'SELECT lower(list_transform(["INPUT"."A"], lambda folded: '
+        "CASE WHEN regexp_matches(folded, '[İ]') THEN CAST(CAST(CAST('case_folding#0123456789ab: "
+        "case-insensitive text holding a letter whose folding no recording shows' AS INTEGER) "
+        "AS \"NULL\") AS VARCHAR) ELSE folded END)[1]) LIKE 'a%' "
+        'FROM "INPUT" ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST'
+    )
+    program: Row = {"sql": "SELECT `A` LIKE 'a%' FROM `INPUT`"}
+    row: Row = {"conversion": {"sql": sql, "setup": []}}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+    row["conversion"]["sql"] = sql.replace(' FROM "INPUT"', ", '#0123456789ab' FROM \"INPUT\"")
+    assert not closed_sites(row=row, program=program, observed="rows")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         RouteVectorTestCase("half units", "-999.5", ("0123456789ab", "fedcba987654")),
         RouteVectorTestCase("quarter units", "1.25", ()),
         RouteVectorTestCase("outside bound", "1000", ()),

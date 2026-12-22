@@ -36,6 +36,9 @@ from scripts.compatibility.constants import (
     EXACT_TYPES,
     FIXED,
     FLOAT_VECTOR,
+    FOLD_COMPARISON,
+    FOLD_GUARD,
+    FOLD_INPUT,
     INT_VECTOR,
     JSON_EXPONENT_CALL,
     JSON_INPUT,
@@ -693,9 +696,56 @@ def _text_variance_sites(sql: str) -> set[str]:
     return {casts[0], sums[0]}
 
 
+def _fold_sites(sql: str) -> set[str]:
+    """The writer matches the complete fold. Check every input against the safe alphabet."""
+    query, _, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
+    if not sql.startswith(JSON_INPUT) or not projection.endswith(JSON_ORDER):
+        return set()
+    wrapper: re.Match[str] | None = re.fullmatch(
+        r'SELECT \* REPLACE \(CAST\("ORDINAL" AS DECIMAL\(\d+,0\)\) AS "ORDINAL"\) FROM \((.*)\)',
+        query,
+        re.DOTALL,
+    )
+    ordinal: str = r"\d+" if wrapper else r"CAST\(\d+ AS DECIMAL\(\d+,0\)\)"
+    branches: list[str] = (wrapper[1] if wrapper else query).split(" UNION ALL SELECT ")
+    if not re.fullmatch(
+        rf'SELECT {ordinal} AS "ORDINAL", {FOLD_INPUT} AS "[AS]", '
+        rf'{FOLD_INPUT} AS "P"(?:, {FOLD_INPUT} AS "R")?',
+        branches[0],
+    ) or not all(
+        re.fullmatch(rf"{ordinal}, {FOLD_INPUT}, {FOLD_INPUT}(?:, {FOLD_INPUT})?", branch)
+        for branch in branches[1:]
+    ):
+        return set()
+    tags: list[str] = re.findall(
+        r"lambda folded: CASE WHEN regexp_matches\(folded, '\[[^']+\]'\) THEN "
+        r"CAST\(CAST\(CAST\('case_folding#([a-f0-9]{12}): "
+        r"case-insensitive text holding a letter whose folding no recording shows' AS INTEGER\)",
+        projection,
+    )
+    inputs: list[str] = re.findall(
+        r'lower\(list_transform\(\[(?:list_transform\(\[)?"INPUT"\."([ASPR])"\]', projection
+    )
+    if (
+        len(tags) != len(inputs)
+        or len(tags) != sql.count("#")
+        or len(tags) != projection.count("lambda folded:")
+    ):
+        return set()
+    return set(tags)
+
+
 def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     """The registered writer checks the full formula. Recheck its closed input domain."""
     source: Row = row["conversion"]
+    if (
+        observed == ROWS
+        and not source.get("setup")
+        and not program.get("registered_setup")
+        and FOLD_GUARD in source.get("sql", "")
+        and FOLD_COMPARISON in program["sql"]
+    ):
+        return _fold_sites(source["sql"])
     if (
         observed == ROWS
         and not source.get("setup")
