@@ -2996,6 +2996,116 @@ cases = ["cases/translation/functions/date-time.addyears.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.date-time.changeday.t001"
+form = "ch.functions.date-time.changeday"
+kind = "type_combination"
+target = "DateTime, UInt8"
+note = "changeDay with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.changeday.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.changeday.t002"
+form = "ch.functions.date-time.changeday"
+kind = "null_argument"
+target = "Nullable(DateTime), Nullable(Int8)"
+note = "changeDay with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.changeday.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.changehour.t001"
+form = "ch.functions.date-time.changehour"
+kind = "type_combination"
+target = "DateTime, UInt8"
+note = "changeHour with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.changehour.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.changehour.t002"
+form = "ch.functions.date-time.changehour"
+kind = "null_argument"
+target = "Nullable(DateTime), Nullable(Int8)"
+note = "changeHour with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.changehour.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.changeminute.t001"
+form = "ch.functions.date-time.changeminute"
+kind = "type_combination"
+target = "DateTime, UInt8"
+note = "changeMinute with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.changeminute.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.changeminute.t002"
+form = "ch.functions.date-time.changeminute"
+kind = "null_argument"
+target = "Nullable(DateTime), Nullable(Int8)"
+note = "changeMinute with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.changeminute.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.changemonth.t001"
+form = "ch.functions.date-time.changemonth"
+kind = "type_combination"
+target = "DateTime, UInt8"
+note = "changeMonth with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.changemonth.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.changemonth.t002"
+form = "ch.functions.date-time.changemonth"
+kind = "null_argument"
+target = "Nullable(DateTime), Nullable(Int8)"
+note = "changeMonth with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.changemonth.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.changesecond.t001"
+form = "ch.functions.date-time.changesecond"
+kind = "type_combination"
+target = "DateTime, UInt8"
+note = "changeSecond with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.changesecond.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.changesecond.t002"
+form = "ch.functions.date-time.changesecond"
+kind = "null_argument"
+target = "Nullable(DateTime), Nullable(Int8)"
+note = "changeSecond with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.changesecond.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.date-time.date-diff.t001"
 form = "ch.functions.date-time.date-diff"
 kind = "type_combination"

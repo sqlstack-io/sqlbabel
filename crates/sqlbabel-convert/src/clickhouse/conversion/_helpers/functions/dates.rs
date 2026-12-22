@@ -123,10 +123,41 @@ fn difference(unit: &str, start: &Emitted, end: &Emitted) -> Option<Emitted> {
     ))
 }
 
+/// Invalid fields return the epoch. Days past month end carry into the next month before the DateTime cap.
+fn change_part(part: &str, value: &Emitted, count: &Emitted) -> Option<Emitted> {
+    let x = &value.sql;
+    let n = &count.sql;
+    let replace = |unit: &str| format!("{x} + to_{unit}s(CAST({n} AS INTEGER) - {unit}({x}))");
+    let (low, high, changed) = match part {
+        "Month" => (
+            1,
+            12,
+            format!(
+                "date_trunc('year', {x}) + to_months(CAST({n} AS INTEGER) - 1) + ({x} - date_trunc('month', {x}))"
+            ),
+        ),
+        "Day" => (1, 31, replace("day")),
+        "Hour" => (0, 23, replace("hour")),
+        "Minute" => (0, 59, replace("minute")),
+        "Second" => (0, 59, replace("second")),
+        _ => return None,
+    };
+    Some(Emitted::typed(
+        format!(
+            "CASE WHEN {x} IS NULL OR {n} IS NULL THEN NULL WHEN {n} BETWEEN {low} AND {high} THEN least(TIMESTAMP '2106-02-07 06:28:15', {changed}) ELSE TIMESTAMP '1970-01-01' END"
+        ),
+        ClickHouseType::DateTime,
+        value.nullable || count.nullable,
+    ))
+}
+
 /// UTC DateTime wraps at 32 bits. Byte counts keep even week shifts inside the calendar table.
 fn shift(name: &str, value: &Emitted, count: &Emitted) -> Option<Emitted> {
     if value.data_type != ClickHouseType::DateTime || !matches!(count.data_type.bits(), Some(8)) {
         return None;
+    }
+    if let Some(part) = name.strip_prefix("change") {
+        return change_part(part, value, count);
     }
     let (sign, unit) = if let Some(unit) = name.strip_prefix("add") {
         (1, unit)
