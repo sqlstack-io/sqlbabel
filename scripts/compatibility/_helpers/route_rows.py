@@ -32,6 +32,9 @@ from scripts.compatibility.constants import (
     BINARY,
     BOOLEAN,
     CLOSED_SETUP,
+    COMMENT_FIELDS,
+    COMMENT_TYPES,
+    COMMENTS,
     DATABRICKS,
     DATABRICKS_ARRAY,
     DECIMAL_QUOTIENT,
@@ -1216,15 +1219,27 @@ def effect_key(*, row: Row, program: Row) -> str:
     )
 
 
-def _snapshot(*, cursor: duckdb.DuckDBPyConnection, data: bytes, source: Row, target: Row) -> bool:
+def _snapshot(
+    *, cursor: duckdb.DuckDBPyConnection, data: bytes, source: Row, target: Row, comments: bool
+) -> bool:
     original: pyarrow.Table = _table(data=data, metadata=source)
     if len(source["columns"]) != len(target["columns"]) or len(cursor.description) != len(
         source["columns"]
     ):
         return False
-    for first, middle, last in zip(
-        source["columns"], cursor.description, target["columns"], strict=True
+    if comments and tuple(original.column_names) != COMMENT_FIELDS:
+        return False
+    for position, (first, middle, last) in enumerate(
+        zip(source["columns"], cursor.description, target["columns"], strict=True)
     ):
+        if comments:
+            if not (
+                first["name"] == last["name"] == COMMENT_FIELDS[position]
+                and middle[0] == COMMENT_FIELDS[position].lower()
+                and (first["type_name"], str(middle[1]), last["type_text"]) == COMMENT_TYPES
+            ):
+                return False
+            continue
         physical: str = f"DECIMAL({first['precision']},{first['scale']})"
         if not (
             first["name"] == middle[0] == last["name"]
@@ -1236,7 +1251,9 @@ def _snapshot(*, cursor: duckdb.DuckDBPyConnection, data: bytes, source: Row, ta
             return False
     actual: list[tuple] = []
     for record in target["rows"]:
-        actual.append(tuple(None if v is None else Decimal(v) for v in record))
+        actual.append(
+            tuple(record) if comments else tuple(None if v is None else Decimal(v) for v in record)
+        )
     expected: list[tuple] = _values(original)
     return (
         len(actual) == target["row_count"]
@@ -1263,21 +1280,30 @@ def replay_effect(*, row: Row, program: Row, receipt: Row, results: Path) -> str
     source: Row = json.loads(prefix.with_suffix(".effect.json").read_bytes())
     if source["case_hash"] != row["hash"] or receipt["case_hash"] != row["hash"]:
         raise InputMismatch("wrong effect reference")
-    (probe,) = reader["probes"]
-    (state,) = source["probes"]
+    nonempty: bool = False
     with duckdb.connect(config={"enable_external_access": False}) as connection:
         connection.execute(REPLAY_SESSION)
         for sql in reader["setup"]:
             connection.execute(sql)
         for phase in ("before", "after"):
-            (target,) = receipt[phase]
-            if not _snapshot(
-                cursor=connection.execute(probe),
-                data=prefix.with_suffix(f".p0.{phase}.arrow").read_bytes(),
-                source=state[phase],
-                target=target,
+            for position, (probe, state, target, spec) in enumerate(
+                zip(
+                    reader["probes"],
+                    source["probes"],
+                    receipt[phase],
+                    row["effect"]["state"],
+                    strict=True,
+                )
             ):
-                return "state_mismatch"
+                if not _snapshot(
+                    cursor=connection.execute(probe),
+                    data=prefix.with_suffix(f".p{position}.{phase}.arrow").read_bytes(),
+                    source=state[phase],
+                    target=target,
+                    comments=spec.get("catalogue") == COMMENTS,
+                ):
+                    return "state_mismatch"
+                nonempty |= state[phase]["row_count"] > 0
             if phase == BEFORE:
                 for sql, expected, actual, emitted in zip(
                     reader["statements"],
@@ -1298,4 +1324,4 @@ def replay_effect(*, row: Row, program: Row, receipt: Row, results: Path) -> str
                         or actual.get(AFFECTED_ROWS) != expected[AFFECTED_ROWS]
                     ):
                         return "count_mismatch"
-    return ROWS if state["before"]["row_count"] or state["after"]["row_count"] else EMPTY
+    return ROWS if nonempty else EMPTY

@@ -47,6 +47,7 @@ pub(crate) fn mutation_table(
             Some(
                 Expression::Insert(_)
                     | Expression::AlterTable(_)
+                    | Expression::Comment(_)
                     | Expression::Update(_)
                     | Expression::Delete(_)
                     | Expression::Truncate(_)

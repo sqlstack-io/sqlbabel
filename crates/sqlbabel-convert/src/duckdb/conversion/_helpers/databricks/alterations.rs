@@ -31,6 +31,51 @@ pub(crate) fn column_comment(node: &Value, table: &str, input: &Input) -> Result
     ))
 }
 
+pub(crate) fn relation_comment(
+    node: &Value,
+    relation: &str,
+    view: bool,
+) -> Result<String, Refusal> {
+    understood(node, "comment", &["this", "kind", "expression"])?;
+    let kind = if view { "VIEW" } else { "TABLE" };
+    if node["kind"] != kind || !local_table(&node["this"]["table"])?.eq_ignore_ascii_case(relation)
+    {
+        return Err(unsupported("comment must target the declared relation"));
+    }
+    let text = if node["expression"].get("null").is_some() {
+        "NULL".to_owned()
+    } else {
+        let value = literal(&node["expression"])?;
+        if value.is_empty() || value.contains(['\'', '\\', '$', '\0']) {
+            return Err(unsupported("expected a nonempty plain literal comment"));
+        }
+        format!("'{value}'")
+    };
+    checked(format!("COMMENT ON TABLE `{relation}` IS {text}"))
+}
+
+pub(crate) fn comment_view(node: &Value, table: &str) -> Result<String, Refusal> {
+    understood(
+        node,
+        "create_view",
+        &["name", "query", "security_sql_style"],
+    )?;
+    let view = local_table(&node["name"])?;
+    let query = &node["query"]["select"];
+    let fields = understood(query, "select", &["expressions", "from"])?;
+    let from = understood(&query["from"], "from", &["expressions"])?;
+    let [item] = list(fields, "expressions") else {
+        return Err(unsupported("expected a view over all table columns"));
+    };
+    understood(&item["star"], "star", &[])?;
+    if view.eq_ignore_ascii_case(table)
+        || !matches!(list(from, "expressions"), [source] if local_table(&source["table"])?.eq_ignore_ascii_case(table))
+    {
+        return Err(unsupported("expected a fresh view of the declared table"));
+    }
+    Ok(view)
+}
+
 fn action<'a>(statement: &'a Value, table: &str) -> Result<(&'a str, &'a Value), Refusal> {
     let node = &statement["alter_table"];
     let fields = understood(node, "alter_table", &["name", "actions", "if_exists"])?;

@@ -4,10 +4,42 @@ use crate::duckdb::analysis::main::analyze_databricks_comments::analyze_databric
 use crate::duckdb::analysis::main::analyze_databricks_copy_schema::analyze_databricks_copy_schema;
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use crate::duckdb::analysis::main::analyze_databricks_returning::analyze_databricks_returning;
+use crate::duckdb::analysis::main::analyze_table_comments::analyze_table_comments;
 use crate::duckdb::conversion::tests::test_types::{
     EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase, ObservedWriteTestCase,
     RefuseTestCase, ReturningTestCase,
 };
+
+#[test]
+fn given_a_view_comment_when_the_view_or_comment_is_ambiguous_then_refuse() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "the view reads an undeclared table",
+            query: "CREATE VIEW counts AS SELECT * FROM other_items",
+            expected_reason: "expected a fresh view of the declared table",
+        },
+        RefuseTestCase {
+            description: "an empty remark is indistinguishable from a cleared comment",
+            query: "CREATE VIEW counts AS SELECT * FROM items",
+            expected_reason: "expected a nonempty plain literal comment",
+        },
+    ];
+    for test_case in test_cases {
+        let setup = [
+            "CREATE TABLE items (qty INTEGER)".to_owned(),
+            "INSERT INTO items VALUES (1)".to_owned(),
+            test_case.query.to_owned(),
+        ];
+        let statements = ["COMMENT ON VIEW counts IS ''".to_owned()];
+        let result = analyze_table_comments((&setup, &statements), ("items", "counts"));
+        assert_eq!(
+            result.err().map(|refusal| refusal.reason).as_deref(),
+            Some(test_case.expected_reason),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_an_enum_update_when_the_lookup_shadows_the_table_then_refuse() {

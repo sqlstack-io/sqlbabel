@@ -8,10 +8,11 @@ use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
+use sqlbabel_convert::duckdb::analysis::main::analyze_table_comments::analyze_table_comments;
 
 fn effect_link(row: &Value) -> Option<Value> {
     let source = &row["conversion"];
-    let [probe] = row["effect"]["state"].as_array()?.as_slice() else {
+    let [probe, rest @ ..] = row["effect"]["state"].as_array()?.as_slice() else {
         return None;
     };
     let table = probe["table"].as_str()?;
@@ -23,7 +24,18 @@ fn effect_link(row: &Value) -> Option<Value> {
     }
     let setup: Vec<String> = serde_json::from_value(source["setup"].clone()).ok()?;
     let statements: Vec<String> = serde_json::from_value(source["statements"].clone()).ok()?;
-    let program = analyze_databricks_effect((&setup, &statements), &[table.to_owned()]).ok()?;
+    let program = match rest {
+        [] => analyze_databricks_effect((&setup, &statements), &[table.to_owned()]),
+        [catalogue] => {
+            let relation = catalogue["table"].as_str()?;
+            if *catalogue != json!({"table":relation,"catalogue":"comments"}) {
+                return None;
+            }
+            analyze_table_comments((&setup, &statements), (table, relation))
+        }
+        _ => return None,
+    }
+    .ok()?;
     Some(json!({
         "mode": row["mode"], "ref": row["ref"], "profile": "dbx-default-v1",
         "setup": program.setup, "statements": program.statements,
