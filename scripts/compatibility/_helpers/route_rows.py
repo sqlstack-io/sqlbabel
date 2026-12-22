@@ -17,6 +17,9 @@ import pyarrow.ipc
 from scripts.compatibility._helpers.receipts import digest, fingerprint
 from scripts.compatibility.constants import (
     ALLOWED,
+    APPEND_CALL,
+    APPEND_USE,
+    APPENDED_ARRAY,
     ARRAY,
     ARRAY_ELEMENT,
     ARRAY_INPUTS,
@@ -39,6 +42,8 @@ from scripts.compatibility.constants import (
     REPLAY_ENGINES,
     ROUTE_REPLAY,
     ROWS,
+    SLICE_CALL,
+    SLICE_FILTER,
     SORTED_OUTPUT,
     SQL_SEPARATOR,
     SUPPLEMENT,
@@ -104,6 +109,12 @@ def _zip_object(pairs: list[tuple]) -> frozenset:
     return frozenset((key, type(value).__name__, value) for key, value in pairs)
 
 
+def _singleton_object(pairs: list[tuple]) -> frozenset:
+    if len(pairs) != 1 or type(pairs[0][1]) is not int:
+        raise InputMismatch("expected a single integer field")
+    return frozenset(pairs)
+
+
 def _array(value: object) -> tuple:
     """Objects must already have passed the positional field check at decoding."""
     if not isinstance(value, list):
@@ -112,6 +123,8 @@ def _array(value: object) -> tuple:
     for item in value:
         if isinstance(item, list):
             items.append(_array(item))
+        elif isinstance(item, (bool, Decimal)):
+            items.append((type(item), item))
         elif item is None or isinstance(item, (str, frozenset)) or type(item) is int:
             items.append(item)
         else:
@@ -124,6 +137,8 @@ def _cell(*, value: object, kind: str) -> object:
         return None
     if kind == ARRAY and isinstance(value, str):
         return _array(json.loads(value, object_pairs_hook=_zip_object))
+    if kind == APPENDED_ARRAY and isinstance(value, str):
+        return _array(json.loads(value, parse_float=Decimal, object_pairs_hook=_singleton_object))
     if kind == VECTOR:
         components: object = json.loads(value) if isinstance(value, str) else value
         if not isinstance(components, (tuple, list)) or not all(
@@ -293,14 +308,21 @@ def _compare(
         final = _values(
             _table(data=base64.b64decode(receipt["arrow"], validate=True), metadata=target)
         )
-    expected: list[tuple] = _normalized(records=_values(original), columns=source["columns"])
-    actual: list[tuple] = _normalized(records=middle, columns=source["columns"])
+    schema: list[Row] = source["columns"]
+    if receipt.get("registered_setup") and APPEND_USE in row["conversion"].get(
+        "provenance", {}
+    ).get("divergences", {}).get("json_fidelity", []):
+        schema = [
+            {**c, "type_name": APPENDED_ARRAY} if c["type_name"] == ARRAY else c for c in schema
+        ]
+    expected: list[tuple] = _normalized(records=_values(original), columns=schema)
+    actual: list[tuple] = _normalized(records=middle, columns=schema)
     if not same_rows(order=row["order"], left=expected, right=actual):
         return "reader_mismatch", digest(repr(actual).encode())
     if not same_rows(
         order=row["order"],
         left=expected,
-        right=_normalized(records=final, columns=source["columns"]),
+        right=_normalized(records=final, columns=schema),
     ):
         return "target_mismatch", digest(repr(actual).encode())
     if different_decimal:
@@ -391,7 +413,7 @@ def _valid(*, value: object, vector: bool, normalize: bool, zipped: bool) -> boo
     )
 
 
-def _inputs(*, sql: str, vector: bool, normalize: bool, zipped: bool) -> bool:
+def _inputs(*, sql: str, vector: bool, normalize: bool, zipped: bool, appended: bool) -> bool:
     _, marker, body = sql.partition('WITH "INPUT" AS (')
     query, end, _ = body.partition(") SELECT ")
     if not marker or not end or not query.startswith("SELECT ") or SQL_SEPARATOR in query:
@@ -400,6 +422,8 @@ def _inputs(*, sql: str, vector: bool, normalize: bool, zipped: bool) -> bool:
         result: duckdb.DuckDBPyConnection = db.execute(query)
         names: list[str] = [c[0] for c in result.description]
         for record in result.fetchall():
+            if appended and any(value is None for value in record):
+                return False
             for name, value in zip(names, record, strict=True):
                 if name in ARRAY_INPUTS and not _valid(
                     value=value, vector=vector, normalize=normalize, zipped=zipped
@@ -432,8 +456,10 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
         UNIQUE_VALUES in target or UNION_VALUES in target
     )
     union: bool = UNION_CHECK in sql and UNION_VALUES in target
-    if not (vector or zipped or sorted_array or union) or not _inputs(
-        sql=sql, vector=vector, normalize=normalize, zipped=zipped
+    appended: bool = APPEND_CALL in target and SLICE_CALL in sql
+    sliced: bool = SLICE_CALL in sql and SLICE_FILTER in target
+    if not (vector or zipped or sorted_array or union or appended or sliced) or not _inputs(
+        sql=sql, vector=vector, normalize=normalize, zipped=zipped, appended=appended
     ):
         return set()
     tags: Counter[str] = Counter(
@@ -451,7 +477,29 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
                 sql,
             )
         )
-    if sorted_array or zipped:
+    if appended:
+        tags.update(
+            re.findall(
+                r"CAST\('sqlbabel:100098#([a-f0-9]{12}): (?:Left|Right) argument of "
+                r"ARRAY_CAT is not an array' AS INTEGER\)",
+                sql,
+            )
+        )
+        tags.update(
+            re.findall(
+                r"CAST\('json_fidelity#([a-f0-9]{12}): an array element Snowflake keeps "
+                r"as undefined' AS INTEGER\)",
+                sql,
+            )
+        )
+        tags.update(
+            re.findall(
+                r"sqlbabel\.json_checked_v7\('#([a-f0-9]{12})', CAST\(list_transform\("
+                r'\["INPUT"\."\w+"\], lambda d: \(CASE WHEN d = trunc\(d\) THEN ',
+                sql,
+            )
+        )
+    if sorted_array or zipped or sliced or appended:
         tags.update(
             re.findall(
                 r"CAST\('sqlbabel:100098#([a-f0-9]{12}): argument is not an array' AS INTEGER\)",
@@ -466,7 +514,7 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
                 sql,
             )
         )
-    if zipped:
+    if zipped or appended:
         for column in row["expected"]["columns"]:
             if column["type_name"] == ARRAY:
                 name: str = re.escape(column["name"])
