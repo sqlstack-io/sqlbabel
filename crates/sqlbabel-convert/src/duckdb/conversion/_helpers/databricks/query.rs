@@ -32,6 +32,7 @@ use crate::duckdb::conversion::_helpers::databricks::pivots::{rotated, rotation}
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::series::{integer, source};
 use crate::duckdb::conversion::_helpers::databricks::sketches::sketch_query;
+use crate::duckdb::conversion::_helpers::databricks::subqueries::derived_query;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{infinite_literal, time_result};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::databricks::value_rows::named_rows;
@@ -1248,7 +1249,7 @@ pub(super) fn fixture_rows(
     Ok((alias, body, columns))
 }
 
-fn relation(
+pub(super) fn relation(
     select: &Payload,
     fixture: Option<(String, Input)>,
     log: &ProvenanceLog,
@@ -1396,36 +1397,7 @@ fn relation(
                 describe_projection(&derived["subquery"], fixture, log)?
             }
             [derived] if derived["subquery"]["this"]["select"].is_object() => {
-                let sub = understood(&derived["subquery"], "subquery", &["this"])?;
-                let nested = understood(
-                    &field(sub, "this")["select"],
-                    "select",
-                    &["from", "expressions", "order_by", "limit"],
-                )?;
-                let tables = understood(field(nested, "from"), "from", &["expressions"])?;
-                if !matches!(list(tables,"expressions"), [table] if table.get("table").is_some() || table["subquery"]["this"]["pivot"].is_object())
-                {
-                    return Err(outside(
-                        "subquery",
-                        "expected an inline table projection".to_owned(),
-                    ));
-                }
-                let (from, source) = relation(nested, fixture, log)?;
-                let (sql, output) = project(list(nested, "expressions"), Some(&source), log)?;
-                if !output.columns.iter().all(|(_, ty)| set_key(*ty)) || log.divergence_mark() > 0 {
-                    return Err(outside(
-                        "subquery",
-                        "expected exact scalar projections".to_owned(),
-                    ));
-                }
-                let suffix = order_and_limit(nested, &source, &output.columns, log)?;
-                (
-                    format!(" FROM (SELECT {sql}{from}{suffix}) AS `v`"),
-                    Input {
-                        columns: output.columns,
-                        ..Input::default()
-                    },
-                )
+                derived_query(derived, fixture, log)?
             }
             [relation] if matches!(relation["function"]["name"].as_str(), Some(s) if s.eq_ignore_ascii_case("query_table") || s.eq_ignore_ascii_case("query")) => {
                 literal_relation(&relation["function"], fixture, log)?

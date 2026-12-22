@@ -765,6 +765,32 @@ def test_given_exact_variance_when_converting_then_require_the_complete_quotient
 @pytest.mark.parametrize(
     "test_case",
     (
+        BindCheckTestCase("empty subset", "x >= ALL (SELECT x FROM t WHERE g = 'none')", True),
+        BindCheckTestCase("nullable subset", "x < ANY (SELECT x FROM t WHERE g = 'a')", True),
+        BindCheckTestCase(
+            "correlated exists", "EXISTS (SELECT i.x FROM t i WHERE i.g = t.g)", True
+        ),
+        BindCheckTestCase(
+            "correlated subset", "x < ANY (SELECT x FROM t i WHERE i.g = t.g)", False
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_filtered_subqueries_when_converting_then_bind_the_inner_scan(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        "WITH t AS (SELECT 'a' AS g, CAST(1 AS DECIMAL(5,0)) AS x "
+        "UNION ALL SELECT 'a', CAST(NULL AS DECIMAL(5,0))) "
+        f"SELECT {test_case.sql} AS r FROM t"
+    )
+    options: ConvertOptions = ConvertOptions(no_config=True, dialect="duckdb", target="databricks")
+    assert sqlbabel.convert(sql=sql, options=options).converted is test_case.expected_converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         BindCheckTestCase("half unit", "'999.5'", True),
         BindCheckTestCase("negative", "'-7'", True),
         BindCheckTestCase("finer grid", "'1.25'", False),
