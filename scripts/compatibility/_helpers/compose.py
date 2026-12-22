@@ -64,6 +64,7 @@ from scripts.compatibility.constants import (
     ROWS,
     SHAPE_ONLY,
     SNOWFLAKE,
+    SUPPLEMENT,
     UNPROVED,
     UTC,
     UTC_ASSUMPTION,
@@ -73,6 +74,20 @@ from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from scripts.duckshop_measure.constants import REPLAY_SESSION
 from sqlbabel import _native
+
+
+def _bound_read(*, row: Row, supplemental: Row | None) -> bool:
+    if row["effect"] or row["baseline_statement"]["outcome"] != MATCH or not supplemental:
+        return False
+    result: Row = supplemental.get(SUPPLEMENT, {})
+    return (
+        result.get("target") == DATABRICKS
+        and result.get("source") == row["hash"]
+        and result.get("source_context")
+        == fingerprint(
+            {k: row[k] for k in ("source_setup", "source_sql", "parameters", "order", "pin")}
+        )
+    )
 
 
 def _gap(
@@ -99,7 +114,11 @@ def _gap(
     if (
         row["bindings"]
         or row["clock"]
-        or (row["source_setup"] and not row["conversion"]["setup"])
+        or (
+            row["source_setup"]
+            and not row["conversion"]["setup"]
+            and not _bound_read(row=row, supplemental=supplemental)
+        )
         or link["program"]["setup"]
     ):
         return "context_review"
