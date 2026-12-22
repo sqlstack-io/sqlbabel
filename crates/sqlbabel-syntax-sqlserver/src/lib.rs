@@ -14,6 +14,7 @@ pub use crate::parse::main::parse::parse;
 pub use crate::parse::main::parse_strict::parse_strict;
 pub use crate::parse::models::{Gap, Parsed, StatementRange};
 pub use crate::scan::errors::ScanError;
+pub use crate::scan::main::dialect_tokens::dialect_tokens;
 pub use crate::scan::main::scan::scan;
 pub use crate::scan::main::tokenize::tokenize;
 pub use crate::scan::models::KeywordStatus;
