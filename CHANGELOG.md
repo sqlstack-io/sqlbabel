@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.132.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.131.0...v0.132.0) (2026-12-22)
+
+
+### Features
+
+* shared tokens for BigQuery, Databricks, ClickHouse and SQL Server ([#961](https://github.com/sqlstack-io/sqlbabel/issues/961)) ([7efe417](https://github.com/sqlstack-io/sqlbabel/commit/7efe417c8fcd06da3ddba75045abf2c8a3ed3763))
+
 ## [0.131.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.130.0...v0.131.0) (2026-12-22)
 
 
