@@ -41,7 +41,6 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> 
         ),
         ("isValidUTF8", []) => predicate(format!("({x} IS NOT NULL OR NULL)"), nullable),
         ("toValidUTF8", []) => value.clone(),
-        ("normalizeUTF8NFC", []) => text(format!("nfc_normalize({x})")),
         ("lower" | "lcase", []) => text(format!(
             "translate({x}, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')"
         )),
