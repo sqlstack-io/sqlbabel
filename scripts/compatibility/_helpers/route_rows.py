@@ -39,6 +39,7 @@ from scripts.compatibility.constants import (
     FOLD_COMPARISON,
     FOLD_GUARD,
     FOLD_INPUT,
+    GEOMETRY_GUARD,
     INT_VECTOR,
     JSON_EXPONENT_CALL,
     JSON_INPUT,
@@ -829,9 +830,56 @@ def _typed_literal_sites(sql: str) -> set[str]:
     return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
 
 
+def _shape_sites(sql: str) -> set[str]:
+    """A canonical WKT literal parses before the reader checks the shape's domain."""
+    query, separator, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
+    if not separator or not re.search(
+        r' FROM "INPUT"(?: ORDER BY "INPUT"\."ORDINAL" ASC NULLS LAST)?$', projection
+    ):
+        return set()
+    coordinate: str = r"(?:0|-?[1-9][0-9]{0,8})"
+    pair: str = rf"{coordinate} {coordinate}"
+    shape: str = (
+        rf"POINT\({pair}\)|LINESTRING\({pair}(?:,{pair})+\)"
+        rf"|POLYGON\(\(({pair})(?:,{pair}){{2,3}},\1\)\)"
+    )
+    for index, branch in enumerate(query.split(" UNION ALL SELECT ")):
+        cell: str = re.sub(r"^CAST\(\d+ AS DECIMAL\(\d+,0\)\)", "", branch.removeprefix("SELECT "))
+        if not index:
+            if not cell.startswith(' AS "ORDINAL", ') or not cell.endswith(' AS "V"'):
+                return set()
+            cell = cell.removeprefix(' AS "ORDINAL", ').removesuffix(' AS "V"')
+        elif cell.startswith(", "):
+            cell = cell.removeprefix(", ")
+        else:
+            return set()
+        if not re.fullmatch(rf"CAST\(NULL AS VARCHAR\)|'(?:{shape})'", cell):
+            return set()
+    tags: Counter[str] = Counter(
+        re.findall(
+            r"CAST\('sqlbabel:100256#([a-f0-9]{12}): Error parsing geometry input' AS INTEGER\)",
+            projection,
+        )
+    )
+    if projection.count('list_transform(["INPUT"."V"], lambda raw: IF(regexp_matches(raw, ') != sum(
+        tags.values()
+    ):
+        return set()
+    return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
+
+
 def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     """The registered writer checks the full formula. Recheck its closed input domain."""
     source: Row = row["conversion"]
+    if (
+        observed == ROWS
+        and not source.get("setup")
+        and not program.get("registered_setup")
+        and source.get("sql", "").startswith(JSON_INPUT)
+        and GEOMETRY_GUARD in source["sql"]
+        and program["sql"].startswith("WITH `INPUT` AS (SELECT ")
+    ):
+        return _shape_sites(source["sql"])
     if (
         observed == ROWS
         and source.get("sql", "").startswith(JSON_INPUT)
