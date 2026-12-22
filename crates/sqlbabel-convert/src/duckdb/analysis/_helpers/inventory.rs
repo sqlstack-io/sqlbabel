@@ -2,9 +2,10 @@
 
 use std::collections::BTreeMap;
 
-use crate::duckdb::analysis::_helpers::catalogue::fields;
+use crate::duckdb::analysis::_helpers::catalogue::{STAGE_GUARD, fields};
 use crate::duckdb::analysis::_helpers::local_functions::local_functions;
 use crate::duckdb::analysis::_helpers::sequence_state::sequence_state;
+use crate::duckdb::analysis::_helpers::stage_pairs::stage_pairs;
 use crate::duckdb::conversion::models::ConvertedEffect;
 
 type Relations = BTreeMap<String, (String, String, Option<String>)>;
@@ -128,6 +129,9 @@ pub(crate) fn inventory(
     statements: &[String],
     probes: &[(&str, &str)],
 ) -> Option<ConvertedEffect> {
+    if setup.first()?.starts_with(STAGE_GUARD) {
+        return stage_pairs(setup, statements, probes);
+    }
     if let &[("table", rows)] = probes {
         let [first, initial @ ..] = setup else {
             return None;

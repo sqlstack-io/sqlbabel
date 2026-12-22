@@ -7,3 +7,5 @@ mod local_functions;
 mod relations;
 #[cfg(feature = "databricks")]
 mod sequence_state;
+#[cfg(feature = "databricks")]
+mod stage_pairs;

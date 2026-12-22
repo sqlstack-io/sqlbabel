@@ -8,7 +8,7 @@ use crate::duckdb::analysis::_helpers::relations::relation_query;
 
 pub(super) const LOCAL: &str =
     "database_name = current_database() AND schema_name = current_schema()";
-const STAGE_GUARD: &str = "SELECT error('Stage scripts require a fresh database') WHERE EXISTS (SELECT 1 FROM duckdb_databases() WHERE lower(database_name) = '_sqlbabel')";
+pub(super) const STAGE_GUARD: &str = "SELECT error('Stage scripts require a fresh database') WHERE EXISTS (SELECT 1 FROM duckdb_databases() WHERE lower(database_name) = '_sqlbabel')";
 const TAG_COLUMNS: &str = "(object_name VARCHAR PRIMARY KEY, tag_value VARCHAR)";
 const NULL_TEXT: &str = "NULL::VARCHAR";
 const SCHEMA_READ: &str = r#"SELECT CURRENT_SCHEMA() AS "CURRENT_SCHEMA()""#;

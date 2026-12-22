@@ -16,14 +16,14 @@ fn effect_link(row: &Value) -> Option<Value> {
     let names;
     let mut state = row["effect"]["state"].as_array()?.as_slice();
     if let [probe, rest @ ..] = state
-        && probe["catalogue"] == "sequences"
+        && let Some(kind @ ("sequences" | "stages")) = probe["catalogue"].as_str()
     {
         let pair: [String; 2] = serde_json::from_value(probe["names"].clone()).ok()?;
-        if *probe != json!({"catalogue":"sequences","names":pair}) {
+        if *probe != json!({"catalogue":kind,"names":pair}) {
             return None;
         }
         names = pair.join(",");
-        probes.push(("sequences", names.as_str()));
+        probes.push((kind, names.as_str()));
         state = rest;
     }
     for probe in state {
@@ -36,6 +36,8 @@ fn effect_link(row: &Value) -> Option<Value> {
             probes.push(("table", table));
         } else if *probe == json!({"table":table,"catalogue":"comments"}) {
             probes.push(("comments", table));
+        } else if *probe == json!({"table":table,"catalogue":"stage_rows"}) {
+            probes.push(("stage_rows", table));
         } else {
             return None;
         }

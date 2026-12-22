@@ -77,6 +77,7 @@ from scripts.compatibility.constants import (
     SLICE_FILTER,
     SORTED_OUTPUT,
     SQL_SEPARATOR,
+    STAGE_ROWS,
     SUPPLEMENT,
     TO_ARRAY_CHECK,
     TO_ARRAY_USE,
@@ -1232,7 +1233,9 @@ def _snapshot(
     ):
         return False
     fields: tuple[str, ...] | None = CATALOGUE_FIELDS.get(catalogue) if catalogue else None
-    if catalogue is not None and (not fields or tuple(original.column_names) != fields):
+    if catalogue not in (None, STAGE_ROWS) and (
+        not fields or tuple(original.column_names) != fields
+    ):
         return False
     for position, (first, middle, last) in enumerate(
         zip(source["columns"], cursor.description, target["columns"], strict=True)
@@ -1247,7 +1250,8 @@ def _snapshot(
             continue
         physical: str = f"DECIMAL({first['precision']},{first['scale']})"
         if not (
-            first["name"] == middle[0] == last["name"]
+            first["name"] == last["name"]
+            and middle[0] == (first["name"].lower() if catalogue == STAGE_ROWS else first["name"])
             and first["type_name"] == FIXED
             and physical == str(middle[1]) == last["type_text"]
             and first["precision"] == last["type_precision"]

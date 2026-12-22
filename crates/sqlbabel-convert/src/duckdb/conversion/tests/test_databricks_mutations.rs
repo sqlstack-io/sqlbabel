@@ -11,6 +11,61 @@ use crate::duckdb::conversion::tests::test_types::{
 };
 
 #[test]
+fn given_a_private_stage_when_copying_then_require_one_closed_file() {
+    let test_cases = [
+        CatalogueTestCase {
+            description: "copy the complete file to an empty stage",
+            statements: &[
+                "BEGIN TRANSACTION; INSERT INTO _sqlbabel.stage_backup (path, content) SELECT path, content FROM _sqlbabel.stage_upload; COMMIT",
+            ],
+            probes: &[("stage_rows", "backup")],
+            expected_sql: Some("INSERT INTO `stage_1_backup` SELECT * FROM `stage_1_upload`"),
+        },
+        CatalogueTestCase {
+            description: "a second copy would overwrite the same path",
+            statements: &[
+                "BEGIN TRANSACTION; INSERT INTO _sqlbabel.stage_backup (path, content) SELECT path, content FROM _sqlbabel.stage_upload; COMMIT",
+                "BEGIN TRANSACTION; INSERT INTO _sqlbabel.stage_backup (path, content) SELECT path, content FROM _sqlbabel.stage_upload; COMMIT",
+            ],
+            probes: &[("stage_rows", "backup")],
+            expected_sql: None,
+        },
+        CatalogueTestCase {
+            description: "a different path must not clear the file",
+            statements: &[
+                "BEGIN TRANSACTION; DELETE FROM _sqlbabel.stage_upload WHERE path = 'other'; COMMIT",
+            ],
+            probes: &[("stage_rows", "upload")],
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let setup = [
+            "SELECT error('Stage scripts require a fresh database') WHERE EXISTS (SELECT 1 FROM duckdb_databases() WHERE lower(database_name) = '_sqlbabel') OR EXISTS (SELECT 1 FROM information_schema.tables WHERE upper(table_name) IN ('ITEMS')); CREATE SCHEMA _sqlbabel; CREATE TABLE _sqlbabel.stage_upload (path VARCHAR PRIMARY KEY, content BLOB NOT NULL, written_at TIMESTAMPTZ DEFAULT current_timestamp)",
+            r#"CREATE TABLE "ITEMS" ("ID" DECIMAL(38,0), "UNITS" DECIMAL(38,0))"#,
+            r#"INSERT INTO "ITEMS" VALUES (9, -7)"#,
+            r#"BEGIN TRANSACTION; INSERT INTO _sqlbabel.stage_upload (path, content) SELECT 'rows', encode(string_agg(a::VARCHAR || ',' || b::VARCHAR || chr(10), '')) FROM "ITEMS" AS source(a, b); COMMIT"#,
+            "CREATE TABLE _sqlbabel.stage_backup (path VARCHAR PRIMARY KEY, content BLOB NOT NULL, written_at TIMESTAMPTZ DEFAULT current_timestamp)",
+        ].map(str::to_owned);
+        let statements = test_case
+            .statements
+            .iter()
+            .map(|s| s.to_string())
+            .collect::<Vec<_>>();
+        let program = analyze_catalogue_effect((&setup, &statements), test_case.probes).ok();
+        assert_eq!(
+            program
+                .as_ref()
+                .and_then(|p| p.statements.last())
+                .map(String::as_str),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_private_inventory_when_writing_then_require_closed_dependencies() {
     let test_cases = [
         CatalogueTestCase {
