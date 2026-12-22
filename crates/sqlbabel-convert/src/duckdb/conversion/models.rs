@@ -10,6 +10,8 @@ pub(crate) struct DatabricksInput {
     pub(crate) relation: Option<(String, String)>,
     /// A second binding of the same inline relation in a correlated predicate.
     pub(crate) outer: Option<String>,
+    /// Columns before a filtered projection, for a second scan of its CTE.
+    pub(crate) base_columns: Vec<(String, DuckdbType)>,
     /// Alias and sole column introduced by a lateral table function.
     pub(crate) generated: Option<(String, String)>,
     /// A named window local to this SELECT.
@@ -18,7 +20,7 @@ pub(crate) struct DatabricksInput {
     pub(crate) columns: Vec<(String, DuckdbType)>,
     /// Only consumers with a known result for either sign may read these columns.
     pub(crate) infinite: Vec<String>,
-    /// Integer keys whose literal values prove a total order across all rows.
+    /// Integer or text keys whose literal values prove a total order across all rows.
     pub(crate) distinct: Vec<String>,
     /// Grouped decimal averages divide the scaled sum before rounding to DOUBLE.
     pub(crate) grouped: bool,

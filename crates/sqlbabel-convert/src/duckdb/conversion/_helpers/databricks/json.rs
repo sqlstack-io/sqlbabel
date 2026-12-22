@@ -81,6 +81,12 @@ pub(super) fn create_json(
         match ty {
             Signed { .. } | DuckdbType::Boolean => Ok(format!("CAST({sql} AS STRING)")),
             Varchar if arg.get("literal").is_some() => Ok(string_literal(&quoted(literal(arg)?))),
+            Varchar
+                if matches!(name, "json_object")
+                    && super::moments::matches_formula(arg, "CAST(NULL AS VARCHAR)")? =>
+            {
+                Ok("'null'".to_owned())
+            }
             Varchar => Ok(json_call("json_quote", (arg, &[]), input, log)?.0),
             DuckdbType::Double if fixed_expression(input, arg) => {
                 Ok(format!("CAST({sql} AS STRING)"))

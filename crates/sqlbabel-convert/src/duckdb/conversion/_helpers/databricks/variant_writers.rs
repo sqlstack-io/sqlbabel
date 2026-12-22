@@ -155,6 +155,51 @@ fn projection(
     object_projection(expr, source, (x, values), Some(tag))
 }
 
+fn singleton_text(expr: &Value) -> Result<(String, DuckdbType), Refusal> {
+    let read = site(expr);
+    let object = if read.is_some() {
+        &expr["function"]["args"][1]["function"]["args"][0]
+    } else {
+        let inner = &expr["subscript"]["this"]["function"]["args"][0]["array"]["expressions"][0];
+        &inner["subscript"]["this"]["function"]["args"][0]["array"]["expressions"][0]
+    };
+    let args = &object["function"]["args"];
+    let key = literal(&args[0])?;
+    let value = literal(&args[1])?;
+    if key.is_empty()
+        || !key
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'_' | b'-'))
+        || value.contains(['\'', '\\'])
+        || value.chars().any(char::is_control)
+    {
+        return Err(invalid());
+    }
+    let doc = format!("json_object('{key}', '{value}')");
+    if let Some(tag) = read {
+        let expected =
+            format!(r#"sqlbabel.variant_text_v2('{tag}', json_extract({doc}, '$."{key}"'))"#);
+        if matches_formula(expr, &expected)? {
+            return Ok((string_literal(value), DuckdbType::Varchar));
+        }
+    } else {
+        let tag = super::json_kinds::guard_tag(expr).ok_or_else(invalid)?;
+        let expected = format!(
+            r#"list_transform([list_transform([{doc}], lambda o: (CASE WHEN o IS NULL OR json_type(o) = 'NULL' THEN NULL WHEN json_type(o) <> 'OBJECT' THEN CAST(CAST(CAST('sqlbabel:100071#{tag}: Failed to cast variant value to OBJECT' AS INTEGER) AS "NULL") AS JSON) ELSE CAST(to_json(list_sort(json_keys(o))) AS JSON) END))[1]], lambda a: (CASE WHEN json_type(a) = 'ARRAY' THEN CAST(json_array_length(a) AS DECIMAL(9,0)) END))[1]"#
+        );
+        if matches_formula(expr, &expected)? {
+            return Ok((
+                "CAST(1 AS DECIMAL(9,0))".to_owned(),
+                DuckdbType::Decimal {
+                    precision: 9,
+                    scale: 0,
+                },
+            ));
+        }
+    }
+    Err(invalid())
+}
+
 pub(super) fn writer_query(
     node: &Value,
     text: bool,
@@ -242,6 +287,11 @@ pub(super) fn writer_query(
                 (sql, DuckdbType::Json)
             }
             Some((source, x, values, None)) => projection(expr, source, (x, values), text)?,
+            None if text
+                && (site(expr).is_some() || super::json_kinds::guard_tag(expr).is_some()) =>
+            {
+                singleton_text(expr)?
+            }
             None => match array_text(expr, &input, log) {
                 Ok(sql) => (sql, DuckdbType::Json),
                 Err(_) if !text => checked_container(expr, &input, log)?,

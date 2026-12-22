@@ -10,6 +10,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::expressions::name;
 use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
 use crate::duckdb::conversion::_helpers::databricks::json_arrays::array_projection;
+use crate::duckdb::conversion::_helpers::databricks::json_kinds::literal_kinds;
 use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
 use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit};
 use crate::duckdb::conversion::_helpers::databricks::variant_writers::writer_query;
@@ -143,6 +144,11 @@ pub(crate) fn json_query(
 ) -> Result<(String, Columns), Refusal> {
     let _query = log.rule(QUERY_RULE);
     let _json = log.rule(JSON_RULE);
+    if helper == JSON_CHECKED_V7
+        && let Some(result) = literal_kinds(node, true, log)?
+    {
+        return Ok(result);
+    }
     if helper == VARIANT_TEXT_V2 {
         return writer_query(node, true, log);
     }
@@ -297,6 +303,18 @@ fn inspect(
             return Ok((condition, boolean));
         }
     }
+    if let Some(sql) = numeric_kind(expr, checked, x, Some(&exponent))? {
+        return Ok((sql, boolean));
+    }
+    decimal_reader(expr, source, checked, x)
+}
+
+pub(super) fn numeric_kind(
+    expr: &Value,
+    checked: &str,
+    x: &str,
+    exponent: Option<&str>,
+) -> Result<Option<String>, Refusal> {
     let stored = format!(
         "list_transform([{checked}], lambda j: (CASE json_type(j) WHEN 'NULL' THEN 'NULL_VALUE' WHEN 'BIGINT' THEN 'INTEGER' WHEN 'UBIGINT' THEN 'INTEGER' WHEN 'DOUBLE' THEN CASE WHEN contains(CAST(j AS VARCHAR), '.') THEN 'DECIMAL' ELSE 'INTEGER' END WHEN 'VARCHAR' THEN 'VARCHAR' WHEN 'BOOLEAN' THEN 'BOOLEAN' WHEN 'OBJECT' THEN 'OBJECT' WHEN 'ARRAY' THEN 'ARRAY' END))[1]"
     );
@@ -304,14 +322,15 @@ fn inspect(
         ("'INTEGER'", "^-?[0-9]+$"),
         ("'INTEGER', 'DECIMAL'", "^-?[0-9]+([.][0-9]+)?$"),
     ] {
-        if matches_formula(
-            expr,
-            &format!("if({exponent}, false, ({stored} IN ({kinds})))"),
-        )? {
-            return Ok((format!("{x} RLIKE '{pattern}'"), boolean));
+        let mut test = format!("({stored} IN ({kinds}))");
+        if let Some(guard) = exponent {
+            test = format!("if({guard}, false, {test})");
+        }
+        if matches_formula(expr, &test)? {
+            return Ok(Some(format!("{x} RLIKE '{pattern}'")));
         }
     }
-    decimal_reader(expr, source, checked, x)
+    Ok(None)
 }
 
 fn integer_reader(expr: &Value, source: &str, checked: &str) -> Result<bool, Refusal> {

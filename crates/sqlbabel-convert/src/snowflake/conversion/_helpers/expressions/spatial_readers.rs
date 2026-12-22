@@ -3,8 +3,13 @@
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::spatial::constants::GEOHASH_DIGITS;
+use sqlbabel_blocks::spatial::main::bounds::bounds;
+use sqlbabel_blocks::spatial::main::coordinates::coordinates;
 use sqlbabel_blocks::spatial::main::geohash::geohash as decode_geohash;
 use sqlbabel_blocks::spatial::main::geohash_axis::geohash_axis;
+use sqlbabel_blocks::spatial::main::{
+    buffer::buffer, centre_or_box::centre_or_box, overlay::overlay,
+};
 use sqlbabel_diagnostics::failures::constants::{INVALID_GEOHASH_PRECISION, UNSUPPORTED_SRID};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -12,9 +17,7 @@ use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::casts::number_literal_text;
-use crate::snowflake::conversion::_helpers::expressions::geometry::{
-    bounds, coordinates, direct_geography, geometry,
-};
+use crate::snowflake::conversion::_helpers::expressions::geometry::{direct_geography, geometry};
 use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::builtin;
 use crate::snowflake::conversion::_helpers::support::scope::Emitted;
@@ -439,20 +442,6 @@ fn mercator(reader: &str, explicit: bool, guard: &str) -> Option<String> {
     ))
 }
 
-/// Snowflake's round joins use eight chords per quadrant. Only a single segment has two semicircular caps.
-fn buffer(radius: i32, guard: &str) -> String {
-    if radius <= 0 {
-        let rectangle = bounds("w");
-        let inset = -2 * i64::from(radius);
-        return format!(
-            "list_transform([{rectangle}], lambda box: CASE WHEN least(box[3] - box[1], box[4] - box[2]) > {inset} THEN (box[3] - box[1] - {inset}) * (box[4] - box[2] - {inset}) ELSE {guard} END)[1]"
-        );
-    }
-    format!(
-        "16 * sin(pi()/16) * pow({radius},2) + CASE WHEN starts_with(w,'POINT(') THEN 0 WHEN starts_with(w,'LINESTRING(') AND len(p)=2 AND p[1]<>p[2] THEN 2.0 * {radius} * list_distance(p[1]::DOUBLE[],p[2]::DOUBLE[]) ELSE {guard} END"
-    )
-}
-
 /// Alternate longitude and latitude bits, with each bit halving the remaining interval.
 fn geohash(reader: &str, cell: bool) -> Option<String> {
     let offset = match (reader, cell) {
@@ -468,87 +457,6 @@ fn geohash(reader: &str, cell: bool) -> Option<String> {
         (2, 180)
     };
     Some(geohash_axis(start, span, offset))
-}
-
-fn centre_or_box(reader: &str, name: &str, spherical: bool, guard: &str) -> Option<String> {
-    let point = match reader {
-        "ST_X" => "p[1][1]",
-        "ST_Y" => "p[1][2]",
-        "ST_SRID" | "IS_NULL" => "g['srid']",
-        _ => "0",
-    };
-    if spherical {
-        if !matches!((name, reader), (_, "IS_NULL") | ("ST_ENVELOPE", "ST_X")) {
-            return None;
-        }
-        return Some(format!(
-            "CASE WHEN starts_with(w,'POINT(') THEN {point} ELSE {guard} END"
-        ));
-    }
-    if matches!(name, "ST_CENTROID") {
-        let axis = match reader {
-            "ST_X" => 1,
-            "ST_Y" => 2,
-            "IS_NULL" | "ST_SRID" => 0,
-            _ => return None,
-        };
-        let value = if axis == 0 {
-            point.to_owned()
-        } else {
-            format!("(p[1][{axis}]+p[if(len(p)=2,2,3)][{axis}])/2")
-        };
-        let rectangle = bounds("w");
-        return Some(format!(
-            "CASE WHEN starts_with(w,'POINT(') THEN {point} WHEN starts_with(w,'LINESTRING(') AND len(p)=2 AND p[1]<>p[2] THEN {value} WHEN starts_with(w,'POLYGON(') AND {rectangle} IS NOT NULL THEN {value} ELSE {guard} END"
-        ));
-    }
-    let value = match reader {
-        "ST_XMIN" => "list_min(x)",
-        "ST_XMAX" => "list_max(x)",
-        "ST_YMIN" => "list_min(y)",
-        "ST_YMAX" => "list_max(y)",
-        "ST_AREA" => "(list_max(x)-list_min(x)) * (list_max(y)-list_min(y))",
-        "ST_SRID" | "IS_NULL" => point,
-        _ => return None,
-    };
-    Some(format!(
-        "list_transform([list_transform(p,lambda v: v[1])],lambda x: list_transform([list_transform(p,lambda v: v[2])],lambda y: {value})[1])[1]"
-    ))
-}
-
-/// Integrate the two halves of the inner arc for equal-width boxes sharing an equatorial base.
-fn overlay(reader: &str, name: &str, guard: &str) -> Option<String> {
-    let value = match (reader, name) {
-        ("IS_NULL", "ST_INTERSECTION") => "CASE WHEN overlap < 0 THEN NULL ELSE 1 END",
-        ("IS_NULL", "ST_DIFFERENCE") => "CASE WHEN b[1]<=a[1] AND b[3]>=a[3] THEN NULL ELSE 1 END",
-        ("IS_NULL", "ST_SYMDIFFERENCE") => "CASE WHEN a=b THEN NULL ELSE 1 END",
-        ("IS_NULL", "ST_UNION") => "1",
-        ("ST_XMIN", "ST_DIFFERENCE") => "a[1]",
-        ("ST_AREA", "ST_UNION") => "2*area-common",
-        ("ST_AREA", "ST_INTERSECTION") => "common",
-        ("ST_AREA", "ST_DIFFERENCE") => "area-common",
-        ("ST_AREA", "ST_SYMDIFFERENCE") => "2*(area-common)",
-        _ => return None,
-    };
-    let a = bounds("pair[1]['wkt']");
-    let b = bounds("pair[2]['wkt']");
-    let measure = if matches!(reader, "ST_XMIN") {
-        format!("CASE WHEN a[1]<b[1] THEN {value} ELSE {guard} END")
-    } else if matches!(reader, "IS_NULL") {
-        value.to_owned()
-    } else {
-        format!(
-            "CASE WHEN a[3]-a[1]<>b[3]-b[1] OR overlap<=0 OR a=b THEN {guard} ELSE list_transform([radians(a[3]-a[1])/2],lambda halfspan: list_transform([tan(radians(a[4]))/cos(halfspan)],lambda k: list_transform([atan(tan(halfspan)*sin(radians(a[4])))],lambda edge: list_transform([2*edge],lambda area: list_transform([2*(edge-asin(sin(halfspan-radians(overlap)/2)*k/sqrt(1+k*k)))],lambda common: ({value}))[1])[1])[1])[1])[1] END"
-        )
-    };
-    let scale = if matches!(reader, "ST_AREA") {
-        " * pow(6371010,2)"
-    } else {
-        ""
-    };
-    Some(format!(
-        "list_transform([{a}],lambda a: list_transform([{b}],lambda b: CASE WHEN a[2]=0 AND b[2]=0 AND a[4]=b[4] AND a[4]>0 THEN list_transform([least(a[3],b[3])-greatest(a[1],b[1])],lambda overlap: ({measure}){scale})[1] ELSE {guard} END)[1])[1]"
-    ))
 }
 
 fn transform_target(

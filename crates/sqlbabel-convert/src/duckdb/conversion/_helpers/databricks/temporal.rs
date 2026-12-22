@@ -10,6 +10,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::interval_fields::checked_interval;
+use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::{target_type, uuid_text};
@@ -622,6 +623,50 @@ fn local_clock(source: &Value, input: &Input) -> Option<String> {
     ))
 }
 
+/// Preserve the written offset and local fields independently, including signed zero.
+pub(super) fn offset_text(node: &Value, input: &Input) -> Option<String> {
+    let clock = &node["concat"]["left"]["concat"]["left"];
+    let Ok((_, [stamp, _])) = scalar(&clock["function"]) else {
+        return None;
+    };
+    let local = &stamp["cast"]["this"];
+    let Ok((_, [arg, _, _])) = scalar(&local["function"]) else {
+        return None;
+    };
+    let Ok((key, _)) = bound_column(&arg["column"], input) else {
+        return None;
+    };
+    let Ok(source) = qualified(&arg["column"]) else {
+        return None;
+    };
+    let wall = local_clock(local, input)?;
+    let (_, values) = input.text_values.iter().find(|(name, _)| *name == key)?;
+    for value in values {
+        let [_, _, offset] = value.split(' ').collect::<Vec<_>>()[..] else {
+            return None;
+        };
+        if !matches!(
+            offset.as_bytes(),
+            [
+                b'+' | b'-',
+                b'0'..=b'9',
+                b'0'..=b'9',
+                b':',
+                b'0'..=b'9',
+                b'0'..=b'9'
+            ]
+        ) {
+            return None;
+        }
+    }
+    let expected = format!(
+        "strftime(CAST(regexp_replace({source}, ' [+-][0-9:]+$', '') AS TIMESTAMP_NS), '%Y-%m-%d %H:%M:%S.%n') || ' ' || list_transform([replace(split_part({source}, ' ', 3), ':', '')], lambda tz: CASE WHEN tz IN ('+0000','-0000') THEN 'Z' ELSE left(tz, 3) || ':' || right(tz, 2) END)[1]"
+    );
+    matches!(matches_formula(node, &expected), Ok(true)).then(|| format!(
+        "CONCAT(DATE_FORMAT({wall}, 'yyyy-MM-dd HH:mm:ss.SSSSSSSSS'), ' ', CASE WHEN RIGHT(`{key}`, 6) IN ('+00:00', '-00:00') THEN 'Z' ELSE RIGHT(`{key}`, 6) END)"
+    ))
+}
+
 /// A microsecond timestamp has zero nanosecond remainder, including before 1970.
 fn floored_epoch(arg: &Value, input: &Input) -> Option<Scalar> {
     const NANOS_PER_MICRO: i64 = 1_000;
@@ -788,6 +833,7 @@ fn calendar_text(
             'M' => "mm",
             'S' => "ss",
             'f' => "SSSSSS",
+            'n' => "SSSSSSSSS",
             'p' => "a",
             'a' => "EEE",
             'A' => "EEEE",
