@@ -45,6 +45,7 @@ from scripts.compatibility.constants import (
     MAP_CHECK,
     MAP_OUTPUT,
     MAP_TYPES,
+    MAX_VARIANCE_ROWS,
     MAX_ZIP_FIELDS,
     NORM_CHECK,
     NUMERIC,
@@ -67,6 +68,10 @@ from scripts.compatibility.constants import (
     UNION_CHECK,
     UNION_VALUES,
     UNIQUE_VALUES,
+    VARIANCE_GUARD,
+    VARIANCE_INPUT,
+    VARIANCE_SQUARES,
+    VARIANCE_SUMS,
     VECTOR,
     VECTOR_BOUND,
     VECTOR_CHECK,
@@ -657,9 +662,48 @@ def _quotient_sites(sql: str) -> set[str]:
     return set(sites) if divisor in args else set()
 
 
+def _text_variance_sites(sql: str) -> set[str]:
+    """The writer verifies the moment formula. Bound both sums in exact half units."""
+    query, _, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
+    branches: list[str] = query.split(" UNION ALL SELECT ")
+    if not sql.startswith(JSON_INPUT) or len(branches) > MAX_VARIANCE_ROWS:
+        return set()
+    for i, branch in enumerate(branches):
+        if not re.fullmatch(
+            ("" if i else "SELECT ")
+            + r"CAST\([0-9]+ AS DECIMAL\([0-9]+,0\)\)"
+            + ("" if i else ' AS "ORDINAL"')
+            + r", '-?[0-9]{1,3}(?:\.5)?'"
+            + ("" if i else ' AS "X"'),
+            branch,
+        ):
+            return set()
+    casts: list[str] = re.findall(r"sqlbabel:100038#([a-f0-9]{12}):", projection)
+    sums: list[str] = re.findall(r"float_sum_order#([a-f0-9]{12}):", projection)
+    if (
+        VARIANCE_INPUT not in projection
+        or not projection.endswith(' FROM "INPUT"')
+        or len(casts) != 1
+        or len(sums) != VARIANCE_SUMS
+        or sums[0] != sums[1]
+        or casts[0] == sums[0]
+        or projection.count("#") != len(casts) + len(sums)
+    ):
+        return set()
+    return {casts[0], sums[0]}
+
+
 def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     """The registered writer checks the full formula. Recheck its closed input domain."""
     source: Row = row["conversion"]
+    if (
+        observed == ROWS
+        and not source.get("setup")
+        and not program.get("registered_setup")
+        and VARIANCE_GUARD in source.get("sql", "")
+        and VARIANCE_SQUARES in program["sql"]
+    ):
+        return _text_variance_sites(source["sql"])
     if (
         observed == ROWS
         and MAP_CHECK in source.get("sql", "")

@@ -71,6 +71,32 @@ def test_given_variance_when_proving_divisor_then_require_the_same_guarded_count
 @pytest.mark.parametrize(
     "test_case",
     (
+        RouteVectorTestCase("half units", "-999.5", ("0123456789ab", "fedcba987654")),
+        RouteVectorTestCase("quarter units", "1.25", ()),
+        RouteVectorTestCase("outside bound", "1000", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_text_moments_when_closing_sites_then_require_exact_inputs_and_both_sums(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
+        f"'{test_case.value}' AS \"X\") "
+        'SELECT CASE WHEN "INPUT"."X" IS NULL THEN NULL ELSE '
+        "'sqlbabel:100038#0123456789ab:' END, 'float_sum_order#fedcba987654:', "
+        "'float_sum_order#fedcba987654:' FROM \"INPUT\""
+    )
+    program: Row = {"sql": "SELECT SUM(CAST(`X` AS DOUBLE) * CAST(`X` AS DOUBLE)) FROM `INPUT`"}
+    row: Row = {"conversion": {"sql": sql, "setup": []}}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+    row["conversion"]["sql"] = sql.replace("fedcba987654", "111111111111", 1)
+    assert not closed_sites(row=row, program=program, observed="rows")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         RouteSourceTestCase("first match", "first", "first"),
         RouteSourceTestCase("later match", "second", "second"),
         RouteSourceTestCase("unmatched source stays different", "other", "first"),
