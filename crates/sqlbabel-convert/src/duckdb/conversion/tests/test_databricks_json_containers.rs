@@ -1,6 +1,8 @@
 //! Closed inputs still require the registered reader and all its guards.
 
 use sqlbabel_blocks::aggregates::main::frequencies::frequencies;
+use sqlbabel_blocks::aggregates::main::multiset_union::multiset_union;
+use sqlbabel_blocks::arrays::main::json_array_sort::json_array_sort;
 use sqlbabel_blocks::arrays::main::json_arrays_zip::json_arrays_zip;
 use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
@@ -8,6 +10,50 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::conversion::tests::test_types::MetricTestCase;
+
+#[test]
+fn given_sorted_bags_when_combining_then_preserve_maximum_multiplicity() {
+    let array = r#"list_transform([sqlbabel.json_checked_v7('#123456789abc', CAST("t"."a" AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$'])], lambda j: (CASE WHEN j IS NULL OR json_type(j) = 'NULL' THEN NULL WHEN json_type(j) <> 'ARRAY' THEN CAST(json_array(j) AS JSON) ELSE j END))[1]"#;
+    let bags = multiset_union(array, "");
+    let sorted = identify_raises(&json_array_sort(&bags, &ProvenanceLog::default())).0;
+    let query = format!(
+        r#"SELECT * REPLACE (CAST(sqlbabel.variant_json_text_v2('#123456789abc', "r") AS JSON) AS "r") FROM (
+        WITH "t" AS (SELECT '[2,2,null]' AS "a" UNION ALL SELECT '[2,3]')
+        SELECT {sorted} AS "r" FROM "t") AS result"#
+    );
+    let program = format!("{};{query}", helper_statements(&[&query]).join(";"));
+    let test_cases = [
+        MetricTestCase {
+            description: "repeat each distinct value up to the largest count in any input array",
+            setup: None,
+            query: program.clone(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT '[2,2,null]' AS `a` UNION ALL SELECT '[2,3]' AS `a`) SELECT TO_JSON(ARRAY_SORT(TRANSFORM(ARRAY(COLLECT_LIST(FILTER(FROM_JSON(`a`, 'ARRAY<BIGINT>'), v -> v IS NOT NULL))), bags -> FLATTEN(TRANSFORM(ARRAY_DISTINCT(FLATTEN(bags)), x -> ARRAY_REPEAT(x, ARRAY_MAX(TRANSFORM(bags, b -> SIZE(FILTER(b, y -> y = x))))))))[0])) AS `r` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "minimum multiplicity refuses",
+            setup: None,
+            query: program.replace("list_max", "list_min"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "mixed array element types refuse",
+            setup: None,
+            query: program.replace("[2,3]", r#"[2,"3"]"#),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query);
+        assert_eq!(
+            actual.ok().map(|result| result.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_bitmap_positions_when_rendering_then_preserve_the_guard_and_one_based_order() {

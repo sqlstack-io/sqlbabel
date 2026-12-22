@@ -5,6 +5,7 @@ use sqlbabel_blocks::aggregates::main::frequencies::frequencies;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::array_aggregates::array_aggregate;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     bound_column, expression, name,
 };
@@ -181,7 +182,7 @@ pub(super) fn top_k(
         input.relation.as_mut().ok_or_else(invalid)?.1 = key.clone();
         from.push_str(&format!(" AS `{key}`"));
     }
-    let (sql, window) = ranked(&expr, &input)?;
+    let (sql, window) = ranked(&expr, &input).or_else(|_| array_aggregate(&expr, &input, log))?;
     let mut projection = String::new();
     if input.filtered {
         let predicate = understood(field(&select, "where_clause"), "where", &["this"])?;

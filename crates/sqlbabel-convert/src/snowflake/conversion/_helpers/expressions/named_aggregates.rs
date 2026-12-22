@@ -6,6 +6,7 @@ use crate::snowflake::conversion::constants::OBJECT_AGG_NAME;
 use serde_json::Value;
 use sqlbabel_blocks::aggregates::constants::EXTREME_KEY_TIES;
 use sqlbabel_blocks::aggregates::main::list_median::list_median;
+use sqlbabel_blocks::aggregates::main::multiset_union::multiset_union;
 use sqlbabel_blocks::aggregates::main::value_at_extreme::value_at_extreme;
 use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::blocks::main::column_type::column_type;
@@ -143,7 +144,13 @@ pub(crate) fn named_aggregate(
             if value.data_type == SnowflakeType::SemiStructured && !value.is_variant_held() =>
         {
             diverge(site.context, JSON_FIDELITY, &construct)?;
-            Ok(multiset_union(value, &over))
+            Ok(Emitted {
+                unordered: true,
+                ..Emitted::new(
+                    multiset_union(&value.sql, &over),
+                    SnowflakeType::SemiStructured,
+                )
+            })
         }
         (ANY_VALUE_NAME, [value]) if window.is_some() => {
             partition_value(value, &list(payload, "args")[0], &over, site.context)
@@ -587,27 +594,6 @@ fn ordered_key(key: SnowflakeType) -> bool {
             | SnowflakeType::TimestampTz { .. }
             | SnowflakeType::TimestampLtz { .. }
     )
-}
-
-/// Each element occurs as often as in the input array that holds it most often.
-fn multiset_union(value: &Emitted, over: &str) -> Emitted {
-    let invalid = raised("ARRAY_UNION_AGG needs arrays of strings or integers");
-    let bag = format!(
-        "list_transform([{}], lambda a: CASE WHEN a IS NULL THEN [] WHEN json_type(a) <> 'ARRAY' THEN {invalid} ELSE \
-                 list_transform(list_filter(CAST(a AS JSON[]), lambda x: json_type(x) <> 'NULL'), lambda x: CASE \
-                 WHEN json_type(x) = 'VARCHAR' THEN to_json(json_extract_string(x, '$')) \
-                 WHEN json_type(x) IN ('BIGINT', 'UBIGINT') THEN x ELSE {invalid} END) END)[1]",
-        value.sql
-    );
-    let sql = format!(
-        "list_transform([coalesce(list({bag}){over}, [])], lambda bags: to_json(flatten(list_transform(\
-                 list_distinct(flatten(bags)), lambda x: repeat([x], list_max(list_transform(bags, \
-                 lambda bag: len(list_filter(bag, lambda y: y = x)))))))))[1]"
-    );
-    Emitted {
-        unordered: true,
-        ..Emitted::new(sql, SnowflakeType::SemiStructured)
-    }
 }
 
 /// Include NULL in the partition uniqueness check because DuckDB any_value skips it.
