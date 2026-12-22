@@ -320,6 +320,16 @@ fn given_a_query_no_rule_covers_when_converted_then_the_refusal_names_its_constr
             expected_construct: "fn:PARSEDATETIMEBESTEFFORT",
         },
         ConstructTestCase {
+            description: "a UTC conversion outside the session zone changes the wall time",
+            query: "SELECT fromUTCTimestamp(toDateTime(s), 'Asia/Kolkata') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:FROMUTCTIMESTAMP",
+        },
+        ConstructTestCase {
+            description: "the TO_UNIXTIME alias also rejects nullable input blocks",
+            query: "SELECT TO_UNIXTIME(toNullable(s), '%Y') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:TO_UNIXTIME",
+        },
+        ConstructTestCase {
             description: "a date format supplied by a column",
             query: "SELECT parseDateTimeOrNull(s, s) AS r FROM input ORDER BY ordinal",
             expected_construct: "fn:PARSEDATETIMEORNULL",

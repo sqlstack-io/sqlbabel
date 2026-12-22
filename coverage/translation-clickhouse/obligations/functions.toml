@@ -3414,6 +3414,28 @@ cases = ["cases/translation/functions/date-time.from-unixtime.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.date-time.from-utc-timestamp.t001"
+form = "ch.functions.date-time.from-utc-timestamp"
+kind = "type_combination"
+target = "DateTime"
+note = "from_utc_timestamp with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.from-utc-timestamp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.from-utc-timestamp.t002"
+form = "ch.functions.date-time.from-utc-timestamp"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "from_utc_timestamp with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.from-utc-timestamp.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.date-time.fromunixtimestamp.t001"
 form = "ch.functions.date-time.fromunixtimestamp"
 kind = "type_combination"
@@ -3455,6 +3477,28 @@ note = "fromUnixTimestampInJodaSyntax with Nullable(UInt32) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/date-time.fromunixtimestampinjodasyntax.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.fromutctimestamp.t001"
+form = "ch.functions.date-time.fromutctimestamp"
+kind = "type_combination"
+target = "DateTime"
+note = "fromUTCTimestamp with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.fromutctimestamp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.fromutctimestamp.t002"
+form = "ch.functions.date-time.fromutctimestamp"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "fromUTCTimestamp with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.fromutctimestamp.toml#t002_null"]
 required = true
 
 [[obligation]]
@@ -4005,6 +4049,28 @@ note = "TO_DAYS with Nullable(DateTime) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/date-time.to-days.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.to-utc-timestamp.t001"
+form = "ch.functions.date-time.to-utc-timestamp"
+kind = "type_combination"
+target = "DateTime"
+note = "to_utc_timestamp with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.to-utc-timestamp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.to-utc-timestamp.t002"
+form = "ch.functions.date-time.to-utc-timestamp"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "to_utc_timestamp with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.to-utc-timestamp.toml#t002_null"]
 required = true
 
 [[obligation]]
@@ -4866,6 +4932,28 @@ cases = ["cases/translation/functions/date-time.tostartofyear.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.date-time.totimezone.t001"
+form = "ch.functions.date-time.totimezone"
+kind = "type_combination"
+target = "DateTime"
+note = "toTimeZone with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.totimezone.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.totimezone.t002"
+form = "ch.functions.date-time.totimezone"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "toTimeZone with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.totimezone.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.date-time.tounixtimestamp.t001"
 form = "ch.functions.date-time.tounixtimestamp"
 kind = "type_combination"
@@ -4885,6 +4973,28 @@ note = "toUnixTimestamp with Nullable(DateTime) input."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/date-time.tounixtimestamp.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.toutctimestamp.t001"
+form = "ch.functions.date-time.toutctimestamp"
+kind = "type_combination"
+target = "DateTime"
+note = "toUTCTimestamp with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.toutctimestamp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.toutctimestamp.t002"
+form = "ch.functions.date-time.toutctimestamp"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "toUTCTimestamp with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.toutctimestamp.toml#t002_null"]
 required = true
 
 [[obligation]]
@@ -12951,6 +13061,28 @@ cases = ["cases/translation/functions/type-conversion.fromunixtimestamp64second.
 required = true
 
 [[obligation]]
+id = "ch.functions.type-conversion.parsedatetime.t001"
+form = "ch.functions.type-conversion.parsedatetime"
+kind = "type_combination"
+target = "String"
+note = "parseDateTime with time_string String, format String."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/type-conversion.parsedatetime.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.type-conversion.parsedatetime.t002"
+form = "ch.functions.type-conversion.parsedatetime"
+kind = "type_combination"
+target = "String"
+note = "parseDateTime with time_string String, format String, timezone String."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/type-conversion.parsedatetime.toml#t002_types"]
+required = true
+
+[[obligation]]
 id = "ch.functions.type-conversion.parsedatetime32besteffort.t001"
 form = "ch.functions.type-conversion.parsedatetime32besteffort"
 kind = "type_combination"
@@ -13080,6 +13212,28 @@ note = "parseDateTime32BestEffortOrZero with NULL in Nullable arguments."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/type-conversion.parsedatetime32besteffortorzero.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.type-conversion.parsedatetime64.t001"
+form = "ch.functions.type-conversion.parsedatetime64"
+kind = "type_combination"
+target = "String"
+note = "parseDateTime64 with time_string String, format String."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/type-conversion.parsedatetime64.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.type-conversion.parsedatetime64.t002"
+form = "ch.functions.type-conversion.parsedatetime64"
+kind = "type_combination"
+target = "String"
+note = "parseDateTime64 with time_string String, format String, timezone String."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/type-conversion.parsedatetime64.toml#t002_types"]
 required = true
 
 [[obligation]]
@@ -14950,6 +15104,28 @@ note = "str_to_date with NULL in Nullable arguments."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/type-conversion.str-to-date.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.type-conversion.to-unixtime.t001"
+form = "ch.functions.type-conversion.to-unixtime"
+kind = "type_combination"
+target = "String"
+note = "TO_UNIXTIME with time_string String, format String."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/type-conversion.to-unixtime.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.type-conversion.to-unixtime.t002"
+form = "ch.functions.type-conversion.to-unixtime"
+kind = "type_combination"
+target = "String"
+note = "TO_UNIXTIME with time_string String, format String, timezone String."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/type-conversion.to-unixtime.toml#t002_types"]
 required = true
 
 [[obligation]]

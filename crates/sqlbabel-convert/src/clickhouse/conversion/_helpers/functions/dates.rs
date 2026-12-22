@@ -12,7 +12,7 @@ use crate::clickhouse::conversion::_helpers::support::tree::{
     field, outside, outside_function, understood,
 };
 use crate::clickhouse::conversion::constants::{
-    CONVERSION_RULE, DATETIME64_RANGE, MILLISECOND_DIGITS,
+    CONVERSION_RULE, DATETIME64_RANGE, MILLISECOND_DIGITS, SESSION_ZONE,
 };
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
@@ -34,6 +34,20 @@ pub(crate) fn date_call(
             let result = match arguments {
                 [value] => calendar(name, value)?,
                 [start, end] if matches!(name, "timeDiff") => difference("second", start, end)?,
+                [value, zone]
+                    if matches!(
+                        name,
+                        "toTimeZone"
+                            | "toUTCTimestamp"
+                            | "to_utc_timestamp"
+                            | "fromUTCTimestamp"
+                            | "from_utc_timestamp"
+                    ) && value.data_type == ClickHouseType::DateTime
+                        && !zone.nullable
+                        && matches!(&zone.literal, Some(Literal::Text(s)) if s == SESSION_ZONE) =>
+                {
+                    value.clone()
+                }
                 [value, pattern]
                     if matches!(
                         name,

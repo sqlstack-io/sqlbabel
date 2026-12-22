@@ -1044,7 +1044,8 @@ pub(crate) fn parse_datetime(
             };
             ((precision != 0).then_some(precision), None, rest)
         }
-        "parseDateTime"
+        "TO_UNIXTIME"
+        | "parseDateTime"
         | "parseDateTime64"
         | "parseDateTimeInJodaSyntax"
         | "parseDateTime64InJodaSyntax" => {
