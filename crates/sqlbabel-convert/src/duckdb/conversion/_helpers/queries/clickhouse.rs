@@ -17,7 +17,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION,
-    CLICKHOUSE_JOIN_SETTINGS, MICROS_PER_DAY, QUERY_RULE, WINDOW_RULE,
+    CLICKHOUSE_JOIN_SETTINGS, JSON_INDEX_DIGITS, JSON_INTEGER_DIGITS, MICROS_PER_DAY, QUERY_RULE,
+    WINDOW_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -58,7 +59,7 @@ fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
         DuckdbType::Boolean => "Bool",
         DuckdbType::Date => "Date32",
         DuckdbType::Timestamp => "DateTime64(6, 'UTC')",
-        DuckdbType::Varchar => "String",
+        DuckdbType::Varchar | DuckdbType::Json => "String",
         _ => return Err(unsupported("type")),
     };
     Ok(format!("CAST({value} AS Nullable({name}))"))
@@ -114,7 +115,7 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
             let text = temporal_text(sql)?;
             format!("'{text}'")
         }
-        (Some(Constant::Text(s)), DuckdbType::Varchar) if !s.contains('\0') => {
+        (Some(Constant::Text(s)), DuckdbType::Varchar | DuckdbType::Json) if !s.contains('\0') => {
             format!("'{}'", s.replace('\\', "\\\\").replace('\'', "\\'"))
         }
         _ => return Err(unsupported("literal")),
@@ -738,6 +739,10 @@ fn call(
                 text,
             ))
         }
+        (
+            "json_extract" | "json_extract_string",
+            [(j, DuckdbType::Json), (_, DuckdbType::Varchar)],
+        ) => json_read(&name, (j, list(call, "args")), input, log),
         ("coalesce" | "ifnull", [(a, x), (b, y)]) if x == y => {
             Ok((format!("coalesce({a}, {b})"), *x))
         }
@@ -890,6 +895,100 @@ fn member(input: &Input, column: &str, name: &str) -> Result<(String, DuckdbType
     }
     let read = format!("tupleElement(`src`.{}, '{field}')", quoted(column)?);
     Ok((typed(&read, *ty)?, *ty))
+}
+
+/// Refuse JSON unless standard with integers only: the only numbers DuckDB and ClickHouse print alike.
+fn plain_json(text: &str) -> Result<(), Refusal> {
+    if let Err(_error) = serde_json::from_str::<Value>(text) {
+        return Err(unsupported("JSON text"));
+    }
+    let mut in_string = false;
+    let mut escaped = false;
+    let mut digits: usize = 0;
+    for c in text.chars() {
+        if in_string {
+            escaped = !escaped && c == '\\';
+            in_string = escaped || c != '"';
+            continue;
+        }
+        match c {
+            '"' => in_string = true,
+            '0'..='9' => digits += 1,
+            '.' | 'e' | 'E' if digits > 0 => return Err(unsupported("JSON number")),
+            _ => digits = 0,
+        }
+        if digits > JSON_INTEGER_DIGITS {
+            return Err(unsupported("JSON number"));
+        }
+    }
+    Ok(())
+}
+
+/// A `$.key` or `$.key[n]` path as ClickHouse JSON accessor arguments, whose indexes count from one.
+fn json_path(path: &str) -> Result<String, Refusal> {
+    let rest = path
+        .strip_prefix("$.")
+        .ok_or_else(|| unsupported("JSON path"))?;
+    let (key, index) = match rest.split_once('[') {
+        Some((key, tail)) => {
+            let n = tail
+                .strip_suffix(']')
+                .ok_or_else(|| unsupported("JSON path"))?;
+            if n.is_empty()
+                || n.len() >= JSON_INDEX_DIGITS
+                || !n.bytes().all(|b| b.is_ascii_digit())
+            {
+                return Err(unsupported("JSON path"));
+            }
+            let n: u32 = n.parse().map_err(|_| unsupported("JSON path"))?;
+            (key, Some(n + 1))
+        }
+        None => (rest, None),
+    };
+    if key.is_empty()
+        || key.starts_with(|c: char| c.is_ascii_digit())
+        || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    {
+        return Err(unsupported("JSON path"));
+    }
+    Ok(match index {
+        Some(n) => format!("'{key}', {n}"),
+        None => format!("'{key}'"),
+    })
+}
+
+/// json_extract and json_extract_string at a simple path: a missing path reads NULL, a null value `null`.
+fn json_read(
+    name: &str,
+    args: (&str, &[Value]),
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let (j, nodes) = args;
+    let [document, path] = nodes else {
+        return Err(unsupported(name));
+    };
+    let Some(Constant::Text(path)) = literal(path, log)?.constant else {
+        return Err(unsupported("JSON path"));
+    };
+    let at = json_path(&path)?;
+    for value in input.values(document, log)? {
+        match value {
+            Constant::Null => {}
+            Constant::Text(text) => plain_json(&text)?,
+            _ => return Err(unsupported("JSON text")),
+        }
+    }
+    let has = format!("JSONHas({j}, {at})");
+    if matches!(name, "json_extract") {
+        let raw = format!("if({has}, JSONExtractRaw({j}, {at}), NULL)");
+        return Ok((typed(&raw, DuckdbType::Json)?, DuckdbType::Json));
+    }
+    let kind = format!("JSONType({j}, {at})");
+    let text = format!(
+        "if({has} AND {kind} != 'Null', if({kind} = 'String', JSONExtractString({j}, {at}), JSONExtractRaw({j}, {at})), NULL)"
+    );
+    Ok((typed(&text, DuckdbType::Varchar)?, DuckdbType::Varchar))
 }
 
 /// Whether a node builds a DuckDB map, possibly in parentheses.
