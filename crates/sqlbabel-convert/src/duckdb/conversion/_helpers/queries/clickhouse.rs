@@ -74,7 +74,7 @@ fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
     }
     if !matches!(
         node_kind(inner),
-        Some(("literal" | "null" | "boolean" | "array", _))
+        Some(("literal" | "null" | "boolean" | "array" | "struct", _))
     ) {
         return Err(unsupported("literal"));
     }
@@ -96,6 +96,7 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
     Ok(match (constant, ty) {
         (Some(Constant::Null), DuckdbType::List(_)) => return Err(unsupported("NULL list")),
         (Some(Constant::Null), _) => "NULL".to_owned(),
+        (Some(Constant::Struct(known)), DuckdbType::Struct) => tuple(known)?,
         (Some(Constant::List(items)), DuckdbType::List(element)) => {
             let element = element.get();
             let cells = items
@@ -166,6 +167,8 @@ fn extract(part: &str, sql: &str, ty: DuckdbType) -> Result<(String, DuckdbType)
 struct Input {
     scope: Scope,
     rows: Vec<Vec<Emitted>>,
+    /// Each STRUCT column's fields, the same in every row.
+    records: Vec<(String, Vec<(String, DuckdbType)>)>,
 }
 
 impl Input {
@@ -175,6 +178,9 @@ impl Input {
                 .constant
                 .ok_or_else(|| unsupported("literal"))?;
             return Ok(vec![value; self.rows.len().max(1)]);
+        }
+        if struct_read(node, self) {
+            return self.fields(node);
         }
         let column = typed_input::column(node, &self.scope, unsupported)?;
         let i = self
@@ -187,6 +193,30 @@ impl Input {
             .iter()
             .map(|row| row[i].constant.clone().ok_or_else(|| unsupported("column")))
             .collect()
+    }
+
+    /// Each row's value of the STRUCT field `x.a` names, matched ignoring case as DuckDB does.
+    fn fields(&self, node: &Value) -> Result<Vec<Constant>, Refusal> {
+        let record = identifier(&node["column"]["table"])?;
+        let name = identifier(&node["column"]["name"])?;
+        let i = self
+            .scope
+            .columns
+            .iter()
+            .position(|(c, _)| c.eq_ignore_ascii_case(&record))
+            .ok_or_else(|| unsupported("struct"))?;
+        let mut values: Vec<Constant> = Vec::new();
+        for row in &self.rows {
+            let Some(Constant::Struct(known)) = &row[i].constant else {
+                return Err(unsupported("struct"));
+            };
+            let Some((_, _, value)) = known.iter().find(|(n, _, _)| n.eq_ignore_ascii_case(&name))
+            else {
+                return Err(unsupported("struct field"));
+            };
+            values.push(value.clone());
+        }
+        Ok(values)
     }
 }
 
@@ -226,6 +256,62 @@ fn distinct(columns: &Columns, rows: &[Vec<Emitted>]) -> Result<Vec<String>, Ref
     Ok(distinct)
 }
 
+/// A STRUCT constant as a named, typed tuple; field names must be distinct ignoring case.
+fn tuple(known: &[(String, DuckdbType, Constant)]) -> Result<String, Refusal> {
+    let mut parts: Vec<String> = Vec::new();
+    let mut schema: Vec<String> = Vec::new();
+    for (name, t, c) in known {
+        if name.is_empty()
+            || known
+                .iter()
+                .filter(|(n, _, _)| n.eq_ignore_ascii_case(name))
+                .count()
+                > 1
+        {
+            return Err(unsupported("struct field"));
+        }
+        let cast = typed("x", *t)?;
+        let inner = cast
+            .strip_prefix("CAST(x AS ")
+            .and_then(|s| s.strip_suffix(')'))
+            .ok_or_else(|| unsupported("struct field"))?;
+        parts.push(typed(&rendered(Some(c), *t)?, *t)?);
+        schema.push(format!("{} {inner}", quoted(name)?));
+    }
+    Ok(format!(
+        "CAST(tuple({}) AS Tuple({}))",
+        parts.join(", "),
+        schema.join(", ")
+    ))
+}
+
+/// Whether a qualified column reads a field of a STRUCT input rather than naming a relation.
+fn struct_read(node: &Value, input: &Input) -> bool {
+    let qualifier = &node["column"]["table"];
+    if qualifier.is_null() {
+        return false;
+    }
+    match identifier(qualifier) {
+        Ok(record) => input
+            .records
+            .iter()
+            .any(|(c, _)| c.eq_ignore_ascii_case(&record)),
+        Err(_) => false,
+    }
+}
+
+/// A STRUCT input cell and its schema; ClickHouse has no nullable tuple, so NULL refuses.
+fn struct_cell(
+    value: &Emitted,
+    column: &str,
+) -> Result<(String, Vec<(String, DuckdbType)>), Refusal> {
+    let Some(Constant::Struct(known)) = &value.constant else {
+        return Err(unsupported("NULL struct"));
+    };
+    let fields: Vec<(String, DuckdbType)> = known.iter().map(|(n, t, _)| (n.clone(), *t)).collect();
+    Ok((format!("{} AS {}", value.sql, quoted(column)?), fields))
+}
+
 fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, String), Refusal> {
     if with.is_null() && from.is_null() {
         return Ok((Input::default(), String::new()));
@@ -261,11 +347,22 @@ fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, Str
     }
     let distinct = distinct(&columns, &rows)?;
     let mut selects: Vec<String> = Vec::new();
+    let mut records: Vec<(String, Vec<(String, DuckdbType)>)> = Vec::new();
     for row in &rows {
         let mut cells: Vec<String> = Vec::new();
         for (value, (column, ty)) in row.iter().zip(&columns) {
             if matches!(ty, DuckdbType::List(_)) && matches!(value.constant, Some(Constant::Null)) {
                 return Err(unsupported("NULL list"));
+            }
+            if *ty == DuckdbType::Struct {
+                let (cell, fields) = struct_cell(value, column)?;
+                match records.iter().find(|(c, _)| c == column) {
+                    Some((_, seen)) if *seen != fields => return Err(unsupported("struct schema")),
+                    Some(_) => {}
+                    None => records.push((column.clone(), fields)),
+                }
+                cells.push(cell);
+                continue;
             }
             cells.push(format!(
                 "{} AS {}",
@@ -283,7 +380,11 @@ fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, Str
         ..Scope::default()
     };
     Ok((
-        Input { scope, rows },
+        Input {
+            scope,
+            rows,
+            records,
+        },
         format!("({})", selects.join(" UNION ALL ")),
     ))
 }
@@ -578,6 +679,17 @@ fn call(
     if field(call, "set_quantifier").as_str() != Some("none") {
         return Err(unsupported(&name));
     }
+    if matches!(name.as_str(), "struct_extract")
+        && let [record, key] = list(call, "args")
+        && record.get("column").is_some()
+        && let Some(Constant::Text(key)) = literal(key, log)?.constant
+    {
+        let (column, ty) = typed_input::column(record, &input.scope, unsupported)?;
+        if *ty != DuckdbType::Struct {
+            return Err(unsupported("struct_extract"));
+        }
+        return member(input, column, &key);
+    }
     let args = list(call, "args")
         .iter()
         .map(|arg| scalar(arg, input, log))
@@ -653,11 +765,31 @@ fn call(
     }
 }
 
+/// One scalar expression; `x.a` reads a STRUCT field only where no relation is named `x`.
 fn scalar(
     node: &Value,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
+    if let Some(column) = node.get("column")
+        && !column["table"].is_null()
+    {
+        let record = identifier(&column["table"])?;
+        let field_name = identifier(&column["name"])?;
+        if let Some((column, _)) = input
+            .records
+            .iter()
+            .find(|(c, _)| c.eq_ignore_ascii_case(&record))
+        {
+            if [&input.scope.alias, &input.scope.relation]
+                .iter()
+                .any(|n| n.as_ref().is_some_and(|n| n.eq_ignore_ascii_case(&record)))
+            {
+                return Err(unsupported("struct qualifier"));
+            }
+            return member(input, column, &field_name);
+        }
+    }
     if node.get("column").is_some() {
         let (name, ty) = typed_input::column(node, &input.scope, unsupported)?;
         return Ok((format!("`src`.{}", quoted(name)?), *ty));
@@ -732,6 +864,24 @@ fn scalar(
     }
     let value = literal(node, log)?;
     Ok((typed(&value.sql, value.data_type)?, value.data_type))
+}
+
+/// A STRUCT column's field, named as DuckDB matches names: ignoring case.
+fn member(input: &Input, column: &str, name: &str) -> Result<(String, DuckdbType), Refusal> {
+    let (_, fields) = input
+        .records
+        .iter()
+        .find(|(c, _)| c == column)
+        .ok_or_else(|| unsupported("struct"))?;
+    let (field, ty) = fields
+        .iter()
+        .find(|(n, _)| n.eq_ignore_ascii_case(name))
+        .ok_or_else(|| unsupported("struct field"))?;
+    if field.contains(['\\', '\'']) {
+        return Err(unsupported("struct field"));
+    }
+    let read = format!("tupleElement(`src`.{}, '{field}')", quoted(column)?);
+    Ok((typed(&read, *ty)?, *ty))
 }
 
 /// DuckDB's 1-based element, from the end when negative; zero and NULL indexes read none, so refuse.
@@ -987,6 +1137,9 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     {
         return Err(unsupported("list result"));
     }
+    if columns.iter().any(|(_, ty)| *ty == DuckdbType::Struct) {
+        return Err(unsupported("struct result"));
+    }
     if joins(node) {
         sql.push_str(CLICKHOUSE_JOIN_SETTINGS);
     }
@@ -1193,6 +1346,7 @@ fn projection(
             return Err(unsupported("duplicate result name"));
         }
         if value.get("column").is_none()
+            || struct_read(value, input)
             || !typed_input::column(value, &input.scope, unsupported)?
                 .0
                 .eq_ignore_ascii_case(&name)
