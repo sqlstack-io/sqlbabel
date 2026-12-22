@@ -1,6 +1,7 @@
 pub(crate) mod aggregates;
 pub(crate) mod alterations;
 pub(crate) mod arithmetic;
+pub(crate) mod bitmap_arrays;
 pub(crate) mod bits;
 pub(crate) mod buckets;
 pub(crate) mod calendar_quotient;

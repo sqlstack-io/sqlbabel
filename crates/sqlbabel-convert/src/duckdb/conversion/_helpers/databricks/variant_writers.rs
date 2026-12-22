@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::bitmap_arrays::bitmap_arrays;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{name, string_literal};
 use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
@@ -161,7 +162,8 @@ pub(super) fn writer_query(
 ) -> Result<(String, Columns), Refusal> {
     let (inner, mut replacements) = unwrap_query(node)?;
     if let [key] = replacements.as_slice()
-        && let Ok(result) = top_k(&inner["select"], key, log)
+        && let Ok(result) =
+            top_k(&inner["select"], key, log).or_else(|_| bitmap_arrays(inner, key, log))
     {
         return Ok(result);
     }

@@ -10,6 +10,53 @@ use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::conversion::tests::test_types::MetricTestCase;
 
 #[test]
+fn given_bitmap_positions_when_rendering_then_preserve_the_guard_and_one_based_order() {
+    let query = r#"SELECT * REPLACE (CAST(sqlbabel.variant_json_text_v2('#123456789abc', "a") AS JSON) AS "a") FROM (
+        WITH "t" AS (SELECT CAST(4 AS DECIMAL(38,0)) AS "position")
+        SELECT list_transform([list_distinct(list(CAST("t"."position" AS HUGEINT)))], lambda bits:
+        CASE WHEN list_min(bits) < 0 OR list_max(bits) >= 32768 THEN CAST(CAST('Bitmap bit position outside 0 to 32767' AS INTEGER) AS "NULL")
+        ELSE to_json(list_transform(list_sort(coalesce(bits,[])), lambda p: p + 1)) END)[1] AS "a" FROM "t") AS result"#;
+    let program = format!("{};{query}", helper_statements(&[query]).join(";"));
+    let test_cases = [
+        MetricTestCase {
+            description: "relative positions are distinct, sorted and one-based",
+            setup: None,
+            query: program.clone(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT CAST(CAST('4' AS INT) AS DECIMAL(38,0)) AS `position`) SELECT TRANSFORM(ARRAY(COLLECT_SET(CAST(`position` AS BIGINT))), xs -> CASE WHEN ARRAY_MIN(xs) < 0 OR ARRAY_MAX(xs) >= 32768 THEN RAISE_ERROR('Bitmap bit position outside 0 to 32767') ELSE TO_JSON(TRANSFORM(ARRAY_SORT(xs), p -> p + 1)) END)[0] AS `a` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "wrong boundary refuses",
+            setup: None,
+            query: program.replace(">= 32768", "> 32768"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "changed origin refuses",
+            setup: None,
+            query: program.replace("p + 1", "p + 2"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "hidden filter refuses",
+            setup: None,
+            query: program.replace("FROM \"t\")", "FROM \"t\" WHERE false)"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query);
+        assert_eq!(
+            actual.ok().map(|result| result.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_ranked_keys_when_translating_then_require_the_complete_histogram() {
     let ranks = frequencies(r#""t"."x""#, " OVER ()", 2, 4);
     let query = format!(
