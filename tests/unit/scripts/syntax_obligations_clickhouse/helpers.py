@@ -36,7 +36,8 @@ def small_root(*, directory: Path, family: str, form: str) -> Path:
         path=root / "limits.toml",
         header="# one form",
         tables=[
-            (key, [row for row in group if row["form"] == form]) for key, group in limits.items()
+            (key, list(filter(lambda row: row["form"] == form, group)))
+            for key, group in limits.items()
         ],
     )
     return root

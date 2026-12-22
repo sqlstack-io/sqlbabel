@@ -373,10 +373,11 @@ DATE_TIME_FILLS: dict[str, dict[str, str]] = {
         ("addtupleofintervals", "subtracttupleofintervals"),
         {"intervals": "( INTERVAL 3 DAY , INTERVAL 2 HOUR )"},
     ),
-    **{
-        f"change{part}": {"date_or_datetime": "now ( )", "value": "2024" if part == "year" else "2"}
-        for part in ("year", "month", "day", "hour", "minute", "second")
-    },
+    "changeyear": {"date_or_datetime": "now ( )", "value": "2024"},
+    **dict.fromkeys(
+        ("changemonth", "changeday", "changehour", "changeminute", "changesecond"),
+        {"date_or_datetime": "now ( )", "value": "2"},
+    ),
     **dict.fromkeys(
         ("date-bin", "time-bucket", "tostartofinterval"),
         {"value": "now ( )", "unit": "DAY", "origin": f"toDateTime ( {DATETIME_TEXT} )"},
@@ -456,7 +457,6 @@ DATE_TIME_FILLS: dict[str, dict[str, str]] = {
         {"datetime": "now64 ( 9 )"},
     ),
 }
-# Adjacent resolution-five cells and the directed edge from the first to the second.
 H3_CELL: str = "601044364495421439"
 H3_NEIGHBOUR: str = "601044370937872383"
 H3_EDGE: str = "1609850681026412543"
@@ -866,8 +866,9 @@ FUNCTION_FILLS: dict[str, dict[str, str]] = {
             "string": address,
             "default": f"toIPv{version} ( {address} )",
         }
-        for version, address in ((4, "'192.0.2.1'"), (6, "'2001:db8::1'"))
-        for suffix in ("ordefault", "ornull", "orzero")
+        for (version, address), suffix in product(
+            ((4, "'192.0.2.1'"), (6, "'2001:db8::1'")), ("ordefault", "ornull", "orzero")
+        )
     },
     "ch.functions.ip-address.toipv6": {"x": "'2001:db8::1'"},
     **dict.fromkeys(
@@ -884,8 +885,7 @@ FUNCTION_FILLS: dict[str, dict[str, str]] = {
         f"ch.functions.json.json{kind}paths{suffix}": {
             "json": "CAST ( '{\"a\":1}' AS JSON )",
         }
-        for kind in ("all", "dynamic", "shareddata")
-        for suffix in ("", "withtypes")
+        for kind, suffix in product(("all", "dynamic", "shareddata"), ("", "withtypes"))
     },
     **dict.fromkeys(
         ("ch.functions.logical.and", "ch.functions.logical.or", "ch.functions.logical.xor"),
