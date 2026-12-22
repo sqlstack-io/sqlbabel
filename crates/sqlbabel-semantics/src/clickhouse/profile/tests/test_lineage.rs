@@ -54,6 +54,16 @@ fn given_clickhouse_values_when_typing_outputs_then_each_has_the_engine_type() {
             expected_output: ("v", Some("Int64"), Unknown),
         },
         ClickhouseTypeTestCase {
+            description: "a heredoc is a String that is never NULL (26.1: String)",
+            sql: "SELECT $h$abc$h$ AS v FROM orders",
+            expected_output: ("v", Some("String"), NonNull),
+        },
+        ClickhouseTypeTestCase {
+            description: "a ternary of two literals is their common type and never NULL (26.1: UInt16)",
+            sql: "SELECT quantity > 1 ? 1 : 300 AS v FROM orders",
+            expected_output: ("v", Some("UInt16"), NonNull),
+        },
+        ClickhouseTypeTestCase {
             description: "subtracting unsigned literals is signed",
             sql: "SELECT 1 - 1 AS v FROM orders",
             expected_output: ("v", Some("Int16"), Unknown),
@@ -189,6 +199,11 @@ fn given_clickhouse_names_when_checking_a_query_then_only_engine_errors_are_foun
             description: "names are case-sensitive (26.1: UNKNOWN_IDENTIFIER)",
             sql: "SELECT Status AS v FROM orders",
             expected_findings: &[("E201", "Unknown column 'Status' in table 'orders'", 7)],
+        },
+        QueryFindingsTestCase {
+            description: "a tuple index on an unknown name still reports the name (26.1: UNKNOWN_IDENTIFIER)",
+            sql: "SELECT nosuch.1 AS v FROM orders",
+            expected_findings: &[("E201", "Unknown column 'nosuch' in table 'orders'", 7)],
         },
         QueryFindingsTestCase {
             description: "WHERE reads an output alias (26.1: accepted)",

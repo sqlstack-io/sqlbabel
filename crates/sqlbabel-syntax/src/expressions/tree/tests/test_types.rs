@@ -3,6 +3,7 @@ use serde_json::Value;
 use crate::expressions::names::models::Identifier;
 use crate::expressions::statements::models::Annotated;
 use crate::expressions::tree::models::Expression;
+use crate::expressions::types::models::ClickHouseTypeArgument;
 use crate::expressions::types::models::DataType;
 
 pub(crate) struct ExpressionEqualityTestCase {
@@ -38,6 +39,18 @@ pub(crate) struct TypeAssertionTestCase {
     pub(crate) inferred: Option<DataType>,
     pub(crate) asserted: DataType,
     pub(crate) expected_result: DataType,
+}
+
+pub(crate) struct ClickHouseArgumentTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) argument: ClickHouseTypeArgument,
+    pub(crate) expected_kind: &'static str,
+}
+
+pub(crate) struct NestingDepthTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) data_type: DataType,
+    pub(crate) expected_depth: usize,
 }
 
 pub(crate) struct UnknownTypeTestCase {

@@ -12638,6 +12638,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.array.arrayall.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayAll"
+note = "a two-argument lambda with two arrays"
+
+[[obligation]]
 id = "ch.functions.array.arrayauc.o001"
 kind = "positive"
 required = true
@@ -12912,6 +12920,14 @@ id = "ch.functions.array.arrayavg.o014"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arrayavg.o015"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayAvg"
+note = "a two-argument lambda with two arrays"
 
 [[obligation]]
 id = "ch.functions.array.arraycompact.o001"
@@ -13335,6 +13351,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.array.arrayelementornull.o005"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayElementOrNull"
+note = "an array with an out-of-bounds index"
+
+[[obligation]]
 id = "ch.functions.array.arrayenumerate.o001"
 kind = "positive"
 required = true
@@ -13665,6 +13689,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.array.arrayexists.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayExists"
+note = "a two-argument lambda with two arrays"
+
+[[obligation]]
 id = "ch.functions.array.arrayfill.o001"
 kind = "positive"
 required = true
@@ -13739,6 +13771,14 @@ id = "ch.functions.array.arrayfill.o013"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arrayfill.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayFill"
+note = "a two-argument lambda with two arrays"
 
 [[obligation]]
 id = "ch.functions.array.arrayfilter.o001"
@@ -13817,6 +13857,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.array.arrayfilter.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayFilter"
+note = "a two-argument lambda with two arrays"
+
+[[obligation]]
 id = "ch.functions.array.arrayfirst.o001"
 kind = "positive"
 required = true
@@ -13891,6 +13939,14 @@ id = "ch.functions.array.arrayfirst.o013"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arrayfirst.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayFirst"
+note = "a two-argument lambda with two arrays"
 
 [[obligation]]
 id = "ch.functions.array.arrayfirstindex.o001"
@@ -13969,6 +14025,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.array.arrayfirstindex.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayFirstIndex"
+note = "a two-argument lambda with two arrays"
+
+[[obligation]]
 id = "ch.functions.array.arrayfirstornull.o001"
 kind = "positive"
 required = true
@@ -14045,6 +14109,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.array.arrayfirstornull.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayFirstOrNull"
+note = "a two-argument lambda with two arrays"
+
+[[obligation]]
 id = "ch.functions.array.arrayflatten.o001"
 kind = "positive"
 required = true
@@ -14104,19 +14176,6 @@ target = "<arr1>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.functions.array.arrayfold.o010"
-kind = "option_present"
-required = true
-target = "[ , <arr2> , <arr3> , ... <arr_n> ]"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "ch.functions.array.arrayfold.o011"
-kind = "option_absent"
-required = true
-target = "[ , <arr2> , <arr3> , ... <arr_n> ]"
-
-[[obligation]]
 id = "ch.functions.array.arrayfold.o002"
 kind = "required_operand_missing"
 required = true
@@ -14141,6 +14200,29 @@ id = "ch.functions.array.arrayfold.o016"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.array.arrayfold.o010"
+kind = "option_present"
+required = true
+target = "[ , <arr2> , <arr3> , ... <arr_n> ]"
+anchor = "doc.functions.array-functions / arrayFold"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.functions.array.arrayfold.o011"
+kind = "option_absent"
+required = true
+target = "[ , <arr2> , <arr3> , ... <arr_n> ]"
+anchor = "doc.functions.array-functions / arrayFold"
+
+[[obligation]]
+id = "ch.functions.array.arrayfold.o021"
+kind = "positive"
+required = true
+target = "three arrays"
+anchor = "doc.functions.array-functions / arrayFold"
+note = "a lambda with an accumulator and three array parameters"
 
 [[obligation]]
 id = "ch.functions.array.arrayintersect.o001"
@@ -14350,6 +14432,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.array.arraylast.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayLast"
+note = "a two-argument lambda with two arrays"
+
+[[obligation]]
 id = "ch.functions.array.arraylastindex.o001"
 kind = "positive"
 required = true
@@ -14426,6 +14516,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.array.arraylastindex.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayLastIndex"
+note = "a two-argument lambda with two arrays"
+
+[[obligation]]
 id = "ch.functions.array.arraylastornull.o001"
 kind = "positive"
 required = true
@@ -14500,6 +14598,14 @@ id = "ch.functions.array.arraylastornull.o013"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arraylastornull.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayLastOrNull"
+note = "a two-argument lambda with two arrays"
 
 [[obligation]]
 id = "ch.functions.array.arraylevenshteindistance.o001"
@@ -14756,6 +14862,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.array.arraymax.o015"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayMax"
+note = "a two-argument lambda with two arrays"
+
+[[obligation]]
 id = "ch.functions.array.arraymin.o001"
 kind = "positive"
 required = true
@@ -14842,6 +14956,14 @@ id = "ch.functions.array.arraymin.o014"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arraymin.o015"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayMin"
+note = "a two-argument lambda with two arrays"
 
 [[obligation]]
 id = "ch.functions.array.arraynormalizedgini.o001"
@@ -14988,6 +15110,22 @@ id = "ch.functions.array.arraypartialreversesort.o013"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arraypartialreversesort.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayPartialReverseSort"
+note = "the limit before the source array"
+
+[[obligation]]
+id = "ch.functions.array.arraypartialreversesort.o015"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayPartialReverseSort"
+note = "a lambda before the limit and array"
 
 [[obligation]]
 id = "ch.functions.array.arraypartialshuffle.o001"
@@ -15149,6 +15287,22 @@ id = "ch.functions.array.arraypartialsort.o013"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arraypartialsort.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayPartialSort"
+note = "the limit before the source array"
+
+[[obligation]]
+id = "ch.functions.array.arraypartialsort.o015"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayPartialSort"
+note = "a lambda before the limit and array"
 
 [[obligation]]
 id = "ch.functions.array.arraypopback.o001"
@@ -15368,6 +15522,14 @@ id = "ch.functions.array.arrayproduct.o014"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arrayproduct.o015"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayProduct"
+note = "a two-argument lambda with two arrays"
 
 [[obligation]]
 id = "ch.functions.array.arraypushback.o001"
@@ -15838,6 +16000,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.array.arrayreversefill.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayReverseFill"
+note = "a two-argument lambda with two arrays"
+
+[[obligation]]
 id = "ch.functions.array.arrayreversesort.o001"
 kind = "positive"
 required = true
@@ -15982,6 +16152,14 @@ id = "ch.functions.array.arrayreversesplit.o013"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arrayreversesplit.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arrayReverseSplit"
+note = "a two-argument lambda with two arrays"
 
 [[obligation]]
 id = "ch.functions.array.arrayrocauc.o001"
@@ -16693,6 +16871,14 @@ id = "ch.functions.array.arraysplit.o013"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.array.arraysplit.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.array-functions / arraySplit"
+note = "a two-argument lambda with two arrays"
 
 [[obligation]]
 id = "ch.functions.array.arraysymmetricdifference.o001"
@@ -17860,16 +18046,16 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.functions.array.reverse.o002"
+id = "ch.functions.array.reverse.o010"
 kind = "alternative"
 required = true
-target = "{ reverse ( <arr> | <str> ) } → reverse ( <arr>"
+target = "{ <arr> | <str> } → <arr>"
 
 [[obligation]]
-id = "ch.functions.array.reverse.o003"
+id = "ch.functions.array.reverse.o011"
 kind = "alternative"
 required = true
-target = "{ reverse ( <arr> | <str> ) } → <str> )"
+target = "{ <arr> | <str> } → <str>"
 
 [[obligation]]
 id = "ch.functions.array.reverse.o004"
@@ -17879,13 +18065,6 @@ target = "<arr>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.functions.array.reverse.o005"
-kind = "required_operand_missing"
-required = true
-target = "<str>"
-note = "omit <str>"
-
-[[obligation]]
 id = "ch.functions.array.reverse.o006"
 kind = "operand_type_class"
 required = true
@@ -17893,16 +18072,39 @@ target = "<str>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.functions.array.reverse.o007"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required reverse after "
-
-[[obligation]]
 id = "ch.functions.array.reverse.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ("
+
+[[obligation]]
+id = "ch.functions.array.reverse.o002"
+kind = "alternative"
+required = true
+target = "{ reverse ( <arr> | <str> ) } → reverse ( <arr>"
+anchor = "doc.functions.array-functions / reverse"
+
+[[obligation]]
+id = "ch.functions.array.reverse.o003"
+kind = "alternative"
+required = true
+target = "{ reverse ( <arr> | <str> ) } → <str> )"
+anchor = "doc.functions.array-functions / reverse"
+
+[[obligation]]
+id = "ch.functions.array.reverse.o005"
+kind = "required_operand_missing"
+required = true
+target = "<str>"
+anchor = "doc.functions.array-functions / reverse"
+note = "omit <str>"
+
+[[obligation]]
+id = "ch.functions.array.reverse.o007"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.functions.array-functions / reverse"
+note = "the form without its required reverse after "
 
 [[obligation]]
 id = "ch.functions.bit.bitand.o001"
@@ -20946,6 +21148,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.date-time.age.o011"
+kind = "positive"
+required = true
+target = "calendar arguments"
+anchor = "doc.functions.date-time-functions / age"
+note = "a concrete date unit spanning leap day"
+
+[[obligation]]
 id = "ch.functions.date-time.changeday.o001"
 kind = "positive"
 required = true
@@ -23581,6 +23791,13 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
+id = "ch.functions.date-time.servertimezone.o004"
+kind = "alternative"
+required = true
+target = "serverTimezone ( )"
+note = "a documented production with no option or operand of its own"
+
+[[obligation]]
 id = "ch.functions.date-time.servertimezone.o002"
 kind = "negative_neighbour"
 required = true
@@ -24568,6 +24785,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.date-time.timeslots.o009"
+kind = "positive"
+required = true
+target = "calendar arguments"
+anchor = "doc.functions.date-time-functions / timeSlots"
+note = "a timestamp with duration and slot size in seconds"
+
+[[obligation]]
 id = "ch.functions.date-time.timestamp.o001"
 kind = "positive"
 required = true
@@ -24905,6 +25130,13 @@ target = "<datetime>"
 note = "a valid operand"
 
 [[obligation]]
+id = "ch.functions.date-time.timezoneof.o005"
+kind = "operand_type_class"
+required = true
+target = "<datetime> #2"
+note = "a valid operand"
+
+[[obligation]]
 id = "ch.functions.date-time.timezoneof.o003"
 kind = "negative_neighbour"
 required = true
@@ -24927,6 +25159,13 @@ id = "ch.functions.date-time.timezoneoffset.o002"
 kind = "operand_type_class"
 required = true
 target = "<datetime>"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.date-time.timezoneoffset.o005"
+kind = "operand_type_class"
+required = true
+target = "<datetime> #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -26696,6 +26935,34 @@ target = "<timezone>"
 note = "a valid operand"
 
 [[obligation]]
+id = "ch.functions.date-time.totimezone.o008"
+kind = "required_operand_missing"
+required = true
+target = "<datetime> #2"
+note = "omit <datetime>"
+
+[[obligation]]
+id = "ch.functions.date-time.totimezone.o009"
+kind = "operand_type_class"
+required = true
+target = "<datetime> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.date-time.totimezone.o010"
+kind = "required_operand_missing"
+required = true
+target = "<timezone> #2"
+note = "omit <timezone>"
+
+[[obligation]]
+id = "ch.functions.date-time.totimezone.o011"
+kind = "operand_type_class"
+required = true
+target = "<timezone> #2"
+note = "a valid operand"
+
+[[obligation]]
 id = "ch.functions.date-time.totimezone.o006"
 kind = "negative_neighbour"
 required = true
@@ -27439,6 +27706,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.date-time.yyyymmddhhmmsstodatetime.o009"
+kind = "positive"
+required = true
+target = "calendar arguments"
+anchor = "doc.functions.date-time-functions / YYYYMMDDhhmmssToDateTime"
+note = "a packed leap day with hours, minutes and seconds"
+
+[[obligation]]
 id = "ch.functions.date-time.yyyymmddhhmmsstodatetime64.o001"
 kind = "positive"
 required = true
@@ -27509,6 +27784,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.date-time.yyyymmddhhmmsstodatetime64.o013"
+kind = "positive"
+required = true
+target = "calendar arguments"
+anchor = "doc.functions.date-time-functions / YYYYMMDDhhmmssToDateTime64"
+note = "a packed leap day with precision and time zone"
+
+[[obligation]]
 id = "ch.functions.date-time.yyyymmddtodate.o001"
 kind = "positive"
 required = true
@@ -27527,6 +27810,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.date-time.yyyymmddtodate.o005"
+kind = "positive"
+required = true
+target = "calendar arguments"
+anchor = "doc.functions.date-time-functions / YYYYMMDDToDate"
+note = "a packed leap day"
+
+[[obligation]]
 id = "ch.functions.date-time.yyyymmddtodate32.o001"
 kind = "positive"
 required = true
@@ -27543,6 +27834,14 @@ id = "ch.functions.date-time.yyyymmddtodate32.o004"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.date-time.yyyymmddtodate32.o005"
+kind = "positive"
+required = true
+target = "calendar arguments"
+anchor = "doc.functions.date-time-functions / YYYYMMDDToDate32"
+note = "a packed leap day"
 
 [[obligation]]
 id = "ch.functions.distance.cosinedistance.o001"
@@ -37846,6 +38145,32 @@ target = "<style> in [ <style> ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "ch.functions.geo.svg.o008"
+kind = "operand_type_class"
+required = true
+target = "<geometry> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.svg.o009"
+kind = "option_present"
+required = true
+target = "[ <style> ] #2"
+
+[[obligation]]
+id = "ch.functions.geo.svg.o010"
+kind = "option_absent"
+required = true
+target = "[ <style> ] #2"
+
+[[obligation]]
+id = "ch.functions.geo.svg.o011"
+kind = "operand_type_class"
+required = true
+target = "<style> in [ <style> ] #2"
+note = "a valid operand"
+
+[[obligation]]
 id = "ch.functions.geo.svg.o006"
 kind = "negative_neighbour"
 required = true
@@ -42068,6 +42393,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.dynamicelement.o011"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.json-functions / dynamicElement"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.json.dynamictype.o001"
 kind = "positive"
 required = true
@@ -43491,6 +43824,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.json.jsonmergepatch.o007"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.json-functions / JSONMergePatch"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.json.jsonshareddatapaths.o001"
 kind = "positive"
 required = true
@@ -43641,6 +43982,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.simplejsonextractbool.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractBool"
+note = "a literal field selector for a populated JSON object"
+
+[[obligation]]
 id = "ch.functions.json.simplejsonextractfloat.o001"
 kind = "positive"
 required = true
@@ -43701,6 +44050,14 @@ required = true
 target = "<field_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.json.simplejsonextractfloat.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractFloat"
+note = "a literal field selector for a populated JSON object"
 
 [[obligation]]
 id = "ch.functions.json.simplejsonextractint.o001"
@@ -43765,6 +44122,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.simplejsonextractint.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractInt"
+note = "a literal field selector for a populated JSON object"
+
+[[obligation]]
 id = "ch.functions.json.simplejsonextractraw.o001"
 kind = "positive"
 required = true
@@ -43825,6 +44190,14 @@ required = true
 target = "<field_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.json.simplejsonextractraw.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractRaw"
+note = "a literal field selector for a populated JSON object"
 
 [[obligation]]
 id = "ch.functions.json.simplejsonextractstring.o001"
@@ -43889,6 +44262,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.simplejsonextractstring.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractString"
+note = "a literal field selector for a populated JSON object"
+
+[[obligation]]
 id = "ch.functions.json.simplejsonextractuint.o001"
 kind = "positive"
 required = true
@@ -43951,6 +44332,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.simplejsonextractuint.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractUInt"
+note = "a literal field selector for a populated JSON object"
+
+[[obligation]]
 id = "ch.functions.json.simplejsonhas.o001"
 kind = "positive"
 required = true
@@ -44011,6 +44400,14 @@ required = true
 target = "<field_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.json.simplejsonhas.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONHas"
+note = "a literal field selector for a populated JSON object"
 
 [[obligation]]
 id = "ch.functions.json.tojsonstring.o001"
@@ -44100,6 +44497,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.visitparamextractbool.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractBool"
+note = "a literal field selector for a populated JSON object"
+
+[[obligation]]
 id = "ch.functions.json.visitparamextractfloat.o001"
 kind = "positive"
 required = true
@@ -44160,6 +44565,14 @@ required = true
 target = "<field_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.json.visitparamextractfloat.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractFloat"
+note = "a literal field selector for a populated JSON object"
 
 [[obligation]]
 id = "ch.functions.json.visitparamextractint.o001"
@@ -44224,6 +44637,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.visitparamextractint.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractInt"
+note = "a literal field selector for a populated JSON object"
+
+[[obligation]]
 id = "ch.functions.json.visitparamextractraw.o001"
 kind = "positive"
 required = true
@@ -44284,6 +44705,14 @@ required = true
 target = "<field_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.json.visitparamextractraw.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractRaw"
+note = "a literal field selector for a populated JSON object"
 
 [[obligation]]
 id = "ch.functions.json.visitparamextractstring.o001"
@@ -44348,6 +44777,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.visitparamextractstring.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractString"
+note = "a literal field selector for a populated JSON object"
+
+[[obligation]]
 id = "ch.functions.json.visitparamextractuint.o001"
 kind = "positive"
 required = true
@@ -44410,6 +44847,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.json.visitparamextractuint.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONExtractUInt"
+note = "a literal field selector for a populated JSON object"
+
+[[obligation]]
 id = "ch.functions.json.visitparamhas.o001"
 kind = "positive"
 required = true
@@ -44470,6 +44915,14 @@ required = true
 target = "<field_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.json.visitparamhas.o011"
+kind = "positive"
+required = true
+target = "field name"
+anchor = "doc.functions.json-functions / simpleJSONHas"
+note = "a literal field selector for a populated JSON object"
 
 [[obligation]]
 id = "ch.functions.logical.and.o001"
@@ -48405,6 +48858,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.other.formatreadabletimedelta.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / formatReadableTimeDelta"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.other.fqdn.o001"
 kind = "positive"
 required = true
@@ -48712,6 +49173,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.other.getmergetreesetting.o008"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / getMergeTreeSetting"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.other.getoskernelversion.o001"
 kind = "positive"
 required = true
@@ -48796,6 +49265,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.other.getserversetting.o008"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / getServerSetting"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.other.getsetting.o001"
 kind = "positive"
 required = true
@@ -48835,6 +49312,14 @@ required = true
 target = "<setting_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.other.getsetting.o008"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / getSetting"
+note = "literal arguments with the documented operand types"
 
 [[obligation]]
 id = "ch.functions.other.getsettingordefault.o001"
@@ -48897,6 +49382,14 @@ required = true
 target = "<setting_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.other.getsettingordefault.o011"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / getSettingOrDefault"
+note = "literal arguments with the documented operand types"
 
 [[obligation]]
 id = "ch.functions.other.getsizeofenumtype.o001"
@@ -49526,6 +50019,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.other.initializeaggregation.o009"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / initializeAggregation"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.other.initialqueryid.o001"
 kind = "positive"
 required = true
@@ -49863,6 +50364,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.other.lowcardinalityindices.o008"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / lowCardinalityIndices"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.other.lowcardinalitykeys.o001"
 kind = "positive"
 required = true
@@ -49902,6 +50411,14 @@ required = true
 target = "<col>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.other.lowcardinalitykeys.o008"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / lowCardinalityKeys"
+note = "literal arguments with the documented operand types"
 
 [[obligation]]
 id = "ch.functions.other.macnumtostring.o001"
@@ -50589,6 +51106,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.other.partitionid.o010"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / partitionId"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.other.partitionid.partitionid.o001"
 kind = "positive"
 required = true
@@ -50641,6 +51166,14 @@ required = true
 target = "<column1>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.other.partitionid.partitionid.o010"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / partitionId"
+note = "literal arguments with the documented operand types"
 
 [[obligation]]
 id = "ch.functions.other.query-id.o001"
@@ -51597,6 +52130,14 @@ required = true
 target = "<type_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.other.variantelement.o014"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.other-functions / variantElement"
+note = "literal arguments with the documented operand types"
 
 [[obligation]]
 id = "ch.functions.other.varianttype.o001"
@@ -53941,6 +54482,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.splitting-merging.tokens.o033"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.splitting-merging-functions / tokens"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.string-replace.format.o001"
 kind = "positive"
 required = true
@@ -54187,6 +54736,14 @@ id = "ch.functions.string-replace.printf.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-replace.printf.o007"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.string-replace-functions / printf"
+note = "literal arguments with the documented operand types"
 
 [[obligation]]
 id = "ch.functions.string-replace.regexp-replace.o001"
@@ -55952,6 +56509,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multifuzzymatchallindices.o010"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAllIndices"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multifuzzymatchallindices.o011"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAllIndices"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multifuzzymatchany.o001"
 kind = "positive"
 required = true
@@ -56009,6 +56582,22 @@ id = "ch.functions.string-search.multifuzzymatchany.o009"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multifuzzymatchany.o010"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAny"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multifuzzymatchany.o011"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAny"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multifuzzymatchanyindex.o001"
@@ -56070,6 +56659,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multifuzzymatchanyindex.o010"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAnyIndex"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multifuzzymatchanyindex.o011"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiFuzzyMatchAnyIndex"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multimatchallindices.o001"
 kind = "positive"
 required = true
@@ -56106,6 +56711,22 @@ id = "ch.functions.string-search.multimatchallindices.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multimatchallindices.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiMatchAllIndices"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multimatchallindices.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiMatchAllIndices"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multimatchany.o001"
@@ -56160,6 +56781,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multimatchany.o009"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiMatchAny"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multimatchany.o010"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiMatchAny"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multimatchanyindex.o001"
 kind = "positive"
 required = true
@@ -56196,6 +56833,22 @@ id = "ch.functions.string-search.multimatchanyindex.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multimatchanyindex.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiMatchAnyIndex"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multimatchanyindex.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiMatchAnyIndex"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multisearchallpositions.o001"
@@ -56250,6 +56903,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchallpositions.o009"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositions"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchallpositions.o010"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositions"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchallpositionscaseinsensitive.o001"
 kind = "positive"
 required = true
@@ -56302,6 +56971,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchallpositionscaseinsensitive.o009"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsCaseInsensitive"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchallpositionscaseinsensitive.o010"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsCaseInsensitive"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchallpositionscaseinsensitiveutf8.o001"
 kind = "positive"
 required = true
@@ -56338,6 +57023,22 @@ id = "ch.functions.string-search.multisearchallpositionscaseinsensitiveutf8.o006
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchallpositionscaseinsensitiveutf8.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsCaseInsensitiveUTF8"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchallpositionscaseinsensitiveutf8.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsCaseInsensitiveUTF8"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multisearchallpositionsutf8.o001"
@@ -56392,6 +57093,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchallpositionsutf8.o009"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsUTF8"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchallpositionsutf8.o010"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAllPositionsUTF8"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchany.o001"
 kind = "positive"
 required = true
@@ -56444,6 +57161,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchany.o009"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAny"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchany.o010"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAny"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchanycaseinsensitive.o001"
 kind = "positive"
 required = true
@@ -56480,6 +57213,22 @@ id = "ch.functions.string-search.multisearchanycaseinsensitive.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchanycaseinsensitive.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyCaseInsensitive"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchanycaseinsensitive.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyCaseInsensitive"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multisearchanycaseinsensitiveutf8.o001"
@@ -56520,6 +57269,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchanycaseinsensitiveutf8.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyCaseInsensitiveUTF8"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchanycaseinsensitiveutf8.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyCaseInsensitiveUTF8"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchanyutf8.o001"
 kind = "positive"
 required = true
@@ -56556,6 +57321,22 @@ id = "ch.functions.string-search.multisearchanyutf8.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchanyutf8.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyUTF8"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchanyutf8.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchAnyUTF8"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multisearchfirstindex.o001"
@@ -56596,6 +57377,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchfirstindex.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndex"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstindex.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndex"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchfirstindexcaseinsensitive.o001"
 kind = "positive"
 required = true
@@ -56632,6 +57429,22 @@ id = "ch.functions.string-search.multisearchfirstindexcaseinsensitive.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstindexcaseinsensitive.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexCaseInsensitive"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstindexcaseinsensitive.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexCaseInsensitive"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multisearchfirstindexcaseinsensitiveutf8.o001"
@@ -56672,6 +57485,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchfirstindexcaseinsensitiveutf8.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexCaseInsensitiveUTF8"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstindexcaseinsensitiveutf8.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexCaseInsensitiveUTF8"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchfirstindexutf8.o001"
 kind = "positive"
 required = true
@@ -56708,6 +57537,22 @@ id = "ch.functions.string-search.multisearchfirstindexutf8.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstindexutf8.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexUTF8"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstindexutf8.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstIndexUTF8"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multisearchfirstposition.o001"
@@ -56762,6 +57607,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchfirstposition.o009"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPosition"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstposition.o010"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPosition"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchfirstpositioncaseinsensitive.o001"
 kind = "positive"
 required = true
@@ -56798,6 +57659,22 @@ id = "ch.functions.string-search.multisearchfirstpositioncaseinsensitive.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstpositioncaseinsensitive.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionCaseInsensitive"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstpositioncaseinsensitive.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionCaseInsensitive"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.multisearchfirstpositioncaseinsensitiveutf8.o001"
@@ -56838,6 +57715,22 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.multisearchfirstpositioncaseinsensitiveutf8.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionCaseInsensitiveUTF8"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstpositioncaseinsensitiveutf8.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionCaseInsensitiveUTF8"
+note = "a search array without its closing bracket"
+
+[[obligation]]
 id = "ch.functions.string-search.multisearchfirstpositionutf8.o001"
 kind = "positive"
 required = true
@@ -56874,6 +57767,22 @@ id = "ch.functions.string-search.multisearchfirstpositionutf8.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstpositionutf8.o007"
+kind = "positive"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionUTF8"
+note = "two literal search patterns in a single array"
+
+[[obligation]]
+id = "ch.functions.string-search.multisearchfirstpositionutf8.o008"
+kind = "negative_neighbour"
+required = true
+target = "pattern array"
+anchor = "doc.functions.string-search-functions / multiSearchFirstPositionUTF8"
+note = "a search array without its closing bracket"
 
 [[obligation]]
 id = "ch.functions.string-search.ngramdistance.o001"
@@ -74255,6 +75164,34 @@ target = "<key>"
 note = "a valid operand"
 
 [[obligation]]
+id = "ch.functions.tuple-map.mapcontains.o008"
+kind = "required_operand_missing"
+required = true
+target = "<map> #2"
+note = "omit <map>"
+
+[[obligation]]
+id = "ch.functions.tuple-map.mapcontains.o009"
+kind = "operand_type_class"
+required = true
+target = "<map> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.tuple-map.mapcontains.o010"
+kind = "required_operand_missing"
+required = true
+target = "<key> #2"
+note = "omit <key>"
+
+[[obligation]]
+id = "ch.functions.tuple-map.mapcontains.o011"
+kind = "operand_type_class"
+required = true
+target = "<key> #2"
+note = "a valid operand"
+
+[[obligation]]
 id = "ch.functions.tuple-map.mapcontains.o006"
 kind = "negative_neighbour"
 required = true
@@ -75142,32 +76079,6 @@ target = "<tuple1>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.functions.tuple.tupleconcat.o003"
-kind = "option_present"
-required = true
-target = "[ , <tuple2> , [ ... ] ]"
-
-[[obligation]]
-id = "ch.functions.tuple.tupleconcat.o004"
-kind = "option_absent"
-required = true
-target = "[ , <tuple2> , [ ... ] ]"
-
-[[obligation]]
-id = "ch.functions.tuple.tupleconcat.o005"
-kind = "required_operand_missing"
-required = true
-target = "<tuple2> in [ , <tuple2> , [ ... ] ]"
-note = "omit <tuple2>"
-
-[[obligation]]
-id = "ch.functions.tuple.tupleconcat.o006"
-kind = "operand_type_class"
-required = true
-target = "<tuple2> in [ , <tuple2> , [ ... ] ]"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.functions.tuple.tupleconcat.o007"
 kind = "negative_neighbour"
 required = true
@@ -75178,6 +76089,52 @@ id = "ch.functions.tuple.tupleconcat.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.tuple.tupleconcat.o003"
+kind = "option_present"
+required = true
+target = "[ , <tuple2> , [ ... ] ]"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+
+[[obligation]]
+id = "ch.functions.tuple.tupleconcat.o004"
+kind = "option_absent"
+required = true
+target = "[ , <tuple2> , [ ... ] ]"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+
+[[obligation]]
+id = "ch.functions.tuple.tupleconcat.o005"
+kind = "required_operand_missing"
+required = true
+target = "<tuple2> in [ , <tuple2> , [ ... ] ]"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+note = "omit <tuple2>"
+
+[[obligation]]
+id = "ch.functions.tuple.tupleconcat.o006"
+kind = "operand_type_class"
+required = true
+target = "<tuple2> in [ , <tuple2> , [ ... ] ]"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.tuple.tupleconcat.o009"
+kind = "positive"
+required = true
+target = "tuple separator"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+note = "three tuple arguments"
+
+[[obligation]]
+id = "ch.functions.tuple.tupleconcat.o010"
+kind = "negative_neighbour"
+required = true
+target = "tuple separator"
+anchor = "doc.functions.tuple-functions / tupleConcat"
+note = "a trailing comma without a further tuple"
 
 [[obligation]]
 id = "ch.functions.tuple.tupledivide.o001"
@@ -75370,6 +76327,14 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.tuple.tupleelement.o021"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.tuple-functions / tupleElement"
+note = "a named tuple field selected by string literal"
 
 [[obligation]]
 id = "ch.functions.tuple.tuplehammingdistance.o001"
@@ -83888,6 +84853,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.url.cuturlparameter.o011"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.url-functions / cutURLParameter"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.url.cutwww.o001"
 kind = "positive"
 required = true
@@ -84173,6 +85146,14 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.url.extracturlparameter.o011"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.url-functions / extractURLParameter"
+note = "literal arguments with the documented operand types"
 
 [[obligation]]
 id = "ch.functions.url.extracturlparameternames.o001"
@@ -85294,6 +86275,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.uuid.uuidstringtonum.o009"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.uuid-functions / UUIDStringToNum"
+note = "literal arguments with the documented operand types"
+
+[[obligation]]
 id = "ch.functions.uuid.uuidtonum.o001"
 kind = "positive"
 required = true
@@ -85342,6 +86331,14 @@ id = "ch.functions.uuid.uuidtonum.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.uuid.uuidtonum.o009"
+kind = "positive"
+required = true
+target = "typed arguments"
+anchor = "doc.functions.uuid-functions / UUIDToNum"
+note = "literal arguments with the documented operand types"
 
 [[obligation]]
 id = "ch.functions.uuid.uuidv7todatetime.o001"

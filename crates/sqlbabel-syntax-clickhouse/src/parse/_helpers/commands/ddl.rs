@@ -109,7 +109,18 @@ impl Parser<'_> {
         }
         node.on_cluster = self.on_cluster()?;
         if self.eat(TokenKind::OpeningRoundBracket) {
-            node.columns = self.comma_list(|parser| parser.column_declaration())?;
+            node.columns = self.comma_list(|parser| {
+                let column = parser.column_declaration()?;
+                if column.no_type
+                    && column.default.is_none()
+                    && column.materialized_expr.is_none()
+                    && column.alias_expr.is_none()
+                    && !matches!(column.ephemeral, Some(Some(_)))
+                {
+                    return Err(parser.error());
+                }
+                Ok(column)
+            })?;
             self.expect_kind(TokenKind::ClosingRoundBracket)?;
         }
         if node.columns.is_empty() && self.kw("AS") && !self.subquery_or_select_at(1) {

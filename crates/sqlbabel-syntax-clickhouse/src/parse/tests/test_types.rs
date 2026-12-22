@@ -24,6 +24,14 @@ pub(crate) struct ValueTestCase {
     pub(crate) expected_json: &'static str,
 }
 
+/// Two spellings and whether their trees are equal, source spans aside.
+pub(crate) struct SpellingTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) other_sql: &'static str,
+    pub(crate) expected_same_tree: bool,
+}
+
 /// The stack each depth case parses on: 2 MB, a common thread default.
 pub(crate) const SMALL_STACK: usize = 2 * 1024 * 1024;
 

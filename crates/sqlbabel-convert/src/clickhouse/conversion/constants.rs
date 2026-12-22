@@ -1,6 +1,8 @@
 //! The ClickHouse conversion rules, the limits they keep to, and the errors their guards raise.
 
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
+pub(crate) const LOW_CARDINALITY: &str = "LowCardinality";
+pub(crate) const NUMBER_LITERAL: &str = "number";
 
 /// A query block: its source, filter, ordering and limit.
 pub const SELECT_RULE: &str = "rule.clickhouse.select";
