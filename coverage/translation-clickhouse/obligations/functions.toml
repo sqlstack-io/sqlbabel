@@ -3832,6 +3832,182 @@ cases = ["cases/translation/functions/date-time.toquarter.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.date-time.torelativedaynum.t001"
+form = "ch.functions.date-time.torelativedaynum"
+kind = "type_combination"
+target = "DateTime"
+note = "toRelativeDayNum with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.torelativedaynum.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.torelativedaynum.t002"
+form = "ch.functions.date-time.torelativedaynum"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "toRelativeDayNum with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.torelativedaynum.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.torelativehournum.t001"
+form = "ch.functions.date-time.torelativehournum"
+kind = "type_combination"
+target = "DateTime"
+note = "toRelativeHourNum with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.torelativehournum.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.torelativehournum.t002"
+form = "ch.functions.date-time.torelativehournum"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "toRelativeHourNum with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.torelativehournum.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.torelativeminutenum.t001"
+form = "ch.functions.date-time.torelativeminutenum"
+kind = "type_combination"
+target = "DateTime"
+note = "toRelativeMinuteNum with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.torelativeminutenum.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.torelativeminutenum.t002"
+form = "ch.functions.date-time.torelativeminutenum"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "toRelativeMinuteNum with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.torelativeminutenum.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.torelativemonthnum.t001"
+form = "ch.functions.date-time.torelativemonthnum"
+kind = "type_combination"
+target = "DateTime"
+note = "toRelativeMonthNum with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.torelativemonthnum.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.torelativemonthnum.t002"
+form = "ch.functions.date-time.torelativemonthnum"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "toRelativeMonthNum with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.torelativemonthnum.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.torelativequarternum.t001"
+form = "ch.functions.date-time.torelativequarternum"
+kind = "type_combination"
+target = "DateTime"
+note = "toRelativeQuarterNum with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.torelativequarternum.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.torelativequarternum.t002"
+form = "ch.functions.date-time.torelativequarternum"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "toRelativeQuarterNum with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.torelativequarternum.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.torelativesecondnum.t001"
+form = "ch.functions.date-time.torelativesecondnum"
+kind = "type_combination"
+target = "DateTime"
+note = "toRelativeSecondNum with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.torelativesecondnum.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.torelativesecondnum.t002"
+form = "ch.functions.date-time.torelativesecondnum"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "toRelativeSecondNum with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.torelativesecondnum.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.torelativeweeknum.t001"
+form = "ch.functions.date-time.torelativeweeknum"
+kind = "type_combination"
+target = "DateTime"
+note = "toRelativeWeekNum with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.torelativeweeknum.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.torelativeweeknum.t002"
+form = "ch.functions.date-time.torelativeweeknum"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "toRelativeWeekNum with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.torelativeweeknum.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.torelativeyearnum.t001"
+form = "ch.functions.date-time.torelativeyearnum"
+kind = "type_combination"
+target = "DateTime"
+note = "toRelativeYearNum with DateTime input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.torelativeyearnum.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.date-time.torelativeyearnum.t002"
+form = "ch.functions.date-time.torelativeyearnum"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "toRelativeYearNum with Nullable(DateTime) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/date-time.torelativeyearnum.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.date-time.tosecond.t001"
 form = "ch.functions.date-time.tosecond"
 kind = "type_combination"

@@ -168,7 +168,26 @@ fn calendar(name: &str, value: &Emitted) -> Option<Emitted> {
         )
     };
     let (sql, target) = match name {
-        "toYear" | "YEAR" => (format!("year({x})"), uint(16)),
+        "toYear" | "YEAR" | "toRelativeYearNum" => (format!("year({x})"), uint(16)),
+        // Relative quarters start at zero within a year, months at one. Weeks start on Monday.
+        "toRelativeQuarterNum" => (format!("year({x}) * 4 + quarter({x}) - 1"), uint(32)),
+        "toRelativeMonthNum" => (format!("year({x}) * 12 + month({x})"), uint(32)),
+        "toRelativeWeekNum" => (
+            format!("date_diff('day', DATE '1969-12-29', {x}) // 7"),
+            uint(32),
+        ),
+        "toRelativeDayNum" => (
+            format!("date_diff('day', DATE '1970-01-01', {x})"),
+            uint(32),
+        ),
+        "toRelativeHourNum" => (
+            format!("date_diff('hour', DATE '1970-01-01', {x})"),
+            uint(32),
+        ),
+        "toRelativeMinuteNum" => (
+            format!("date_diff('minute', DATE '1970-01-01', {x})"),
+            uint(32),
+        ),
         "toQuarter" | "QUARTER" => (format!("quarter({x})"), uint(8)),
         "toMonth" | "MONTH" => (format!("month({x})"), uint(8)),
         "monthName" => (format!("monthname({x})"), ClickHouseType::String),
@@ -206,7 +225,7 @@ fn calendar(name: &str, value: &Emitted) -> Option<Emitted> {
             format!("date_diff('day', DATE '0000-01-01', {x})"),
             uint(32),
         ),
-        "toUnixTimestamp" => (format!("epoch({x})"), uint(32)),
+        "toUnixTimestamp" | "toRelativeSecondNum" => (format!("epoch({x})"), uint(32)),
         "toStartOfDay" => (format!("date_trunc('day', {x})"), timestamp),
         "toStartOfHour" => (format!("date_trunc('hour', {x})"), timestamp),
         "toStartOfMinute" => (format!("date_trunc('minute', {x})"), timestamp),
