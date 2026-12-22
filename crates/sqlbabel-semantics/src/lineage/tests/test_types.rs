@@ -147,6 +147,9 @@ pub(crate) struct StarOrderTestCase {
     pub(crate) expected_names: &'static [&'static str],
 }
 
+/// A finding as tests compare it: its code, message and start.
+pub(crate) type FoundFinding = (&'static str, String, usize);
+
 /// The finding code, if any, each shadowing-output case gives under one dialect, from the engine's own reading.
 pub(crate) struct ShadowingReadings {
     /// `ORDER BY v + 0` beside `SUM(v) AS v`.

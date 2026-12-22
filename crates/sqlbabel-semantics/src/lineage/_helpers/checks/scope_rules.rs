@@ -1298,13 +1298,14 @@ fn grouping(
                 {
                     continue;
                 }
-                if column.table.is_none() && named {
-                    if let Some(alias) = aliases.get(&name) {
-                        if expanded.insert(name) {
-                            pending.push((alias, frame));
-                        }
-                        continue;
+                if column.table.is_none()
+                    && named
+                    && let Some(alias) = aliases.get(&name)
+                {
+                    if expanded.insert(name) {
+                        pending.push((alias, frame));
                     }
+                    continue;
                 }
                 findings.push(rule("E230", NOT_GROUPED.to_owned(), current, node));
                 break;

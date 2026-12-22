@@ -11,8 +11,8 @@ use crate::lineage::models::LineageContext;
 use crate::lineage::models::NullabilityRule;
 use crate::lineage::models::{Nullability, SchemaColumn, SourceColumn};
 use crate::lineage::tests::test_types::{
-    EngineTypeFixture, EngineTypeReplay, EngineTypeTally, ShadowingReadings, ShopSchema,
-    TypedShopSchema,
+    EngineTypeFixture, EngineTypeReplay, EngineTypeTally, FoundFinding, ShadowingReadings,
+    ShopSchema, TypedShopSchema,
 };
 use crate::lineage::types::LineageSchema;
 
@@ -131,7 +131,7 @@ pub(crate) fn owned_findings(
 
 /// Asserts how `findings` reads a name the output `SUM(column) AS column` shares with its input column.
 pub(crate) fn assert_shadowing_outputs(
-    findings: &dyn Fn(&str) -> Vec<(&'static str, String, usize)>,
+    findings: &dyn Fn(&str) -> Vec<FoundFinding>,
     column: &str,
     readings: &ShadowingReadings,
 ) {
@@ -188,7 +188,7 @@ pub(crate) fn assert_shadowing_outputs(
         readings.equal_duplicate_order,
     );
     for (description, sql, code) in test_cases.into_iter().chain([equal]) {
-        let expected: Vec<(&'static str, String, usize)> = match code {
+        let expected: Vec<FoundFinding> = match code {
             None => Vec::new(),
             Some(code) => {
                 let message: String = match code {
