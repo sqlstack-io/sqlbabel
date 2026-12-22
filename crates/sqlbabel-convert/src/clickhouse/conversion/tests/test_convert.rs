@@ -93,6 +93,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_cli
             expected_types: &[INT8],
         },
         ConvertTestCase {
+            description: "valid unary, binary and variadic bit functions propagate an untyped NULL",
+            query: "SELECT bitCount(NULL) AS a, bitRotateRight(NULL, 1) AS b, bitTestAny(NULL, 1, 2) AS c FROM input ORDER BY ordinal",
+            expected_sql: &["CAST(NULL AS VARCHAR)"],
+            expected_types: &[ClickHouseType::Nothing; 3],
+        },
+        ConvertTestCase {
             description: "a constant bit position outside the width raises for the whole query in bitTestAll",
             query: "SELECT bitTestAll(x1, 3, 40) AS r FROM input ORDER BY ordinal",
             expected_sql: &["SELECT error("],
@@ -363,6 +369,26 @@ fn given_a_query_no_rule_covers_when_converted_then_the_refusal_names_its_constr
             description: "a DateTime64 of nanoseconds, which DuckDB's TIMESTAMP does not hold",
             query: "SELECT toDateTime64(s, 9) AS r FROM input ORDER BY ordinal",
             expected_construct: "fn:TODATETIME64",
+        },
+        ConstructTestCase {
+            description: "a NULL cannot supply the missing rotation distance",
+            query: "SELECT bitRotateLeft(NULL) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:BITROTATELEFT",
+        },
+        ConstructTestCase {
+            description: "a NULL cannot hide an extra rotation argument",
+            query: "SELECT bitRotateRight(NULL, 1, 2) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:BITROTATERIGHT",
+        },
+        ConstructTestCase {
+            description: "an extra argument invalidates a unary bit count even with NULL",
+            query: "SELECT bitCount(NULL, 1) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:BITCOUNT",
+        },
+        ConstructTestCase {
+            description: "an unknown bit function still has no rule when passed NULL",
+            query: "SELECT bitFake(NULL) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:BITFAKE",
         },
         ConstructTestCase {
             description: "a signed bit position in bitTestAll, which ClickHouse rejects",

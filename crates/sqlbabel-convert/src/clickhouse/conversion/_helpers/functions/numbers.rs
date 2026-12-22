@@ -313,9 +313,15 @@ fn plain_mean(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitt
     }
     if arguments
         .iter()
-        .any(|value| value.data_type == ClickHouseType::Nothing)
+        .all(|value| value.data_type == ClickHouseType::Nothing)
     {
         return Ok(nothing());
+    }
+    if arguments
+        .iter()
+        .any(|value| value.data_type == ClickHouseType::Nothing)
+    {
+        return Err(wrong());
     }
     let nullable = arguments.iter().any(|value| value.nullable);
     if let [value] = arguments {

@@ -22,7 +22,23 @@ pub(crate) fn bit_call(
     if arguments
         .iter()
         .any(|argument| argument.data_type == ClickHouseType::Nothing)
-        && name.starts_with("bit")
+        && matches!(
+            (name, arguments),
+            ("bitNot" | "bitCount", [_])
+                | ("bitTestAll" | "bitTestAny", [_, ..])
+                | (
+                    "bitAnd"
+                        | "bitOr"
+                        | "bitXor"
+                        | "bitShiftLeft"
+                        | "bitShiftRight"
+                        | "bitRotateLeft"
+                        | "bitRotateRight"
+                        | "bitTest"
+                        | "bitHammingDistance",
+                    [_, _]
+                )
+        )
     {
         return Some(Ok(nothing()));
     }

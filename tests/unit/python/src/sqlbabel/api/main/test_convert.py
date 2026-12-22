@@ -16,6 +16,7 @@ from tests.unit.python.src.sqlbabel.api.main._test_types import (
     AverageTestCase,
     BindCheckTestCase,
     BoundSqliteTestCase,
+    ClickHouseRefusalTestCase,
     CommandLineTestCase,
     ConfiguredAllowTestCase,
     DeepChainTestCase,
@@ -717,11 +718,39 @@ def test_given_clickhouse_when_converting_then_the_cli_and_python_count_characte
 
 @pytest.mark.parametrize(
     "test_case",
-    (BindCheckTestCase("ClickHouse normalization", "SELECT normalizeUTF8NFC('abc') AS r", False),),
+    (
+        ClickHouseRefusalTestCase(
+            "ClickHouse normalization",
+            "SELECT normalizeUTF8NFC('abc') AS r",
+            "fn:NORMALIZEUTF8NFC",
+            "SBL0002",
+        ),
+        ClickHouseRefusalTestCase(
+            "missing shift", "SELECT bitRotateLeft(NULL) AS r", "fn:BITROTATELEFT", "SBL0003"
+        ),
+        ClickHouseRefusalTestCase(
+            "extra shift", "SELECT bitRotateRight(NULL, 1, 2) AS r", "fn:BITROTATERIGHT", "SBL0003"
+        ),
+        ClickHouseRefusalTestCase(
+            "extra bit count argument", "SELECT bitCount(NULL, 1) AS r", "fn:BITCOUNT", "SBL0003"
+        ),
+        ClickHouseRefusalTestCase(
+            "unknown bit function", "SELECT bitFake(NULL) AS r", "fn:BITFAKE", "SBL0002"
+        ),
+        ClickHouseRefusalTestCase(
+            "mean skips a leading NULL", "SELECT avg2(NULL, 1) AS r", "fn:AVG2", "SBL0003"
+        ),
+        ClickHouseRefusalTestCase(
+            "midpoint skips a trailing NULL",
+            "SELECT midpoint(1, NULL) AS r",
+            "fn:MIDPOINT",
+            "SBL0003",
+        ),
+    ),
     ids=lambda case: case.description,
 )
-def test_given_clickhouse_normalization_when_converting_then_the_cli_and_python_refuse(
-    test_case: BindCheckTestCase, tmp_path: Path
+def test_given_an_unsupported_clickhouse_call_when_converting_then_the_cli_and_python_refuse(
+    test_case: ClickHouseRefusalTestCase, tmp_path: Path
 ) -> None:
     conversion: Conversion = sqlbabel.convert(
         sql=test_case.sql, options=ConvertOptions(no_config=True, dialect="clickhouse")
@@ -729,10 +758,10 @@ def test_given_clickhouse_normalization_when_converting_then_the_cli_and_python_
     assert conversion.report == command_report(
         test_case.sql, ("--no-config", "--dialect", "clickhouse"), tmp_path
     )
-    assert conversion.converted is test_case.expected_converted
+    assert not conversion.converted
     assert conversion.sql == ""
-    assert conversion.report["refusals"][0]["construct"] == "fn:NORMALIZEUTF8NFC"
-    assert conversion.diagnostics[0].code == "SBL0002"
+    assert conversion.report["refusals"][0]["construct"] == test_case.expected_construct
+    assert conversion.diagnostics[0].code == test_case.expected_code
 
 
 @pytest.mark.parametrize(
