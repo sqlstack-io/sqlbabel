@@ -20,6 +20,64 @@ fn ascii_text(x: &str) -> String {
     format!("CASE WHEN octet_length(encode({x})) <> length({x}) THEN {error} ELSE {x} END")
 }
 
+/// FirstIndex follows needle order; FirstPosition follows the earliest match in the input.
+pub(crate) fn multi_search(
+    name: &str,
+    input: &Emitted,
+    patterns: &[Emitted],
+    site: Site<'_>,
+) -> Option<Emitted> {
+    if input.data_type != ClickHouseType::String || !(1..=255).contains(&patterns.len()) {
+        return None;
+    }
+    let utf8 = name.ends_with("UTF8");
+    let base = name.strip_suffix("UTF8").unwrap_or(name);
+    let insensitive = base.ends_with("CaseInsensitive");
+    let op = base.strip_suffix("CaseInsensitive").unwrap_or(base);
+    let x = if insensitive {
+        format!("lower({})", ascii_text(&input.sql))
+    } else {
+        input.sql.clone()
+    };
+    let mut matches: Vec<String> = Vec::new();
+    for pattern in patterns {
+        let Some(Literal::Text(text)) = &pattern.literal else {
+            return None;
+        };
+        if pattern.nullable || text.is_empty() || !text.is_ascii() {
+            return None;
+        }
+        let y = if insensitive {
+            format!("lower({})", pattern.sql)
+        } else {
+            pattern.sql.clone()
+        };
+        matches.push(match op {
+            "multiSearchAny" | "multiSearchFirstIndex" => format!("contains({x}, {y})"),
+            "multiSearchFirstPosition" if utf8 => format!("nullif(instr({x}, {y}), 0)"),
+            "multiSearchFirstPosition" => format!("nullif({}, 0)", byte_position(&x, &y)),
+            _ => return None,
+        });
+    }
+    let _rule = site.log.rule(STRING_RULE);
+    let items = matches.join(", ");
+    let result = match op {
+        "multiSearchAny" => {
+            return Some(predicate(
+                format!("({})", matches.join(" OR ")),
+                input.nullable,
+            ));
+        }
+        "multiSearchFirstIndex" => format!("list_position([{items}], true)"),
+        _ => format!("list_min([{items}])"),
+    };
+    Some(Emitted::typed(
+        format!("CASE WHEN {x} IS NULL THEN NULL ELSE CAST(coalesce({result}, 0) AS UBIGINT) END"),
+        ClickHouseType::integer(false, 64),
+        input.nullable,
+    ))
+}
+
 /// A string function with a supported argument list, or `None` to continue dispatch.
 pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> Option<Emitted> {
     let (value, rest) = arguments.split_first()?;

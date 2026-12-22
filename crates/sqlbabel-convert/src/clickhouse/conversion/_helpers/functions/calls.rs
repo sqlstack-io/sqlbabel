@@ -14,10 +14,10 @@ use crate::clickhouse::conversion::_helpers::expressions::operators::{
 };
 use crate::clickhouse::conversion::_helpers::expressions::strings::{concat_call, cut_to_zero};
 use crate::clickhouse::conversion::_helpers::functions::numbers::number_call;
-use crate::clickhouse::conversion::_helpers::functions::strings::string_call;
+use crate::clickhouse::conversion::_helpers::functions::strings::{multi_search, string_call};
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::{
-    field, list, outside_function, refused_function, understood,
+    field, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::clickhouse::conversion::_helpers::support::typing::{coerced, supertype};
 use crate::clickhouse::conversion::constants::NULL_RULE;
@@ -39,11 +39,23 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             "no rule converts DISTINCT or ALL in a call".to_owned(),
         ));
     }
-    let arguments = list(function, "args")
+    let wrong = || outside_function(&name, "no rule takes these arguments".to_owned());
+    let args = list(function, "args");
+    if name.starts_with("multiSearch")
+        && let [input, needles] = args
+        && let Some(("array", array)) = node_kind(needles)
+    {
+        let array = understood(array, "array", &["expressions"])?;
+        let patterns = list(array, "expressions")
+            .iter()
+            .map(|item| expression(item, site))
+            .collect::<Result<Vec<_>, _>>()?;
+        return multi_search(&name, &expression(input, site)?, &patterns, site).ok_or_else(wrong);
+    }
+    let arguments = args
         .iter()
         .map(|argument| expression(argument, site))
         .collect::<Result<Vec<_>, _>>()?;
-    let wrong = || outside_function(&name, "no rule takes these arguments".to_owned());
     let pair = |arguments: Vec<Emitted>| -> Result<(Emitted, Emitted), Refusal> {
         match <[Emitted; 2]>::try_from(arguments) {
             Ok([left, right]) => Ok((left, right)),
