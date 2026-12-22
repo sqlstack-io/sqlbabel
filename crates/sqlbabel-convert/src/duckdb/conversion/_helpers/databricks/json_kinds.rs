@@ -178,6 +178,7 @@ fn document_text(node: &Value, checked: bool) -> Result<Value, Refusal> {
 
 fn rows(node: &Value, checked: bool, clock: bool, binary: bool) -> Result<Value, Refusal> {
     let mut result = node.clone();
+    let mut nullable = false;
     let mut stack = vec![&mut result];
     while let Some(branch) = stack.pop() {
         if branch.get("union").is_some() {
@@ -203,10 +204,15 @@ fn rows(node: &Value, checked: bool, clock: bool, binary: bool) -> Result<Value,
         *value = if clock {
             typed_clock(value)?
         } else if binary {
-            typed_binary(value)?
+            let text = typed_binary(value)?;
+            nullable |= text["cast"]["this"].get("null").is_some();
+            text
         } else {
             document_text(value, checked)?
         };
+    }
+    if binary && !nullable {
+        return Err(invalid());
     }
     Ok(result)
 }
