@@ -2,14 +2,70 @@
 
 use sqlbabel_blocks::aggregates::main::frequencies::frequencies;
 use sqlbabel_blocks::aggregates::main::multiset_union::multiset_union;
+use sqlbabel_blocks::arrays::main::json_array_slice::json_array_slice;
 use sqlbabel_blocks::arrays::main::json_array_sort::json_array_sort;
 use sqlbabel_blocks::arrays::main::json_arrays_zip::json_arrays_zip;
 use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+use sqlbabel_blocks::variants::main::json_array_cat::json_array_cat;
+use sqlbabel_blocks::variants::main::json_array_construct::json_array_construct;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::conversion::tests::test_types::MetricTestCase;
+
+#[test]
+fn given_a_checked_append_when_slicing_then_count_from_the_extended_end() {
+    let log = ProvenanceLog::default();
+    let array = r#"sqlbabel.json_checked_v7('#123456789abc', CAST("t"."a" AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$'])"#;
+    let item = json_array_construct(&["to_json(TRUE)".to_owned()], false, &log);
+    let appended = identify_raises(&json_array_cat((array, &item), &log)).0;
+    let slice = identify_raises(&json_array_slice(
+        (
+            &appended,
+            "CAST((-CAST(2 AS DECIMAL(1,0))) AS BIGINT)",
+            "CAST(CAST(8 AS DECIMAL(1,0)) AS BIGINT)",
+        ),
+        &log,
+    ))
+    .0;
+    let query = format!(
+        r#"SELECT * REPLACE (CAST(sqlbabel.variant_json_text_v2('#123456789abc', "r") AS JSON) AS "r") FROM (
+        WITH "t" AS (SELECT '[1,2]' AS "a") SELECT {slice} AS "r" FROM "t") AS result"#
+    );
+    let program = format!("{};{query}", helper_statements(&[&query]).join(";"));
+    let test_cases = [
+        MetricTestCase {
+            description: "the last two elements include the appended boolean",
+            setup: None,
+            query: program.clone(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT '[1,2]' AS `a`) SELECT CASE `t`.`a` WHEN '[1,2]' THEN CONCAT('[', ARRAY_JOIN(SLICE(ARRAY_APPEND(CAST(ARRAY('1', '2') AS ARRAY<STRING>), 'true'), 2, 2), ','), ']') END AS `r` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "unproved array type refuses",
+            setup: None,
+            query: program.replace("'[1,2]'", "'1'"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "changed half-open boundary refuses",
+            setup: None,
+            query: program.replace("END) + 1,", "END) + 2,"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query);
+        assert_eq!(
+            actual.ok().map(|result| result.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_sorted_bags_when_combining_then_preserve_maximum_multiplicity() {

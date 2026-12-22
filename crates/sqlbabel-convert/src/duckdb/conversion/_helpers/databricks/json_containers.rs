@@ -10,7 +10,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::string_literal;
-use crate::duckdb::conversion::_helpers::databricks::json_arrays::array_projection;
+use crate::duckdb::conversion::_helpers::databricks::json_arrays::{appended, array_projection};
 use crate::duckdb::conversion::_helpers::databricks::json_types::{site, supported};
 use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
@@ -166,6 +166,9 @@ pub(super) fn checked_container(
 ) -> Result<(String, DuckdbType), Refusal> {
     let (relation, _) = input.relation.as_ref().ok_or_else(invalid)?;
     let columns = &input.text_values;
+    if let Ok(sql) = appended(expr, input) {
+        return Ok((sql, DuckdbType::Json));
+    }
     if columns.is_empty() {
         return Err(invalid());
     }
