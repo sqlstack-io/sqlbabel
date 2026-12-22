@@ -25,7 +25,7 @@ use crate::duckdb::conversion::_helpers::databricks::records::position;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::subqueries::subquery;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{
-    calendar_operator, extract, interval, interval_sql, period_end,
+    calendar_operator, extract, interval, interval_sql, offset_text, period_end,
 };
 use crate::duckdb::conversion::_helpers::databricks::text::{
     literal as text_literal, text_index, text_operator,
@@ -259,6 +259,12 @@ pub(super) fn expression(
 ) -> Result<(String, DuckdbType), Refusal> {
     let (kind, payload) = node_kind(node)
         .ok_or_else(|| refused("expression", "expected one expression".to_owned()))?;
+    if matches!(kind, "concat")
+        && let Some(sql) = offset_text(node, columns)
+    {
+        let _rule = log.rule(TEMPORAL_RULE);
+        return Ok((sql, DuckdbType::Varchar));
+    }
     let emit = |item: &Value| expression(item, columns, log);
     match kind {
         "column" => input_column(payload, columns),

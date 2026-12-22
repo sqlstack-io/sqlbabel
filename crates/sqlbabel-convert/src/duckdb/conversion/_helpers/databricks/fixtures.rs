@@ -271,10 +271,50 @@ fn stamp_parts(text: &str) -> Option<(&str, i64)> {
     (instant < i64::MAX).then_some((kept, instant))
 }
 
+fn formatted_null(item: &Value) -> bool {
+    let mut value = &item["alias"]["this"];
+    if let Some(concat) = value.get("concat") {
+        if literal(&concat["right"]).is_err() {
+            return false;
+        }
+        value = &concat["left"];
+    }
+    let Ok((op, [arg, pattern])) = scalar(&value["function"]) else {
+        return false;
+    };
+    if !matches!(op.as_str(), "strftime") || literal(pattern).is_err() {
+        return false;
+    }
+    let clock = match scalar(&arg["function"]) {
+        Ok((zone, [_, clock])) if matches!(zone.as_str(), "timezone") => clock,
+        _ => arg,
+    };
+    clock["cast"]["this"].get("null").is_some()
+}
+
+fn literal_clock_row(node: &Value) -> bool {
+    let Ok(_) = understood(node, "select", &["expressions", "with", "from"]) else {
+        return false;
+    };
+    let Some([cte]) = node["with"]["ctes"].as_array().map(Vec::as_slice) else {
+        return false;
+    };
+    let Ok(row) = understood(&cte["this"]["select"], "select", &["expressions"]) else {
+        return false;
+    };
+    list(row, "expressions").iter().all(|item| {
+        item["alias"]["this"]["cast"]["this"]
+            .get("literal")
+            .is_some()
+    })
+}
+
 /// Mixed comparisons can overflow when DuckDB promotes a regular timestamp to nanoseconds.
 pub(super) fn exact_clock_inputs(node: &Value) -> Option<Payload> {
     let select = node.as_object()?;
-    if !list(select, "expressions").iter().all(clock_consumer) {
+    let items = list(select, "expressions");
+    let nulls = items.iter().all(formatted_null) && literal_clock_row(node);
+    if !nulls && !items.iter().all(clock_consumer) {
         return None;
     }
     let mut result = select.clone();
@@ -290,17 +330,19 @@ pub(super) fn exact_clock_inputs(node: &Value) -> Option<Payload> {
                     };
                     match op.as_str() {
                         "strftime" | "make_timestamp_ns" | "epoch_ns" | "count" | "sha256" => false,
+                        "timezone" if nulls => false,
                         "make_timestamp" => !matches!(args, [arg] if arg.get("paren").is_some()),
                         _ => !calendar_part(&op),
                     }
                 }) || fields.contains_key("subquery_expression")
                     || fields.contains_key("interval")
                     || fields.get("literal_type").and_then(Value::as_str) == Some("timestamp")
-                    || ["cast", "try_cast"].iter().any(|key| {
-                        fields.get(*key).is_some_and(|cast| {
-                            matches!(cast["to"]["data_type"].as_str(), Some("timestamp"))
+                    || !nulls
+                        && ["cast", "try_cast"].iter().any(|key| {
+                            fields.get(*key).is_some_and(|cast| {
+                                matches!(cast["to"]["data_type"].as_str(), Some("timestamp"))
+                            })
                         })
-                    })
                 {
                     return None;
                 }
