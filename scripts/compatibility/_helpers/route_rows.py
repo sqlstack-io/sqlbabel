@@ -36,14 +36,22 @@ from scripts.compatibility.constants import (
     FIXED,
     FLOAT_VECTOR,
     INT_VECTOR,
+    JSON_INPUT,
+    JSON_OBJECT_CAST,
+    JSON_ORDER,
+    JSON_TYPE_CALL,
     MAP_CHECK,
     MAP_OUTPUT,
     MAP_TYPES,
     MAX_ZIP_FIELDS,
     NORM_CHECK,
     NUMERIC,
+    OBJECT_OUTPUT,
+    OBJECT_TYPES,
     ORDERED,
     REAL,
+    REMOVE_AT_CALL,
+    REMOVE_AT_FILTER,
     REPLAY_ENGINES,
     ROUTE_REPLAY,
     ROWS,
@@ -151,9 +159,29 @@ def _array(value: object) -> tuple:
     return tuple(items)
 
 
+def _single_key(pairs: list[tuple]) -> Row:
+    if len(pairs) > 1:
+        raise InputMismatch("object key order is unproved")
+    return dict(pairs)
+
+
+def _unsupported_number(text: str) -> None:
+    raise InputMismatch(f"unsupported object number: {text}")
+
+
 def _cell(*, value: object, kind: str) -> object:
     if value is None:
         return None
+    if kind == OBJECT_OUTPUT:
+        document: object = json.loads(
+            str(value),
+            object_pairs_hook=_single_key,
+            parse_float=_unsupported_number,
+            parse_constant=_unsupported_number,
+        )
+        if not isinstance(document, dict):
+            raise InputMismatch("expected a JSON object")
+        return json.dumps(document, allow_nan=False)
     if kind == ARRAY and isinstance(value, str):
         return _array(json.loads(value, object_pairs_hook=_zip_object))
     if kind == APPENDED_ARRAY and isinstance(value, str):
@@ -315,6 +343,7 @@ def _compare(
                 and a["name"] == b["name"] == c[0]
                 and (
                     (a["type_name"], str(c[1]), b["type_name"]) == DATABRICKS_ARRAY
+                    or (a["type_name"], str(c[1]), b["type_name"]) == OBJECT_TYPES
                     or MAP_CHECK in sql
                     and (a["type_name"], str(c[1]), b["type_name"]) == MAP_TYPES
                     or a["type_name"] == VECTOR
@@ -527,6 +556,81 @@ def _map_sites(sql: str) -> set[str]:
     return {tag for tag, count in sites.items() if sql.count("#" + tag) == count}
 
 
+def _projection_input(*, query: str, cast_object: bool) -> bool:
+    for i, branch in enumerate(query.split(" UNION ALL SELECT ")):
+        match: re.Match[str] | None = re.fullmatch(
+            (
+                r'SELECT CAST\(\d+ AS DECIMAL\(\d+,0\)\) AS "ORDINAL", '
+                if not i
+                else r"CAST\(\d+ AS DECIMAL\(\d+,0\)\), "
+            )
+            + r"(?:'([^']*)'|CAST\(NULL AS VARCHAR\))"
+            + ("" if i else ' AS "A"'),
+            branch,
+        )
+        if not match:
+            return False
+        if match[1] is None:
+            continue
+        try:
+            item: object = json.loads(match[1], object_pairs_hook=_single_key)
+            if cast_object and isinstance(item, str):
+                item = json.loads(item, object_pairs_hook=_single_key)
+        except (ValueError, InputMismatch):
+            return False
+        if isinstance(item, float) and not math.isfinite(item):
+            return False
+        if cast_object and not isinstance(item, dict):
+            return False
+    return True
+
+
+def _json_projection_sites(sql: str) -> set[str]:
+    """Only direct projections of the registered writer's complete literal column."""
+    _, marker, body = sql.partition(JSON_INPUT)
+    query, end, projection = body.partition(") SELECT ")
+    if (
+        not marker
+        or not end
+        or not projection.removesuffix(') AS "_sqlbabel_output"').endswith(JSON_ORDER)
+    ):
+        return set()
+    tags: Counter[str] = Counter(
+        re.findall(
+            r"sqlbabel\.json_checked_v7\('#([a-f0-9]{12})', CAST\(\"INPUT\"\.\"A\" AS VARCHAR\), "
+            r"false, CAST\(\[\] AS VARCHAR\[\]\), \['\$'\]\)",
+            projection,
+        )
+    )
+    if (
+        not tags
+        or JSON_TYPE_CALL not in projection
+        or not _projection_input(query=query, cast_object=JSON_OBJECT_CAST in projection)
+    ):
+        return set()
+    tags.update(
+        re.findall(
+            r"sqlbabel:100071#([a-f0-9]{12}): Failed to cast variant value to OBJECT", projection
+        )
+    )
+    if JSON_OBJECT_CAST in projection:
+        tags.update(
+            re.findall(
+                r"sqlbabel\.json_checked_v7\('#([a-f0-9]{12})', CAST\(json_extract_string\(v, "
+                r"'\$'\) AS VARCHAR\), false, CAST\(\[\] AS VARCHAR\[\]\), \['\$'\]\)",
+                projection,
+            )
+        )
+    wrapper: re.Match[str] | None = re.match(
+        r"^SELECT \* REPLACE \(CAST\(sqlbabel\.variant_json_text_v2\('#([a-f0-9]{12})', "
+        r'"(\w+)"\) AS JSON\) AS "\2"\) FROM \(',
+        sql,
+    )
+    if wrapper:
+        tags[wrapper[1]] += 1
+    return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
+
+
 def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     """The registered writer checks the full formula. Recheck its closed input domain."""
     source: Row = row["conversion"]
@@ -553,11 +657,13 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     )
     union: bool = UNION_CHECK in sql and UNION_VALUES in target
     appended: bool = APPEND_CALL in target and SLICE_CALL in sql
-    sliced: bool = SLICE_CALL in sql and SLICE_FILTER in target
+    sliced: bool = (SLICE_CALL in sql and SLICE_FILTER in target) or (
+        REMOVE_AT_CALL in sql and REMOVE_AT_FILTER in target
+    )
     wrapped: bool = _wrapped(source)
-    if not (
-        wrapped or vector or zipped or sorted_array or union or appended or sliced
-    ) or not _inputs(
+    if not (wrapped or vector or zipped or sorted_array or union or appended or sliced):
+        return _json_projection_sites(sql)
+    if not _inputs(
         sql=sql,
         vector=vector,
         zipped=zipped,

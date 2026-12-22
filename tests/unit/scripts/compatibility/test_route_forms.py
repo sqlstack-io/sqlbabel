@@ -66,6 +66,34 @@ def test_given_filtered_input_when_proving_vector_guards_then_check_every_row(
 @pytest.mark.parametrize(
     "test_case",
     (
+        RouteVectorTestCase("nested object", '{"a":{"b":1}}', ("0123456789ab",)),
+        RouteVectorTestCase("duplicate keys", '{"a":1,"a":2}', ()),
+        RouteVectorTestCase("unknown order", '{"b":1,"a":2}', ()),
+        RouteVectorTestCase("invalid document", "[", ()),
+        RouteVectorTestCase("nonfinite", "1e400", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_json_projection_when_proving_guards_then_check_all_literal_rows(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", \'{}\' AS "A" '
+        f"UNION ALL SELECT CAST(2 AS DECIMAL(1,0)), '{test_case.value}') SELECT "
+        "json_type(sqlbabel.json_checked_v7('#0123456789ab', "
+        """CAST("INPUT"."A" AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$'])) """
+        'FROM "INPUT" ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST'
+    )
+    row: Row = {"conversion": {"sql": sql, "setup": ["registered"]}}
+    program: Row = {"sql": "SELECT x", "registered_setup": ["registered"]}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteCellTestCase("nested layout", "OBJECT", '{"a": {"b": [1]}}', '{"a":{"b":[1]}}', True),
+        RouteCellTestCase("nested boolean", "OBJECT", '{"a":[1]}', '{"a":[true]}', False),
         RouteCellTestCase("components", "VECTOR", (1, 2.5), '["1.0","2.5"]', True),
         RouteCellTestCase("short", "VECTOR", (1, 2.5), '["1.0"]', False),
         RouteCellTestCase("order", "VECTOR", (1, 2.5), '["2.5","1"]', False),
