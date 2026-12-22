@@ -6,21 +6,49 @@ use std::io::{self, BufRead, Write};
 use serde_json::{Value, json};
 use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
+use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
+
+fn effect_link(row: &Value) -> Option<Value> {
+    let source = &row["conversion"];
+    let [probe] = row["effect"]["state"].as_array()?.as_slice() else {
+        return None;
+    };
+    let table = probe["table"].as_str()?;
+    if *probe != json!({"table": table})
+        || !source["python"].is_null()
+        || row["overrides"] != json!([])
+    {
+        return None;
+    }
+    let setup: Vec<String> = serde_json::from_value(source["setup"].clone()).ok()?;
+    let statements: Vec<String> = serde_json::from_value(source["statements"].clone()).ok()?;
+    let program = analyze_databricks_effect((&setup, &statements), &[table.to_owned()]).ok()?;
+    Some(json!({
+        "mode": row["mode"], "ref": row["ref"], "profile": "dbx-default-v1",
+        "setup": program.setup, "statements": program.statements,
+        "probes": program.probes, "provenance": program.provenance,
+    }))
+}
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut out = io::BufWriter::new(io::stdout().lock());
     for line in io::stdin().lock().lines() {
         let row: Value = serde_json::from_str(&line?)?;
         let source = &row["conversion"];
+        if !row["effect"].is_null() {
+            if let Some(link) = effect_link(&row) {
+                writeln!(out, "{link}")?;
+            }
+            continue;
+        }
         let (Some(sql), Some(setup)) = (source["sql"].as_str(), source["setup"].as_array()) else {
             continue;
         };
         if setup.is_empty() {
             continue;
         }
-        if !source["python"].is_null() || !row["effect"].is_null() || row["overrides"] != json!([])
-        {
+        if !source["python"].is_null() || row["overrides"] != json!([]) {
             continue;
         }
         let input = setup

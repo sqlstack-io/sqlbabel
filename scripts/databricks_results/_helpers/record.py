@@ -57,7 +57,10 @@ def _outcome(*, reply: Row, command: str | None, returning: bool) -> Row:
     if returning:
         outcome["returned"] = _rows(reply)
     if reply.get("manifest"):
-        columns: list[Row] = rows_of(row_of(row_of(reply["manifest"])["schema"])["columns"])
+        schema: Row = row_of(row_of(reply["manifest"])["schema"])
+        if schema.get("column_count") == 0 and not schema.get("columns"):
+            return outcome
+        columns: list[Row] = rows_of(schema["columns"])
         names: list[object] = [c["name"] for c in columns]
         if ROW_COUNT in names:
             outcome["affected_rows"] = int(data_array(reply)[0][names.index(ROW_COUNT)])

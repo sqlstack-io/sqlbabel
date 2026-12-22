@@ -109,6 +109,7 @@ def test_given_an_effect_when_recording_then_both_probes_share_one_disposable_sc
     client.require.side_effect = [VERSION, *SETTINGS, {}, {}, probe, probe, {}]
     client.execute.return_value = {
         "statement_id": "statement-two",
+        "manifest": {"schema": {"column_count": 0}, "total_row_count": 0},
         "status": {
             "state": test_case.expected_state,
             "error": {"message": "[INVALID_ARGUMENT] bad value SQLSTATE: 22023"},
