@@ -1,7 +1,9 @@
 //! Translate checked JSON type inspections on a closed column of JSON documents.
 
 use serde_json::Value;
-use sqlbabel_blocks::macros::constants::{JSON_CHECKED_V7, JSON_EXPONENT_V1, VARIANT_JSON_TEXT_V2};
+use sqlbabel_blocks::macros::constants::{
+    JSON_CHECKED_V7, JSON_EXPONENT_V1, VARIANT_JSON_TEXT_V2, VARIANT_TEXT_V2,
+};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -10,6 +12,7 @@ use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
 use crate::duckdb::conversion::_helpers::databricks::json_arrays::array_projection;
 use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
 use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit};
+use crate::duckdb::conversion::_helpers::databricks::variant_writers::writer_query;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{field, list, outside, understood};
@@ -25,7 +28,7 @@ fn invalid() -> Refusal {
     )
 }
 
-fn site(node: &Value) -> Option<&str> {
+pub(super) fn site(node: &Value) -> Option<&str> {
     match node {
         Value::Array(items) => items.iter().find_map(site),
         Value::Object(fields) => fields.values().find_map(site),
@@ -139,6 +142,14 @@ pub(crate) fn json_query(
 ) -> Result<(String, Columns), Refusal> {
     let _query = log.rule(QUERY_RULE);
     let _json = log.rule(JSON_RULE);
+    if helper == VARIANT_TEXT_V2 {
+        return writer_query(node, true, log);
+    }
+    if helper == VARIANT_JSON_TEXT_V2
+        && let Ok(result) = writer_query(node, false, log)
+    {
+        return Ok(result);
+    }
     let node = if helper == VARIANT_JSON_TEXT_V2 {
         wrapped_query(node)?
     } else {
