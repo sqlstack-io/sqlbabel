@@ -867,6 +867,39 @@ def _point_sites(sql: str) -> set[str]:
     return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
 
 
+def _rectangle_sites(*, query: str, projection: str) -> set[str]:
+    """Both operands parse and the denominator has positive width and height."""
+    cells: str = re.sub(r'^SELECT CAST\(\d+ AS DECIMAL\(\d+,0\)\) AS "ORDINAL", ', "", query)
+    left, separator, right = cells.removesuffix(' AS "W"').partition(' AS "V", ')
+    if not separator or not cells.endswith(' AS "W"'):
+        return set()
+    for operand in (left, right):
+        ring: re.Match[str] | None = re.fullmatch(
+            r"'POLYGON\(\(([0-9]) 0,([0-9]) 0,\2 ([1-9]),\1 \3,\1 0\)\)'", operand
+        )
+        if not (ring and int(ring[1]) < int(ring[2])) and not re.fullmatch(
+            r"CAST\(NULL AS VARCHAR\)|'POINT\([0-7]?[0-9] [0-7]?[0-9]\)'", operand
+        ):
+            return set()
+    tags: Counter[str] = Counter(
+        re.findall(
+            r"CAST\('sqlbabel:100256#([a-f0-9]{12}): Error parsing geometry input' AS INTEGER\)",
+            projection,
+        )
+    )
+    if len(re.findall(r'list_transform\(\["INPUT"\."[VW]"\], lambda raw:', projection)) != sum(
+        tags.values()
+    ):
+        return set()
+    if left.startswith("'POLYGON((") and right.startswith("'POLYGON(("):
+        tags.update(
+            re.findall(
+                r"CAST\('sqlbabel:100051#([a-f0-9]{12}): Division by zero' AS INTEGER\)", projection
+            )
+        )
+    return {tag for tag, count in tags.items() if projection.count("#" + tag) == count}
+
+
 def _shape_sites(sql: str) -> set[str]:
     """A canonical WKT literal parses before the reader checks the shape's domain."""
     query, separator, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
@@ -874,6 +907,8 @@ def _shape_sites(sql: str) -> set[str]:
         r' FROM "INPUT"(?: ORDER BY "INPUT"\."ORDINAL" ASC NULLS LAST)?$', projection
     ):
         return set()
+    if query.endswith(' AS "W"'):
+        return _rectangle_sites(query=query, projection=projection)
     coordinate: str = r"(?:0|-?[1-9][0-9]{0,8})"
     pair: str = rf"{coordinate} {coordinate}"
     shape: str = (
