@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.134.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.133.0...v0.134.0) (2026-12-22)
+
+
+### Features
+
+* **clickhouse:** parse structured types and verify 865 more syntax forms ([#970](https://github.com/sqlstack-io/sqlbabel/issues/970)) ([c42f755](https://github.com/sqlstack-io/sqlbabel/commit/c42f755735cec139f444165ba020e3c8c5ce3ed7))
+
 ## [0.133.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.132.1...v0.133.0) (2026-12-22)
 
 
