@@ -116,6 +116,13 @@ pub(crate) fn converted(
     if value.data_type == ClickHouseType::Nothing {
         return Err(refuse("no rule converts a bare NULL".to_owned()));
     }
+    if target == ClickHouseType::Uuid
+        && (value.data_type != ClickHouseType::String || mode.accurate())
+    {
+        return Err(refuse(
+            "only ordinary UUID conversions from String are supported".to_owned(),
+        ));
+    }
     let zero = zero_sql(target)
         .ok_or_else(|| refuse(format!("no rule gives the zero of {}", target.written())))?;
     let fallback = match (mode, default) {
@@ -189,6 +196,7 @@ pub(crate) fn converted(
 /// The DuckDB zero of `target`, `None` for a type with none a rule writes.
 fn zero_sql(target: ClickHouseType) -> Option<String> {
     match target {
+        ClickHouseType::Uuid => Some("UUID '00000000-0000-0000-0000-000000000000'".to_owned()),
         ClickHouseType::String => Some("''".to_owned()),
         ClickHouseType::FixedString { length } => Some(zero_padded("''", length as usize)),
         ClickHouseType::Date => Some(format!("DATE '{}'", DATE_RANGE.0)),
@@ -470,6 +478,38 @@ fn from_text(
                 target.written()
             ))),
         };
+    }
+    if target == ClickHouseType::Uuid {
+        let x = &value.sql;
+        if mode == Mode::Plain {
+            let canonical = matches!(&value.literal, Some(Literal::Text(text)) if text.len() == 36 && text.bytes().enumerate().all(|(i, b)| match i {
+                8 | 13 | 18 | 23 => b == b'-',
+                _ => b.is_ascii_hexdigit(),
+            }));
+            if !canonical {
+                return Err(refuse(
+                    "plain UUID conversion requires a canonical literal".to_owned(),
+                ));
+            }
+            return Ok(Emitted::typed(format!("CAST({x} AS UUID)"), target, false));
+        }
+        let hex = "[0-9a-fA-F]";
+        let pattern = format!("{hex}{{32}}|{hex}{{8}}-({hex}{{4}}-){{3}}{hex}{{12}}");
+        let invalid = raise(UNREAD_TEXT_ERROR, target);
+        let missing = if mode == Mode::Default {
+            fallback
+        } else {
+            "NULL"
+        };
+        let unread = if mode == Mode::Null { "NULL" } else { fallback };
+        let sql = format!(
+            "CASE WHEN {x} IS NULL THEN {missing} WHEN regexp_full_match({x}, '{pattern}') THEN CAST({x} AS UUID) WHEN octet_length(encode({x})) IN (32, 36) THEN {invalid} ELSE {unread} END"
+        );
+        return Ok(Emitted::typed(
+            sql,
+            target,
+            mode == Mode::Null || (value.nullable && mode != Mode::Default),
+        ));
     }
     if let ClickHouseType::DateTime64 { precision } = target {
         return Ok(datetime64_from_text(value, precision, (mode, fallback)));
@@ -943,6 +983,7 @@ pub(crate) fn conversion_function(name: &str) -> Option<(ClickHouseType, Mode, b
         "toDecimal32" => decimal(9),
         "toDecimal64" => decimal(18),
         "toDecimal128" => decimal(38),
+        "toUUID" => Some((ClickHouseType::Uuid, mode, false)),
         "toDate" => Some((ClickHouseType::Date, mode, false)),
         "toDate32" => Some((ClickHouseType::Date32, mode, false)),
         "toDateTime" | "toDateTime32" => Some((ClickHouseType::DateTime, mode, false)),
