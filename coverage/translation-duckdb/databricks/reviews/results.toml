@@ -13,7 +13,7 @@ reason = "translation/ddl/alter-table.add-primary-key.toml#e001: missing rule: u
 
 [limits."dd.ddl.alter-table.alter.t003"]
 hash = "5f1338c1fbc33aa0dc5f8b67d2bfbd7c78ae37611385b6d3f7639f1c174c96e5"
-reason = "translation/ddl/alter-table.alter.toml#e003: missing rule: unsupported Delta column alteration"
+reason = "translation/ddl/alter-table.alter.toml#e003: missing rule: no rule handles `default` set on column"
 
 [limits."dd.ddl.alter-table.alter.t004"]
 hash = "2b4f69c79d38d6aef67c63aa5207d3fa14f34dddd572abf561e8302122258050"
