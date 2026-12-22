@@ -123,7 +123,15 @@ def test_given_identical_translations_when_replaying_then_select_the_original_so
             controls={("test", key, key): probes},
             observations_by_sql={},
         )
+        _, _, direct = _replay_inputs(
+            connection=connection,
+            row={**row, "mode": "default", "ref": "case"},
+            link={**link, "state": "direct_only"},
+            controls={("test", key, key): probes},
+            observations_by_sql={("default", "case", key): {"hash": test_case.source}},
+        )
     assert result is not None and result["hash"] == test_case.expected_source
+    assert direct is not None and direct["hash"] == test_case.source
 
 
 @pytest.mark.parametrize(

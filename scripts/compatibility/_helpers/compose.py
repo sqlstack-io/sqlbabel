@@ -325,6 +325,8 @@ def _replay_inputs(
     ]
     if setup:
         probes = bound + [p for p in probes if bound and p.get("source") == row["hash"]]
+    elif link["state"] == DIRECT_ONLY and not bound:
+        probes = [p for p in probes if not (p["ordinary"] or {}).get("source")]
     if not probes:
         return row, link, supplemental
     proof: Row = replay_controls(connection=connection, row=row, program=program, controls=probes)
