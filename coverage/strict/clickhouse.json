@@ -493,6 +493,8 @@
   "translation/functions/date-time.changemonth.toml#t002_null": "translated",
   "translation/functions/date-time.changesecond.toml#t001_types": "translated",
   "translation/functions/date-time.changesecond.toml#t002_null": "translated",
+  "translation/functions/date-time.changeyear.toml#t001_types": "translated",
+  "translation/functions/date-time.changeyear.toml#t002_null": "translated",
   "translation/functions/date-time.date-diff.datediff.toml#t001_types": "translated",
   "translation/functions/date-time.date-diff.datediff.toml#t002_null": "translated",
   "translation/functions/date-time.date-diff.toml#t001_types": "translated",

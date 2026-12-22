@@ -169,6 +169,11 @@ fn change_part(part: &str, value: &Emitted, count: &Emitted) -> Option<Emitted> 
     let n = &count.sql;
     let replace = |unit: &str| format!("{x} + to_{unit}s(CAST({n} AS INTEGER) - {unit}({x}))");
     let (low, high, changed) = match part {
+        "Year" => (
+            1970,
+            u16::MAX,
+            format!("make_date({n}, month({x}), 1) + ({x} - date_trunc('month', {x}))"),
+        ),
         "Month" => (
             1,
             12,
@@ -193,7 +198,11 @@ fn change_part(part: &str, value: &Emitted, count: &Emitted) -> Option<Emitted> 
 
 /// UTC DateTime wraps at 32 bits. Byte counts keep even week shifts inside the calendar table.
 fn shift(name: &str, value: &Emitted, count: &Emitted) -> Option<Emitted> {
-    if value.data_type != ClickHouseType::DateTime || !matches!(count.data_type.bits(), Some(8)) {
+    let supported = match name {
+        "changeYear" => count.data_type == ClickHouseType::integer(false, 16),
+        _ => count.data_type.bits() == Some(8),
+    };
+    if value.data_type != ClickHouseType::DateTime || !supported {
         return None;
     }
     if let Some(part) = name.strip_prefix("change") {
