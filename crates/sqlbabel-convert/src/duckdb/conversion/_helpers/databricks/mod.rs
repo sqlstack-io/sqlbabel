@@ -39,6 +39,7 @@ pub(crate) mod json_pairs;
 pub(crate) mod json_types;
 pub(crate) mod lambdas;
 pub(crate) mod lists;
+pub(crate) mod map_cat;
 pub(crate) mod maps;
 pub(crate) mod math;
 pub(crate) mod metric_statistics;

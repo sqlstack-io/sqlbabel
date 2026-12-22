@@ -10,8 +10,11 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::string_literal;
-use crate::duckdb::conversion::_helpers::databricks::json_arrays::{appended, array_projection};
+use crate::duckdb::conversion::_helpers::databricks::json_arrays::{
+    appended, array_projection, singleton,
+};
 use crate::duckdb::conversion::_helpers::databricks::json_types::{site, supported};
+use crate::duckdb::conversion::_helpers::databricks::map_cat::map_cat;
 use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::variance::bounded_integer;
@@ -166,21 +169,34 @@ pub(super) fn checked_container(
 ) -> Result<(String, DuckdbType), Refusal> {
     let (relation, _) = input.relation.as_ref().ok_or_else(invalid)?;
     let columns = &input.text_values;
-    if let Ok(sql) = appended(expr, input) {
+    if let Ok(sql) = map_cat(expr, input, false)
+        .or_else(|_| appended(expr, input))
+        .or_else(|_| singleton(expr, input))
+    {
         return Ok((sql, DuckdbType::Json));
     }
     if columns.is_empty() {
         return Err(invalid());
     }
+    let source = |tag: &str, key: &str| checked(tag, &format!(r#""{relation}"."{key}""#));
+    let target = |key: &str| format!("`{relation}`.`{key}`");
+    let mut valid = true;
     for (k, values) in columns {
         if !input.columns.contains(&(k.clone(), DuckdbType::Varchar))
             || values.iter().any(|v| !supported(v, false))
         {
-            return Err(invalid());
+            valid = false;
+            continue;
+        }
+        if let Some(tag) = site(expr)
+            && matches_formula(expr, &json_to_array(&source(tag, k), log))?
+        {
+            return array_projection(expr, &source(tag, k), (&target(k), values), input);
         }
     }
-    let source = |tag: &str, key: &str| checked(tag, &format!(r#""{relation}"."{key}""#));
-    let target = |key: &str| format!("`{relation}`.`{key}`");
+    if !valid {
+        return Err(invalid());
+    }
     if let [(key, values)] = columns.as_slice() {
         let tag = site(expr).ok_or_else(invalid)?;
         let value = source(tag, key);

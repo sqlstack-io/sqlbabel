@@ -74,13 +74,17 @@ fn endpoint(arg: &Value) -> Result<(String, i64), Refusal> {
     Ok((format!("CAST({sql} AS BIGINT)"), n))
 }
 
+fn bounded_decimal(precision: u8, scale: u8) -> bool {
+    const WHOLE_DIGITS: u8 = 9;
+    const FRACTION_DIGITS: u8 = 5;
+    (1..=FRACTION_DIGITS).contains(&scale) && precision - scale <= WHOLE_DIGITS
+}
+
 fn appended_value(
     node: &Value,
     input: &DatabricksInput,
     relation: &str,
 ) -> Result<(String, String), Refusal> {
-    const WHOLE_DIGITS: u8 = 9;
-    const FRACTION_DIGITS: u8 = 5;
     let arg = &node["function"]["args"][0];
     if let Ok(text) = literal(arg)
         && text.starts_with('{')
@@ -123,9 +127,7 @@ fn appended_value(
                     format!("SUBSTRING(TO_JSON(ARRAY({x})), 2, LENGTH(TO_JSON(ARRAY({x}))) - 2)"),
                 ));
             }
-            DuckdbType::Decimal { precision, scale }
-                if (1..=FRACTION_DIGITS).contains(scale) && precision - scale <= WHOLE_DIGITS =>
-            {
+            DuckdbType::Decimal { precision, scale } if bounded_decimal(*precision, *scale) => {
                 let sql = json_decimal(&col, (*precision, *scale), &log);
                 if let Some(tag) = site(node)
                     && matches_formula(node, &sql.replace("#?", tag))?
@@ -138,6 +140,44 @@ fn appended_value(
                 }
             }
             _ => {}
+        }
+    }
+    Err(invalid())
+}
+
+/// TO_ARRAY propagates SQL NULL before the singleton constructor checks its element.
+pub(super) fn singleton(expr: &Value, input: &DatabricksInput) -> Result<String, Refusal> {
+    let (relation, _) = input.relation.as_ref().ok_or_else(invalid)?;
+    let log = ProvenanceLog::default();
+    for (key, ty) in &input.columns {
+        let col = format!(r#""{relation}"."{key}""#);
+        let x = format!("`{relation}`.`{key}`");
+        let (item, array) = match ty {
+            DuckdbType::Varchar => {
+                let Some((_, values)) = input.text_values.iter().find(|(k, _)| k == key) else {
+                    continue;
+                };
+                if values.iter().any(|v| v.chars().any(char::is_control)) {
+                    continue;
+                }
+                (format!("to_json({col})"), format!("TO_JSON(ARRAY({x}))"))
+            }
+            DuckdbType::Decimal { precision, scale } if bounded_decimal(*precision, *scale) => {
+                let item = json_decimal(&col, (*precision, *scale), &log);
+                (
+                    item,
+                    format!("CONCAT('[', RTRIM('.', RTRIM('0', CAST({x} AS STRING))), ']')"),
+                )
+            }
+            _ => continue,
+        };
+        let wrapped = json_array_construct(&[item], false, &log);
+        let expected = identify_raises(&format!(
+            "(CASE WHEN {col} IS NULL THEN NULL ELSE {wrapped} END)"
+        ))
+        .0;
+        if matches_formula(expr, &expected)? {
+            return Ok(format!("CASE WHEN {x} IS NULL THEN NULL ELSE {array} END"));
         }
     }
     Err(invalid())
