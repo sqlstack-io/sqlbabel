@@ -27,6 +27,7 @@ from scripts.compatibility.constants import (
     BIGQUERY,
     BIGQUERY_NUMERIC,
     BINARY,
+    BOOLEAN,
     DATABRICKS,
     DATABRICKS_ARRAY,
     EMPTY,
@@ -34,6 +35,9 @@ from scripts.compatibility.constants import (
     FIXED,
     FLOAT_VECTOR,
     INT_VECTOR,
+    MAP_CHECK,
+    MAP_OUTPUT,
+    MAP_TYPES,
     MAX_ZIP_FIELDS,
     NORM_CHECK,
     NUMERIC,
@@ -47,6 +51,8 @@ from scripts.compatibility.constants import (
     SORTED_OUTPUT,
     SQL_SEPARATOR,
     SUPPLEMENT,
+    TO_ARRAY_CHECK,
+    TO_ARRAY_USE,
     UNION_CHECK,
     UNION_VALUES,
     UNIQUE_VALUES,
@@ -115,6 +121,18 @@ def _singleton_object(pairs: list[tuple]) -> frozenset:
     return frozenset(pairs)
 
 
+def _integer_map(pairs: list[tuple]) -> tuple:
+    keys: list[str] = [key for key, _ in pairs]
+    if not keys or keys != sorted(set(keys)) or any(type(v) is not int for _, v in pairs):
+        raise InputMismatch("expected sorted, unique integer fields")
+    return tuple(pairs)
+
+
+def _wrapped(source: Row) -> bool:
+    uses: list[str] = source.get("provenance", {}).get("divergences", {}).get("json_fidelity", [])
+    return TO_ARRAY_USE in uses or TO_ARRAY_CHECK in source["sql"]
+
+
 def _array(value: object) -> tuple:
     """Objects must already have passed the positional field check at decoding."""
     if not isinstance(value, list):
@@ -139,6 +157,11 @@ def _cell(*, value: object, kind: str) -> object:
         return _array(json.loads(value, object_pairs_hook=_zip_object))
     if kind == APPENDED_ARRAY and isinstance(value, str):
         return _array(json.loads(value, parse_float=Decimal, object_pairs_hook=_singleton_object))
+    if kind == MAP_OUTPUT and isinstance(value, str):
+        fields: object = json.loads(value, object_pairs_hook=_integer_map)
+        if not isinstance(fields, tuple):
+            raise InputMismatch("expected an object")
+        return fields
     if kind == VECTOR:
         components: object = json.loads(value) if isinstance(value, str) else value
         if not isinstance(components, (tuple, list)) or not all(
@@ -281,6 +304,8 @@ def _compare(
                 and a["name"] == b["name"] == c[0]
                 and (
                     (a["type_name"], str(c[1]), b["type_name"]) == DATABRICKS_ARRAY
+                    or MAP_CHECK in sql
+                    and (a["type_name"], str(c[1]), b["type_name"]) == MAP_TYPES
                     or a["type_name"] == VECTOR
                     and _vector_schema(field=field.type, middle=str(c[1]), target=b["type_name"])
                 )
@@ -309,9 +334,11 @@ def _compare(
             _table(data=base64.b64decode(receipt["arrow"], validate=True), metadata=target)
         )
     schema: list[Row] = source["columns"]
-    if receipt.get("registered_setup") and APPEND_USE in row["conversion"].get(
-        "provenance", {}
-    ).get("divergences", {}).get("json_fidelity", []):
+    if receipt.get("registered_setup") and (
+        _wrapped(row["conversion"])
+        or APPEND_USE
+        in row["conversion"].get("provenance", {}).get("divergences", {}).get("json_fidelity", [])
+    ):
         schema = [
             {**c, "type_name": APPENDED_ARRAY} if c["type_name"] == ARRAY else c for c in schema
         ]
@@ -413,7 +440,35 @@ def _valid(*, value: object, vector: bool, normalize: bool, zipped: bool) -> boo
     )
 
 
-def _inputs(*, sql: str, vector: bool, normalize: bool, zipped: bool, appended: bool) -> bool:
+def _wrapper_input(value: object) -> bool:
+    if value is None:
+        return True
+    if not isinstance(value, str):
+        return False
+    try:
+        item: object = json.loads(value, object_pairs_hook=_singleton_object)
+    except (ValueError, InputMismatch):
+        return False
+    if isinstance(item, frozenset):
+        return all(_bounded(v) for _, v in item)
+    if isinstance(item, list):
+        return all(_bounded(v) for v in item)
+    return (
+        item is None
+        or isinstance(item, str)
+        or _bounded(item)
+        or (
+            isinstance(item, float)
+            and math.isfinite(item)
+            and str(item) == value
+            and abs(item) < 2**53
+            and item * 2 == int(item * 2)
+        )
+    )
+
+
+def _inputs(*, sql: str, vector: bool, zipped: bool, appended: bool, wrapped: bool) -> bool:
+    normalize: bool = NORM_CHECK in sql
     _, marker, body = sql.partition('WITH "INPUT" AS (')
     query, end, _ = body.partition(") SELECT ")
     if not marker or not end or not query.startswith("SELECT ") or SQL_SEPARATOR in query:
@@ -425,6 +480,10 @@ def _inputs(*, sql: str, vector: bool, normalize: bool, zipped: bool, appended: 
             if appended and any(value is None for value in record):
                 return False
             for name, value in zip(names, record, strict=True):
+                if wrapped and f'CAST("INPUT"."{name}" AS VARCHAR), false' in sql:
+                    if not _wrapper_input(value):
+                        return False
+                    continue
                 if name in ARRAY_INPUTS and not _valid(
                     value=value, vector=vector, normalize=normalize, zipped=zipped
                 ):
@@ -438,9 +497,35 @@ def _inputs(*, sql: str, vector: bool, normalize: bool, zipped: bool, appended: 
     return True
 
 
+def _map_sites(sql: str) -> set[str]:
+    constructors: list[str] = re.findall(
+        r"list_filter\(\[(.*?)\], lambda pair: pair\[1\] IS NOT NULL\)", sql
+    )
+    if len(constructors) != 2 * sql.count(MAP_CHECK):
+        return set()
+    for entries in constructors:
+        keys: list[str] = re.findall(r"\('([A-Za-z0-9]+)', CAST\(", entries)
+        if not keys or len(set(keys)) != len(keys) or len(keys) != entries.count("('"):
+            return set()
+    sites: Counter[str] = Counter(
+        re.findall(r"sqlbabel:100103#([a-f0-9]{12}): Duplicate field key", sql)
+    )
+    if sites.total() != len(constructors):
+        return set()
+    sites.update(re.findall(r"sqlbabel\.variant_json_text_v2\('#([a-f0-9]{12})', ", sql))
+    return {tag for tag, count in sites.items() if sql.count("#" + tag) == count}
+
+
 def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     """The registered writer checks the full formula. Recheck its closed input domain."""
     source: Row = row["conversion"]
+    if (
+        observed == ROWS
+        and MAP_CHECK in source.get("sql", "")
+        and source["setup"] == program.get("registered_setup", [])
+        and (source["setup"] or all(c["type_name"] == BOOLEAN for c in row["expected"]["columns"]))
+    ):
+        return _map_sites(source["sql"])
     if (
         observed != ROWS
         or not program.get("registered_setup")
@@ -458,14 +543,21 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     union: bool = UNION_CHECK in sql and UNION_VALUES in target
     appended: bool = APPEND_CALL in target and SLICE_CALL in sql
     sliced: bool = SLICE_CALL in sql and SLICE_FILTER in target
-    if not (vector or zipped or sorted_array or union or appended or sliced) or not _inputs(
-        sql=sql, vector=vector, normalize=normalize, zipped=zipped, appended=appended
+    wrapped: bool = _wrapped(source)
+    if not (
+        wrapped or vector or zipped or sorted_array or union or appended or sliced
+    ) or not _inputs(
+        sql=sql,
+        vector=vector,
+        zipped=zipped,
+        appended=appended,
+        wrapped=wrapped,
     ):
         return set()
     tags: Counter[str] = Counter(
         re.findall(
             r"sqlbabel\.json_checked_v7\('#([a-f0-9]{12})', CAST\("
-            r'(?:"INPUT"\."[ABC]"|CAST\("INPUT"\."X" AS VARCHAR\)) AS VARCHAR\), '
+            r'(?:"INPUT"\."[ABCJ]"|CAST\("INPUT"\."X" AS VARCHAR\)) AS VARCHAR\), '
             r"false, CAST\(\[\] AS VARCHAR\[\]\), \['\$'\]\)",
             sql,
         )
@@ -485,6 +577,7 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
                 sql,
             )
         )
+    if appended or wrapped:
         tags.update(
             re.findall(
                 r"CAST\('json_fidelity#([a-f0-9]{12}): an array element Snowflake keeps "
@@ -514,7 +607,7 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
                 sql,
             )
         )
-    if zipped or appended:
+    if zipped or appended or wrapped:
         for column in row["expected"]["columns"]:
             if column["type_name"] == ARRAY:
                 name: str = re.escape(column["name"])

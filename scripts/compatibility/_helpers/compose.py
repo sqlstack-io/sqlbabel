@@ -110,6 +110,8 @@ def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
             REVIEWED_JSON,
             [
                 ["fn:PARSE_JSON"],
+                ["fn:TO_ARRAY"],
+                ["fn:PARSE_JSON", "fn:TO_ARRAY"],
                 ["fn:PARSE_JSON", "node:cast"],
                 ["fn:ARRAY_APPEND", "fn:PARSE_JSON"],
                 ["fn:ARRAY_UNION_AGG", "fn:PARSE_JSON"],
