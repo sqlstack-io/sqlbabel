@@ -313,15 +313,15 @@ def _replay_inputs(
     reader: str = ";\n".join([*setup, row["conversion"]["sql"]])
     pair: tuple[str, str, str] = program["profile"], digest(reader.encode()), key
     probes: list[Row] = controls.get(pair, [])
+    bound: list[Row] = [
+        p for p in probes if p["ordinary"] and p["ordinary"].get("source") == row["hash"]
+    ]
     if setup:
-        bound: list[Row] = [
-            p for p in probes if p["ordinary"] and p["ordinary"].get("source") == row["hash"]
-        ]
         probes = bound + [p for p in probes if bound and p.get("source") == row["hash"]]
     if not probes:
         return row, link, supplemental
     proof: Row = replay_controls(connection=connection, row=row, program=program, controls=probes)
-    if ordinary := probes[0]["ordinary"]:
+    if ordinary := (bound or probes)[0]["ordinary"]:
         supplemental = control_receipt(result=ordinary, source=ordinary.get("source", row["hash"]))
         if setup:
             supplemental[setup_key] = setup

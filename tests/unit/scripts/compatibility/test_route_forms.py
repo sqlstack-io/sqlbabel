@@ -7,7 +7,12 @@ import duckdb
 import pyarrow as pa
 import pytest
 
-from scripts.compatibility._helpers.compose import _array_output_site, _guard_gap, _policy_gap
+from scripts.compatibility._helpers.compose import (
+    _array_output_site,
+    _guard_gap,
+    _policy_gap,
+    _replay_inputs,
+)
 from scripts.compatibility._helpers.receipts import digest
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_rows import (
@@ -32,8 +37,41 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteOrderTestCase,
     RoutePolicyTestCase,
     RouteReplayTestCase,
+    RouteSourceTestCase,
     RouteVectorTestCase,
 )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteSourceTestCase("first match", "first", "first"),
+        RouteSourceTestCase("later match", "second", "second"),
+        RouteSourceTestCase("unmatched source stays different", "other", "first"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_identical_translations_when_replaying_then_select_the_original_source(
+    test_case: RouteSourceTestCase,
+) -> None:
+    row: Row = {"hash": test_case.source, "conversion": {"setup": [], "sql": "SELECT 1"}}
+    link: Row = {
+        "state": "unproved",
+        "program": {"sql": "SELECT 1", "profile": "test", "setup": []},
+    }
+    key: str = digest(b"SELECT 1")
+    probes: list[Row] = [
+        {"ordinary": {"source": source, "columns": []}} for source in ("first", "second")
+    ]
+    with duckdb.connect() as connection:
+        _, _, result = _replay_inputs(
+            connection=connection,
+            row=row,
+            link=link,
+            controls={("test", key, key): probes},
+            observations_by_sql={},
+        )
+    assert result is not None and result["hash"] == test_case.expected_source
 
 
 @pytest.mark.parametrize(

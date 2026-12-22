@@ -4,6 +4,13 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
+class RouteSourceTestCase:
+    description: str
+    source: str
+    expected_source: str
+
+
+@dataclass(frozen=True)
 class AssessmentTestCase:
     description: str
     outcome: str
