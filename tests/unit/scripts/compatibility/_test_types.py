@@ -147,6 +147,30 @@ class RouteObservationTestCase:
 
 
 @dataclass(frozen=True)
+class RouteArrayTestCase:
+    description: str
+    target: str
+    setup_length: int
+    expected_observation: str
+
+
+@dataclass(frozen=True)
+class RouteVectorTestCase:
+    description: str
+    value: str
+    expected_sites: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class RouteCellTestCase:
+    description: str
+    kind: str
+    source: object
+    target: str
+    expected_equal: bool
+
+
+@dataclass(frozen=True)
 class RouteDifferenceTestCase:
     description: str
     mode: str

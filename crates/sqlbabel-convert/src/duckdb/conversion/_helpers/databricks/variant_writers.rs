@@ -4,13 +4,16 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::bitmap_arrays::bitmap_arrays;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{name, string_literal};
 use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::json_containers::checked_container;
 use crate::duckdb::conversion::_helpers::databricks::json_types::site;
 use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
 use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::databricks::top_k::top_k;
 use crate::duckdb::conversion::_helpers::databricks::variant_arrays::array_text;
 use crate::duckdb::conversion::_helpers::databricks::variant_documents::{
     document_input, invalid, normalize,
@@ -158,6 +161,12 @@ pub(super) fn writer_query(
     log: &ProvenanceLog,
 ) -> Result<(String, Columns), Refusal> {
     let (inner, mut replacements) = unwrap_query(node)?;
+    if let [key] = replacements.as_slice()
+        && let Ok(result) =
+            top_k(&inner["select"], key, log).or_else(|_| bitmap_arrays(inner, key, false, log))
+    {
+        return Ok(result);
+    }
     let mut select = understood(
         &inner["select"],
         "select",
@@ -177,7 +186,7 @@ pub(super) fn writer_query(
     let body = &mut select.get_mut("with").ok_or_else(invalid)?["ctes"][0]["this"];
     let documents = document_input(body)?;
     if documents {
-        normalize(body)?;
+        normalize(body, !text)?;
     }
     if let Some(rows) = positional_rows(body)? {
         *body = rows;
@@ -233,7 +242,11 @@ pub(super) fn writer_query(
                 (sql, DuckdbType::Json)
             }
             Some((source, x, values, None)) => projection(expr, source, (x, values), text)?,
-            None => (array_text(expr, &input, log)?, DuckdbType::Json),
+            None => match array_text(expr, &input, log) {
+                Ok(sql) => (sql, DuckdbType::Json),
+                Err(_) if !text => checked_container(expr, &input, log)?,
+                Err(error) => return Err(error),
+            },
         };
         if ty == DuckdbType::Json {
             let i = replacements

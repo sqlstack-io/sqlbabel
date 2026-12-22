@@ -2,6 +2,8 @@
 
 import base64
 import json
+import math
+import re
 import struct
 import tomllib
 from collections import Counter
@@ -15,20 +17,54 @@ import pyarrow.ipc
 from scripts.compatibility._helpers.receipts import digest, fingerprint
 from scripts.compatibility.constants import (
     ALLOWED,
+    APPEND_CALL,
+    APPEND_USE,
+    APPENDED_ARRAY,
+    ARRAY,
+    ARRAY_ELEMENT,
+    ARRAY_INPUTS,
     BAG,
     BIGQUERY,
     BIGQUERY_NUMERIC,
     BINARY,
+    BOOLEAN,
+    CLOSED_SETUP,
+    DATABRICKS,
+    DATABRICKS_ARRAY,
     EMPTY,
     EXACT_TYPES,
     FIXED,
+    FLOAT_VECTOR,
+    INT_VECTOR,
+    MAP_CHECK,
+    MAP_OUTPUT,
+    MAP_TYPES,
+    MAX_ZIP_FIELDS,
+    NORM_CHECK,
     NUMERIC,
     ORDERED,
     REAL,
     REPLAY_ENGINES,
     ROUTE_REPLAY,
     ROWS,
+    SLICE_CALL,
+    SLICE_FILTER,
+    SORTED_OUTPUT,
+    SQL_SEPARATOR,
     SUPPLEMENT,
+    TO_ARRAY_CHECK,
+    TO_ARRAY_USE,
+    UNION_CHECK,
+    UNION_VALUES,
+    UNIQUE_VALUES,
+    VECTOR,
+    VECTOR_BOUND,
+    VECTOR_CHECK,
+    VECTOR_LENGTH,
+    VECTOR_NORM,
+    VECTOR_WIDTH,
+    ZIP_CALL,
+    ZIP_INPUT,
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
@@ -70,9 +106,70 @@ def _values(table: pyarrow.Table) -> list[tuple]:
     return list(zip(*(column.to_pylist() for column in table.columns), strict=True))
 
 
+def _zip_object(pairs: list[tuple]) -> frozenset:
+    """Only contiguous, already sorted positional fields with scalar values."""
+    if not 1 <= len(pairs) <= MAX_ZIP_FIELDS:
+        raise InputMismatch("unexpected zip width")
+    for position, (key, value) in enumerate(pairs, 1):
+        if key != f"${position}" or type(value) not in (bool, int, str, type(None)):
+            raise InputMismatch("unexpected zip field")
+    return frozenset((key, type(value).__name__, value) for key, value in pairs)
+
+
+def _singleton_object(pairs: list[tuple]) -> frozenset:
+    if len(pairs) != 1 or type(pairs[0][1]) is not int:
+        raise InputMismatch("expected a single integer field")
+    return frozenset(pairs)
+
+
+def _integer_map(pairs: list[tuple]) -> tuple:
+    keys: list[str] = [key for key, _ in pairs]
+    if not keys or keys != sorted(set(keys)) or any(type(v) is not int for _, v in pairs):
+        raise InputMismatch("expected sorted, unique integer fields")
+    return tuple(pairs)
+
+
+def _wrapped(source: Row) -> bool:
+    uses: list[str] = source.get("provenance", {}).get("divergences", {}).get("json_fidelity", [])
+    return TO_ARRAY_USE in uses or TO_ARRAY_CHECK in source["sql"]
+
+
+def _array(value: object) -> tuple:
+    """Objects must already have passed the positional field check at decoding."""
+    if not isinstance(value, list):
+        raise InputMismatch("expected an array")
+    items: list[object] = []
+    for item in value:
+        if isinstance(item, list):
+            items.append(_array(item))
+        elif isinstance(item, (bool, Decimal)):
+            items.append((type(item), item))
+        elif item is None or isinstance(item, (str, frozenset)) or type(item) is int:
+            items.append(item)
+        else:
+            raise InputMismatch("unsupported array element")
+    return tuple(items)
+
+
 def _cell(*, value: object, kind: str) -> object:
     if value is None:
         return None
+    if kind == ARRAY and isinstance(value, str):
+        return _array(json.loads(value, object_pairs_hook=_zip_object))
+    if kind == APPENDED_ARRAY and isinstance(value, str):
+        return _array(json.loads(value, parse_float=Decimal, object_pairs_hook=_singleton_object))
+    if kind == MAP_OUTPUT and isinstance(value, str):
+        fields: object = json.loads(value, object_pairs_hook=_integer_map)
+        if not isinstance(fields, tuple):
+            raise InputMismatch("expected an object")
+        return fields
+    if kind == VECTOR:
+        components: object = json.loads(value) if isinstance(value, str) else value
+        if not isinstance(components, (tuple, list)) or not all(
+            type(x) in (int, float, str) and math.isfinite(float(x)) for x in components
+        ):
+            raise InputMismatch("invalid vector components")
+        return tuple(struct.pack(">d", float(x)) for x in components)
     if kind == REAL:
         return struct.pack(">d", float(str(value)))
     if kind == FIXED:
@@ -149,11 +246,35 @@ def _same_engine_or_replayed(*, row: Row, columns: list[tuple]) -> bool:
 def compare_rows(
     *, connection: duckdb.DuckDBPyConnection, row: Row, receipt: Row, results: Path
 ) -> tuple[str, str | None]:
+    """Replay catalogue changes in a fresh database because cursors share persistent tables."""
     if not row["conversion"]["setup"]:
         return _compare(connection=connection, row=row, receipt=receipt, results=results)
-    with connection.cursor() as isolated:
-        isolated.execute(row["conversion"]["setup"][0])
+    setup: list[str] = row["conversion"]["setup"]
+    catalogue: bool = CLOSED_SETUP in receipt
+    if catalogue and receipt[CLOSED_SETUP] != setup:
+        return "requires_script", None
+    if not catalogue and len(setup) > 1 and receipt.get("registered_setup") != setup:
+        return "requires_script", None
+    with (
+        duckdb.connect(config={"enable_external_access": False})
+        if catalogue
+        else connection.cursor()
+    ) as isolated:
+        if catalogue:
+            isolated.execute(REPLAY_SESSION)
+        for statement in setup:
+            isolated.execute(statement)
         return _compare(connection=isolated, row=row, receipt=receipt, results=results)
+
+
+def _vector_schema(*, field: pyarrow.DataType, middle: str, target: str) -> bool:
+    if not pyarrow.types.is_fixed_size_list(field) or field.value_field.nullable:
+        return False
+    size: int = field.list_size
+    return (field.value_type, middle, target) in (
+        (pyarrow.int32(), f"INTEGER[{size}]", INT_VECTOR),
+        (pyarrow.float32(), f"FLOAT[{size}]", FLOAT_VECTOR),
+    )
 
 
 def _compare(
@@ -168,6 +289,9 @@ def _compare(
     target: Row = json.loads(receipt["metadata"])
     if source["outcome"] != ROWS or target["outcome"] != ROWS:
         return f"review_{source['outcome']}_vs_{target['outcome']}", None
+    original: pyarrow.Table = _table(
+        data=(results / f"{row['hash']}.arrow").read_bytes(), metadata=source
+    )
     if SUPPLEMENT not in receipt and source["duckdb_version"] != target["duckdb_version"]:
         return "engine_changed", None
     sql: str = row["conversion"]["sql"]
@@ -180,8 +304,23 @@ def _compare(
         if len(columns) != len(source["columns"]) or len(columns) != len(target["columns"]):
             return "review_schema", None
         different_decimal: bool = False
-        for a, b, c in zip(source["columns"], target["columns"], columns, strict=True):
+        for a, b, c, field in zip(
+            source["columns"], target["columns"], columns, original.schema, strict=True
+        ):
             if _supported(source=a, target=b, intermediate=c):
+                continue
+            if (
+                receipt.get(SUPPLEMENT, {}).get("target") == DATABRICKS
+                and receipt.get("registered_setup")
+                and a["name"] == b["name"] == c[0]
+                and (
+                    (a["type_name"], str(c[1]), b["type_name"]) == DATABRICKS_ARRAY
+                    or MAP_CHECK in sql
+                    and (a["type_name"], str(c[1]), b["type_name"]) == MAP_TYPES
+                    or a["type_name"] == VECTOR
+                    and _vector_schema(field=field.type, middle=str(c[1]), target=b["type_name"])
+                )
+            ):
                 continue
             if (
                 a["type_name"] == FIXED
@@ -199,23 +338,29 @@ def _compare(
         middle: list[tuple] = result.fetchall()
     except duckdb.Error:
         return "review_intermediate_error", None
-    original: pyarrow.Table = _table(
-        data=(results / f"{row['hash']}.arrow").read_bytes(), metadata=source
-    )
     if SUPPLEMENT in receipt:
         final: list[tuple] = receipt[SUPPLEMENT]["rows"]
     else:
         final = _values(
             _table(data=base64.b64decode(receipt["arrow"], validate=True), metadata=target)
         )
-    expected: list[tuple] = _normalized(records=_values(original), columns=source["columns"])
-    actual: list[tuple] = _normalized(records=middle, columns=source["columns"])
+    schema: list[Row] = source["columns"]
+    if receipt.get("registered_setup") and (
+        _wrapped(row["conversion"])
+        or APPEND_USE
+        in row["conversion"].get("provenance", {}).get("divergences", {}).get("json_fidelity", [])
+    ):
+        schema = [
+            {**c, "type_name": APPENDED_ARRAY} if c["type_name"] == ARRAY else c for c in schema
+        ]
+    expected: list[tuple] = _normalized(records=_values(original), columns=schema)
+    actual: list[tuple] = _normalized(records=middle, columns=schema)
     if not same_rows(order=row["order"], left=expected, right=actual):
         return "reader_mismatch", digest(repr(actual).encode())
     if not same_rows(
         order=row["order"],
         left=expected,
-        right=_normalized(records=final, columns=source["columns"]),
+        right=_normalized(records=final, columns=schema),
     ):
         return "target_mismatch", digest(repr(actual).encode())
     if different_decimal:
@@ -269,3 +414,219 @@ def reviewed_warning(
     ):
         return None
     return review["warning"]
+
+
+def _bounded(value: object) -> bool:
+    return (
+        isinstance(value, (int, Decimal))
+        and not isinstance(value, bool)
+        and value == int(value)
+        and abs(value) < 2**53
+    )
+
+
+def _valid(*, value: object, vector: bool, normalize: bool, zipped: bool) -> bool:
+    if value is None:
+        return True
+    if not isinstance(value, str):
+        return False
+    try:
+        items: list = json.loads(value)
+    except ValueError:
+        return False
+    if not isinstance(items, list) or json.dumps(items, separators=(",", ":")) != value:
+        return False
+    if vector:
+        return (
+            len(items) == VECTOR_WIDTH
+            and (not normalize or any(items))
+            and all(
+                type(x) in (int, float) and abs(x) <= VECTOR_BOUND and x * 2 == int(x * 2)
+                for x in items
+            )
+        )
+    return all(
+        x is None or isinstance(x, str) or _bounded(x) or (zipped and isinstance(x, bool))
+        for x in items
+    )
+
+
+def _wrapper_input(value: object) -> bool:
+    if value is None:
+        return True
+    if not isinstance(value, str):
+        return False
+    try:
+        item: object = json.loads(value, object_pairs_hook=_singleton_object)
+    except (ValueError, InputMismatch):
+        return False
+    if isinstance(item, frozenset):
+        return all(_bounded(v) for _, v in item)
+    if isinstance(item, list):
+        return all(_bounded(v) for v in item)
+    return (
+        item is None
+        or isinstance(item, str)
+        or _bounded(item)
+        or (
+            isinstance(item, float)
+            and math.isfinite(item)
+            and str(item) == value
+            and abs(item) < 2**53
+            and item * 2 == int(item * 2)
+        )
+    )
+
+
+def _inputs(*, sql: str, vector: bool, zipped: bool, appended: bool, wrapped: bool) -> bool:
+    normalize: bool = NORM_CHECK in sql
+    _, marker, body = sql.partition('WITH "INPUT" AS (')
+    query, end, _ = body.partition(") SELECT ")
+    if not marker or not end or not query.startswith("SELECT ") or SQL_SEPARATOR in query:
+        return False
+    with duckdb.connect(config={"enable_external_access": False}) as db:
+        result: duckdb.DuckDBPyConnection = db.execute(query)
+        names: list[str] = [c[0] for c in result.description]
+        for record in result.fetchall():
+            if appended and any(value is None for value in record):
+                return False
+            for name, value in zip(names, record, strict=True):
+                if wrapped and f'CAST("INPUT"."{name}" AS VARCHAR), false' in sql:
+                    if not _wrapper_input(value):
+                        return False
+                    continue
+                if name in ARRAY_INPUTS and not _valid(
+                    value=value, vector=vector, normalize=normalize, zipped=zipped
+                ):
+                    return False
+                if (
+                    name == ARRAY_ELEMENT
+                    and value is not None
+                    and not (_bounded(value) or (not zipped and isinstance(value, str)))
+                ):
+                    return False
+    return True
+
+
+def _map_sites(sql: str) -> set[str]:
+    constructors: list[str] = re.findall(
+        r"list_filter\(\[(.*?)\], lambda pair: pair\[1\] IS NOT NULL\)", sql
+    )
+    if len(constructors) != 2 * sql.count(MAP_CHECK):
+        return set()
+    for entries in constructors:
+        keys: list[str] = re.findall(r"\('([A-Za-z0-9]+)', CAST\(", entries)
+        if not keys or len(set(keys)) != len(keys) or len(keys) != entries.count("('"):
+            return set()
+    sites: Counter[str] = Counter(
+        re.findall(r"sqlbabel:100103#([a-f0-9]{12}): Duplicate field key", sql)
+    )
+    if sites.total() != len(constructors):
+        return set()
+    sites.update(re.findall(r"sqlbabel\.variant_json_text_v2\('#([a-f0-9]{12})', ", sql))
+    return {tag for tag, count in sites.items() if sql.count("#" + tag) == count}
+
+
+def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
+    """The registered writer checks the full formula. Recheck its closed input domain."""
+    source: Row = row["conversion"]
+    if (
+        observed == ROWS
+        and MAP_CHECK in source.get("sql", "")
+        and source["setup"] == program.get("registered_setup", [])
+        and (source["setup"] or all(c["type_name"] == BOOLEAN for c in row["expected"]["columns"]))
+    ):
+        return _map_sites(source["sql"])
+    if (
+        observed != ROWS
+        or not program.get("registered_setup")
+        or program["registered_setup"] != source["setup"]
+    ):
+        return set()
+    sql: str = source["sql"]
+    target: str = program["sql"]
+    vector: bool = VECTOR_CHECK in sql and VECTOR_LENGTH in sql
+    normalize: bool = NORM_CHECK in sql
+    zipped: bool = ZIP_CALL in target and ZIP_INPUT in sql
+    sorted_array: bool = SORTED_OUTPUT in target and (
+        UNIQUE_VALUES in target or UNION_VALUES in target
+    )
+    union: bool = UNION_CHECK in sql and UNION_VALUES in target
+    appended: bool = APPEND_CALL in target and SLICE_CALL in sql
+    sliced: bool = SLICE_CALL in sql and SLICE_FILTER in target
+    wrapped: bool = _wrapped(source)
+    if not (
+        wrapped or vector or zipped or sorted_array or union or appended or sliced
+    ) or not _inputs(
+        sql=sql,
+        vector=vector,
+        zipped=zipped,
+        appended=appended,
+        wrapped=wrapped,
+    ):
+        return set()
+    tags: Counter[str] = Counter(
+        re.findall(
+            r"sqlbabel\.json_checked_v7\('#([a-f0-9]{12})', CAST\("
+            r'(?:"INPUT"\."[ABCJ]"|CAST\("INPUT"\."X" AS VARCHAR\)) AS VARCHAR\), '
+            r"false, CAST\(\[\] AS VARCHAR\[\]\), \['\$'\]\)",
+            sql,
+        )
+    )
+    if vector and normalize and VECTOR_NORM in target:
+        tags.update(
+            re.findall(
+                r"sqlbabel\.variant_float_v1\('#([a-f0-9]{12})', json_extract\(list_transform\(",
+                sql,
+            )
+        )
+    if appended:
+        tags.update(
+            re.findall(
+                r"CAST\('sqlbabel:100098#([a-f0-9]{12}): (?:Left|Right) argument of "
+                r"ARRAY_CAT is not an array' AS INTEGER\)",
+                sql,
+            )
+        )
+    if appended or wrapped:
+        tags.update(
+            re.findall(
+                r"CAST\('json_fidelity#([a-f0-9]{12}): an array element Snowflake keeps "
+                r"as undefined' AS INTEGER\)",
+                sql,
+            )
+        )
+        tags.update(
+            re.findall(
+                r"sqlbabel\.json_checked_v7\('#([a-f0-9]{12})', CAST\(list_transform\("
+                r'\["INPUT"\."\w+"\], lambda d: \(CASE WHEN d = trunc\(d\) THEN ',
+                sql,
+            )
+        )
+    if sorted_array or zipped or sliced or appended:
+        tags.update(
+            re.findall(
+                r"CAST\('sqlbabel:100098#([a-f0-9]{12}): argument is not an array' AS INTEGER\)",
+                sql,
+            )
+        )
+    if sorted_array:
+        tags.update(
+            re.findall(
+                r"CAST\('array_sort_order#([a-f0-9]{12}): ARRAY_SORT of objects, arrays or "
+                r"numbers whose order no recording shows' AS INTEGER\)",
+                sql,
+            )
+        )
+    if zipped or appended or wrapped:
+        for column in row["expected"]["columns"]:
+            if column["type_name"] == ARRAY:
+                name: str = re.escape(column["name"])
+                tags.update(
+                    re.findall(
+                        r"CAST\(sqlbabel\.variant_json_text_v2\('#([a-f0-9]{12})', "
+                        rf'"{name}"\) AS JSON\) AS "{name}"',
+                        sql,
+                    )
+                )
+    return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
