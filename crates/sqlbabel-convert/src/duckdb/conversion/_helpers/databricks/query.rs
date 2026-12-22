@@ -747,7 +747,7 @@ fn join_items(
     Ok((items.join(", "), columns))
 }
 
-fn set_operation(
+pub(super) fn set_operation(
     kind: &str,
     payload: &Value,
     log: &ProvenanceLog,
@@ -774,7 +774,12 @@ fn set_operation(
         )?;
         let (from, source) = relation(select, Some((alias.clone(), input.clone())), log)?;
         let (items, output) = project(list(select, "expressions"), Some(&source), log)?;
-        if !output.infinite.is_empty() || !output.columns.iter().all(|(_, ty)| set_key(*ty)) {
+        if !output.infinite.is_empty()
+            || !output
+                .columns
+                .iter()
+                .all(|(_, ty)| set_key(*ty) || matches!(ty, DuckdbType::Decimal { .. }))
+        {
             return Err(invalid());
         }
         let mut sql = format!("SELECT {items}{from}");
@@ -922,6 +927,9 @@ pub(super) fn order_and_limit(
             } else {
                 let value = field(term, "this");
                 let (mut sql, ty) = expression(value, input, log)?;
+                if key.is_object() && matches!(items, [item] if item.get("star").is_some()) {
+                    ordered.push(bound_column(key, input)?.0);
+                }
                 if flag(select, "distinct")
                     && list(select, "distinct_on").is_empty()
                     && let Some(projected) = items
@@ -951,9 +959,9 @@ pub(super) fn order_and_limit(
             ));
         }
         total_order |= matches!(list(select,"expressions"), [item] if item.get("star").is_some())
-            && columns
-                .iter()
-                .all(|(key, ty)| set_key(*ty) && ordered.contains(key));
+            && columns.iter().all(|(key, ty)| {
+                (set_key(*ty) || matches!(ty, DuckdbType::Decimal { .. })) && ordered.contains(key)
+            });
         total_order |= ordered_projection(select, order, columns);
         sql.push_str(&format!(" ORDER BY {}", terms.join(", ")));
     }
@@ -1396,7 +1404,14 @@ pub(super) fn relation(
             [derived] if matches!(node_kind(&derived["subquery"]["this"]), Some(("describe" | "show", payload)) if payload["target"]["select"].is_object()) => {
                 describe_projection(&derived["subquery"], fixture, log)?
             }
-            [derived] if derived["subquery"]["this"]["select"].is_object() => {
+            [derived]
+                if derived["subquery"]["this"]["select"].is_object()
+                    || (matches!(list(select, "expressions"), [item] if item.get("star").is_some())
+                        && matches!(
+                            node_kind(&derived["subquery"]["this"]),
+                            Some(("except" | "intersect" | "union", _))
+                        )) =>
+            {
                 derived_query(derived, fixture, log)?
             }
             [relation] if matches!(relation["function"]["name"].as_str(), Some(s) if s.eq_ignore_ascii_case("query_table") || s.eq_ignore_ascii_case("query")) => {

@@ -8,10 +8,12 @@ use crate::duckdb::conversion::_helpers::databricks::aggregates::projection;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, name};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::query::{
-    order_and_limit, project, relation, set_key,
+    order_and_limit, project, relation, set_key, set_operation,
 };
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
-use crate::duckdb::conversion::_helpers::support::tree::{field, list, outside, understood};
+use crate::duckdb::conversion::_helpers::support::tree::{
+    field, list, node_kind, outside, understood,
+};
 use crate::duckdb::conversion::constants::QUERY_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
@@ -67,12 +69,14 @@ fn filtered_projection(
     };
     let table = understood(&table["table"], "table", &["name"])?;
     let items = list(select, "expressions");
+    let star = matches!(items, [item] if item.get("star").is_some());
     if !name(field(table, "name"))?.eq_ignore_ascii_case(cte)
         || !input.infinite.is_empty()
         || !input.records.is_empty()
-        || items
-            .iter()
-            .any(|item| item["alias"]["this"].get("column").is_none())
+        || !star
+            && items
+                .iter()
+                .any(|item| item["alias"]["this"].get("column").is_none())
     {
         return Err(invalid());
     }
@@ -87,7 +91,7 @@ fn filtered_projection(
     };
     let (fields, mut output) = project(items, Some(&base), log)?;
     let aliases = list(sub, "column_aliases");
-    if aliases.len() != output.columns.len() {
+    if !(star && aliases.is_empty()) && aliases.len() != output.columns.len() {
         return Err(invalid());
     }
     for (key, (column, _)) in aliases.iter().zip(&output.columns) {
@@ -297,6 +301,22 @@ pub(super) fn derived_query(
     fixture: Option<(String, DatabricksInput)>,
     log: &ProvenanceLog,
 ) -> Result<(String, DatabricksInput), Refusal> {
+    if fixture.is_none()
+        && let Some((kind @ ("except" | "intersect" | "union"), op)) =
+            node_kind(&derived["subquery"]["this"])
+    {
+        let sub = understood(&derived["subquery"], "subquery", &["this", "alias"])?;
+        let alias = name(field(sub, "alias"))?;
+        let (sql, columns) = set_operation(kind, op, log)?;
+        return Ok((
+            format!(" FROM ({sql}) AS `{alias}`"),
+            DatabricksInput {
+                columns,
+                relation: Some((alias.clone(), alias)),
+                ..DatabricksInput::default()
+            },
+        ));
+    }
     if derived["subquery"]["this"]["select"]["where_clause"].is_object()
         && derived["subquery"]["alias"].is_object()
     {

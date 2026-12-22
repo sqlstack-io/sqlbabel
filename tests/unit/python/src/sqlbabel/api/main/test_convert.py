@@ -765,6 +765,28 @@ def test_given_exact_variance_when_converting_then_require_the_complete_quotient
 @pytest.mark.parametrize(
     "test_case",
     (
+        BindCheckTestCase("both keys", "s.x, s.y", True),
+        BindCheckTestCase("tied key", "s.x", False),
+        BindCheckTestCase("hidden input", "t.x, t.y", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_limited_set_when_converting_then_require_a_total_order_on_visible_columns(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        "SELECT * FROM (WITH t AS (SELECT 1::DECIMAL(3,0) AS x, 'a' AS y "
+        "UNION ALL SELECT 1::DECIMAL(3,0), 'b') SELECT t.x, t.y FROM t "
+        "EXCEPT SELECT t.x, t.y FROM t WHERE t.y = 'c') AS s "
+        f"ORDER BY {test_case.sql} LIMIT 1"
+    )
+    options: ConvertOptions = ConvertOptions(no_config=True, dialect="duckdb", target="databricks")
+    assert sqlbabel.convert(sql=sql, options=options).converted is test_case.expected_converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         BindCheckTestCase("empty subset", "x >= ALL (SELECT x FROM t WHERE g = 'none')", True),
         BindCheckTestCase("nullable subset", "x < ANY (SELECT x FROM t WHERE g = 'a')", True),
         BindCheckTestCase(
