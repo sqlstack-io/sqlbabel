@@ -827,6 +827,35 @@ def test_given_a_ranked_subset_when_limiting_then_require_unique_positions(
 @pytest.mark.parametrize(
     "test_case",
     (
+        BindCheckTestCase("rank by count", "count(*)", True),
+        BindCheckTestCase("distinct count", "count(DISTINCT t.n)", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_grouped_windows_when_filtering_then_rank_after_having(
+    test_case: BindCheckTestCase,
+) -> None:
+    sql: str = (
+        "WITH t AS (SELECT CAST(1 AS DECIMAL(1,0)) AS n, 'a' AS g "
+        "UNION ALL SELECT CAST(2 AS DECIMAL(1,0)), 'a' "
+        "UNION ALL SELECT CAST(3 AS DECIMAL(1,0)), 'b') "
+        "SELECT t.g AS g, CAST(count(*) AS DECIMAL(18,0)) AS total FROM t GROUP BY t.g "
+        "HAVING (CAST(count(*) AS DECIMAL(18,0)) >= CAST(2 AS DECIMAL(1,0))) "
+        f"QUALIFY (CAST(rank() OVER (ORDER BY CAST({test_case.sql} AS DECIMAL(18,0)) DESC) "
+        "AS DECIMAL(18,0)) = CAST(1 AS DECIMAL(1,0))) ORDER BY t.g"
+    )
+    options: ConvertOptions = ConvertOptions(no_config=True, dialect="duckdb", target="databricks")
+    result: Conversion = sqlbabel.convert(sql=sql, options=options)
+    assert result.converted is test_case.expected_converted
+    if result.converted:
+        assert (
+            result.sql.index("HAVING") < result.sql.index("WHERE") < result.sql.rindex("ORDER BY")
+        )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         BindCheckTestCase("both keys", "s.x, s.y", True),
         BindCheckTestCase("tied key", "s.x", False),
         BindCheckTestCase("hidden input", "t.x, t.y", False),

@@ -21,6 +21,7 @@ use crate::duckdb::conversion::_helpers::databricks::files::file_query;
 use crate::duckdb::conversion::_helpers::databricks::fixtures::exact_clock_inputs;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::grouped::histogram;
+use crate::duckdb::conversion::_helpers::databricks::grouped_windows::filtered_windows;
 use crate::duckdb::conversion::_helpers::databricks::interval_results::interval_result;
 use crate::duckdb::conversion::_helpers::databricks::json::{json_rows, shape_input};
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
@@ -124,7 +125,13 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     if let Ok(result) = bitmap_positions(node, log) {
         return Ok(result);
     }
-    for render in [file_query, json_rows, sketch_query, histogram] {
+    for render in [
+        file_query,
+        json_rows,
+        sketch_query,
+        histogram,
+        filtered_windows,
+    ] {
         if let Some(result) = render(&node["select"], log)? {
             return Ok(result);
         }

@@ -157,11 +157,12 @@ pub(super) fn direct_aggregate(
 
 fn distinct(node: &Value, index: usize, ty: DuckdbType) -> bool {
     let decimal = match ty {
-        DuckdbType::Signed { .. } => false,
+        DuckdbType::Signed { .. } | DuckdbType::Varchar => false,
         DuckdbType::Decimal { scale: 0, .. } => true,
         _ => return false,
     };
     let mut seen: BTreeSet<i128> = BTreeSet::new();
+    let mut strings: BTreeSet<Option<&str>> = BTreeSet::new();
     let mut remaining: Vec<&Value> = vec![node];
     while let Some(row) = remaining.pop() {
         if let Some(union) = row.get("union") {
@@ -169,6 +170,19 @@ fn distinct(node: &Value, index: usize, ty: DuckdbType) -> bool {
             continue;
         }
         let value = &row["select"]["expressions"][index]["alias"]["this"];
+        if ty == DuckdbType::Varchar {
+            let text = if value["cast"]["this"].get("null").is_some() {
+                None
+            } else if matches!(value["literal"]["literal_type"].as_str(), Some("string")) {
+                value["literal"]["value"].as_str()
+            } else {
+                return false;
+            };
+            if !strings.insert(text) {
+                return false;
+            }
+            continue;
+        }
         let negative = decimal && value.get("neg").is_some();
         let value = if negative {
             &value["neg"]["this"]
@@ -897,7 +911,7 @@ fn bounded_position(window: &Value, input: &Input, digits: u8) -> bool {
 }
 
 /// A unique DECIMAL(p,0) key bounds the row count by 2 × 10^p − 1, so p + 1 digits suffice.
-fn bounded_count(input: &Input, digits: u8) -> bool {
+pub(super) fn bounded_count(input: &Input, digits: u8) -> bool {
     input.generated.is_none()
         && input.outer.is_none()
         && input.columns.iter().any(|(key, ty)| {

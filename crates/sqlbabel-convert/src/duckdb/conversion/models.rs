@@ -20,7 +20,7 @@ pub(crate) struct DatabricksInput {
     pub(crate) columns: Vec<(String, DuckdbType)>,
     /// Only consumers with a known result for either sign may read these columns.
     pub(crate) infinite: Vec<String>,
-    /// Integer keys whose literal values prove a total order across all rows.
+    /// Integer or text keys whose literal values prove a total order across all rows.
     pub(crate) distinct: Vec<String>,
     /// Grouped decimal averages divide the scaled sum before rounding to DOUBLE.
     pub(crate) grouped: bool,
