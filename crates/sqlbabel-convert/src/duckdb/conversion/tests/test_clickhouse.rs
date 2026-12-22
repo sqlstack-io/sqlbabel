@@ -7,6 +7,11 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
     let test_cases = [
         ConvertTestCase {
+            description: "a negative list index counts from the end",
+            query: "WITH t(i,x,n) AS (VALUES (1,[1,2,3],-1),(2,[NULL,5],4)) SELECT x[n] AS r FROM t ORDER BY i",
+            expected_sql: "CAST(arrayElement(`src`.`x`, `src`.`n`) AS Nullable(Int32))",
+        },
+        ConvertTestCase {
             description: "a left join preserves every matching right row",
             query: "WITH t(i,x) AS (VALUES (1,2),(2,2),(3,NULL)) SELECT a.i AS l,b.i AS r FROM t a LEFT JOIN t b ON a.x=b.x ORDER BY ALL",
             expected_sql: "LEFT ALL JOIN",
@@ -70,6 +75,21 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
 #[test]
 fn given_unproven_inputs_when_converting_then_refuse() {
     let test_cases = [
+        RefuseTestCase {
+            description: "ClickHouse has no nullable array",
+            query: "WITH t(i,x) AS (VALUES (1,[1]),(2,NULL)) SELECT length(x) AS r FROM t ORDER BY i",
+            expected_reason: "NULL list",
+        },
+        RefuseTestCase {
+            description: "a zero index reads no element",
+            query: "WITH t(i,x,n) AS (VALUES (1,[1],0)) SELECT x[n] AS r FROM t ORDER BY i",
+            expected_reason: "list index",
+        },
+        RefuseTestCase {
+            description: "a list result has no typed comparison",
+            query: "WITH t(i,x) AS (VALUES (1,[1])) SELECT x AS r FROM t ORDER BY i",
+            expected_reason: "list result",
+        },
         RefuseTestCase {
             description: "a row number can distinguish tied rows",
             query: "WITH t(i,x) AS (VALUES (1,2),(2,2)) SELECT row_number() OVER (ORDER BY x) AS r FROM t ORDER BY i",

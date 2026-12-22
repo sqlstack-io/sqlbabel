@@ -18,7 +18,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, MICROS_PER_DAY, QUERY_RULE, WINDOW_RULE,
 };
-use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
 fn unsupported(kind: &str) -> Refusal {
     refused(
@@ -35,6 +35,15 @@ fn quoted(name: &str) -> Result<String, Refusal> {
 }
 
 fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
+    if let DuckdbType::List(element) = ty {
+        // ClickHouse has no nullable array, so a list column holds only non-NULL lists.
+        let inner = typed("x", element.get())?;
+        let name = inner
+            .strip_prefix("CAST(x AS ")
+            .and_then(|s| s.strip_suffix(')'))
+            .ok_or_else(|| unsupported("type"))?;
+        return Ok(format!("CAST({value} AS Array({name}))"));
+    }
     let name = match ty {
         DuckdbType::Signed { bits: 8 } => "Int8",
         DuckdbType::Signed { bits: 16 } => "Int16",
@@ -62,7 +71,10 @@ fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
         }
         inner = &payload["this"];
     }
-    if !matches!(node_kind(inner), Some(("literal" | "null" | "boolean", _))) {
+    if !matches!(
+        node_kind(inner),
+        Some(("literal" | "null" | "boolean" | "array", _))
+    ) {
         return Err(unsupported("literal"));
     }
     let mut value = expression(
@@ -75,8 +87,22 @@ fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
             aggregates: false,
         },
     )?;
-    value.sql = match (&value.constant, value.data_type) {
+    value.sql = rendered(value.constant.as_ref(), value.data_type)?;
+    Ok(value)
+}
+
+fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refusal> {
+    Ok(match (constant, ty) {
+        (Some(Constant::Null), DuckdbType::List(_)) => return Err(unsupported("NULL list")),
         (Some(Constant::Null), _) => "NULL".to_owned(),
+        (Some(Constant::List(items)), DuckdbType::List(element)) => {
+            let element = element.get();
+            let cells = items
+                .iter()
+                .map(|item| rendered(Some(item), element).and_then(|sql| typed(&sql, element)))
+                .collect::<Result<Vec<_>, _>>()?;
+            format!("[{}]", cells.join(", "))
+        }
         (Some(Constant::Int(n)), DuckdbType::Signed { .. }) => n.to_string(),
         (Some(Constant::Decimal(n)), DuckdbType::Decimal { scale, .. }) => {
             format!("'{}'", decimal_text(*n, scale))
@@ -90,8 +116,7 @@ fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
             format!("'{}'", s.replace('\\', "\\\\").replace('\'', "\\'"))
         }
         _ => return Err(unsupported("literal")),
-    };
-    Ok(value)
+    })
 }
 
 fn temporal_text(sql: &str) -> Result<&str, Refusal> {
@@ -224,6 +249,9 @@ fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, Str
     for row in &rows {
         let mut cells: Vec<String> = Vec::new();
         for (value, (column, ty)) in row.iter().zip(&columns) {
+            if matches!(ty, DuckdbType::List(_)) && matches!(value.constant, Some(Constant::Null)) {
+                return Err(unsupported("NULL list"));
+            }
             cells.push(format!(
                 "{} AS {}",
                 typed(&value.sql, *ty)?,
@@ -410,6 +438,17 @@ fn scalar(
             let sql = predicate(node, input, log)?;
             return Ok((format!("toBool({sql})"), DuckdbType::Boolean));
         }
+        Some(("subscript", payload)) => {
+            let node = understood(payload, "subscript", &["this", "index"])?;
+            let (s, ty) = scalar(field(node, "this"), input, log)?;
+            let (i, index) = scalar(field(node, "index"), input, log)?;
+            return match (ty, index) {
+                (DuckdbType::List(element), DuckdbType::Signed { .. }) => {
+                    element_at(&s, element, &i, field(node, "index"), input, log)
+                }
+                _ => Err(unsupported("subscript")),
+            };
+        }
         Some(("paren", payload)) => {
             let inner = understood(payload, "paren", &["this"])?;
             return scalar(field(inner, "this"), input, log);
@@ -522,6 +561,16 @@ fn scalar(
                 ("coalesce" | "ifnull", [(a, x), (b, y)]) if x == y => {
                     Ok((format!("coalesce({a}, {b})"), *x))
                 }
+                ("length" | "len" | "array_length", [(s, DuckdbType::List(_))]) => {
+                    Ok((format!("toInt64(length({s}))"), DuckdbType::BIGINT))
+                }
+                (
+                    "list_extract" | "list_element" | "array_extract",
+                    [
+                        (s, DuckdbType::List(element)),
+                        (i, DuckdbType::Signed { .. }),
+                    ],
+                ) => element_at(s, *element, i, &list(call, "args")[1], input, log),
                 ("length" | "char_length" | "character_length", [(s, ty)]) if *ty == text => {
                     Ok((format!("toInt64(lengthUTF8({s}))"), DuckdbType::BIGINT))
                 }
@@ -569,6 +618,27 @@ fn scalar(
     }
     let value = literal(node, log)?;
     Ok((typed(&value.sql, value.data_type)?, value.data_type))
+}
+
+/// DuckDB's 1-based element, counting from the end when negative; NULL outside the list.
+fn element_at(
+    list: &str,
+    element: Element,
+    index: &str,
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    // A zero or NULL index reads no element in DuckDB; only nonzero known indexes are proven.
+    if input
+        .values(node, log)?
+        .iter()
+        .any(|i| !matches!(i, Constant::Int(n) if *n != 0 && i64::try_from(*n).is_ok()))
+    {
+        return Err(unsupported("list index"));
+    }
+    let ty = element.get();
+    Ok((typed(&format!("arrayElement({list}, {index})"), ty)?, ty))
 }
 
 fn predicate(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
@@ -784,6 +854,18 @@ fn window(
 }
 
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+    let (sql, columns) = statement(node, log)?;
+    // ClickHouse arrays come back as text no comparator types, so lists stay inputs only.
+    if columns
+        .iter()
+        .any(|(_, ty)| matches!(ty, DuckdbType::List(_)))
+    {
+        return Err(unsupported("list result"));
+    }
+    Ok((sql, columns))
+}
+
+fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let _rule = log.rule(QUERY_RULE);
     if let Some(union) = node.get("union") {
         let op = understood(
