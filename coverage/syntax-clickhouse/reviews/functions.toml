@@ -25911,3 +25911,37 @@ note = "Checked 434 obligations for geometry and grid functions. Both orders agr
 
 [review.definitions]
 "ch.functions.other.flipcoordinates" = "d9ef1f5331d77a9cff9d74b589f9d87d5ceeca46155f3377edc08c20ae9aa9e8"
+
+[[review]]
+id = "ch-functions-1525"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-22T00:01:17Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.coordinates.pointinellipses",
+]
+note = "Checked 34 obligations in both orders. Five accepted cases preserve repeated ellipses and literal rings. Both tuple spellings with a polygon expression normalize together. All 15 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.geo.coordinates.pointinellipses" = "b593f5c734e9dbde89d25db9377c566ff555cbf2e0b60d1b410ea955cf593ff5"
+
+[review.definitions]
+"ch.functions.geo.coordinates.pointinellipses" = "0368f686c857081083b6603f3abf496ae103c0f7d0d0e7356ac6ed0966ec11c9"
+
+[[review]]
+id = "ch-functions-1526"
+family = "functions"
+parser_tree = "da396423d9230c57d7169d17e4c79340df0454a2"
+reviewed_utc = "2026-12-22T00:01:17Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.coordinates.pointinpolygon",
+]
+note = "Checked 34 obligations in both orders. Five accepted cases preserve repeated ellipses and literal rings. Both tuple spellings with a polygon expression normalize together. All 15 malformed cases are rejected."
+
+[review.fingerprints]
+"ch.functions.geo.coordinates.pointinpolygon" = "7bddf268ca79103015ab614cac7b67d3b7cc99a5fa5d9dfffd92ae44e5ca18b6"
+
+[review.definitions]
+"ch.functions.geo.coordinates.pointinpolygon" = "a3b38257f3a117c55df59fe47d2022cf5006516eccacafaa859865e9dce0bc9c"
