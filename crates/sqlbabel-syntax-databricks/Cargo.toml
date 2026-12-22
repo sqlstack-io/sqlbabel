@@ -11,6 +11,7 @@ rust-version.workspace = true
 
 [dependencies]
 sqlbabel-syntax.workspace = true
+sqlbabel-tokenize.workspace = true
 stacker.workspace = true
 
 [dev-dependencies]
