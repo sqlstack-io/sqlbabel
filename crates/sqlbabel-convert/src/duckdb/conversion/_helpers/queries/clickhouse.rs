@@ -15,7 +15,10 @@ use crate::duckdb::conversion::_helpers::support::text::decimal_text;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, refused, understood,
 };
-use crate::duckdb::conversion::constants::{AGGREGATE_RULE, MICROS_PER_DAY, QUERY_RULE};
+use crate::duckdb::conversion::constants::{
+    AGGREGATE_RULE, CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION,
+    MICROS_PER_DAY, QUERY_RULE,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
 fn unsupported(kind: &str) -> Refusal {
@@ -38,7 +41,7 @@ fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
         DuckdbType::Signed { bits: 16 } => "Int16",
         DuckdbType::INTEGER => "Int32",
         DuckdbType::BIGINT => "Int64",
-        DuckdbType::Decimal { precision, scale } if precision <= 19 => {
+        DuckdbType::Decimal { precision, scale } if precision <= CLICKHOUSE_DECIMAL_PRECISION => {
             return Ok(format!(
                 "CAST({value} AS Nullable(Decimal({precision}, {scale})))"
             ));
@@ -100,6 +103,7 @@ fn temporal_text(sql: &str) -> Result<&str, Refusal> {
         .ok_or_else(|| unsupported("calendar range"))
 }
 
+/// Day of year counts from January 1 because toDayOfYear reports 364 on the last Date32 day, 2299-12-31.
 fn extract(part: &str, sql: &str, ty: DuckdbType) -> Result<(String, DuckdbType), Refusal> {
     if !matches!(ty, DuckdbType::Date | DuckdbType::Timestamp) {
         return Err(unsupported("extract"));
@@ -110,7 +114,6 @@ fn extract(part: &str, sql: &str, ty: DuckdbType) -> Result<(String, DuckdbType)
         "month" => "toMonth",
         "day" | "dayofmonth" => "toDayOfMonth",
         "dayofyear" | "doy" => {
-            // toDayOfYear reports 364 on the last Date32 day, 2299-12-31.
             let first = format!("toDate32(concat(toString(toYear({sql})), '-01-01'))");
             return Ok((
                 format!("dateDiff('day', {first}, {sql}) + 1"),
@@ -162,6 +165,42 @@ impl Input {
     }
 }
 
+/// Timestamps compare by instant: fractional trailing zeroes change the spelling, not the order key.
+fn unique_instants(rows: &[Vec<Emitted>], i: usize) -> Result<bool, Refusal> {
+    let mut seen: BTreeSet<Option<i64>> = BTreeSet::new();
+    for row in rows {
+        let key = match &row[i].constant {
+            Some(Constant::Temporal(sql)) => match naive_instant(temporal_text(sql)?) {
+                Some(instant) => Some(instant),
+                None => return Ok(false),
+            },
+            Some(Constant::Null) => None,
+            _ => return Ok(false),
+        };
+        if !seen.insert(key) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// The input columns whose rows hold no repeated value, so they can make an order total.
+fn distinct(columns: &Columns, rows: &[Vec<Emitted>]) -> Result<Vec<String>, Refusal> {
+    let mut distinct: Vec<String> = Vec::new();
+    for (i, (column, ty)) in columns.iter().enumerate() {
+        let unique = if *ty == DuckdbType::Timestamp {
+            unique_instants(rows, i)?
+        } else {
+            let mut seen: BTreeSet<&String> = BTreeSet::new();
+            rows.iter().all(|row| seen.insert(&row[i].sql))
+        };
+        if unique {
+            distinct.push(column.clone());
+        }
+    }
+    Ok(distinct)
+}
+
 fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, String), Refusal> {
     if with.is_null() && from.is_null() {
         return Ok((Input::default(), String::new()));
@@ -180,29 +219,7 @@ fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, Str
     }
     let alias = field(table, "alias");
     let alias = (!alias.is_null()).then(|| identifier(alias)).transpose()?;
-    let mut distinct: Vec<String> = Vec::new();
-    for (i, (column, ty)) in columns.iter().enumerate() {
-        let unique = if *ty == DuckdbType::Timestamp {
-            // Fractional trailing zeroes change the spelling, not the order key.
-            let mut seen = BTreeSet::new();
-            rows.iter().all(|row| {
-                let instant = match &row[i].constant {
-                    Some(Constant::Temporal(sql)) => {
-                        temporal_text(sql).ok().and_then(naive_instant)
-                    }
-                    Some(Constant::Null) => return seen.insert(None),
-                    _ => return false,
-                };
-                instant.is_some() && seen.insert(instant)
-            })
-        } else {
-            let mut seen = BTreeSet::new();
-            rows.iter().all(|row| seen.insert(&row[i].sql))
-        };
-        if unique {
-            distinct.push(column.clone());
-        }
-    }
+    let distinct = distinct(&columns, &rows)?;
     let mut selects: Vec<String> = Vec::new();
     for row in &rows {
         let mut cells: Vec<String> = Vec::new();
@@ -228,16 +245,198 @@ fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, Str
     ))
 }
 
+/// DuckDB binary arithmetic the writer converts.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Arith {
+    Add,
+    Sub,
+    Mul,
+    IntDiv,
+    Mod,
+}
+
+impl Arith {
+    fn of(kind: &str) -> Option<Self> {
+        match kind {
+            "add" => Some(Self::Add),
+            "sub" => Some(Self::Sub),
+            "mul" => Some(Self::Mul),
+            "operator" => Some(Self::IntDiv),
+            "mod" => Some(Self::Mod),
+            _ => None,
+        }
+    }
+}
+
+/// One arithmetic node with its operand trees and converted operands.
+struct Operands<'a> {
+    kind: &'a str,
+    op: Arith,
+    a: &'a Value,
+    b: &'a Value,
+    left: String,
+    input: &'a Input,
+    log: &'a ProvenanceLog,
+}
+
+impl Operands<'_> {
+    fn pairs(&self) -> Result<Vec<(Constant, Constant)>, Refusal> {
+        Ok(self
+            .input
+            .values(self.a, self.log)?
+            .into_iter()
+            .zip(self.input.values(self.b, self.log)?)
+            .collect())
+    }
+}
+
+/// A date or timestamp plus or minus a day-time interval, checked against the Date32 range.
+fn shift_instant(ops: &Operands) -> Result<(String, DuckdbType), Refusal> {
+    let interval = expression(
+        ops.b,
+        Site {
+            scope: &Scope::default(),
+            log: ops.log,
+            options: Default::default(),
+            outputs: false,
+            aggregates: false,
+        },
+    )?;
+    let Some(Constant::Interval(span)) = interval.constant else {
+        return Err(unsupported("interval"));
+    };
+    if span.months != 0 {
+        return Err(unsupported("calendar months"));
+    }
+    let micros = i128::from(span.days) * i128::from(MICROS_PER_DAY) + i128::from(span.micros);
+    let delta = if ops.op == Arith::Sub {
+        -micros
+    } else {
+        micros
+    };
+    if i64::try_from(delta).is_err() {
+        return Err(unsupported("interval range"));
+    }
+    for value in ops.input.values(ops.a, ops.log)? {
+        if let Constant::Temporal(text) = value {
+            let start =
+                naive_instant(temporal_text(&text)?).ok_or_else(|| unsupported("timestamp"))?;
+            let day = (i128::from(start) + delta).div_euclid(i128::from(MICROS_PER_DAY));
+            if !(-25567..=120529).contains(&day) {
+                return Err(unsupported("timestamp range"));
+            }
+        }
+    }
+    let stamp = typed(&ops.left, DuckdbType::Timestamp)?;
+    Ok((
+        format!("addMicroseconds({stamp}, {delta})"),
+        DuckdbType::Timestamp,
+    ))
+}
+
+/// A date plus or minus whole days, checked against the Date32 range.
+fn shift_date(ops: &Operands, right: &str) -> Result<(String, DuckdbType), Refusal> {
+    let add = ops.op == Arith::Add;
+    for (day, delta) in ops.pairs()? {
+        if let (Constant::Temporal(day), Constant::Int(delta)) = (day, delta) {
+            let micros = naive_instant(temporal_text(&day)?).ok_or_else(|| unsupported("date"))?;
+            let days = i128::from(micros / MICROS_PER_DAY) + if add { delta } else { -delta };
+            if !(-25567..=120529).contains(&days) {
+                return Err(unsupported("date range"));
+            }
+        }
+    }
+    let func = if add { "addDays" } else { "subtractDays" };
+    Ok((format!("{func}({}, {right})", ops.left), DuckdbType::Date))
+}
+
+/// Decimal sums, differences and products, widened to Decimal128 since a sum can cross storage widths.
+fn decimal(
+    ops: &Operands,
+    right: &str,
+    precision: u8,
+    scale: u8,
+) -> Result<(String, DuckdbType), Refusal> {
+    if precision > CLICKHOUSE_DECIMAL_OPERAND_PRECISION
+        || !matches!(ops.op, Arith::Add | Arith::Sub | Arith::Mul)
+    {
+        return Err(unsupported(ops.kind));
+    }
+    let (op, width, places) = match ops.op {
+        Arith::Add => ("plus", precision + 1, scale),
+        Arith::Sub => ("minus", precision + 1, scale),
+        _ => (
+            "multiply",
+            (2 * precision).min(CLICKHOUSE_DECIMAL_OPERAND_PRECISION),
+            scale * 2,
+        ),
+    };
+    if places > width {
+        return Err(unsupported("decimal scale"));
+    }
+    if ops.op == Arith::Mul {
+        for (x, y) in ops.pairs()? {
+            if let (Constant::Decimal(x), Constant::Decimal(y)) = (x, y)
+                && (x * y).abs() >= 10_i128.pow(u32::from(width))
+            {
+                return Err(unsupported("decimal overflow"));
+            }
+        }
+    }
+    let result = DuckdbType::Decimal {
+        precision: width,
+        scale: places,
+    };
+    let left = &ops.left;
+    let sql = format!("{op}(toDecimal128({left}, {scale}), toDecimal128({right}, {scale}))");
+    Ok((typed(&sql, result)?, result))
+}
+
+/// Integer arithmetic, refusing any overflow ClickHouse would wrap and any zero divisor, even beside NULL.
+fn integer(ops: &Operands, right: &str, ty: DuckdbType) -> Result<(String, DuckdbType), Refusal> {
+    let DuckdbType::Signed { bits } = ty else {
+        return Err(unsupported(ops.kind));
+    };
+    let limit = 1_i128 << (bits - 1);
+    for (x, y) in ops.pairs()? {
+        if matches!(ops.op, Arith::IntDiv | Arith::Mod) && matches!(y, Constant::Int(0)) {
+            return Err(unsupported("integer division"));
+        }
+        let (Constant::Int(x), Constant::Int(y)) = (x, y) else {
+            continue;
+        };
+        let result = match ops.op {
+            Arith::Add => x + y,
+            Arith::Sub => x - y,
+            Arith::Mul => x * y,
+            _ if x == -limit && y == -1 => return Err(unsupported("integer division")),
+            _ => x / y,
+        };
+        if !(-limit..limit).contains(&result) {
+            return Err(unsupported("integer overflow"));
+        }
+    }
+    let func = match ops.op {
+        Arith::Add => "plus",
+        Arith::Sub => "minus",
+        Arith::Mul => "multiply",
+        Arith::Mod => "modulo",
+        Arith::IntDiv => "intDiv",
+    };
+    Ok((typed(&format!("{func}({}, {right})", ops.left), ty)?, ty))
+}
+
 fn arithmetic(
     kind: &str,
     payload: &Value,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
-    let (a, b) = if kind == "operator" {
+    let op = Arith::of(kind).ok_or_else(|| unsupported(kind))?;
+    let (a, b) = if op == Arith::IntDiv {
         let pair = understood(payload, kind, &["this", "operator", "expression"])?;
-        let op = understood(&field(pair, "operator")["var"], "var", &["this"])?;
-        if field(op, "this") != "//" {
+        let var = understood(&field(pair, "operator")["var"], "var", &["this"])?;
+        if !matches!(field(var, "this").as_str(), Some("//")) {
             return Err(unsupported(kind));
         }
         (field(pair, "this"), field(pair, "expression"))
@@ -246,131 +445,159 @@ fn arithmetic(
         (field(pair, "left"), field(pair, "right"))
     };
     let (left, ty) = scalar(a, input, log)?;
+    let shift = matches!(op, Arith::Add | Arith::Sub);
+    let ops = Operands {
+        kind,
+        op,
+        a,
+        b,
+        left,
+        input,
+        log,
+    };
     if matches!(ty, DuckdbType::Date | DuckdbType::Timestamp)
-        && matches!(kind, "add" | "sub")
+        && shift
         && b.get("interval").is_some()
     {
-        let interval = expression(
-            b,
-            Site {
-                scope: &Scope::default(),
-                log,
-                options: Default::default(),
-                outputs: false,
-                aggregates: false,
-            },
-        )?;
-        let Some(Constant::Interval(span)) = interval.constant else {
-            return Err(unsupported("interval"));
-        };
-        if span.months != 0 {
-            return Err(unsupported("calendar months"));
-        }
-        let micros = i128::from(span.days) * i128::from(MICROS_PER_DAY) + i128::from(span.micros);
-        let delta = if kind == "sub" { -micros } else { micros };
-        if i64::try_from(delta).is_err() {
-            return Err(unsupported("interval range"));
-        }
-        for value in input.values(a, log)? {
-            if let Constant::Temporal(text) = value {
-                let start =
-                    naive_instant(temporal_text(&text)?).ok_or_else(|| unsupported("timestamp"))?;
-                let day = (i128::from(start) + delta).div_euclid(i128::from(MICROS_PER_DAY));
-                if !(-25567..=120529).contains(&day) {
-                    return Err(unsupported("timestamp range"));
-                }
-            }
-        }
-        let stamp = typed(&left, DuckdbType::Timestamp)?;
-        return Ok((
-            format!("addMicroseconds({stamp}, {delta})"),
-            DuckdbType::Timestamp,
-        ));
+        return shift_instant(&ops);
     }
     let (right, other) = scalar(b, input, log)?;
-    if ty == DuckdbType::Date && other == DuckdbType::INTEGER && matches!(kind, "add" | "sub") {
-        for (day, delta) in input.values(a, log)?.into_iter().zip(input.values(b, log)?) {
-            if let (Constant::Temporal(day), Constant::Int(delta)) = (day, delta) {
-                let micros =
-                    naive_instant(temporal_text(&day)?).ok_or_else(|| unsupported("date"))?;
-                let days = i128::from(micros / MICROS_PER_DAY)
-                    + if kind == "add" { delta } else { -delta };
-                if !(-25567..=120529).contains(&days) {
-                    return Err(unsupported("date range"));
-                }
-            }
-        }
-        let func = if kind == "add" {
-            "addDays"
-        } else {
-            "subtractDays"
-        };
-        return Ok((format!("{func}({left}, {right})"), ty));
+    if ty == DuckdbType::Date && other == DuckdbType::INTEGER && shift {
+        return shift_date(&ops, &right);
     }
     if ty != other {
         return Err(unsupported(kind));
     }
     if let DuckdbType::Decimal { precision, scale } = ty {
-        if precision > 18 || !matches!(kind, "add" | "sub" | "mul") {
-            return Err(unsupported(kind));
-        }
-        let (op, width, places) = match kind {
-            "add" => ("plus", precision + 1, scale),
-            "sub" => ("minus", precision + 1, scale),
-            _ => ("multiply", (2 * precision).min(18), scale * 2),
-        };
-        if places > width {
-            return Err(unsupported("decimal scale"));
-        }
-        if kind == "mul" {
-            for (x, y) in input.values(a, log)?.into_iter().zip(input.values(b, log)?) {
-                if let (Constant::Decimal(x), Constant::Decimal(y)) = (x, y)
-                    && (x * y).abs() >= 10_i128.pow(u32::from(width))
-                {
-                    return Err(unsupported("decimal overflow"));
-                }
-            }
-        }
-        let result = DuckdbType::Decimal {
-            precision: width,
-            scale: places,
-        };
-        // Addition can cross a storage boundary before the result cast.
-        let sql = format!("{op}(toDecimal128({left}, {scale}), toDecimal128({right}, {scale}))");
-        return Ok((typed(&sql, result)?, result));
+        return decimal(&ops, &right, precision, scale);
     }
-    let DuckdbType::Signed { bits } = ty else {
+    integer(&ops, &right, ty)
+}
+
+/// A cast of an input column, with every input value checked against the target range.
+fn cast(
+    kind: &str,
+    payload: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let lenient = matches!(kind, "try_cast");
+    let node = understood(payload, kind, &["this", "to"])?;
+    let arg = field(node, "this");
+    let (sql, ty) = scalar(arg, input, log)?;
+    if unit_type(field(node, "to")).is_some() {
+        return Err(unsupported("timestamp precision"));
+    }
+    let dest = target_type(field(node, "to"))?;
+    if dest == ty || (dest == DuckdbType::Varchar && matches!(ty, DuckdbType::Signed { .. })) {
+        return Ok((typed(&sql, dest)?, dest));
+    }
+    let DuckdbType::Signed { bits } = dest else {
         return Err(unsupported(kind));
     };
-    // ClickHouse widens narrow integers and wraps overflow. Check every input pair before casting back.
+    if !matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Varchar) {
+        return Err(unsupported(kind));
+    }
     let limit = 1_i128 << (bits - 1);
-    for (x, y) in input.values(a, log)?.into_iter().zip(input.values(b, log)?) {
-        // ClickHouse checks a zero divisor even when the dividend is NULL.
-        if matches!(kind, "operator" | "mod") && matches!(y, Constant::Int(0)) {
-            return Err(unsupported("integer division"));
-        }
-        let (Constant::Int(x), Constant::Int(y)) = (x, y) else {
-            continue;
+    for value in input.values(arg, log)? {
+        let n = match value {
+            Constant::Null => continue,
+            Constant::Int(n) => n,
+            Constant::Text(s) if lenient && s.bytes().all(|b| b.is_ascii_alphabetic()) => {
+                continue;
+            }
+            Constant::Text(s) if !s.starts_with('+') => {
+                s.parse::<i128>().map_err(|_| unsupported(kind))?
+            }
+            _ => return Err(unsupported(kind)),
         };
-        let result = match kind {
-            "add" => x + y,
-            "sub" => x - y,
-            "mul" => x * y,
-            _ if x == -limit && y == -1 => return Err(unsupported("integer division")),
-            _ => x / y,
-        };
-        if !(-limit..limit).contains(&result) {
-            return Err(unsupported("integer overflow"));
+        if !(-limit..limit).contains(&n) {
+            return Err(unsupported("cast range"));
         }
     }
-    let func = match kind {
-        "add" => "plus",
-        "sub" => "minus",
-        "mul" => "multiply",
-        "mod" => "modulo",
-        _ => "intDiv",
-    };
-    Ok((typed(&format!("{func}({left}, {right})"), ty)?, ty))
+    if lenient && ty == DuckdbType::Varchar {
+        return Ok((format!("toInt{bits}OrNull({sql})"), dest));
+    }
+    Ok((typed(&sql, dest)?, dest))
+}
+
+/// A scalar function call over converted arguments.
+fn call(
+    payload: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let call = understood(payload, "function", &["name", "args", "set_quantifier"])?;
+    let name = field(call, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if field(call, "set_quantifier").as_str() != Some("none") {
+        return Err(unsupported(&name));
+    }
+    let args = list(call, "args")
+        .iter()
+        .map(|arg| scalar(arg, input, log))
+        .collect::<Result<Vec<_>, _>>()?;
+    let text = DuckdbType::Varchar;
+    match (name.as_str(), args.as_slice()) {
+        ("datepart" | "date_part", [_, (s, ty)]) => {
+            let Some(Constant::Text(part)) = literal(&list(call, "args")[0], log)?.constant else {
+                return Err(unsupported("date part"));
+            };
+            extract(&part, s, *ty)
+        }
+        (_, [(s, ty @ (DuckdbType::Date | DuckdbType::Timestamp))])
+            if !matches!(name.as_str(), "dow" | "doy") =>
+        {
+            extract(&name, s, *ty)
+        }
+        ("lower" | "upper" | "lcase" | "ucase", [(s, ty)]) if *ty == text => {
+            let values = input.values(&list(call, "args")[0], log)?;
+            if values
+                .iter()
+                .any(|c| matches!(c, Constant::Text(t) if !t.is_ascii()))
+            {
+                return Err(unsupported("non-ASCII case conversion"));
+            }
+            let func = if name.starts_with('l') {
+                "lower"
+            } else {
+                "upper"
+            };
+            Ok((format!("{func}({s})"), text))
+        }
+        ("substr" | "substring", [(s, ty), (start, DuckdbType::Signed { .. })]) if *ty == text => {
+            let values = input.values(&list(call, "args")[1], log)?;
+            if values
+                .iter()
+                .any(|c| matches!(c, Constant::Int(n) if !(-2147483647..=2147483647).contains(n)))
+            {
+                return Err(unsupported("substring range"));
+            }
+            Ok((
+                format!("substringUTF8({s}, if({start} = 0, 1, {start}))"),
+                text,
+            ))
+        }
+        ("coalesce" | "ifnull", [(a, x), (b, y)]) if x == y => {
+            Ok((format!("coalesce({a}, {b})"), *x))
+        }
+        ("length" | "char_length" | "character_length", [(s, ty)]) if *ty == text => {
+            Ok((format!("toInt64(lengthUTF8({s}))"), DuckdbType::BIGINT))
+        }
+        ("starts_with" | "prefix" | "ends_with" | "suffix" | "contains", [(s, a), (p, b)])
+            if *a == text && *b == text =>
+        {
+            let test = match name.as_str() {
+                "starts_with" | "prefix" => format!("startsWith({s}, {p})"),
+                "ends_with" | "suffix" => format!("endsWith({s}, {p})"),
+                _ => format!("position({s}, {p}) > 0"),
+            };
+            Ok((format!("toBool({test})"), DuckdbType::Boolean))
+        }
+        _ => Err(unsupported(&name)),
+    }
 }
 
 fn scalar(
@@ -408,120 +635,9 @@ fn scalar(
         Some((kind @ ("cast" | "try_cast"), payload))
             if payload["this"].get("column").is_some() =>
         {
-            let node = understood(payload, kind, &["this", "to"])?;
-            let arg = field(node, "this");
-            let (sql, ty) = scalar(arg, input, log)?;
-            if unit_type(field(node, "to")).is_some() {
-                return Err(unsupported("timestamp precision"));
-            }
-            let dest = target_type(field(node, "to"))?;
-            if dest == ty
-                || (dest == DuckdbType::Varchar && matches!(ty, DuckdbType::Signed { .. }))
-            {
-                return Ok((typed(&sql, dest)?, dest));
-            }
-            let DuckdbType::Signed { bits } = dest else {
-                return Err(unsupported(kind));
-            };
-            if !matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Varchar) {
-                return Err(unsupported(kind));
-            }
-            let limit = 1_i128 << (bits - 1);
-            for value in input.values(arg, log)? {
-                let n = match value {
-                    Constant::Null => continue,
-                    Constant::Int(n) => n,
-                    Constant::Text(s)
-                        if kind == "try_cast" && s.bytes().all(|b| b.is_ascii_alphabetic()) =>
-                    {
-                        continue;
-                    }
-                    Constant::Text(s) if !s.starts_with('+') => {
-                        s.parse::<i128>().map_err(|_| unsupported(kind))?
-                    }
-                    _ => return Err(unsupported(kind)),
-                };
-                if !(-limit..limit).contains(&n) {
-                    return Err(unsupported("cast range"));
-                }
-            }
-            if kind == "try_cast" && ty == DuckdbType::Varchar {
-                return Ok((format!("toInt{bits}OrNull({sql})"), dest));
-            }
-            return Ok((typed(&sql, dest)?, dest));
+            return cast(kind, payload, input, log);
         }
-        Some(("function", payload)) => {
-            let call = understood(payload, "function", &["name", "args", "set_quantifier"])?;
-            let name = field(call, "name")
-                .as_str()
-                .unwrap_or_default()
-                .to_ascii_lowercase();
-            if field(call, "set_quantifier").as_str() != Some("none") {
-                return Err(unsupported(&name));
-            }
-            let args = list(call, "args")
-                .iter()
-                .map(|arg| scalar(arg, input, log))
-                .collect::<Result<Vec<_>, _>>()?;
-            let text = DuckdbType::Varchar;
-            return match (name.as_str(), args.as_slice()) {
-                ("datepart" | "date_part", [_, (s, ty)]) => {
-                    let Some(Constant::Text(part)) = literal(&list(call, "args")[0], log)?.constant
-                    else {
-                        return Err(unsupported("date part"));
-                    };
-                    extract(&part, s, *ty)
-                }
-                (_, [(s, ty @ (DuckdbType::Date | DuckdbType::Timestamp))])
-                    if name != "dow" && name != "doy" =>
-                {
-                    extract(&name, s, *ty)
-                }
-                ("lower" | "upper" | "lcase" | "ucase", [(s, ty)]) if *ty == text => {
-                    let values = input.values(&list(call, "args")[0], log)?;
-                    if values
-                        .iter()
-                        .any(|c| matches!(c, Constant::Text(t) if !t.is_ascii()))
-                    {
-                        return Err(unsupported("non-ASCII case conversion"));
-                    }
-                    let func = if name.starts_with('l') {
-                        "lower"
-                    } else {
-                        "upper"
-                    };
-                    Ok((format!("{func}({s})"), text))
-                }
-                ("substr" | "substring", [(s, ty), (start, DuckdbType::Signed { .. })])
-                    if *ty == text =>
-                {
-                    let values = input.values(&list(call, "args")[1], log)?;
-                    if values.iter().any(|c| matches!(c, Constant::Int(n) if !(-2147483647..=2147483647).contains(n))) {return Err(unsupported("substring range"));}
-                    Ok((
-                        format!("substringUTF8({s}, if({start} = 0, 1, {start}))"),
-                        text,
-                    ))
-                }
-                ("coalesce" | "ifnull", [(a, x), (b, y)]) if x == y => {
-                    Ok((format!("coalesce({a}, {b})"), *x))
-                }
-                ("length" | "char_length" | "character_length", [(s, ty)]) if *ty == text => {
-                    Ok((format!("toInt64(lengthUTF8({s}))"), DuckdbType::BIGINT))
-                }
-                (
-                    "starts_with" | "prefix" | "ends_with" | "suffix" | "contains",
-                    [(s, a), (p, b)],
-                ) if *a == text && *b == text => {
-                    let test = match name.as_str() {
-                        "starts_with" | "prefix" => format!("startsWith({s}, {p})"),
-                        "ends_with" | "suffix" => format!("endsWith({s}, {p})"),
-                        _ => format!("position({s}, {p}) > 0"),
-                    };
-                    Ok((format!("toBool({test})"), DuckdbType::Boolean))
-                }
-                _ => Err(unsupported(&name)),
-            };
-        }
+        Some(("function", payload)) => return call(payload, input, log),
         Some(("case", payload)) => {
             let case = understood(payload, "case", &["whens", "else_"])?;
             let (mut sql, ty) = scalar(field(case, "else_"), input, log)?;
