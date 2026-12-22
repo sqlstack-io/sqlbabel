@@ -36,10 +36,36 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteObservationTestCase,
     RouteOrderTestCase,
     RoutePolicyTestCase,
+    RouteQuotientTestCase,
     RouteReplayTestCase,
     RouteSourceTestCase,
     RouteVectorTestCase,
 )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteQuotientTestCase("population", 1, "{n}", ("0123456789ab",)),
+        RouteQuotientTestCase("sample", 2, "({n} - 1)", ("0123456789ab",)),
+        RouteQuotientTestCase("singleton divides by zero", 1, "({n} - 1)", ()),
+        RouteQuotientTestCase("other nullable column", 2, '(count("t"."y") - 1)', ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_variance_when_proving_divisor_then_require_the_same_guarded_count(
+    test_case: RouteQuotientTestCase,
+) -> None:
+    count: str = 'count("t"."x")'
+    sql: str = (
+        f"SELECT (CASE WHEN {count} < {test_case.minimum} THEN NULL ELSE CAST(CAST("
+        "sqlbabel.decimal_quotient_v2('#0123456789ab', CAST(1 AS HUGEINT), "
+        f"CAST(CAST({count} * {test_case.factor.format(n=count)} AS DECIMAL(38,0)) AS HUGEINT), "
+        '6, true) AS DECIMAL(38,0)) * 0.000001 AS DECIMAL(38,6)) END) FROM "t"'
+    )
+    row: Row = {"conversion": {"sql": sql, "setup": ["registered"]}}
+    program: Row = {"sql": "SELECT x", "registered_setup": ["registered"]}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
 
 
 @pytest.mark.parametrize(

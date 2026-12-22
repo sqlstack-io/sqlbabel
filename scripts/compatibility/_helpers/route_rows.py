@@ -31,6 +31,7 @@ from scripts.compatibility.constants import (
     CLOSED_SETUP,
     DATABRICKS,
     DATABRICKS_ARRAY,
+    DECIMAL_QUOTIENT,
     EMPTY,
     EXACT_TYPES,
     FIXED,
@@ -635,6 +636,27 @@ def _json_projection_sites(sql: str) -> set[str]:
     return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
 
 
+def _quotient_sites(sql: str) -> set[str]:
+    """The registered helper raises only on zero. Check its divisor against the original guard."""
+    sites: list[str] = re.findall(r"sqlbabel\.decimal_quotient_v2\('#([a-f0-9]{12})', ", sql)
+    if len(sites) != 1 or sql.count(DECIMAL_QUOTIENT) != 1 or sql.count("#" + sites[0]) != 1:
+        return set()
+    before, _, args = sql.partition(DECIMAL_QUOTIENT)
+    if re.search(r" AS HUGEINT\), 2678400000000000, 6, true\) AS DECIMAL\(38,0\)\)", args):
+        return set(sites)
+    guard: re.Match[str] | None = re.search(
+        r'CASE WHEN (count\((?:DISTINCT )?"\w+"\."\w+"\)(?: OVER \([^()]*\))?) '
+        r"< ([12]) THEN NULL ELSE CAST\(CAST\($",
+        before,
+    )
+    if not guard:
+        return set()
+    count: str = guard[1]
+    factor: str = count if int(guard[2]) == 1 else f"({count} - 1)"
+    divisor: str = f", CAST(CAST({count} * {factor} AS DECIMAL(38,0)) AS HUGEINT), 6, true)"
+    return set(sites) if divisor in args else set()
+
+
 def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     """The registered writer checks the full formula. Recheck its closed input domain."""
     source: Row = row["conversion"]
@@ -653,6 +675,8 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
         return set()
     sql: str = source["sql"]
     target: str = program["sql"]
+    if DECIMAL_QUOTIENT in sql:
+        return _quotient_sites(sql)
     vector: bool = VECTOR_CHECK in sql and VECTOR_LENGTH in sql
     normalize: bool = NORM_CHECK in sql
     zipped: bool = ZIP_CALL in target and ZIP_INPUT in sql

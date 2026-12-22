@@ -113,6 +113,13 @@ def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
             REVIEWED_NUMERIC_RANGE,
             [
                 ["fn:SUM"],
+                ["fn:SUM", "node:div"],
+                ["node:div"],
+                ["node:div", "node:sub"],
+                ["fn:VAR_SAMP"],
+                ["fn:VARIANCE_POP"],
+                ["fn:STDDEV_POP"],
+                ["fn:STDDEV_SAMP"],
                 ["fn:GREATEST_IGNORE_NULLS"],
                 ["fn:LEAST_IGNORE_NULLS"],
                 ["node:add"],
