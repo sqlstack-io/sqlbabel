@@ -9464,6 +9464,72 @@ cases = ["cases/translation/functions/other.identity.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.other.macnumtostring.t001"
+form = "ch.functions.other.macnumtostring"
+kind = "type_combination"
+target = "UInt64"
+note = "MACNumToString with UInt64 input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.macnumtostring.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.other.macnumtostring.t002"
+form = "ch.functions.other.macnumtostring"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "MACNumToString with Nullable(UInt64) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.macnumtostring.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.other.macstringtonum.t001"
+form = "ch.functions.other.macstringtonum"
+kind = "type_combination"
+target = "String"
+note = "MACStringToNum with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.macstringtonum.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.other.macstringtonum.t002"
+form = "ch.functions.other.macstringtonum"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "MACStringToNum with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.macstringtonum.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.other.macstringtooui.t001"
+form = "ch.functions.other.macstringtooui"
+kind = "type_combination"
+target = "String"
+note = "MACStringToOUI with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.macstringtooui.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.other.macstringtooui.t002"
+form = "ch.functions.other.macstringtooui"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "MACStringToOUI with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.macstringtooui.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.other.materialize.t001"
 form = "ch.functions.other.materialize"
 kind = "type_combination"

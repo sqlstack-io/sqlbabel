@@ -26,6 +26,9 @@ pub(crate) fn encoding_call(
     let binary = match name {
         "hex" => false,
         "bin" => true,
+        "MACNumToString" | "MACStringToNum" | "MACStringToOUI" => {
+            return Some(mac(name, arguments, site));
+        }
         "IPv4NumToString"
         | "IPv4NumToStringClassC"
         | "INET_NTOA"
@@ -37,6 +40,41 @@ pub(crate) fn encoding_call(
         _ => return None,
     };
     Some(encoded(name, binary, arguments, site))
+}
+
+/// ClickHouse writes the low six bytes and reads pairs at fixed byte positions.
+fn mac(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [value] = exactly(name, arguments)?;
+    let number = ClickHouseType::integer(false, 64);
+    let x = &value.sql;
+    let _rule = site.log.rule(ENCODING_RULE);
+    if name == "MACNumToString" && value.data_type == number {
+        return Ok(Emitted::typed(
+            format!(
+                "array_to_string(regexp_extract_all(lpad(right(hex({x}), 12), 12, '0'), '..'), ':')"
+            ),
+            ClickHouseType::String,
+            value.nullable,
+        ));
+    }
+    if name == "MACNumToString" || value.data_type != ClickHouseType::String {
+        return Err(outside_function(
+            name,
+            "expected UInt64 to format or String to read".to_owned(),
+        ));
+    }
+    let width = if name == "MACStringToOUI" { 8 } else { 17 };
+    let bytes = format!("octet_length(encode({x}))");
+    let digits = format!("regexp_replace(left({x}, {width}), '[:-]', '', 'g')");
+    let pattern = format!("([0-9a-fA-F]{{2}}[:-]){{{}}}[0-9a-fA-F]{{2}}", width / 3);
+    let failure = raise(UNREAD_TEXT_ERROR, number);
+    Ok(Emitted::typed(
+        format!(
+            "CASE WHEN {x} IS NULL THEN NULL WHEN {bytes} NOT BETWEEN {width} AND 17 THEN 0::UBIGINT WHEN regexp_full_match(left({x}, {width}), '{pattern}') THEN CAST(('0x' || {digits}) AS UBIGINT) ELSE {failure} END"
+        ),
+        number,
+        value.nullable,
+    ))
 }
 
 /// IPv4 numeric functions use network byte order and reject octets padded with zeros.
