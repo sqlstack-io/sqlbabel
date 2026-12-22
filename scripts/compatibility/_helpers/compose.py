@@ -36,6 +36,7 @@ from scripts.compatibility.constants import (
     ALLOW,
     ALLOW_OPTION,
     ALLOWED,
+    ARRAY,
     CANDIDATE,
     CASE_MAPPING,
     CLOCK,
@@ -105,10 +106,37 @@ def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
     return rules
 
 
-def _guard_gap(*, conversion: Row, program: Row, proof: Row) -> str | None:
+def _array_output_site(*, row: Row, program: Row, observed: str) -> str | None:
+    """Only a fully replayed, object-free output cannot reach the key-sort raise."""
+    source: Row = row["conversion"]
+    if (
+        observed != ROWS
+        or not program.get("registered_setup")
+        or program["registered_setup"] != source["setup"]
+    ):
+        return None
+    sql: str = source["sql"]
+    match: re.Match[str] | None = re.match(
+        r"SELECT \* REPLACE \(CAST\(sqlbabel\.variant_json_text_v2\('#([a-f0-9]{12})', "
+        r'"(\w+)"\) AS JSON\) AS "\2"\) FROM \(',
+        sql,
+    )
+    if not match or sql.count("#" + match[1]) != 1:
+        return None
+    columns: list[Row] = [c for c in row["expected"]["columns"] if c["name"] == match[2]]
+    if len(columns) == 1 and columns[0]["type_name"] == ARRAY:
+        return match[1]
+    return None
+
+
+def _guard_gap(
+    *, conversion: Row, program: Row, proof: Row, output_site: str | None = None
+) -> str | None:
     if not conversion["raises"]:
         return None
     for tag in conversion["raises"]:
+        if tag == output_site:
+            continue
         pattern: str = rf"CAST\('([^']*#{re.escape(tag)}:[^']*)' AS INTEGER\)"
         messages: list[str] = re.findall(pattern, conversion["sql"])
         if not messages or any(
@@ -145,7 +173,12 @@ def _policy_gap(
     proof: Row = link.get("controls", {})
     reader_rules, writer_rules = rules
     conversion: Row = row["conversion"]
-    guard: str | None = _guard_gap(conversion=conversion, program=program, proof=proof)
+    guard: str | None = _guard_gap(
+        conversion=conversion,
+        program=program,
+        proof=proof,
+        output_site=_array_output_site(row=row, program=program, observed=observed),
+    )
     if guard:
         return guard
     outcome: str = row["baseline_statement"]["outcome"]
@@ -232,15 +265,21 @@ def _replay_inputs(
         if link["state"] == DIRECT_ONLY
         else None
     )
-    if not controls or row["conversion"]["setup"] or program["setup"]:
+    setup: list[str] = row["conversion"]["setup"]
+    if not controls or (setup and setup != program.get("registered_setup")) or program["setup"]:
         return row, link, supplemental
-    pair: tuple[str, str, str] = program["profile"], digest(row["conversion"]["sql"].encode()), key
+    reader: str = ";\n".join([*setup, row["conversion"]["sql"]])
+    pair: tuple[str, str, str] = program["profile"], digest(reader.encode()), key
     probes: list[Row] = controls.get(pair, [])
+    if setup:
+        probes = [p for p in probes if p["ordinary"] and p["ordinary"].get("source") == row["hash"]]
     if not probes:
         return row, link, supplemental
     proof: Row = replay_controls(connection=connection, row=row, program=program, controls=probes)
     if ordinary := probes[0]["ordinary"]:
         supplemental = control_receipt(result=ordinary, source=ordinary.get("source", row["hash"]))
+        if setup:
+            supplemental["registered_setup"] = setup
         supplemental["rechecked"] = bool(ordinary.get("source"))
         link = {**link, "state": DIRECT_ONLY}
     if clock := proof.get("clock"):

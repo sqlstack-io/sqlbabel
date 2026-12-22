@@ -7,7 +7,7 @@ import duckdb
 import pyarrow as pa
 import pytest
 
-from scripts.compatibility._helpers.compose import _guard_gap, _policy_gap
+from scripts.compatibility._helpers.compose import _array_output_site, _guard_gap, _policy_gap
 from scripts.compatibility._helpers.receipts import digest
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_rows import (
@@ -21,6 +21,7 @@ from scripts.compatibility._helpers.route_rows import (
 from scripts.compatibility.constants import SUPPLEMENT
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
+    RouteArrayTestCase,
     RouteDifferenceTestCase,
     RouteFormTestCase,
     RouteGuardTestCase,
@@ -104,6 +105,90 @@ def test_given_unpaired_engine_when_rows_differ_then_report_the_mismatch_without
             connection=connection, row=row, receipt=receipt, results=tmp_path
         )
     assert observed == test_case.expected_observation
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteArrayTestCase("nested", '[["a",1],["a",1]]', 2, "rows"),
+        RouteArrayTestCase("type", '[["a","1"],["a",1]]', 2, "target_mismatch"),
+        RouteArrayTestCase("multiplicity", '[["a",1]]', 2, "target_mismatch"),
+        RouteArrayTestCase("other setup", '[["a",1],["a",1]]', 1, "requires_script"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_closed_arrays_when_replaying_then_require_registered_setup_and_exact_elements(
+    test_case: RouteArrayTestCase, tmp_path: Path
+) -> None:
+    table: pa.Table = pa.table({"R": ['[ ["a", 1], ["a", 1] ]']})
+    with pa.ipc.new_file(str(tmp_path / "case.arrow"), table.schema) as writer:
+        writer.write_table(table)
+    source: Row = {
+        "outcome": "rows",
+        "error": None,
+        "duckdb_version": "v" + duckdb.__version__,
+        "arrow_sha256": digest((tmp_path / "case.arrow").read_bytes()),
+        "row_count": 1,
+        "columns": [{"name": "R", "type_name": "ARRAY"}],
+    }
+    (tmp_path / "case.json").write_text(json.dumps(source))
+    setup: list[str] = ["CREATE SCHEMA sample", "CREATE MACRO sample.pair(x) AS [x, x]"]
+    row: Row = {
+        "hash": "case",
+        "order": "Ordered",
+        "expected": source,
+        "conversion": {
+            "sql": "SELECT to_json(sample.pair(json_array('a', 1))) AS R",
+            "setup": setup,
+        },
+    }
+    target: Row = {"outcome": "rows", "columns": [{"name": "R", "type_name": "STRING"}]}
+    receipt: Row = {
+        "metadata": json.dumps(target),
+        SUPPLEMENT: {"rows": [(test_case.target,)], "target": "databricks"},
+        "registered_setup": setup[: test_case.setup_length],
+    }
+    with duckdb.connect() as connection:
+        observed, _ = compare_rows(
+            connection=connection, row=row, receipt=receipt, results=tmp_path
+        )
+    assert observed == test_case.expected_observation
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteGuardTestCase("lost inner guard", "changed", (), "guard_transfer_unproved"),
+        RouteGuardTestCase("missing control", "failed", (), "guard_trigger_unproved"),
+        RouteGuardTestCase("retained and triggered", "failed", ("failed",), None),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_array_output_when_an_inner_guard_is_lost_then_refuse_credit(
+    test_case: RouteGuardTestCase,
+) -> None:
+    sql: str = (
+        "SELECT * REPLACE (CAST(sqlbabel.variant_json_text_v2('#0123456789ab', "
+        '"R") AS JSON) AS "R") FROM ('
+        "SELECT CASE WHEN x THEN '[1]' ELSE CAST('bad#abc: failed' AS INTEGER) END AS R FROM t)"
+    )
+    conversion: Row = {"setup": ["registered"], "sql": sql, "raises": ["0123456789ab", "abc"]}
+    row: Row = {
+        "conversion": conversion,
+        "expected": {"columns": [{"name": "R", "type_name": "ARRAY"}]},
+    }
+    program: Row = {
+        "registered_setup": ["registered"],
+        "sql": "SELECT CASE WHEN x THEN '[1]' ELSE "
+        f"RAISE_ERROR('bad#abc: {test_case.second_message}') END AS R FROM t",
+    }
+    proof: Row = {f"bad#abc: {message}": "receipt" for message in test_case.observed}
+    site: str | None = _array_output_site(row=row, program=program, observed="rows")
+    assert site == "0123456789ab"
+    assert (
+        _guard_gap(conversion=conversion, program=program, proof=proof, output_site=site)
+        == test_case.expected_gap
+    )
 
 
 @pytest.mark.parametrize(

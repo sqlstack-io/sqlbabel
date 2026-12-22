@@ -15,10 +15,13 @@ import pyarrow.ipc
 from scripts.compatibility._helpers.receipts import digest, fingerprint
 from scripts.compatibility.constants import (
     ALLOWED,
+    ARRAY,
     BAG,
     BIGQUERY,
     BIGQUERY_NUMERIC,
     BINARY,
+    DATABRICKS,
+    DATABRICKS_ARRAY,
     EMPTY,
     EXACT_TYPES,
     FIXED,
@@ -70,9 +73,26 @@ def _values(table: pyarrow.Table) -> list[tuple]:
     return list(zip(*(column.to_pylist() for column in table.columns), strict=True))
 
 
+def _array(value: object) -> tuple:
+    """The writer's key-sort guard is unreachable for arrays with no object at any depth."""
+    if not isinstance(value, list):
+        raise InputMismatch("expected an array")
+    items: list[object] = []
+    for item in value:
+        if isinstance(item, list):
+            items.append(_array(item))
+        elif item is None or isinstance(item, str) or type(item) is int:
+            items.append(item)
+        else:
+            raise InputMismatch("unsupported array element")
+    return tuple(items)
+
+
 def _cell(*, value: object, kind: str) -> object:
     if value is None:
         return None
+    if kind == ARRAY and isinstance(value, str):
+        return _array(json.loads(value))
     if kind == REAL:
         return struct.pack(">d", float(str(value)))
     if kind == FIXED:
@@ -151,8 +171,12 @@ def compare_rows(
 ) -> tuple[str, str | None]:
     if not row["conversion"]["setup"]:
         return _compare(connection=connection, row=row, receipt=receipt, results=results)
+    setup: list[str] = row["conversion"]["setup"]
+    if len(setup) > 1 and receipt.get("registered_setup") != setup:
+        return "requires_script", None
     with connection.cursor() as isolated:
-        isolated.execute(row["conversion"]["setup"][0])
+        for statement in setup:
+            isolated.execute(statement)
         return _compare(connection=isolated, row=row, receipt=receipt, results=results)
 
 
@@ -182,6 +206,13 @@ def _compare(
         different_decimal: bool = False
         for a, b, c in zip(source["columns"], target["columns"], columns, strict=True):
             if _supported(source=a, target=b, intermediate=c):
+                continue
+            if (
+                receipt.get(SUPPLEMENT, {}).get("target") == DATABRICKS
+                and receipt.get("registered_setup")
+                and a["name"] == b["name"] == c[0]
+                and (a["type_name"], str(c[1]), b["type_name"]) == DATABRICKS_ARRAY
+            ):
                 continue
             if (
                 a["type_name"] == FIXED
