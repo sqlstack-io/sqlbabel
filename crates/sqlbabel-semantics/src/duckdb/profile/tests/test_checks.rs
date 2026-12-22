@@ -10,6 +10,11 @@ use crate::lineage::tests::test_types::QueryFindingsTestCase;
 fn given_a_duckdb_select_when_checking_its_scope_rules_then_broken_rules_are_found() {
     let test_cases = [
         QueryFindingsTestCase {
+            description: "GROUP BY reads the input column an aggregate output shadows",
+            sql: "SELECT SUM(quantity) AS quantity FROM orders GROUP BY quantity ORDER BY quantity",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
             description: "a name inside an ORDER BY expression reads the input column, not the output",
             sql: "SELECT status, SUM(quantity) AS quantity FROM orders GROUP BY status ORDER BY quantity + 0",
             expected_findings: &[(

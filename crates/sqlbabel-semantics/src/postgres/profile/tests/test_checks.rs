@@ -50,6 +50,11 @@ fn given_a_postgres_query_when_checking_scope_rules_then_only_postgres_errors_ar
 fn given_a_postgres_query_when_checking_types_and_names_then_findings_follow_postgresql_18_6() {
     let test_cases = [
         QueryFindingsTestCase {
+            description: "GROUP BY reads the input column an aggregate output shadows",
+            sql: "SELECT SUM(quantity) AS quantity FROM orders GROUP BY quantity ORDER BY quantity",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
             description: "a name inside an ORDER BY expression reads the input column, not the output",
             sql: "SELECT status, SUM(quantity) AS quantity FROM orders GROUP BY status ORDER BY quantity + 0",
             expected_findings: &[(

@@ -128,13 +128,13 @@ pub(crate) fn owned_findings(
         .collect()
 }
 
-/// ORDER BY reads a bare name as the output `SUM(column) AS column`; WHERE and GROUP BY read the input it shadows.
+/// ORDER BY reads a bare name as the output `SUM(column) AS column`; WHERE reads the input column it shadows.
 pub(crate) fn assert_order_by_reads_outputs(
     findings: &dyn Fn(&str) -> Vec<(&'static str, String, usize)>,
     column: &str,
 ) {
     let aggregate: String = format!("SELECT status, SUM({column}) AS {column} FROM orders");
-    let test_cases: [(&str, String); 4] = [
+    let test_cases: [(&str, String); 3] = [
         (
             "a bare ORDER BY name sorts by the aggregate output it names",
             format!("{aggregate} GROUP BY status ORDER BY {column}"),
@@ -146,12 +146,6 @@ pub(crate) fn assert_order_by_reads_outputs(
         (
             "WHERE reads the input column the output shadows",
             format!("{aggregate} WHERE {column} > 3 GROUP BY status"),
-        ),
-        (
-            "GROUP BY reads the input column the output shadows",
-            format!(
-                "SELECT SUM({column}) AS {column} FROM orders GROUP BY {column} ORDER BY {column}"
-            ),
         ),
     ];
     for (description, sql) in test_cases {
