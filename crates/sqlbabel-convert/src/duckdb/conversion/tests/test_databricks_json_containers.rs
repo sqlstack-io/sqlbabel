@@ -17,7 +17,24 @@ fn given_bitmap_positions_when_rendering_then_preserve_the_guard_and_one_based_o
         CASE WHEN list_min(bits) < 0 OR list_max(bits) >= 32768 THEN CAST(CAST('Bitmap bit position outside 0 to 32767' AS INTEGER) AS "NULL")
         ELSE to_json(list_transform(list_sort(coalesce(bits,[])), lambda p: p + 1)) END)[1] AS "a" FROM "t") AS result"#;
     let program = format!("{};{query}", helper_statements(&[query]).join(";"));
+    let bucket = r#"WITH "t" AS (SELECT CAST(32768.5 AS DECIMAL(10,1)) AS "x")
+        SELECT CAST(list_transform([CAST("t"."x" AS HUGEINT)], lambda n:
+        CASE WHEN n > 0 THEN (n-1) // 32768 + 1 ELSE n // 32768 END)[1] AS DECIMAL(9,0)) AS "b" FROM "t""#;
     let test_cases = [
+        MetricTestCase {
+            description: "decimal positions round before choosing a signed bucket",
+            setup: None,
+            query: bucket.to_owned(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT CAST(CAST('32768.5' AS DECIMAL(6,1)) AS DECIMAL(10,1)) AS `x`) SELECT CAST(CASE WHEN CAST(ROUND(`x`, 0) AS BIGINT) > 0 THEN ((CAST(ROUND(`x`, 0) AS BIGINT) - 1) DIV 32768) + 1 ELSE CAST(ROUND(`x`, 0) AS BIGINT) DIV 32768 END AS DECIMAL(9,0)) AS `b` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "different origin for positive positions refuses",
+            setup: None,
+            query: bucket.replace("n-1", "n+1"),
+            expected_sql: None,
+        },
         MetricTestCase {
             description: "relative positions are distinct, sorted and one-based",
             setup: None,

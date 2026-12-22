@@ -163,7 +163,7 @@ pub(super) fn writer_query(
     let (inner, mut replacements) = unwrap_query(node)?;
     if let [key] = replacements.as_slice()
         && let Ok(result) =
-            top_k(&inner["select"], key, log).or_else(|_| bitmap_arrays(inner, key, log))
+            top_k(&inner["select"], key, log).or_else(|_| bitmap_arrays(inner, key, false, log))
     {
         return Ok(result);
     }

@@ -5,6 +5,9 @@ use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::bitmap_positions::{
+    bucket_sql, bucket_target, position_sql, position_target,
+};
 use crate::duckdb::conversion::_helpers::databricks::expressions::{name, string_literal};
 use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
 use crate::duckdb::conversion::_helpers::databricks::moments::same;
@@ -14,9 +17,14 @@ use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::databricks::variant_documents::invalid;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{list, understood};
-use crate::duckdb::conversion::models::DuckdbType;
+use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 const RELATIVE: &str = "to_json(list_transform(list_sort(coalesce(bits,[])), lambda p: p + 1))";
+const COUNT: &str = "CAST(coalesce(len(bits),0) AS DECIMAL(9,0))";
+const COUNT_TYPE: DuckdbType = DuckdbType::Decimal {
+    precision: 9,
+    scale: 0,
+};
 
 fn matches_query(node: &Value, sql: &str) -> Result<bool, Refusal> {
     let parsed = sqlbabel_parse::duckdb::parse(sql).map_err(|_| invalid())?;
@@ -44,7 +52,7 @@ fn expanded(bucket: &str) -> String {
     )
 }
 
-fn reduction(node: &Value, out: &str) -> Result<(&'static str, bool), Refusal> {
+fn reduction(node: &Value, out: &str, count: bool) -> Result<(&'static str, bool, bool), Refusal> {
     let mut outer = node.clone();
     let slot = outer
         .pointer_mut("/select/from/expressions/0/subquery/this")
@@ -55,6 +63,15 @@ fn reduction(node: &Value, out: &str) -> Result<(&'static str, bool), Refusal> {
         ("list_intersect(a,b)", "ARRAY_INTERSECT"),
         ("list_distinct(list_concat(a,b))", "ARRAY_UNION"),
     ] {
+        if count {
+            let query = format!(
+                r#"SELECT CAST(coalesce(len(list_reduce(list(bits::INTEGER[]),lambda a,b: {expr})),0) AS DECIMAL(9,0)) AS "{out}" FROM (SELECT 1) AS states(bits)"#
+            );
+            if matches_query(&outer, &query)? {
+                return Ok((op, false, true));
+            }
+            continue;
+        }
         for (args, cols, pair) in [
             ("list(bits::INTEGER[])", "bits", false),
             ("[x::INTEGER[],y::INTEGER[]]", "x,y", true),
@@ -65,17 +82,19 @@ fn reduction(node: &Value, out: &str) -> Result<(&'static str, bool), Refusal> {
                     r#"SELECT to_json(list_sort(list_reduce({args},lambda a,b: {expr}))) AS "{out}" FROM (SELECT 1) AS states({cols})"#
                 ),
             )? {
-                return Ok((op, pair));
+                return Ok((op, pair, false));
             }
         }
     }
-    if matches_query(
-        &outer,
-        &format!(
-            r#"SELECT to_json(list_sort(NULL::INTEGER[])) AS "{out}" FROM (SELECT 1) AS states(bits)"#
-        ),
-    )? {
-        return Ok(("", false));
+    if !count
+        && matches_query(
+            &outer,
+            &format!(
+                r#"SELECT to_json(list_sort(NULL::INTEGER[])) AS "{out}" FROM (SELECT 1) AS states(bits)"#
+            ),
+        )?
+    {
+        return Ok(("", false, false));
     }
     Err(invalid())
 }
@@ -97,7 +116,7 @@ fn label(node: &Value) -> Result<&str, Refusal> {
 fn combine(
     node: &Value,
     (source, target): (&str, &str),
-    (op, pair): (&str, bool),
+    (op, pair, count): (&str, bool, bool),
     [g, bk, bm, out]: [&str; 4],
 ) -> Result<String, Refusal> {
     let tables = &node["select"]["from"]["expressions"];
@@ -139,11 +158,22 @@ fn combine(
                 ),
             )
         } else {
-            let i = bucket_literal(&filter["paren"]["this"]["eq"]["right"])?;
-            (
-                format!(r#"{base} WHERE ("{a}"."{bk}" = CAST({i} AS DECIMAL(1,0)))"#),
+            let i = integer(&filter["paren"]["this"]["eq"]["right"]["cast"]["this"])
+                .filter(|v| *v >= 0)
+                .ok_or_else(invalid)?;
+            let digits = i.to_string().len();
+            let reduce = format!("AGGREGATE(xs, xs[0], (a,b) -> {op}(a,b))");
+            let value = if count {
                 format!(
-                    "SELECT TRANSFORM(ARRAY(COLLECT_LIST(s.bm)), xs -> CASE WHEN SIZE(xs) > 0 THEN TO_JSON(ARRAY_SORT(AGGREGATE(xs, xs[0], (a,b) -> {op}(a,b)))) END)[0] AS `{out}` FROM ({target}) AS s WHERE s.bk = {i}"
+                    "CAST(CASE WHEN SIZE(xs) > 0 THEN SIZE({reduce}) ELSE 0 END AS DECIMAL(9,0))"
+                )
+            } else {
+                format!("CASE WHEN SIZE(xs) > 0 THEN TO_JSON(ARRAY_SORT({reduce})) END")
+            };
+            (
+                format!(r#"{base} WHERE ("{a}"."{bk}" = CAST({i} AS DECIMAL({digits},0)))"#),
+                format!(
+                    "SELECT TRANSFORM(ARRAY(COLLECT_LIST(s.bm)), xs -> {value})[0] AS `{out}` FROM ({target}) AS s WHERE s.bk = {i}"
                 ),
             )
         }
@@ -153,9 +183,57 @@ fn combine(
         .ok_or_else(invalid)
 }
 
+fn direct_positions(
+    node: &Value,
+    table: &str,
+    input: &DatabricksInput,
+    (out, count): (&str, bool),
+) -> Result<String, Refusal> {
+    let mut predicate = String::new();
+    let mut filter = String::new();
+    if !node["select"]["where_clause"].is_null() {
+        let lt = &node["select"]["where_clause"]["this"]["paren"]["this"]["lt"];
+        let ord = name(&lt["left"]["column"]["name"])?;
+        let n = integer(&lt["right"]["cast"]["this"])
+            .filter(|v| *v >= 0)
+            .ok_or_else(invalid)?;
+        let digits = n.to_string().len();
+        if !input
+            .columns
+            .iter()
+            .any(|(key, ty)| key == &ord && matches!(ty, DuckdbType::Decimal { scale: 0, .. }))
+        {
+            return Err(invalid());
+        }
+        predicate = format!(r#" WHERE ("{table}"."{ord}" < CAST({n} AS DECIMAL({digits},0)))"#);
+        filter = format!(" WHERE `{ord}` < {n}");
+    }
+    let result = if count {
+        "CAST(SIZE(xs) AS DECIMAL(9,0))"
+    } else {
+        "TO_JSON(TRANSFORM(ARRAY_SORT(xs), p -> p + 1))"
+    };
+    for key in &input.int_decimals {
+        let value = positions(
+            &format!(r#""{table}"."{key}""#),
+            if count { COUNT } else { RELATIVE },
+        );
+        if matches_query(
+            node,
+            &format!(r#"SELECT {value} AS "{out}" FROM "{table}"{predicate}"#),
+        )? {
+            return Ok(format!(
+                "SELECT TRANSFORM(ARRAY(COLLECT_SET(CAST(`{key}` AS BIGINT))), xs -> CASE WHEN ARRAY_MIN(xs) < 0 OR ARRAY_MAX(xs) >= 32768 THEN RAISE_ERROR('Bitmap bit position outside 0 to 32767') ELSE {result} END)[0] AS `{out}` FROM `{table}`{filter}"
+            ));
+        }
+    }
+    Err(invalid())
+}
+
 pub(super) fn bitmap_arrays(
     inner: &Value,
     out: &str,
+    count: bool,
     log: &ProvenanceLog,
 ) -> Result<(String, Columns), Refusal> {
     let combined = inner["select"]["with"].is_null();
@@ -174,26 +252,14 @@ pub(super) fn bitmap_arrays(
     }
     let (table, body, input) = fixture_rows(&with, log)?;
     let prefix = format!("WITH `{table}` AS ({body}) ");
-    let output = vec![(out.to_owned(), DuckdbType::Json)];
+    let ty = if count { COUNT_TYPE } else { DuckdbType::Json };
+    let output = vec![(out.to_owned(), ty)];
     let sub = &node["select"]["from"]["expressions"][0]["subquery"];
     let builder = if sub.is_null() { &node } else { &sub["this"] };
     let items = &builder["select"]["expressions"];
     if items.as_array().is_some_and(|xs| xs.len() == 1) && !combined {
-        for key in &input.int_decimals {
-            let value = positions(&format!(r#""{table}"."{key}""#), RELATIVE);
-            if matches_query(
-                &node,
-                &format!(r#"SELECT {value} AS "{out}" FROM "{table}""#),
-            )? {
-                return Ok((
-                    format!(
-                        "{prefix}SELECT TRANSFORM(ARRAY(COLLECT_SET(CAST(`{key}` AS BIGINT))), xs -> CASE WHEN ARRAY_MIN(xs) < 0 OR ARRAY_MAX(xs) >= 32768 THEN RAISE_ERROR('Bitmap bit position outside 0 to 32767') ELSE TO_JSON(TRANSFORM(ARRAY_SORT(xs), p -> p + 1)) END)[0] AS `{out}` FROM `{table}`"
-                    ),
-                    output,
-                ));
-            }
-        }
-        return Err(invalid());
+        let sql = direct_positions(&node, &table, &input, (out, count))?;
+        return Ok((format!("{prefix}{sql}"), output));
     }
     let col = items[1]
         .pointer(concat!(
@@ -215,21 +281,13 @@ pub(super) fn bitmap_arrays(
         return Err(invalid());
     }
     let x = format!(r#"CAST("{table}"."{key}" AS HUGEINT)"#);
-    let bucket = format!(
-        "CAST(list_transform([{x}], lambda n: CASE WHEN n > 0 THEN (n-1) // 32768 + 1 ELSE n // 32768 END)[1] AS DECIMAL(38,0))"
-    );
-    let pos = format!(
-        "CAST(list_transform([{x}], lambda n: CASE WHEN n > 0 THEN (n-1) % 32768 ELSE (-n) % 32768 END)[1] AS DECIMAL(5,0))"
-    );
+    let bucket = bucket_sql(&x, 38);
+    let pos = position_sql(&x);
     let start = format!(r#"SELECT "{table}"."{g}" AS "{g}", {bucket} AS "{group}""#);
     let end = format!(r#"FROM "{table}" GROUP BY "{table}"."{g}", 2"#);
     let n = format!("CAST(`{key}` AS BIGINT)");
-    let bk = format!(
-        "CAST(CASE WHEN {n} > 0 THEN (({n} - 1) DIV 32768) + 1 ELSE {n} DIV 32768 END AS DECIMAL(38,0))"
-    );
-    let bits = format!(
-        "ARRAY_SORT(COLLECT_SET((CASE WHEN {n} > 0 THEN {n} - 1 ELSE -{n} END % 32768) + 1))"
-    );
+    let bk = bucket_target(&n, 38);
+    let bits = format!("ARRAY_SORT(COLLECT_SET({} + 1))", position_target(&n));
     let target = format!(
         "SELECT `{g}` AS `G`, {bk} AS `BK`, {bits} AS `BM` FROM `{table}` GROUP BY `{g}`, {bk}"
     );
@@ -239,13 +297,16 @@ pub(super) fn bitmap_arrays(
         let sql = combine(
             &node,
             (&source(RELATIVE), &target),
-            reduction(inner, out)?,
+            reduction(inner, out, count)?,
             names,
         )?;
         return Ok((format!("{prefix}{sql}"), output));
     }
     if sub.is_null() {
-        let count = positions(&pos, "CAST(coalesce(len(bits),0) AS DECIMAL(9,0))");
+        if count {
+            return Err(invalid());
+        }
+        let count = positions(&pos, COUNT);
         let array = positions(&pos, RELATIVE);
         let query = format!(
             r#"{start}, {count} AS "{state}", {array} AS "{out}" {end} ORDER BY "{table}"."{g}" ASC NULLS LAST, {bucket} ASC NULLS LAST"#
@@ -281,12 +342,16 @@ pub(super) fn bitmap_arrays(
     }
     let alias = name(&sub["alias"])?;
     for (result, array) in [
+        (COUNT.to_owned(), "CAST(SIZE(s.bm) AS DECIMAL(9,0))"),
         (RELATIVE.to_owned(), "TO_JSON(s.bm)"),
         (
             expanded(&bucket),
             "CASE WHEN s.bk IS NULL THEN NULL WHEN s.bk < 1 THEN RAISE_ERROR('Bitmap array requires a positive 32-bit bucket') ELSE TO_JSON(TRANSFORM(s.bm, p -> (CAST(s.bk AS BIGINT) - 1) * 32768 + p)) END",
         ),
     ] {
+        if count != (result == COUNT) {
+            continue;
+        }
         let query = format!(
             r#"SELECT "{alias}"."{g}" AS "{g}", "{alias}"."{group}" AS "{group}", "{alias}"."{state}" AS "{out}" FROM ({}) AS "{alias}"("{g}","{group}","{state}") ORDER BY "{alias}"."{g}" ASC NULLS LAST, "{alias}"."{group}" ASC NULLS LAST"#,
             source(&result)
@@ -306,15 +371,18 @@ pub(super) fn bitmap_arrays(
                             scale: 0,
                         },
                     ),
-                    (out.to_owned(), DuckdbType::Json),
+                    (out.to_owned(), ty),
                 ],
             ));
         }
     }
+    if count {
+        return Err(invalid());
+    }
     let sql = combine(
         &node,
         (&source(&expanded("NULL")), &target),
-        ("", false),
+        ("", false, false),
         names,
     )?;
     Ok((format!("{prefix}{sql}"), output))
