@@ -10905,6 +10905,50 @@ cases = ["cases/translation/functions/string.from-base64.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.string.initcap.t001"
+form = "ch.functions.string.initcap"
+kind = "type_combination"
+target = "String"
+note = "initcap with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.initcap.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.initcap.t002"
+form = "ch.functions.string.initcap"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "initcap with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.initcap.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.initcaputf8.t001"
+form = "ch.functions.string.initcaputf8"
+kind = "type_combination"
+target = "String"
+note = "initcapUTF8 with String input."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.initcaputf8.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.string.initcaputf8.t002"
+form = "ch.functions.string.initcaputf8"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "initcapUTF8 with Nullable(String) input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/string.initcaputf8.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.string.isvalidutf8.t001"
 form = "ch.functions.string.isvalidutf8"
 kind = "type_combination"

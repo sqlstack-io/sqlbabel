@@ -175,6 +175,15 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> 
         )),
         ("lowerUTF8", []) => text(format!("lower({})", ascii_text(x))),
         ("upperUTF8", []) => text(format!("upper({})", ascii_text(x))),
+        ("initcap" | "initcapUTF8", []) => {
+            let parts = format!(
+                "regexp_extract_all({}, '[A-Za-z0-9]+|[^A-Za-z0-9]+')",
+                ascii_text(x)
+            );
+            text(format!(
+                "array_to_string(list_transform({parts}, lambda part: upper(left(part, 1)) || lower(substring(part, 2))), '')"
+            ))
+        }
         ("leftUTF8" | "rightUTF8" | "left" | "right", [size]) => {
             let op = name.trim_end_matches("UTF8");
             let input = slice_input();
