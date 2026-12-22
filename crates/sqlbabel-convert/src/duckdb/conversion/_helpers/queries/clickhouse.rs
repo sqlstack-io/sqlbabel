@@ -15,7 +15,7 @@ use crate::duckdb::conversion::_helpers::support::text::decimal_text;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, refused, understood,
 };
-use crate::duckdb::conversion::constants::{AGGREGATE_RULE, QUERY_RULE};
+use crate::duckdb::conversion::constants::{AGGREGATE_RULE, MICROS_PER_DAY, QUERY_RULE};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
 fn unsupported(kind: &str) -> Refusal {
@@ -230,13 +230,54 @@ fn arithmetic(
         (field(pair, "left"), field(pair, "right"))
     };
     let (left, ty) = scalar(a, input, log)?;
+    if matches!(ty, DuckdbType::Date | DuckdbType::Timestamp)
+        && matches!(kind, "add" | "sub")
+        && b.get("interval").is_some()
+    {
+        let interval = expression(
+            b,
+            Site {
+                scope: &Scope::default(),
+                log,
+                options: Default::default(),
+                outputs: false,
+                aggregates: false,
+            },
+        )?;
+        let Some(Constant::Interval(span)) = interval.constant else {
+            return Err(unsupported("interval"));
+        };
+        if span.months != 0 {
+            return Err(unsupported("calendar months"));
+        }
+        let micros = i128::from(span.days) * i128::from(MICROS_PER_DAY) + i128::from(span.micros);
+        let delta = if kind == "sub" { -micros } else { micros };
+        if i64::try_from(delta).is_err() {
+            return Err(unsupported("interval range"));
+        }
+        for value in input.values(a, log)? {
+            if let Constant::Temporal(text) = value {
+                let start =
+                    naive_instant(temporal_text(&text)?).ok_or_else(|| unsupported("timestamp"))?;
+                let day = (i128::from(start) + delta).div_euclid(i128::from(MICROS_PER_DAY));
+                if !(-25567..=120529).contains(&day) {
+                    return Err(unsupported("timestamp range"));
+                }
+            }
+        }
+        let stamp = typed(&left, DuckdbType::Timestamp)?;
+        return Ok((
+            format!("addMicroseconds({stamp}, {delta})"),
+            DuckdbType::Timestamp,
+        ));
+    }
     let (right, other) = scalar(b, input, log)?;
     if ty == DuckdbType::Date && other == DuckdbType::INTEGER && matches!(kind, "add" | "sub") {
         for (day, delta) in input.values(a, log)?.into_iter().zip(input.values(b, log)?) {
             if let (Constant::Temporal(day), Constant::Int(delta)) = (day, delta) {
                 let micros =
                     naive_instant(temporal_text(&day)?).ok_or_else(|| unsupported("date"))?;
-                let days = i128::from(micros / 86_400_000_000)
+                let days = i128::from(micros / MICROS_PER_DAY)
                     + if kind == "add" { delta } else { -delta };
                 if !(-25567..=120529).contains(&days) {
                     return Err(unsupported("date range"));
