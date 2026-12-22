@@ -1,6 +1,7 @@
 //! String functions over UTF-8, counting bytes or code points rather than grapheme clusters.
 
 use crate::clickhouse::conversion::_helpers::expressions::literals::predicate;
+use crate::clickhouse::conversion::_helpers::functions::search::{byte_position, search};
 use crate::clickhouse::conversion::_helpers::support::integers::integer_literal;
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::constants::{MAX_REPEAT, STRING_RULE};
@@ -85,6 +86,23 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> 
             let parts: Vec<_> = rest.iter().map(|arg| arg.sql.as_str()).collect();
             text(format!("({})", parts.join(&format!(" || {x} || "))))
         }
+        ("leftPadUTF8" | "rightPadUTF8", [size, pad]) if matches!(&pad.literal,Some(Literal::Text(s)) if !s.is_empty()) =>
+        {
+            let n = size_literal(size).filter(|n| *n <= MAX_REPEAT)?;
+            let op = match name {
+                "leftPadUTF8" => "lpad",
+                _ => "rpad",
+            };
+            text(format!("{op}({x}, {n}, {})", pad.sql))
+        }
+        ("substringIndex" | "substringIndexUTF8" | "SUBSTRING_INDEX", [delimiter, size]) if matches!(&delimiter.literal,Some(Literal::Text(s)) if s.len()==1 || matches!(name,"substringIndexUTF8") && s.chars().count()==1) =>
+        {
+            let n = size_literal(size).filter(|n| *n > 0)?;
+            let sep = &delimiter.sql;
+            text(format!(
+                "array_to_string(list_slice(string_split({x}, {sep}), 1, {n}), {sep})"
+            ))
+        }
         (_, [needle]) if needle.data_type == ClickHouseType::String => {
             let y = &needle.sql;
             match name {
@@ -93,13 +111,20 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> 
                 }
                 "endsWith" | "endsWithUTF8" => predicate(format!("ends_with({x}, {y})"), nullable),
                 "positionUTF8" => count(format!("instr({x}, {y})")),
-                "position" => count(format!(
-                    "CASE WHEN instr({x}, {y}) = 0 THEN 0 ELSE octet_length(encode(left({x}, instr({x}, {y}) - 1))) + 1 END"
+                "position" => count(byte_position(x, y)),
+                "locate" => count(byte_position(y, x)),
+                "editDistanceUTF8" | "levenshteinDistanceUTF8" => count(format!(
+                    "CASE WHEN {x} = '' THEN octet_length(encode({y})) WHEN {y} = '' THEN octet_length(encode({x})) ELSE levenshtein({x}, {y}) END"
                 )),
+                "appendTrailingCharIfAbsent" if matches!(&needle.literal,Some(Literal::Text(s)) if s.len()==1) => {
+                    text(format!(
+                        "CASE WHEN {x} = '' OR ends_with({x}, {y}) THEN {x} ELSE {x} || {y} END"
+                    ))
+                }
                 "countSubstrings" if matches!(&needle.literal,Some(Literal::Text(s)) if !s.is_empty()) => {
                     count(format!("len(string_split({x}, {y})) - 1"))
                 }
-                _ => return None,
+                _ => search(name, value, needle, None)?,
             }
         }
         (_, [from, to]) => {
@@ -128,7 +153,7 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> 
                 {
                     text(format!("translate({x}, {y}, {z})"))
                 }
-                _ => return None,
+                _ => search(name, value, from, Some(to))?,
             }
         }
         _ => return None,
