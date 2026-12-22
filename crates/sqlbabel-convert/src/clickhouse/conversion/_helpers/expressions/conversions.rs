@@ -1162,7 +1162,7 @@ pub(crate) fn conversion_call(
 }
 
 /// An optional constant time zone and the arguments after it: `None` for none or the session's UTC, else a zone of [`ZONES`]; a zone that varies by row, or one no rule takes, is refused.
-fn time_zone<'a>(
+pub(crate) fn time_zone<'a>(
     name: &str,
     rest: &'a [Emitted],
 ) -> Result<(Option<&'static str>, &'a [Emitted]), Refusal> {
