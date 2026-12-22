@@ -12,6 +12,7 @@ use crate::duckdb::conversion::_helpers::databricks::json_types::site;
 use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
 use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::databricks::top_k::top_k;
 use crate::duckdb::conversion::_helpers::databricks::variant_arrays::array_text;
 use crate::duckdb::conversion::_helpers::databricks::variant_documents::{
     document_input, invalid, normalize,
@@ -159,6 +160,11 @@ pub(super) fn writer_query(
     log: &ProvenanceLog,
 ) -> Result<(String, Columns), Refusal> {
     let (inner, mut replacements) = unwrap_query(node)?;
+    if let [key] = replacements.as_slice()
+        && let Ok(result) = top_k(&inner["select"], key, log)
+    {
+        return Ok(result);
+    }
     let mut select = understood(
         &inner["select"],
         "select",

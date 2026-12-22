@@ -1,5 +1,6 @@
 //! Closed inputs still require the registered reader and all its guards.
 
+use sqlbabel_blocks::aggregates::main::frequencies::frequencies;
 use sqlbabel_blocks::arrays::main::json_arrays_zip::json_arrays_zip;
 use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
@@ -7,6 +8,58 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::conversion::tests::test_types::MetricTestCase;
+
+#[test]
+fn given_ranked_keys_when_translating_then_require_the_complete_histogram() {
+    let ranks = frequencies(r#""t"."x""#, " OVER ()", 2, 4);
+    let query = format!(
+        r#"SELECT * REPLACE (CAST(sqlbabel.variant_json_text_v2('#123456789abc', "r") AS JSON) AS "r") FROM (WITH t AS (SELECT CAST(1 AS DECIMAL(1,0)) AS n, 'a' AS x) SELECT {ranks} AS r FROM t) AS result"#
+    );
+    let program = format!("{};{query}", helper_statements(&[&query]).join(";"));
+    let test_cases = [
+        MetricTestCase {
+            description: "rank two checks three counts for ties",
+            setup: None,
+            query: program.clone(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `n`, 'a' AS `x`) SELECT TRANSFORM(ARRAY(COLLECT_LIST(`x`) OVER ()), xs -> TRANSFORM(ARRAY(REVERSE(ARRAY_SORT(TRANSFORM(ARRAY_DISTINCT(xs), x -> NAMED_STRUCT('n', SIZE(FILTER(xs, y -> y = x)), 'v', x))))), es -> CASE WHEN SIZE(es) > 4 THEN RAISE_ERROR('Top-k input exceeds the proven counter capacity') WHEN SIZE(ARRAY_DISTINCT(TRANSFORM(SLICE(es, 1, 3), e -> e.n))) < SIZE(SLICE(es, 1, 3)) THEN RAISE_ERROR('Top-k frequencies tie within the requested ranks') ELSE CONCAT('[', ARRAY_JOIN(TRANSFORM(SLICE(es, 1, 2), e -> CONCAT('[', SUBSTRING(TO_JSON(ARRAY(e.v)), 2, LENGTH(TO_JSON(ARRAY(e.v))) - 2), ',', CAST(e.n AS STRING), ']')), ','), ']') END)[0])[0] AS `r` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "changed capacity comparison refuses",
+            setup: None,
+            query: program.replace("len(entries) > 4", "len(entries) >= 4"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "unchecked tie at the boundary refuses",
+            setup: None,
+            query: program.replace("entries[:3]", "entries[:2]"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "changed output bound refuses",
+            setup: None,
+            query: program.replace("65536", "65537"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "swapped value and count refuse",
+            setup: None,
+            query: program.replace("e[2],e[1]", "e[1],e[2]"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query);
+        assert_eq!(
+            actual.ok().map(|result| result.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_checked_vectors_when_reducing_then_keep_width_and_empty_group_guards() {

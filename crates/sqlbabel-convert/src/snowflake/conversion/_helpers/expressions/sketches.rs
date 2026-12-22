@@ -1,8 +1,8 @@
 //! Sketch estimates restricted to inputs that need no eviction or compression.
 
 use serde_json::Value;
+use sqlbabel_blocks::aggregates::main::frequencies::frequencies;
 use sqlbabel_blocks::aggregates::main::guarded_percentile::guarded_percentile;
-use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
@@ -21,21 +21,6 @@ use crate::snowflake::conversion::constants::{
 const RECORDED_CAPACITY: u64 = 4;
 const MAX_COUNTERS: u64 = 100_000;
 const MAX_OUTPUT: u64 = 10;
-
-fn frequencies(value: &str, over: &str, k: u64, capacity: u64) -> String {
-    let overflow = raised("Top-k input exceeds the proven counter capacity");
-    let tied = raised("Top-k frequencies tie within the requested ranks");
-    let large = raised("Top-k values exceed the supported output size");
-    let boundary = k + 1;
-    format!(
-        "list_transform([list_reverse_sort(list_transform(coalesce(map_entries(histogram({value}){over}),[]), \
-         lambda e: row(e['value'],e['key'])))], lambda entries: CASE \
-         WHEN len(entries) > {capacity} THEN {overflow} \
-         WHEN list_unique(list_transform(entries[:{boundary}], lambda e: e[1])) < least(len(entries),{boundary}) THEN {tied} \
-         WHEN list_max(list_transform(entries[:{k}], lambda e: octet_length(encode(CAST(e[2] AS VARCHAR))))) > 65536 THEN {large} \
-         ELSE to_json(list_transform(entries[:{k}], lambda e: json_array(e[2],e[1]))) END)[1]"
-    )
-}
 
 pub(super) fn accumulated<'a>(
     input: &'a Value,
