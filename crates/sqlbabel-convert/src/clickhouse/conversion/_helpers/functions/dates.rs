@@ -33,7 +33,7 @@ pub(crate) fn date_call(
         _ => {
             let result = match arguments {
                 [value] => calendar(name, value)?,
-                [start, end] if name == "timeDiff" => difference("second", start, end)?,
+                [start, end] if matches!(name, "timeDiff") => difference("second", start, end)?,
                 [unit, value] if matches!(name, "dateTrunc" | "DATE_TRUNC" | "dateName") => {
                     let Some(Literal::Text(unit)) = &unit.literal else {
                         return None;
@@ -68,7 +68,7 @@ pub(crate) fn date_call(
 
 /// The named part is text, while truncation returns a Date for weeks and larger units.
 fn calendar_part(name: &str, unit: &str, value: &Emitted) -> Option<Emitted> {
-    if name == "dateName" {
+    if matches!(name, "dateName") {
         let field = match unit {
             "year" => "toYear",
             "quarter" => "toQuarter",
@@ -125,7 +125,7 @@ fn difference(unit: &str, start: &Emitted, end: &Emitted) -> Option<Emitted> {
 
 /// UTC DateTime wraps at 32 bits. Byte counts keep even week shifts inside the calendar table.
 fn shift(name: &str, value: &Emitted, count: &Emitted) -> Option<Emitted> {
-    if value.data_type != ClickHouseType::DateTime || count.data_type.bits()? != 8 {
+    if value.data_type != ClickHouseType::DateTime || !matches!(count.data_type.bits(), Some(8)) {
         return None;
     }
     let (sign, unit) = if let Some(unit) = name.strip_prefix("add") {
@@ -178,7 +178,6 @@ fn calendar(name: &str, value: &Emitted) -> Option<Emitted> {
         "toISOWeek" => (format!("week({x})"), uint(8)),
         "toISOYear" => (format!("isoyear({x})"), uint(16)),
         "toWeek" | "WEEK" => (format!("strftime({x}, '%U')"), uint(8)),
-        // In mode zero, YEARWEEK assigns week zero to the year of the preceding Sunday.
         "toYearWeek" | "YEARWEEK" => (
             format!("strftime(CAST({x} AS DATE) - CAST(dayofweek({x}) AS INTEGER), '%Y%U')"),
             uint(32),

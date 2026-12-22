@@ -64,6 +64,13 @@ pub(crate) fn search(
         };
         return Some(string(format!("regexp_replace({x}, {y}, {}{flag})", z.sql)));
     }
+    if matches!(
+        name,
+        "hasSubsequenceUTF8" | "hasSubsequenceCaseInsensitiveUTF8"
+    ) && s.len() == 1
+    {
+        return None;
+    }
     let word = !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric());
     Some(match name {
         "like" if !s.contains('\\') => predicate(format!("({x} LIKE {y})"), nullable),
