@@ -3,8 +3,12 @@ use sqlbabel_syntax::Dialect;
 use crate::dialects::constants::POSTGRES;
 use crate::lineage::_helpers::findings::statement::statement_findings;
 use crate::lineage::models::LineageContext;
-use crate::lineage::tests::helpers::{found_findings, owned_findings, typed_duckdb_shop_schema};
-use crate::lineage::tests::test_types::QueryFindingsTestCase;
+use crate::lineage::tests::helpers::{
+    found_findings, owned_findings, shadowing_readings, typed_duckdb_shop_schema,
+};
+use crate::lineage::tests::test_types::{
+    QueryFindingsTestCase, ShadowingReadings, ShadowingTestCase,
+};
 use crate::postgres::profile::tests::helpers::{
     native_postgres_statement, typed_postgres_shop_schema,
 };
@@ -47,6 +51,16 @@ fn given_a_postgres_query_when_checking_scope_rules_then_only_postgres_errors_ar
 #[test]
 fn given_a_postgres_query_when_checking_types_and_names_then_findings_follow_postgresql_18_6() {
     let test_cases = [
+        QueryFindingsTestCase {
+            description: "ORDER BY a grouped name two bare columns give, one qualified (18.6: runs)",
+            sql: "SELECT o.status, status FROM orders AS o GROUP BY status ORDER BY status",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "GROUP BY reads the input column an aggregate output shadows",
+            sql: "SELECT SUM(quantity) AS quantity FROM orders GROUP BY quantity ORDER BY quantity",
+            expected_findings: &[],
+        },
         QueryFindingsTestCase {
             description: "an integer WHERE condition (18.6: 42804)",
             sql: "SELECT id FROM orders WHERE quantity",
@@ -588,6 +602,36 @@ fn given_row_values_and_bytea_date_add_or_regexp_replace_calls_when_checking_the
         assert_eq!(
             found,
             owned_findings(test_case.expected_findings),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_postgres_output_named_like_its_input_when_checking_grouping_then_the_name_reads_as_the_engine_reads_it()
+ {
+    let schema = typed_postgres_shop_schema();
+    let test_cases = [ShadowingTestCase {
+        description: "SUM(quantity) AS quantity beside its input column",
+        column: "quantity",
+        expected_readings: ShadowingReadings {
+            plain_names: None,
+            order_expression: Some("E230"),
+            having: Some("E230"),
+            duplicate_order: Some("E221"),
+            equal_duplicate_order: None,
+            duplicate_having: Some("E230"),
+            grouped_duplicate_order: Some("E221"),
+        },
+    }];
+    for test_case in test_cases {
+        assert_eq!(
+            shadowing_readings(
+                &|sql| found_findings(sql, (Dialect::PostgreSQL, &POSTGRES, &schema)),
+                test_case.column
+            ),
+            test_case.expected_readings,
             "{}",
             test_case.description
         );

@@ -146,3 +146,32 @@ pub(crate) struct StarOrderTestCase {
     pub(crate) sql: &'static str,
     pub(crate) expected_names: &'static [&'static str],
 }
+
+/// A finding as tests compare it: its code, message and start.
+pub(crate) type FoundFinding = (&'static str, String, usize);
+
+/// One dialect's reading of a name an aggregate output shares with its input column.
+pub(crate) struct ShadowingTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) column: &'static str,
+    pub(crate) expected_readings: ShadowingReadings,
+}
+
+/// The finding code, if any, each shadowing-output case gives under one dialect, from the engine's own reading.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct ShadowingReadings {
+    /// A bare, directed or parenthesized `ORDER BY v`, and `WHERE v > 3`, beside `SUM(v) AS v`.
+    pub(crate) plain_names: Option<&'static str>,
+    /// `ORDER BY v + 0` beside `SUM(v) AS v`.
+    pub(crate) order_expression: Option<&'static str>,
+    /// `HAVING v > 3` beside `SUM(v) AS v`, the input `v` ungrouped.
+    pub(crate) having: Option<&'static str>,
+    /// `ORDER BY v` beside `SUM(v) AS v, -MAX(v) AS v`.
+    pub(crate) duplicate_order: Option<&'static str>,
+    /// `ORDER BY v` beside `SUM(v) AS v, SUM(v) AS v`.
+    pub(crate) equal_duplicate_order: Option<&'static str>,
+    /// `HAVING v > 3` beside `SUM(v) AS v, -MAX(v) AS v`.
+    pub(crate) duplicate_having: Option<&'static str>,
+    /// `ORDER BY v` beside a bare `v` and `-SUM(v) AS v`, grouped by the input `v`.
+    pub(crate) grouped_duplicate_order: Option<&'static str>,
+}

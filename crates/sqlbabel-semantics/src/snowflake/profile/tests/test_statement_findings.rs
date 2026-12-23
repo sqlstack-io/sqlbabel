@@ -4,8 +4,12 @@ use sqlbabel_syntax::{CallMode, Dialect, ParseOptions};
 use crate::dialects::constants::SNOWFLAKE;
 use crate::lineage::_helpers::findings::statement::statement_findings;
 use crate::lineage::models::LineageContext;
-use crate::lineage::tests::helpers::{found_findings, owned_findings, shop_schema};
-use crate::lineage::tests::test_types::QueryFindingsTestCase;
+use crate::lineage::tests::helpers::{
+    found_findings, owned_findings, shadowing_readings, shop_schema, typed_shop_schema,
+};
+use crate::lineage::tests::test_types::{
+    QueryFindingsTestCase, ShadowingReadings, ShadowingTestCase,
+};
 
 #[test]
 fn given_a_query_when_resolving_its_names_then_unknown_ambiguous_and_unqualifiable_ones_are_found()
@@ -297,6 +301,36 @@ fn given_a_snowflake_query_when_a_name_or_window_is_definitely_wrong_then_it_is_
         assert_eq!(
             found_findings(test_case.sql, (Dialect::Snowflake, &SNOWFLAKE, &schema)),
             owned_findings(test_case.expected_findings),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_snowflake_output_named_like_its_input_when_checking_grouping_then_the_name_reads_as_the_engine_reads_it()
+ {
+    let schema = typed_shop_schema();
+    let test_cases = [ShadowingTestCase {
+        description: "SUM(amount) AS amount beside its input column",
+        column: "amount",
+        expected_readings: ShadowingReadings {
+            plain_names: None,
+            order_expression: None,
+            having: Some("E230"),
+            duplicate_order: Some("E221"),
+            equal_duplicate_order: Some("E221"),
+            duplicate_having: Some("E230"),
+            grouped_duplicate_order: Some("E221"),
+        },
+    }];
+    for test_case in test_cases {
+        assert_eq!(
+            shadowing_readings(
+                &|sql| found_findings(sql, (Dialect::Snowflake, &SNOWFLAKE, &schema)),
+                test_case.column
+            ),
+            test_case.expected_readings,
             "{}",
             test_case.description
         );

@@ -1,8 +1,10 @@
 use crate::bigquery::profile::tests::helpers::bigquery_findings;
 use crate::bigquery::profile::tests::helpers::typed_bigquery_shop_schema;
 use crate::bigquery::profile::tests::test_types::DeclaredTypesTestCase;
-use crate::lineage::tests::helpers::owned_findings;
-use crate::lineage::tests::test_types::{QueryFindingsTestCase, TypedShopSchema};
+use crate::lineage::tests::helpers::{owned_findings, shadowing_readings};
+use crate::lineage::tests::test_types::{
+    QueryFindingsTestCase, ShadowingReadings, ShadowingTestCase, TypedShopSchema,
+};
 
 #[test]
 fn given_a_bigquery_query_when_checking_it_then_findings_follow_googlesql() {
@@ -496,6 +498,33 @@ fn given_a_cast_to_a_range_when_checking_then_only_ranges_of_dates_and_times_or_
         assert_eq!(
             bigquery_findings(test_case.sql, &schema),
             owned_findings(test_case.expected_findings),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_bigquery_output_named_like_its_input_when_checking_grouping_then_the_name_reads_as_the_engine_reads_it()
+ {
+    let schema = typed_bigquery_shop_schema();
+    let test_cases = [ShadowingTestCase {
+        description: "SUM(quantity) AS quantity beside its input column",
+        column: "quantity",
+        expected_readings: ShadowingReadings {
+            plain_names: None,
+            order_expression: None,
+            having: None,
+            duplicate_order: Some("E221"),
+            equal_duplicate_order: Some("E221"),
+            duplicate_having: Some("E221"),
+            grouped_duplicate_order: Some("E221"),
+        },
+    }];
+    for test_case in test_cases {
+        assert_eq!(
+            shadowing_readings(&|sql| bigquery_findings(sql, &schema), test_case.column),
+            test_case.expected_readings,
             "{}",
             test_case.description
         );

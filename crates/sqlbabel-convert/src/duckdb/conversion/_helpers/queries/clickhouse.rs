@@ -17,18 +17,18 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION,
-    CLICKHOUSE_JOIN_SETTINGS, MICROS_PER_DAY, QUERY_RULE, WINDOW_RULE,
+    CLICKHOUSE_JOIN_SETTINGS, JSON_INDEX_DIGITS, MICROS_PER_DAY, QUERY_RULE, WINDOW_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
-fn unsupported(kind: &str) -> Refusal {
+pub(crate) fn unsupported(kind: &str) -> Refusal {
     refused(
         kind,
         format!("no typed ClickHouse conversion for this DuckDB {kind}"),
     )
 }
 
-fn quoted(name: &str) -> Result<String, Refusal> {
+pub(crate) fn quoted(name: &str) -> Result<String, Refusal> {
     if name.is_empty() || name.chars().any(char::is_control) || name.contains(['\\', '.']) {
         return Err(unsupported("identifier"));
     }
@@ -36,7 +36,7 @@ fn quoted(name: &str) -> Result<String, Refusal> {
 }
 
 /// ClickHouse has no nullable array, so a list column holds only non-NULL lists.
-fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
+pub(crate) fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
     if let DuckdbType::List(element) = ty {
         let inner = typed("x", element.get())?;
         let name = inner
@@ -58,13 +58,13 @@ fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
         DuckdbType::Boolean => "Bool",
         DuckdbType::Date => "Date32",
         DuckdbType::Timestamp => "DateTime64(6, 'UTC')",
-        DuckdbType::Varchar => "String",
+        DuckdbType::Varchar | DuckdbType::Json => "String",
         _ => return Err(unsupported("type")),
     };
     Ok(format!("CAST({value} AS Nullable({name}))"))
 }
 
-fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
+pub(crate) fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
     let mut inner = node;
     while let Some(("cast" | "paren" | "neg", payload)) = node_kind(inner) {
         if unit_type(&payload["to"]).is_some() {
@@ -74,7 +74,7 @@ fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
     }
     if !matches!(
         node_kind(inner),
-        Some(("literal" | "null" | "boolean" | "array", _))
+        Some(("literal" | "null" | "boolean" | "array" | "struct", _))
     ) {
         return Err(unsupported("literal"));
     }
@@ -96,6 +96,7 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
     Ok(match (constant, ty) {
         (Some(Constant::Null), DuckdbType::List(_)) => return Err(unsupported("NULL list")),
         (Some(Constant::Null), _) => "NULL".to_owned(),
+        (Some(Constant::Struct(known)), DuckdbType::Struct) => tuple(known)?,
         (Some(Constant::List(items)), DuckdbType::List(element)) => {
             let element = element.get();
             let cells = items
@@ -113,7 +114,7 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
             let text = temporal_text(sql)?;
             format!("'{text}'")
         }
-        (Some(Constant::Text(s)), DuckdbType::Varchar) if !s.contains('\0') => {
+        (Some(Constant::Text(s)), DuckdbType::Varchar | DuckdbType::Json) if !s.contains('\0') => {
             format!("'{}'", s.replace('\\', "\\\\").replace('\'', "\\'"))
         }
         _ => return Err(unsupported("literal")),
@@ -163,18 +164,35 @@ fn extract(part: &str, sql: &str, ty: DuckdbType) -> Result<(String, DuckdbType)
 }
 
 #[derive(Default)]
-struct Input {
-    scope: Scope,
-    rows: Vec<Vec<Emitted>>,
+pub(crate) struct Input {
+    pub(crate) scope: Scope,
+    pub(crate) rows: Vec<Vec<Emitted>>,
+    /// Each STRUCT column's fields, the same in every row.
+    pub(crate) records: Vec<(String, Vec<(String, DuckdbType)>)>,
+    /// Columns read unqualified, as in a statement on a table, which ClickHouse mutations name without an alias.
+    pub(crate) bare: bool,
 }
 
 impl Input {
+    /// A column as this input reads it.
+    fn column_sql(&self, name: &str) -> Result<String, Refusal> {
+        let column = quoted(name)?;
+        Ok(if self.bare {
+            column
+        } else {
+            format!("`src`.{column}")
+        })
+    }
+
     fn values(&self, node: &Value, log: &ProvenanceLog) -> Result<Vec<Constant>, Refusal> {
         if node.get("column").is_none() {
             let value = literal(node, log)?
                 .constant
                 .ok_or_else(|| unsupported("literal"))?;
             return Ok(vec![value; self.rows.len().max(1)]);
+        }
+        if struct_read(node, self) {
+            return self.fields(node);
         }
         let column = typed_input::column(node, &self.scope, unsupported)?;
         let i = self
@@ -187,6 +205,30 @@ impl Input {
             .iter()
             .map(|row| row[i].constant.clone().ok_or_else(|| unsupported("column")))
             .collect()
+    }
+
+    /// Each row's value of the STRUCT field `x.a` names, matched ignoring case as DuckDB does.
+    fn fields(&self, node: &Value) -> Result<Vec<Constant>, Refusal> {
+        let record = identifier(&node["column"]["table"])?;
+        let name = identifier(&node["column"]["name"])?;
+        let i = self
+            .scope
+            .columns
+            .iter()
+            .position(|(c, _)| c.eq_ignore_ascii_case(&record))
+            .ok_or_else(|| unsupported("struct"))?;
+        let mut values: Vec<Constant> = Vec::new();
+        for row in &self.rows {
+            let Some(Constant::Struct(known)) = &row[i].constant else {
+                return Err(unsupported("struct"));
+            };
+            let Some((_, _, value)) = known.iter().find(|(n, _, _)| n.eq_ignore_ascii_case(&name))
+            else {
+                return Err(unsupported("struct field"));
+            };
+            values.push(value.clone());
+        }
+        Ok(values)
     }
 }
 
@@ -226,6 +268,62 @@ fn distinct(columns: &Columns, rows: &[Vec<Emitted>]) -> Result<Vec<String>, Ref
     Ok(distinct)
 }
 
+/// A STRUCT constant as a named, typed tuple; field names must be distinct ignoring case.
+fn tuple(known: &[(String, DuckdbType, Constant)]) -> Result<String, Refusal> {
+    let mut parts: Vec<String> = Vec::new();
+    let mut schema: Vec<String> = Vec::new();
+    for (name, t, c) in known {
+        if name.is_empty()
+            || known
+                .iter()
+                .filter(|(n, _, _)| n.eq_ignore_ascii_case(name))
+                .count()
+                > 1
+        {
+            return Err(unsupported("struct field"));
+        }
+        let cast = typed("x", *t)?;
+        let inner = cast
+            .strip_prefix("CAST(x AS ")
+            .and_then(|s| s.strip_suffix(')'))
+            .ok_or_else(|| unsupported("struct field"))?;
+        parts.push(typed(&rendered(Some(c), *t)?, *t)?);
+        schema.push(format!("{} {inner}", quoted(name)?));
+    }
+    Ok(format!(
+        "CAST(tuple({}) AS Tuple({}))",
+        parts.join(", "),
+        schema.join(", ")
+    ))
+}
+
+/// Whether a qualified column reads a field of a STRUCT input rather than naming a relation.
+fn struct_read(node: &Value, input: &Input) -> bool {
+    let qualifier = &node["column"]["table"];
+    if qualifier.is_null() {
+        return false;
+    }
+    match identifier(qualifier) {
+        Ok(record) => input
+            .records
+            .iter()
+            .any(|(c, _)| c.eq_ignore_ascii_case(&record)),
+        Err(_) => false,
+    }
+}
+
+/// A STRUCT input cell and its schema; ClickHouse has no nullable tuple, so NULL refuses.
+fn struct_cell(
+    value: &Emitted,
+    column: &str,
+) -> Result<(String, Vec<(String, DuckdbType)>), Refusal> {
+    let Some(Constant::Struct(known)) = &value.constant else {
+        return Err(unsupported("NULL struct"));
+    };
+    let fields: Vec<(String, DuckdbType)> = known.iter().map(|(n, t, _)| (n.clone(), *t)).collect();
+    Ok((format!("{} AS {}", value.sql, quoted(column)?), fields))
+}
+
 fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, String), Refusal> {
     if with.is_null() && from.is_null() {
         return Ok((Input::default(), String::new()));
@@ -261,11 +359,22 @@ fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, Str
     }
     let distinct = distinct(&columns, &rows)?;
     let mut selects: Vec<String> = Vec::new();
+    let mut records: Vec<(String, Vec<(String, DuckdbType)>)> = Vec::new();
     for row in &rows {
         let mut cells: Vec<String> = Vec::new();
         for (value, (column, ty)) in row.iter().zip(&columns) {
             if matches!(ty, DuckdbType::List(_)) && matches!(value.constant, Some(Constant::Null)) {
                 return Err(unsupported("NULL list"));
+            }
+            if *ty == DuckdbType::Struct {
+                let (cell, fields) = struct_cell(value, column)?;
+                match records.iter().find(|(c, _)| c == column) {
+                    Some((_, seen)) if *seen != fields => return Err(unsupported("struct schema")),
+                    Some(_) => {}
+                    None => records.push((column.clone(), fields)),
+                }
+                cells.push(cell);
+                continue;
             }
             cells.push(format!(
                 "{} AS {}",
@@ -283,7 +392,12 @@ fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, Str
         ..Scope::default()
     };
     Ok((
-        Input { scope, rows },
+        Input {
+            scope,
+            rows,
+            records,
+            bare: false,
+        },
         format!("({})", selects.join(" UNION ALL ")),
     ))
 }
@@ -578,6 +692,26 @@ fn call(
     if field(call, "set_quantifier").as_str() != Some("none") {
         return Err(unsupported(&name));
     }
+    if matches!(name.as_str(), "struct_extract")
+        && let [record, index] = list(call, "args")
+        && let Some(read) = row_field(record, index, input, log)?
+    {
+        return Ok(read);
+    }
+    if matches!(name.as_str(), "struct_extract")
+        && let [record, key] = list(call, "args")
+        && record.get("column").is_some()
+        && let Some(Constant::Text(key)) = literal(key, log)?.constant
+    {
+        let (column, ty) = typed_input::column(record, &input.scope, unsupported)?;
+        if *ty != DuckdbType::Struct {
+            return Err(unsupported("struct_extract"));
+        }
+        return member(input, column, &key);
+    }
+    if list(call, "args").first().is_some_and(is_map) {
+        return map_call(&name, list(call, "args"), input, log);
+    }
     let args = list(call, "args")
         .iter()
         .map(|arg| scalar(arg, input, log))
@@ -623,6 +757,10 @@ fn call(
                 text,
             ))
         }
+        (
+            "json_extract" | "json_extract_string",
+            [(j, DuckdbType::Json), (_, DuckdbType::Varchar)],
+        ) => json_read(&name, (j, list(call, "args")), input, log),
         ("coalesce" | "ifnull", [(a, x), (b, y)]) if x == y => {
             Ok((format!("coalesce({a}, {b})"), *x))
         }
@@ -653,14 +791,34 @@ fn call(
     }
 }
 
-fn scalar(
+/// One scalar expression; `x.a` reads a STRUCT field only where no relation is named `x`.
+pub(crate) fn scalar(
     node: &Value,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
+    if let Some(column) = node.get("column")
+        && !column["table"].is_null()
+    {
+        let record = identifier(&column["table"])?;
+        let field_name = identifier(&column["name"])?;
+        if let Some((column, _)) = input
+            .records
+            .iter()
+            .find(|(c, _)| c.eq_ignore_ascii_case(&record))
+        {
+            if [&input.scope.alias, &input.scope.relation]
+                .iter()
+                .any(|n| n.as_ref().is_some_and(|n| n.eq_ignore_ascii_case(&record)))
+            {
+                return Err(unsupported("struct qualifier"));
+            }
+            return member(input, column, &field_name);
+        }
+    }
     if node.get("column").is_some() {
         let (name, ty) = typed_input::column(node, &input.scope, unsupported)?;
-        return Ok((format!("`src`.{}", quoted(name)?), *ty));
+        return Ok((input.column_sql(name)?, *ty));
     }
     match node_kind(node) {
         Some((kind @ ("add" | "sub" | "mul" | "operator" | "mod"), payload)) => {
@@ -675,6 +833,23 @@ fn scalar(
         }
         Some(("subscript", payload)) => {
             let node = understood(payload, "subscript", &["this", "index"])?;
+            if let Some(read) = row_field(field(node, "this"), field(node, "index"), input, log)? {
+                return Ok(read);
+            }
+            if field(node, "this").get("column").is_some()
+                && let (column, DuckdbType::Struct) =
+                    typed_input::column(field(node, "this"), &input.scope, unsupported)?
+            {
+                let Some(Constant::Text(key)) = literal(field(node, "index"), log)?.constant else {
+                    return Err(unsupported("subscript"));
+                };
+                return member(input, column, &key);
+            }
+            if is_map(field(node, "this")) {
+                let (m, ty) = map_value(field(node, "this"), input, log)?;
+                let key = text_key(field(node, "index"), log)?;
+                return Ok((typed(&format!("{m}[{key}]"), ty)?, ty));
+            }
             let (s, ty) = scalar(field(node, "this"), input, log)?;
             let (i, index) = scalar(field(node, "index"), input, log)?;
             return match (ty, index) {
@@ -734,6 +909,361 @@ fn scalar(
     Ok((typed(&value.sql, value.data_type)?, value.data_type))
 }
 
+/// Field `index` (from 1) of `row(...)` over bare columns is that column; DuckDB binds the index, so it must be a literal in range.
+fn row_field(
+    record: &Value,
+    index: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Some(("function", call)) = node_kind(record) else {
+        return Ok(None);
+    };
+    if !call["name"]
+        .as_str()
+        .is_some_and(|n| n.eq_ignore_ascii_case("row"))
+    {
+        return Ok(None);
+    }
+    let call = understood(call, "function", &["name", "args", "set_quantifier"])?;
+    let args = list(call, "args");
+    if field(call, "set_quantifier").as_str() != Some("none")
+        || args.iter().any(|arg| arg.get("column").is_none())
+    {
+        return Err(unsupported("row"));
+    }
+    let Some(Constant::Int(n)) = literal(index, log)?.constant else {
+        return Err(unsupported("row field"));
+    };
+    let position = usize::try_from(n).map_err(|_| unsupported("row field"))?;
+    let arg = position
+        .checked_sub(1)
+        .and_then(|i| args.get(i))
+        .ok_or_else(|| unsupported("row field"))?;
+    let (sql, ty) = scalar(arg, input, log)?;
+    if matches!(ty, DuckdbType::List(_) | DuckdbType::Struct) {
+        return Err(unsupported("row field"));
+    }
+    Ok(Some((sql, ty)))
+}
+
+/// A STRUCT column's field, named as DuckDB matches names: ignoring case.
+fn member(input: &Input, column: &str, name: &str) -> Result<(String, DuckdbType), Refusal> {
+    let (_, fields) = input
+        .records
+        .iter()
+        .find(|(c, _)| c == column)
+        .ok_or_else(|| unsupported("struct"))?;
+    let (field, ty) = fields
+        .iter()
+        .find(|(n, _)| n.eq_ignore_ascii_case(name))
+        .ok_or_else(|| unsupported("struct field"))?;
+    if field.contains(['\\', '\'']) {
+        return Err(unsupported("struct field"));
+    }
+    let read = format!("tupleElement({}, '{field}')", input.column_sql(column)?);
+    Ok((typed(&read, *ty)?, *ty))
+}
+
+/// Refuse JSON unless standard with whole integers only: the numbers DuckDB and ClickHouse print alike.
+fn plain_json(text: &str) -> Result<(), Refusal> {
+    if let Err(_error) = serde_json::from_str::<Value>(text) {
+        return Err(unsupported("JSON text"));
+    }
+    let mut in_string = false;
+    let mut escaped = false;
+    let mut number = String::new();
+    for c in text.chars().chain([' ']) {
+        if in_string {
+            escaped = !escaped && c == '\\';
+            in_string = escaped || c != '"';
+            continue;
+        }
+        if c == '-' || c.is_ascii_digit() {
+            number.push(c);
+            continue;
+        }
+        if matches!(c, '.' | 'e' | 'E') && !number.is_empty() {
+            return Err(unsupported("JSON number"));
+        }
+        if !number.is_empty() {
+            json_integer(&number)?;
+            number.clear();
+        }
+        in_string = c == '"';
+    }
+    Ok(())
+}
+
+/// Refuse a JSON integer outside Int64 when negative or outside UInt64 otherwise, which ClickHouse cannot parse.
+fn json_integer(token: &str) -> Result<(), Refusal> {
+    let fits = if token.starts_with('-') {
+        token.parse::<i64>().map(|_| ())
+    } else {
+        token.parse::<u64>().map(|_| ())
+    };
+    fits.map_err(|_| unsupported("JSON number"))
+}
+
+/// A `$.key` or `$.key[n]` path as ClickHouse JSON accessor arguments, whose indexes count from one.
+fn json_path(path: &str) -> Result<(String, Option<u32>), Refusal> {
+    let rest = path
+        .strip_prefix("$.")
+        .ok_or_else(|| unsupported("JSON path"))?;
+    let (key, index) = match rest.split_once('[') {
+        Some((key, tail)) => {
+            let n = tail
+                .strip_suffix(']')
+                .ok_or_else(|| unsupported("JSON path"))?;
+            if n.is_empty()
+                || n.len() >= JSON_INDEX_DIGITS
+                || !n.bytes().all(|b| b.is_ascii_digit())
+            {
+                return Err(unsupported("JSON path"));
+            }
+            let n: u32 = n.parse().map_err(|_| unsupported("JSON path"))?;
+            (key, Some(n + 1))
+        }
+        None => (rest, None),
+    };
+    if key.is_empty()
+        || key.starts_with(|c: char| c.is_ascii_digit())
+        || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    {
+        return Err(unsupported("JSON path"));
+    }
+    Ok((format!("'{key}'"), index))
+}
+
+/// json_extract and json_extract_string at a simple path: a missing path reads NULL, a null value `null`.
+fn json_read(
+    name: &str,
+    args: (&str, &[Value]),
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let (j, nodes) = args;
+    let [document, path] = nodes else {
+        return Err(unsupported(name));
+    };
+    let Some(Constant::Text(path)) = literal(path, log)?.constant else {
+        return Err(unsupported("JSON path"));
+    };
+    let (key, index) = json_path(&path)?;
+    let at = match index {
+        Some(n) => format!("{key}, {n}"),
+        None => key.clone(),
+    };
+    for value in input.values(document, log)? {
+        match value {
+            Constant::Null => {}
+            Constant::Text(text) => plain_json(&text)?,
+            _ => return Err(unsupported("JSON text")),
+        }
+    }
+    let has = match index {
+        Some(_) => format!("(JSONType({j}, {key}) = 'Array' AND JSONHas({j}, {at}))"),
+        None => format!("JSONHas({j}, {at})"),
+    };
+    if matches!(name, "json_extract") {
+        let raw = format!("if({has}, JSONExtractRaw({j}, {at}), NULL)");
+        return Ok((typed(&raw, DuckdbType::Json)?, DuckdbType::Json));
+    }
+    let kind = format!("JSONType({j}, {at})");
+    let text = format!(
+        "if({has} AND {kind} != 'Null', if({kind} = 'String', JSONExtractString({j}, {at}), JSONExtractRaw({j}, {at})), NULL)"
+    );
+    Ok((typed(&text, DuckdbType::Varchar)?, DuckdbType::Varchar))
+}
+
+/// Whether a node builds a DuckDB map, possibly in parentheses.
+fn is_map(node: &Value) -> bool {
+    match node_kind(node) {
+        Some(("paren", payload)) => is_map(&payload["this"]),
+        Some(("map", _)) => true,
+        Some(("function", payload)) => matches!(
+            payload["name"]
+                .as_str()
+                .map(str::to_ascii_lowercase)
+                .as_deref(),
+            Some("map" | "map_from_entries" | "map_concat")
+        ),
+        _ => false,
+    }
+}
+
+/// A non-NULL text literal, as a ClickHouse string literal.
+fn text_key(node: &Value, log: &ProvenanceLog) -> Result<String, Refusal> {
+    let value = literal(node, log)?;
+    if !matches!(value.constant, Some(Constant::Text(_))) {
+        return Err(unsupported("map key"));
+    }
+    Ok(value.sql)
+}
+
+/// The key and value nodes of a map literal, `map(keys, values)` or `map_from_entries(rows)`.
+fn map_pairs<'a>(node: &'a Value, name: &str) -> Result<Vec<(&'a Value, &'a Value)>, Refusal> {
+    let items = |node: &'a Value| -> Result<&'a [Value], Refusal> {
+        Ok(list(
+            understood(&node["array"], "array", &["expressions"])?,
+            "expressions",
+        ))
+    };
+    if let Some(map) = node.get("map") {
+        let fields = understood(map, "map", &["keys", "values"])?;
+        if list(fields, "keys").len() != list(fields, "values").len() {
+            return Err(unsupported("map"));
+        }
+        return Ok(list(fields, "keys")
+            .iter()
+            .zip(list(fields, "values"))
+            .collect());
+    }
+    let call = understood(
+        &node["function"],
+        "function",
+        &["name", "args", "set_quantifier"],
+    )?;
+    match (name, list(call, "args")) {
+        ("map", [keys, values]) if items(keys)?.len() == items(values)?.len() => {
+            Ok(items(keys)?.iter().zip(items(values)?).collect())
+        }
+        ("map_from_entries", [rows]) => {
+            let mut pairs: Vec<(&Value, &Value)> = Vec::new();
+            for row in items(rows)? {
+                let tuple = understood(&row["tuple"], "tuple", &["expressions"])?;
+                let [key, value] = list(tuple, "expressions") else {
+                    return Err(unsupported("map entry"));
+                };
+                pairs.push((key, value));
+            }
+            Ok(pairs)
+        }
+        _ => Err(unsupported("map")),
+    }
+}
+
+/// A DuckDB map of unique text keys over one scalar value type, as a ClickHouse Map of Nullable values.
+fn map_value(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    if let Some(("paren", payload)) = node_kind(node) {
+        return map_value(&payload["this"], input, log);
+    }
+    let name = node["function"]["name"]
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if matches!(name.as_str(), "map_concat") {
+        let call = understood(
+            &node["function"],
+            "function",
+            &["name", "args", "set_quantifier"],
+        )?;
+        let [a, b] = list(call, "args") else {
+            return Err(unsupported("map_concat"));
+        };
+        let (left, x) = map_value(a, input, log)?;
+        let (right, y) = map_value(b, input, log)?;
+        if x != y {
+            return Err(unsupported("map_concat"));
+        }
+        return Ok((format!("mapUpdate({left}, {right})"), x));
+    }
+    let pairs = map_pairs(node, &name)?;
+    let mut keys: Vec<String> = Vec::new();
+    let mut cells: Vec<String> = Vec::new();
+    let mut value_type: Option<DuckdbType> = None;
+    for (key, value) in pairs {
+        let key = text_key(key, log)?;
+        let (sql, ty) = scalar(value, input, log)?;
+        if keys.contains(&key)
+            || matches!(ty, DuckdbType::List(_) | DuckdbType::Struct)
+            || value_type.is_some_and(|t| t != ty)
+        {
+            return Err(unsupported("map"));
+        }
+        value_type = Some(ty);
+        cells.push(format!("{key}, {}", typed(&sql, ty)?));
+        keys.push(key);
+    }
+    let ty = value_type.ok_or_else(|| unsupported("empty map"))?;
+    let cast = typed("x", ty)?;
+    let inner = cast
+        .strip_prefix("CAST(x AS ")
+        .and_then(|s| s.strip_suffix(')'))
+        .ok_or_else(|| unsupported("map"))?;
+    Ok((
+        format!("CAST(map({}) AS Map(String, {inner}))", cells.join(", ")),
+        ty,
+    ))
+}
+
+/// A probe value for a map: a non-NULL literal of the map's value type.
+fn map_probe(
+    node: &Value,
+    ty: DuckdbType,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    if matches!(literal(node, log)?.constant, Some(Constant::Null) | None) {
+        return Err(unsupported("map probe"));
+    }
+    let (sql, probe) = scalar(node, input, log)?;
+    if probe != ty {
+        return Err(unsupported("map probe"));
+    }
+    Ok(sql)
+}
+
+/// A function reading a DuckDB map; NULL keys and probes refuse, as DuckDB answers them with NULL.
+fn map_call(
+    name: &str,
+    args: &[Value],
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let [map, rest @ ..] = args else {
+        return Err(unsupported(name));
+    };
+    let (m, ty) = map_value(map, input, log)?;
+    match (name, rest) {
+        ("map_extract_value", [key]) => {
+            let key = text_key(key, log)?;
+            Ok((typed(&format!("{m}[{key}]"), ty)?, ty))
+        }
+        ("map_contains", [key]) => {
+            let key = text_key(key, log)?;
+            Ok((
+                format!("toBool(mapContains({m}, {key}))"),
+                DuckdbType::Boolean,
+            ))
+        }
+        ("map_contains_value", [probe]) => {
+            let probe = map_probe(probe, ty, input, log)?;
+            Ok((
+                format!("toBool(has(mapValues({m}), {probe}))"),
+                DuckdbType::Boolean,
+            ))
+        }
+        ("map_contains_entry", [key, probe]) => {
+            let key = text_key(key, log)?;
+            let probe = map_probe(probe, ty, input, log)?;
+            Ok((
+                format!("toBool(mapContains({m}, {key}) AND ifNull({m}[{key}] = {probe}, false))"),
+                DuckdbType::Boolean,
+            ))
+        }
+        ("cardinality", []) => Ok((
+            format!("CAST(length({m}) AS Nullable(UInt64))"),
+            DuckdbType::Unsigned { bits: 64 },
+        )),
+        _ => Err(unsupported(name)),
+    }
+}
+
 /// DuckDB's 1-based element, from the end when negative; zero and NULL indexes read none, so refuse.
 fn element_at(
     (list, element): (&str, Element),
@@ -752,7 +1282,11 @@ fn element_at(
     Ok((typed(&format!("arrayElement({list}, {index})"), ty)?, ty))
 }
 
-fn predicate(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
+pub(crate) fn predicate(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
     let (kind, payload) = node_kind(node).ok_or_else(|| unsupported("where"))?;
     let signed = |node| {
         let (sql, ty) = scalar(node, input, log)?;
@@ -987,6 +1521,9 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     {
         return Err(unsupported("list result"));
     }
+    if columns.iter().any(|(_, ty)| *ty == DuckdbType::Struct) {
+        return Err(unsupported("struct result"));
+    }
     if joins(node) {
         sql.push_str(CLICKHOUSE_JOIN_SETTINGS);
     }
@@ -1193,6 +1730,7 @@ fn projection(
             return Err(unsupported("duplicate result name"));
         }
         if value.get("column").is_none()
+            || struct_read(value, input)
             || !typed_input::column(value, &input.scope, unsupported)?
                 .0
                 .eq_ignore_ascii_case(&name)

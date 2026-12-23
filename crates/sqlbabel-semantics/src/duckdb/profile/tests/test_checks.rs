@@ -1,12 +1,21 @@
 use sqlbabel_syntax::Dialect;
 
 use crate::dialects::constants::DUCKDB;
-use crate::lineage::tests::helpers::{found_findings, owned_findings, typed_duckdb_shop_schema};
-use crate::lineage::tests::test_types::QueryFindingsTestCase;
+use crate::lineage::tests::helpers::{
+    found_findings, owned_findings, shadowing_readings, typed_duckdb_shop_schema,
+};
+use crate::lineage::tests::test_types::{
+    QueryFindingsTestCase, ShadowingReadings, ShadowingTestCase,
+};
 
 #[test]
 fn given_a_duckdb_select_when_checking_its_scope_rules_then_broken_rules_are_found() {
     let test_cases = [
+        QueryFindingsTestCase {
+            description: "GROUP BY reads the input column an aggregate output shadows",
+            sql: "SELECT SUM(quantity) AS quantity FROM orders GROUP BY quantity ORDER BY quantity",
+            expected_findings: &[],
+        },
         QueryFindingsTestCase {
             description: "HAVING reads a column neither grouped nor aggregated",
             sql: "SELECT status, COUNT(*) AS n FROM orders GROUP BY status HAVING quantity > 0",
@@ -661,6 +670,36 @@ fn given_a_duckdb_columns_pattern_when_checking_then_one_matching_no_listed_colu
         assert_eq!(
             found_findings(test_case.sql, (Dialect::DuckDB, &DUCKDB, &schema)),
             owned_findings(test_case.expected_findings),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_duckdb_output_named_like_its_input_when_checking_grouping_then_the_name_reads_as_the_engine_reads_it()
+ {
+    let schema = typed_duckdb_shop_schema();
+    let test_cases = [ShadowingTestCase {
+        description: "SUM(quantity) AS quantity beside its input column",
+        column: "quantity",
+        expected_readings: ShadowingReadings {
+            plain_names: None,
+            order_expression: Some("E230"),
+            having: None,
+            duplicate_order: None,
+            equal_duplicate_order: None,
+            duplicate_having: None,
+            grouped_duplicate_order: None,
+        },
+    }];
+    for test_case in test_cases {
+        assert_eq!(
+            shadowing_readings(
+                &|sql| found_findings(sql, (Dialect::DuckDB, &DUCKDB, &schema)),
+                test_case.column
+            ),
+            test_case.expected_readings,
             "{}",
             test_case.description
         );

@@ -114,7 +114,7 @@ pub(crate) fn create_new(path: &Path, bytes: &[u8]) -> Result<(), EvidenceError>
 }
 
 /// The metadata of `case`'s result from `row`, its Arrow file hashing to `arrow_sha256`.
-fn metadata(
+pub(crate) fn metadata(
     (case, row): (&PendingCase, &JournalRow),
     error: Option<RecordedFailure>,
     (arrow_sha256, server_version): (Option<String>, &str),
@@ -148,7 +148,7 @@ fn metadata(
 }
 
 /// `column` as stored, its type named as the profile stores it.
-fn warehouse_column(column: &JournalColumn) -> WarehouseColumn {
+pub(crate) fn warehouse_column(column: &JournalColumn) -> WarehouseColumn {
     WarehouseColumn {
         name: column.name.clone(),
         type_code: None,
@@ -162,7 +162,7 @@ fn warehouse_column(column: &JournalColumn) -> WarehouseColumn {
 }
 
 /// An Arrow IPC file of `rows`, one text column per result column, and the rows it holds; `row_count` is how many the server returned.
-fn text_arrow(
+pub(crate) fn text_arrow(
     (described, rows): (&[JournalColumn], &[Vec<Option<String>>]),
     row_count: Option<usize>,
 ) -> Result<(Vec<u8>, ResultSet), String> {
