@@ -1057,12 +1057,12 @@ fn subscript(
         return text_subscript(&s, field(node, "index"), log);
     }
     let (i, index) = scalar(field(node, "index"), input, log)?;
-    return match (ty, index) {
+    match (ty, index) {
         (DuckdbType::List(element), DuckdbType::Signed { .. }) => {
             element_at((&s, element), (&i, field(node, "index")), input, log)
         }
         _ => Err(unsupported("subscript")),
-    };
+    }
 }
 
 /// One scalar expression; `x.a` reads a STRUCT field only where no relation is named `x`.
