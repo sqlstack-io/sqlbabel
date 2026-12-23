@@ -162,7 +162,8 @@ fn submicro_inputs(node: &Value) -> Option<Payload> {
         matches!(scalar(&item["alias"]["this"]["cast"]["this"]["function"]), Ok((op, [arg]))
             if matches!(op.as_str(), "hour" | "minute" | "second") && arg.get("column").is_some())
     });
-    if !compare && !time_parts {
+    let nulls = items.iter().all(null_test);
+    if !compare && !time_parts && !nulls {
         for item in items {
             if whole_second_format(&item["alias"]["this"]) {
                 continue;
@@ -222,7 +223,9 @@ fn submicro_inputs(node: &Value) -> Option<Payload> {
             let Ok(_) = understood(&cast["to"], "type", &["data_type", "name", "spelling"]) else {
                 return None;
             };
-            if time_parts {
+            if time_parts
+                || nulls && unit_type(&cast["to"]) == Some((DuckdbType::Time, NANOSECOND_DIGITS))
+            {
                 *cast = whole_time(cast)?;
                 continue;
             }
@@ -271,10 +274,59 @@ fn stamp_parts(text: &str) -> Option<(&str, i64)> {
     (instant < i64::MAX).then_some((kept, instant))
 }
 
+fn formatted_null(item: &Value) -> bool {
+    let mut value = &item["alias"]["this"];
+    if let Some(concat) = value.get("concat") {
+        if literal(&concat["right"]).is_err() {
+            return false;
+        }
+        value = &concat["left"];
+    }
+    let Ok((op, [arg, pattern])) = scalar(&value["function"]) else {
+        return false;
+    };
+    if !matches!(op.as_str(), "strftime") || literal(pattern).is_err() {
+        return false;
+    }
+    let clock = match scalar(&arg["function"]) {
+        Ok((zone, [_, clock])) if matches!(zone.as_str(), "timezone") => clock,
+        _ => arg,
+    };
+    clock["cast"]["this"].get("null").is_some()
+}
+
+fn null_test(item: &Value) -> bool {
+    let value = &item["alias"]["this"]["paren"]["this"]["case"];
+    matches!(value["whens"].as_array().map(Vec::as_slice), Some([pair])
+        if pair[0]["is_null"]["this"].get("column").is_some()
+            && pair[1].get("boolean").is_some()
+            && value["else_"].is_null() && value["this"].is_null())
+}
+
+fn literal_clock_row(node: &Value) -> bool {
+    let Ok(_) = understood(node, "select", &["expressions", "with", "from"]) else {
+        return false;
+    };
+    let Some([cte]) = node["with"]["ctes"].as_array().map(Vec::as_slice) else {
+        return false;
+    };
+    let Ok(row) = understood(&cte["this"]["select"], "select", &["expressions"]) else {
+        return false;
+    };
+    list(row, "expressions").iter().all(|item| {
+        let value = &item["alias"]["this"];
+        value["cast"]["this"].get("literal").is_some()
+            || matches!(scalar(&value["function"]), Ok((op, [_])) if op == "unhex")
+    })
+}
+
 /// Mixed comparisons can overflow when DuckDB promotes a regular timestamp to nanoseconds.
 pub(super) fn exact_clock_inputs(node: &Value) -> Option<Payload> {
     let select = node.as_object()?;
-    if !list(select, "expressions").iter().all(clock_consumer) {
+    let items = list(select, "expressions");
+    let nulls = (items.iter().all(formatted_null) || items.iter().all(null_test))
+        && literal_clock_row(node);
+    if !nulls && !items.iter().all(clock_consumer) {
         return None;
     }
     let mut result = select.clone();
@@ -284,23 +336,31 @@ pub(super) fn exact_clock_inputs(node: &Value) -> Option<Payload> {
         match value {
             Value::Array(items) => stack.extend(items),
             Value::Object(fields) => {
+                if nulls
+                    && let Some(call) = fields.get("function")
+                    && matches!(scalar(call), Ok((op, [_])) if op == "unhex")
+                {
+                    continue;
+                }
                 if fields.get("function").is_some_and(|call| {
                     let Ok((op, args)) = scalar(call) else {
                         return true;
                     };
                     match op.as_str() {
                         "strftime" | "make_timestamp_ns" | "epoch_ns" | "count" | "sha256" => false,
+                        "timezone" if nulls => false,
                         "make_timestamp" => !matches!(args, [arg] if arg.get("paren").is_some()),
                         _ => !calendar_part(&op),
                     }
                 }) || fields.contains_key("subquery_expression")
                     || fields.contains_key("interval")
                     || fields.get("literal_type").and_then(Value::as_str) == Some("timestamp")
-                    || ["cast", "try_cast"].iter().any(|key| {
-                        fields.get(*key).is_some_and(|cast| {
-                            matches!(cast["to"]["data_type"].as_str(), Some("timestamp"))
+                    || !nulls
+                        && ["cast", "try_cast"].iter().any(|key| {
+                            fields.get(*key).is_some_and(|cast| {
+                                matches!(cast["to"]["data_type"].as_str(), Some("timestamp"))
+                            })
                         })
-                    })
                 {
                     return None;
                 }
@@ -409,6 +469,9 @@ pub(super) fn positional_rows(node: &Value) -> Result<Option<Value>, Refusal> {
         };
         let mut replaced = false;
         for (item, id) in items.iter_mut().zip(&names) {
+            if item["paren"]["this"]["neg"]["this"]["cast"].is_object() {
+                *item = field(understood(&item["paren"], "paren", &["this"])?, "this").clone();
+            }
             if item.get("alias").is_none() {
                 if id.is_null()
                     || (!matches!(scalar(&item["function"]), Ok((op, [_])) if op == "unhex")

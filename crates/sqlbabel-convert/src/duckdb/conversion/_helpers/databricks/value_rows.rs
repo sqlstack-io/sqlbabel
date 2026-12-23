@@ -1,14 +1,18 @@
 //! Bind a CTE's outer column names before deriving input types and literal facts.
 
+use crate::duckdb::conversion::_helpers::databricks::{
+    aggregates::distinct_keys, expressions::name, query::project,
+};
 use serde_json::{Value, json};
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
-use crate::duckdb::conversion::_helpers::support::tree::{field, list, outside, understood};
+use crate::duckdb::conversion::_helpers::support::tree::{field, flag, list, outside, understood};
 use crate::duckdb::conversion::constants::MAX_TREE_DEPTH;
-use crate::duckdb::conversion::models::DuckdbType;
+use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 fn typed_cell(cell: &Value, to: &Value) -> Result<Value, Refusal> {
     let kind = target_type(to)?;
@@ -80,4 +84,59 @@ pub(super) fn named_rows(node: &Value, names: &[Value]) -> Result<Option<Value>,
         });
     }
     Ok(result)
+}
+pub(super) fn renamed_fixture(
+    sub: &Value,
+    items: &[Value],
+    log: &ProvenanceLog,
+) -> Result<(String, Input), Refusal> {
+    let invalid = || {
+        outside(
+            "with",
+            "expected a positional projection of literal rows".to_owned(),
+        )
+    };
+    let sub = understood(sub, "subquery", &["this", "alias", "column_aliases"])?;
+    let alias = name(field(sub, "alias"))?;
+    let tree = named_rows(field(sub, "this"), &[])?.ok_or_else(invalid)?;
+    let (sql, mut source) = rows(&tree, log)?;
+    let names = list(sub, "column_aliases");
+    if names.len() != source.columns.len() || names.len() != items.len() {
+        return Err(invalid());
+    }
+    for ((key, ty), (id, item)) in source.columns.iter().zip(names.iter().zip(items)) {
+        let column = &item["alias"]["this"]["column"];
+        if !matches!(ty, DuckdbType::Decimal { scale: 0, .. })
+            || name(id)? != *key
+            || name(&column["name"])? != *key
+            || name(&column["table"])? != alias
+        {
+            return Err(invalid());
+        }
+    }
+    source.relation = Some((alias.clone(), alias.clone()));
+    let (projection, mut output) = project(items, Some(&source), log)?;
+    output.distinct = distinct_keys(&tree, &output);
+    Ok((
+        format!("SELECT {projection} FROM ({sql}) AS `{alias}`"),
+        output,
+    ))
+}
+
+pub(super) fn rows(node: &Value, log: &ProvenanceLog) -> Result<(String, Input), Refusal> {
+    if let Some(union) = node.get("union") {
+        let fields = understood(union, "union", &["left", "right", "all"])?;
+        let (left, columns) = rows(field(fields, "left"), log)?;
+        let (right, other) = rows(field(fields, "right"), log)?;
+        if !flag(fields, "all") || columns != other {
+            return Err(outside(
+                "union",
+                "expected UNION ALL with equal column types and names".to_owned(),
+            ));
+        }
+        return Ok((format!("{left} UNION ALL {right}"), columns));
+    }
+    let select = understood(&node["select"], "select", &["expressions"])?;
+    let (items, columns) = project(list(select, "expressions"), None, log)?;
+    Ok((format!("SELECT {items}"), columns))
 }

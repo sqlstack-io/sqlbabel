@@ -23,6 +23,7 @@ from scripts.compatibility.constants import (
     ARRAY,
     ARRAY_ELEMENT,
     ARRAY_INPUTS,
+    ARRAY_TEXT_OUTPUT,
     BAG,
     BIGQUERY,
     BIGQUERY_NUMERIC,
@@ -31,19 +32,36 @@ from scripts.compatibility.constants import (
     CLOSED_SETUP,
     DATABRICKS,
     DATABRICKS_ARRAY,
+    DECIMAL_QUOTIENT,
     EMPTY,
     EXACT_TYPES,
     FIXED,
     FLOAT_VECTOR,
+    FOLD_COMPARISON,
+    FOLD_GUARD,
+    FOLD_INPUT,
+    GEOMETRY_GUARD,
     INT_VECTOR,
+    JSON_EXPONENT_CALL,
+    JSON_INPUT,
+    JSON_OBJECT_CALL,
+    JSON_OBJECT_CAST,
+    JSON_ORDER,
+    JSON_TEXT_CALL,
+    JSON_TYPE_CALL,
     MAP_CHECK,
     MAP_OUTPUT,
     MAP_TYPES,
+    MAX_VARIANCE_ROWS,
     MAX_ZIP_FIELDS,
     NORM_CHECK,
     NUMERIC,
+    OBJECT_OUTPUT,
+    OBJECT_TYPES,
     ORDERED,
     REAL,
+    REMOVE_AT_CALL,
+    REMOVE_AT_FILTER,
     REPLAY_ENGINES,
     ROUTE_REPLAY,
     ROWS,
@@ -57,6 +75,10 @@ from scripts.compatibility.constants import (
     UNION_CHECK,
     UNION_VALUES,
     UNIQUE_VALUES,
+    VARIANCE_GUARD,
+    VARIANCE_INPUT,
+    VARIANCE_SQUARES,
+    VARIANCE_SUMS,
     VECTOR,
     VECTOR_BOUND,
     VECTOR_CHECK,
@@ -151,9 +173,29 @@ def _array(value: object) -> tuple:
     return tuple(items)
 
 
+def _single_key(pairs: list[tuple]) -> Row:
+    if len(pairs) > 1:
+        raise InputMismatch("object key order is unproved")
+    return dict(pairs)
+
+
+def _unsupported_number(text: str) -> None:
+    raise InputMismatch(f"unsupported object number: {text}")
+
+
 def _cell(*, value: object, kind: str) -> object:
     if value is None:
         return None
+    if kind == OBJECT_OUTPUT:
+        document: object = json.loads(
+            str(value),
+            object_pairs_hook=_single_key,
+            parse_float=_unsupported_number,
+            parse_constant=_unsupported_number,
+        )
+        if not isinstance(document, dict):
+            raise InputMismatch("expected a JSON object")
+        return json.dumps(document, allow_nan=False)
     if kind == ARRAY and isinstance(value, str):
         return _array(json.loads(value, object_pairs_hook=_zip_object))
     if kind == APPENDED_ARRAY and isinstance(value, str):
@@ -315,6 +357,7 @@ def _compare(
                 and a["name"] == b["name"] == c[0]
                 and (
                     (a["type_name"], str(c[1]), b["type_name"]) == DATABRICKS_ARRAY
+                    or (a["type_name"], str(c[1]), b["type_name"]) == OBJECT_TYPES
                     or MAP_CHECK in sql
                     and (a["type_name"], str(c[1]), b["type_name"]) == MAP_TYPES
                     or a["type_name"] == VECTOR
@@ -527,9 +570,509 @@ def _map_sites(sql: str) -> set[str]:
     return {tag for tag, count in sites.items() if sql.count("#" + tag) == count}
 
 
+def _projection_input(*, query: str, cast_object: bool) -> bool:
+    positional: re.Match[str] | None = re.fullmatch(
+        r'SELECT \* REPLACE \(CAST\("ORDINAL" AS DECIMAL\(\d+,0\)\) AS "ORDINAL"\) FROM \((.*)\)',
+        query,
+    )
+    if positional:
+        query = positional[1]
+    ordinal: str = r"\d+" if positional else r"CAST\(\d+ AS DECIMAL\(\d+,0\)\)"
+    for i, branch in enumerate(query.split(" UNION ALL SELECT ")):
+        match: re.Match[str] | None = re.fullmatch(
+            (f'SELECT {ordinal} AS "ORDINAL", ' if not i else f"{ordinal}, ")
+            + r"(?:'([^']*)'|CAST\(NULL AS VARCHAR\))"
+            + ("" if i else ' AS "A"'),
+            branch,
+        )
+        if not match:
+            return False
+        if match[1] is None:
+            continue
+        try:
+            item: object = json.loads(match[1], object_pairs_hook=_single_key)
+            if cast_object and isinstance(item, str):
+                item = json.loads(item, object_pairs_hook=_single_key)
+        except (ValueError, InputMismatch):
+            return False
+        if isinstance(item, float) and not math.isfinite(item):
+            return False
+        if cast_object and not isinstance(item, dict):
+            return False
+    return True
+
+
+def _json_projection_sites(sql: str) -> set[str]:
+    """Only direct projections of the registered writer's complete literal column."""
+    _, marker, body = sql.partition(JSON_INPUT)
+    query, end, projection = body.partition(") SELECT ")
+    if (
+        not marker
+        or not end
+        or not projection.removesuffix(') AS "_sqlbabel_output"').endswith(JSON_ORDER)
+    ):
+        return set()
+    tags: Counter[str] = Counter(
+        re.findall(
+            r"sqlbabel\.json_checked_v7\('#([a-f0-9]{12})', CAST\(\"INPUT\"\.\"A\" AS VARCHAR\), "
+            r"false, CAST\(\[\] AS VARCHAR\[\]\), \['\$'\]\)",
+            projection,
+        )
+    )
+    if (
+        not tags
+        or (JSON_TYPE_CALL not in projection and JSON_EXPONENT_CALL not in projection)
+        or not _projection_input(query=query, cast_object=JSON_OBJECT_CAST in projection)
+    ):
+        return set()
+    tags.update(
+        re.findall(
+            r"sqlbabel:100071#([a-f0-9]{12}): Failed to cast variant value to OBJECT", projection
+        )
+    )
+    if JSON_OBJECT_CAST in projection:
+        tags.update(
+            re.findall(
+                r"sqlbabel\.json_checked_v7\('#([a-f0-9]{12})', CAST\(json_extract_string\(v, "
+                r"'\$'\) AS VARCHAR\), false, CAST\(\[\] AS VARCHAR\[\]\), \['\$'\]\)",
+                projection,
+            )
+        )
+    wrapper: re.Match[str] | None = re.match(
+        r"^SELECT \* REPLACE \(CAST\(sqlbabel\.variant_json_text_v2\('#([a-f0-9]{12})', "
+        r'"(\w+)"\) AS JSON\) AS "\2"\) FROM \(',
+        sql,
+    )
+    if wrapper:
+        tags[wrapper[1]] += 1
+    return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
+
+
+def _quotient_sites(sql: str) -> set[str]:
+    """The registered helper raises only on zero. Check its divisor against the original guard."""
+    sites: list[str] = re.findall(r"sqlbabel\.decimal_quotient_v2\('#([a-f0-9]{12})', ", sql)
+    if len(sites) != 1 or sql.count(DECIMAL_QUOTIENT) != 1 or sql.count("#" + sites[0]) != 1:
+        return set()
+    before, _, args = sql.partition(DECIMAL_QUOTIENT)
+    if re.search(r" AS HUGEINT\), 2678400000000000, 6, true\) AS DECIMAL\(38,0\)\)", args):
+        return set(sites)
+    guard: re.Match[str] | None = re.search(
+        r'CASE WHEN (count\((?:DISTINCT )?"\w+"\."\w+"\)(?: OVER \([^()]*\))?) '
+        r"< ([12]) THEN NULL ELSE CAST\(CAST\($",
+        before,
+    )
+    if not guard:
+        return set()
+    count: str = guard[1]
+    factor: str = count if int(guard[2]) == 1 else f"({count} - 1)"
+    divisor: str = f", CAST(CAST({count} * {factor} AS DECIMAL(38,0)) AS HUGEINT), 6, true)"
+    return set(sites) if divisor in args else set()
+
+
+def _text_variance_sites(sql: str) -> set[str]:
+    """The writer verifies the moment formula. Bound both sums in exact half units."""
+    query, _, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
+    branches: list[str] = query.split(" UNION ALL SELECT ")
+    if not sql.startswith(JSON_INPUT) or len(branches) > MAX_VARIANCE_ROWS:
+        return set()
+    for i, branch in enumerate(branches):
+        if not re.fullmatch(
+            ("" if i else "SELECT ")
+            + r"CAST\([0-9]+ AS DECIMAL\([0-9]+,0\)\)"
+            + ("" if i else ' AS "ORDINAL"')
+            + r", '-?[0-9]{1,3}(?:\.5)?'"
+            + ("" if i else ' AS "X"'),
+            branch,
+        ):
+            return set()
+    casts: list[str] = re.findall(r"sqlbabel:100038#([a-f0-9]{12}):", projection)
+    sums: list[str] = re.findall(r"float_sum_order#([a-f0-9]{12}):", projection)
+    if (
+        VARIANCE_INPUT not in projection
+        or not projection.endswith(' FROM "INPUT"')
+        or len(casts) != 1
+        or len(sums) != VARIANCE_SUMS
+        or sums[0] != sums[1]
+        or casts[0] == sums[0]
+        or projection.count("#") != len(casts) + len(sums)
+    ):
+        return set()
+    return {casts[0], sums[0]}
+
+
+def _fold_sites(sql: str) -> set[str]:
+    """The writer matches the complete fold. Check every input against the safe alphabet."""
+    query, _, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
+    if not sql.startswith(JSON_INPUT) or not projection.endswith(JSON_ORDER):
+        return set()
+    wrapper: re.Match[str] | None = re.fullmatch(
+        r'SELECT \* REPLACE \(CAST\("ORDINAL" AS DECIMAL\(\d+,0\)\) AS "ORDINAL"\) FROM \((.*)\)',
+        query,
+        re.DOTALL,
+    )
+    ordinal: str = r"\d+" if wrapper else r"CAST\(\d+ AS DECIMAL\(\d+,0\)\)"
+    branches: list[str] = (wrapper[1] if wrapper else query).split(" UNION ALL SELECT ")
+    if not re.fullmatch(
+        rf'SELECT {ordinal} AS "ORDINAL", {FOLD_INPUT} AS "[AS]", '
+        rf'{FOLD_INPUT} AS "P"(?:, {FOLD_INPUT} AS "R")?',
+        branches[0],
+    ) or not all(
+        re.fullmatch(rf"{ordinal}, {FOLD_INPUT}, {FOLD_INPUT}(?:, {FOLD_INPUT})?", branch)
+        for branch in branches[1:]
+    ):
+        return set()
+    tags: list[str] = re.findall(
+        r"lambda folded: CASE WHEN regexp_matches\(folded, '\[[^']+\]'\) THEN "
+        r"CAST\(CAST\(CAST\('case_folding#([a-f0-9]{12}): "
+        r"case-insensitive text holding a letter whose folding no recording shows' AS INTEGER\)",
+        projection,
+    )
+    inputs: list[str] = re.findall(
+        r'lower\(list_transform\(\[(?:list_transform\(\[)?"INPUT"\."([ASPR])"\]', projection
+    )
+    if (
+        len(tags) != len(inputs)
+        or len(tags) != sql.count("#")
+        or len(tags) != projection.count("lambda folded:")
+    ):
+        return set()
+    return set(tags)
+
+
+def _literal_kind_sites(sql: str) -> set[str]:
+    """Recheck every literal before discharging checked parsing or a typed-string guard."""
+    query, separator, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
+    if not separator or not projection.endswith(JSON_ORDER) or JSON_TYPE_CALL not in projection:
+        return set()
+    positional: re.Match[str] | None = re.fullmatch(
+        r'SELECT \* REPLACE \(CAST\("ORDINAL" AS DECIMAL\(\d+,0\)\) AS "ORDINAL"\) FROM \((.*)\)',
+        query,
+    )
+    ordinal: str = r"\d+" if positional else r"CAST\(\d+ AS DECIMAL\(\d+,0\)\)"
+    tags: Counter[str] = Counter()
+    branches: str = positional[1] if positional else query
+    for i, branch in enumerate(branches.split(" UNION ALL SELECT ")):
+        match: re.Match[str] | None = re.fullmatch(
+            (f'SELECT {ordinal} AS "ORDINAL", ' if not i else f"{ordinal}, ")
+            + r"(?:json\('([^']*)'\)|CAST\(NULL AS JSON\)|"
+            r"sqlbabel\.json_checked_v7\('#([a-f0-9]{12})', CAST\('([^']*)' AS VARCHAR\), "
+            r"false, CAST\(\[\] AS VARCHAR\[\]\), \['\$'\]\))" + ("" if i else r' AS "\w+"'),
+            branch,
+        )
+        if not match:
+            return set()
+        text: str | None = match[3] if match[2] else match[1]
+        if text is None:
+            continue
+        try:
+            value: object = json.loads(text, parse_constant=_unsupported_number)
+        except (ValueError, InputMismatch):
+            return set()
+        if re.search(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", json.dumps(value)):
+            return set()
+        if match[2]:
+            if not (
+                (isinstance(value, str) and not re.search(r"\\u|\x00", text))
+                or re.fullmatch(r"[1-9][0-9]{19,37}|(?:0|[1-9][0-9]{0,17})\.0", text)
+            ):
+                return set()
+            tags[match[2]] += 1
+    tags.update(
+        re.findall(
+            r"CAST\('variant_typed_values#([a-f0-9]{12}): a string that may be a typed value "
+            r"in Snowflake' AS INTEGER\)",
+            projection,
+        )
+    )
+    return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
+
+
+def _typed_literal_sites(sql: str) -> set[str]:
+    """Check the hex pairs, retained decimal digits and UTC millisecond inputs independently."""
+    query, separator, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
+    if not separator or not projection.endswith(JSON_ORDER):
+        return set()
+    tags: Counter[str] = Counter()
+    for branch in query.split(" UNION ALL SELECT "):
+        cell: str = re.sub(
+            r'^(?:SELECT )?CAST\(\d+ AS DECIMAL\(\d+,0\)\)(?: AS "ORDINAL")?, ', "", branch
+        )
+        clock: re.Match[str] | None = re.match(
+            r"list_transform\(\[CAST\('\d{4}-\d\d-\d\d(?: \d\d:\d\d:\d\d(?:\.\d{1,3})?"
+            r"(?:[+-]\d\d:\d\d)?)?' AS (?:DATE|TIMESTAMP|TIMESTAMP_NS|TIMESTAMPTZ)\)\], lambda t: ",
+            cell,
+        )
+        binary: re.Match[str] | None = re.match(
+            r"unhex\(list_transform\(\[(?:'(?:[0-9A-Fa-f]{2})*'|NULL)\], lambda src: ", cell
+        )
+        number: re.Match[str] | None = re.match(
+            r"sqlbabel\.json_checked_v7\('#([a-f0-9]{12})', CAST\(list_transform\("
+            r"\[CAST\(([0-9]{1,9})\.([0-9]{1,5}) AS DECIMAL\((\d+),(\d+)\)\)\], lambda d: ",
+            cell,
+        )
+        floating: re.Match[str] | None = re.match(
+            r"CAST\(list_transform\(\[CAST\(CAST\(([0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)"
+            r" AS DOUBLE\) AS DOUBLE\)\], lambda held_double: ",
+            cell,
+        )
+        if floating and 0 < float(floating[1]) < math.inf:
+            tags.update(
+                re.findall(
+                    r"json_fidelity#([a-f0-9]{12}): a FLOAT in a VARIANT that is negative zero",
+                    cell,
+                )
+            )
+        elif clock:
+            tags.update(
+                re.findall(r"variant_typed_values#([a-f0-9]{12}): a value whose VARIANT text", cell)
+            )
+        elif binary:
+            tags.update(
+                re.findall(
+                    r"sqlbabel:100115#([a-f0-9]{12}): The following string is not a "
+                    r"legal hex-encoded value",
+                    cell,
+                )
+            )
+        elif (
+            number
+            and len(number[3]) == int(number[5])
+            and len(number[2] + number[3]) <= int(number[4])
+        ):
+            tags[number[1]] += 1
+        else:
+            return set()
+    return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
+
+
+def _point_sites(sql: str) -> set[str]:
+    """Point constructors and their binary encodings preserve both coordinates."""
+    query, separator, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
+    if not separator or not projection.endswith(' FROM "INPUT"'):
+        return set()
+    cells: str = re.sub(r'^SELECT CAST\(\d+ AS DECIMAL\(\d+,0\)\) AS "ORDINAL", ', "", query)
+    number: str = r"(?:0|-?[1-9]|-?[1-7][0-9]|-?80)"
+    tags: Counter[str] = Counter(
+        re.findall(
+            r"CAST\('sqlbabel:10028[12]#([a-f0-9]{12}): Not a point' AS INTEGER\)", projection
+        )
+    )
+    if re.fullmatch(rf"'POINT\({number} {number}\)' AS \"V\"", cells):
+        parsed: list[str] = re.findall(
+            r"CAST\('sqlbabel:100256#([a-f0-9]{12}): Error parsing geometry input' AS INTEGER\)",
+            projection,
+        )
+        direct: int = projection.count(
+            'list_transform(["INPUT"."V"], lambda raw: IF(regexp_matches(raw, '
+        )
+        binary: int = projection.count(
+            'hex(list_transform([list_transform([list_transform(["INPUT"."V"]'
+        )
+        if (
+            not direct
+            or direct + binary != len(parsed)
+            or binary != projection.count("Expected a point for binary output")
+        ):
+            return set()
+        tags.update(parsed)
+    elif not re.fullmatch(
+        rf'CAST\({number} AS DOUBLE\) AS "X", CAST\({number} AS DOUBLE\) AS "Y"', cells
+    ) or not projection.count('row("INPUT"."X","INPUT"."Y")],lambda pt:'):
+        return set()
+    return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
+
+
+def _rectangle_sites(*, query: str, projection: str) -> set[str]:
+    """Both operands parse and the denominator has positive width and height."""
+    cells: str = re.sub(r'^SELECT CAST\(\d+ AS DECIMAL\(\d+,0\)\) AS "ORDINAL", ', "", query)
+    left, separator, right = cells.removesuffix(' AS "W"').partition(' AS "V", ')
+    if not separator or not cells.endswith(' AS "W"'):
+        return set()
+    for operand in (left, right):
+        ring: re.Match[str] | None = re.fullmatch(
+            r"'POLYGON\(\(([0-9]) 0,([0-9]) 0,\2 ([1-9]),\1 \3,\1 0\)\)'", operand
+        )
+        if not (ring and int(ring[1]) < int(ring[2])) and not re.fullmatch(
+            r"CAST\(NULL AS VARCHAR\)|'POINT\([0-7]?[0-9] [0-7]?[0-9]\)'", operand
+        ):
+            return set()
+    tags: Counter[str] = Counter(
+        re.findall(
+            r"CAST\('sqlbabel:100256#([a-f0-9]{12}): Error parsing geometry input' AS INTEGER\)",
+            projection,
+        )
+    )
+    if len(re.findall(r'list_transform\(\["INPUT"\."[VW]"\], lambda raw:', projection)) != sum(
+        tags.values()
+    ):
+        return set()
+    if left.startswith("'POLYGON((") and right.startswith("'POLYGON(("):
+        tags.update(
+            re.findall(
+                r"CAST\('sqlbabel:100051#([a-f0-9]{12}): Division by zero' AS INTEGER\)", projection
+            )
+        )
+    return {tag for tag, count in tags.items() if projection.count("#" + tag) == count}
+
+
+def _shape_sites(sql: str) -> set[str]:
+    """A canonical WKT literal parses before the reader checks the shape's domain."""
+    query, separator, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
+    if not separator or not re.search(
+        r' FROM "INPUT"(?: ORDER BY "INPUT"\."ORDINAL" ASC NULLS LAST)?$', projection
+    ):
+        return set()
+    if query.endswith(' AS "W"'):
+        return _rectangle_sites(query=query, projection=projection)
+    coordinate: str = r"(?:0|-?[1-9][0-9]{0,8})"
+    pair: str = rf"{coordinate} {coordinate}"
+    shape: str = (
+        rf"POINT\({pair}\)|LINESTRING\({pair}(?:,{pair})+\)"
+        rf"|POLYGON\(\(({pair})(?:,{pair}){{2,3}},\1\)\)"
+    )
+    for index, branch in enumerate(query.split(" UNION ALL SELECT ")):
+        cell: str = re.sub(r"^CAST\(\d+ AS DECIMAL\(\d+,0\)\)", "", branch.removeprefix("SELECT "))
+        if not index:
+            if not cell.startswith(' AS "ORDINAL", ') or not cell.endswith(' AS "V"'):
+                return set()
+            cell = cell.removeprefix(' AS "ORDINAL", ').removesuffix(' AS "V"')
+        elif cell.startswith(", "):
+            cell = cell.removeprefix(", ")
+        else:
+            return set()
+        if cell.startswith("'GEOMETRYCOLLECTION(") and cell.endswith(")'"):
+            members: list[str] = re.split(
+                r"(?<=\)),", cell.removeprefix("'GEOMETRYCOLLECTION(").removesuffix(")'")
+            )
+            if not all(re.fullmatch(shape, member) for member in members):
+                return set()
+        elif not re.fullmatch(rf"CAST\(NULL AS VARCHAR\)|'(?:{shape})'", cell):
+            return set()
+    tags: Counter[str] = Counter(
+        re.findall(
+            r"CAST\('sqlbabel:100256#([a-f0-9]{12}): Error parsing geometry input' AS INTEGER\)",
+            projection,
+        )
+    )
+    if projection.count('list_transform(["INPUT"."V"], lambda raw: IF(regexp_matches(raw, ') != sum(
+        tags.values()
+    ):
+        return set()
+    tags.update(
+        re.findall(
+            r"CASE WHEN CAST\(CAST\(1000 AS DECIMAL\(4,0\)\) AS DOUBLE\) = 0 THEN "
+            r"CAST\(CAST\('sqlbabel:100051#([a-f0-9]{12}): Division by zero' AS INTEGER\)",
+            projection,
+        )
+    )
+    return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
+
+
+def _singleton_sites(sql: str) -> set[str]:
+    """The registered text writer gets a string, never a document requiring key sorting."""
+    tags: Counter[str] = Counter(
+        tag
+        for tag, _ in re.findall(
+            r"sqlbabel\.variant_text_v2\('#([a-f0-9]{12})', json_extract\("
+            r"""json_object\('([a-zA-Z0-9_/-]+)', '[^'\\]*'\), '\$\."\2"'\)\)""",
+            sql,
+        )
+    )
+    if not tags or tags.total() != sql.count(JSON_TEXT_CALL):
+        return set()
+    tags.update(
+        re.findall(
+            r"json_object\('[a-zA-Z0-9_/-]+', '[^'\\]*'\)\], lambda o: \(CASE WHEN "
+            r"o IS NULL OR json_type\(o\) = 'NULL' THEN NULL WHEN json_type\(o\) <> 'OBJECT' "
+            r"THEN CAST\(CAST\(CAST\('sqlbabel:100071#([a-f0-9]{12}): Failed to cast "
+            r"variant value to OBJECT",
+            sql,
+        )
+    )
+    return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
+
+
+def _array_text_sites(sql: str) -> set[str]:
+    """A singleton object anywhere in the array is already sorted by key."""
+    query, separator, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
+    match: re.Match[str] | None = re.match(
+        r"sqlbabel\.variant_json_text_v2\('#([a-f0-9]{12})', \(CASE WHEN "
+        r'\(\(list_transform\(\["INPUT"\."V"\], lambda j: ',
+        projection,
+    )
+    if (
+        not separator
+        or not match
+        or sql.count("#" + match[1]) != 1
+        or not projection.endswith(JSON_ORDER)
+    ):
+        return set()
+    inputs: re.Match[str] | None = re.fullmatch(
+        r'SELECT \* REPLACE \(CAST\("ORDINAL" AS DECIMAL\(\d+,0\)\) AS "ORDINAL"\) FROM \((.*)\)',
+        query,
+    )
+    if not inputs:
+        return set()
+    try:
+        for index, branch in enumerate(inputs[1].split(" UNION ALL SELECT ")):
+            cell: re.Match[str] | None = re.fullmatch(
+                (r'SELECT \d+ AS "ORDINAL", ' if not index else r"\d+, ")
+                + r"(?:json\('([^'\\]*)'\)|CAST\(NULL AS JSON\))"
+                + ("" if index else ' AS "V"'),
+                branch,
+            )
+            if not cell:
+                return set()
+            if cell[1] and cell[1].lstrip().startswith("["):
+                json.loads(cell[1], object_pairs_hook=_single_key)
+    except (ValueError, InputMismatch):
+        return set()
+    return {match[1]}
+
+
 def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     """The registered writer checks the full formula. Recheck its closed input domain."""
     source: Row = row["conversion"]
+    if (
+        observed == ROWS
+        and not source.get("setup")
+        and not program.get("registered_setup")
+        and source.get("sql", "").startswith(JSON_INPUT)
+        and (GEOMETRY_GUARD in source["sql"] or re.search(r"sqlbabel:10028[12]#", source["sql"]))
+        and program["sql"].startswith("WITH `INPUT` AS (SELECT ")
+    ):
+        return _shape_sites(source["sql"]) | _point_sites(source["sql"])
+    if (
+        observed == ROWS
+        and source.get("sql", "").startswith(JSON_INPUT)
+        and source.get("setup") == program.get("registered_setup", [])
+        and (source["setup"] or not re.search(r"sqlbabel\.json_checked_v7\(", source["sql"]))
+        and re.search(
+            r"CASE `\w+` WHEN |`\w+` RLIKE |CASE WHEN `\w+` IS NOT NULL THEN TRUE END",
+            program["sql"],
+        )
+        and row.get("expected", {}).get("columns")
+        and all(c["type_name"] == BOOLEAN for c in row["expected"]["columns"])
+    ):
+        sites: set[str] = _literal_kind_sites(source["sql"]) or _typed_literal_sites(source["sql"])
+        if sites:
+            return sites
+    if (
+        observed == ROWS
+        and not source.get("setup")
+        and not program.get("registered_setup")
+        and FOLD_GUARD in source.get("sql", "")
+        and FOLD_COMPARISON in program["sql"]
+    ):
+        return _fold_sites(source["sql"])
+    if (
+        observed == ROWS
+        and not source.get("setup")
+        and not program.get("registered_setup")
+        and VARIANCE_GUARD in source.get("sql", "")
+        and VARIANCE_SQUARES in program["sql"]
+    ):
+        return _text_variance_sites(source["sql"])
     if (
         observed == ROWS
         and MAP_CHECK in source.get("sql", "")
@@ -545,6 +1088,12 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
         return set()
     sql: str = source["sql"]
     target: str = program["sql"]
+    if JSON_TEXT_CALL in sql and JSON_OBJECT_CALL in sql:
+        return _singleton_sites(sql)
+    if ARRAY_TEXT_OUTPUT in target:
+        return _array_text_sites(sql)
+    if DECIMAL_QUOTIENT in sql:
+        return _quotient_sites(sql)
     vector: bool = VECTOR_CHECK in sql and VECTOR_LENGTH in sql
     normalize: bool = NORM_CHECK in sql
     zipped: bool = ZIP_CALL in target and ZIP_INPUT in sql
@@ -553,11 +1102,13 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     )
     union: bool = UNION_CHECK in sql and UNION_VALUES in target
     appended: bool = APPEND_CALL in target and SLICE_CALL in sql
-    sliced: bool = SLICE_CALL in sql and SLICE_FILTER in target
+    sliced: bool = (SLICE_CALL in sql and SLICE_FILTER in target) or (
+        REMOVE_AT_CALL in sql and REMOVE_AT_FILTER in target
+    )
     wrapped: bool = _wrapped(source)
-    if not (
-        wrapped or vector or zipped or sorted_array or union or appended or sliced
-    ) or not _inputs(
+    if not (wrapped or vector or zipped or sorted_array or union or appended or sliced):
+        return _json_projection_sites(sql)
+    if not _inputs(
         sql=sql,
         vector=vector,
         zipped=zipped,

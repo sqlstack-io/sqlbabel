@@ -138,6 +138,54 @@ pub(super) fn mixed_extreme(
     )))
 }
 
+/// Keep exact decimal strings out of floating-point arithmetic, including short exponents.
+pub(super) fn decimal_string(
+    node: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let args = &node["subscript"]["this"]["function"]["args"];
+    let Some(column) = args[0]["array"]["expressions"][0].get("column") else {
+        return Ok(None);
+    };
+    let error = "DECFLOAT outside exact decimal text bounds";
+    let failure = &args[1]["lambda"]["body"]["case"]["else_"];
+    if !matches!(guard_failure(failure), Ok(Some(message)) if literal(message).ok() == Some(error))
+    {
+        return Ok(None);
+    }
+    let (key, DuckdbType::Varchar) = bound_column(column, input)? else {
+        return Ok(None);
+    };
+    let source = qualified(column)?;
+    let empty = "[eE][+-]?[0-9]*";
+    let invalid = "[a-zA-Z]*|[+-]?[iI][nN][fF]";
+    let plain = "-?(0|[1-9][0-9]*)([.][0-9]+)?";
+    let zero = "-?0([.]0+)?";
+    let exponent = "-?[1-9][0-9]{0,16}[.][0-9][eE][1-9]";
+    let unsupported = raised(error);
+    let expected = format!(
+        "list_transform([{source}], lambda s: CASE WHEN s IS NULL THEN NULL \
+         WHEN regexp_full_match(s, '{empty}') THEN '0' \
+         WHEN regexp_full_match(s, '{invalid}') THEN NULL \
+         WHEN regexp_full_match(s, '{plain}') AND len(replace(ltrim(s, '-'), '.', '')) <= 38 THEN \
+         CASE WHEN regexp_full_match(s, '{zero}') THEN '0' WHEN contains(s, '.') THEN rtrim(rtrim(s, '0'), '.') ELSE s END \
+         WHEN regexp_full_match(s, '{exponent}') THEN replace(left(s, len(s) - 2), '.', '') || repeat('0', CAST(right(s, 1) AS INTEGER) - 1) \
+         ELSE {unsupported} END)[1]"
+    );
+    if !matches_formula(node, &expected)? {
+        return Ok(None);
+    }
+    let _rule = log.rule(CAST_RULE);
+    let sql = format!(
+        "CASE WHEN `{key}` IS NULL THEN NULL WHEN `{key}` RLIKE r'\\A{empty}\\z' THEN '0' WHEN `{key}` RLIKE r'\\A(?:{invalid})\\z' THEN NULL \
+         WHEN `{key}` RLIKE r'\\A{plain}\\z' AND LENGTH(REPLACE(LTRIM('-', `{key}`), '.', '')) <= 38 THEN \
+         CASE WHEN `{key}` RLIKE r'\\A{zero}\\z' THEN '0' WHEN CONTAINS(`{key}`, '.') THEN RTRIM('.', RTRIM('0', `{key}`)) ELSE `{key}` END \
+         WHEN `{key}` RLIKE r'\\A{exponent}\\z' THEN CONCAT(REPLACE(LEFT(`{key}`, LENGTH(`{key}`) - 2), '.', ''), REPEAT('0', CAST(RIGHT(`{key}`, 1) AS INT) - 1)) ELSE RAISE_ERROR('{error}') END"
+    );
+    Ok(Some((sql, DuckdbType::Varchar)))
+}
+
 /// Recognize the whole tolerant parser, including its failure policy and optional mask.
 pub(super) fn parsed_decimal(
     node: &Value,

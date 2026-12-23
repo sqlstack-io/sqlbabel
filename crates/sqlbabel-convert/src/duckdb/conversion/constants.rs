@@ -5,6 +5,9 @@ pub const MAX_TREE_DEPTH: usize = 128;
 /// At this row bound with 32-bit values, n²·max(|x|)² stays below 10^25 before rounding.
 #[cfg(feature = "databricks")]
 pub(crate) const VARIANCE_ROWS: usize = 1000;
+/// With at most 1,000 rows, the squared sum in half units is below 2^42.
+#[cfg(feature = "databricks")]
+pub(crate) const VARIANCE_WHOLE_DIGITS: usize = 3;
 #[cfg(feature = "databricks")]
 pub(crate) const QUOTIENT_SITE_DIGITS: usize = 12;
 /// DuckDB counts leading zeros when binding a JSON path index.

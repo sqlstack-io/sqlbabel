@@ -6,11 +6,14 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::{arithmetic, guarded_quotient};
 use crate::duckdb::conversion::_helpers::databricks::buckets::timezone;
-use crate::duckdb::conversion::_helpers::databricks::casts::{hex_decimal, parsed_decimal};
+use crate::duckdb::conversion::_helpers::databricks::casts::{
+    decimal_string, hex_decimal, parsed_decimal,
+};
 use crate::duckdb::conversion::_helpers::databricks::cells::{cell_reader, geohash_point};
 use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::date_pairs::date_pair;
+use crate::duckdb::conversion::_helpers::databricks::decimal_ratios::decimal_ratio;
 use crate::duckdb::conversion::_helpers::databricks::functions::{call, scalar};
 use crate::duckdb::conversion::_helpers::databricks::inline_text::{
     DISTANCE_DIGITS, character_distance, folded_similarity, phonetic_key, texts,
@@ -25,7 +28,7 @@ use crate::duckdb::conversion::_helpers::databricks::records::position;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::subqueries::subquery;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{
-    calendar_operator, extract, interval, interval_sql, period_end,
+    calendar_operator, extract, interval, interval_sql, offset_text, period_end,
 };
 use crate::duckdb::conversion::_helpers::databricks::text::{
     literal as text_literal, text_index, text_operator,
@@ -259,6 +262,12 @@ pub(super) fn expression(
 ) -> Result<(String, DuckdbType), Refusal> {
     let (kind, payload) = node_kind(node)
         .ok_or_else(|| refused("expression", "expected one expression".to_owned()))?;
+    if matches!(kind, "concat")
+        && let Some(sql) = offset_text(node, columns)
+    {
+        let _rule = log.rule(TEMPORAL_RULE);
+        return Ok((sql, DuckdbType::Varchar));
+    }
     let emit = |item: &Value| expression(item, columns, log);
     match kind {
         "column" => input_column(payload, columns),
@@ -371,7 +380,7 @@ pub(super) fn expression(
         "paren" => {
             let value = field(understood(payload, kind, &["this"])?, "this");
             if value.get("case").is_some() {
-                for convert in [guarded_quotient, parsed_decimal] {
+                for convert in [guarded_quotient, decimal_ratio, parsed_decimal] {
                     if let Some(result) = convert(node, columns, log)? {
                         return Ok(result);
                     }
@@ -1299,7 +1308,7 @@ fn subscript(
     columns: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
-    for convert in [cell_reader, geohash_point, parsed_decimal] {
+    for convert in [cell_reader, geohash_point, parsed_decimal, decimal_string] {
         if let Some(result) = convert(node, columns, log)? {
             return Ok(result);
         }

@@ -1,9 +1,13 @@
 //! Keep guarded pair statistics in their original order of floating-point operations.
 
 use serde_json::Value;
+use sqlbabel_blocks::blocks::main::text_to_float::text_to_float;
+use sqlbabel_blocks::blocks::models::TextFailure;
 use sqlbabel_blocks::floats::constants::{EXACT_SUM_UNITS, FLOAT_SUM_ORDER};
+use sqlbabel_blocks::floats::main::exact_float_moments::exact_float_moments;
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
+use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -14,7 +18,9 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::support::tree::{node_kind, outside};
-use crate::duckdb::conversion::constants::{AGGREGATE_RULE, DOUBLE_ZERO, WINDOW_RULE};
+use crate::duckdb::conversion::constants::{
+    AGGREGATE_RULE, DOUBLE_ZERO, VARIANCE_ROWS, VARIANCE_WHOLE_DIGITS, WINDOW_RULE,
+};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 fn invalid() -> Refusal {
@@ -352,11 +358,100 @@ pub(super) fn unique_choice(
     )))
 }
 
+fn variance_body(count: &str, total: &str, squares: &str, sample: bool) -> String {
+    let minimum = if sample { 2 } else { 1 };
+    let n = format!("CAST({count} AS DOUBLE)");
+    let divisor = if sample {
+        format!("({n} - 1)")
+    } else {
+        n.clone()
+    };
+    format!(
+        "(CASE WHEN {count} < {minimum} THEN NULL ELSE ({n} * {squares} - list_transform([{total}], lambda float_total: float_total * float_total)[1]) / ({n} * {divisor}) END)"
+    )
+}
+
+fn short_half_unit(value: &str) -> bool {
+    let bare = value.strip_prefix('-').unwrap_or(value);
+    let digits = bare.strip_suffix(".5").unwrap_or(bare);
+    !digits.is_empty()
+        && digits.len() <= VARIANCE_WHOLE_DIGITS
+        && digits.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// Short integers and half units have exact sums and squares in every input order.
+fn text_variance(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<String>, Refusal> {
+    let root = matches!(node["function"]["name"].as_str(), Some("sqrt"));
+    let value = if root {
+        &node["function"]["args"][0]
+    } else {
+        node
+    };
+    let array = &value["subscript"]["this"]["function"]["args"][0]["array"]["expressions"][0];
+    let list = &array["function"]["args"][0]["function"]["args"][0];
+    let case = &list["function"]["args"][0]["cast"]["this"]["paren"]["this"]["case"];
+    let Some(column) = case["whens"][0][0]["is_null"]["this"].get("column") else {
+        return Ok(None);
+    };
+    let (key, DuckdbType::Varchar) = bound_column(column, input)? else {
+        return Ok(None);
+    };
+    let Some((_, rows)) = input.text_values.iter().find(|(k, _)| *k == key) else {
+        return Ok(None);
+    };
+    if rows.len() > VARIANCE_ROWS || !rows.iter().all(|v| short_half_unit(v)) {
+        return Ok(None);
+    }
+    let scratch = ProvenanceLog::default();
+    let text = text_to_float(&qualified(column)?, TextFailure::Text, &scratch);
+    for sample in [false, true] {
+        let formula = exact_float_moments(
+            &text,
+            "",
+            |n, sum, squares| variance_body(n, sum, squares, sample),
+            &scratch,
+        );
+        let expected = if root {
+            format!("sqrt({formula})")
+        } else {
+            formula
+        };
+        if !matches_formula(node, &identify_raises(&expected).0)? {
+            continue;
+        }
+        let _rule = log.rule(AGGREGATE_RULE);
+        let x = format!("CAST(`{key}` AS DOUBLE)");
+        let n = format!("CAST(COUNT(`{key}`) AS DOUBLE)");
+        let minimum = if sample { 2 } else { 1 };
+        let divisor = if sample {
+            format!("({n} - 1)")
+        } else {
+            n.clone()
+        };
+        let result = format!(
+            "CASE WHEN {n} < {minimum} THEN NULL ELSE ({n} * SUM({x} * {x}) - SUM({x}) * SUM({x})) / ({n} * {divisor}) END"
+        );
+        return Ok(Some(if root {
+            format!("SQRT({result})")
+        } else {
+            result
+        }));
+    }
+    Ok(None)
+}
+
 pub(super) fn paired(
     node: &Value,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<Option<String>, Refusal> {
+    if node.get("subscript").is_some() || node["function"]["args"][0].get("subscript").is_some() {
+        return text_variance(node, input, log);
+    }
     if node["paren"]["this"].get("div").is_some() {
         return average(node, input, log);
     }

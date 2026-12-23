@@ -179,6 +179,9 @@ fn transform(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<Scalar,
         if let Some(sub) = arg.get("subscript") {
             return transform(sub, input, log);
         }
+        if let Ok([begin, end]) = pair(arg, ["b", "e"]) {
+            return endpoints(expression(begin, input, log)?, expression(end, input, log)?);
+        }
         let (sql, DuckdbType::Date) = expression(arg, input, log)? else {
             return Err(invalid());
         };

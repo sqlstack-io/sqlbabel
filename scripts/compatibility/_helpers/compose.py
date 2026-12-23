@@ -45,11 +45,13 @@ from scripts.compatibility.constants import (
     DATABRICKS,
     DIRECT_ONLY,
     FROZEN_JSON,
+    FROZEN_NUMERIC_RANGE,
     FROZEN_PERCENTILE,
     FROZEN_SORT,
     LOUD,
     MATCH,
     REVIEWED_JSON,
+    REVIEWED_NUMERIC_RANGE,
     REVIEWED_PERCENTILE,
     REVIEWED_SORT,
     ROWS,
@@ -106,11 +108,33 @@ def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
         ("percentile_interpolation", FROZEN_PERCENTILE, REVIEWED_PERCENTILE, [["fn:MEDIAN"]]),
         ("array_sort_order", FROZEN_SORT, REVIEWED_SORT, [["fn:ARRAY_SORT"]]),
         (
+            "numeric_range",
+            FROZEN_NUMERIC_RANGE,
+            REVIEWED_NUMERIC_RANGE,
+            [
+                ["fn:SUM"],
+                ["fn:SUM", "node:div"],
+                ["node:div"],
+                ["node:div", "node:sub"],
+                ["fn:VAR_SAMP"],
+                ["fn:VARIANCE_POP"],
+                ["fn:STDDEV_POP"],
+                ["fn:STDDEV_SAMP"],
+                ["fn:GREATEST_IGNORE_NULLS"],
+                ["fn:LEAST_IGNORE_NULLS"],
+                ["node:add"],
+                ["node:gt", "node:gte", "node:lt", "node:lte", "node:neq"],
+            ],
+        ),
+        (
             "json_fidelity",
             FROZEN_JSON,
             REVIEWED_JSON,
             [
                 ["fn:PARSE_JSON"],
+                ["node:cast"],
+                ["fn:PARSE_JSON", "fn:TO_JSON"],
+                ["fn:TO_VARIANT"],
                 ["fn:TO_ARRAY"],
                 ["fn:PARSE_JSON", "fn:TO_ARRAY"],
                 ["fn:PARSE_JSON", "node:cast"],
@@ -299,15 +323,17 @@ def _replay_inputs(
     reader: str = ";\n".join([*setup, row["conversion"]["sql"]])
     pair: tuple[str, str, str] = program["profile"], digest(reader.encode()), key
     probes: list[Row] = controls.get(pair, [])
+    bound: list[Row] = [
+        p for p in probes if p["ordinary"] and p["ordinary"].get("source") == row["hash"]
+    ]
     if setup:
-        bound: list[Row] = [
-            p for p in probes if p["ordinary"] and p["ordinary"].get("source") == row["hash"]
-        ]
         probes = bound + [p for p in probes if bound and p.get("source") == row["hash"]]
+    elif link["state"] == DIRECT_ONLY and not bound:
+        probes = [p for p in probes if not (p["ordinary"] or {}).get("source")]
     if not probes:
         return row, link, supplemental
     proof: Row = replay_controls(connection=connection, row=row, program=program, controls=probes)
-    if ordinary := probes[0]["ordinary"]:
+    if ordinary := (bound or probes)[0]["ordinary"]:
         supplemental = control_receipt(result=ordinary, source=ordinary.get("source", row["hash"]))
         if setup:
             supplemental[setup_key] = setup
