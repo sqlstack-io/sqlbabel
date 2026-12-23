@@ -2,7 +2,8 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::macros::constants::{
-    JSON_CHECKED_V7, JSON_EXPONENT_V1, VARIANT_FLOAT_V1, VARIANT_JSON_TEXT_V2, VARIANT_TEXT_V2,
+    JSON_CHECKED_V7, JSON_EXPONENT_V1, VARIANT_FLOAT_V1, VARIANT_FLOAT_V2, VARIANT_JSON_TEXT_V2,
+    VARIANT_TEXT_V2,
 };
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -189,12 +190,14 @@ pub(crate) fn json_query(
         select.get_mut("with").ok_or_else(invalid)?["ctes"][0]["this"] = rows;
     }
     let (prefix, from, input) = bind_input(&select, log)?;
-    if matches!(helper, JSON_CHECKED_V7 | VARIANT_FLOAT_V1)
-        && let Ok((sql, columns)) = vector_query(&select, (&input, &from), helper, log)
+    if matches!(
+        helper,
+        JSON_CHECKED_V7 | VARIANT_FLOAT_V1 | VARIANT_FLOAT_V2
+    ) && let Ok((sql, columns)) = vector_query(&select, (&input, &from), helper, log)
     {
         return Ok((format!("{prefix}{sql}"), columns));
     }
-    if helper == VARIANT_FLOAT_V1 || input.grouped || input.filtered {
+    if matches!(helper, VARIANT_FLOAT_V1 | VARIANT_FLOAT_V2) || input.grouped || input.filtered {
         return Err(invalid());
     }
     let [(key, values)] = input.text_values.as_slice() else {

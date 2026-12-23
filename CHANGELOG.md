@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.141.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.140.0...v0.141.0) (2026-12-23)
+
+
+### Features
+
+* convert DuckDB dates, timestamps and intervals to ClickHouse ([#989](https://github.com/sqlstack-io/sqlbabel/issues/989)) ([8cb6bd9](https://github.com/sqlstack-io/sqlbabel/commit/8cb6bd993896d5e809fc45e16cab4016a398b09b))
+
 ## [0.140.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.139.0...v0.140.0) (2026-12-23)
 
 
