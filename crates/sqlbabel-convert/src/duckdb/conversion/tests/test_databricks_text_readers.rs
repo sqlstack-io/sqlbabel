@@ -135,7 +135,10 @@ fn given_closed_text_when_converting_strict_readers_then_map_each_text_to_its_re
 }
 
 #[test]
-fn given_literal_wkt_when_converting_constructors_then_read_back_each_literal_only() {
+fn given_literal_wkt_or_wkb_when_converting_constructors_then_read_back_each_literal_only() {
+    let read = |input: &str, name: &str, srid: &str, geographic: bool| {
+        identify_raises(&decode_shape((input, srid, ""), name, geographic, false)).0
+    };
     let decoded = |name: &str, srid: &str, geographic: bool, allow_invalid: bool| {
         identify_raises(&decode_shape(
             ("upper(\"v\")", srid, ""),
@@ -147,6 +150,20 @@ fn given_literal_wkt_when_converting_constructors_then_read_back_each_literal_on
     };
     let geometry = decoded("ST_GEOMFROMWKT", "coalesce(g[2],0)", false, false);
     let geography = decoded("ST_GEOGFROMWKT", "4326", true, false);
+    let hex_geometry = read("upper(\"v\")", "ST_GEOMFROMWKB", "coalesce(g[2],0)", false);
+    let hex_geography = read("upper(\"v\")", "ST_GEOGFROMWKB", "4326", true);
+    let binary_geometry = read("hex(\"v\")", "ST_GEOMFROMWKB", "coalesce(g[2],0)", false);
+    let point = "010100000000000000000024400000000000003440";
+    let foreign = "0101000020110F000000000000000024400000000000003440";
+    let fraction = "0101000000000000000000F83F0000000000000040";
+    let binary = |hex: &str| {
+        format!(
+            "SELECT unhex(list_transform(['{hex}'], lambda src: CASE WHEN src IS NOT NULL THEN \
+             coalesce(CASE WHEN regexp_full_match(src, '(?:[0-9A-Fa-f]{{2}})*') THEN upper(src) \
+             END, CAST(CAST(CAST('sqlbabel:100115#ae627d12dc6f: The following string is not a \
+             legal hex-encoded value' AS INTEGER) AS \"NULL\") AS VARCHAR)) END)[1]) AS v"
+        )
+    };
     let texts = "SELECT 'POINT(10 20)' AS v UNION ALL SELECT 'SRID=3857;LINESTRING(0 0,1 2)' \
                  UNION ALL SELECT 'POINT(10)'";
     let wkt = |shape: &str, values: &str| {
@@ -163,6 +180,33 @@ fn given_literal_wkt_when_converting_constructors_then_read_back_each_literal_on
         valid_member()
     );
     let test_cases = [
+        MetricTestCase {
+            description: "hex text keeps its point and a truncated point fails to parse",
+            setup: None,
+            query: wkt(
+                &hex_geometry,
+                &format!("SELECT '{foreign}' AS v UNION ALL SELECT '0101000000'"),
+            ),
+            expected_sql: Some(
+                "WHEN '0101000020110F000000000000000024400000000000003440' THEN 'POINT(10 20)' \
+                 WHEN '0101000000' THEN CAST(RAISE_ERROR('sqlbabel:100254#",
+            ),
+        },
+        MetricTestCase {
+            description: "a geography in another reference system fails to parse",
+            setup: None,
+            query: wkt(&hex_geography, &format!("SELECT '{foreign}' AS v")),
+            expected_sql: Some("THEN CAST(RAISE_ERROR('sqlbabel:100254#"),
+        },
+        MetricTestCase {
+            description: "binary decoded from checked hex reads back through its hex",
+            setup: None,
+            query: wkt(&binary_geometry, &binary(point)),
+            expected_sql: Some(
+                "CASE HEX(`v`) WHEN '010100000000000000000024400000000000003440' \
+                 THEN 'POINT(10 20)' END",
+            ),
+        },
         MetricTestCase {
             description: "extended text keeps its shape without the reference prefix",
             setup: None,
@@ -215,12 +259,25 @@ fn given_literal_wkt_when_converting_constructors_then_read_back_each_literal_on
         ReasonTestCase {
             description: "a computed text is not a literal",
             query: wkt(&geometry, "SELECT 'POINT(1 2)' || '' AS v"),
-            expected_reason: "spatial constructors translate only literal WKT inputs",
+            expected_reason: "spatial constructors translate only literal WKT or WKB inputs",
+        },
+        ReasonTestCase {
+            description: "a fractional binary coordinate is not provably canonical",
+            query: wkt(&hex_geometry, &format!("SELECT '{fraction}' AS v")),
+            expected_reason: "spatial constructors translate only literal WKT or WKB inputs",
+        },
+        ReasonTestCase {
+            description: "binary not decoded from a literal is refused",
+            query: wkt(
+                &binary_geometry,
+                &format!("SELECT unhex('{point}' || '') AS v"),
+            ),
+            expected_reason: "spatial constructors translate only literal WKT or WKB inputs",
         },
         ReasonTestCase {
             description: "a fractional coordinate is not provably canonical",
             query: wkt(&geometry, "SELECT 'POINT(1.5 2)' AS v"),
-            expected_reason: "spatial constructors translate only literal WKT inputs",
+            expected_reason: "spatial constructors translate only literal WKT or WKB inputs",
         },
     ];
     for test_case in refusals {

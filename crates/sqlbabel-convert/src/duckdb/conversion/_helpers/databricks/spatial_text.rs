@@ -1,4 +1,4 @@
-//! Shapes decoded from literal WKT text, looked up per literal; other columns stay refused.
+//! Shapes decoded from literal WKT or WKB text, looked up per literal; other columns stay refused.
 
 use serde_json::Value;
 use sqlbabel_blocks::spatial::main::{
@@ -19,6 +19,15 @@ const GEOGRAPHIC_SRID: i64 = 4326;
 const MAX_DIGITS: u32 = 12;
 const PARSE_FAILURE: &str = ": Error parsing geometry input";
 const UPPER: &str = "upper";
+const HEX: &str = "hex";
+const POINT_WKB: &str = "0101000000";
+const POINT_EWKB: &str = "0101000020";
+const RING_WKB: &str = "01030000000100000005000000";
+const REFERENCE_DIGITS: usize = 8;
+const COORDINATE_DIGITS: usize = 16;
+const HEX_LITERAL: &str = "unhex(list_transform([''], lambda src: CASE WHEN src IS NOT NULL THEN coalesce(CASE WHEN regexp_full_match(src, '(?:[0-9A-Fa-f]{2})*') THEN upper(src) END, CAST(CAST(CAST('sqlbabel:100115#?: The following string is not a legal hex-encoded value' AS INTEGER) AS \"NULL\") AS VARCHAR)) END)[1])";
+const HEX_SLOT: &str =
+    "/function/args/0/subscript/this/function/args/0/array/expressions/0/literal/value";
 const POINT: &str = "POINT";
 const POLYGON: &str = "POLYGON";
 const LINE_POINTS: usize = 2;
@@ -38,12 +47,13 @@ struct Lookup {
 fn literal_only() -> Refusal {
     outside(
         "geometry",
-        "spatial constructors translate only literal WKT inputs".to_owned(),
+        "spatial constructors translate only literal WKT or WKB inputs".to_owned(),
     )
 }
 
 #[derive(Clone, Copy)]
 struct Decoder {
+    wkb: bool,
     geographic: bool,
     allow_invalid: bool,
     srid: Option<i64>,
@@ -59,11 +69,53 @@ enum Outcome {
     Malformed,
 }
 
-fn source_column(node: &Value) -> Option<&Value> {
+/// The column a constructor reads, through `upper` for text or `hex` for binary.
+fn source_column(node: &Value) -> Option<(&Value, &'static str)> {
     let call = &node["subscript"]["this"]["function"]["args"][0]["array"]["expressions"][0];
-    (call["function"]["name"] == UPPER)
-        .then(|| call["function"]["args"][0].get("column"))
-        .flatten()
+    let name = [UPPER, HEX]
+        .into_iter()
+        .find(|name| call["function"]["name"] == *name)?;
+    Some((call["function"]["args"][0].get("column")?, name))
+}
+
+/// Each row holds checked hex text, so the binary value reads back as that hex in upper case.
+fn hex_values(node: &Value, index: usize) -> Result<Option<Vec<String>>, Refusal> {
+    let mut values: Vec<String> = Vec::new();
+    let mut rows = vec![node];
+    while let Some(row) = rows.pop() {
+        if let Some(union) = row.get("union") {
+            rows.extend([&union["right"], &union["left"]]);
+            continue;
+        }
+        let mut cell = normalized(&row["select"]["expressions"][index]["alias"]["this"]);
+        let Some(slot) = cell.pointer_mut(HEX_SLOT) else {
+            return Ok(None);
+        };
+        let text = slot.as_str().unwrap_or_default().to_owned();
+        *slot = Value::String(String::new());
+        let legal = text.len() % 2 == 0 && text.bytes().all(|b| b.is_ascii_hexdigit());
+        if !legal || !matches_formula(&cell, HEX_LITERAL)? {
+            return Ok(None);
+        }
+        values.push(text.to_ascii_uppercase());
+    }
+    Ok(Some(values))
+}
+
+/// Records the hex each binary literal column holds, for constructors reading it through `hex`.
+pub(super) fn hex_columns(
+    node: &Value,
+    columns: &[(String, DuckdbType)],
+) -> Result<Vec<(String, Vec<String>)>, Refusal> {
+    let mut found: Vec<(String, Vec<String>)> = Vec::new();
+    for (index, (name, ty)) in columns.iter().enumerate() {
+        if *ty == DuckdbType::Blob
+            && let Some(values) = hex_values(node, index)?
+        {
+            found.push((name.clone(), values));
+        }
+    }
+    Ok(found)
 }
 
 fn integers(node: &Value) -> Vec<i64> {
@@ -94,11 +146,21 @@ fn parse_failure(node: &Value) -> Option<String> {
     }
 }
 
-fn decoder(shape: &Value, source: &str) -> Result<Option<Decoder>, Refusal> {
+/// Every format paired with both reference systems, geographic first.
+fn variants(formats: &[bool]) -> Vec<(bool, bool)> {
+    let mut all: Vec<(bool, bool)> = Vec::new();
+    for &wkb in formats {
+        all.extend([(wkb, true), (wkb, false)]);
+    }
+    all
+}
+
+fn decoder(shape: &Value, input: &str, call: &str) -> Result<Option<Decoder>, Refusal> {
     let mut ids: Vec<i64> = integers(shape);
     ids.sort_unstable();
     ids.dedup();
-    for geographic in [true, false] {
+    let formats: &[bool] = if call == HEX { &[true] } else { &[false, true] };
+    for (wkb, geographic) in variants(formats) {
         for allow_invalid in [false, true] {
             let mut references: Vec<(String, String, Option<i64>)> = if geographic {
                 vec![(GEOGRAPHIC_SRID.to_string(), String::new(), None)]
@@ -114,20 +176,22 @@ fn decoder(shape: &Value, source: &str) -> Result<Option<Decoder>, Refusal> {
                     )
                 }));
             }
-            let name = if geographic {
-                "ST_GEOGFROMWKT"
-            } else {
-                "ST_GEOMFROMWKT"
+            let name = match (geographic, wkb) {
+                (true, false) => "ST_GEOGFROMWKT",
+                (false, false) => "ST_GEOMFROMWKT",
+                (true, true) => "ST_GEOGFROMWKB",
+                (false, true) => "ST_GEOMFROMWKB",
             };
             for (srid, compatible, id) in references {
                 let expected = decode_shape(
-                    (&format!("upper({source})"), &srid, &compatible),
+                    (&format!("{call}({input})"), &srid, &compatible),
                     name,
                     geographic,
                     allow_invalid,
                 );
                 if matches_formula(shape, &expected)? {
                     return Ok(Some(Decoder {
+                        wkb,
                         geographic,
                         allow_invalid,
                         srid: id,
@@ -259,6 +323,9 @@ fn in_domain(d: Decoder, text: &str, kind: &str, p: &[(i64, i64)]) -> bool {
 }
 
 fn decode(d: Decoder, value: &str) -> Result<Outcome, Refusal> {
+    if d.wkb {
+        return decode_wkb(d, value);
+    }
     if !value.is_ascii() || value.contains(['+', '\t', '\n', '\r']) {
         return Err(literal_only());
     }
@@ -291,24 +358,125 @@ fn decode(d: Decoder, value: &str) -> Result<Outcome, Refusal> {
     if body.contains("-0 ") || body.contains("-0,") || body.contains("-0)") {
         return Err(literal_only());
     }
-    if d.geographic && text_srid.is_some_and(|id| id != GEOGRAPHIC_SRID) {
+    resolved(
+        d,
+        Parsed {
+            given: text_srid,
+            wkt: body,
+            text: &s,
+            kind,
+            points,
+        },
+    )
+}
+
+/// A parsed literal before the reader's reference and domain checks.
+struct Parsed<'a> {
+    given: Option<i64>,
+    wkt: &'a str,
+    text: &'a str,
+    kind: &'a str,
+    points: Vec<(i64, i64)>,
+}
+
+/// The reader rejects a foreign geographic reference, then requires the shape's domain.
+fn resolved(d: Decoder, parsed: Parsed) -> Result<Outcome, Refusal> {
+    let Parsed {
+        given,
+        wkt,
+        text,
+        kind,
+        points,
+    } = parsed;
+    if d.geographic && given.is_some_and(|id| id != GEOGRAPHIC_SRID) {
         return Ok(Outcome::Malformed);
     }
     let srid = match (d.geographic, d.srid) {
         (true, _) => GEOGRAPHIC_SRID,
-        (false, None) => text_srid.unwrap_or(0),
-        (false, Some(id)) if text_srid.unwrap_or(id) == id => id,
+        (false, None) => given.unwrap_or(0),
+        (false, Some(id)) if given.unwrap_or(id) == id => id,
         (false, Some(_)) => return Err(literal_only()),
     };
-    if !in_domain(d, &s, kind, &points) {
+    if !in_domain(d, text, kind, &points) {
         return Err(literal_only());
     }
     Ok(Outcome::Shape {
-        wkt: body.to_owned(),
+        wkt: wkt.to_owned(),
         srid,
         kind: kind.to_owned(),
         points,
     })
+}
+
+/// Little-endian integer coordinates print exactly; any other double is not provable here.
+fn coordinates(hex: &str) -> Result<Vec<(i64, i64)>, Refusal> {
+    let mut values: Vec<i64> = Vec::new();
+    for start in (0..hex.len()).step_by(COORDINATE_DIGITS) {
+        let bits = u64::from_str_radix(&hex[start..start + COORDINATE_DIGITS], 16)
+            .map_err(|_| literal_only())?
+            .swap_bytes();
+        values.push(number(&f64::from_bits(bits).to_string()).ok_or_else(literal_only)?);
+    }
+    Ok(values.chunks(2).map(|xy| (xy[0], xy[1])).collect())
+}
+
+/// Mirrors the reader: points, or five-point rings when invalid shapes are allowed.
+fn decode_wkb(d: Decoder, value: &str) -> Result<Outcome, Refusal> {
+    let s = value.to_ascii_uppercase();
+    if !s.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(literal_only());
+    }
+    if d.allow_invalid
+        && let Some(ring) = s.strip_prefix(RING_WKB)
+        && ring.len() == RING_POINTS * 2 * COORDINATE_DIGITS
+    {
+        let points = coordinates(ring)?;
+        let pairs: Vec<String> = points.iter().map(|(x, y)| format!("{x} {y}")).collect();
+        let wkt = format!("POLYGON(({}))", pairs.join(","));
+        return resolved(
+            d,
+            Parsed {
+                given: None,
+                wkt: &wkt,
+                text: &wkt,
+                kind: POLYGON,
+                points,
+            },
+        );
+    }
+    let (given, payload) = if let Some(rest) = s.strip_prefix(POINT_WKB) {
+        (None, rest)
+    } else if let Some(rest) = s.strip_prefix(POINT_EWKB)
+        && rest.len() >= REFERENCE_DIGITS
+    {
+        let (reference, rest) = rest.split_at(REFERENCE_DIGITS);
+        let id = u32::from_str_radix(reference, 16)
+            .map_err(|_| literal_only())?
+            .swap_bytes();
+        let id = i32::try_from(id).map_err(|_| literal_only())?;
+        (Some(i64::from(id)), rest)
+    } else {
+        return Err(literal_only());
+    };
+    if payload.len() % 2 != 0 || payload.len() > 2 * COORDINATE_DIGITS {
+        return Err(literal_only());
+    }
+    if payload.len() < 2 * COORDINATE_DIGITS {
+        return Ok(Outcome::Malformed);
+    }
+    let points = coordinates(payload)?;
+    let (x, y) = points[0];
+    let wkt = format!("POINT({x} {y})");
+    resolved(
+        d,
+        Parsed {
+            given,
+            wkt: &wkt,
+            text: &wkt,
+            kind: POINT,
+            points,
+        },
+    )
 }
 
 fn lookup(
@@ -343,13 +511,13 @@ pub(super) fn text_shape(
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
     let mut tree: Value = normalized(node);
     let mut stack = vec![&mut tree];
-    let (shape, col) = loop {
+    let (shape, col, call) = loop {
         let Some(candidate) = stack.pop() else {
             return Ok(None);
         };
-        if let Some(col) = source_column(candidate) {
+        if let Some((col, call)) = source_column(candidate) {
             let col = col.clone();
-            break (candidate, col);
+            break (candidate, col, call);
         }
         match candidate {
             Value::Array(items) => stack.extend(items),
@@ -357,17 +525,26 @@ pub(super) fn text_shape(
             _ => {}
         }
     };
-    let Some(d) = decoder(shape, &qualified(&col)?)? else {
+    let Some(d) = decoder(shape, &qualified(&col)?, call)? else {
         return Ok(None);
     };
-    let Ok((key, DuckdbType::Varchar)) = bound_column(&col, input) else {
+    let (ty, known, column) = if call == HEX {
+        (DuckdbType::Blob, &input.hex_values, "HEX(`{}`)")
+    } else {
+        (DuckdbType::Varchar, &input.text_values, "`{}`")
+    };
+    let Ok((key, bound)) = bound_column(&col, input) else {
         return Err(literal_only());
     };
-    let Some((_, values)) = input.text_values.iter().find(|(k, _)| k == &key) else {
+    let Some((_, values)) = known
+        .iter()
+        .find(|(k, _)| k == &key)
+        .filter(|_| bound == ty)
+    else {
         return Err(literal_only());
     };
     let site = Lookup {
-        column: format!("`{key}`"),
+        column: column.replace("{}", &key),
         outcomes: values
             .iter()
             .map(|v| Ok((v.clone(), decode(d, v)?)))

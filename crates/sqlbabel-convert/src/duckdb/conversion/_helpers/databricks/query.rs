@@ -34,6 +34,7 @@ use crate::duckdb::conversion::_helpers::databricks::pivots::{rotated, rotation}
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::series::{integer, source};
 use crate::duckdb::conversion::_helpers::databricks::sketches::sketch_query;
+use crate::duckdb::conversion::_helpers::databricks::spatial_text::hex_columns;
 use crate::duckdb::conversion::_helpers::databricks::subqueries::derived_query;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{infinite_literal, time_result};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
@@ -1239,6 +1240,7 @@ pub(super) fn fixture_rows(
         ));
     }
     columns.distinct = distinct_keys(input, &columns);
+    columns.hex_values = hex_columns(input, &columns.columns)?;
     for (index, (name, ty)) in columns.columns.iter().enumerate() {
         if matches!(
             ty,
