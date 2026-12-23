@@ -16,6 +16,7 @@ import pyarrow.ipc
 
 from scripts.compatibility._helpers.receipts import digest, fingerprint
 from scripts.compatibility.constants import (
+    AFFECTED_ROWS,
     ALLOWED,
     APPEND_CALL,
     APPEND_USE,
@@ -25,14 +26,19 @@ from scripts.compatibility.constants import (
     ARRAY_INPUTS,
     ARRAY_TEXT_OUTPUT,
     BAG,
+    BEFORE,
     BIGQUERY,
     BIGQUERY_NUMERIC,
     BINARY,
     BOOLEAN,
+    CATALOGUE_FIELDS,
+    CATALOGUE_TYPES,
     CLOSED_SETUP,
     DATABRICKS,
     DATABRICKS_ARRAY,
     DECIMAL_QUOTIENT,
+    EFFECT,
+    EFFECT_DONE,
     EMPTY,
     EXACT_TYPES,
     FIXED,
@@ -52,6 +58,7 @@ from scripts.compatibility.constants import (
     MAP_CHECK,
     MAP_OUTPUT,
     MAP_TYPES,
+    MATCH,
     MAX_VARIANCE_ROWS,
     MAX_ZIP_FIELDS,
     NORM_CHECK,
@@ -63,12 +70,14 @@ from scripts.compatibility.constants import (
     REMOVE_AT_CALL,
     REMOVE_AT_FILTER,
     REPLAY_ENGINES,
+    ROUTE_EFFECTS,
     ROUTE_REPLAY,
     ROWS,
     SLICE_CALL,
     SLICE_FILTER,
     SORTED_OUTPUT,
     SQL_SEPARATOR,
+    STAGE_ROWS,
     SUPPLEMENT,
     TO_ARRAY_CHECK,
     TO_ARRAY_USE,
@@ -90,6 +99,7 @@ from scripts.compatibility.constants import (
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
+from scripts.databricks_receipts.constants import STATE_SUCCEEDED
 from scripts.duckshop_measure.constants import REPLAY_SESSION
 
 
@@ -1181,3 +1191,146 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
                     )
                 )
     return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
+
+
+def effect_receipts() -> dict[str, Row]:
+    data: bytes = Path("coverage/translation-duckdb/databricks/route-effects.json").read_bytes()
+    if digest(data) != ROUTE_EFFECTS:
+        raise InputMismatch("changed Databricks effect observations")
+    return json.loads(data)
+
+
+def effect_key(*, row: Row, program: Row) -> str:
+    return fingerprint(
+        {
+            "source": row["hash"],
+            "source_setup": row["source_setup"],
+            "source_profile": row["profile"],
+            "source_sql": row["source_sql"],
+            "source_policy": row["policy_sha256"],
+            "effect": row["effect"],
+            "reader": row["conversion"],
+            "profile": program["profile"],
+            "writer": {k: program[k] for k in ("setup", "statements", "probes")},
+            "order": row["order"],
+            "parameters": row["parameters"],
+            "pin": row["pin"],
+        }
+    )
+
+
+def _snapshot(
+    *,
+    cursor: duckdb.DuckDBPyConnection,
+    data: bytes,
+    source: Row,
+    target: Row,
+    catalogue: str | None,
+) -> bool:
+    original: pyarrow.Table = _table(data=data, metadata=source)
+    if len(source["columns"]) != len(target["columns"]) or len(cursor.description) != len(
+        source["columns"]
+    ):
+        return False
+    fields: tuple[str, ...] | None = CATALOGUE_FIELDS.get(catalogue) if catalogue else None
+    if catalogue not in (None, STAGE_ROWS) and (
+        not fields or tuple(original.column_names) != fields
+    ):
+        return False
+    for position, (first, middle, last) in enumerate(
+        zip(source["columns"], cursor.description, target["columns"], strict=True)
+    ):
+        if fields:
+            if not (
+                first["name"] == last["name"] == fields[position]
+                and middle[0] == fields[position].lower()
+                and (first["type_name"], str(middle[1]), last["type_text"]) == CATALOGUE_TYPES
+            ):
+                return False
+            continue
+        physical: str = f"DECIMAL({first['precision']},{first['scale']})"
+        if not (
+            first["name"] == last["name"]
+            and middle[0] == (first["name"].lower() if catalogue == STAGE_ROWS else first["name"])
+            and first["type_name"] == FIXED
+            and physical == str(middle[1]) == last["type_text"]
+            and first["precision"] == last["type_precision"]
+            and first["scale"] == last["type_scale"]
+        ):
+            return False
+    actual: list[tuple] = []
+    for record in target["rows"]:
+        actual.append(
+            tuple(record) if fields else tuple(None if v is None else Decimal(v) for v in record)
+        )
+    expected: list[tuple] = _values(original)
+    return (
+        len(actual) == target["row_count"]
+        and same_rows(order=BAG, left=expected, right=cursor.fetchall())
+        and same_rows(order=BAG, left=expected, right=actual)
+    )
+
+
+def replay_effect(*, row: Row, program: Row, receipt: Row, results: Path) -> str:
+    reader: Row = row["conversion"]
+    if (
+        row["expected"]["outcome"] != EFFECT
+        or row["order"] != BAG
+        or row["baseline_statement"]["outcome"] != MATCH
+        or (row["expected"]["duckdb_version"], duckdb.__version__) != REPLAY_ENGINES
+        or any(row[k] for k in ("clock", "bindings", "overrides", "expected_divergence"))
+        or reader.get("raises")
+        or reader.get("python")
+        or reader["provenance"]["divergences"]
+        or program["provenance"]["divergences"]
+    ):
+        return "context_review"
+    prefix: Path = results / row["hash"]
+    source: Row = json.loads(prefix.with_suffix(".effect.json").read_bytes())
+    if source["case_hash"] != row["hash"] or receipt["case_hash"] != row["hash"]:
+        raise InputMismatch("wrong effect reference")
+    nonempty: bool = False
+    with duckdb.connect(config={"enable_external_access": False}) as connection:
+        connection.execute(REPLAY_SESSION)
+        for sql in reader["setup"]:
+            connection.execute(sql)
+        for phase in ("before", "after"):
+            for position, (probe, state, target, spec) in enumerate(
+                zip(
+                    reader["probes"],
+                    source["probes"],
+                    receipt[phase],
+                    row["effect"]["state"],
+                    strict=True,
+                )
+            ):
+                if not _snapshot(
+                    cursor=connection.execute(probe),
+                    data=prefix.with_suffix(f".p{position}.{phase}.arrow").read_bytes(),
+                    source=state[phase],
+                    target=target,
+                    catalogue=spec.get("catalogue"),
+                ):
+                    return "state_mismatch"
+                nonempty |= state[phase]["row_count"] > 0
+            if phase == BEFORE:
+                for sql, expected, actual, emitted in zip(
+                    reader["statements"],
+                    source["outcomes"],
+                    receipt["statements"],
+                    program["statements"],
+                    strict=True,
+                ):
+                    if (
+                        expected["outcome"] != EFFECT_DONE
+                        or actual["state"] != STATE_SUCCEEDED
+                        or actual["command"] != emitted.split()[0]
+                    ):
+                        return "statement_mismatch"
+                    changed: list[tuple] = connection.execute(sql).fetchall()
+                    if AFFECTED_ROWS in expected and (
+                        changed != [(expected[AFFECTED_ROWS],)]
+                        or actual.get(AFFECTED_ROWS) != expected[AFFECTED_ROWS]
+                    ):
+                        return "count_mismatch"
+    return ROWS if nonempty else EMPTY

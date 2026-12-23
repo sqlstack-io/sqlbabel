@@ -1,13 +1,187 @@
 //! Bind closed writes to their declared tables and key domains.
 
+use crate::duckdb::analysis::main::analyze_catalogue_effect::analyze_catalogue_effect;
 use crate::duckdb::analysis::main::analyze_databricks_comments::analyze_databricks_comments;
 use crate::duckdb::analysis::main::analyze_databricks_copy_schema::analyze_databricks_copy_schema;
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use crate::duckdb::analysis::main::analyze_databricks_returning::analyze_databricks_returning;
 use crate::duckdb::conversion::tests::test_types::{
-    EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase, ObservedWriteTestCase,
-    RefuseTestCase, ReturningTestCase,
+    CatalogueTestCase, EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase,
+    ObservedWriteTestCase, RefuseTestCase, ReturningTestCase,
 };
+
+#[test]
+fn given_a_private_stage_when_copying_then_require_one_closed_file() {
+    let test_cases = [
+        CatalogueTestCase {
+            description: "copy the complete file to an empty stage",
+            statements: &[
+                "BEGIN TRANSACTION; INSERT INTO _sqlbabel.stage_backup (path, content) SELECT path, content FROM _sqlbabel.stage_upload; COMMIT",
+            ],
+            probes: &[("stage_rows", "backup")],
+            expected_sql: Some("INSERT INTO `stage_1_backup` SELECT * FROM `stage_1_upload`"),
+        },
+        CatalogueTestCase {
+            description: "a second copy would overwrite the same path",
+            statements: &[
+                "BEGIN TRANSACTION; INSERT INTO _sqlbabel.stage_backup (path, content) SELECT path, content FROM _sqlbabel.stage_upload; COMMIT",
+                "BEGIN TRANSACTION; INSERT INTO _sqlbabel.stage_backup (path, content) SELECT path, content FROM _sqlbabel.stage_upload; COMMIT",
+            ],
+            probes: &[("stage_rows", "backup")],
+            expected_sql: None,
+        },
+        CatalogueTestCase {
+            description: "a different path must not clear the file",
+            statements: &[
+                "BEGIN TRANSACTION; DELETE FROM _sqlbabel.stage_upload WHERE path = 'other'; COMMIT",
+            ],
+            probes: &[("stage_rows", "upload")],
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let setup = [
+            "SELECT error('Stage scripts require a fresh database') WHERE EXISTS (SELECT 1 FROM duckdb_databases() WHERE lower(database_name) = '_sqlbabel') OR EXISTS (SELECT 1 FROM information_schema.tables WHERE upper(table_name) IN ('ITEMS')); CREATE SCHEMA _sqlbabel; CREATE TABLE _sqlbabel.stage_upload (path VARCHAR PRIMARY KEY, content BLOB NOT NULL, written_at TIMESTAMPTZ DEFAULT current_timestamp)",
+            r#"CREATE TABLE "ITEMS" ("ID" DECIMAL(38,0), "UNITS" DECIMAL(38,0))"#,
+            r#"INSERT INTO "ITEMS" VALUES (9, -7)"#,
+            r#"BEGIN TRANSACTION; INSERT INTO _sqlbabel.stage_upload (path, content) SELECT 'rows', encode(string_agg(a::VARCHAR || ',' || b::VARCHAR || chr(10), '')) FROM "ITEMS" AS source(a, b); COMMIT"#,
+            "CREATE TABLE _sqlbabel.stage_backup (path VARCHAR PRIMARY KEY, content BLOB NOT NULL, written_at TIMESTAMPTZ DEFAULT current_timestamp)",
+        ].map(str::to_owned);
+        let statements = test_case
+            .statements
+            .iter()
+            .map(|s| s.to_string())
+            .collect::<Vec<_>>();
+        let program = analyze_catalogue_effect((&setup, &statements), test_case.probes).ok();
+        assert_eq!(
+            program
+                .as_ref()
+                .and_then(|p| p.statements.last())
+                .map(String::as_str),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_private_inventory_when_writing_then_require_closed_dependencies() {
+    let test_cases = [
+        CatalogueTestCase {
+            description: "a private scalar macro binds to its own calls",
+            statements: &[
+                r#"CREATE MACRO "EXTRA"(x DECIMAL(38,0)) AS (x + 3)::DECIMAL(38,0)"#,
+                r#"INSERT INTO "ITEMS" SELECT 7, "EXTRA"(8)"#,
+            ],
+            probes: &[("table", "items")],
+            expected_sql: Some("INSERT INTO `ITEMS` SELECT 7, `sqb_EXTRA`(8)"),
+        },
+        CatalogueTestCase {
+            description: "a different function name stays unbound",
+            statements: &[
+                r#"CREATE MACRO "EXTRA"(x DECIMAL(38,0)) AS (x + 3)::DECIMAL(38,0)"#,
+                r#"INSERT INTO "ITEMS" SELECT 7, "OTHER"(8)"#,
+            ],
+            probes: &[("table", "items")],
+            expected_sql: None,
+        },
+        CatalogueTestCase {
+            description: "the unconsumed sequence starts at its first value",
+            statements: &[r#"CREATE SEQUENCE "IDS" START 7 INCREMENT 3"#],
+            probes: &[("sequences", "ids,other"), ("table", "items")],
+            expected_sql: Some("INSERT INTO `_sequence_state_1` VALUES ('IDS', '7', '3', NULL)"),
+        },
+        CatalogueTestCase {
+            description: "a sequence cannot be dropped before creation",
+            statements: &[r#"DROP SEQUENCE "IDS""#],
+            probes: &[("sequences", "ids,other"), ("table", "items")],
+            expected_sql: None,
+        },
+        CatalogueTestCase {
+            description: "the original name is restored from the renamed table",
+            statements: &[
+                r#"ALTER TABLE "ITEMS" RENAME TO "ARCHIVED""#,
+                r#"CREATE TABLE "ITEMS" AS SELECT * FROM "ARCHIVED" LIMIT 0"#,
+            ],
+            probes: &[("tables", ""), ("table", "items")],
+            expected_sql: Some("CREATE TABLE `ITEMS` AS SELECT * FROM `ARCHIVED` LIMIT 0"),
+        },
+        CatalogueTestCase {
+            description: "the probe cannot read a missing name after the rename",
+            statements: &[r#"ALTER TABLE "ITEMS" RENAME TO "ARCHIVED""#],
+            probes: &[("tables", ""), ("table", "items")],
+            expected_sql: None,
+        },
+        CatalogueTestCase {
+            description: "a table copy cannot read an external source",
+            statements: &[r#"CREATE TABLE "COPY" AS SELECT * FROM "OTHER""#],
+            probes: &[("tables", ""), ("table", "items")],
+            expected_sql: None,
+        },
+        CatalogueTestCase {
+            description: "a compound transaction cannot become separate renames",
+            statements: &[
+                r#"BEGIN TRANSACTION; ALTER TABLE "ITEMS" RENAME TO "OLD"; ALTER TABLE "OLD" RENAME TO "ITEMS"; COMMIT"#,
+            ],
+            probes: &[("tables", ""), ("table", "items")],
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let setup =
+            [r#"CREATE TABLE "ITEMS" ("ID" DECIMAL(38,0), "QTY" DECIMAL(38,0))"#.to_owned()];
+        let statements = test_case
+            .statements
+            .iter()
+            .map(|s| s.to_string())
+            .collect::<Vec<_>>();
+        let result = analyze_catalogue_effect((&setup, &statements), test_case.probes).ok();
+        assert_eq!(
+            result
+                .as_ref()
+                .and_then(|p| p.statements.last())
+                .map(String::as_str),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_view_comment_when_the_view_or_comment_is_ambiguous_then_refuse() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "the view reads an undeclared table",
+            query: "CREATE VIEW counts AS SELECT * FROM other_items",
+            expected_reason: "expected a fresh view of the declared table",
+        },
+        RefuseTestCase {
+            description: "an empty remark is indistinguishable from a cleared comment",
+            query: "CREATE VIEW counts AS SELECT * FROM items",
+            expected_reason: "expected a nonempty plain literal comment",
+        },
+    ];
+    for test_case in test_cases {
+        let setup = [
+            "CREATE TABLE items (qty INTEGER)".to_owned(),
+            "INSERT INTO items VALUES (1)".to_owned(),
+            test_case.query.to_owned(),
+        ];
+        let statements = ["COMMENT ON VIEW counts IS ''".to_owned()];
+        let result = analyze_catalogue_effect(
+            (&setup, &statements),
+            &[("table", "items"), ("comments", "counts")],
+        );
+        assert_eq!(
+            result.err().map(|refusal| refusal.reason).as_deref(),
+            Some(test_case.expected_reason),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_an_enum_update_when_the_lookup_shadows_the_table_then_refuse() {
@@ -409,6 +583,61 @@ fn given_closed_scripts_when_observing_writes_then_bind_the_destination_and_doma
             statements: &["BEGIN", "DELETE FROM items", "ABORT"],
             probe: "items",
             expected_sql: Some("BEGIN TRANSACTION; DELETE FROM `items`; ROLLBACK"),
+        },
+        ObservedWriteTestCase {
+            description: "an added decimal column binds the following write",
+            setup: &["CREATE TABLE items (id DECIMAL(38,0))"],
+            statements: &[
+                "ALTER TABLE items ADD COLUMN qty DECIMAL(38,0)",
+                "UPDATE items SET qty = 7 WHERE id = 1",
+            ],
+            probe: "items",
+            expected_sql: Some(
+                "ALTER TABLE `items` ADD COLUMNS (`qty` DECIMAL(38,0)); UPDATE `items` SET `qty` = CAST(CAST('7' AS INT) AS DECIMAL(38,0)) WHERE (`id` = CAST('1' AS INT))",
+            ),
+        },
+        ObservedWriteTestCase {
+            description: "a second transaction leaves the first commit intact",
+            setup: &["CREATE TABLE \"Items\" (qty DECIMAL(38,0))"],
+            statements: &[
+                "BEGIN",
+                "INSERT INTO items VALUES (3000000000)",
+                "COMMIT",
+                "BEGIN",
+                "DELETE FROM \"Items\"",
+                "ROLLBACK",
+            ],
+            probe: "items",
+            expected_sql: Some(
+                "BEGIN TRANSACTION; INSERT INTO `Items` (`qty`) VALUES (CAST(CAST('3000000000' AS BIGINT) AS DECIMAL(38,0))); COMMIT; BEGIN TRANSACTION; DELETE FROM `Items`; ROLLBACK",
+            ),
+        },
+        ObservedWriteTestCase {
+            description: "a quoted name cannot escape the private table",
+            setup: &["CREATE TABLE \"Items\" (qty DECIMAL(38,0))"],
+            statements: &["DELETE FROM \"other.Items\""],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "decimal assignment cannot narrow an integer",
+            setup: &["CREATE TABLE items (qty DECIMAL(10,2))"],
+            statements: &["INSERT INTO items VALUES (2147483647)"],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "a second transaction must also close",
+            setup: &["CREATE TABLE items (id INTEGER)"],
+            statements: &[
+                "BEGIN",
+                "DELETE FROM items",
+                "COMMIT",
+                "BEGIN",
+                "DELETE FROM items",
+            ],
+            probe: "items",
+            expected_sql: None,
         },
         ObservedWriteTestCase {
             description: "truncate cannot run inside the transaction",
