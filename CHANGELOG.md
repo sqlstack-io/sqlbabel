@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.138.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.137.0...v0.138.0) (2026-12-23)
+
+
+### Features
+
+* convert relational DuckDB queries to ClickHouse ([#981](https://github.com/sqlstack-io/sqlbabel/issues/981)) ([434c0bb](https://github.com/sqlstack-io/sqlbabel/commit/434c0bb940bb886c819f6f3a0b3f601e3b77dd73))
+
 ## [0.137.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.136.0...v0.137.0) (2026-12-22)
 
 
