@@ -91,6 +91,11 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "toInt8((`src`.`x` > 0) - (`src`.`x` < 0))",
         },
         ConvertTestCase {
+            description: "a regular-expression extraction wraps the pattern in a group, since ClickHouse's extractAll returns a pattern's first group",
+            query: "WITH t(i,s) AS (VALUES (1,'a1b22')) SELECT regexp_extract_all(s, '[a-z]([0-9]+)') AS r FROM t ORDER BY i",
+            expected_sql: r"extractAllGroupsHorizontal(`src`.`s`, '(?-s)([a-z]([0-9]+))')[1]",
+        },
+        ConvertTestCase {
             description: "DuckDB divides integers as DOUBLEs with `/`",
             query: "WITH t(i,x,y) AS (VALUES (1,CAST(-7 AS BIGINT),CAST(2 AS BIGINT))) SELECT x / y AS r FROM t ORDER BY i",
             expected_sql: "divide(toFloat64(`src`.`x`), toFloat64(`src`.`y`))",
@@ -180,9 +185,9 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             expected_reason: "list index",
         },
         RefuseTestCase {
-            description: "a list result has no typed comparison",
-            query: "WITH t(i,x) AS (VALUES (1,[1])) SELECT x AS r FROM t ORDER BY i",
-            expected_reason: "list result",
+            description: "a split of NULL text, a NULL list in DuckDB that no ClickHouse array holds",
+            query: "WITH t(i,s) AS (VALUES (1,'a,b'),(2,NULL)) SELECT string_split(s, ',') AS r FROM t ORDER BY i",
+            expected_reason: "NULL list",
         },
         RefuseTestCase {
             description: "a row number can distinguish tied rows",

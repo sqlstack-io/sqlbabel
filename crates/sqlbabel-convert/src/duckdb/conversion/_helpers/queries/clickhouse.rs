@@ -17,6 +17,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     last_day, parsed, shifted, truncated, utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_lists::list_call;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
     float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
 };
@@ -956,7 +957,10 @@ fn call(
             };
             Ok((format!("toBool({test})"), DuckdbType::Boolean))
         }
-        _ => match numeric_call(&name, (&args, list(call, "args")), input, log)? {
+        _ => match numeric_call(&name, (&args, list(call, "args")), input, log)?.map_or_else(
+            || list_call(&name, (&args, list(call, "args")), input, log),
+            |c| Ok(Some(c)),
+        )? {
             Some(converted) => Ok(converted),
             None => text_call(&name, (&args, list(call, "args")), input, log)?
                 .ok_or_else(|| unsupported(&name)),
@@ -1582,15 +1586,9 @@ fn joins(node: &Value) -> bool {
     }
 }
 
-/// ClickHouse arrays come back as text no comparator types, so lists stay inputs only.
+/// A closed query; a list result holds no NULL list, since ClickHouse has no NULL array and every list the writer builds refuses one.
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let (mut sql, columns) = statement(node, log)?;
-    if columns
-        .iter()
-        .any(|(_, ty)| matches!(ty, DuckdbType::List(_)))
-    {
-        return Err(unsupported("list result"));
-    }
     if columns.iter().any(|(_, ty)| *ty == DuckdbType::Struct) {
         return Err(unsupported("struct result"));
     }
