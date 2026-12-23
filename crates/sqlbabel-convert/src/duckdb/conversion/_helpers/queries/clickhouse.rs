@@ -21,14 +21,14 @@ use crate::duckdb::conversion::constants::{
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
-fn unsupported(kind: &str) -> Refusal {
+pub(crate) fn unsupported(kind: &str) -> Refusal {
     refused(
         kind,
         format!("no typed ClickHouse conversion for this DuckDB {kind}"),
     )
 }
 
-fn quoted(name: &str) -> Result<String, Refusal> {
+pub(crate) fn quoted(name: &str) -> Result<String, Refusal> {
     if name.is_empty() || name.chars().any(char::is_control) || name.contains(['\\', '.']) {
         return Err(unsupported("identifier"));
     }
@@ -36,7 +36,7 @@ fn quoted(name: &str) -> Result<String, Refusal> {
 }
 
 /// ClickHouse has no nullable array, so a list column holds only non-NULL lists.
-fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
+pub(crate) fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
     if let DuckdbType::List(element) = ty {
         let inner = typed("x", element.get())?;
         let name = inner
@@ -64,7 +64,7 @@ fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
     Ok(format!("CAST({value} AS Nullable({name}))"))
 }
 
-fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
+pub(crate) fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
     let mut inner = node;
     while let Some(("cast" | "paren" | "neg", payload)) = node_kind(inner) {
         if unit_type(&payload["to"]).is_some() {
@@ -164,14 +164,26 @@ fn extract(part: &str, sql: &str, ty: DuckdbType) -> Result<(String, DuckdbType)
 }
 
 #[derive(Default)]
-struct Input {
-    scope: Scope,
-    rows: Vec<Vec<Emitted>>,
+pub(crate) struct Input {
+    pub(crate) scope: Scope,
+    pub(crate) rows: Vec<Vec<Emitted>>,
     /// Each STRUCT column's fields, the same in every row.
-    records: Vec<(String, Vec<(String, DuckdbType)>)>,
+    pub(crate) records: Vec<(String, Vec<(String, DuckdbType)>)>,
+    /// Columns read unqualified, as in a statement on a table, which ClickHouse mutations name without an alias.
+    pub(crate) bare: bool,
 }
 
 impl Input {
+    /// A column as this input reads it.
+    fn column_sql(&self, name: &str) -> Result<String, Refusal> {
+        let column = quoted(name)?;
+        Ok(if self.bare {
+            column
+        } else {
+            format!("`src`.{column}")
+        })
+    }
+
     fn values(&self, node: &Value, log: &ProvenanceLog) -> Result<Vec<Constant>, Refusal> {
         if node.get("column").is_none() {
             let value = literal(node, log)?
@@ -384,6 +396,7 @@ fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, Str
             scope,
             rows,
             records,
+            bare: false,
         },
         format!("({})", selects.join(" UNION ALL ")),
     ))
@@ -773,7 +786,7 @@ fn call(
 }
 
 /// One scalar expression; `x.a` reads a STRUCT field only where no relation is named `x`.
-fn scalar(
+pub(crate) fn scalar(
     node: &Value,
     input: &Input,
     log: &ProvenanceLog,
@@ -799,7 +812,7 @@ fn scalar(
     }
     if node.get("column").is_some() {
         let (name, ty) = typed_input::column(node, &input.scope, unsupported)?;
-        return Ok((format!("`src`.{}", quoted(name)?), *ty));
+        return Ok((input.column_sql(name)?, *ty));
     }
     match node_kind(node) {
         Some((kind @ ("add" | "sub" | "mul" | "operator" | "mod"), payload)) => {
@@ -892,7 +905,7 @@ fn member(input: &Input, column: &str, name: &str) -> Result<(String, DuckdbType
     if field.contains(['\\', '\'']) {
         return Err(unsupported("struct field"));
     }
-    let read = format!("tupleElement(`src`.{}, '{field}')", quoted(column)?);
+    let read = format!("tupleElement({}, '{field}')", input.column_sql(column)?);
     Ok((typed(&read, *ty)?, *ty))
 }
 
@@ -1213,7 +1226,11 @@ fn element_at(
     Ok((typed(&format!("arrayElement({list}, {index})"), ty)?, ty))
 }
 
-fn predicate(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
+pub(crate) fn predicate(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
     let (kind, payload) = node_kind(node).ok_or_else(|| unsupported("where"))?;
     let signed = |node| {
         let (sql, ty) = scalar(node, input, log)?;

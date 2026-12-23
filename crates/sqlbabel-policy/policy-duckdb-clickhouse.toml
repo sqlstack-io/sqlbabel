@@ -72,6 +72,11 @@ snowflake = "DATETIME64(6)"
 duckdb = "TIMESTAMP"
 reason = "The UTC session preserves all six digits of the local timestamp."
 
+[uncounted_statements]
+"ALTER TABLE UPDATE" = "ClickHouse reports no rows changed for a mutation; DuckDB counts the rows its UPDATE matched. The table probes compare every row before and after."
+"ALTER TABLE DELETE" = "ClickHouse reports no rows removed for a mutation; DuckDB counts the rows its DELETE matched. The table probes compare every row before and after."
+"TRUNCATE TABLE" = "ClickHouse reports no rows removed by TRUNCATE; DuckDB counts them. The table probes compare every row before and after."
+
 # The profile name comes from the shared DuckDB inputs.
 [session_profiles.bigquery-default-v1]
 description = "DuckDB and ClickHouse in UTC with explicit NULL ordering and binary text comparison."
