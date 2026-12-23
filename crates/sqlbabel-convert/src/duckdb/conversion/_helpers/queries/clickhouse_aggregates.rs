@@ -17,6 +17,12 @@ use crate::duckdb::conversion::constants::{
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
+/// Half a value, the one weight besides 0 and 1 a continuous quantile at an exact level applies.
+const HALF: f64 = 0.5;
+
+/// The continuous quantile levels whose interpolation weights are 0, 0.5 or 1, so each weighted product is exact.
+const EXACT_WEIGHT_LEVELS: [f64; 3] = [0.0, HALF, 1.0];
+
 /// The DuckDB aggregate names the writer converts.
 pub(crate) const AGGREGATES: [&str; 29] = [
     "count",
@@ -204,7 +210,7 @@ fn negative_zero(values: &[Constant]) -> bool {
     )
 }
 
-/// DuckDB's order statistics over the sorted present values: a discrete quantile picks the value DuckDB's index max(1, n - floor(n * (1 - q))) names, in integers for a DECIMAL level, a continuous one interpolates in DOUBLE between the neighbours of (n - 1) * q, and regr_count counts rows with both values.
+/// DuckDB's order statistics over the sorted present values: a discrete quantile picks the value DuckDB's index max(1, n - floor(n * (1 - q))) names, in integers for a DECIMAL level, a continuous one at a level of 0, 0.5 or 1 weighs the neighbours of (n - 1) * q, and regr_count counts rows with both values. DuckDB fuses the weighting into one multiply-add, which ClickHouse lacks; halves and wholes keep both products exact, so the two agree only at those levels.
 fn order_statistic(
     name: &str,
     args: &[Value],
@@ -268,6 +274,13 @@ fn order_statistic(
     };
     let signed_zero = negative_zero(&input.values(arg, log)?);
     let continuous = matches!(name, "median" | "quantile_cont");
+    let tiny = input
+        .values(arg, log)?
+        .iter()
+        .any(|value| matches!(value, Constant::Double(n) if (n * HALF).is_subnormal()));
+    if continuous && (!EXACT_WEIGHT_LEVELS.contains(&q) || tiny) {
+        return Err(unsupported("inexact quantile weights"));
+    }
     let numeric = matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Double);
     if signed_zero || (continuous && !numeric) || (!continuous && !numeric && !orderable(&ty)) {
         return Err(unsupported(name));
@@ -281,8 +294,9 @@ fn order_statistic(
     let at =
         |edge: &str| format!("toFloat64(arrayElement({sorted}, toUInt64({edge}({rank})) + 1))");
     let (lo, hi) = (at("floor"), at("ceil"));
+    let t = format!("({rank} - floor({rank}))");
     let value = format!(
-        "if({count} = 0, NULL, if(floor({rank}) = ceil({rank}), {lo}, {lo} + ({hi} - {lo}) * ({rank} - floor({rank}))))"
+        "if({count} = 0, NULL, if(floor({rank}) = ceil({rank}), {lo}, {lo} * (1 - {t}) + {hi} * {t}))"
     );
     Ok((typed(&value, DuckdbType::Double)?, DuckdbType::Double))
 }
