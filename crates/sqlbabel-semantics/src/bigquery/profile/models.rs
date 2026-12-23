@@ -29,6 +29,10 @@ impl DialectProfile for BigQuery {
         Dialect::BigQuery
     }
 
+    fn value_keywords(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     fn resolved_identifier(&self, name: &str, _quoted: bool) -> String {
         name.to_ascii_lowercase()
     }
@@ -165,10 +169,6 @@ impl DialectRules for BigQueryRules {
 
     fn findings_keep_written_case(&self) -> bool {
         false
-    }
-
-    fn value_keywords(&self) -> &'static [&'static str] {
-        &[]
     }
 
     fn single_join_prefers_left(&self) -> bool {

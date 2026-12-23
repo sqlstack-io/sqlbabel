@@ -398,10 +398,6 @@ impl DialectRules for SharedRules {
         false
     }
 
-    fn value_keywords(&self) -> &'static [&'static str] {
-        &[]
-    }
-
     fn single_join_prefers_left(&self) -> bool {
         false
     }
