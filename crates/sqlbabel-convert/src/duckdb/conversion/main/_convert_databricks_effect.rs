@@ -3,7 +3,7 @@
 use crate::duckdb::conversion::_helpers::databricks::alterations::{alter_columns, rename_source};
 use crate::duckdb::conversion::_helpers::databricks::checks::constrained;
 use crate::duckdb::conversion::_helpers::databricks::effects::{
-    checked, insert, mutations, seed_rows, setup_table, tree, unsupported,
+    checked, insert, mutation_table, mutations, seed_rows, setup_table, tree, unsupported,
 };
 use crate::duckdb::conversion::_helpers::databricks::enum_writes::enum_write;
 use crate::duckdb::conversion::_helpers::databricks::files::copy_csv;
@@ -38,7 +38,7 @@ pub(in crate::duckdb) fn convert_databricks_effect(
     if let Some(effect) = constrained(first, seed, statements, probes)? {
         return Ok(effect);
     }
-    let (table, input, sql) = setup_table(first)?;
+    let (table, input, sql) = mutation_table(first, seed, statements)?;
     if let ([initial, domain], [definition, write], [probe]) = (seed, statements, probes)
         && tree(definition)?.get("create_type").is_some()
         && tree(write)?.get("insert").is_some()

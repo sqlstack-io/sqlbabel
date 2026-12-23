@@ -227,9 +227,21 @@ CONTRACT: str = "contract"
 METADATA_HASH: str = "metadata_sha256"
 ROUTE_MANIFEST: str = "d5fdc219341c4bb0d744bcd6d1a7e485ad5229ce05b16955c73bf88e34fb193e"
 ROUTE_CONTROLS: str = "62e43d1b7853982a3eb3404cdb000e6efc68f171cc801efdbb00115eeb1f4f39"
-ROUTE_REPLAY: str = "b0d3c8aa97896f7e7120991dadf0c16a6010638b12ddc5e77add6adaf6e39352"
+ROUTE_EFFECTS: str = "a3b15a162c4f22d3c48a5573eaeec71daf6fa9156d520a1b6c5c384ab60bbd02"
+EFFECT_DONE: str = "done"
+BEFORE: str = "before"
+AFFECTED_ROWS: str = "affected_rows"
+CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
+    "comments": ("NAME", "DESCRIPTION"),
+    "sequences": ("NAME", "START_VALUE", "INCREMENT", "NEXT_VALUE", "ORDERED", "COMMENT"),
+    "stages": ("NAME", "STAGE_TYPE", "COMMENT"),
+    "tables": ("NAME", "KIND"),
+}
+STAGE_ROWS: str = "stage_rows"
+CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
+ROUTE_REPLAY: str = "576cc818870309688fabdf1298daab070da008295554d259b7ef8ffcef508587"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
-ROUTE_OBSERVATIONS: str = "5a42eecee1be7ea8f592e8494fcd25e2786e57775835549db700af4c41547d48"
+ROUTE_OBSERVATIONS: str = "b2a773997391e4f7162418b52e12e1491f05a006da91b1476b02c64613ec3e65"
 CLOSED_SETUP: str = "closed_setup"
 FROZEN_PERCENTILE: str = "f28f371438c4ac88435dab591cd461cc9b47957ee669ee1e53538d62616ccba3"
 REVIEWED_PERCENTILE: str = "f4c1d15b3802f94d3a2095589ccb74dfda0e7e98c886f9b117ecbea20c58943c"

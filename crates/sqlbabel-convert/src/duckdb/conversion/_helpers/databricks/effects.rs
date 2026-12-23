@@ -6,7 +6,8 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_parse::databricks::parse_strict;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, name};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{cast_type, expression, name};
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, node_kind, refused, understood,
 };
@@ -28,6 +29,42 @@ pub(super) fn table_definition(table_node: &Value) -> Result<(String, Input, Str
 pub(super) fn simple_table(
     table_node: &Value,
     allow_required: bool,
+) -> Result<(String, Input, String), Refusal> {
+    define_table(table_node, allow_required, false)
+}
+
+pub(crate) fn mutation_table(
+    first: &Expression,
+    seed: &[Expression],
+    statements: &[Expression],
+) -> Result<(String, Input, String), Refusal> {
+    if matches!(first, Expression::CreateTable(_))
+        && seed
+            .iter()
+            .all(|item| matches!(item, Expression::Insert(_)))
+        && matches!(
+            statements.first(),
+            Some(
+                Expression::Insert(_)
+                    | Expression::AlterTable(_)
+                    | Expression::Comment(_)
+                    | Expression::Update(_)
+                    | Expression::Delete(_)
+                    | Expression::Truncate(_)
+                    | Expression::Transaction(_)
+            )
+        )
+    {
+        define_table(&tree(first)?["create_table"], false, true)
+    } else {
+        setup_table(first)
+    }
+}
+
+fn define_table(
+    table_node: &Value,
+    allow_required: bool,
+    allow_decimal: bool,
 ) -> Result<(String, Input, String), Refusal> {
     let fields = understood(table_node, "create_table", &["name", "columns"])?;
     let table = local_table(field(fields, "name"))?;
@@ -58,12 +95,7 @@ pub(super) fn simple_table(
             ));
         }
         let ty = &column["data_type"];
-        understood(ty, "type", &["data_type"])?;
-        let (sql, kind) = match ty["data_type"].as_str() {
-            Some("int") => ("INT", DuckdbType::Signed { bits: 32 }),
-            Some("var_char") => ("STRING", DuckdbType::Varchar),
-            _ => return Err(unsupported("the table requires INTEGER or VARCHAR columns")),
-        };
+        let (sql, kind) = column_type(ty, allow_decimal)?;
         let constraint = if required { " NOT NULL" } else { "" };
         definitions.push(format!("`{key}` {sql}{constraint}"));
         input.columns.push((key, kind));
@@ -73,6 +105,23 @@ pub(super) fn simple_table(
         definitions.join(", ")
     ))?;
     Ok((table, input, sql))
+}
+
+pub(super) fn column_type(
+    ty: &Value,
+    allow_decimal: bool,
+) -> Result<(String, DuckdbType), Refusal> {
+    if allow_decimal && matches!(ty["data_type"].as_str(), Some("decimal")) {
+        understood(ty, "type", &["data_type", "precision", "scale"])?;
+        let kind = target_type(ty)?;
+        return Ok((cast_type(kind, kind)?, kind));
+    }
+    understood(ty, "type", &["data_type"])?;
+    match ty["data_type"].as_str() {
+        Some("int") => Ok(("INT".to_owned(), DuckdbType::INTEGER)),
+        Some("var_char") => Ok(("STRING".to_owned(), DuckdbType::Varchar)),
+        _ => Err(unsupported("the table requires INTEGER or VARCHAR columns")),
+    }
 }
 
 pub(crate) fn unsupported(reason: &str) -> Refusal {
@@ -98,8 +147,8 @@ pub(crate) fn checked(sql: String) -> Result<String, Refusal> {
 pub(super) fn local_table(node: &Value) -> Result<String, Refusal> {
     understood(node, "table", &["name"])?;
     let table = name(&node["name"])?;
-    if table.contains(' ') || node["name"]["quoted"] == true {
-        return Err(unsupported("expected an unquoted local table"));
+    if table.contains(' ') {
+        return Err(unsupported("expected a simple local table"));
     }
     Ok(table)
 }
@@ -121,6 +170,9 @@ pub(super) fn value(
     log: &ProvenanceLog,
 ) -> Result<String, Refusal> {
     let (sql, actual) = expression(node, input, log)?;
+    if matches!(ty, DuckdbType::Decimal { .. }) && matches!(actual, DuckdbType::Signed { .. }) {
+        return Ok(format!("CAST({sql} AS {})", cast_type(actual, ty)?));
+    }
     if actual != ty && actual != DuckdbType::Null {
         return Err(unsupported(
             "an assignment requires an implicit type conversion",
@@ -312,35 +364,38 @@ pub(crate) fn mutations(
     (table, input): (&str, &Input),
     log: &ProvenanceLog,
 ) -> Result<Vec<String>, Refusal> {
-    let Some(begin) = begin else {
-        return statements
-            .iter()
-            .map(|item| mutation(&tree(item)?, table, input, log))
-            .collect();
-    };
-    understood(begin, "transaction", &["mark"])?;
-    let [_, body @ .., end] = statements else {
-        return Err(unsupported("expected a complete transaction"));
-    };
-    if body.is_empty() || !matches!(begin["mark"]["var"]["this"].as_str(), Some("BEGIN")) {
-        return Err(unsupported("expected BEGIN followed by a mutation"));
-    }
-    let end = tree(end)?;
-    let finish = if let Some(commit) = end.get("commit") {
-        understood(commit, "commit", &[])?;
-        "COMMIT"
-    } else {
-        understood(&end["rollback"], "rollback", &[])?;
-        "ROLLBACK"
-    };
-    let mut writes = vec![checked("BEGIN TRANSACTION".to_owned())?];
-    for item in body {
+    let mut writes: Vec<String> = Vec::new();
+    let mut start = None;
+    for item in statements {
         let node = tree(item)?;
-        if node.get("truncate").is_some() {
-            return Err(unsupported("TRUNCATE is outside transactional DML"));
-        }
-        writes.push(mutation(&node, table, input, log)?);
+        let sql = match item {
+            Expression::Transaction(_) if begin.is_some() && start.is_none() => {
+                let marker = &node["transaction"];
+                understood(marker, "transaction", &["mark"])?;
+                if !matches!(marker["mark"]["var"]["this"].as_str(), Some("BEGIN")) {
+                    return Err(unsupported("expected BEGIN followed by a mutation"));
+                }
+                start = Some(writes.len() + 1);
+                checked("BEGIN TRANSACTION".to_owned())?
+            }
+            Expression::Commit(_) | Expression::Rollback(_) => {
+                if start.take().is_none_or(|offset| offset >= writes.len()) {
+                    return Err(unsupported("expected a nonempty transaction"));
+                }
+                let (kind, payload) =
+                    node_kind(&node).ok_or_else(|| unsupported("expected transaction end"))?;
+                understood(payload, kind, &[])?;
+                checked(kind.to_ascii_uppercase())?
+            }
+            Expression::Truncate(_) if start.is_some() => {
+                return Err(unsupported("TRUNCATE is outside transactional DML"));
+            }
+            _ => mutation(&node, table, input, log)?,
+        };
+        writes.push(sql);
     }
-    writes.push(checked(finish.to_owned())?);
+    if start.is_some() {
+        return Err(unsupported("expected a complete transaction"));
+    }
     Ok(writes)
 }

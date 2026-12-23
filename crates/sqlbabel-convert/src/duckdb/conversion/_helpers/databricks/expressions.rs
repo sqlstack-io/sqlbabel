@@ -67,6 +67,29 @@ pub(super) fn name(node: &Value) -> Result<String, Refusal> {
     Ok(name)
 }
 
+pub(super) fn result_alias(payload: &Value, standalone: bool) -> Result<(String, &Value), Refusal> {
+    let alias = understood(payload, "alias", &["alias", "this"])?;
+    let label = field(alias, "alias");
+    let key = name(label).or_else(|error| {
+        let text = identifier(label)?;
+        let negative = text
+            .strip_prefix('-')
+            .is_some_and(|digits| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()));
+        let call = text.strip_suffix("()").is_some_and(|function| {
+            !function.is_empty()
+                && function
+                    .bytes()
+                    .all(|b| b.is_ascii_alphabetic() || b == b'_')
+        });
+        if standalone && (negative || call) {
+            Ok(text)
+        } else {
+            Err(error)
+        }
+    })?;
+    Ok((key, field(alias, "this")))
+}
+
 pub(super) fn column(node: &Value, columns: &Columns) -> Result<(String, DuckdbType), Refusal> {
     let fields = understood(node, "column", &["name"])?;
     let wanted = name(field(fields, "name"))?;
@@ -982,7 +1005,7 @@ fn decimal_integer_fits(value: &Value, digits: u8, columns: &Input) -> bool {
             && date(&diff["left"])
             && date(&diff["right"]);
     }
-    let magnitude = value.get("neg").map_or(value, |neg| &neg["this"]);
+    let magnitude = inner.get("neg").map_or(inner, |neg| &neg["this"]);
     if let Some(text) = magnitude["literal"]["value"].as_str() {
         return text.len() <= usize::from(digits) && text.bytes().all(|b| b.is_ascii_digit());
     }
