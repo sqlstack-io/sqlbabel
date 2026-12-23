@@ -226,7 +226,7 @@ OBSERVED: str = "observed"
 CONTRACT: str = "contract"
 METADATA_HASH: str = "metadata_sha256"
 ROUTE_MANIFEST: str = "d5fdc219341c4bb0d744bcd6d1a7e485ad5229ce05b16955c73bf88e34fb193e"
-ROUTE_CONTROLS: str = "62e43d1b7853982a3eb3404cdb000e6efc68f171cc801efdbb00115eeb1f4f39"
+ROUTE_CONTROLS: str = "52739384237562554986f5a38357929df05c0748ccfe252c62c1c33e4f66690c"
 ROUTE_EFFECTS: str = "a3b15a162c4f22d3c48a5573eaeec71daf6fa9156d520a1b6c5c384ab60bbd02"
 EFFECT_DONE: str = "done"
 BEFORE: str = "before"
@@ -239,7 +239,7 @@ CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "5aceb20491ab3cd8beee25637957ef6689469b4b522e2c63b1a414944b1aff85"
+ROUTE_REPLAY: str = "5537d6283877eda09fd69e11b61d32323ec2b1e70646f1412d2aad80d714695d"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
 ROUTE_OBSERVATIONS: str = "be4a7495d4119bfe1eea3919eae54d2afd7e1173ac813c87cb7325ec92b91e2a"
 CLOSED_SETUP: str = "closed_setup"
