@@ -217,6 +217,15 @@ fn given_tables_the_case_creates_when_changing_them_then_emit_memory_table_state
             expected_divergences: &[],
         },
         EffectTestCase {
+            description: "a literal update of every row still reads a column, as a ClickHouse mutation must",
+            statements: &["UPDATE t SET b = 'all'"],
+            probes: &["t"],
+            expected_statements: &[
+                "ALTER TABLE `t` UPDATE `b` = CAST('all' AS Nullable(String)) WHERE true AND (isNull(`a`) OR isNotNull(`a`))",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
             description: "an omitted column takes NULL, and a copy reads the new table unqualified",
             statements: &[
                 "INSERT INTO t (b) VALUES ('v')",

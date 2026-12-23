@@ -561,6 +561,21 @@ fn delete(fields: &Payload, tables: &Tables, log: &ProvenanceLog) -> Result<Stri
     ))
 }
 
+/// A mutation filter that reads a column: ClickHouse refuses an update reading none, so a test of the first column that always holds joins it.
+fn reading(test: String, values: &str, columns: &Columns) -> Result<String, Refusal> {
+    let names = columns
+        .iter()
+        .map(|(n, _)| quoted(n))
+        .collect::<Result<Vec<_>, _>>()?;
+    if names.iter().any(|n| test.contains(n) || values.contains(n)) {
+        return Ok(test);
+    }
+    let first = names.first().ok_or_else(|| unsupported("UPDATE table"))?;
+    Ok(format!(
+        "{test} AND (isNull({first}) OR isNotNull({first}))"
+    ))
+}
+
 /// `UPDATE t SET column = value, .. [WHERE ..]` as a mutation; known rows grow to cover each row kept or changed.
 fn update(
     fields: &Payload,
@@ -605,6 +620,8 @@ fn update(
         .map(|(i, sql, _)| Ok(format!("{} = {sql}", quoted(&table.columns[*i].0)?)))
         .collect::<Result<Vec<_>, Refusal>>()?
         .join(", ");
+    let values: String = changes.iter().map(|(_, sql, _)| sql.as_str()).collect();
+    let test = reading(test, &values, &table.columns)?;
     let sql = format!(
         "ALTER TABLE {} UPDATE {set} WHERE {test}",
         quoted(&table.name)?
