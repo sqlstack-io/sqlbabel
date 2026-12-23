@@ -17,6 +17,9 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     last_day, parsed, shifted, truncated, utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
+    like_operator, text_call, text_operator, text_subscript, ungraphemed,
+};
 use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
@@ -729,6 +732,7 @@ fn call(
     if field(call, "set_quantifier").as_str() != Some("none") {
         return Err(unsupported(&name));
     }
+    let name = ungraphemed(name, list(call, "args").first(), input, log)?;
     if matches!(name.as_str(), "struct_extract")
         && let [record, index] = list(call, "args")
         && let Some(read) = row_field(record, index, input, log)?
@@ -905,7 +909,8 @@ fn call(
             };
             Ok((format!("toBool({test})"), DuckdbType::Boolean))
         }
-        _ => Err(unsupported(&name)),
+        _ => text_call(&name, (&args, list(call, "args")), input, log)?
+            .ok_or_else(|| unsupported(&name)),
     }
 }
 
@@ -969,6 +974,9 @@ pub(crate) fn scalar(
                 return Ok((typed(&format!("{m}[{key}]"), ty)?, ty));
             }
             let (s, ty) = scalar(field(node, "this"), input, log)?;
+            if ty == DuckdbType::Varchar {
+                return text_subscript(&s, field(node, "index"), log);
+            }
             let (i, index) = scalar(field(node, "index"), input, log)?;
             return match (ty, index) {
                 (DuckdbType::List(element), DuckdbType::Signed { .. }) => {
@@ -976,6 +984,12 @@ pub(crate) fn scalar(
                 }
                 _ => Err(unsupported("subscript")),
             };
+        }
+        Some((kind @ ("concat" | "array_slice" | "similar_to" | "glob"), payload)) => {
+            return text_operator(kind, payload, input, log);
+        }
+        Some((kind @ ("like" | "i_like"), payload)) => {
+            return like_operator(kind, payload, input, log);
         }
         Some(("paren", payload)) => {
             let inner = understood(payload, "paren", &["this"])?;
