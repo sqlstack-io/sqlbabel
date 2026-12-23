@@ -72,6 +72,11 @@ snowflake = "DATETIME64(6)"
 duckdb = "TIMESTAMP"
 reason = "The UTC session preserves all six digits of the local timestamp."
 
+[[comparator.type_equality]]
+snowflake = "DATETIME64(6,'ETC/UTC')"
+duckdb = "TIMESTAMPTZ"
+reason = "Both hold an instant to the microsecond; the Etc/UTC zone marks the DateTime64 as one."
+
 [uncounted_statements]
 "ALTER TABLE UPDATE" = "ClickHouse reports no rows changed for a mutation; DuckDB counts the rows its UPDATE matched. The table probes compare every row before and after."
 "ALTER TABLE DELETE" = "ClickHouse reports no rows removed for a mutation; DuckDB counts the rows its DELETE matched. The table probes compare every row before and after."

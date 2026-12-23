@@ -36,7 +36,7 @@ reviewed_utc = "2026-12-23T03:41:37Z"
 
 [[signoff]]
 subject = "declared-convert-refusal:calendar-range"
-sha256 = "6f04038e4da1710a6cb823d9efd02ac26269c091973f5b0600c8017ce5bf9edb"
+sha256 = "9bb58a38f8efbe2c66d2c50a5a2d09b34980830d098bfd4272313342d57bcdb5"
 scope = "full"
 reviewed_utc = "2026-12-23T05:53:58Z"
 

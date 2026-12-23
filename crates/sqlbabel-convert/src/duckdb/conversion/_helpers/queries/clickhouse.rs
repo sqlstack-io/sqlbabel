@@ -10,7 +10,7 @@ use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, unit_type};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
-    boundaries, calendar_name, calendar_part, epoch_ms, last_day, truncated,
+    boundaries, calendar_name, calendar_part, epoch_ms, last_day, truncated, utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
 use crate::duckdb::conversion::_helpers::queries::typed_input;
@@ -62,6 +62,7 @@ pub(crate) fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
         DuckdbType::Boolean => "Bool",
         DuckdbType::Date => "Date32",
         DuckdbType::Timestamp => "DateTime64(6, 'UTC')",
+        DuckdbType::TimestampTz => "DateTime64(6, 'Etc/UTC')",
         DuckdbType::Varchar | DuckdbType::Json => "String",
         _ => return Err(unsupported("type")),
     };
@@ -114,6 +115,7 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
             format!("'{}'", decimal_text(*n, scale))
         }
         (Some(Constant::Bool(b)), DuckdbType::Boolean) => b.to_string(),
+        (Some(Constant::Temporal(sql)), DuckdbType::TimestampTz) => format!("'{}'", utc_text(sql)?),
         (Some(Constant::Temporal(sql)), DuckdbType::Date | DuckdbType::Timestamp) => {
             let text = temporal_text(sql)?;
             format!("'{text}'")
@@ -135,7 +137,10 @@ fn temporal_text(sql: &str) -> Result<&str, Refusal> {
 
 /// Day of year counts from January 1 because toDayOfYear reports 364 on the last Date32 day, 2299-12-31.
 fn extract(part: &str, sql: &str, ty: DuckdbType) -> Result<(String, DuckdbType), Refusal> {
-    if !matches!(ty, DuckdbType::Date | DuckdbType::Timestamp) {
+    if !matches!(
+        ty,
+        DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz
+    ) {
         return Err(unsupported("extract"));
     }
     let func = match part.to_ascii_lowercase().as_str() {
@@ -159,9 +164,9 @@ fn extract(part: &str, sql: &str, ty: DuckdbType) -> Result<(String, DuckdbType)
                 DuckdbType::BIGINT,
             ));
         }
-        "hour" if ty == DuckdbType::Timestamp => "toHour",
-        "minute" if ty == DuckdbType::Timestamp => "toMinute",
-        "second" if ty == DuckdbType::Timestamp => "toSecond",
+        "hour" if ty != DuckdbType::Date => "toHour",
+        "minute" if ty != DuckdbType::Date => "toMinute",
+        "second" if ty != DuckdbType::Date => "toSecond",
         "hour" | "minute" | "second" | "millisecond" | "microsecond" if ty == DuckdbType::Date => {
             return Ok((format!("toInt64(toYear({sql}) * 0)"), DuckdbType::BIGINT));
         }
@@ -737,7 +742,7 @@ fn call(
             "date_trunc" | "datetrunc" | "date_diff" | "datediff",
             [
                 _,
-                (a, x @ (DuckdbType::Date | DuckdbType::Timestamp)),
+                (a, x @ (DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz)),
                 rest @ ..,
             ],
         ) => {
@@ -750,18 +755,21 @@ fn call(
                 _ => Err(unsupported(&name)),
             }
         }
-        ("dayname", [(s, DuckdbType::Date | DuckdbType::Timestamp)]) => {
+        ("dayname", [(s, DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz)]) => {
             Ok(calendar_name("weekday", s))
         }
-        ("monthname", [(s, DuckdbType::Date | DuckdbType::Timestamp)]) => {
-            Ok(calendar_name("month", s))
+        (
+            "monthname",
+            [(s, DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz)],
+        ) => Ok(calendar_name("month", s)),
+        ("last_day", [(s, DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz)]) => {
+            Ok(last_day(s))
         }
-        ("last_day", [(s, DuckdbType::Date | DuckdbType::Timestamp)]) => Ok(last_day(s)),
-        ("epoch_us", [(s, DuckdbType::Timestamp)]) => {
+        ("epoch_us", [(s, DuckdbType::Timestamp | DuckdbType::TimestampTz)]) => {
             Ok((format!("toUnixTimestamp64Micro({s})"), DuckdbType::BIGINT))
         }
-        ("epoch_ms", [(s, DuckdbType::Timestamp)]) => Ok(epoch_ms(s)),
-        (_, [(s, ty @ (DuckdbType::Date | DuckdbType::Timestamp))])
+        ("epoch_ms", [(s, DuckdbType::Timestamp | DuckdbType::TimestampTz)]) => Ok(epoch_ms(s)),
+        (_, [(s, ty @ (DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz))])
             if !matches!(name.as_str(), "dow" | "doy") =>
         {
             extract(&name, s, *ty)
