@@ -23,3 +23,11 @@ pub(crate) struct Import {
     /// How many results the second import found already recorded.
     pub(crate) already_recorded: usize,
 }
+
+/// One effect journal line's statement answers and the case it names, and the counts and statement types its receipt records, or part of why the case stays pending.
+pub(crate) struct EffectImportTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) case_hash: &'static str,
+    pub(crate) statements: serde_json::Value,
+    pub(crate) expected_receipt: Result<Vec<(Option<u64>, &'static str)>, &'static str>,
+}
