@@ -32,6 +32,9 @@ use crate::duckdb::conversion::constants::{
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
+/// Why a DOUBLE compared with an integer stays refused.
+const MIXED_COMPARISON: &str = "the writer compares same-typed or integer operands only, and a DOUBLE compared with an integer needs DuckDB's rounding of the integer to DOUBLE, which ClickHouse's exact mixed comparison skips";
+
 pub(crate) fn unsupported(kind: &str) -> Refusal {
     refused(
         kind,
@@ -1450,6 +1453,13 @@ pub(crate) fn predicate(
             let pair = understood(payload, kind, &["left", "right"])?;
             let (left, a) = scalar(field(pair, "left"), input, log)?;
             let (right, b) = scalar(field(pair, "right"), input, log)?;
+            if matches!(
+                (a, b),
+                (DuckdbType::Double, DuckdbType::Signed { .. })
+                    | (DuckdbType::Signed { .. }, DuckdbType::Double)
+            ) {
+                return Err(refused(kind, MIXED_COMPARISON.to_owned()));
+            }
             if a != b
                 && !matches!(
                     (a, b),
