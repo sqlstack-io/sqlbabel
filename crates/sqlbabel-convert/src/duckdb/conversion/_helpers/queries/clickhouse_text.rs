@@ -20,6 +20,9 @@ const RE2_REPEAT_LIMIT: u32 = 1000;
 /// The longest result the writer lets repeat, lpad or rpad build, so neither engine runs out of memory first.
 const LENGTH_LIMIT: i128 = 10_000;
 
+/// The largest start or length a substring may take, so its arithmetic stays inside Int64.
+const SPAN_LIMIT: i128 = 1 << 31;
+
 /// The UTF-16 surrogates, which are no Unicode scalar value and DuckDB's chr rejects.
 const SURROGATES: std::ops::RangeInclusive<i128> = 0xD800..=0xDFFF;
 
@@ -225,7 +228,7 @@ fn like_pattern(pattern: &str, escape: Option<char>) -> Option<String> {
     Some(out)
 }
 
-/// DuckDB's plain text calls: concatenation, positions, slices, replacement, padding, trimming, reversal and escaped LIKE.
+/// DuckDB's plain text calls: concatenation, which writes an integer's digits, positions, slices, overlay, replacement, padding, trimming, reversal and escaped LIKE.
 fn plain_text(
     name: &str,
     (args, nodes): (&[(String, DuckdbType)], &[Value]),
@@ -235,17 +238,25 @@ fn plain_text(
     let text = DuckdbType::Varchar;
     let all_text = !args.is_empty() && args.iter().all(|(_, ty)| *ty == text);
     let present = |sql: &str| format!("ifNull({sql}, '')");
+    let all_spelled = !args.is_empty()
+        && args
+            .iter()
+            .all(|(_, ty)| matches!(ty, DuckdbType::Varchar | DuckdbType::Signed { .. }));
+    let spelled = |(sql, ty): &(String, DuckdbType)| match ty {
+        DuckdbType::Varchar => sql.clone(),
+        _ => format!("toString({sql})"),
+    };
     Ok(Some(match (name, args) {
-        ("concat", [_, ..]) if all_text => {
-            let parts: Vec<String> = args.iter().map(|(sql, _)| present(sql)).collect();
+        ("concat", [_, ..]) if all_spelled => {
+            let parts: Vec<String> = args.iter().map(|arg| present(&spelled(arg))).collect();
             match parts.as_slice() {
                 [only] => (only.clone(), text),
                 _ => (format!("concat({})", parts.join(", ")), text),
             }
         }
-        ("concat_ws", [_, _, ..]) if all_text => {
+        ("concat_ws", [(_, separator), ..]) if all_spelled && *separator == text => {
             let separator = quoted_text(&known_text(&nodes[0], log)?);
-            let items: Vec<&str> = args[1..].iter().map(|(sql, _)| sql.as_str()).collect();
+            let items: Vec<String> = args[1..].iter().map(spelled).collect();
             (
                 format!(
                     "arrayStringConcat(arrayMap(part -> assumeNotNull(part), arrayFilter(part -> part IS NOT NULL, [{}])), {separator})",
@@ -253,6 +264,53 @@ fn plain_text(
                 ),
                 text,
             )
+        }
+        ("overlay", [(s, a), (r, b), (at, DuckdbType::Signed { .. }), rest @ ..])
+            if *a == text && *b == text && rest.len() <= 1 =>
+        {
+            let mut bounds: Vec<i128> = Vec::new();
+            for node in &nodes[2..] {
+                bounds.extend(known_ints(node, input, log)?.into_iter().flatten());
+            }
+            let starts = known_ints(&nodes[2], input, log)?;
+            if starts.iter().flatten().any(|n| *n < 0)
+                || bounds.iter().any(|n| n.abs() > SPAN_LIMIT)
+            {
+                return Err(unsupported("overlay range"));
+            }
+            let span = match rest {
+                [(count, DuckdbType::Signed { .. })] => {
+                    format!("if({count} < 0, toInt64(lengthUTF8({r})), {count})")
+                }
+                [] => format!("toInt64(lengthUTF8({r}))"),
+                _ => return Ok(None),
+            };
+            let after = format!("({at} + {span})");
+            (
+                format!(
+                    "concat(substringUTF8({s}, 1, toUInt64(if({at} < 1, 0, {at} - 1))), {r}, if({after} < 1, {s}, substringUTF8({s}, toUInt64({after}))))"
+                ),
+                text,
+            )
+        }
+        (
+            "substr" | "substring",
+            [
+                (s, a),
+                (start, DuckdbType::Signed { .. }),
+                (count, DuckdbType::Signed { .. }),
+            ],
+        ) if *a == text => {
+            let reach = |node| -> Result<bool, Refusal> {
+                Ok(known_ints(node, input, log)?
+                    .into_iter()
+                    .flatten()
+                    .all(|n| n.abs() <= SPAN_LIMIT))
+            };
+            if !reach(&nodes[1])? || !reach(&nodes[2])? {
+                return Err(unsupported("substring range"));
+            }
+            (spanned(s, start, count), text)
         }
         ("strpos" | "instr", [(hay, _), (needle, _)]) if all_text => (
             format!("toInt64(positionUTF8({hay}, {needle}))"),
@@ -674,4 +732,35 @@ pub(crate) fn like_operator(
         test
     };
     Ok((format!("toBool({test})"), DuckdbType::Boolean))
+}
+
+/// DuckDB's `substring(s, start, count)` in characters: it takes `[start, start + count)`, or `[start + count, start)` for a negative count, counting a negative start from the end and clamping the span to the text; `if` rather than `greatest` keeps a NULL bound NULL.
+fn spanned(s: &str, start: &str, count: &str) -> String {
+    let length = format!("toInt64(lengthUTF8({s}))");
+    let at = format!("multiIf({start} > 0, {start}, {start} = 0, 0, {length} + {start} + 1)");
+    let low = format!("if({count} >= 0, {at}, {at} + {count})");
+    let high = format!("if({count} >= 0, {at} + {count}, {at})");
+    let low = format!("if({low} < 1, 1, {low})");
+    let high = format!("if({high} > {length} + 1, {length} + 1, {high})");
+    format!("substringUTF8({s}, toUInt64({low}), toUInt64(if({high} < {low}, 0, {high} - {low})))")
+}
+
+/// The name of DuckDB's call without its `_grapheme` suffix when no known value of its text argument joins characters into one grapheme, so counting graphemes counts characters.
+pub(crate) fn ungraphemed(
+    name: String,
+    text: Option<&Value>,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let (Some(base), Some(text)) = (name.strip_suffix("_grapheme"), text) else {
+        return Ok(name);
+    };
+    let clustered = input.values(text, log)?.iter().any(|value| {
+        matches!(value, Constant::Text(t) if t.graphemes(true).count() != t.chars().count())
+    });
+    Ok(if clustered {
+        name.clone()
+    } else {
+        base.to_owned()
+    })
 }

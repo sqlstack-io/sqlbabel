@@ -18,7 +18,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
-    like_operator, text_call, text_operator, text_subscript,
+    like_operator, text_call, text_operator, text_subscript, ungraphemed,
 };
 use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
@@ -729,6 +729,7 @@ fn call(
     if field(call, "set_quantifier").as_str() != Some("none") {
         return Err(unsupported(&name));
     }
+    let name = ungraphemed(name, list(call, "args").first(), input, log)?;
     if matches!(name.as_str(), "struct_extract")
         && let [record, index] = list(call, "args")
         && let Some(read) = row_field(record, index, input, log)?

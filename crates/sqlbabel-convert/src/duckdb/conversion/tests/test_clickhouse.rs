@@ -290,6 +290,11 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             expected_reason: "like pattern",
         },
         RefuseTestCase {
+            description: "a combining accent joins two characters into one grapheme, which ClickHouse cannot count",
+            query: "WITH t(i,s) AS (VALUES (1,'e\u{301}x')) SELECT left_grapheme(s, 1) AS r FROM t ORDER BY i",
+            expected_reason: "left_grapheme",
+        },
+        RefuseTestCase {
             description: "either engine may pick either of two rows tied on the value",
             query: "WITH t(i,x,y) AS (VALUES (1,3,5),(2,-7,5),(3,1,2)) SELECT arg_max(x, y) AS r FROM t",
             expected_reason: "tied arg",
