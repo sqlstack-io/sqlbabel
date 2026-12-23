@@ -1,5 +1,7 @@
 //! DuckDB text functions over a ClickHouse input.
 
+use std::num::IntErrorKind;
+
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -30,8 +32,10 @@ fn pattern(node: &Value, options: Option<&str>, log: &ProvenanceLog) -> Result<S
     let rust_only = ["&&", "--", "~~"].iter().any(|set| pattern.contains(set))
         || pattern
             .split(['{', ',', '}'])
-            .filter_map(|part| part.parse::<u32>().ok())
-            .any(|count| count > RE2_REPEAT_LIMIT);
+            .any(|part| match part.parse::<u32>() {
+                Ok(count) => count > RE2_REPEAT_LIMIT,
+                Err(error) => matches!(error.kind(), IntErrorKind::PosOverflow),
+            });
     if rust_only || regex_groups(&pattern).is_none() || regex::Regex::new(&pattern).is_err() {
         return Err(unsupported("regular expression"));
     }
@@ -107,7 +111,7 @@ pub(crate) fn text_call(
             )
         }
         ("regexp_extract", [(s, ty), _, rest @ ..], [_, p, more @ ..])
-            if *ty == text && rest.len() <= 2 =>
+            if *ty == text && rest.get(2).is_none() =>
         {
             let group = match more.first() {
                 None => 0,
