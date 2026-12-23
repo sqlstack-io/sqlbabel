@@ -133,10 +133,10 @@ fn given_tolerant_decimals_when_converting_then_keep_rounding_and_failure_policy
             expected_sql: Some("TRY_CAST(`v` AS DECIMAL(6,2))"),
         },
         MetricTestCase {
-            description: "an exponent without a mantissa is not a shared spelling",
+            description: "an exponent without a mantissa reads as zero, not through a tolerant cast",
             setup: None,
             query: query.replace("abc", "e2"),
-            expected_sql: None,
+            expected_sql: Some("WHEN `v` = 'e2' THEN CAST('0.00' AS DECIMAL(6,2))"),
         },
         MetricTestCase {
             description: "a non-null failure branch is not a tolerant cast",

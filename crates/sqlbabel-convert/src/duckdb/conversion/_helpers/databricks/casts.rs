@@ -256,7 +256,7 @@ pub(super) fn parsed_decimal(
                 return Ok(Some((format!("TRY_CAST(`{key}` AS {sql_type})"), ty)));
             }
             let (overflow, unread) = failure_messages(node);
-            let mut rows = Vec::new();
+            let mut rows: Vec<(&str, String)> = Vec::new();
             for text in values {
                 let result = match read_number(trimmed(text), precision, scale) {
                     None => return Ok(None),
@@ -308,7 +308,7 @@ pub(super) fn parsed_float(
             continue;
         }
         let (_, unread) = failure_messages(node);
-        let mut rows = Vec::new();
+        let mut rows: Vec<(&str, String)> = Vec::new();
         for text in values {
             let result = match read_float(trimmed(text)) {
                 Some(value) if value.is_infinite() && is_decimal_text(trimmed(text)) => {
@@ -318,6 +318,7 @@ pub(super) fn parsed_float(
                     }
                 }
                 Some(value) => double_literal(value),
+                None if is_hexadecimal(trimmed(text)) => return Ok(None),
                 None => failed(unread.as_deref(), "DOUBLE"),
             };
             rows.push((text.as_str(), result));
@@ -400,10 +401,20 @@ fn decimal_digits(value: i128, scale: u8) -> String {
     }
 }
 
+/// Snowflake reads signed `0x` text as a number, while the reader leaves it unread.
+fn is_hexadecimal(text: &str) -> bool {
+    text.trim_start_matches(['+', '-'])
+        .get(..2)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("0x"))
+}
+
 /// The FLOAT reader's value for trimmed text, or None where it reports unreadable text.
 fn read_float(text: &str) -> Option<f64> {
     if is_decimal_text(text) {
-        return text.parse::<f64>().ok();
+        let Ok(value) = text.parse::<f64>() else {
+            return None;
+        };
+        return Some(value);
     }
     let lower = text.to_ascii_lowercase();
     match lower.as_str() {
@@ -448,19 +459,18 @@ fn strip_raise_ids(value: &mut Value) {
     }
 }
 
-fn raise_texts<'a>(value: &'a Value, found: &mut Vec<&'a str>) {
+fn raise_texts(value: &Value) -> Vec<&str> {
     match value {
-        Value::String(text) if text.starts_with("sqlbabel:") => found.push(text),
-        Value::Array(items) => items.iter().for_each(|v| raise_texts(v, found)),
-        Value::Object(fields) => fields.values().for_each(|v| raise_texts(v, found)),
-        _ => {}
+        Value::String(text) if text.starts_with("sqlbabel:") => vec![text.as_str()],
+        Value::Array(items) => items.iter().flat_map(raise_texts).collect(),
+        Value::Object(fields) => fields.values().flat_map(raise_texts).collect(),
+        _ => Vec::new(),
     }
 }
 
 /// The node's own out-of-range and unrecognised-text raise messages; None where it yields NULL.
 fn failure_messages(node: &Value) -> (Option<String>, Option<String>) {
-    let mut found = Vec::new();
-    raise_texts(node, &mut found);
+    let found: Vec<&str> = raise_texts(node);
     let overflow = found.iter().find(|m| m.contains("out of range"));
     let unread = found.iter().find(|m| !m.contains("out of range"));
     (

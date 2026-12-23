@@ -30,6 +30,7 @@ from scripts.compatibility.constants import (
     BINARY,
     BOOLEAN,
     CLOSED_SETUP,
+    CLOSED_TEXT_ELSE,
     DATABRICKS,
     DATABRICKS_ARRAY,
     DECIMAL_QUOTIENT,
@@ -59,6 +60,7 @@ from scripts.compatibility.constants import (
     OBJECT_OUTPUT,
     OBJECT_TYPES,
     ORDERED,
+    PARSE_LAMBDAS,
     REAL,
     REMOVE_AT_CALL,
     REMOVE_AT_FILTER,
@@ -700,6 +702,23 @@ def _text_variance_sites(sql: str) -> set[str]:
     return {casts[0], sums[0]}
 
 
+def _text_parse_sites(*, sql: str, target: str) -> set[str]:
+    """The writer maps each literal text. The reader replay over that input rules out raises."""
+    if (
+        not sql.startswith(JSON_INPUT)
+        or CLOSED_TEXT_ELSE not in target
+        or not any(f"lambda {name}:" in sql for name in PARSE_LAMBDAS)
+    ):
+        return set()
+    return set(
+        re.findall(
+            r"CAST\('sqlbabel:10003[89]#([a-f0-9]{12}): "
+            r"Numeric value (?:out of range|is not recognized)' AS INTEGER\)",
+            sql,
+        )
+    )
+
+
 def _fold_sites(sql: str) -> set[str]:
     """The writer matches the complete fold. Check every input against the safe alphabet."""
     query, _, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
@@ -1073,6 +1092,10 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
         and VARIANCE_SQUARES in program["sql"]
     ):
         return _text_variance_sites(source["sql"])
+    if observed == ROWS and not source.get("setup") and not program.get("registered_setup"):
+        parsed: set[str] = _text_parse_sites(sql=source.get("sql", ""), target=program["sql"])
+        if parsed:
+            return parsed
     if (
         observed == ROWS
         and MAP_CHECK in source.get("sql", "")
