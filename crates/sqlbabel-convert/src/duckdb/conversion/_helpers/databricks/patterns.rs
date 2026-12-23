@@ -13,6 +13,11 @@ use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::constants::TEXT_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType, Element};
 
+/// RE2 whitespace. Java's `\s` also matches a vertical tab.
+const SPACE: &str = r"\t\n\f\r ";
+/// RE2's largest repeat count.
+const MAX_REPEAT: u32 = 1000;
+
 /// Only repeat single atoms. An empty match would advance differently on the two engines.
 pub(super) fn common(pattern: &str) -> Option<String> {
     let body = pattern.replace("[[:alpha:]", "[a-zA-Z");
@@ -63,6 +68,216 @@ pub(super) fn common(pattern: &str) -> Option<String> {
             body
         }
     })
+}
+
+/// An ASCII pattern both leftmost-first engines read alike, for Java, and whether it matches empty text.
+fn java_regex(pattern: &str) -> Option<(String, bool)> {
+    let mut parser = Parser {
+        chars: pattern.chars().collect(),
+        at: 0,
+        dot: false,
+    };
+    let (body, empty) = parser.alternatives()?;
+    if parser.at != parser.chars.len() {
+        return None;
+    }
+    Some((
+        if parser.dot {
+            format!("(?d){body}")
+        } else {
+            body
+        },
+        empty,
+    ))
+}
+
+struct Parser {
+    chars: Vec<char>,
+    at: usize,
+    dot: bool,
+}
+
+impl Parser {
+    fn peek(&self) -> Option<char> {
+        self.chars.get(self.at).copied()
+    }
+
+    fn next(&mut self) -> Option<char> {
+        let c = self.peek()?;
+        self.at += 1;
+        Some(c)
+    }
+
+    fn eat(&mut self, c: char) -> bool {
+        let found = self.peek() == Some(c);
+        self.at += usize::from(found);
+        found
+    }
+
+    fn alternatives(&mut self) -> Option<(String, bool)> {
+        let (mut out, mut empty) = self.sequence()?;
+        while self.eat('|') {
+            let (next, nullable) = self.sequence()?;
+            out = format!("{out}|{next}");
+            empty |= nullable;
+        }
+        Some((out, empty))
+    }
+
+    fn sequence(&mut self) -> Option<(String, bool)> {
+        let mut out = String::new();
+        let mut empty = true;
+        while let Some(c) = self.peek()
+            && !matches!(c, '|' | ')')
+        {
+            let (atom, nullable, repeatable) = self.atom()?;
+            let (quantifier, nullable) = self.quantifier(nullable)?;
+            if !quantifier.is_empty() && !repeatable {
+                return None;
+            }
+            out.push_str(&atom);
+            out.push_str(&quantifier);
+            empty &= nullable;
+        }
+        Some((out, empty))
+    }
+
+    fn quantifier(&mut self, nullable: bool) -> Option<(String, bool)> {
+        let (mut out, empty) = match self.peek() {
+            Some(c @ ('*' | '?')) => {
+                self.at += 1;
+                (c.to_string(), true)
+            }
+            Some('+') => {
+                self.at += 1;
+                ("+".to_owned(), nullable)
+            }
+            Some('{') => {
+                self.at += 1;
+                let low = self.number()?;
+                let high = if !self.eat(',') {
+                    Some(low)
+                } else if self.peek() == Some('}') {
+                    None
+                } else {
+                    Some(self.number()?)
+                };
+                if !self.eat('}') || high.is_some_and(|h| h < low) {
+                    return None;
+                }
+                let text = match high {
+                    Some(h) if h == low => format!("{{{low}}}"),
+                    Some(h) => format!("{{{low},{h}}}"),
+                    None => format!("{{{low},}}"),
+                };
+                (text, low == 0 || nullable)
+            }
+            _ => return Some((String::new(), nullable)),
+        };
+        if self.eat('?') {
+            out.push('?');
+        }
+        Some((out, empty))
+    }
+
+    /// RE2 reads a repeat count with a leading zero as literal text.
+    fn number(&mut self) -> Option<u32> {
+        let start = self.at;
+        while self.peek().is_some_and(|c| c.is_ascii_digit()) {
+            self.at += 1;
+        }
+        let digits: String = self.chars[start..self.at].iter().collect();
+        let padded = digits.starts_with('0') && digits.len() > "0".len();
+        let Ok(value) = digits.parse::<u32>() else {
+            return None;
+        };
+        (!padded && value <= MAX_REPEAT).then_some(value)
+    }
+
+    /// One atom, whether it can match empty text, and whether a quantifier may follow it.
+    fn atom(&mut self) -> Option<(String, bool, bool)> {
+        match self.next()? {
+            '(' => {
+                let open = if self.eat('?') {
+                    self.eat(':').then_some("(?:")?
+                } else {
+                    "("
+                };
+                let (inner, empty) = self.alternatives()?;
+                self.eat(')')
+                    .then(|| (format!("{open}{inner})"), empty, true))
+            }
+            '[' => Some((self.class()?, false, true)),
+            '.' => {
+                self.dot = true;
+                Some((".".to_owned(), false, true))
+            }
+            '^' => Some(("^".to_owned(), true, false)),
+            '$' => Some((r"\z".to_owned(), true, false)),
+            '\\' => match self.next()? {
+                c @ ('d' | 'D' | 'w' | 'W' | 't' | 'n' | 'r' | 'f') => {
+                    Some((format!("\\{c}"), false, true))
+                }
+                's' => Some((format!("[{SPACE}]"), false, true)),
+                'S' => Some((format!("[^{SPACE}]"), false, true)),
+                c @ ('A' | 'z') => Some((format!("\\{c}"), true, false)),
+                c if c.is_ascii_punctuation() => Some((format!("\\{c}"), false, true)),
+                _ => None,
+            },
+            '*' | '+' | '?' | '{' | '}' | ']' | ')' | '|' => None,
+            c if c.is_ascii_graphic() || c == ' ' => Some((c.to_string(), false, true)),
+            _ => None,
+        }
+    }
+
+    /// A bracket class of ASCII members, ranges and the shared escapes.
+    fn class(&mut self) -> Option<String> {
+        let mut out = "[".to_owned();
+        if self.eat('^') {
+            out.push('^');
+        }
+        let mut members = 0;
+        loop {
+            let c = self.next()?;
+            let member = match c {
+                ']' if members > 0 => break,
+                '\\' => match self.next()? {
+                    e @ ('d' | 'D' | 'w' | 'W' | 't' | 'n' | 'r' | 'f') => format!("\\{e}"),
+                    's' => SPACE.to_owned(),
+                    e if e.is_ascii_punctuation() => format!("\\{e}"),
+                    _ => return None,
+                },
+                '[' | ']' => return None,
+                c if c.is_ascii_alphanumeric() => {
+                    if self.peek() == Some('-') && self.chars.get(self.at + 1) != Some(&']') {
+                        self.at += 1;
+                        let end = self.next()?;
+                        if !end.is_ascii_alphanumeric() || end < c {
+                            return None;
+                        }
+                        format!("{c}-{end}")
+                    } else {
+                        c.to_string()
+                    }
+                }
+                c if c.is_ascii_graphic() || c == ' ' => {
+                    if self.peek() == Some('-') && self.chars.get(self.at + 1) != Some(&']') {
+                        return None;
+                    }
+                    if c.is_ascii_punctuation() {
+                        format!("\\{c}")
+                    } else {
+                        c.to_string()
+                    }
+                }
+                _ => return None,
+            };
+            out.push_str(&member);
+            members += 1;
+        }
+        out.push(']');
+        Some(out)
+    }
 }
 
 /// Full matches can accept empty strings without advancing to another match.
@@ -125,7 +340,11 @@ fn replacement(text: &str, groups: usize, global: bool) -> Option<String> {
 }
 
 /// Count groups before adding Java flags and pass case folding through the same checks as an explicit option.
-fn literal_pattern(pattern: &str, allow_inline: bool) -> Option<(String, usize, bool)> {
+fn literal_pattern(
+    pattern: &str,
+    allow_inline: bool,
+    empty_matches: bool,
+) -> Option<(String, usize, bool)> {
     let mut pattern = pattern;
     let mut inline = "";
     if allow_inline {
@@ -137,12 +356,20 @@ fn literal_pattern(pattern: &str, allow_inline: bool) -> Option<(String, usize, 
             }
         }
     }
-    let mut body = if let Some(prefix) = pattern.strip_suffix('$') {
-        format!(r"{}\z", common(prefix)?)
+    let shared = if let Some(prefix) = pattern.strip_suffix('$') {
+        common(prefix).map(|body| format!(r"{body}\z"))
     } else if allow_inline && inline.is_empty() {
-        full_guard(pattern).or_else(|| common(pattern))?
+        full_guard(pattern).or_else(|| common(pattern))
     } else {
-        common(pattern)?
+        common(pattern)
+    };
+    let mut body = match shared {
+        Some(body) => body,
+        None => {
+            java_regex(pattern)
+                .filter(|(_, empty)| empty_matches || !empty)?
+                .0
+        }
     };
     let groups = regex_groups(&body)?;
     if inline.contains('s') {
@@ -230,6 +457,10 @@ pub(super) fn regex_call(
     let (mut body, groups, ignore_case) = literal_pattern(
         literal(pattern)?,
         matches!(name, "regexp_full_match") && rest.is_empty(),
+        matches!(
+            name,
+            "regexp_matches" | "regexp_full_match" | "regexp_extract"
+        ),
     )
     .ok_or_else(invalid)?;
     if let ("regexp_extract_all", [names]) = (name, rest)

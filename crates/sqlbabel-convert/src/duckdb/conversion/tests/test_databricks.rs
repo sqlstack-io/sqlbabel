@@ -47,6 +47,26 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT ('A\nb' RLIKE DECODE(UNHEX('5C41283F3A283F6929283F7329283F6429612E62295C7A'), 'UTF-8')) AS `r`",
         },
         ConvertTestCase {
+            description: "a singleton transform binds any scalar value its body reads",
+            query: "WITH t AS (SELECT 'ab' AS s) SELECT list_transform([length(s)], lambda n: n + 1)[1] AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT 'ab' AS `s`) SELECT TRY_ELEMENT_AT(TRANSFORM(ARRAY(CAST(LENGTH(`s`) AS BIGINT)), n -> (`n` + CAST('1' AS INT))), CASE WHEN CAST('1' AS INT) BETWEEN -2147483647 AND 2147483647 THEN NULLIF(CAST(CAST('1' AS INT) AS INT), 0) END) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "RE2 whitespace leaves out the vertical tab that Java's class includes",
+            query: r"SELECT regexp_matches('a'||chr(11)||'b', 'a\sb') AS r",
+            expected_sql: "SELECT ((('a' || DECODE(UNHEX('0B'), 'UTF-8')) || 'b') RLIKE DECODE(UNHEX('615B5C745C6E5C665C72205D62'), 'UTF-8')) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a final dollar matches only at the end, not before a trailing newline",
+            query: "SELECT regexp_matches('ab'||chr(10), '(b|c)$') AS r",
+            expected_sql: "SELECT (('ab' || DECODE(UNHEX('0A'), 'UTF-8')) RLIKE DECODE(UNHEX('28627C63295C7A'), 'UTF-8')) AS `r`",
+        },
+        ConvertTestCase {
+            description: "an optional prefix group keeps its capture numbering",
+            query: r"SELECT regexp_extract('SRID=4;POINT', '^\s*(?:SRID=(\d+);)?([^;]*)$', 1) AS r",
+            expected_sql: "SELECT REGEXP_EXTRACT('SRID=4;POINT', DECODE(UNHEX('5E5B5C745C6E5C665C72205D2A283F3A535249443D285C642B293B293F285B5E5C3B5D2A295C7A'), 'UTF-8'), 1) AS `r`",
+        },
+        ConvertTestCase {
             description: "an open RE2 quote matches the entire remaining text literally",
             query: "WITH t AS (SELECT 'a' AS x, '\\Qa' AS p) SELECT regexp_full_match(x, p) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT 'a' AS `x`, DECODE(UNHEX('5C5161'), 'UTF-8') AS `p`) SELECT (`x` = SUBSTRING(`p`, 3)) AS `r` FROM `t`",
@@ -835,6 +855,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "the engines advance differently after an empty match",
+            query: "SELECT regexp_extract_all('ab', 'x*') AS r",
+            expected_reason: "shared nonempty literal pattern",
+        },
+        RefuseTestCase {
+            description: "Java word boundaries also see non-ASCII letters",
+            query: r"SELECT regexp_matches('a', '\bx') AS r",
+            expected_reason: "shared nonempty literal pattern",
+        },
         RefuseTestCase {
             description: "the second haystack can produce a two-digit position",
             query: "WITH t AS (SELECT 'x' AS s UNION ALL SELECT '123456789x') SELECT CAST(strpos(s, 'x') AS DECIMAL(1,0)) AS r FROM t",

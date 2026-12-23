@@ -211,50 +211,114 @@ pub(super) fn lambda_call(
             DuckdbType::list_of(ty),
         ));
     }
-    let items = expression(items, input, log)?;
-    match (op, rest) {
-        ("list_transform" | "list_apply" | "array_transform" | "array_apply" | "apply", []) => {
-            mapped(items, &params, (body, false), log)
-        }
-        ("list_filter" | "array_filter" | "filter", []) => {
-            mapped(items, &params, (body, true), log)
-        }
-        ("list_reduce" | "array_reduce" | "reduce", [] | [_]) => {
-            if rest.is_empty()
-                && args[0].get("array").is_some()
-                && items.1 == DuckdbType::list_of(DuckdbType::Boolean)
-                && let [a, b] = params.as_slice()
-                && !a.eq_ignore_ascii_case(b)
-                && let Some((kind @ ("and" | "or"), op)) = node_kind(body)
-            {
-                let _rule = log.rule(LAMBDA_RULE);
-                let fields = understood(op, kind, &["left", "right"])?;
-                if !variable(field(fields, "left"))?.eq_ignore_ascii_case(a)
-                    || !variable(field(fields, "right"))?.eq_ignore_ascii_case(b)
+    let narrow = || -> Result<Scalar, Refusal> {
+        let items = expression(items, input, log)?;
+        match (op, rest) {
+            ("list_transform" | "list_apply" | "array_transform" | "array_apply" | "apply", []) => {
+                mapped(items, &params, (body, false), log)
+            }
+            ("list_filter" | "array_filter" | "filter", []) => {
+                mapped(items, &params, (body, true), log)
+            }
+            ("list_reduce" | "array_reduce" | "reduce", [] | [_]) => {
+                if rest.is_empty()
+                    && args[0].get("array").is_some()
+                    && items.1 == DuckdbType::list_of(DuckdbType::Boolean)
+                    && let [a, b] = params.as_slice()
+                    && !a.eq_ignore_ascii_case(b)
+                    && let Some((kind @ ("and" | "or"), op)) = node_kind(body)
                 {
+                    let _rule = log.rule(LAMBDA_RULE);
+                    let fields = understood(op, kind, &["left", "right"])?;
+                    if !variable(field(fields, "left"))?.eq_ignore_ascii_case(a)
+                        || !variable(field(fields, "right"))?.eq_ignore_ascii_case(b)
+                    {
+                        return Err(invalid());
+                    }
+                    let seed = matches!(kind, "and");
+                    return Ok((
+                        format!(
+                            "AGGREGATE({}, {seed}, (a, b) -> a {} b)",
+                            items.0,
+                            kind.to_ascii_uppercase()
+                        ),
+                        DuckdbType::Boolean,
+                    ));
+                }
+                if rest.is_empty() && args[0].get("column").is_none() {
                     return Err(invalid());
                 }
-                let seed = matches!(kind, "and");
-                return Ok((
-                    format!(
-                        "AGGREGATE({}, {seed}, (a, b) -> a {} b)",
-                        items.0,
-                        kind.to_ascii_uppercase()
-                    ),
-                    DuckdbType::Boolean,
-                ));
+                let seed = rest
+                    .first()
+                    .map(|x| expression(x, input, log))
+                    .transpose()?;
+                reduce(items, &params, (body, seed), log)
             }
-            if rest.is_empty() && args[0].get("column").is_none() {
-                return Err(invalid());
-            }
-            let seed = rest
-                .first()
-                .map(|x| expression(x, input, log))
-                .transpose()?;
-            reduce(items, &params, (body, seed), log)
+            _ => Err(invalid()),
         }
-        _ => Err(invalid()),
+    };
+    narrow().or_else(|refusal| match (op, rest, params.as_slice()) {
+        ("list_transform", [], [parameter]) => {
+            singleton((items, parameter), body, input, log).ok_or(refusal)
+        }
+        _ => Err(refusal),
+    })
+}
+
+/// Bind one scalar value in a Databricks lambda when no narrower rule converts the transform.
+fn singleton(
+    (items, parameter): (&Value, &str),
+    body: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Option<Scalar> {
+    if !parameter.starts_with(|c: char| c.is_ascii_alphabetic())
+        || !parameter
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    {
+        return None;
     }
+    let Ok(array) = understood(items.get("array")?, "array", &["expressions"]) else {
+        return None;
+    };
+    let [item] = list(array, "expressions") else {
+        return None;
+    };
+    let Ok((value, bound)) = expression(item, input, log) else {
+        return None;
+    };
+    if !plain(&bound) {
+        return None;
+    }
+    let local = Input {
+        columns: vec![(parameter.to_owned(), bound)],
+        ..Input::default()
+    };
+    let Ok((mapped, result)) = expression(body, &local, log) else {
+        return None;
+    };
+    if !plain(&result) {
+        return None;
+    }
+    let _rule = log.rule(LAMBDA_RULE);
+    Some((
+        format!("TRANSFORM(ARRAY({value}), {parameter} -> {mapped})"),
+        DuckdbType::list_of(result),
+    ))
+}
+
+/// Scalar values a Databricks lambda binds and returns with the same meaning.
+fn plain(ty: &DuckdbType) -> bool {
+    matches!(
+        *ty,
+        DuckdbType::INTEGER
+            | DuckdbType::BIGINT
+            | DuckdbType::Double
+            | DuckdbType::Varchar
+            | DuckdbType::Boolean
+            | DuckdbType::Decimal { .. }
+    )
 }
 
 fn operands<'a>(body: &'a Value, params: &[String]) -> Result<(&'static str, &'a Value), Refusal> {
