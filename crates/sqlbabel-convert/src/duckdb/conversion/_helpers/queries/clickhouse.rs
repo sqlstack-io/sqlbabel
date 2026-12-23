@@ -9,7 +9,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, unit_type};
-use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{AGGREGATES, aggregate};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
+    AGGREGATES, aggregate, window,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     boundaries, calendar_name, epoch_ms, extract, formatted, interval_cell, interval_part,
     last_day, parsed, shifted, truncated, utc_text,
@@ -23,7 +25,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION, CLICKHOUSE_JOIN_SETTINGS,
-    JSON_INDEX_DIGITS, MICROS_PER_DAY, QUERY_RULE, TRY_STRPTIME_FUNCTION, WINDOW_RULE,
+    JSON_INDEX_DIGITS, MICROS_PER_DAY, QUERY_RULE, TRY_STRPTIME_FUNCTION,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -1459,7 +1461,7 @@ pub(crate) fn predicate(
     }
 }
 
-fn order_key(entry: &Value, scope: &Scope) -> Result<(String, String), Refusal> {
+pub(crate) fn order_key(entry: &Value, scope: &Scope) -> Result<(String, String), Refusal> {
     let ordered = understood(entry, "ordered", &["this", "desc", "nulls_first"])?;
     let (name, _) = column_of(field(ordered, "this"), scope, unsupported)?;
     let direction = if flag(ordered, "desc") { "DESC" } else { "ASC" };
@@ -1472,101 +1474,6 @@ fn order_key(entry: &Value, scope: &Scope) -> Result<(String, String), Refusal> 
         name.clone(),
         format!("`src`.{} {direction} NULLS {nulls}", quoted(name)?),
     ))
-}
-
-fn window(
-    payload: &Value,
-    input: &Input,
-    log: &ProvenanceLog,
-) -> Result<(String, DuckdbType), Refusal> {
-    let _rule = log.rule(WINDOW_RULE);
-    let scope = &input.scope;
-    let node = understood(payload, "window_function", &["this", "over"])?;
-    let spec = understood(
-        field(node, "over"),
-        "over",
-        &["partition_by", "order_by", "frame"],
-    )?;
-    let mut parts: Vec<String> = Vec::new();
-    let mut partition: Vec<String> = Vec::new();
-    for col in list(spec, "partition_by") {
-        let (name, _) = column_of(col, scope, unsupported)?;
-        partition.push(format!("`src`.{}", quoted(name)?));
-    }
-    if !partition.is_empty() {
-        parts.push(format!("PARTITION BY {}", partition.join(", ")));
-    }
-    let order = list(spec, "order_by");
-    let mut unique = false;
-    if !order.is_empty() {
-        let mut keys: Vec<String> = Vec::new();
-        for entry in order {
-            let (name, sql) = order_key(entry, scope)?;
-            unique |= scope.distinct.contains(&name);
-            keys.push(sql);
-        }
-        parts.push(format!("ORDER BY {}", keys.join(", ")));
-    }
-    let this = field(node, "this");
-    let Some((kind @ ("function" | "aggregate_function"), call)) = node_kind(this) else {
-        return Err(unsupported("window"));
-    };
-    let call = understood(call, kind, &["name", "args", "set_quantifier"])?;
-    let name = field(call, "name")
-        .as_str()
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    let frame = field(spec, "frame");
-    if matches!(name.as_str(), "row_number" | "rank" | "dense_rank") {
-        if order.is_empty()
-            || (matches!(name.as_str(), "row_number") && !unique)
-            || !frame.is_null()
-            || !list(call, "args").is_empty()
-            || !matches!(field(call, "set_quantifier").as_str(), Some("none"))
-        {
-            return Err(unsupported("window rank"));
-        }
-        return Ok((
-            format!("toInt64({name}() OVER ({}))", parts.join(" ")),
-            DuckdbType::BIGINT,
-        ));
-    }
-    if !frame.is_null() {
-        let frame = understood(
-            frame,
-            "frame",
-            &[
-                "kind",
-                "start",
-                "end",
-                "kind_text",
-                "start_side_text",
-                "end_side_text",
-            ],
-        )?;
-        if !unique
-            || !matches!(field(frame, "kind").as_str(), Some("Rows"))
-            || !matches!(field(frame, "end").as_str(), Some("CurrentRow"))
-        {
-            return Err(unsupported("window frame"));
-        }
-        let start = field(frame, "start");
-        let start = if matches!(start.as_str(), Some("UnboundedPreceding")) {
-            "UNBOUNDED".to_owned()
-        } else {
-            let Some(Constant::Int(n)) = literal(&start["Preceding"], log)?.constant else {
-                return Err(unsupported("window frame"));
-            };
-            match i32::try_from(n) {
-                Ok(n) if n >= 0 => n.to_string(),
-                _ => return Err(unsupported("window frame")),
-            }
-        };
-        parts.push(format!("ROWS BETWEEN {start} PRECEDING AND CURRENT ROW"));
-    } else if !order.is_empty() && !unique {
-        return Err(unsupported("window order"));
-    }
-    aggregate(this, input, log, &format!(" OVER ({})", parts.join(" ")))
 }
 
 /// Whether any SELECT in the tree joins, so the statement must set ClickHouse's join_use_nulls itself.

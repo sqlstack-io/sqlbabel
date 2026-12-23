@@ -1,4 +1,4 @@
-//! DuckDB aggregates over a ClickHouse input: counts, sums, extremes and the arg_min and arg_max family.
+//! DuckDB aggregates and window functions over a ClickHouse input.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -6,10 +6,13 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::temporal::naive_instant;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
-    Input, column_of, quoted, temporal_text, typed, unsupported,
+    Input, column_of, literal, order_key, quoted, temporal_text, typed, unsupported,
 };
 use crate::duckdb::conversion::_helpers::support::tree::{field, list, node_kind, understood};
-use crate::duckdb::conversion::constants::{AGGREGATE_RULE, DOUBLE_ZERO};
+use crate::duckdb::conversion::constants::{
+    AGGREGATE_RULE, CURRENT_ROW_BOUND, DOUBLE_ZERO, UNBOUNDED_FOLLOWING, UNBOUNDED_PRECEDING,
+    WINDOW_RULE,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
 /// The DuckDB aggregate names the writer converts.
@@ -179,4 +182,219 @@ fn arg_extreme(
         }
     };
     Ok((typed(&sql, *a_ty)?, *a_ty))
+}
+
+/// Where a ROWS frame bound sits: the partition's first row, a signed offset from the current row, or its last row.
+#[derive(Clone, Copy, PartialEq, PartialOrd)]
+enum Edge {
+    First,
+    Offset(i64),
+    Last,
+}
+
+/// A ROWS frame bound's SQL and position.
+fn frame_bound(bound: &Value, log: &ProvenanceLog) -> Result<(String, Edge), Refusal> {
+    let offset = |node: &Value| match literal(node, log)?.constant {
+        Some(Constant::Int(n)) => match i64::try_from(n) {
+            Ok(n) if n >= 0 => Ok(n),
+            _ => Err(unsupported("window frame")),
+        },
+        _ => Err(unsupported("window frame")),
+    };
+    Ok(match bound {
+        Value::String(text) if text == CURRENT_ROW_BOUND => {
+            ("CURRENT ROW".to_owned(), Edge::Offset(0))
+        }
+        Value::String(text) if text == UNBOUNDED_PRECEDING => {
+            ("UNBOUNDED PRECEDING".to_owned(), Edge::First)
+        }
+        Value::String(text) if text == UNBOUNDED_FOLLOWING => {
+            ("UNBOUNDED FOLLOWING".to_owned(), Edge::Last)
+        }
+        _ if bound.get("Preceding").is_some() => {
+            let n = offset(&bound["Preceding"])?;
+            (format!("{n} PRECEDING"), Edge::Offset(-n))
+        }
+        _ if bound.get("Following").is_some() => {
+            let n = offset(&bound["Following"])?;
+            (format!("{n} FOLLOWING"), Edge::Offset(n))
+        }
+        _ => return Err(unsupported("window frame")),
+    })
+}
+
+/// A ROWS frame over a unique order, refused when it starts after it ends, which ClickHouse rejects and DuckDB reads as empty.
+fn frame(frame: &Value, log: &ProvenanceLog) -> Result<String, Refusal> {
+    let frame = understood(
+        frame,
+        "frame",
+        &[
+            "kind",
+            "start",
+            "end",
+            "kind_text",
+            "start_side_text",
+            "end_side_text",
+        ],
+    )?;
+    if !matches!(field(frame, "kind").as_str(), Some("Rows")) {
+        return Err(unsupported("window frame"));
+    }
+    let end = match field(frame, "end") {
+        Value::Null => Value::String(CURRENT_ROW_BOUND.to_owned()),
+        end => end.clone(),
+    };
+    let (start, from) = frame_bound(field(frame, "start"), log)?;
+    let (end, to) = frame_bound(&end, log)?;
+    if from == Edge::Last || to == Edge::First || from > to {
+        return Err(unsupported("window frame"));
+    }
+    Ok(format!("ROWS BETWEEN {start} AND {end}"))
+}
+
+pub(crate) fn window(
+    payload: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let _rule = log.rule(WINDOW_RULE);
+    let scope = &input.scope;
+    let node = understood(payload, "window_function", &["this", "over"])?;
+    let spec = understood(
+        field(node, "over"),
+        "over",
+        &["partition_by", "order_by", "frame"],
+    )?;
+    let mut parts: Vec<String> = Vec::new();
+    let mut partition: Vec<String> = Vec::new();
+    for col in list(spec, "partition_by") {
+        let (name, _) = column_of(col, scope, unsupported)?;
+        partition.push(format!("`src`.{}", quoted(name)?));
+    }
+    if !partition.is_empty() {
+        parts.push(format!("PARTITION BY {}", partition.join(", ")));
+    }
+    let order = list(spec, "order_by");
+    let mut unique = false;
+    if !order.is_empty() {
+        let mut keys: Vec<String> = Vec::new();
+        for entry in order {
+            let (name, sql) = order_key(entry, scope)?;
+            unique |= scope.distinct.contains(&name);
+            keys.push(sql);
+        }
+        parts.push(format!("ORDER BY {}", keys.join(", ")));
+    }
+    let this = field(node, "this");
+    let Some((kind @ ("function" | "aggregate_function"), call)) = node_kind(this) else {
+        return Err(unsupported("window"));
+    };
+    let call = understood(call, kind, &["name", "args", "set_quantifier"])?;
+    let name = field(call, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let args = list(call, "args");
+    let plain = matches!(field(call, "set_quantifier").as_str(), Some("none"));
+    let spec_frame = field(spec, "frame");
+    if matches!(name.as_str(), "row_number" | "rank" | "dense_rank") {
+        if order.is_empty()
+            || (matches!(name.as_str(), "row_number") && !unique)
+            || !spec_frame.is_null()
+            || !args.is_empty()
+            || !plain
+        {
+            return Err(unsupported("window rank"));
+        }
+        return Ok((
+            format!("toInt64({name}() OVER ({}))", parts.join(" ")),
+            DuckdbType::BIGINT,
+        ));
+    }
+    if !spec_frame.is_null() {
+        if !unique {
+            return Err(unsupported("window frame"));
+        }
+        parts.push(frame(spec_frame, log)?);
+    } else if !order.is_empty() && !unique {
+        return Err(unsupported("window order"));
+    }
+    if matches!(name.as_str(), "lag" | "lead") {
+        if !plain || !spec_frame.is_null() || order.is_empty() {
+            return Err(unsupported(&name));
+        }
+        return shifted_value((&name, args), &parts, input, log);
+    }
+    if matches!(name.as_str(), "first_value" | "last_value" | "nth_value") {
+        let (column, ty) = match args {
+            [arg] | [arg, _] if plain => column_of(arg, scope, unsupported)?,
+            _ => return Err(unsupported(&name)),
+        };
+        let column = format!("`src`.{}", quoted(column)?);
+        let call = match (name.as_str(), args) {
+            ("nth_value", [_, n]) => match literal(n, log)?.constant {
+                Some(Constant::Int(n)) if (1..=i128::from(i32::MAX)).contains(&n) => {
+                    format!("nth_value({column}, {n})")
+                }
+                _ => return Err(unsupported(&name)),
+            },
+            ("first_value" | "last_value", [_]) => format!("{name}_respect_nulls({column})"),
+            _ => return Err(unsupported(&name)),
+        };
+        let sql = format!("{call} OVER ({})", parts.join(" "));
+        return Ok((typed(&sql, *ty)?, *ty));
+    }
+    aggregate(this, input, log, &format!(" OVER ({})", parts.join(" ")))
+}
+
+/// DuckDB's lag or lead with a literal offset and default, read over the whole partition as lagInFrame and leadInFrame need.
+fn shifted_value(
+    (name, args): (&str, &[Value]),
+    parts: &[String],
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let (arg, offset, default) = match args {
+        [arg] => (arg, None, None),
+        [arg, n] => (arg, Some(n), None),
+        [arg, n, d] => (arg, Some(n), Some(d)),
+        _ => return Err(unsupported(name)),
+    };
+    let (column, ty) = column_of(arg, &input.scope, unsupported)?;
+    let mut extra = String::new();
+    if let Some(n) = offset {
+        match literal(n, log)?.constant {
+            Some(Constant::Int(n)) if (0..=i128::from(i32::MAX)).contains(&n) => {
+                extra.push_str(&format!(", {n}"));
+            }
+            _ => return Err(unsupported(name)),
+        }
+    }
+    if let Some(default) = default {
+        let value = literal(default, log)?;
+        let fits = match (&value.constant, value.data_type, *ty) {
+            (Some(Constant::Null), _, _) => true,
+            (_, from, to) if from == to => true,
+            (Some(Constant::Int(n)), DuckdbType::Signed { .. }, DuckdbType::Signed { bits }) => {
+                let limit = 1_i128 << (bits - 1);
+                (-limit..limit).contains(n)
+            }
+            _ => false,
+        };
+        if !fits {
+            return Err(unsupported(name));
+        }
+        extra.push_str(&format!(", {}", typed(&value.sql, *ty)?));
+    }
+    let func = if matches!(name, "lag") {
+        "lagInFrame"
+    } else {
+        "leadInFrame"
+    };
+    let sql = format!(
+        "{func}(`src`.{}{extra}) OVER ({} ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)",
+        quoted(column)?,
+        parts.join(" ")
+    );
+    Ok((typed(&sql, *ty)?, *ty))
 }

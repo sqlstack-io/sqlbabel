@@ -205,6 +205,11 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             expected_reason: "one",
         },
         RefuseTestCase {
+            description: "ClickHouse rejects a frame that starts after it ends, which DuckDB reads as empty",
+            query: "WITH t(i,x) AS (VALUES (1,3),(2,4)) SELECT sum(x) OVER (ORDER BY i ROWS BETWEEN 2 FOLLOWING AND 1 FOLLOWING) AS r FROM t ORDER BY i",
+            expected_reason: "window frame",
+        },
+        RefuseTestCase {
             description: "either engine may pick either of two rows tied on the value",
             query: "WITH t(i,x,y) AS (VALUES (1,3,5),(2,-7,5),(3,1,2)) SELECT arg_max(x, y) AS r FROM t",
             expected_reason: "tied arg",
