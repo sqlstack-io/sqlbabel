@@ -577,6 +577,8 @@ pub const TRY_CAST_KIND: &str = "try_cast";
 pub const MAX_DECIMAL_PRECISION: u8 = 38;
 /// Minimum scale retained when Databricks reduces an over-wide decimal result.
 pub const MIN_ADJUSTED_SCALE: u8 = 6;
+/// The largest list bound or size the ClickHouse writer converts from a literal.
+pub const LIST_LENGTH_LIMIT: i128 = 10_000;
 /// Zero as a DOUBLE, which equals -0.
 pub const DOUBLE_ZERO: f64 = 0.0;
 /// One as a DOUBLE, the bound of the inverse sine, cosine and hyperbolic functions' domains.

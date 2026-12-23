@@ -93,7 +93,7 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
         ConvertTestCase {
             description: "a regular-expression extraction wraps the pattern in a group, since ClickHouse's extractAll returns a pattern's first group",
             query: "WITH t(i,s) AS (VALUES (1,'a1b22')) SELECT regexp_extract_all(s, '[a-z]([0-9]+)') AS r FROM t ORDER BY i",
-            expected_sql: r"extractAllGroupsHorizontal(`src`.`s`, '(?-s)([a-z]([0-9]+))')[1]",
+            expected_sql: r"extractAllGroupsHorizontal(assumeNotNull(`src`.`s`), '(?-s)([a-z]([0-9]+))')[1]",
         },
         ConvertTestCase {
             description: "DuckDB divides integers as DOUBLEs with `/`",

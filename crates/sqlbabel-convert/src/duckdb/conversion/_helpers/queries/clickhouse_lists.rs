@@ -1,13 +1,16 @@
-//! DuckDB functions returning a list, over a ClickHouse input. ClickHouse has no NULL array, so every argument of each call must be known and not NULL.
+//! DuckDB functions returning a list, over a ClickHouse input. ClickHouse has no NULL array and its splits take no Nullable text, so every text argument must be known and not NULL, and reads through assumeNotNull.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::queries::clickhouse::{Input, literal, unsupported};
+use crate::duckdb::conversion::_helpers::queries::clickhouse::{
+    Input, literal, typed, unsupported,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
     known_text, pattern, quoted_text,
 };
+use crate::duckdb::conversion::constants::LIST_LENGTH_LIMIT;
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element};
 
 /// Refuse a call any of whose known arguments is NULL, whose list DuckDB returns as NULL where ClickHouse has none, and give each argument's known values.
@@ -32,7 +35,7 @@ fn matches_empty(regex: &str) -> bool {
     regex_syntax::parse(regex).map_or(true, |hir| hir.properties().minimum_len() == Some(0))
 }
 
-/// Whether every group of a known pattern takes part in every match, so none is unmatched, which DuckDB lists as NULL and ClickHouse as empty text.
+/// Whether every group of a known pattern, its flags aside, takes part in every match, so none is unmatched, which DuckDB lists as NULL and ClickHouse as empty text.
 fn groups_always_match(regex: &str) -> bool {
     !regex.contains(['?', '*', '|']) && !regex.contains("{0")
 }
@@ -72,7 +75,10 @@ pub(crate) fn list_call(
             {
                 return Err(unsupported("split into characters"));
             }
-            format!("splitByString({}, {s})", quoted_text(&separator))
+            format!(
+                "splitByString({}, assumeNotNull({s}))",
+                quoted_text(&separator)
+            )
         }
         (
             "string_split_regex" | "str_split_regex" | "regexp_split_to_array",
@@ -88,7 +94,7 @@ pub(crate) fn list_call(
             if matches_empty(&regex) {
                 return Err(unsupported("empty match"));
             }
-            format!("splitByRegexp({}, {s})", quoted_text(&regex))
+            format!("splitByRegexp({}, assumeNotNull({s}))", quoted_text(&regex))
         }
         ("regexp_extract_all", [(s, _), _, rest @ ..], [_, p, more @ ..])
             if all_text && rest.get(2).is_none() =>
@@ -107,17 +113,84 @@ pub(crate) fn list_call(
             let groups = regex_syntax::parse(&regex)
                 .map(|hir| hir.properties().explicit_captures_len())
                 .map_err(|_| unsupported("regular expression"))?;
-            if group > groups || (group > 0 && !groups_always_match(&regex)) {
+            let (flags, body) = regex.split_at(regex.find(')').map_or(0, |i| i + 1));
+            if group > groups || (group > 0 && !groups_always_match(body)) {
                 return Err(unsupported("regexp_extract_all group"));
             }
-            let (flags, body) = regex.split_at(regex.find(')').map_or(0, |i| i + 1));
             format!(
-                "extractAllGroupsHorizontal({s}, {})[{}]",
+                "extractAllGroupsHorizontal(assumeNotNull({s}), {})[{}]",
                 quoted_text(&format!("{flags}({body})")),
                 group + 1
             )
         }
-        _ => return Ok(None),
+        _ => return list_to_list(name, (args, nodes), log),
     };
     Ok(Some((sql, texts)))
+}
+
+/// A known positive integer literal argument, such as a slice bound.
+fn known_count(node: &Value, log: &ProvenanceLog) -> Result<i128, Refusal> {
+    match literal(node, log)?.constant {
+        Some(Constant::Int(n)) if (1..=LIST_LENGTH_LIMIT).contains(&n) => Ok(n),
+        _ => Err(unsupported("list bound")),
+    }
+}
+
+/// DuckDB's functions from lists to a list of the same element type: concatenation, appending and prepending an element, reversal, removal of the last or first element, slices with known positive bounds, resizing with NULL or a known fill, and sorts of integers and text, which both engines order alike with NULLs last; `None` for any other call.
+fn list_to_list(
+    name: &str,
+    (args, nodes): (&[(String, DuckdbType)], &[Value]),
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Some((_, ty @ DuckdbType::List(element))) = args
+        .iter()
+        .find(|(_, ty)| matches!(ty, DuckdbType::List(_)))
+    else {
+        return Ok(None);
+    };
+    let ty = *ty;
+    let item = element.get();
+    let sortable = matches!(item, DuckdbType::Signed { .. } | DuckdbType::Varchar);
+    let sql = match (name, args) {
+        ("list_concat" | "list_cat" | "array_concat" | "array_cat", [(a, p), (b, q)])
+            if *p == ty && *q == ty =>
+        {
+            format!("arrayConcat({a}, {b})")
+        }
+        ("list_append" | "array_append" | "array_push_back", [(a, p), (e, q)])
+            if *p == ty && *q == item =>
+        {
+            format!("arrayPushBack({a}, {e})")
+        }
+        ("list_prepend" | "array_prepend", [(e, q), (a, p)]) if *p == ty && *q == item => {
+            format!("arrayPushFront({a}, {e})")
+        }
+        ("array_push_front", [(a, p), (e, q)]) if *p == ty && *q == item => {
+            format!("arrayPushFront({a}, {e})")
+        }
+        ("list_reverse" | "array_reverse", [(a, _)]) => format!("arrayReverse({a})"),
+        ("array_pop_back", [(a, _)]) => format!("arrayPopBack({a})"),
+        ("array_pop_front", [(a, _)]) => format!("arrayPopFront({a})"),
+        ("list_sort" | "array_sort", [(a, _)]) if sortable => format!("arraySort({a})"),
+        ("list_reverse_sort" | "array_reverse_sort", [(a, _)]) if sortable => {
+            format!("arrayReverseSort({a})")
+        }
+        ("list_slice" | "array_slice", [(a, _), _, _]) => {
+            let (begin, end) = (known_count(&nodes[1], log)?, known_count(&nodes[2], log)?);
+            if end < begin {
+                return Err(unsupported("list bound"));
+            }
+            format!("arraySlice({a}, {begin}, {})", end - begin + 1)
+        }
+        ("list_resize" | "array_resize", [(a, _), _, rest @ ..]) => {
+            let size = known_count(&nodes[1], log)?;
+            match rest {
+                [] => format!("arrayResize({a}, {size}, NULL)"),
+                [(fill, q)] if *q == item => format!("arrayResize({a}, {size}, {fill})"),
+                _ => return Err(unsupported(name)),
+            }
+        }
+        _ => return Ok(None),
+    };
+    Ok(Some((typed(&sql, ty)?, ty)))
 }
