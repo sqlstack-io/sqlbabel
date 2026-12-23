@@ -1052,6 +1052,72 @@ def _shape_sites(sql: str) -> set[str]:
     return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
 
 
+def _constructor_sites(sql: str) -> set[str]:
+    """Canonical WKT and complete WKB literals always parse, so the constructor never raises."""
+    query, separator, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
+    if not separator or not re.search(
+        r' FROM "INPUT"(?: ORDER BY "INPUT"\."ORDINAL" ASC NULLS LAST)?$', projection
+    ):
+        return set()
+    sites: list[tuple[str, str, str]] = re.findall(
+        r"lambda g: CASE WHEN g\[1\] IS NULL( OR g\[2\] <> 4326)? THEN "
+        r"CAST\(CAST\('sqlbabel:(10025[45])#([a-f0-9]{12}): Error parsing geometry input'",
+        projection,
+    )
+    if not sites or projection.count("lambda g: ") != len(sites):
+        return set()
+    geographic: bool = any(site[0] for site in sites)
+    codes: set[str] = {site[1] for site in sites}
+    wkb: bool = codes == {"100254"}
+    binary: bool = 'hex("INPUT"."B")' in projection
+    if len(codes) != 1 or (binary and not wkb):
+        return set()
+    coordinate: str = r"(?:0|-?[1-9][0-9]{0,8})"
+    pair: str = rf"{coordinate} {coordinate}"
+    srid: str = "SRID=4326;" if geographic else r"SRID=[1-9][0-9]{0,8};"
+    text: str = (
+        rf"(?:{srid})?(?:POINT\({pair}\)|LINESTRING\({pair}(?:,{pair})+\)"
+        rf"|POLYGON\(\(({pair})(?:,{pair}){{2,3}},\1\)\))"
+    )
+    reference: str = "E6100000" if geographic else "[0-9A-F]{6}[0-7][0-9A-F]"
+    shape: str = (
+        rf"0101000000[0-9A-F]{{32}}|0101000020{reference}[0-9A-F]{{32}}"
+        r"|01030000000100000005000000[0-9A-F]{160}"
+        if wkb
+        else text
+    )
+    legal: str = (
+        rf"unhex\(list_transform\(\['(?:{shape})'\], lambda src: CASE WHEN src IS NOT NULL THEN "
+        r"coalesce\(CASE WHEN regexp_full_match\(src, '\(\?:\[0-9A-Fa-f\]\{2\}\)\*'\) THEN "
+        r"upper\(src\) END, CAST\(CAST\(CAST\('sqlbabel:100115#([a-f0-9]{12}): The following "
+        r"string is not a legal hex-encoded value' AS INTEGER\) AS \"NULL\"\) AS VARCHAR\)\) "
+        r"END\)\[1\]\)"
+    )
+    column: str = "B" if binary else "V"
+    call: str = 'hex("INPUT"."B")' if binary else 'upper("INPUT"."V")'
+    if projection.count(f'"INPUT"."{column}"') != projection.count(call) or call not in projection:
+        return set()
+    checked: Counter[str] = Counter(site[2] for site in sites)
+    for index, branch in enumerate(query.split(" UNION ALL SELECT ")):
+        cell: str = re.sub(r"^CAST\(\d+ AS DECIMAL\(\d+,0\)\)", "", branch.removeprefix("SELECT "))
+        if not index:
+            if not cell.startswith(' AS "ORDINAL", ') or not cell.endswith(f' AS "{column}"'):
+                return set()
+            cell = cell.removeprefix(' AS "ORDINAL", ').removesuffix(f' AS "{column}"')
+        elif cell.startswith(", "):
+            cell = cell.removeprefix(", ")
+        else:
+            return set()
+        if binary:
+            hexed: re.Match[str] | None = re.fullmatch(legal, cell)
+            if not hexed:
+                return set()
+            checked[hexed[1]] += 1
+        elif not re.fullmatch(rf"CAST\(NULL AS VARCHAR\)|'(?:{shape})'", cell):
+            return set()
+    return {tag for tag, count in checked.items() if sql.count("#" + tag) == count}
+
+
 def _singleton_sites(sql: str) -> set[str]:
     """The registered text writer gets a string, never a document requiring key sorting."""
     tags: Counter[str] = Counter(
@@ -1126,6 +1192,17 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
         and program["sql"].startswith("WITH `INPUT` AS (SELECT ")
     ):
         return _shape_sites(source["sql"]) | _point_sites(source["sql"])
+    if (
+        observed == ROWS
+        and not source.get("setup")
+        and not program.get("registered_setup")
+        and source.get("sql", "").startswith(JSON_INPUT)
+        and re.search(r"sqlbabel:10025[45]#", source["sql"])
+        and program["sql"].startswith("WITH `INPUT` AS (SELECT ")
+    ):
+        constructed: set[str] = _constructor_sites(source["sql"])
+        if constructed:
+            return constructed
     if (
         observed == ROWS
         and source.get("sql", "").startswith(JSON_INPUT)

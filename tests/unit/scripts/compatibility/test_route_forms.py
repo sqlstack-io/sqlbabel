@@ -103,6 +103,48 @@ def test_given_folded_text_when_closing_sites_then_require_safe_literal_rows(
 @pytest.mark.parametrize(
     "test_case",
     (
+        RouteVectorTestCase("canonical text", "'SRID=4326;POINT(10 -20)'", ("0123456789ab",)),
+        RouteVectorTestCase("foreign reference", "'SRID=3857;POINT(10 20)'", ()),
+        RouteVectorTestCase("fractional coordinate", "'POINT(1.5 2)'", ()),
+        RouteVectorTestCase("lower case", "'point(1 2)'", ()),
+        RouteVectorTestCase(
+            "checked binary point",
+            "unhex(list_transform(['0101000020E610000000000000000024400000000000003440'], "
+            "lambda src: CASE WHEN src IS NOT NULL THEN coalesce(CASE WHEN "
+            "regexp_full_match(src, '(?:[0-9A-Fa-f]{2})*') THEN upper(src) END, "
+            "CAST(CAST(CAST('sqlbabel:100115#fedcba987654: The following string is not a legal "
+            'hex-encoded value\' AS INTEGER) AS "NULL") AS VARCHAR)) END)[1])',
+            ("0123456789ab", "fedcba987654"),
+        ),
+        RouteVectorTestCase("truncated point", "'0101000000'", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_geography_literals_when_closing_sites_then_require_parsable_shapes(
+    test_case: RouteVectorTestCase,
+) -> None:
+    binary: bool = test_case.value.startswith("unhex(")
+    wkb: bool = "01010000" in test_case.value
+    column: str = "B" if binary else "V"
+    sql: str = (
+        'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
+        f'{test_case.value} AS "{column}") SELECT (list_transform(['
+        + ('hex("INPUT"."B")' if binary else 'upper("INPUT"."V")')
+        + "],lambda s: CASE WHEN s IS NULL THEN NULL ELSE list_transform([row(s,NULL)],"
+        "lambda g: CASE WHEN g[1] IS NULL OR g[2] <> 4326 THEN CAST(CAST('sqlbabel:"
+        + ("100254" if wkb else "100255")
+        + '#0123456789ab: Error parsing geometry input\' AS INTEGER) AS "NULL") '
+        'ELSE g END)[1] END)[1]) AS "R" FROM "INPUT"'
+    )
+    program: Row = {"sql": "WITH `INPUT` AS (SELECT 1) SELECT CASE `V` END"}
+    row: Row = {"conversion": {"sql": sql, "setup": []}}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+    assert not closed_sites(row=row, program=program, observed="empty")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         RouteVectorTestCase("half units", "-999.5", ("0123456789ab", "fedcba987654")),
         RouteVectorTestCase("quarter units", "1.25", ()),
         RouteVectorTestCase("outside bound", "1000", ()),
