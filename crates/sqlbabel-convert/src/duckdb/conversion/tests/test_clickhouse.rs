@@ -21,6 +21,11 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "CAST(arrayElement(`src`.`x`, `src`.`n`) AS Nullable(Int32))",
         },
         ConvertTestCase {
+            description: "a DOUBLE input is a numeric literal, since ClickHouse's default text cast misrounds some, such as 8.41e21",
+            query: "WITH t(i,x) AS (VALUES (1,CAST('8.41e21' AS DOUBLE))) SELECT x AS r FROM t ORDER BY i",
+            expected_sql: "CAST(8.41e21 AS Nullable(Float64)) AS `x`",
+        },
+        ConvertTestCase {
             description: "a row field counts from 1 and reads that column",
             query: "WITH t(i,x,y) AS (VALUES (1,NULL,'a'),(2,5,NULL)) SELECT row(x,y)[2] AS r FROM t ORDER BY i",
             expected_sql: "SELECT `src`.`y` AS `r`",

@@ -56,6 +56,7 @@ pub(crate) fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
         DuckdbType::Signed { bits: 16 } => "Int16",
         DuckdbType::INTEGER => "Int32",
         DuckdbType::BIGINT => "Int64",
+        DuckdbType::Double => "Float64",
         DuckdbType::Decimal { precision, scale } if precision <= CLICKHOUSE_DECIMAL_PRECISION => {
             return Ok(format!(
                 "CAST({value} AS Nullable(Decimal({precision}, {scale})))"
@@ -118,6 +119,9 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
         (Some(Constant::Int(n)), DuckdbType::Signed { .. }) => n.to_string(),
         (Some(Constant::Decimal(n)), DuckdbType::Decimal { scale, .. }) => {
             format!("'{}'", decimal_text(*n, scale))
+        }
+        (Some(Constant::Double(n)), DuckdbType::Double) if n.is_finite() && !n.is_subnormal() => {
+            format!("{n:?}")
         }
         (Some(Constant::Bool(b)), DuckdbType::Boolean) => b.to_string(),
         (Some(span @ Constant::Interval(_)), DuckdbType::Interval) => interval_cell(span)?,
