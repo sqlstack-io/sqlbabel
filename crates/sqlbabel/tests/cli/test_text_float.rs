@@ -120,11 +120,6 @@ fn given_text_cast_to_float_when_converting_then_duckdb_returns_snowflakes_value
             expected_value: "none",
         },
         ChainValueTestCase {
-            description: "TRY_CAST: hexadecimal",
-            sql: "SELECT COALESCE(TO_VARCHAR(TRY_CAST(a AS FLOAT)), 'none') AS c FROM (SELECT '0x10' AS a)",
-            expected_value: "none",
-        },
-        ChainValueTestCase {
             description: "TRY_CAST: a number beyond the double range",
             sql: "SELECT COALESCE(TO_VARCHAR(TRY_CAST(a AS FLOAT)), 'none') AS c FROM (SELECT '1e400' AS a)",
             expected_value: "none",
@@ -161,9 +156,14 @@ fn given_unrecognized_text_cast_to_float_when_running_then_duckdb_raises_snowfla
             expected_mention: "Numeric value is not recognized",
         },
         RunErrorTestCase {
-            description: "CAST: hexadecimal",
+            description: "CAST: hexadecimal text, which Snowflake reads as a FLOAT",
             sql: "SELECT COALESCE(TO_VARCHAR(CAST(a AS FLOAT)), 'none') AS c FROM (SELECT '0x10' AS a)",
-            expected_mention: "Numeric value is not recognized",
+            expected_mention: "Hexadecimal numeric text is not converted",
+        },
+        RunErrorTestCase {
+            description: "TRY_CAST: hexadecimal text raises too, since Snowflake reads it as a value",
+            sql: "SELECT COALESCE(TO_VARCHAR(TRY_CAST(a AS FLOAT)), 'none') AS c FROM (SELECT '0x10' AS a)",
+            expected_mention: "Hexadecimal numeric text is not converted",
         },
         RunErrorTestCase {
             description: "CAST: empty text",

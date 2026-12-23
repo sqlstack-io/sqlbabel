@@ -58,7 +58,12 @@ pub(super) fn centered(
                 "CASE WHEN `{key}` IS NULL THEN NULL ELSE COALESCE(TRY_CAST(`{key}` AS DOUBLE), RAISE_ERROR({})) END",
                 string_literal(literal(message)?)
             );
-            source = text_to_float(&source, TextFailure::Text, &ProvenanceLog::default()).replace(
+            source = text_to_float(
+                &source,
+                (TextFailure::Text, false),
+                &ProvenanceLog::default(),
+            )
+            .replace(
                 &raised("sqlbabel:100038: Numeric value is not recognized"),
                 &raised(literal(message)?),
             );
