@@ -9,7 +9,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, column_of, literal, order_key, predicate, quoted, temporal_text, typed, unsupported,
 };
 use crate::duckdb::conversion::_helpers::support::tree::{
-    Payload, field, list, node_kind, understood,
+    Payload, field, flag, list, node_kind, understood,
 };
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, CURRENT_ROW_BOUND, DOUBLE_ZERO, UNBOUNDED_FOLLOWING, UNBOUNDED_PRECEDING,
@@ -98,7 +98,7 @@ pub(crate) fn aggregate(
         if !over.is_empty() || filter.is_some() || distinct {
             return Err(unsupported(name));
         }
-        return order_statistic(name, list(call, "args"), input, log);
+        return order_statistic(name, list(call, "args"), false, input, log);
     }
     if let [arg, val] = list(call, "args") {
         let extreme = arg_extreme(name, (arg, val), input, log)?;
@@ -211,9 +211,54 @@ fn negative_zero(values: &[Constant]) -> bool {
 }
 
 /// DuckDB's order statistics over the sorted present values: a discrete quantile picks the value DuckDB's index max(1, n - floor(n * (1 - q))) names, in integers for a DECIMAL level, a continuous one at a level of 0, 0.5 or 1 weighs the neighbours of (n - 1) * q, and regr_count counts rows with both values. DuckDB fuses the weighting into one multiply-add, which ClickHouse lacks; halves and wholes keep both products exact, so the two agree only at those levels.
+/// `percentile_cont(q)` and `percentile_disc(q) WITHIN GROUP (ORDER BY x)`: DuckDB's quantile_cont and quantile_disc of `x`, ranked from the largest where the key is DESC.
+pub(crate) fn within_group(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let _rule = log.rule(AGGREGATE_RULE);
+    let Some(("within_group", group)) = node_kind(node) else {
+        return Err(unsupported("within_group"));
+    };
+    let group = understood(group, "within_group", &["this", "order_by"])?;
+    let Some((kind @ ("function" | "aggregate_function"), call)) = node_kind(field(group, "this"))
+    else {
+        return Err(unsupported("within_group"));
+    };
+    let call = understood(
+        call,
+        kind,
+        &["name", "args", "set_quantifier", "filter", "order_by"],
+    )?;
+    let name = field(call, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let quantile = match name.as_str() {
+        "percentile_cont" => "quantile_cont",
+        "percentile_disc" => "quantile_disc",
+        _ => return Err(unsupported(&name)),
+    };
+    let ([key], [level]) = (list(group, "order_by"), list(call, "args")) else {
+        return Err(unsupported(&name));
+    };
+    if field(call, "set_quantifier").as_str() != Some("none")
+        || !field(call, "filter").is_null()
+        || !list(call, "order_by").is_empty()
+    {
+        return Err(unsupported(&name));
+    }
+    let key = understood(key, "ordered", &["this", "desc", "nulls_first"])?;
+    let args = [field(key, "this").clone(), level.clone()];
+    order_statistic(quantile, &args, flag(key, "desc"), input, log)
+}
+
+/// DuckDB's median, quantiles and regr_count over one input column; a quantile ranks from the largest where `descending`.
 fn order_statistic(
     name: &str,
     args: &[Value],
+    descending: bool,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
@@ -272,6 +317,8 @@ fn order_statistic(
         }
         _ => return Err(unsupported("quantile level")),
     };
+    // Ranking from the largest takes the quantile at 1 - q, exact at every level a continuous quantile converts.
+    let q = if descending { 1.0 - q } else { q };
     let signed_zero = negative_zero(&input.values(arg, log)?);
     let continuous = matches!(name, "median" | "quantile_cont");
     let tiny = input
@@ -285,7 +332,12 @@ fn order_statistic(
     if signed_zero || (continuous && !numeric) || (!continuous && !numeric && !orderable(&ty)) {
         return Err(unsupported(name));
     }
-    let sorted = format!("arraySort(groupArray({sql}))");
+    let sort = if descending && !continuous {
+        "arrayReverseSort"
+    } else {
+        "arraySort"
+    };
+    let sorted = format!("{sort}(groupArray({sql}))");
     if !continuous {
         let pick = format!("if({count} = 0, NULL, arrayElement({sorted}, {index}))");
         return Ok((typed(&pick, ty)?, ty));

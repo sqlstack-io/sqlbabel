@@ -11,7 +11,7 @@ use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, unit_type};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
-    AGGREGATES, aggregate, window,
+    AGGREGATES, aggregate, window, within_group,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     boundaries, calendar_name, epoch_ms, extract, formatted, interval_cell, interval_part,
@@ -57,7 +57,7 @@ pub(crate) fn quoted(name: &str) -> Result<String, Refusal> {
 
 /// ClickHouse has no nullable array, so a list column holds only non-NULL lists.
 pub(crate) fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
-    if let DuckdbType::List(element) = ty {
+    if let DuckdbType::List(element) | DuckdbType::Array { element, .. } = ty {
         let inner = typed("x", element.get())?;
         let name = inner
             .strip_prefix("CAST(x AS ")
@@ -122,7 +122,13 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
         (Some(Constant::Null), DuckdbType::List(_)) => return Err(unsupported("NULL list")),
         (Some(Constant::Null), _) => "NULL".to_owned(),
         (Some(Constant::Struct(known)), DuckdbType::Struct) => tuple(known)?,
-        (Some(Constant::List(items)), DuckdbType::List(element)) => {
+        (Some(Constant::List(items)), DuckdbType::List(element))
+        | (Some(Constant::List(items)), DuckdbType::Array { element, .. }) => {
+            if let DuckdbType::Array { size, .. } = ty
+                && u32::try_from(items.len()).ok() != Some(size)
+            {
+                return Err(unsupported("array size"));
+            }
             let element = element.get();
             if items
                 .iter()
@@ -1466,6 +1472,9 @@ pub(crate) fn predicate(
         }
         "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "null_safe_eq" | "null_safe_neq" => {
             let pair = understood(payload, kind, &["left", "right"])?;
+            if let Some(collation) = field(pair, "left").get("collation") {
+                return nocase(kind, (collation, field(pair, "right")), input, log);
+            }
             let (mut left, mut a) = scalar(field(pair, "left"), input, log)?;
             let (mut right, mut b) = scalar(field(pair, "right"), input, log)?;
             match (a, b) {
@@ -1487,23 +1496,59 @@ pub(crate) fn predicate(
             {
                 return Err(unsupported(kind));
             }
-            let op = match kind {
-                "null_safe_eq" => return Ok(format!("isNotDistinctFrom({left}, {right})")),
-                "null_safe_neq" => return Ok(format!("(NOT isNotDistinctFrom({left}, {right}))")),
-                "eq" => "=",
-                "neq" => "!=",
-                "lt" => "<",
-                "lte" => "<=",
-                "gt" => ">",
-                _ => ">=",
-            };
-            Ok(format!("({left} {op} {right})"))
+            Ok(compared(kind, &left, &right))
         }
         _ => match scalar(node, input, log)? {
             (sql, DuckdbType::Boolean) => Ok(sql),
             _ => Err(unsupported("where")),
         },
     }
+}
+
+/// `x COLLATE NOCASE op y` over text: both sides lowercased, refused unless every known value is Latin-1 or emoji, where ClickHouse's lowerUTF8 and DuckDB's lower agree character for character.
+fn nocase(
+    kind: &str,
+    (collation, right): (&Value, &Value),
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let collation = understood(collation, "collation", &["this", "collation"])?;
+    if !field(collation, "collation")
+        .as_str()
+        .is_some_and(|name| name.eq_ignore_ascii_case("nocase"))
+    {
+        return Err(unsupported("collation"));
+    }
+    let lowered = |node: &Value| {
+        let (sql, ty) = scalar(node, input, log)?;
+        let shared = input.values(node, log)?.iter().all(|value| match value {
+            Constant::Text(text) => text
+                .chars()
+                .all(|c| matches!(c, '\0'..='\u{ff}' | '\u{1f300}'..='\u{1faff}')),
+            _ => matches!(value, Constant::Null),
+        });
+        if ty != DuckdbType::Varchar || !shared {
+            return Err(unsupported("collation"));
+        }
+        Ok(format!("lowerUTF8({sql})"))
+    };
+    let (left, right) = (lowered(field(collation, "this"))?, lowered(right)?);
+    Ok(compared(kind, &left, &right))
+}
+
+/// The comparison `kind` of two converted operands.
+fn compared(kind: &str, left: &str, right: &str) -> String {
+    let op = match kind {
+        "null_safe_eq" => return format!("isNotDistinctFrom({left}, {right})"),
+        "null_safe_neq" => return format!("(NOT isNotDistinctFrom({left}, {right}))"),
+        "eq" => "=",
+        "neq" => "!=",
+        "lt" => "<",
+        "lte" => "<=",
+        "gt" => ">",
+        _ => ">=",
+    };
+    format!("({left} {op} {right})")
 }
 
 pub(crate) fn order_key(entry: &Value, scope: &Scope) -> Result<(String, String), Refusal> {
@@ -1757,6 +1802,9 @@ fn projection(
         {
             aggregates += 1;
             aggregate(value, input, log, "")?
+        } else if value.get("within_group").is_some() {
+            aggregates += 1;
+            within_group(value, input, log)?
         } else if let Some(payload) = value.get("window_function") {
             if key.is_some() {
                 return Err(unsupported("grouped window"));
