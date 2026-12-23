@@ -9,6 +9,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, unit_type};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
 use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
@@ -1532,6 +1533,11 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
 
 fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let _rule = log.rule(QUERY_RULE);
+    if let Some((kind, payload)) = node_kind(node)
+        && !matches!(kind, "select" | "union")
+    {
+        return Err(node_limit(kind, payload));
+    }
     if let Some(union) = node.get("union") {
         let op = understood(
             union,

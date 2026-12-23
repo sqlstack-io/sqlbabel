@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze;
 use sqlbabel_convert::duckdb::analysis::main::analyze_clickhouse::analyze_clickhouse;
+use sqlbabel_convert::duckdb::analysis::main::analyze_clickhouse_comments::analyze_clickhouse_comments;
 use sqlbabel_convert::duckdb::analysis::main::analyze_clickhouse_effect::analyze_clickhouse_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_comments::analyze_databricks_comments;
@@ -135,7 +136,8 @@ pub(crate) fn duckdb_effect_conversion(
                 };
             }
             (Some(CatalogueKind::Comments), Some(table))
-                if target == DuckdbTarget::Databricks && effect.state.len() == 1 =>
+                if matches!(target, DuckdbTarget::Databricks | DuckdbTarget::ClickHouse)
+                    && effect.state.len() == 1 =>
             {
                 comments = Some(table)
             }
@@ -166,7 +168,10 @@ pub(crate) fn duckdb_effect_conversion(
                 "this target and probe cannot record returned rows".to_owned(),
             );
         }
-        DuckdbTarget::ClickHouse => analyze_clickhouse_effect(script, &probes),
+        DuckdbTarget::ClickHouse => match comments {
+            Some(table) => analyze_clickhouse_comments(script, table),
+            None => analyze_clickhouse_effect(script, &probes),
+        },
         DuckdbTarget::Snowflake => {
             return refused(
                 STATEMENT_REFUSAL.to_owned(),

@@ -158,8 +158,16 @@ fn command(sql: &str) -> Option<&'static str> {
         ["CREATE", "TABLE", ..] => Some("CREATE TABLE"),
         ["ALTER", "TABLE", _, "UPDATE"] => Some("ALTER TABLE UPDATE"),
         ["ALTER", "TABLE", _, "DELETE"] => Some("ALTER TABLE DELETE"),
+        ["ALTER", "TABLE", _, "ADD"] => Some("ALTER TABLE ADD COLUMN"),
+        ["ALTER", "TABLE", _, "DROP"] => Some("ALTER TABLE DROP COLUMN"),
+        ["ALTER", "TABLE", _, "RENAME"] => Some("ALTER TABLE RENAME COLUMN"),
+        ["ALTER", "TABLE", _, "MODIFY"] => Some("ALTER TABLE MODIFY COLUMN"),
+        ["RENAME", "TABLE", ..] => Some("RENAME TABLE"),
+        ["CREATE", "VIEW", ..] | ["CREATE", "OR", "REPLACE", "VIEW"] => Some("CREATE VIEW"),
+        ["CREATE", "DATABASE", ..] => Some("CREATE DATABASE"),
         ["TRUNCATE", "TABLE", ..] => Some("TRUNCATE TABLE"),
         ["DROP", "TABLE", ..] => Some("DROP TABLE"),
+        ["DROP", "VIEW", ..] => Some("DROP VIEW"),
         _ => None,
     }
 }
