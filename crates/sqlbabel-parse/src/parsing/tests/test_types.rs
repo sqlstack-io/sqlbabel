@@ -118,6 +118,6 @@ pub(crate) struct AggregateNameTestCase {
     pub(crate) description: &'static str,
     pub(crate) parse: LocatedParser,
     pub(crate) sql: &'static str,
-    /// The first aggregate call's quoted mark and its name's parts when qualified.
-    pub(crate) expected_name: (bool, &'static [&'static str]),
+    /// The first aggregate call's quoted mark, and its name's parts joined by dots when qualified.
+    pub(crate) expected_name: (bool, &'static str),
 }

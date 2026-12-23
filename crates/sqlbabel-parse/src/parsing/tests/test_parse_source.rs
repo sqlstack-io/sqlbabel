@@ -1,10 +1,11 @@
 //! Function-call nesting: refused cleanly at the caller's limit, never by the thread's stack.
 
-use sqlbabel_syntax::{Dialect, Expression, ExpressionWalk};
+use sqlbabel_syntax::{Dialect, Expression};
 
 use crate::parsing::main::checked_call_depth::checked_call_depth;
 use crate::parsing::main::parse_source::parse_source;
 use crate::parsing::main::parse_source_within::parse_source_within;
+use crate::parsing::tests::helpers::first_aggregate_name;
 use crate::parsing::tests::test_types::{
     AggregateNameTestCase, CallDepthTestCase, CheckedDepthTestCase,
 };
@@ -185,25 +186,25 @@ fn given_aggregate_calls_when_parsed_then_each_keeps_its_quoted_mark_and_qualifi
             description: "a Snowflake quoted aggregate it knows",
             parse: |sql| parse_source(sql, Dialect::Snowflake).ok(),
             sql: "SELECT \"MEDIAN\"(x) FROM t",
-            expected_name: (true, &[]),
+            expected_name: (true, ""),
         },
         AggregateNameTestCase {
             description: "a Snowflake quoted aggregate with DISTINCT",
             parse: |sql| parse_source(sql, Dialect::Snowflake).ok(),
             sql: "SELECT \"SUM\"(DISTINCT x) FROM t",
-            expected_name: (true, &[]),
+            expected_name: (true, ""),
         },
         AggregateNameTestCase {
             description: "a Snowflake quoted aggregate inside WITHIN GROUP",
             parse: |sql| parse_source(sql, Dialect::Snowflake).ok(),
             sql: "SELECT \"LISTAGG\"(x, ',') WITHIN GROUP (ORDER BY x) FROM t",
-            expected_name: (true, &[]),
+            expected_name: (true, ""),
         },
         AggregateNameTestCase {
             description: "a Snowflake unquoted aggregate",
             parse: |sql| parse_source(sql, Dialect::Snowflake).ok(),
             sql: "SELECT SUM(DISTINCT x) FROM t",
-            expected_name: (false, &[]),
+            expected_name: (false, ""),
         },
         #[cfg(feature = "postgres")]
         AggregateNameTestCase {
@@ -214,7 +215,7 @@ fn given_aggregate_calls_when_parsed_then_each_keeps_its_quoted_mark_and_qualifi
                     .map(|parsed| parsed.statements)
             },
             sql: "SELECT \"MedianAgg\"(DISTINCT x) FROM t",
-            expected_name: (true, &[]),
+            expected_name: (true, ""),
         },
         #[cfg(feature = "postgres")]
         AggregateNameTestCase {
@@ -225,7 +226,7 @@ fn given_aggregate_calls_when_parsed_then_each_keeps_its_quoted_mark_and_qualifi
                     .map(|parsed| parsed.statements)
             },
             sql: "SELECT \"Analytics\".agg(DISTINCT x) FROM t",
-            expected_name: (true, &["Analytics", "agg"]),
+            expected_name: (true, "Analytics.agg"),
         },
         #[cfg(feature = "postgres")]
         AggregateNameTestCase {
@@ -236,7 +237,7 @@ fn given_aggregate_calls_when_parsed_then_each_keeps_its_quoted_mark_and_qualifi
                     .map(|parsed| parsed.statements)
             },
             sql: "SELECT analytics.agg(DISTINCT x) FROM t",
-            expected_name: (false, &["analytics", "agg"]),
+            expected_name: (false, "analytics.agg"),
         },
         #[cfg(feature = "bigquery")]
         AggregateNameTestCase {
@@ -247,7 +248,7 @@ fn given_aggregate_calls_when_parsed_then_each_keeps_its_quoted_mark_and_qualifi
                     .map(|parsed| parsed.statements)
             },
             sql: "SELECT `DsA`.udaf(DISTINCT x) FROM t",
-            expected_name: (true, &["DsA", "udaf"]),
+            expected_name: (true, "DsA.udaf"),
         },
         #[cfg(feature = "sqlserver")]
         AggregateNameTestCase {
@@ -258,7 +259,7 @@ fn given_aggregate_calls_when_parsed_then_each_keeps_its_quoted_mark_and_qualifi
                     .map(|parsed| parsed.statements)
             },
             sql: "SELECT [Analytics].agg(x) IGNORE NULLS FROM t",
-            expected_name: (true, &["Analytics", "agg"]),
+            expected_name: (true, "Analytics.agg"),
         },
         #[cfg(feature = "clickhouse")]
         AggregateNameTestCase {
@@ -269,7 +270,7 @@ fn given_aggregate_calls_when_parsed_then_each_keeps_its_quoted_mark_and_qualifi
                     .map(|parsed| parsed.statements)
             },
             sql: "SELECT \"MedianAgg\"(DISTINCT x) FROM t",
-            expected_name: (true, &[]),
+            expected_name: (true, ""),
         },
         #[cfg(feature = "sqlite")]
         AggregateNameTestCase {
@@ -280,34 +281,20 @@ fn given_aggregate_calls_when_parsed_then_each_keeps_its_quoted_mark_and_qualifi
                     .map(|parsed| parsed.statements)
             },
             sql: "SELECT \"MedianAgg\"(DISTINCT x) FROM t",
-            expected_name: (true, &[]),
+            expected_name: (true, ""),
         },
     ];
 
     for test_case in test_cases {
         let statements: Vec<Expression> = (test_case.parse)(test_case.sql).unwrap_or_default();
-        let name: Option<(bool, Vec<String>)> = statements
-            .iter()
-            .flat_map(|statement| statement.dfs())
-            .find_map(|node| match node {
-                Expression::AggregateFunction(call) => Some((
-                    call.quoted,
-                    call.qualified_name
-                        .iter()
-                        .map(|part| part.name.clone())
-                        .collect(),
-                )),
-                _ => None,
-            });
-        let expected: (bool, Vec<String>) = (
-            test_case.expected_name.0,
-            test_case
-                .expected_name
-                .1
-                .iter()
-                .map(|part| (*part).to_owned())
-                .collect(),
+        assert_eq!(
+            first_aggregate_name(&statements),
+            Some((
+                test_case.expected_name.0,
+                test_case.expected_name.1.to_owned()
+            )),
+            "{}",
+            test_case.description
         );
-        assert_eq!(name, Some(expected), "{}", test_case.description);
     }
 }
