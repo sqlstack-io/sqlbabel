@@ -17,7 +17,9 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     last_day, parsed, shifted, truncated, utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
-use crate::duckdb::conversion::_helpers::queries::clickhouse_text::text_call;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
+    text_call, text_slice, text_subscript,
+};
 use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
@@ -968,6 +970,9 @@ pub(crate) fn scalar(
                 return Ok((typed(&format!("{m}[{key}]"), ty)?, ty));
             }
             let (s, ty) = scalar(field(node, "this"), input, log)?;
+            if ty == DuckdbType::Varchar {
+                return text_subscript(&s, field(node, "index"), log);
+            }
             let (i, index) = scalar(field(node, "index"), input, log)?;
             return match (ty, index) {
                 (DuckdbType::List(element), DuckdbType::Signed { .. }) => {
@@ -975,6 +980,14 @@ pub(crate) fn scalar(
                 }
                 _ => Err(unsupported("subscript")),
             };
+        }
+        Some(("array_slice", payload)) => {
+            let node = understood(payload, "array_slice", &["this", "start", "end"])?;
+            let (s, ty) = scalar(field(node, "this"), input, log)?;
+            if ty != DuckdbType::Varchar {
+                return Err(unsupported("slice"));
+            }
+            return text_slice(&s, (field(node, "start"), field(node, "end")), log);
         }
         Some(("paren", payload)) => {
             let inner = understood(payload, "paren", &["this"])?;

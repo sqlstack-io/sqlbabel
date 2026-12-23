@@ -61,6 +61,21 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "toBool(match(`src`.`s`, '(?-s)a.b'))",
         },
         ConvertTestCase {
+            description: "a NULL repeat count stays NULL, which ClickHouse's greatest would skip",
+            query: "WITH t(i,s,n) AS (VALUES (1,'a',2),(2,'b',NULL)) SELECT repeat(s, n) AS r FROM t ORDER BY i",
+            expected_sql: "repeat(`src`.`s`, toUInt64(if(`src`.`n` < 0, 0, `src`.`n`)))",
+        },
+        ConvertTestCase {
+            description: "a repeated translate source keeps its first mapping, and its replacement slot stays unused",
+            query: "WITH t(i,s) AS (VALUES (1,'abc')) SELECT translate(s, 'aab', 'xyz') AS r FROM t ORDER BY i",
+            expected_sql: "translateUTF8(`src`.`s`, 'ab', 'xz')",
+        },
+        ConvertTestCase {
+            description: "a text slice counts a negative bound from the end and clamps its start to the first character",
+            query: "WITH t(i,s) AS (VALUES (1,'abc')) SELECT s[-9:2] AS r FROM t ORDER BY i",
+            expected_sql: "substringUTF8(`src`.`s`, greatest((lengthUTF8(`src`.`s`) + -8), 1), toUInt64(greatest(2 - greatest((lengthUTF8(`src`.`s`) + -8), 1) + 1, 0)))",
+        },
+        ConvertTestCase {
             description: "a moving sum widens before computing the frame",
             query: "WITH t(i,x) AS (VALUES (1,2),(2,NULL)) SELECT sum(x) OVER (ORDER BY i ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM t ORDER BY i",
             expected_sql: "sumOrNull(toInt128(`src`.`x`)) OVER (ORDER BY `src`.`i` ASC NULLS LAST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)",
@@ -248,6 +263,16 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "a global replacement of an empty match advances by a byte in ClickHouse and by a character in DuckDB",
             query: "WITH t(i,s) AS (VALUES (1,'é')) SELECT regexp_replace(s, 'x?', '-', 'g') AS r FROM t ORDER BY i",
             expected_reason: "empty match",
+        },
+        RefuseTestCase {
+            description: "DuckDB's chr rejects a surrogate, which ClickHouse would encode",
+            query: "WITH t(i,n) AS (VALUES (1,55296)) SELECT chr(n) AS r FROM t ORDER BY i",
+            expected_reason: "chr code point",
+        },
+        RefuseTestCase {
+            description: "a text subscript the writer cannot place before running is refused",
+            query: "WITH t(i,s,n) AS (VALUES (1,'abc',2)) SELECT s[n] AS r FROM t ORDER BY i",
+            expected_reason: "text subscript",
         },
         RefuseTestCase {
             description: "either engine may pick either of two rows tied on the value",

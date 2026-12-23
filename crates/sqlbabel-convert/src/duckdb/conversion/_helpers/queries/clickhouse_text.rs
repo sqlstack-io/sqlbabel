@@ -8,6 +8,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::patterns::regex_groups;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{Input, literal, unsupported};
+use crate::duckdb::conversion::_helpers::support::tree::{field, node_kind, understood};
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -16,6 +17,12 @@ const RE2_REPEAT_LIMIT: u32 = 1000;
 
 /// The longest result the writer lets repeat, lpad or rpad build, so neither engine runs out of memory first.
 const LENGTH_LIMIT: i128 = 10_000;
+
+/// The UTF-16 surrogates, which are no Unicode scalar value and DuckDB's chr rejects.
+const SURROGATES: std::ops::RangeInclusive<i128> = 0xD800..=0xDFFF;
+
+/// The last Unicode code point.
+const LAST_CODE_POINT: i128 = 0x10_FFFF;
 
 /// A known text literal, refused when it is not text or holds NUL.
 fn known_text(node: &Value, log: &ProvenanceLog) -> Result<String, Refusal> {
@@ -60,6 +67,9 @@ pub(crate) fn text_call(
     log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
     if let Some(call) = plain_text(name, (args, nodes), input, log)? {
+        return Ok(Some(call));
+    }
+    if let Some(call) = coded_text(name, (args, nodes), input, log)? {
         return Ok(Some(call));
     }
     let text = DuckdbType::Varchar;
@@ -257,7 +267,7 @@ fn plain_text(
             if counts.iter().flatten().any(|n| *n > LENGTH_LIMIT) {
                 return Err(unsupported("repeat count"));
             }
-            (format!("repeat({s}, toUInt64(greatest({n}, 0)))"), text)
+            (format!("repeat({s}, toUInt64(if({n} < 0, 0, {n})))"), text)
         }
         ("lpad" | "rpad", [(s, a), (n, DuckdbType::Signed { .. }), (_, b)])
             if *a == text && *b == text =>
@@ -333,4 +343,192 @@ fn plain_text(
         }
         _ => return Ok(None),
     }))
+}
+
+/// The code point of the first character of UTF-8 text `s`, decoded from its bytes since ClickHouse's ascii reads one byte; 0 for empty text.
+fn first_code_point(s: &str) -> String {
+    let byte = |k: u8| format!("ascii(substring({s}, {k}, 1))");
+    let (b1, b2, b3, b4) = (byte(1), byte(2), byte(3), byte(4));
+    format!(
+        "multiIf({b1} < 128, {b1}, {b1} < 224, ({b1} - 192) * 64 + {b2} - 128, \
+         {b1} < 240, ({b1} - 224) * 4096 + ({b2} - 128) * 64 + {b3} - 128, \
+         ({b1} - 240) * 262144 + ({b2} - 128) * 4096 + ({b3} - 128) * 64 + {b4} - 128)"
+    )
+}
+
+/// Code point `n` encoded as UTF-8, since ClickHouse's char writes bytes.
+fn encoded(n: &str) -> String {
+    format!(
+        "multiIf({n} < 128, char({n}), {n} < 2048, char(192 + intDiv({n}, 64), 128 + {n} % 64), \
+         {n} < 65536, char(224 + intDiv({n}, 4096), 128 + intDiv({n}, 64) % 64, 128 + {n} % 64), \
+         char(240 + intDiv({n}, 262144), 128 + intDiv({n}, 4096) % 64, 128 + intDiv({n}, 64) % 64, 128 + {n} % 64))"
+    )
+}
+
+/// DuckDB's translate sets as ClickHouse's translateUTF8 needs them: a repeated source character keeps its first mapping, and characters past the replacement's end, which DuckDB deletes, follow every mapped one.
+fn translation(from: &str, to: &str) -> (String, String) {
+    let targets: Vec<char> = to.chars().collect();
+    let (mut seen, mut mapped, mut dropped, mut replacements) =
+        (Vec::new(), String::new(), String::new(), String::new());
+    for (i, character) in from.chars().enumerate() {
+        if seen.contains(&character) {
+            continue;
+        }
+        seen.push(character);
+        match targets.get(i) {
+            Some(target) => {
+                mapped.push(character);
+                replacements.push(*target);
+            }
+            None => dropped.push(character),
+        }
+    }
+    (mapped + &dropped, replacements)
+}
+
+/// DuckDB's text calls over code points and digits: ascii, unicode, chr, hex, bin, translate, split_part, levenshtein, greatest and least; ClickHouse's edit distance from empty text counts the other's bytes, so empty text reads its length in characters; DuckDB writes an integer's hex or bin digits for 64 bits without leading zeros, where ClickHouse writes whole bytes of its width.
+fn coded_text(
+    name: &str,
+    (args, nodes): (&[(String, DuckdbType)], &[Value]),
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let text = DuckdbType::Varchar;
+    let all_text = !args.is_empty() && args.iter().all(|(_, ty)| *ty == text);
+    Ok(Some(match (name, args) {
+        ("ascii", [(s, _)]) if all_text => (
+            format!("toInt32({})", first_code_point(s)),
+            DuckdbType::INTEGER,
+        ),
+        ("unicode", [(s, _)]) if all_text => (
+            format!("toInt32(if({s} = '', -1, {}))", first_code_point(s)),
+            DuckdbType::INTEGER,
+        ),
+        ("chr", [(n, DuckdbType::Signed { .. })]) => {
+            let scalar = |n: &i128| (0..=LAST_CODE_POINT).contains(n) && !SURROGATES.contains(n);
+            if !known_ints(&nodes[0], input, log)?
+                .iter()
+                .flatten()
+                .all(scalar)
+            {
+                return Err(unsupported("chr code point"));
+            }
+            (encoded(n), text)
+        }
+        ("hex" | "to_hex" | "bin" | "to_binary", [(s, ty)]) => {
+            let func = if name.contains("hex") { "hex" } else { "bin" };
+            match ty {
+                DuckdbType::Varchar => (format!("{func}({s})"), text),
+                DuckdbType::Signed { .. } => (
+                    format!("if({s} = 0, '0', trimLeft({func}(toInt64({s})), '0'))"),
+                    text,
+                ),
+                _ => return Ok(None),
+            }
+        }
+        ("translate", [(s, _), _, _]) if all_text => {
+            let (from, to) =
+                translation(&known_text(&nodes[1], log)?, &known_text(&nodes[2], log)?);
+            (
+                format!(
+                    "translateUTF8({s}, {}, {})",
+                    quoted_text(&from),
+                    quoted_text(&to)
+                ),
+                text,
+            )
+        }
+        ("split_part", [(s, a), (_, b), (n, DuckdbType::Signed { .. })])
+            if *a == text && *b == text =>
+        {
+            let delimiter = known_text(&nodes[1], log)?;
+            if delimiter.is_empty() {
+                return Err(unsupported("split_part empty delimiter"));
+            }
+            (
+                format!(
+                    "if({s} IS NULL, NULL, splitByString({}, assumeNotNull({s}))[{n}])",
+                    quoted_text(&delimiter)
+                ),
+                text,
+            )
+        }
+        ("levenshtein" | "editdist3", [(a, _), (b, _)]) if all_text => (
+            format!(
+                "toInt64(multiIf({a} = '', lengthUTF8({b}), {b} = '', lengthUTF8({a}), editDistanceUTF8({a}, {b})))"
+            ),
+            DuckdbType::BIGINT,
+        ),
+        ("greatest" | "least", [_, _, ..]) if all_text => {
+            let items: Vec<&str> = args.iter().map(|(sql, _)| sql.as_str()).collect();
+            (format!("{name}({})", items.join(", ")), text)
+        }
+        _ => return Ok(None),
+    }))
+}
+
+/// A known integer literal subscript bound; `None` for an open bound.
+fn known_bound(node: &Value, log: &ProvenanceLog) -> Result<Option<i128>, Refusal> {
+    if node.is_null() {
+        return Ok(None);
+    }
+    match literal(node, log).map(|value| value.constant) {
+        Ok(Some(Constant::Int(n))) if n.abs() <= LENGTH_LIMIT => Ok(Some(n)),
+        _ => Err(unsupported("text subscript")),
+    }
+}
+
+/// DuckDB's 1-based character position `k` of text `s`, counting a negative `k` from the end.
+fn position(s: &str, k: i128) -> String {
+    if k < 0 {
+        format!("(lengthUTF8({s}) + {})", k + 1)
+    } else {
+        k.to_string()
+    }
+}
+
+/// DuckDB's subscript `s[i]` or slice `s[a:b]` of text, in characters, counting a negative index from the end; refused unless every bound is an integer literal.
+pub(crate) fn text_subscript(
+    s: &str,
+    index: &Value,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let text = DuckdbType::Varchar;
+    if let Some(("slice", slice)) = node_kind(index) {
+        let slice = understood(slice, "slice", &["this", "expression", "step", "end_dash"])?;
+        if !field(slice, "step").is_null() {
+            return Err(unsupported("text subscript"));
+        }
+        return text_slice(s, (field(slice, "this"), field(slice, "expression")), log);
+    }
+    let sql = match known_bound(index, log)? {
+        Some(0) => format!("if({s} IS NULL, NULL, '')"),
+        Some(k) if k > 0 => format!("substringUTF8({s}, {k}, 1)"),
+        Some(k) => {
+            let at = position(s, k);
+            format!("if({at} < 1, '', substringUTF8({s}, {at}, 1))")
+        }
+        None => return Err(unsupported("text subscript")),
+    };
+    Ok((sql, text))
+}
+
+/// DuckDB's slice `s[a:b]` of text with literal or open bounds, in characters: it keeps both ends, clamps them to the text, and reads an open or zero start as the first character.
+pub(crate) fn text_slice(
+    s: &str,
+    (start, end): (&Value, &Value),
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let start = match known_bound(start, log)? {
+        None | Some(0) => "1".to_owned(),
+        Some(k) => format!("greatest({}, 1)", position(s, k)),
+    };
+    let end = match known_bound(end, log)? {
+        None => format!("lengthUTF8({s})"),
+        Some(k) => position(s, k),
+    };
+    Ok((
+        format!("substringUTF8({s}, {start}, toUInt64(greatest({end} - {start} + 1, 0)))"),
+        DuckdbType::Varchar,
+    ))
 }
