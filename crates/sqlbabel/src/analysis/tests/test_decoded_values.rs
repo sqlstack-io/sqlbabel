@@ -273,6 +273,41 @@ fn given_decoded_or_parsed_values_when_converting_then_they_read_as_recorded() {
             expected_outcome: Ok("null"),
         },
         FirstValueTestCase {
+            description: "hexadecimal text Snowflake reads as a FLOAT raises, also when trying",
+            sql: "SELECT COALESCE(TRY_TO_DOUBLE(' -0x1.8p1 ')::VARCHAR, 'null') AS v",
+            expected_outcome: Err("Hexadecimal numeric text"),
+        },
+        FirstValueTestCase {
+            description: "a VARIANT string of hexadecimal text cast to FLOAT raises the same named error",
+            sql: "SELECT PARSE_JSON('\"0x10\"')::FLOAT::VARCHAR AS v",
+            expected_outcome: Err("Hexadecimal numeric text"),
+        },
+        FirstValueTestCase {
+            description: "a VARIANT string of decimal text still casts to FLOAT",
+            sql: "SELECT PARSE_JSON('\" 1.5e1 \"')::FLOAT::VARCHAR AS v",
+            expected_outcome: Ok("15"),
+        },
+        FirstValueTestCase {
+            description: "hexadecimal text without a digit is not read, as recorded",
+            sql: "SELECT COALESCE(TRY_CAST('0xg' AS FLOAT)::VARCHAR, 'null') AS v",
+            expected_outcome: Ok("null"),
+        },
+        FirstValueTestCase {
+            description: "a signed lone point reads as zero, as recorded",
+            sql: "SELECT TRY_TO_NUMBER('-.')::VARCHAR AS v",
+            expected_outcome: Ok("0"),
+        },
+        FirstValueTestCase {
+            description: "a point and a bare exponent marker read as zero at the target scale",
+            sql: "SELECT TO_NUMBER('.e', 10, 2)::VARCHAR AS v",
+            expected_outcome: Ok("0.00"),
+        },
+        FirstValueTestCase {
+            description: "a bare sign is not a number, as recorded",
+            sql: "SELECT COALESCE(TRY_TO_NUMBER('-')::VARCHAR, 'null') AS v",
+            expected_outcome: Ok("null"),
+        },
+        FirstValueTestCase {
             description: "a month-name format ignores ASCII case",
             sql: "SELECT TRY_TO_DATE('05 Mar 2024', 'dd mon yyyy') AS v",
             expected_outcome: Ok("2024-03-05"),
