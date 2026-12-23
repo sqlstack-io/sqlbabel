@@ -11,7 +11,8 @@ use crate::lineage::models::LineageContext;
 use crate::lineage::models::NullabilityRule;
 use crate::lineage::models::{Nullability, SchemaColumn, SourceColumn};
 use crate::lineage::tests::test_types::{
-    EngineTypeFixture, EngineTypeReplay, EngineTypeTally, ShopSchema, TypedShopSchema,
+    EngineTypeFixture, EngineTypeReplay, EngineTypeTally, FoundFinding, ShadowingReadings,
+    ShopSchema, TypedShopSchema,
 };
 use crate::lineage::types::LineageSchema;
 
@@ -126,6 +127,75 @@ pub(crate) fn owned_findings(
         .iter()
         .map(|(code, message, start)| (*code, (*message).to_owned(), *start))
         .collect()
+}
+
+/// How `findings` reads each case where the output `SUM(column) AS column` shares a name with its input column.
+pub(crate) fn shadowing_readings(
+    findings: &dyn Fn(&str) -> Vec<FoundFinding>,
+    column: &str,
+) -> ShadowingReadings {
+    let aggregate: String = format!("SELECT status, SUM({column}) AS {column}");
+    let grouped: String = format!("{aggregate} FROM orders GROUP BY status");
+    let twice: String =
+        format!("{aggregate}, -MAX({column}) AS {column} FROM orders GROUP BY status");
+    let read = |sqls: &[String]| -> Option<&'static str> {
+        let codes: Vec<Option<&'static str>> = sqls
+            .iter()
+            .map(|sql| finding_code(findings(sql), sql, column))
+            .collect();
+        [codes[0], Some("differs between cases")]
+            [usize::from(codes.iter().any(|code| *code != codes[0]))]
+    };
+    ShadowingReadings {
+        plain_names: read(&[
+            format!("{grouped} ORDER BY {column}"),
+            format!("{grouped} ORDER BY status, {column} DESC"),
+            format!("{grouped} ORDER BY ({column})"),
+            format!("{aggregate} FROM orders WHERE {column} > 3 GROUP BY status"),
+        ]),
+        order_expression: read(&[
+            format!("{grouped} ORDER BY {column} + 0"),
+            format!("{grouped} ORDER BY {column} + {column}"),
+        ]),
+        having: read(&[
+            format!("{grouped} HAVING {column} > 3"),
+            format!("{grouped} HAVING {column} > 3 AND {column} < 100"),
+        ]),
+        duplicate_order: read(&[format!("{twice} ORDER BY {column}")]),
+        equal_duplicate_order: read(&[format!(
+            "{aggregate}, SUM({column}) AS {column} FROM orders GROUP BY status ORDER BY {column}"
+        )]),
+        duplicate_having: read(&[format!("{twice} HAVING {column} > 3")]),
+        grouped_duplicate_order: read(&[format!(
+            "SELECT {column}, -SUM({column}) AS {column} FROM orders GROUP BY {column} ORDER BY {column}"
+        )]),
+    }
+}
+
+/// The code of the one finding `found` holds, with its message, at the first `column` of `sql`'s last ORDER BY or HAVING; a marker for anything else.
+fn finding_code(found: Vec<FoundFinding>, sql: &str, column: &str) -> Option<&'static str> {
+    let clause: usize = sql
+        .rfind("ORDER BY")
+        .max(sql.rfind("HAVING"))
+        .unwrap_or_default();
+    let start: usize = clause + sql[clause..].find(column).unwrap_or_default();
+    let messages: [(&'static str, String); 2] = [
+        (
+            "E221",
+            format!("Ambiguous output column '{column}' named by 2 select items"),
+        ),
+        (
+            "E230",
+            "Column must be grouped or used in an aggregate function".to_owned(),
+        ),
+    ];
+    let code: Option<&'static str> = found.first().map(|finding| finding.0);
+    let expected: Vec<FoundFinding> = messages
+        .into_iter()
+        .filter(|(known, _)| Some(*known) == code)
+        .map(|(known, message)| (known, message, start))
+        .collect();
+    [Some("unexpected findings"), code][usize::from(found == expected)]
 }
 
 /// A source column as `RELATION.column`, a quoted column in quotes.

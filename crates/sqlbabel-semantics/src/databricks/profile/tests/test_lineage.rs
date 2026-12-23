@@ -4,12 +4,14 @@ use crate::databricks::profile::tests::helpers::reading;
 use crate::databricks::profile::tests::test_types::DatabricksOutputsTestCase;
 use crate::databricks::profile::tests::test_types::SameReadingTestCase;
 use crate::dialects::constants::DATABRICKS;
-use crate::lineage::tests::helpers::duckdb_shop_schema;
 use crate::lineage::tests::helpers::output_ranges;
 use crate::lineage::tests::helpers::owned_findings;
-use crate::lineage::tests::test_types::QueryFindingsTestCase;
+use crate::lineage::tests::helpers::{duckdb_shop_schema, shadowing_readings};
 use crate::lineage::tests::test_types::StarOrderTestCase;
 use crate::lineage::tests::test_types::StrictRangeTestCase;
+use crate::lineage::tests::test_types::{
+    QueryFindingsTestCase, ShadowingReadings, ShadowingTestCase,
+};
 
 #[test]
 fn given_a_databricks_query_when_checking_it_then_only_rules_databricks_shares_are_found() {
@@ -774,5 +776,31 @@ fn given_a_using_join_after_a_comma_when_expanding_a_star_then_its_key_leads_its
             .map(|(name, _)| name)
             .collect();
         assert_eq!(names, test_case.expected_names, "{}", test_case.description);
+    }
+}
+
+#[test]
+fn given_a_databricks_output_named_like_its_input_when_checking_grouping_then_the_name_reads_as_the_engine_reads_it()
+ {
+    let test_cases = [ShadowingTestCase {
+        description: "SUM(quantity) AS quantity beside its input column",
+        column: "quantity",
+        expected_readings: ShadowingReadings {
+            plain_names: None,
+            order_expression: None,
+            having: None,
+            duplicate_order: Some("E221"),
+            equal_duplicate_order: Some("E221"),
+            duplicate_having: Some("E221"),
+            grouped_duplicate_order: None,
+        },
+    }];
+    for test_case in test_cases {
+        assert_eq!(
+            shadowing_readings(&databricks_findings, test_case.column),
+            test_case.expected_readings,
+            "{}",
+            test_case.description
+        );
     }
 }
