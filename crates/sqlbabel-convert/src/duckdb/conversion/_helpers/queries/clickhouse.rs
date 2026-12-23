@@ -22,7 +22,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_json::{json_call, j
 use crate::duckdb::conversion::_helpers::queries::clickhouse_lambdas::{
     comprehension, lambda_call,
 };
-use crate::duckdb::conversion::_helpers::queries::clickhouse_lists::list_call;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_lists::{list_call, list_slice};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
     float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
 };
@@ -1065,7 +1065,7 @@ pub(crate) fn scalar(
         }
         Some((
             "and" | "or" | "not" | "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "between"
-            | "null_safe_eq" | "null_safe_neq",
+            | "null_safe_eq" | "null_safe_neq" | "in",
             _,
         )) => {
             let sql = predicate(node, input, log)?;
@@ -1073,6 +1073,17 @@ pub(crate) fn scalar(
         }
         Some(("subscript", payload)) => {
             let node = understood(payload, "subscript", &["this", "index"])?;
+            if let Some(("slice", slice)) = node_kind(field(node, "index")) {
+                let slice =
+                    understood(slice, "slice", &["this", "expression", "step", "end_dash"])?;
+                let bound = |name: &str| Some(field(slice, name)).filter(|b| !b.is_null());
+                let list = scalar(field(node, "this"), input, log)?;
+                return list_slice(
+                    (&list.0, list.1),
+                    (bound("this"), bound("expression"), bound("step")),
+                    log,
+                );
+            }
             if let Some(read) = row_field(field(node, "this"), field(node, "index"), input, log)? {
                 return Ok(read);
             }
@@ -1101,6 +1112,17 @@ pub(crate) fn scalar(
                 }
                 _ => Err(unsupported("subscript")),
             };
+        }
+        Some(("array_slice", payload))
+            if matches!(
+                scalar(&payload["this"], input, log),
+                Ok((_, DuckdbType::List(_)))
+            ) =>
+        {
+            let node = understood(payload, "array_slice", &["this", "start", "end"])?;
+            let bound = |name: &str| Some(field(node, name)).filter(|b| !b.is_null());
+            let list = scalar(field(node, "this"), input, log)?;
+            return list_slice((&list.0, list.1), (bound("start"), bound("end"), None), log);
         }
         Some((kind @ ("concat" | "array_slice" | "similar_to" | "glob"), payload)) => {
             return text_operator(kind, payload, input, log);
@@ -1141,6 +1163,7 @@ pub(crate) fn scalar(
             return cast(kind, payload, input, log);
         }
         Some(("function", payload)) => return call(payload, input, log),
+        Some(("at_time_zone", payload)) => return at_time_zone(payload, input, log),
         Some(("comprehension", payload)) => return comprehension(payload, input, log),
         Some(("case", payload)) => {
             let case = understood(payload, "case", &["whens", "else_"])?;
@@ -1228,6 +1251,35 @@ fn member(input: &Input, column: &str, name: &str) -> Result<(String, DuckdbType
     }
     let read = format!("tupleElement({}, '{field}')", input.column_sql(column)?);
     Ok((typed(&read, *ty)?, *ty))
+}
+
+/// `x AT TIME ZONE 'zone'` for a known region zone: a TIMESTAMPTZ's wall-clock time in the zone, which every instant has exactly once, and a TIMESTAMP read as UTC. A TIMESTAMP in any other zone is refused, since a wall-clock time a clock change skips or repeats names no single instant.
+fn at_time_zone(
+    payload: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let at = understood(payload, "at_time_zone", &["this", "zone"])?;
+    let Some(Constant::Text(zone)) = literal(field(at, "zone"), log)?.constant else {
+        return Err(unsupported("time zone"));
+    };
+    let region = zone.split('/').count() == 2
+        && zone
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'/'));
+    let utc = zone.eq_ignore_ascii_case("UTC");
+    let (x, ty) = scalar(field(at, "this"), input, log)?;
+    match ty {
+        DuckdbType::TimestampTz if region || utc => {
+            let zone = if utc { "UTC" } else { zone.as_str() };
+            let wall = format!("toDateTime64(toString(toTimeZone({x}, '{zone}')), 6, 'UTC')");
+            Ok((typed(&wall, DuckdbType::Timestamp)?, DuckdbType::Timestamp))
+        }
+        DuckdbType::Timestamp if utc => {
+            Ok((typed(&x, DuckdbType::TimestampTz)?, DuckdbType::TimestampTz))
+        }
+        _ => Err(unsupported("time zone")),
+    }
 }
 
 /// Whether a node builds a DuckDB map, possibly in parentheses.
@@ -1462,6 +1514,30 @@ pub(crate) fn predicate(
             let left = predicate(field(pair, "left"), input, log)?;
             let right = predicate(field(pair, "right"), input, log)?;
             Ok(format!("({left} {} {right})", kind.to_ascii_uppercase()))
+        }
+        "in" => {
+            // An OR of equalities, a NULL item kept as NULL: both engines take OR and NOT over three values.
+            let test = understood(payload, kind, &["this", "expressions", "not", "query"])?;
+            if !field(test, "query").is_null() || list(test, "expressions").is_empty() {
+                return Err(unsupported("in"));
+            }
+            let mut tests: Vec<String> = Vec::new();
+            for item in list(test, "expressions") {
+                tests.push(match node_kind(item) {
+                    Some(("null", _)) => "NULL".to_owned(),
+                    _ => {
+                        let pair =
+                            serde_json::json!({"eq": {"left": field(test, "this"), "right": item}});
+                        predicate(&pair, input, log)?
+                    }
+                });
+            }
+            let any = format!("({})", tests.join(" OR "));
+            Ok(if flag(test, "not") {
+                format!("(NOT {any})")
+            } else {
+                any
+            })
         }
         "between" => {
             let test = understood(payload, kind, &["this", "low", "high"])?;

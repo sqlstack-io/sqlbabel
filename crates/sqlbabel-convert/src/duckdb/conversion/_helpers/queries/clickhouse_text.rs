@@ -58,14 +58,7 @@ pub(crate) fn pattern(
     log: &ProvenanceLog,
 ) -> Result<String, Refusal> {
     let pattern = known_text(node, log)?;
-    let rust_only = ["&&", "--", "~~"].iter().any(|set| pattern.contains(set))
-        || pattern
-            .split(['{', ',', '}'])
-            .any(|part| match part.parse::<u32>() {
-                Ok(count) => count > RE2_REPEAT_LIMIT,
-                Err(error) => matches!(error.kind(), IntErrorKind::PosOverflow),
-            });
-    if rust_only || regex_groups(&pattern).is_none() || regex::Regex::new(&pattern).is_err() {
+    if !shared_syntax(&pattern) {
         return Err(unsupported("regular expression"));
     }
     let options = options.unwrap_or_default();
@@ -75,6 +68,18 @@ pub(crate) fn pattern(
     let insensitive = options.ends_with('i');
     let flags = if insensitive { "(?i-s)" } else { "(?-s)" };
     Ok(format!("{flags}{pattern}"))
+}
+
+/// Whether a pattern means the same to DuckDB's RE2 and ClickHouse's: no class operation or repetition count only Rust's engine reads, and groups the writer can count.
+fn shared_syntax(pattern: &str) -> bool {
+    let rust_only = ["&&", "--", "~~"].iter().any(|set| pattern.contains(set))
+        || pattern
+            .split(['{', ',', '}'])
+            .any(|part| match part.parse::<u32>() {
+                Ok(count) => count > RE2_REPEAT_LIMIT,
+                Err(error) => matches!(error.kind(), IntErrorKind::PosOverflow),
+            });
+    !rust_only && regex_groups(pattern).is_some() && regex::Regex::new(pattern).is_ok()
 }
 
 /// DuckDB's text calls the writer converts; `None` for any other.
@@ -92,6 +97,30 @@ pub(crate) fn text_call(
     }
     let text = DuckdbType::Varchar;
     Ok(Some(match (name, args, nodes) {
+        ("regexp_matches" | "regexp_full_match", [(s, ty), (column, p_ty)], [_, p])
+            if *ty == text && *p_ty == text && literal(p, log).is_err() =>
+        {
+            // A pattern read per row: every known pattern must pass the checks a constant one does.
+            let shared = input.values(p, log)?.iter().all(|value| match value {
+                Constant::Text(pattern) => shared_syntax(pattern),
+                _ => matches!(value, Constant::Null),
+            });
+            if !shared {
+                return Err(unsupported("regular expression"));
+            }
+            let (open, close) = match name {
+                "regexp_full_match" => (r"(?-s)\A(?:", r")\z"),
+                _ => ("(?-s)", ""),
+            };
+            (
+                format!(
+                    "toBool(match({s}, concat({}, {column}, {})))",
+                    quoted_text(open),
+                    quoted_text(close)
+                ),
+                DuckdbType::Boolean,
+            )
+        }
         ("regexp_matches" | "regexp_full_match", [(s, ty), _, rest @ ..], [_, p, options @ ..])
             if *ty == text && rest.len() <= 1 =>
         {
@@ -258,16 +287,23 @@ fn plain_text(
                 _ => (format!("concat({})", parts.join(", ")), text),
             }
         }
-        ("concat_ws", [(_, separator), ..]) if all_spelled && *separator == text => {
-            let separator = quoted_text(&known_text(&nodes[0], log)?);
+        ("concat_ws", [(column, separator), ..]) if all_spelled && *separator == text => {
             let items: Vec<String> = args[1..].iter().map(spelled).collect();
-            (
-                format!(
-                    "arrayStringConcat(arrayMap(part -> assumeNotNull(part), arrayFilter(part -> part IS NOT NULL, [{}])), {separator})",
-                    items.join(", ")
-                ),
-                text,
-            )
+            let parts = format!(
+                "arrayMap(part -> assumeNotNull(part), arrayFilter(part -> part IS NOT NULL, [{}]))",
+                items.join(", ")
+            );
+            if literal(&nodes[0], log).is_err() {
+                // arrayStringConcat takes only a constant separator, so a separator read per row joins by folding; DuckDB gives NULL for a NULL separator.
+                return Ok(Some((
+                    format!(
+                        "if({column} IS NULL, NULL, arrayFold((acc, part) -> concat(acc, assumeNotNull({column}), part), arraySlice({parts}, 2), {parts}[1]))"
+                    ),
+                    text,
+                )));
+            }
+            let separator = quoted_text(&known_text(&nodes[0], log)?);
+            (format!("arrayStringConcat({parts}, {separator})"), text)
         }
         ("overlay", [(s, a), (r, b), (at, DuckdbType::Signed { .. }), rest @ ..])
             if *a == text && *b == text && rest.len() <= 1 =>
