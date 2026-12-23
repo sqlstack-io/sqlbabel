@@ -17,6 +17,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     last_day, parsed, shifted, truncated, utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_text::text_call;
 use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
@@ -902,7 +903,7 @@ fn call(
             };
             Ok((format!("toBool({test})"), DuckdbType::Boolean))
         }
-        _ => Err(unsupported(&name)),
+        _ => text_call(&name, (&args, list(call, "args")), log)?.ok_or_else(|| unsupported(&name)),
     }
 }
 

@@ -56,6 +56,11 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "arrayElement(arraySort(groupArray(`src`.`x`)), greatest(1, count(`src`.`x`) - intDiv(count(`src`.`x`) * 1, 10)))",
         },
         ConvertTestCase {
+            description: "a regular expression's dot stops at a newline in DuckDB, so ClickHouse reads it with (?-s)",
+            query: "WITH t(i,s) AS (VALUES (1,'a\nb')) SELECT regexp_matches(s, 'a.b') AS r FROM t ORDER BY i",
+            expected_sql: "toBool(match(`src`.`s`, '(?-s)a.b'))",
+        },
+        ConvertTestCase {
             description: "a moving sum widens before computing the frame",
             query: "WITH t(i,x) AS (VALUES (1,2),(2,NULL)) SELECT sum(x) OVER (ORDER BY i ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM t ORDER BY i",
             expected_sql: "sumOrNull(toInt128(`src`.`x`)) OVER (ORDER BY `src`.`i` ASC NULLS LAST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)",
@@ -238,6 +243,11 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "DuckDB rejects a quantile level above 1",
             query: "WITH t(x) AS (VALUES (1),(2)) SELECT quantile_disc(x, 1.5) AS r FROM t",
             expected_reason: "quantile level",
+        },
+        RefuseTestCase {
+            description: "a global replacement of an empty match advances by a byte in ClickHouse and by a character in DuckDB",
+            query: "WITH t(i,s) AS (VALUES (1,'é')) SELECT regexp_replace(s, 'x?', '-', 'g') AS r FROM t ORDER BY i",
+            expected_reason: "empty match",
         },
         RefuseTestCase {
             description: "either engine may pick either of two rows tied on the value",
