@@ -174,50 +174,102 @@ fn null(ty: DuckdbType) -> Result<Emitted, Refusal> {
     })
 }
 
-/// A SELECT of one table's rows, with the columns it reads unchanged, so its rows are a subset of the table's.
+/// A SELECT the effect reads, with every row it may return when they are known.
 struct Read {
     sql: String,
     columns: Columns,
-    table: usize,
-    picks: Option<Vec<usize>>,
+    rows: Option<Rows>,
     /// Whether every item has a name DuckDB would give the column, as CREATE TABLE AS needs.
     named: bool,
 }
 
-/// `SELECT items FROM table [WHERE ..]`, each item a column or a scalar over the table's known rows.
-fn read(node: &Value, tables: &Tables, log: &ProvenanceLog) -> Result<Read, Refusal> {
-    let select = understood(
-        &node["select"],
-        "select",
-        &["expressions", "from", "where_clause"],
-    )?;
-    let from = understood(field(select, "from"), "from", &["expressions"])?;
-    let [source] = list(from, "expressions") else {
-        return Err(unsupported("SELECT source"));
-    };
-    let source = understood(source, "source", &["table"])?;
-    let relation = field(source, "table");
-    if !relation["alias"].is_null() {
-        return Err(unsupported("SELECT source"));
+/// An item's value and result name, and whether DuckDB names it the same way.
+fn item_name(position: usize, item: &Value) -> Result<(&Value, String, bool), Refusal> {
+    if let Some(alias) = item.get("alias") {
+        let alias = understood(alias, "alias", &["this", "alias"])?;
+        return Ok((
+            field(alias, "this"),
+            identifier(field(alias, "alias"))?,
+            true,
+        ));
     }
-    let index = tables
-        .position(&table_name(relation)?)
-        .ok_or_else(|| unsupported("table"))?;
-    let table = &tables.0[index];
+    match item.get("column") {
+        Some(column) => Ok((item, identifier(&column["name"])?, true)),
+        None => Ok((item, format!("_{}", position + 1), false)),
+    }
+}
+
+/// `SELECT literal [AS name], ..` without FROM: one row of literals.
+fn constant_row(select: &Payload, log: &ProvenanceLog) -> Result<Read, Refusal> {
+    if !field(select, "where_clause").is_null() {
+        return Err(unsupported("SELECT filter"));
+    }
+    let mut columns: Columns = Vec::new();
+    let mut items: Vec<String> = Vec::new();
+    let mut row: Vec<Emitted> = Vec::new();
+    let mut named = true;
+    for (position, item) in list(select, "expressions").iter().enumerate() {
+        let (value, name, given) = item_name(position, item)?;
+        named &= given;
+        if columns.iter().any(|(n, _)| n.eq_ignore_ascii_case(&name)) {
+            return Err(unsupported("duplicate result name"));
+        }
+        let value = literal(value, log)?;
+        let sql = typed(&value.sql, value.data_type)?;
+        items.push(format!("{sql} AS {}", quoted(&name)?));
+        columns.push((name, value.data_type));
+        row.push(Emitted { sql, ..value });
+    }
+    if items.is_empty() {
+        return Err(unsupported("SELECT items"));
+    }
+    Ok(Read {
+        sql: format!("SELECT {}", items.join(", ")),
+        columns,
+        rows: Some(vec![row]),
+        named,
+    })
+}
+
+/// The items of a SELECT over one table.
+struct Items {
+    sql: Vec<String>,
+    columns: Columns,
+    /// The column each item reads unchanged, when every item does.
+    picks: Option<Vec<usize>>,
+    named: bool,
+}
+
+/// The items of a SELECT over `table`, `*` as every column.
+fn table_items(select: &Payload, table: &Table, log: &ProvenanceLog) -> Result<Items, Refusal> {
+    let expressions = list(select, "expressions");
+    if let [only] = expressions
+        && let Some(star) = only.get("star")
+    {
+        understood(star, "star", &[])?;
+        let mut items: Vec<String> = Vec::new();
+        for (name, ty) in &table.columns {
+            items.push(format!(
+                "{} AS {}",
+                typed(&quoted(name)?, *ty)?,
+                quoted(name)?
+            ));
+        }
+        let picks: Vec<usize> = (0..table.columns.len()).collect();
+        return Ok(Items {
+            sql: items,
+            columns: table.columns.clone(),
+            picks: Some(picks),
+            named: true,
+        });
+    }
     let mut columns: Columns = Vec::new();
     let mut items: Vec<String> = Vec::new();
     let mut picks: Option<Vec<usize>> = Some(Vec::new());
     let mut named = true;
-    for (position, item) in list(select, "expressions").iter().enumerate() {
-        let (value, name) = if let Some(alias) = item.get("alias") {
-            let alias = understood(alias, "alias", &["this", "alias"])?;
-            (field(alias, "this"), identifier(field(alias, "alias"))?)
-        } else if let Some(column) = item.get("column") {
-            (item, identifier(&column["name"])?)
-        } else {
-            named = false;
-            (item, format!("_{}", position + 1))
-        };
+    for (position, item) in expressions.iter().enumerate() {
+        let (value, name, given) = item_name(position, item)?;
+        named &= given;
         if columns.iter().any(|(n, _)| n.eq_ignore_ascii_case(&name)) {
             return Err(unsupported("duplicate result name"));
         }
@@ -245,12 +297,49 @@ fn read(node: &Value, tables: &Tables, log: &ProvenanceLog) -> Result<Read, Refu
     if items.is_empty() {
         return Err(unsupported("SELECT items"));
     }
+    Ok(Items {
+        sql: items,
+        columns,
+        picks,
+        named,
+    })
+}
+
+/// `SELECT items FROM table [WHERE ..]` over one table's known rows, or one row of literals without FROM.
+fn read(node: &Value, tables: &Tables, log: &ProvenanceLog) -> Result<Read, Refusal> {
+    let select = understood(
+        &node["select"],
+        "select",
+        &["expressions", "from", "where_clause"],
+    )?;
+    if field(select, "from").is_null() {
+        return constant_row(select, log);
+    }
+    let from = understood(field(select, "from"), "from", &["expressions"])?;
+    let [source] = list(from, "expressions") else {
+        return Err(unsupported("SELECT source"));
+    };
+    let source = understood(source, "source", &["table"])?;
+    let relation = field(source, "table");
+    if !relation["alias"].is_null() {
+        return Err(unsupported("SELECT source"));
+    }
+    let table = tables.find(&table_name(relation)?)?;
+    let Items {
+        sql: items,
+        columns,
+        picks,
+        named,
+    } = table_items(select, table, log)?;
     let clause = field(select, "where_clause");
     let test = if clause.is_null() {
         String::new()
     } else {
         format!(" WHERE {}", filter(clause, &table.input()?, log)?)
     };
+    let rows = picks
+        .zip(table.rows.as_ref())
+        .map(|(picks, rows)| subset(rows, &picks));
     Ok(Read {
         sql: format!(
             "SELECT {} FROM {}{test}",
@@ -258,17 +347,30 @@ fn read(node: &Value, tables: &Tables, log: &ProvenanceLog) -> Result<Read, Refu
             quoted(&table.name)?
         ),
         columns,
-        table: index,
-        picks,
+        rows,
         named,
     })
 }
 
-/// The rows a read may return: a subset of its table's, when it reads columns unchanged and they are known.
-fn read_rows(read: &Read, tables: &Tables) -> Option<Rows> {
-    let picks = read.picks.as_ref()?;
-    let rows = tables.0[read.table].rows.as_ref()?;
-    Some(rows.iter().map(|row| picked(row, picks)).collect())
+/// The columns of `target` that `names` name, ignoring case, each once.
+fn listed(names: &[String], target: &Columns) -> Result<Columns, Refusal> {
+    let mut columns: Columns = Vec::new();
+    for key in names {
+        let pair = target
+            .iter()
+            .find(|(n, _)| n.eq_ignore_ascii_case(key))
+            .ok_or_else(|| unsupported("INSERT column"))?;
+        if columns.contains(pair) {
+            return Err(unsupported("INSERT column"));
+        }
+        columns.push(pair.clone());
+    }
+    Ok(columns)
+}
+
+/// The cells of each row at `picks`.
+fn subset(rows: &Rows, picks: &[usize]) -> Rows {
+    rows.iter().map(|row| picked(row, picks)).collect()
 }
 
 /// The cells of `row` at `picks`, in that order.
@@ -303,33 +405,35 @@ fn insert(
 ) -> Result<(String, Tables), Refusal> {
     let name = table_name(field(fields, "table"))?;
     let target = tables.find(&name)?;
-    let mut columns: Columns = Vec::new();
-    for column in list(fields, "columns") {
-        let key = identifier(column)?;
-        let pair = target
-            .columns
-            .iter()
-            .find(|(n, _)| n.eq_ignore_ascii_case(&key))
-            .ok_or_else(|| unsupported("INSERT column"))?;
-        if columns.contains(pair) {
-            return Err(unsupported("INSERT column"));
-        }
-        columns.push(pair.clone());
+    let by_name = flag(fields, "by_name");
+    let keys = list(fields, "columns")
+        .iter()
+        .map(identifier)
+        .collect::<Result<Vec<String>, Refusal>>()?;
+    if by_name && !keys.is_empty() {
+        return Err(unsupported("INSERT BY NAME column list"));
     }
-    if columns.is_empty() {
-        columns.clone_from(&target.columns);
-    }
+    let mut columns = match keys.is_empty() {
+        true => target.columns.clone(),
+        false => listed(&keys, &target.columns)?,
+    };
     let query = field(fields, "query");
     let (source_sql, added) = if let Some(values) = query.get("values") {
+        if by_name {
+            return Err(unsupported("INSERT BY NAME VALUES"));
+        }
         values_rows(values, &columns, log)?
     } else {
         let read = read(query, &tables, log)?;
+        if by_name {
+            let names: Vec<String> = read.columns.iter().map(|(n, _)| n.clone()).collect();
+            columns = listed(&names, &target.columns)?;
+        }
         let types: Vec<DuckdbType> = read.columns.iter().map(|(_, t)| *t).collect();
         if types != columns.iter().map(|(_, t)| *t).collect::<Vec<_>>() {
             return Err(unsupported("INSERT source column"));
         }
-        let added = read_rows(&read, &tables);
-        (read.sql, added)
+        (read.sql, read.rows)
     };
     let target = tables.find(&name)?.columns.clone();
     let added = match added {
@@ -415,7 +519,7 @@ fn create_as(
     {
         return Err(unsupported("CREATE TABLE column"));
     }
-    let rows = read_rows(&read, &tables);
+    let rows = read.rows;
     let verb = if replace {
         "CREATE OR REPLACE TABLE"
     } else {
@@ -546,7 +650,7 @@ pub(crate) fn statement(
         ),
         "create_table" => create(understood(payload, kind, &["name", "columns"])?, tables),
         "insert" => insert(
-            understood(payload, kind, &["table", "columns", "query"])?,
+            understood(payload, kind, &["table", "columns", "query", "by_name"])?,
             tables,
             log,
         ),
