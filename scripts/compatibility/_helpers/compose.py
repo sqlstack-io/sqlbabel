@@ -234,7 +234,9 @@ def _observed_trigger(*, link: Row, observed: str, receipt: Row) -> Row:
     )
     if raised is None:
         return link
-    return {**link, "controls": {**link.get("controls", {}), raised: link["key"]}}
+    # A setup-bound program's observation is keyed by its SQL digest.
+    key: str = link.get("key") or digest(link["program"]["sql"].encode())
+    return {**link, "controls": {**link.get("controls", {}), raised: key}}
 
 
 def _policies(*, root: Path, target: str, suffix: str) -> tuple[Row, Row]:

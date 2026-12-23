@@ -226,7 +226,7 @@ OBSERVED: str = "observed"
 CONTRACT: str = "contract"
 METADATA_HASH: str = "metadata_sha256"
 ROUTE_MANIFEST: str = "d5fdc219341c4bb0d744bcd6d1a7e485ad5229ce05b16955c73bf88e34fb193e"
-ROUTE_CONTROLS: str = "8859528a122699527da617e98aa2aab9baa7d8095fdc49bfc5fe1f026ba0a5ac"
+ROUTE_CONTROLS: str = "fd43c031f705704d08daeb4943ab40febcc355633fa47b87a1fea0abf1ceafe3"
 ROUTE_EFFECTS: str = "a3b15a162c4f22d3c48a5573eaeec71daf6fa9156d520a1b6c5c384ab60bbd02"
 EFFECT_DONE: str = "done"
 BEFORE: str = "before"
@@ -239,9 +239,9 @@ CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "ad77cdc8a4f48c3a58c1476d464434ff6d85b90a6b0af84e1681256b336d0a71"
+ROUTE_REPLAY: str = "b250e4f75355946ea6da9f866d253e9be6bcf7735a25e21129729598c7334840"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
-ROUTE_OBSERVATIONS: str = "a1a8af7dfcefba7281d7a47438fe63b031a53f0fa8ace800cf8aaa67613f544e"
+ROUTE_OBSERVATIONS: str = "5667e59ee54de1bceff2137c0b5e1ffec5083148501f83ec2e79a4ed84894d43"
 CLOSED_SETUP: str = "closed_setup"
 # The reader loads only the H3 extension the CI image installs; replay locks the session after it.
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"

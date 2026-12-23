@@ -1766,3 +1766,67 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
         );
     }
 }
+
+#[test]
+fn given_the_readers_h3_setup_when_converting_h3_reads_then_databricks_calls_native_h3() {
+    let load = "SET autoinstall_known_extensions = false; LOAD h3;\n";
+    let pair = "list_transform([[CAST(37.5 AS DOUBLE), CAST(-200.0 AS DOUBLE)]], \
+                lambda p: h3_latlng_to_cell(p[1], p[2], 9)::DECIMAL(18,0))[1]";
+    let test_cases = [
+        (
+            "the setup is dropped and the longitude, wrapped onto the globe, comes first",
+            format!("{load}SELECT {pair} AS r"),
+            Some(
+                "H3_LONGLATASH3(CASE WHEN ABS(TRY_ELEMENT_AT(`p`, CASE WHEN CAST('2' AS INT) BETWEEN",
+            ),
+        ),
+        (
+            "the resolution reads the index bits, which an invalid cell also carries",
+            "SELECT h3_get_resolution(CAST(1 AS BIGINT)) AS r".to_owned(),
+            Some("CAST(SHIFTRIGHT(CAST(CAST('1' AS INT) AS BIGINT), 52) & 15 AS INT)"),
+        ),
+        (
+            "a whole decimal reads as BIGINT or NULL",
+            "SELECT try_cast(CAST(5 AS DECIMAL(38,0)) AS BIGINT) AS r".to_owned(),
+            Some("TRY_CAST(CAST(CAST('5' AS INT) AS DECIMAL(38,0)) AS BIGINT)"),
+        ),
+        (
+            "a fractional decimal is not a whole value",
+            "SELECT try_cast(CAST(5 AS DECIMAL(9,2)) AS BIGINT) AS r".to_owned(),
+            None,
+        ),
+        (
+            "grid distances fit eighteen digits",
+            "SELECT h3_grid_distance(CAST(1 AS BIGINT), CAST(2 AS BIGINT))::DECIMAL(18,0) AS r"
+                .to_owned(),
+            Some("AS DECIMAL(18,0))"),
+        ),
+        (
+            "any other BIGINT may not",
+            "SELECT CAST(1 AS BIGINT)::DECIMAL(18,0) AS r".to_owned(),
+            None,
+        ),
+        (
+            "only plain numerals parse to the same doubles",
+            "SELECT regexp_extract_all('1 2', '[0-9a-z.]+')::DOUBLE[] AS r".to_owned(),
+            None,
+        ),
+    ];
+    for (description, query, expected) in test_cases {
+        let result = analyze_databricks(&query);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(expected.unwrap_or_default())),
+            expected.map(|_| true),
+            "{description}: {result:?}"
+        );
+    }
+    let wrapped = analyze_databricks(&format!("{load}SELECT {pair} AS r")).unwrap();
+    assert!(
+        wrapped.sql.contains("- 360 * ROUND(") && !wrapped.sql.contains("LOAD"),
+        "{}",
+        wrapped.sql
+    );
+}
