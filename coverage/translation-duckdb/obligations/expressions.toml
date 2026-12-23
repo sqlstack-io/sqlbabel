@@ -4669,6 +4669,28 @@ cases = ["cases/translation/expressions/list.op-spaceship.toml#t008_null"]
 required = true
 
 [[obligation]]
+id = "dd.expressions.list.op-subscript.t013"
+form = "dd.expressions.list.op-subscript"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "A subscript past either end of a split, which has no NULL elements, reads NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/list.op-subscript.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.list.op-subscript.t014"
+form = "dd.expressions.list.op-subscript"
+kind = "type_combination"
+target = "VARCHAR"
+note = "A literal subscript past the end of a split reads NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/list.op-subscript.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.list.op-subscript.t001"
 form = "dd.expressions.list.op-subscript"
 kind = "type_combination"
