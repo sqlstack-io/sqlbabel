@@ -34,6 +34,12 @@ sha256 = "c6b22958430310f4ba1d2f1a03a0aa46cf996a7cc8c3d2ac4d5946df42a888a5"
 scope = "full"
 reviewed_utc = "2026-12-23T03:41:37Z"
 
+[[signoff]]
+subject = "declared-convert-refusal:calendar-range"
+sha256 = "6f04038e4da1710a6cb823d9efd02ac26269c091973f5b0600c8017ce5bf9edb"
+scope = "full"
+reviewed_utc = "2026-12-23T05:53:58Z"
+
 [limits."dd.ddl.alter-table.add-constraint.t001"]
 hash = "e95c20869a19c0e223ac1f44464e913f72ffd45b6bbd4513be628bd546bf2e4d"
 reason = "translation/ddl/alter-table.add-constraint.toml#e001: missing rule: a Memory table takes no ALTER TABLE ADD CONSTRAINT, and ClickHouse enforces no PRIMARY KEY, UNIQUE or FOREIGN KEY constraint"
