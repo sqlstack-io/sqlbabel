@@ -44,10 +44,11 @@ pub(super) fn h3_call(name: &str, args: &[(String, DuckdbType)]) -> Option<(Stri
     use DuckdbType::{Boolean, Double, Unsigned, Varchar};
     // DuckDB reads only the resolution bits; Databricks would reject an invalid cell instead.
     let level = |cell: &str| format!("CAST(SHIFTRIGHT({cell}, 52) & 15 AS INT)");
-    // H3 wraps any longitude, but Databricks rejects one outside [-180, 180].
+    // H3 wraps any longitude, but Databricks rejects one outside [-180, 180], so the
+    // translation wraps it first; both ends of that range name the same cells.
     let located = |function: &str, (lat, lng, res): (&str, &str, &str)| {
         format!(
-            "CASE WHEN ABS({lat}) > 90 OR ABS({lng}) > 180 THEN RAISE_ERROR('Outside the supported H3 coordinate domain') ELSE {function}({lng}, {lat}, {res}) END"
+            "CASE WHEN ABS({lat}) > 90 THEN RAISE_ERROR('Outside the supported H3 coordinate domain') ELSE {function}(CASE WHEN ABS({lng}) > 180 THEN {lng} - 360 * ROUND({lng} / 360) ELSE {lng} END, {lat}, {res}) END"
         )
     };
     Some(match (name, args) {
