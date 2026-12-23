@@ -12,7 +12,7 @@ from scripts.databricks_receipts.constants import CATALOG, STATE_FAILED, STATE_S
 from scripts.databricks_receipts.exceptions import RefereeError
 from scripts.databricks_receipts.models import Failure
 from scripts.databricks_receipts.types import Row
-from scripts.databricks_results.constants import COLUMN_FIELDS, EFFECT, ROW_COUNT
+from scripts.databricks_results.constants import COLUMN_FIELDS, CREATE, EFFECT, ROW_COUNT
 from scripts.duckdb_databricks.constants import TEMPORAL
 
 
@@ -57,10 +57,19 @@ def _outcome(*, reply: Row, command: str | None, returning: bool) -> Row:
     if returning:
         outcome["returned"] = _rows(reply)
     if reply.get("manifest"):
-        columns: list[Row] = rows_of(row_of(row_of(reply["manifest"])["schema"])["columns"])
+        manifest: Row = row_of(reply["manifest"])
+        schema: Row = row_of(manifest["schema"])
+        if schema.get("column_count") == 0 and not schema.get("columns"):
+            return outcome
+        columns: list[Row] = rows_of(schema["columns"])
         names: list[object] = [c["name"] for c in columns]
         if ROW_COUNT in names:
-            outcome["affected_rows"] = int(data_array(reply)[0][names.index(ROW_COUNT)])
+            counts: list[list[str]] = data_array(reply)
+            if command == CREATE and not counts and manifest.get("total_row_count") == 0:
+                return outcome
+            if len(counts) != 1 or len(counts[0]) != len(names):
+                raise RefereeError("Incomplete affected row count")
+            outcome["affected_rows"] = int(counts[0][names.index(ROW_COUNT)])
     return outcome
 
 

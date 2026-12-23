@@ -22,7 +22,7 @@ use crate::lineage::constants::{
     LITERAL_VALUE_FIELD, NAME_FIELD, RAW_STRING_KIND, RAW_TYPED_LITERALS, SCOPE_PHASE,
     SHAPE_COMMENT_SUFFIX, SHAPE_COSMETIC_FIELDS, SPAN_FIELD, WINDOW_ONLY_FUNCTIONS,
 };
-use crate::lineage::models::Engine;
+use crate::lineage::models::{DuplicateOutputs, Engine, OutputReading, ShadowingOutputs};
 use crate::lineage::models::{LineageContext, LineageScope, NameFinding, ScopeSource};
 use crate::lineage::types::DialectRules;
 
@@ -279,6 +279,65 @@ fn output_aliases<'s>(
         }
     }
     aliases
+}
+
+/// Each output name's expressions in SELECT order, each marked when it is aliased, as `SUM(v) AS v` beside a bare `v`.
+fn named_outputs<'s>(
+    select: &'s Select,
+    level: RuleLevel<'_, '_>,
+) -> FxHashMap<String, Vec<(&'s Expression, bool)>> {
+    let mut outputs: FxHashMap<String, Vec<(&Expression, bool)>> = FxHashMap::default();
+    for projection in &select.expressions {
+        let (key, output, aliased): (String, &Expression, bool) = match projection {
+            Expression::Alias(alias) => (level.key(&alias.alias), &alias.this, true),
+            Expression::Column(column) => (level.key(&column.name), projection, false),
+            _ => continue,
+        };
+        outputs.entry(key).or_default().push((output, aliased));
+    }
+    outputs
+}
+
+/// The aliased output a name shared by `outputs` reads, none when it reads a bare column or no output is aliased, `Err` when it is ambiguous.
+fn read_output<'s>(
+    outputs: &[(&'s Expression, bool)],
+    duplicates: DuplicateOutputs,
+    level: RuleLevel<'_, '_>,
+) -> Result<Option<&'s Expression>, ()> {
+    if !outputs.iter().any(|(_, aliased)| *aliased) {
+        return Ok(None);
+    }
+    let equal = || {
+        outputs
+            .iter()
+            .all(|(output, _)| same_group(outputs[0].0, output, level))
+    };
+    let chosen: Option<&(&Expression, bool)> = match (outputs, duplicates) {
+        ([only], _) => Some(only),
+        (_, DuplicateOutputs::First) => outputs.first(),
+        (_, DuplicateOutputs::LastAlias) => outputs
+            .iter()
+            .rev()
+            .find(|(_, aliased)| *aliased)
+            .or(outputs.last()),
+        (_, DuplicateOutputs::AmbiguousUnlessEqual) if equal() => outputs.first(),
+        (
+            _,
+            DuplicateOutputs::Ambiguous {
+                bare_columns_clash: false,
+            },
+        ) => {
+            let mut aliased = outputs.iter().filter(|(_, aliased)| *aliased);
+            match (aliased.next(), aliased.next()) {
+                (None, _) => outputs.first(),
+                (Some(only), None) => Some(only),
+                (Some(_), Some(_)) => None,
+            }
+        }
+        _ => None,
+    };
+    let (output, aliased) = chosen.ok_or(())?;
+    Ok(aliased.then_some(*output))
 }
 
 /// An unknown base of a window an OVER in `read` reaches, as `w2 AS (zz ORDER BY b)`.
@@ -1013,6 +1072,14 @@ fn without_columns(value: serde_json::Value) -> serde_json::Value {
     }
 }
 
+/// `expression` inside any parentheses around it.
+fn unparenthesized(mut expression: &Expression) -> &Expression {
+    while let Expression::Paren(paren) = expression {
+        expression = &paren.this;
+    }
+    expression
+}
+
 fn unalias(expression: &Expression) -> &Expression {
     match expression {
         Expression::Alias(alias) => &alias.this,
@@ -1140,22 +1207,33 @@ fn grouping(
         })
     };
     let aliases_outside_order: bool = Engine::of(level.context) != Engine::Postgres;
-    let mut read: Vec<(&Expression, bool)> = select
+    let shadowing: ShadowingOutputs = dialect_rules(level.context.profile).shadowing_outputs();
+    let outputs: FxHashMap<String, Vec<(&Expression, bool)>> = named_outputs(select, level);
+    let having_reading: OutputReading = match shadowing.having {
+        true => OutputReading::Ungrouped,
+        false => OutputReading::Aliases,
+    };
+    let order_reading: OutputReading = match (shadowing.order_expressions, shadowing.order_names) {
+        (true, _) => OutputReading::Every,
+        (false, true) => OutputReading::TopName,
+        (false, false) => OutputReading::Aliases,
+    };
+    let mut read: Vec<(&Expression, bool, OutputReading)> = select
         .expressions
         .iter()
-        .map(|expression| (expression, aliases_outside_order))
+        .map(|expression| (expression, aliases_outside_order, OutputReading::Aliases))
         .collect();
     read.extend(
         select
             .having
             .iter()
-            .map(|having| (&having.this, aliases_outside_order)),
+            .map(|having| (&having.this, aliases_outside_order, having_reading)),
     );
     read.extend(
         select
             .qualify
             .iter()
-            .map(|qualify| (&qualify.this, aliases_outside_order)),
+            .map(|qualify| (&qualify.this, aliases_outside_order, OutputReading::Aliases)),
     );
     for order in select
         .order_by
@@ -1166,15 +1244,46 @@ fn grouping(
             order
                 .expressions
                 .iter()
-                .map(|ordered| (&ordered.this, true)),
+                .map(|ordered| (&ordered.this, true, order_reading)),
         );
     }
     let mut findings: Vec<NameFinding> = Vec::new();
-    for (expression, named) in read {
+    for (expression, named, reading) in read {
         let mut lambdas: Vec<(usize, Vec<String>)> = vec![(0, Vec::new())];
-        let mut pending: Vec<(&Expression, usize)> = vec![(unalias(expression), 0)];
+        let top: &Expression = unparenthesized(unalias(expression));
+        let mut pending: Vec<(&Expression, usize, bool)> = vec![(unalias(expression), 0, false)];
         let mut expanded: FxHashSet<String> = FxHashSet::default();
-        while let Some((current, frame)) = pending.pop() {
+        while let Some((current, frame, inside)) = pending.pop() {
+            if let Expression::Column(column) = current
+                && !inside
+                && column.table.is_none()
+                && named
+                && !lambda_parameter(column, (&lambdas, frame), level)
+                && match reading {
+                    OutputReading::Aliases => false,
+                    OutputReading::TopName => std::ptr::eq(current, top),
+                    OutputReading::Every => true,
+                    OutputReading::Ungrouped => !grouped(&column_key(column, level)),
+                }
+                && let Some(sharing) = outputs.get(&level.key(&column.name))
+            {
+                match read_output(sharing, shadowing.duplicates, level) {
+                    Err(()) => {
+                        let message: String = format!(
+                            "Ambiguous output column '{}' named by {} select items",
+                            column.name.name,
+                            sharing.len()
+                        );
+                        findings.push(rule("E221", message, current, node));
+                        break;
+                    }
+                    Ok(Some(output)) => {
+                        pending.push((output, frame, true));
+                        continue;
+                    }
+                    Ok(None) => {}
+                }
+            }
             if query_start(current)
                 || is_aggregate(current)
                 || matches!(current, Expression::WithinGroup(group) if is_aggregate(&group.this))
@@ -1194,24 +1303,27 @@ fn grouping(
                     .map(|name| level.key(name))
                     .collect();
                 lambdas.push((frame, names));
-                pending.push((&lambda.body, lambdas.len() - 1));
+                pending.push((&lambda.body, lambdas.len() - 1, inside));
                 continue;
             }
             if let Expression::Column(column) = current {
-                if lambda_parameter(column, (&lambdas, frame), level)
-                    || grouped(&column_key(column, level))
+                if lambda_parameter(column, (&lambdas, frame), level) {
+                    continue;
+                }
+                let name: String = level.key(&column.name);
+                if grouped(&column_key(column, level))
                     || keyword_function(column, level.scope, level.context)
                 {
                     continue;
                 }
-                if column.table.is_none() && named {
-                    let name: String = level.key(&column.name);
-                    if let Some(alias) = aliases.get(&name) {
-                        if expanded.insert(name) {
-                            pending.push((alias, frame));
-                        }
-                        continue;
+                if column.table.is_none()
+                    && named
+                    && let Some(alias) = aliases.get(&name)
+                {
+                    if expanded.insert(name) {
+                        pending.push((alias, frame, inside));
                     }
+                    continue;
                 }
                 findings.push(rule("E230", NOT_GROUPED.to_owned(), current, node));
                 break;
@@ -1222,19 +1334,19 @@ fn grouping(
                         .this
                         .children()
                         .into_iter()
-                        .map(|child| (child, frame)),
+                        .map(|child| (child, frame, inside)),
                 );
                 pending.extend(
                     current
                         .children()
                         .into_iter()
                         .filter(|child| !std::ptr::eq(*child, &window.this))
-                        .map(|child| (child, frame)),
+                        .map(|child| (child, frame, inside)),
                 );
             } else {
                 let mut children: Vec<&Expression> = current.children();
                 children.reverse();
-                pending.extend(children.into_iter().map(|child| (child, frame)));
+                pending.extend(children.into_iter().map(|child| (child, frame, inside)));
             }
         }
     }

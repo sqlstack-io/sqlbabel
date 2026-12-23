@@ -8,7 +8,7 @@ use sqlbabel_syntax::{DataType, Expression};
 use crate::dialects::types::DialectProfile;
 use crate::lineage::_helpers::checks::window_only::named_window_only;
 use crate::lineage::main::rendered_type::rendered_type;
-use crate::lineage::models::{Engine, JoinConditionReach, Nullability};
+use crate::lineage::models::{Engine, JoinConditionReach, Nullability, ShadowingOutputs};
 use crate::lineage::models::{
     Lineage, LineageContext, NameFinding, NullabilityRule, SchemaColumn, SourceColumn,
 };
@@ -99,6 +99,9 @@ pub(crate) trait DialectRules: Sync {
     /// Whether a DISTINCT of columns refuses an ORDER BY of a column it does not select.
     fn refuses_distinct_order_by_unselected(&self) -> bool;
 
+    /// Where an output shadows an input column of its name, and how a name shared by outputs reads.
+    fn shadowing_outputs(&self) -> ShadowingOutputs;
+
     /// The functions that take a date part keyword, each with the part's argument position.
     fn date_part_functions(&self) -> &'static [(&'static str, usize)];
 
@@ -152,9 +155,6 @@ pub(crate) trait DialectRules: Sync {
 
     /// Whether a name finding quotes the name as written rather than in lower case.
     fn findings_keep_written_case(&self) -> bool;
-
-    /// Keywords a bare name reads as their value when no column in reach has that name.
-    fn value_keywords(&self) -> &'static [&'static str];
 
     /// Whether a name both sides of a query's one join offer is read from the left side.
     fn single_join_prefers_left(&self) -> bool;

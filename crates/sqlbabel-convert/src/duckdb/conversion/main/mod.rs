@@ -1,6 +1,8 @@
 #[cfg(feature = "clickhouse")]
 pub(in crate::duckdb) mod _convert_clickhouse;
 #[cfg(feature = "clickhouse")]
+pub(in crate::duckdb) mod _convert_clickhouse_comments;
+#[cfg(feature = "clickhouse")]
 pub(in crate::duckdb) mod _convert_clickhouse_effect;
 #[cfg(feature = "databricks")]
 pub(in crate::duckdb) mod _convert_databricks;
@@ -15,6 +17,10 @@ pub(in crate::duckdb) mod _convert_databricks_returning;
 #[cfg(feature = "databricks")]
 pub(in crate::duckdb) mod _convert_databricks_setup;
 pub(in crate::duckdb) mod _convert_effect;
+#[cfg(feature = "databricks")]
+pub(in crate::duckdb) mod _convert_inventory;
 pub(in crate::duckdb) mod _convert_snowflake;
 pub(in crate::duckdb) mod _convert_statement;
+#[cfg(feature = "databricks")]
+pub(in crate::duckdb) mod _convert_table_comments;
 pub(in crate::duckdb) mod _statement_calls;

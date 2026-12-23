@@ -207,6 +207,14 @@ def _substitute(*, sql: str, edit: list) -> str:
 
 
 def control_receipt(*, result: Row, source: str) -> Row:
+    if ERROR in result:
+        failed: Row = {"columns": [], "outcome": ERROR, "error": result[ERROR]}
+        return {
+            SUPPLEMENT: result,
+            "metadata": json.dumps({**failed, "source_dialect": result["target"]}),
+            "sha256": fingerprint(result),
+            "hash": source,
+        }
     columns: list[Row] = [
         {
             "name": c["name"],

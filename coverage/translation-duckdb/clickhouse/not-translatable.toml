@@ -1,0 +1,64 @@
+# Catalogue forms that are not meaningfully translatable from DuckDB to ClickHouse, each group with its
+# reason. A group leaves the result-matching measure's denominator only once a reviewer signs it off
+# (reviews/results.toml binds its reason and forms). Every other catalogued DuckDB form counts.
+
+[[group]]
+id = "duckdb-extensions"
+reason = "INSTALL, LOAD, UPDATE EXTENSIONS and extension repositories manage DuckDB's own extension binaries. ClickHouse has no loadable extensions, so no ClickHouse statement leaves the same state."
+forms = [
+  "dd.utility.extension-repositories.create",
+  "dd.utility.extension-repositories.drop",
+  "dd.utility.extension-repositories.install-from",
+  "dd.utility.extension-repositories.install-path",
+  "dd.utility.load-and-install.install",
+  "dd.utility.load-and-install.load",
+  "dd.utility.update-extensions",
+]
+
+[[group]]
+id = "duckdb-database-files"
+reason = "ATTACH, DETACH, CONNECT, DISCONNECT, EXPORT and IMPORT DATABASE, CHECKPOINT, COPY FROM DATABASE and ALTER DATABASE act on DuckDB database files and the databases attached from them. A ClickHouse server owns its storage, so no ClickHouse statement opens, writes or renames such a file."
+forms = [
+  "dd.ddl.alter-database",
+  "dd.dml.copy.from-database-to-schema",
+  "dd.utility.attach.attach",
+  "dd.utility.attach.detach",
+  "dd.utility.attach.options",
+  "dd.utility.checkpoint",
+  "dd.utility.connect.connect",
+  "dd.utility.connect.disconnect",
+  "dd.utility.export.export-database",
+  "dd.utility.export.import-database",
+]
+
+[[group]]
+id = "storage-maintenance"
+reason = "VACUUM and ANALYZE reclaim space and refresh statistics in DuckDB's storage. They change no table's rows or schema, so a translation would have no observable state to match."
+forms = [
+  "dd.utility.analyze",
+  "dd.utility.vacuum",
+]
+
+[[group]]
+id = "engine-settings"
+reason = "PRAGMA and DuckDB's SET and RESET of a configuration option change DuckDB's own settings, whose names and effects ClickHouse does not share. Query results are compared under one fixed ClickHouse settings profile."
+forms = [
+  "dd.transaction_session.set.reset",
+  "dd.transaction_session.set.set-to",
+  "dd.utility.pragmas.pragma-assign",
+]
+
+[[group]]
+id = "triggers"
+reason = "ClickHouse has no triggers, so no ClickHouse statement runs a statement before or after a table's writes."
+forms = [
+  "dd.ddl.create-trigger.create-trigger-before-after",
+  "dd.ddl.create-trigger.drop-trigger-on",
+]
+
+[[group]]
+id = "ducklake-table-options"
+reason = "ALTER TABLE SET and RESET of table options change DuckLake table properties, which have no ClickHouse table setting with the same meaning."
+forms = [
+  "dd.ddl.alter-table.table-options",
+]

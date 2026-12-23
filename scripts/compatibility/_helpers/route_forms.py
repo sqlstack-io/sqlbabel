@@ -8,6 +8,7 @@ from scripts.compatibility.constants import (
     EMPTY,
     EXCLUDED,
     MATCH,
+    MATCHING_ERROR,
     MET,
     REJECTION,
     ROWS,
@@ -45,10 +46,12 @@ def route_forms(*, index: Row, cases: dict[str, Row]) -> dict[str, Row]:
                 not cited
                 or index["states"][obligation["id"]] != MET
                 or obligation.get("expects") == REJECTION
-                or any(cases[r]["reason"] not in (ROWS, EMPTY) for r in cited)
+                or any(cases[r]["reason"] not in (ROWS, EMPTY, MATCHING_ERROR) for r in cited)
             ):
                 missing.append(obligation["id"])
-        gaps: list[str] = sorted(ref for ref in linked if cases[ref]["reason"] not in (ROWS, EMPTY))
+        gaps: list[str] = sorted(
+            ref for ref in linked if cases[ref]["reason"] not in (ROWS, EMPTY, MATCHING_ERROR)
+        )
         witnesses: int = sum(cases[ref]["reason"] == ROWS for ref in linked)
         state: str = "partial" if linked else UNMEASURED
         if (

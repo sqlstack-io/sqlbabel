@@ -9,7 +9,7 @@ use crate::lineage::constants::{
     DATE_PART_FUNCTIONS, SNOWFLAKE_VALUES_COLUMN, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::lineage::main::rendered_type::rendered_type;
-use crate::lineage::models::{Engine, JoinConditionReach};
+use crate::lineage::models::{DuplicateOutputs, Engine, JoinConditionReach, ShadowingOutputs};
 use crate::lineage::models::{Lineage, LineageContext};
 use crate::lineage::types::DialectRules;
 use crate::lineage::types::ValueType;
@@ -29,6 +29,10 @@ impl DialectProfile for SqlServer {
 
     fn dialect(&self) -> Dialect {
         Dialect::SqlServer
+    }
+
+    fn value_keywords(&self) -> &'static [&'static str] {
+        &[]
     }
 
     fn resolved_identifier(&self, name: &str, _quoted: bool) -> String {
@@ -101,6 +105,18 @@ impl DialectRules for SqlServerRules {
         false
     }
 
+    /// SQL Server's reading is not confirmed on the engine, so no clause reads a shadowing output.
+    fn shadowing_outputs(&self) -> ShadowingOutputs {
+        ShadowingOutputs {
+            order_names: false,
+            order_expressions: false,
+            having: false,
+            duplicates: DuplicateOutputs::Ambiguous {
+                bare_columns_clash: true,
+            },
+        }
+    }
+
     fn date_part_functions(&self) -> &'static [(&'static str, usize)] {
         &DATE_PART_FUNCTIONS
     }
@@ -171,10 +187,6 @@ impl DialectRules for SqlServerRules {
 
     fn findings_keep_written_case(&self) -> bool {
         false
-    }
-
-    fn value_keywords(&self) -> &'static [&'static str] {
-        &[]
     }
 
     fn single_join_prefers_left(&self) -> bool {

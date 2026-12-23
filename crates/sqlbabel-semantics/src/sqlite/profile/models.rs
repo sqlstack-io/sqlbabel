@@ -6,7 +6,7 @@ use sqlbabel_syntax::{DataType, Dialect, Expression};
 
 use crate::dialects::types::DialectProfile;
 use crate::lineage::constants::{DATE_PART_FUNCTIONS, WINDOW_ONLY_FUNCTIONS};
-use crate::lineage::models::NameFinding;
+use crate::lineage::models::{DuplicateOutputs, NameFinding, ShadowingOutputs};
 use crate::lineage::models::{Engine, JoinConditionReach};
 use crate::lineage::models::{Lineage, LineageContext, Nullability};
 use crate::lineage::types::DialectRules;
@@ -29,6 +29,10 @@ impl DialectProfile for Sqlite {
 
     fn dialect(&self) -> Dialect {
         Dialect::SQLite
+    }
+
+    fn value_keywords(&self) -> &'static [&'static str] {
+        &[]
     }
 
     fn resolved_identifier(&self, name: &str, _quoted: bool) -> String {
@@ -95,6 +99,15 @@ impl DialectRules for SqliteRules {
 
     fn refuses_distinct_order_by_unselected(&self) -> bool {
         false
+    }
+
+    fn shadowing_outputs(&self) -> ShadowingOutputs {
+        ShadowingOutputs {
+            order_names: true,
+            order_expressions: true,
+            having: false,
+            duplicates: DuplicateOutputs::First,
+        }
     }
 
     fn date_part_functions(&self) -> &'static [(&'static str, usize)] {
@@ -167,10 +180,6 @@ impl DialectRules for SqliteRules {
 
     fn findings_keep_written_case(&self) -> bool {
         false
-    }
-
-    fn value_keywords(&self) -> &'static [&'static str] {
-        &[]
     }
 
     fn single_join_prefers_left(&self) -> bool {

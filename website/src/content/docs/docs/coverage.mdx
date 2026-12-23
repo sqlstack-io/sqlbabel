@@ -31,7 +31,8 @@ None of them means every input is proven: a figure says what was checked, under 
 | Snowflake | Parse, check and convert to DuckDB. |
 | Databricks | Convert to DuckDB with `convert --dialect databricks`, where recorded Databricks results prove the rule; everything else is refused. Not yet in `check` or `census`. |
 | PostgreSQL | Convert to DuckDB with `convert --dialect postgres`, where recorded PostgreSQL results prove the rule; everything else is refused. Not yet in `check` or `census`. |
-| BigQuery, DuckDB, SQLite, ClickHouse, SQL Server | Parser built. Not yet in `check`, `convert` or `census`; conversion is planned. |
+| ClickHouse | Convert to DuckDB with `convert --dialect clickhouse`, and DuckDB SQL to ClickHouse with `convert --dialect duckdb --target clickhouse`, where recorded ClickHouse results prove the rule; everything else is refused with its reason. Transactions, sequences, indexes, key and CHECK constraints, macros, named types, secrets, prepared statements, session variables, `RETURNING`, `MERGE` and file `COPY` are refused by name. No conversion through DuckDB to or from another dialect is claimed. Not yet in `check` or `census`. |
+| BigQuery, DuckDB, SQLite, SQL Server | Parser built. Not yet in `check`, `convert` or `census`; conversion is planned. |
 
 ## Syntax
 

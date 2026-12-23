@@ -11,7 +11,7 @@ use crate::databricks::profile::_helpers::typing::{
 use crate::databricks::profile::constants::DATABRICKS_VALUES_COLUMN;
 use crate::dialects::types::DialectProfile;
 use crate::lineage::constants::DATE_PART_FUNCTIONS;
-use crate::lineage::models::{Engine, JoinConditionReach};
+use crate::lineage::models::{DuplicateOutputs, Engine, JoinConditionReach, ShadowingOutputs};
 use crate::lineage::models::{Lineage, LineageContext};
 use crate::lineage::types::DialectRules;
 use crate::lineage::types::ValueType;
@@ -27,6 +27,10 @@ impl DialectProfile for Databricks {
 
     fn dialect(&self) -> Dialect {
         Dialect::Databricks
+    }
+
+    fn value_keywords(&self) -> &'static [&'static str] {
+        &[]
     }
 
     fn resolved_identifier(&self, name: &str, _quoted: bool) -> String {
@@ -99,6 +103,17 @@ impl DialectRules for DatabricksRules {
         false
     }
 
+    fn shadowing_outputs(&self) -> ShadowingOutputs {
+        ShadowingOutputs {
+            order_names: true,
+            order_expressions: true,
+            having: true,
+            duplicates: DuplicateOutputs::Ambiguous {
+                bare_columns_clash: false,
+            },
+        }
+    }
+
     fn date_part_functions(&self) -> &'static [(&'static str, usize)] {
         &DATE_PART_FUNCTIONS
     }
@@ -169,10 +184,6 @@ impl DialectRules for DatabricksRules {
 
     fn findings_keep_written_case(&self) -> bool {
         false
-    }
-
-    fn value_keywords(&self) -> &'static [&'static str] {
-        &[]
     }
 
     fn single_join_prefers_left(&self) -> bool {

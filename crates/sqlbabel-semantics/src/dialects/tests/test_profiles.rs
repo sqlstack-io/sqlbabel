@@ -1,6 +1,8 @@
 use crate::dialects::constants::{BIGQUERY, DATABRICKS, DUCKDB, POSTGRES, SNOWFLAKE, SQLITE};
 use crate::dialects::main::identifier_name::identifier_name;
-use crate::dialects::tests::test_types::{IdentifierTestCase, TypeComparisonTestCase};
+use crate::dialects::tests::test_types::{
+    IdentifierTestCase, TypeComparisonTestCase, ValueKeywordsTestCase,
+};
 use crate::dialects::types::DialectProfile;
 
 #[test]
@@ -145,6 +147,43 @@ fn given_databricks_type_spellings_when_compared_then_synonyms_and_decimal_defau
         assert_eq!(
             DATABRICKS.same_type(left, right),
             test_case.expected_same,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_profiles_when_listing_value_keywords_then_only_a_dialect_reading_bare_keywords_lists_them()
+{
+    let test_cases = [
+        ValueKeywordsTestCase {
+            description: "DuckDB reads a bare current_timestamp or user as its value",
+            profile: &DUCKDB,
+            expected_keywords: &[
+                "current_catalog",
+                "current_date",
+                "current_role",
+                "current_schema",
+                "current_time",
+                "current_timestamp",
+                "current_user",
+                "localtime",
+                "localtimestamp",
+                "session_user",
+                "user",
+            ],
+        },
+        ValueKeywordsTestCase {
+            description: "PostgreSQL parses those keywords as calls, so it lists none",
+            profile: &POSTGRES,
+            expected_keywords: &[],
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            test_case.profile.value_keywords(),
+            test_case.expected_keywords,
             "{}",
             test_case.description
         );

@@ -11,7 +11,7 @@ use crate::bigquery::profile::_helpers::typing::{
 use crate::bigquery::profile::constants::{BIGQUERY_DATE_PART_FUNCTIONS, BIGQUERY_WEEKDAY_PARTS};
 use crate::dialects::types::DialectProfile;
 use crate::lineage::constants::SNOWFLAKE_VALUES_COLUMN;
-use crate::lineage::models::{Engine, JoinConditionReach};
+use crate::lineage::models::{DuplicateOutputs, Engine, JoinConditionReach, ShadowingOutputs};
 use crate::lineage::models::{Lineage, LineageContext, NameFinding, TransformKind};
 use crate::lineage::types::DialectRules;
 use crate::lineage::types::ValueType;
@@ -27,6 +27,10 @@ impl DialectProfile for BigQuery {
 
     fn dialect(&self) -> Dialect {
         Dialect::BigQuery
+    }
+
+    fn value_keywords(&self) -> &'static [&'static str] {
+        &[]
     }
 
     fn resolved_identifier(&self, name: &str, _quoted: bool) -> String {
@@ -93,6 +97,17 @@ impl DialectRules for BigQueryRules {
 
     fn refuses_distinct_order_by_unselected(&self) -> bool {
         false
+    }
+
+    fn shadowing_outputs(&self) -> ShadowingOutputs {
+        ShadowingOutputs {
+            order_names: true,
+            order_expressions: true,
+            having: true,
+            duplicates: DuplicateOutputs::Ambiguous {
+                bare_columns_clash: true,
+            },
+        }
     }
 
     fn date_part_functions(&self) -> &'static [(&'static str, usize)] {
@@ -165,10 +180,6 @@ impl DialectRules for BigQueryRules {
 
     fn findings_keep_written_case(&self) -> bool {
         false
-    }
-
-    fn value_keywords(&self) -> &'static [&'static str] {
-        &[]
     }
 
     fn single_join_prefers_left(&self) -> bool {

@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::Expression;
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse::unsupported;
-use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::{Tables, statement};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::{Tables, converted};
 use crate::duckdb::conversion::models::ConvertedEffect;
 
 /// Convert the setup and statements in order, then probe tables the setup created.
@@ -33,19 +33,4 @@ pub(in crate::duckdb) fn convert_clickhouse_effect(
         probes: read,
         provenance: log.finish(),
     })
-}
-
-/// Each statement as ClickHouse SQL, over the tables the ones before it left, and the tables after the last.
-fn converted(
-    items: &[Expression],
-    mut tables: Tables,
-    log: &ProvenanceLog,
-) -> Result<(Vec<String>, Tables), Refusal> {
-    let mut sql: Vec<String> = Vec::with_capacity(items.len());
-    for item in items {
-        let (one, after) = statement(item, tables, log)?;
-        sql.push(one);
-        tables = after;
-    }
-    Ok((sql, tables))
 }
