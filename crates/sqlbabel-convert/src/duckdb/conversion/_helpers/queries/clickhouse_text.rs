@@ -7,11 +7,15 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::patterns::regex_groups;
-use crate::duckdb::conversion::_helpers::queries::clickhouse::{literal, unsupported};
+use crate::duckdb::conversion::_helpers::queries::clickhouse::{Input, literal, unsupported};
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
+use unicode_segmentation::UnicodeSegmentation;
 
 /// The largest count RE2 accepts in a counted repetition such as `a{1000}`.
 const RE2_REPEAT_LIMIT: u32 = 1000;
+
+/// The longest result the writer lets repeat, lpad or rpad build, so neither engine runs out of memory first.
+const LENGTH_LIMIT: i128 = 10_000;
 
 /// A known text literal, refused when it is not text or holds NUL.
 fn known_text(node: &Value, log: &ProvenanceLog) -> Result<String, Refusal> {
@@ -52,8 +56,12 @@ fn pattern(node: &Value, options: Option<&str>, log: &ProvenanceLog) -> Result<S
 pub(crate) fn text_call(
     name: &str,
     (args, nodes): (&[(String, DuckdbType)], &[Value]),
+    input: &Input,
     log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    if let Some(call) = plain_text(name, (args, nodes), input, log)? {
+        return Ok(Some(call));
+    }
     let text = DuckdbType::Varchar;
     Ok(Some(match (name, args, nodes) {
         ("regexp_matches" | "regexp_full_match", [(s, ty), _, rest @ ..], [_, p, options @ ..])
@@ -149,4 +157,180 @@ fn rewrite_holds(rewrite: &str, groups: usize) -> bool {
         }
     }
     true
+}
+
+/// Every value a known argument holds, refused when it is neither a column nor a literal.
+fn known_ints(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Vec<Option<i128>>, Refusal> {
+    input
+        .values(node, log)?
+        .into_iter()
+        .map(|value| match value {
+            Constant::Int(n) => Ok(Some(n)),
+            Constant::Null => Ok(None),
+            _ => Err(unsupported("integer argument")),
+        })
+        .collect()
+}
+
+/// Whether every known length lies in 0 to the writer's limit, as lpad, rpad and repeat may build.
+fn bounded(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<bool, Refusal> {
+    Ok(known_ints(node, input, log)?
+        .into_iter()
+        .flatten()
+        .all(|n| (0..=LENGTH_LIMIT).contains(&n)))
+}
+
+/// A DuckDB LIKE pattern with escape `escape` as a ClickHouse LIKE pattern, which escapes with a backslash; an escaped character reads literally, and `None` stands for the trailing escape DuckDB rejects.
+fn like_pattern(pattern: &str, escape: char) -> Option<String> {
+    let mut out = String::new();
+    let mut characters = pattern.chars();
+    while let Some(character) = characters.next() {
+        match character {
+            _ if character == escape => match characters.next()? {
+                next @ ('%' | '_' | '\\') => {
+                    out.push('\\');
+                    out.push(next);
+                }
+                next => out.push(next),
+            },
+            '\\' => out.push_str("\\\\"),
+            _ => out.push(character),
+        }
+    }
+    Some(out)
+}
+
+/// DuckDB's plain text calls: concatenation, positions, slices, replacement, padding, trimming, reversal and escaped LIKE.
+fn plain_text(
+    name: &str,
+    (args, nodes): (&[(String, DuckdbType)], &[Value]),
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let text = DuckdbType::Varchar;
+    let all_text = !args.is_empty() && args.iter().all(|(_, ty)| *ty == text);
+    let present = |sql: &str| format!("ifNull({sql}, '')");
+    Ok(Some(match (name, args) {
+        ("concat", [_, ..]) if all_text => {
+            let parts: Vec<String> = args.iter().map(|(sql, _)| present(sql)).collect();
+            match parts.as_slice() {
+                [only] => (only.clone(), text),
+                _ => (format!("concat({})", parts.join(", ")), text),
+            }
+        }
+        ("concat_ws", [_, _, ..]) if all_text => {
+            let separator = quoted_text(&known_text(&nodes[0], log)?);
+            let items: Vec<&str> = args[1..].iter().map(|(sql, _)| sql.as_str()).collect();
+            (
+                format!(
+                    "arrayStringConcat(arrayMap(part -> assumeNotNull(part), arrayFilter(part -> part IS NOT NULL, [{}])), {separator})",
+                    items.join(", ")
+                ),
+                text,
+            )
+        }
+        ("strpos" | "instr", [(hay, _), (needle, _)]) if all_text => (
+            format!("toInt64(positionUTF8({hay}, {needle}))"),
+            DuckdbType::BIGINT,
+        ),
+        ("position", [(needle, _), (hay, _)]) if all_text => (
+            format!("toInt64(positionUTF8({hay}, {needle}))"),
+            DuckdbType::BIGINT,
+        ),
+        ("left" | "right", [(s, a), (n, DuckdbType::Signed { .. })]) if *a == text => {
+            let func = if matches!(name, "left") {
+                "leftUTF8"
+            } else {
+                "rightUTF8"
+            };
+            (format!("{func}({s}, {n})"), text)
+        }
+        ("replace", [(s, _), (from, _), (to, _)]) if all_text => {
+            (format!("replaceAll({s}, {from}, {to})"), text)
+        }
+        ("repeat", [(s, a), (n, DuckdbType::Signed { .. })]) if *a == text => {
+            let counts = known_ints(&nodes[1], input, log)?;
+            if counts.iter().flatten().any(|n| *n > LENGTH_LIMIT) {
+                return Err(unsupported("repeat count"));
+            }
+            (format!("repeat({s}, toUInt64(greatest({n}, 0)))"), text)
+        }
+        ("lpad" | "rpad", [(s, a), (n, DuckdbType::Signed { .. }), (_, b)])
+            if *a == text && *b == text =>
+        {
+            let pad = known_text(&nodes[2], log)?;
+            if pad.is_empty() || !bounded(&nodes[1], input, log)? {
+                return Err(unsupported(name));
+            }
+            let func = if matches!(name, "lpad") {
+                "leftPadUTF8"
+            } else {
+                "rightPadUTF8"
+            };
+            (
+                format!("{func}({s}, toUInt64({n}), {})", quoted_text(&pad)),
+                text,
+            )
+        }
+        ("trim" | "ltrim" | "rtrim", [(s, a), rest @ ..])
+            if *a == text && rest.get(1).is_none() =>
+        {
+            let side = match name {
+                "trim" => "BOTH",
+                "ltrim" => "LEADING",
+                _ => "TRAILING",
+            };
+            let set = match nodes.get(1) {
+                None => " ".to_owned(),
+                Some(node) => known_text(node, log)?,
+            };
+            if set.is_empty() || !set.is_ascii() {
+                return Err(unsupported("trim characters"));
+            }
+            (format!("trim({side} {} FROM {s})", quoted_text(&set)), text)
+        }
+        ("reverse", [(s, a)]) if *a == text => {
+            let clustered = input.values(&nodes[0], log)?.iter().any(|value| {
+                matches!(value, Constant::Text(t) if t.graphemes(true).count() != t.chars().count())
+            });
+            if clustered {
+                return Err(unsupported("reverse of combined characters"));
+            }
+            (format!("reverseUTF8({s})"), text)
+        }
+        (
+            "like_escape" | "not_like_escape" | "ilike_escape" | "not_ilike_escape",
+            [(s, _), _, _],
+        ) if all_text => {
+            let escape = known_text(&nodes[2], log)?;
+            let mut chars = escape.chars();
+            let (Some(escape), None) = (chars.next(), chars.next()) else {
+                return Err(unsupported("like escape"));
+            };
+            let pattern = known_text(&nodes[1], log)?;
+            let rewritten =
+                like_pattern(&pattern, escape).ok_or_else(|| unsupported("like escape"))?;
+            let insensitive = name.contains("ilike");
+            let ascii = input
+                .values(&nodes[0], log)?
+                .iter()
+                .all(|value| !matches!(value, Constant::Text(t) if !t.is_ascii()));
+            if insensitive && (!ascii || !pattern.is_ascii()) {
+                return Err(unsupported("non-ASCII case-insensitive like"));
+            }
+            let func = if insensitive { "ilike" } else { "like" };
+            let test = format!("{func}({s}, {})", quoted_text(&rewritten));
+            let test = if name.starts_with("not_") {
+                format!("NOT {test}")
+            } else {
+                test
+            };
+            (format!("toBool({test})"), DuckdbType::Boolean)
+        }
+        _ => return Ok(None),
+    }))
 }

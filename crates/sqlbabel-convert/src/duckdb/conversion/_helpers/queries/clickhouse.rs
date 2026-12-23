@@ -903,7 +903,8 @@ fn call(
             };
             Ok((format!("toBool({test})"), DuckdbType::Boolean))
         }
-        _ => text_call(&name, (&args, list(call, "args")), log)?.ok_or_else(|| unsupported(&name)),
+        _ => text_call(&name, (&args, list(call, "args")), input, log)?
+            .ok_or_else(|| unsupported(&name)),
     }
 }
 
