@@ -205,6 +205,11 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             expected_reason: "one",
         },
         RefuseTestCase {
+            description: "either engine may pick either of two rows tied on the value",
+            query: "WITH t(i,x,y) AS (VALUES (1,3,5),(2,-7,5),(3,1,2)) SELECT arg_max(x, y) AS r FROM t",
+            expected_reason: "tied arg",
+        },
+        RefuseTestCase {
             description: "an interval column's tuple counts and compares unlike DuckDB's interval",
             query: "WITH t(i,x) AS (VALUES (1,INTERVAL '1 day'),(2,NULL)) SELECT count(x) AS r FROM t",
             expected_reason: "interval value",
