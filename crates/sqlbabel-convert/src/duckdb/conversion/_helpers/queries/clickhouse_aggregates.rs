@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::temporal::naive_instant;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
-    Input, column_of, literal, order_key, quoted, temporal_text, typed, unsupported,
+    Input, column_of, literal, order_key, predicate, quoted, temporal_text, typed, unsupported,
 };
 use crate::duckdb::conversion::_helpers::support::tree::{field, list, node_kind, understood};
 use crate::duckdb::conversion::constants::{
@@ -16,7 +16,7 @@ use crate::duckdb::conversion::constants::{
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
 /// The DuckDB aggregate names the writer converts.
-pub(crate) const AGGREGATES: [&str; 10] = [
+pub(crate) const AGGREGATES: [&str; 17] = [
     "count",
     "sum",
     "min",
@@ -27,6 +27,13 @@ pub(crate) const AGGREGATES: [&str; 10] = [
     "arg_min_null",
     "arg_max_nulls_last",
     "arg_min_nulls_last",
+    "bit_and",
+    "bit_or",
+    "bit_xor",
+    "bool_and",
+    "bool_or",
+    "countif",
+    "count_if",
 ];
 
 pub(crate) fn aggregate(
@@ -54,6 +61,15 @@ pub(crate) fn aggregate(
     let [arg] = list(call, "args") else {
         return Err(unsupported(name));
     };
+    if matches!(name.to_ascii_lowercase().as_str(), "countif" | "count_if") {
+        let test = predicate(arg, input, log)?;
+        return Ok((
+            format!(
+                "if(countIf(({test}) IS NOT NULL){over} = 0, NULL, toInt128(countIf({test}){over}))"
+            ),
+            DuckdbType::Hugeint,
+        ));
+    }
     if let Some(star) = arg.get("star")
         && name.eq_ignore_ascii_case("count")
     {
@@ -66,6 +82,16 @@ pub(crate) fn aggregate(
         "count" => Ok((format!("toInt64(count({sql}){over})"), DuckdbType::BIGINT)),
         "min" => Ok((format!("minOrNull({sql}){over}"), *ty)),
         "max" => Ok((format!("maxOrNull({sql}){over}"), *ty)),
+        "bit_and" | "bit_or" | "bit_xor" if matches!(ty, DuckdbType::Signed { .. }) => {
+            let func = match name.to_ascii_lowercase().as_str() {
+                "bit_and" => "groupBitAndOrNull",
+                "bit_or" => "groupBitOrOrNull",
+                _ => "groupBitXorOrNull",
+            };
+            Ok((format!("{func}({sql}){over}"), *ty))
+        }
+        "bool_and" if *ty == DuckdbType::Boolean => Ok((format!("minOrNull({sql}){over}"), *ty)),
+        "bool_or" if *ty == DuckdbType::Boolean => Ok((format!("maxOrNull({sql}){over}"), *ty)),
         "sum" => match ty {
             DuckdbType::Signed { .. } => Ok((
                 format!("sumOrNull(toInt128({sql})){over}"),
@@ -310,6 +336,25 @@ pub(crate) fn window(
             format!("toInt64({name}() OVER ({}))", parts.join(" ")),
             DuckdbType::BIGINT,
         ));
+    }
+    if matches!(name.as_str(), "cume_dist" | "percent_rank" | "ntile") {
+        let buckets = match (name.as_str(), args) {
+            ("ntile", [n]) => match literal(n, log)?.constant {
+                Some(Constant::Int(n)) if (1..=i128::from(i32::MAX)).contains(&n) => n.to_string(),
+                _ => return Err(unsupported(&name)),
+            },
+            ("cume_dist" | "percent_rank", []) => String::new(),
+            _ => return Err(unsupported(&name)),
+        };
+        if order.is_empty() || !spec_frame.is_null() || !plain || (!buckets.is_empty() && !unique) {
+            return Err(unsupported(&name));
+        }
+        let sql = format!("{name}({buckets}) OVER ({})", parts.join(" "));
+        return Ok(if buckets.is_empty() {
+            (format!("toFloat64({sql})"), DuckdbType::Double)
+        } else {
+            (format!("toInt64({sql})"), DuckdbType::BIGINT)
+        });
     }
     if !spec_frame.is_null() {
         if !unique {
