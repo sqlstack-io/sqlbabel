@@ -70,6 +70,12 @@ pub(crate) struct JavascriptTestCase {
 }
 
 /// A query over the shared fixture that conversion refuses, and a part of the reason it gives.
+pub(crate) struct ReasonTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: String,
+    pub(crate) expected_reason: &'static str,
+}
+
 pub(crate) struct RefuseTestCase {
     pub(crate) description: &'static str,
     pub(crate) query: &'static str,

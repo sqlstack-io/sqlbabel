@@ -4,11 +4,14 @@ use sqlbabel_blocks::blocks::main::text_to_float::text_to_float;
 use sqlbabel_blocks::blocks::main::text_to_number::text_to_number;
 use sqlbabel_blocks::blocks::models::{NumberText, TextFailure};
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+use sqlbabel_blocks::spatial::main::{
+    decode_shape::decode_shape, members::members, valid_member::valid_member,
+};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
-use crate::duckdb::conversion::tests::test_types::MetricTestCase;
+use crate::duckdb::conversion::tests::test_types::{MetricTestCase, ReasonTestCase};
 
 #[test]
 fn given_closed_text_when_converting_strict_readers_then_map_each_text_to_its_result() {
@@ -125,6 +128,106 @@ fn given_closed_text_when_converting_strict_readers_then_map_each_text_to_its_re
                 .ok()
                 .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
             test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_literal_wkt_when_converting_constructors_then_read_back_each_literal_only() {
+    let decoded = |name: &str, srid: &str, geographic: bool, allow_invalid: bool| {
+        identify_raises(&decode_shape(
+            ("upper(\"v\")", srid, ""),
+            name,
+            geographic,
+            allow_invalid,
+        ))
+        .0
+    };
+    let geometry = decoded("ST_GEOMFROMWKT", "coalesce(g[2],0)", false, false);
+    let geography = decoded("ST_GEOGFROMWKT", "4326", true, false);
+    let texts = "SELECT 'POINT(10 20)' AS v UNION ALL SELECT 'SRID=3857;LINESTRING(0 0,1 2)' \
+                 UNION ALL SELECT 'POINT(10)'";
+    let wkt = |shape: &str, values: &str| {
+        format!("WITH t AS ({values}) SELECT ({shape})['wkt'] AS r FROM t")
+    };
+    let validity = format!(
+        "WITH t AS (SELECT 'POLYGON((0 0,10 10,10 0,0 10,0 0))' AS v UNION ALL \
+         SELECT 'POLYGON((0 0,10 0,10 10,0 10,0 0))') \
+         SELECT list_bool_and(list_transform({}, lambda w: {})) AS r FROM t",
+        members(&format!(
+            "({})['wkt']",
+            decoded("ST_GEOMFROMWKT", "coalesce(g[2],0)", false, true)
+        )),
+        valid_member()
+    );
+    let test_cases = [
+        MetricTestCase {
+            description: "extended text keeps its shape without the reference prefix",
+            setup: None,
+            query: wkt(&geometry, texts),
+            expected_sql: Some(
+                "WHEN 'SRID=3857;LINESTRING(0 0,1 2)' THEN 'LINESTRING(0 0,1 2)' \
+                 WHEN 'POINT(10)' THEN CAST(RAISE_ERROR('sqlbabel:100255#",
+            ),
+        },
+        MetricTestCase {
+            description: "the reference comes from the extended text",
+            setup: None,
+            query: format!(
+                "WITH t AS ({texts}) SELECT CAST(({geometry})['srid'] AS DECIMAL(38,0)) AS r FROM t"
+            ),
+            expected_sql: Some(
+                "WHEN 'POINT(10 20)' THEN CAST(0 AS DECIMAL(38,0)) \
+                 WHEN 'SRID=3857;LINESTRING(0 0,1 2)' THEN CAST(3857 AS DECIMAL(38,0))",
+            ),
+        },
+        MetricTestCase {
+            description: "a geography outside its reference system fails to parse",
+            setup: None,
+            query: wkt(&geography, "SELECT 'SRID=3857;POINT(10 20)' AS v"),
+            expected_sql: Some("THEN CAST(RAISE_ERROR('sqlbabel:100255#"),
+        },
+        MetricTestCase {
+            description: "a crossing ring is invalid and a rectangle is valid",
+            setup: None,
+            query: validity,
+            expected_sql: Some(
+                "WHEN 'POLYGON((0 0,10 10,10 0,0 10,0 0))' THEN FALSE \
+                 WHEN 'POLYGON((0 0,10 0,10 10,0 10,0 0))' THEN TRUE",
+            ),
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+    let refusals = [
+        ReasonTestCase {
+            description: "a computed text is not a literal",
+            query: wkt(&geometry, "SELECT 'POINT(1 2)' || '' AS v"),
+            expected_reason: "spatial constructors translate only literal WKT inputs",
+        },
+        ReasonTestCase {
+            description: "a fractional coordinate is not provably canonical",
+            query: wkt(&geometry, "SELECT 'POINT(1.5 2)' AS v"),
+            expected_reason: "spatial constructors translate only literal WKT inputs",
+        },
+    ];
+    for test_case in refusals {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result.as_ref().err().map(|r| r.reason.as_str()),
+            Some(test_case.expected_reason),
             "{}: {result:?}",
             test_case.description
         );

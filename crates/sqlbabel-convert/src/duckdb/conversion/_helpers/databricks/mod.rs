@@ -64,6 +64,7 @@ pub(crate) mod sketches;
 pub(crate) mod spatial;
 pub(crate) mod spatial_boxes;
 pub(crate) mod spatial_lengths;
+pub(crate) mod spatial_text;
 pub(crate) mod statistics;
 pub(crate) mod subqueries;
 pub(crate) mod temporal;
