@@ -201,6 +201,12 @@ fn given_aggregate_calls_when_parsed_then_each_keeps_its_quoted_mark_and_qualifi
             expected_name: (true, ""),
         },
         AggregateNameTestCase {
+            description: "a Snowflake quoted aggregate its typed parse keeps",
+            parse: |sql| parse_source(sql, Dialect::Snowflake).ok(),
+            sql: "SELECT \"HASH_AGG\"(x) FROM t",
+            expected_name: (true, ""),
+        },
+        AggregateNameTestCase {
             description: "a Snowflake unquoted aggregate",
             parse: |sql| parse_source(sql, Dialect::Snowflake).ok(),
             sql: "SELECT SUM(DISTINCT x) FROM t",
