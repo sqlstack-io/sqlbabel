@@ -91,6 +91,21 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "toInt8((`src`.`x` > 0) - (`src`.`x` < 0))",
         },
         ConvertTestCase {
+            description: "DuckDB divides integers as DOUBLEs with `/`",
+            query: "WITH t(i,x,y) AS (VALUES (1,CAST(-7 AS BIGINT),CAST(2 AS BIGINT))) SELECT x / y AS r FROM t ORDER BY i",
+            expected_sql: "divide(toFloat64(`src`.`x`), toFloat64(`src`.`y`))",
+        },
+        ConvertTestCase {
+            description: "a DOUBLE cast to an integer rounds half to even, where ClickHouse's cast truncates",
+            query: "WITH t(i,x) AS (VALUES (1,CAST(3.5 AS DOUBLE))) SELECT CAST(x AS BIGINT) AS r FROM t ORDER BY i",
+            expected_sql: "CAST(roundBankers(`src`.`x`, 0) AS Nullable(Int64))",
+        },
+        ConvertTestCase {
+            description: "an integer compared with a DOUBLE reads as a DOUBLE, where ClickHouse compares exactly",
+            query: "WITH t(i,x,y) AS (VALUES (1,CAST(9007199254740993 AS BIGINT),CAST(9.007199254740992e15 AS DOUBLE))) SELECT x = y AS r FROM t ORDER BY i",
+            expected_sql: "(toFloat64(`src`.`x`) = `src`.`y`)",
+        },
+        ConvertTestCase {
             description: "a moving sum widens before computing the frame",
             query: "WITH t(i,x) AS (VALUES (1,2),(2,NULL)) SELECT sum(x) OVER (ORDER BY i ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM t ORDER BY i",
             expected_sql: "sumOrNull(toInt128(`src`.`x`)) OVER (ORDER BY `src`.`i` ASC NULLS LAST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)",
@@ -303,6 +318,26 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "DuckDB rounds a DOUBLE to decimal places through a wider intermediate ClickHouse lacks",
             query: "WITH t(i,x) AS (VALUES (1,CAST(2.005 AS DOUBLE))) SELECT round(x, 2) AS r FROM t ORDER BY i",
             expected_reason: "round",
+        },
+        RefuseTestCase {
+            description: "a DOUBLE remainder, which ClickHouse rounds differently in the last digits",
+            query: "WITH t(i,x,y) AS (VALUES (1,CAST(5.903871311313933e3 AS DOUBLE),CAST(-6.503831267851981e2 AS DOUBLE))) SELECT x % y AS r FROM t ORDER BY i",
+            expected_reason: "modulo",
+        },
+        RefuseTestCase {
+            description: "a DECIMAL quotient, whose DOUBLE ClickHouse rounds differently",
+            query: "WITH t(i,x,y) AS (VALUES (1,CAST(-56544835601033.189 AS DECIMAL(18,3)),CAST(3 AS DECIMAL(18,3)))) SELECT x / y AS r FROM t ORDER BY i",
+            expected_reason: "divide",
+        },
+        RefuseTestCase {
+            description: "an integer power past 2^53, which ClickHouse can round to the other neighbour",
+            query: "WITH t(i,x) AS (VALUES (1,-41)) SELECT x ** 10 AS r FROM t ORDER BY i",
+            expected_reason: "inexact power",
+        },
+        RefuseTestCase {
+            description: "a left shift past BIGINT, which DuckDB raises for and ClickHouse wraps",
+            query: "WITH t(i,x) AS (VALUES (1,CAST(4611686018427387904 AS BIGINT))) SELECT x << 1 AS r FROM t ORDER BY i",
+            expected_reason: "shift range",
         },
         RefuseTestCase {
             description: "either engine may pick either of two rows tied on the value",

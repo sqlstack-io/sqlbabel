@@ -18,7 +18,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
-    float_arithmetic, numeric_call, numeric_operator, wider,
+    float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
     like_operator, text_call, text_operator, text_subscript, ungraphemed,
@@ -34,9 +34,6 @@ use crate::duckdb::conversion::constants::{
     JSON_INDEX_DIGITS, MICROS_PER_DAY, QUERY_RULE, TRY_STRPTIME_FUNCTION,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
-
-/// Why a DOUBLE compared with an integer stays refused.
-const MIXED_COMPARISON: &str = "the writer compares same-typed or integer operands only, and a DOUBLE compared with an integer needs DuckDB's rounding of the integer to DOUBLE, which ClickHouse's exact mixed comparison skips";
 
 pub(crate) fn unsupported(kind: &str) -> Refusal {
     refused(
@@ -732,6 +729,9 @@ fn cast(
     let dest = target_type(field(node, "to"))?;
     if dest == ty || (dest == DuckdbType::Varchar && matches!(ty, DuckdbType::Signed { .. })) {
         return Ok((typed(&sql, dest)?, dest));
+    }
+    if let Some(converted) = numeric_cast((&sql, ty), dest, &input.values(arg, log)?)? {
+        return Ok(converted);
     }
     let DuckdbType::Signed { bits } = dest else {
         return Err(unsupported(kind));
@@ -1480,6 +1480,7 @@ fn element_at(
     Ok((typed(&format!("arrayElement({list}, {index})"), ty)?, ty))
 }
 
+/// A condition. DuckDB compares an integer with a DOUBLE as the integer's DOUBLE, where ClickHouse compares exactly, so the integer reads as Float64.
 pub(crate) fn predicate(
     node: &Value,
     input: &Input,
@@ -1514,14 +1515,18 @@ pub(crate) fn predicate(
         }
         "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "null_safe_eq" | "null_safe_neq" => {
             let pair = understood(payload, kind, &["left", "right"])?;
-            let (left, a) = scalar(field(pair, "left"), input, log)?;
-            let (right, b) = scalar(field(pair, "right"), input, log)?;
-            if matches!(
-                (a, b),
-                (DuckdbType::Double, DuckdbType::Signed { .. })
-                    | (DuckdbType::Signed { .. }, DuckdbType::Double)
-            ) {
-                return Err(refused(kind, MIXED_COMPARISON.to_owned()));
+            let (mut left, mut a) = scalar(field(pair, "left"), input, log)?;
+            let (mut right, mut b) = scalar(field(pair, "right"), input, log)?;
+            match (a, b) {
+                (DuckdbType::Double, DuckdbType::Signed { .. }) => {
+                    right = format!("toFloat64({right})");
+                    b = DuckdbType::Double;
+                }
+                (DuckdbType::Signed { .. }, DuckdbType::Double) => {
+                    left = format!("toFloat64({left})");
+                    a = DuckdbType::Double;
+                }
+                _ => {}
             }
             if a != b
                 && !matches!(

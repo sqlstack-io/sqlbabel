@@ -133,6 +133,80 @@ fn math_call(
     Ok(Some((typed(&sql, DuckdbType::Double)?, DuckdbType::Double)))
 }
 
+/// `n` units of `from` decimal places rescaled to `to`, rounding half away from zero as DuckDB's casts do.
+fn rescaled(n: i128, from: u8, to: u8) -> Option<i128> {
+    if to >= from {
+        return n.checked_mul(10_i128.checked_pow(u32::from(to - from))?);
+    }
+    let unit = 10_i128.checked_pow(u32::from(from - to))?;
+    let (quotient, remainder) = (n / unit, n % unit);
+    Some(if remainder.abs() * 2 >= unit {
+        quotient + n.signum()
+    } else {
+        quotient
+    })
+}
+
+/// DuckDB's casts between integers, DOUBLEs and DECIMALs that ClickHouse's truncating casts reach after rounding: a DOUBLE rounds half to even and a DECIMAL half away from zero, and every known value must fit the target. A DOUBLE to DECIMAL cast stays refused, since DuckDB rounds the scaled DOUBLE; `None` for any other pair.
+pub(crate) fn numeric_cast(
+    (x, ty): (&str, DuckdbType),
+    dest: DuckdbType,
+    values: &[Constant],
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let fits = |n: Option<i128>| match (n, dest) {
+        (Some(n), DuckdbType::Signed { bits }) => {
+            let limit = 1_i128 << (bits - 1);
+            (-limit..limit).contains(&n)
+        }
+        (Some(n), DuckdbType::Decimal { precision, .. }) => {
+            n.unsigned_abs() < 10_u128.pow(u32::from(precision))
+        }
+        _ => false,
+    };
+    let sql = match (ty, dest) {
+        (DuckdbType::Signed { .. }, DuckdbType::Double) => format!("toFloat64({x})"),
+        (DuckdbType::Double, DuckdbType::Signed { bits }) => {
+            let limit = (1_i128 << (bits - 1)) as f64;
+            for value in values {
+                if let Constant::Double(f) = value
+                    && !(-limit..limit).contains(&f.round_ties_even())
+                {
+                    return Err(unsupported("cast range"));
+                }
+            }
+            format!("roundBankers({x}, 0)")
+        }
+        (DuckdbType::Decimal { .. }, DuckdbType::Signed { .. } | DuckdbType::Decimal { .. })
+        | (DuckdbType::Signed { .. }, DuckdbType::Decimal { .. }) => {
+            let from = match ty {
+                DuckdbType::Decimal { scale, .. } => scale,
+                _ => 0,
+            };
+            let to = match dest {
+                DuckdbType::Decimal { scale, .. } => scale,
+                _ => 0,
+            };
+            for value in values {
+                let n = match value {
+                    Constant::Null => continue,
+                    Constant::Int(n) | Constant::Decimal(n) => *n,
+                    _ => return Err(unsupported("cast")),
+                };
+                if !fits(rescaled(n, from, to)) {
+                    return Err(unsupported("cast range"));
+                }
+            }
+            if to < from {
+                format!("round({x}, {to})")
+            } else {
+                x.to_owned()
+            }
+        }
+        _ => return Ok(None),
+    };
+    Ok(Some((typed(&sql, dest)?, dest)))
+}
+
 /// Whether `x` is a whole number.
 fn whole(x: f64) -> bool {
     x.fract().classify() == FpCategory::Zero
@@ -430,6 +504,24 @@ pub(crate) fn numeric_call(
             (format!("toBool({func}({x}))"), DuckdbType::Boolean)
         }
         ("pi", []) => ("pi()".to_owned(), DuckdbType::Double),
+        ("round_even" | "roundbankers", [(x, DuckdbType::Double), _])
+            if known_int(&nodes[1], log)? == 0 =>
+        {
+            (format!("roundBankers({x}, 0)"), DuckdbType::Double)
+        }
+        ("round_even" | "roundbankers", [(x, DuckdbType::Decimal { precision, scale }), _]) => {
+            let digits = known_int(&nodes[1], log)?;
+            if digits < 0 {
+                return Err(unsupported("negative precision"));
+            }
+            let kept =
+                u8::try_from(digits.min(i128::from(*scale))).map_err(|_| unsupported(name))?;
+            let ty = DuckdbType::Decimal {
+                precision: *precision,
+                scale: kept,
+            };
+            (typed(&format!("roundBankers({x}, {kept})"), ty)?, ty)
+        }
         _ => return math_call(name, (args, nodes), input, log),
     }))
 }
