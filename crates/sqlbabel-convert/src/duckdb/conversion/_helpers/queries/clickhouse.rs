@@ -982,7 +982,7 @@ pub(crate) fn scalar(
                 _ => Err(unsupported("subscript")),
             };
         }
-        Some((kind @ ("concat" | "array_slice" | "similar_to"), payload)) => {
+        Some((kind @ ("concat" | "array_slice" | "similar_to" | "glob"), payload)) => {
             return text_operator(kind, payload, input, log);
         }
         Some((kind @ ("like" | "i_like"), payload)) => {

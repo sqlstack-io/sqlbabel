@@ -628,13 +628,34 @@ fn text_slice(
     ))
 }
 
-/// DuckDB's text operators: `||`, which keeps a NULL operand's NULL and writes an integer operand's digits, SIMILAR TO as a full regular-expression match, and the `array_slice` form of a text slice.
+/// DuckDB's text operators: `||`, which keeps a NULL operand's NULL and writes an integer operand's digits, SIMILAR TO as a full regular-expression match, GLOB without classes or escapes as LIKE, and the `array_slice` form of a text slice.
 pub(crate) fn text_operator(
     kind: &str,
     payload: &Value,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
+    if matches!(kind, "glob") {
+        let node = understood(payload, "glob", &["left", "right"])?;
+        let (s, ty) = scalar(field(node, "left"), input, log)?;
+        let pattern = known_text(field(node, "right"), log)?;
+        if ty != DuckdbType::Varchar || pattern.contains(['[', ']', '\\']) {
+            return Err(unsupported("glob"));
+        }
+        let like: String = pattern
+            .chars()
+            .map(|character| match character {
+                '*' => "%".to_owned(),
+                '?' => "_".to_owned(),
+                '%' | '_' => format!("\\{character}"),
+                _ => character.to_string(),
+            })
+            .collect();
+        return Ok((
+            format!("toBool(like({s}, {}))", quoted_text(&like)),
+            DuckdbType::Boolean,
+        ));
+    }
     if matches!(kind, "similar_to") {
         let node = understood(payload, "similar_to", &["this", "pattern", "not"])?;
         let nodes = [field(node, "this").clone(), field(node, "pattern").clone()];
