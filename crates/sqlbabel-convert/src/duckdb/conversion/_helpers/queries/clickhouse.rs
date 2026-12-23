@@ -9,6 +9,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, unit_type};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
+    boundaries, calendar_name, calendar_part, epoch_ms, last_day, truncated,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
 use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
@@ -159,7 +162,12 @@ fn extract(part: &str, sql: &str, ty: DuckdbType) -> Result<(String, DuckdbType)
         "hour" if ty == DuckdbType::Timestamp => "toHour",
         "minute" if ty == DuckdbType::Timestamp => "toMinute",
         "second" if ty == DuckdbType::Timestamp => "toSecond",
-        _ => return Err(unsupported("extract")),
+        "hour" | "minute" | "second" | "millisecond" | "microsecond" if ty == DuckdbType::Date => {
+            return Ok((format!("toInt64(toYear({sql}) * 0)"), DuckdbType::BIGINT));
+        }
+        _ => {
+            return calendar_part(part, sql, ty);
+        }
     };
     Ok((format!("toInt64({func}({sql}))"), DuckdbType::BIGINT))
 }
@@ -725,6 +733,34 @@ fn call(
             };
             extract(&part, s, *ty)
         }
+        (
+            "date_trunc" | "datetrunc" | "date_diff" | "datediff",
+            [
+                _,
+                (a, x @ (DuckdbType::Date | DuckdbType::Timestamp)),
+                rest @ ..,
+            ],
+        ) => {
+            let Some(Constant::Text(part)) = literal(&list(call, "args")[0], log)?.constant else {
+                return Err(unsupported("date part"));
+            };
+            match rest {
+                [] => truncated(&part, a, *x),
+                [(b, y)] if y == x => boundaries(&part, (a, b), *x),
+                _ => Err(unsupported(&name)),
+            }
+        }
+        ("dayname", [(s, DuckdbType::Date | DuckdbType::Timestamp)]) => {
+            Ok(calendar_name("weekday", s))
+        }
+        ("monthname", [(s, DuckdbType::Date | DuckdbType::Timestamp)]) => {
+            Ok(calendar_name("month", s))
+        }
+        ("last_day", [(s, DuckdbType::Date | DuckdbType::Timestamp)]) => Ok(last_day(s)),
+        ("epoch_us", [(s, DuckdbType::Timestamp)]) => {
+            Ok((format!("toUnixTimestamp64Micro({s})"), DuckdbType::BIGINT))
+        }
+        ("epoch_ms", [(s, DuckdbType::Timestamp)]) => Ok(epoch_ms(s)),
         (_, [(s, ty @ (DuckdbType::Date | DuckdbType::Timestamp))])
             if !matches!(name.as_str(), "dow" | "doy") =>
         {

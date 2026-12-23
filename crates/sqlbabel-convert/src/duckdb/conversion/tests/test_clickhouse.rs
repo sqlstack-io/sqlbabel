@@ -308,6 +308,67 @@ fn given_rows_an_effect_may_hold_when_guarding_values_then_refuse_what_any_could
             statements: &["ALTER TABLE t ALTER b TYPE INTEGER"],
             expected_reason: "only an integer column without a DEFAULT widens",
         },
+        EffectRefuseTestCase {
+            description: "ClickHouse clamps a stored date before 1900 to 1900-01-01",
+            statements: &[
+                "CREATE TABLE d (x DATE)",
+                "INSERT INTO d VALUES (DATE '0001-01-01')",
+            ],
+            expected_reason: "calendar range",
+        },
+        EffectRefuseTestCase {
+            description: "ClickHouse clamps a date stored from text before 1900",
+            statements: &[
+                "CREATE TABLE d (x DATE)",
+                "INSERT INTO d VALUES ('0001-01-01')",
+            ],
+            expected_reason: "stored value",
+        },
+        EffectRefuseTestCase {
+            description: "ClickHouse clamps a copied date past 2299-12-31 to that day",
+            statements: &[
+                "CREATE TABLE d (x DATE)",
+                "INSERT INTO d VALUES (DATE '2299-12-31')",
+                "INSERT INTO d SELECT x + 1 FROM d",
+            ],
+            expected_reason: "date range",
+        },
+        EffectRefuseTestCase {
+            description: "ClickHouse clamps an updated date before 1900 to 1900-01-01",
+            statements: &[
+                "CREATE TABLE d (x DATE)",
+                "INSERT INTO d VALUES (DATE '1900-01-01')",
+                "UPDATE d SET x = x - 1",
+            ],
+            expected_reason: "date range",
+        },
+        EffectRefuseTestCase {
+            description: "ClickHouse wraps an updated timestamp past 2299",
+            statements: &[
+                "CREATE TABLE d (x TIMESTAMP)",
+                "INSERT INTO d VALUES (TIMESTAMP '2299-12-31 00:00:00')",
+                "UPDATE d SET x = x + INTERVAL 1 DAY",
+            ],
+            expected_reason: "timestamp range",
+        },
+        EffectRefuseTestCase {
+            description: "a table created from a date past 2299-12-31 would hold the clamped day",
+            statements: &[
+                "CREATE TABLE d (x DATE)",
+                "INSERT INTO d VALUES (DATE '2299-12-31')",
+                "CREATE TABLE e AS SELECT x + 1 AS x FROM d",
+            ],
+            expected_reason: "date range",
+        },
+        EffectRefuseTestCase {
+            description: "an update to a date before 1900 would store 1900-01-01",
+            statements: &[
+                "CREATE TABLE d (x DATE)",
+                "INSERT INTO d VALUES (DATE '2000-01-01')",
+                "UPDATE d SET x = DATE '0001-01-01'",
+            ],
+            expected_reason: "calendar range",
+        },
     ];
     for test_case in test_cases {
         let statements: Vec<String> = test_case
