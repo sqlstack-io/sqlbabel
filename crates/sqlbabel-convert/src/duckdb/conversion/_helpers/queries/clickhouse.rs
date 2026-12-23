@@ -17,7 +17,9 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     last_day, parsed, shifted, truncated, utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
-use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::numeric_call;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
+    float_arithmetic, numeric_call, numeric_operator, wider,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
     like_operator, text_call, text_operator, text_subscript, ungraphemed,
 };
@@ -441,6 +443,8 @@ enum Arith {
     Mul,
     IntDiv,
     Mod,
+    Div,
+    Pow,
 }
 
 impl Arith {
@@ -451,6 +455,19 @@ impl Arith {
             "mul" => Some(Self::Mul),
             "operator" => Some(Self::IntDiv),
             "mod" => Some(Self::Mod),
+            "div" => Some(Self::Div),
+            _ => None,
+        }
+    }
+
+    /// The operator a DuckDB arithmetic function applies; `divide` is `//`.
+    fn function(name: &str) -> Option<Self> {
+        match name {
+            "add" => Some(Self::Add),
+            "subtract" => Some(Self::Sub),
+            "multiply" => Some(Self::Mul),
+            "divide" => Some(Self::IntDiv),
+            "pow" | "power" => Some(Self::Pow),
             _ => None,
         }
     }
@@ -616,7 +633,7 @@ fn integer(ops: &Operands, right: &str, ty: DuckdbType) -> Result<(String, Duckd
         Arith::Sub => "minus",
         Arith::Mul => "multiply",
         Arith::Mod => "modulo",
-        Arith::IntDiv => "intDiv",
+        Arith::IntDiv | Arith::Div | Arith::Pow => "intDiv",
     };
     Ok((typed(&format!("{func}({}, {right})", ops.left), ty)?, ty))
 }
@@ -627,18 +644,30 @@ fn arithmetic(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
-    let op = Arith::of(kind).ok_or_else(|| unsupported(kind))?;
+    let mut op = Arith::of(kind).ok_or_else(|| unsupported(kind))?;
     let (a, b) = if op == Arith::IntDiv {
         let pair = understood(payload, kind, &["this", "operator", "expression"])?;
         let var = understood(&field(pair, "operator")["var"], "var", &["this"])?;
-        if !matches!(field(var, "this").as_str(), Some("//")) {
-            return Err(unsupported(kind));
-        }
+        op = match field(var, "this").as_str() {
+            Some("//") => Arith::IntDiv,
+            Some("**" | "^") => Arith::Pow,
+            _ => return Err(unsupported(kind)),
+        };
         (field(pair, "this"), field(pair, "expression"))
     } else {
         let pair = understood(payload, kind, &["left", "right"])?;
         (field(pair, "left"), field(pair, "right"))
     };
+    binary((kind, op), (a, b), input, log)
+}
+
+/// DuckDB binary arithmetic of operands `a` and `b`, written as an operator or a function.
+fn binary(
+    (kind, op): (&str, Arith),
+    (a, b): (&Value, &Value),
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
     let (left, ty) = scalar(a, input, log)?;
     let shift = matches!(op, Arith::Add | Arith::Sub);
     let ops = Operands {
@@ -663,12 +692,26 @@ fn arithmetic(
     if ty == DuckdbType::Date && other == DuckdbType::INTEGER && shift {
         return shift_date(&ops, &right);
     }
-    if ty != other {
-        return Err(unsupported(kind));
+    if matches!(op, Arith::Div | Arith::Pow)
+        || ty == DuckdbType::Double
+        || other == DuckdbType::Double
+    {
+        let func = match op {
+            Arith::Add => "plus",
+            Arith::Sub => "minus",
+            Arith::Mul => "multiply",
+            Arith::Div | Arith::IntDiv => "divide",
+            Arith::Mod => "modulo",
+            Arith::Pow => "pow",
+        };
+        return float_arithmetic(func, (&ops.left, ty), (&right, other), &ops.pairs()?);
     }
-    if let DuckdbType::Decimal { precision, scale } = ty {
+    if let DuckdbType::Decimal { precision, scale } = ty
+        && ty == other
+    {
         return decimal(&ops, &right, precision, scale);
     }
+    let ty = wider(ty, other).ok_or_else(|| unsupported(kind))?;
     integer(&ops, &right, ty)
 }
 
@@ -750,6 +793,9 @@ fn call(
             return Err(unsupported("struct_extract"));
         }
         return member(input, column, &key);
+    }
+    if let (Some(op), [a, b]) = (Arith::function(&name), list(call, "args")) {
+        return binary((&name, op), (a, b), input, log);
     }
     if list(call, "args").first().is_some_and(is_map) {
         return map_call(&name, list(call, "args"), input, log);
@@ -948,11 +994,20 @@ pub(crate) fn scalar(
         return Ok((input.column_sql(name)?, *ty));
     }
     match node_kind(node) {
-        Some((kind @ ("add" | "sub" | "mul" | "operator" | "mod"), payload)) => {
+        Some((kind @ ("add" | "sub" | "mul" | "operator" | "mod" | "div"), payload)) => {
             return arithmetic(kind, payload, input, log);
         }
         Some((
-            "and" | "or" | "not" | "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "between",
+            kind @ ("pos" | "bitwise_not" | "bitwise_and" | "bitwise_or" | "bitwise_left_shift"
+            | "bitwise_right_shift"),
+            payload,
+        )) => return numeric_operator(kind, payload, input, log),
+        Some(("neg", payload)) if literal(node, log).is_err() => {
+            return numeric_operator("neg", payload, input, log);
+        }
+        Some((
+            "and" | "or" | "not" | "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "between"
+            | "null_safe_eq" | "null_safe_neq",
             _,
         )) => {
             let sql = predicate(node, input, log)?;
@@ -1453,7 +1508,7 @@ pub(crate) fn predicate(
             let high = signed(field(test, "high"))?;
             Ok(format!("({x} BETWEEN {low} AND {high})"))
         }
-        "eq" | "neq" | "lt" | "lte" | "gt" | "gte" => {
+        "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "null_safe_eq" | "null_safe_neq" => {
             let pair = understood(payload, kind, &["left", "right"])?;
             let (left, a) = scalar(field(pair, "left"), input, log)?;
             let (right, b) = scalar(field(pair, "right"), input, log)?;
@@ -1473,6 +1528,8 @@ pub(crate) fn predicate(
                 return Err(unsupported(kind));
             }
             let op = match kind {
+                "null_safe_eq" => return Ok(format!("isNotDistinctFrom({left}, {right})")),
+                "null_safe_neq" => return Ok(format!("(NOT isNotDistinctFrom({left}, {right}))")),
                 "eq" => "=",
                 "neq" => "!=",
                 "lt" => "<",
