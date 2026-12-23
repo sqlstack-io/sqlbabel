@@ -1,17 +1,23 @@
 //! Named reader steps: a reader block's own formula, matched with its operands left open.
 
 use serde_json::Value;
+use sqlbabel_blocks::spatial::constants::H3_COMPACT_CELLS;
+use sqlbabel_blocks::spatial::main::h3_cell_list::h3_cell_list;
+use sqlbabel_blocks::spatial::main::h3_compact_action::h3_compact_action;
+use sqlbabel_blocks::spatial::main::h3_ordered_cells::h3_ordered_cells;
+use sqlbabel_blocks::spatial::main::h3_uncompact_action::h3_uncompact_action;
 use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
 use sqlbabel_blocks::temporal::main::weekday_shift::weekday_shift;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    expression, guard_failure, name,
+    expression, guard_failure, name, string_literal,
 };
-use crate::duckdb::conversion::_helpers::databricks::moments::formula;
+use crate::duckdb::conversion::_helpers::databricks::moments::{formula, same};
 use crate::duckdb::conversion::constants::{
-    FOLLOWING_DIRECTION, PRECEDING_DIRECTION, STEP_HOLES, TEMPORAL_RULE, TIMESTAMP_DIGITS,
+    FOLLOWING_DIRECTION, LIST_RULE, PRECEDING_DIRECTION, STEP_HOLES, TEMPORAL_RULE,
+    TIMESTAMP_DIGITS,
 };
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
@@ -30,7 +36,7 @@ fn hole(template: &Value) -> Option<usize> {
 fn bind<'a>(node: &'a Value, template: &Value, bound: &mut Bound<'a>) -> bool {
     if let Some(index) = hole(template) {
         return match bound[index] {
-            Some(earlier) => earlier == node,
+            Some(earlier) => same(earlier, node),
             None => {
                 bound[index] = Some(node);
                 true
@@ -87,7 +93,7 @@ pub(super) fn weekday(
 ) -> Result<Option<Scalar>, Refusal> {
     for direction in [FOLLOWING_DIRECTION, PRECEDING_DIRECTION] {
         let template = weekday_shift(STEP_HOLES[0], STEP_HOLES[1], direction, STEP_HOLES[2]);
-        let Some([Some(date), Some(day), Some(invalid)]) = operands(node, &template)? else {
+        let Some([Some(date), Some(day), Some(invalid), _]) = operands(node, &template)? else {
             continue;
         };
         let Some(message) = guard_failure(invalid)? else {
@@ -115,6 +121,101 @@ pub(super) fn weekday(
             ),
             DuckdbType::Date,
         )));
+    }
+    Ok(None)
+}
+
+/// The message SQL a reader guard raises, when `node` is one.
+fn raised_text(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<String>, Refusal> {
+    let Some(message) = guard_failure(node)? else {
+        return Ok(None);
+    };
+    Ok(Some(expression(message, input, log)?.0))
+}
+
+/// H3 cell lists the reader checks, then compacts or uncompacts, on Databricks' native H3 calls.
+pub(super) fn h3_cells(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<Scalar>, Refusal> {
+    let [text, guard, level, second] = STEP_HOLES;
+    let native = H3_COMPACT_CELLS;
+    for strings in [false, true] {
+        let actions = [
+            h3_compact_action(native, guard),
+            h3_compact_action(&h3_ordered_cells(native, second), guard),
+            h3_uncompact_action(level, second, guard),
+        ];
+        for (index, action) in actions.iter().enumerate() {
+            let template = h3_cell_list(text, strings, action, guard);
+            let Some([Some(text), Some(guard), level, second]) = operands(node, &template)? else {
+                continue;
+            };
+            let (text, DuckdbType::Varchar) = expression(text, input, log)? else {
+                return Ok(None);
+            };
+            let Some(guard) = raised_text(guard, input, log)? else {
+                return Ok(None);
+            };
+            let second = match second {
+                Some(node) => match raised_text(node, input, log)? {
+                    Some(message) => Some(message),
+                    None => return Ok(None),
+                },
+                None => None,
+            };
+            let (element, digits, resolution) = if strings {
+                (
+                    "STRING",
+                    r#""[0-9a-f]{15}""#,
+                    "CAST(SHIFTRIGHT(CAST(CONV(c, 16, 10) AS BIGINT), 52) & 15 AS INT)",
+                )
+            } else {
+                ("BIGINT", "[0-9]{18}", "CAST(SHIFTRIGHT(c, 52) & 15 AS INT)")
+            };
+            let cells = format!("ARRAY<{element}>");
+            let raise = |message: &str| format!("CAST(RAISE_ERROR({message}) AS {cells})");
+            let action = match (index, level, second.as_deref()) {
+                (0, None, None) => format!(
+                    "WHEN SIZE(xs) = 2 THEN xs WHEN ARRAY_MIN(rs) <> ARRAY_MAX(rs) OR SIZE(xs) <> SIZE(ARRAY_DISTINCT(xs)) THEN {} ELSE H3_COMPACT(xs)",
+                    raise(&guard)
+                ),
+                (1, None, Some(order)) => format!(
+                    "WHEN SIZE(xs) = 2 THEN xs WHEN ARRAY_MIN(rs) <> ARRAY_MAX(rs) OR SIZE(xs) <> SIZE(ARRAY_DISTINCT(xs)) THEN {} ELSE TRANSFORM(ARRAY(H3_COMPACT(xs)), cells -> IF(SIZE(cells) > 1, {}, cells))[0]",
+                    raise(&guard),
+                    raise(order)
+                ),
+                (2, Some(level), Some(mixed)) => {
+                    let (level, DuckdbType::INTEGER | DuckdbType::BIGINT) =
+                        expression(level, input, log)?
+                    else {
+                        return Ok(None);
+                    };
+                    format!(
+                        "WHEN {level} > 15 OR {level} < ARRAY_MAX(rs) THEN {} WHEN {level} - ARRAY_MIN(rs) > 2 THEN {} ELSE H3_UNCOMPACT(xs, {level})",
+                        raise(mixed),
+                        raise(&guard)
+                    )
+                }
+                _ => return Ok(None),
+            };
+            let shape = string_literal(&format!(r"\A\[ *{digits}( *, *{digits})* *\]\z"));
+            let _rule = log.rule(LIST_RULE);
+            return Ok(Some((
+                format!(
+                    "TRANSFORM(ARRAY({text}), j -> CASE WHEN j IS NULL THEN NULL WHEN NOT j RLIKE {shape} THEN CAST(RAISE_ERROR({guard}) AS STRING) \
+                    ELSE TRANSFORM(ARRAY(FROM_JSON(j, '{cells}')), xs -> TRANSFORM(ARRAY(TRANSFORM(xs, c -> {resolution})), rs -> \
+                    TO_JSON(CASE WHEN SIZE(xs) > 64 OR NOT FORALL(xs, c -> H3_ISVALID(c)) THEN {} {action} END))[0])[0] END)[0]",
+                    raise(&guard)
+                ),
+                DuckdbType::Json,
+            )));
+        }
     }
     Ok(None)
 }

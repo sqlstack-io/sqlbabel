@@ -2,6 +2,11 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::spatial::constants::H3_COMPACT_CELLS;
+use sqlbabel_blocks::spatial::main::h3_cell_list::h3_cell_list;
+use sqlbabel_blocks::spatial::main::h3_compact_action::h3_compact_action;
+use sqlbabel_blocks::spatial::main::h3_ordered_cells::h3_ordered_cells;
+use sqlbabel_blocks::spatial::main::h3_uncompact_action::h3_uncompact_action;
 use sqlbabel_diagnostics::failures::constants::{H3_LEVEL, H3_LIMIT, H3_MIXED};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -71,35 +76,18 @@ pub(super) fn compact(name: &str, args: &[Value], site: Site<'_>) -> Result<Emit
     if value.data_type != SnowflakeType::Varchar {
         return Err(refuse());
     }
-    let (ty, pattern) = if name.ends_with("_STRINGS") {
-        ("VARCHAR", r#""[0-9a-f]{15}""#)
-    } else {
-        ("BIGINT", "[0-9]{18}")
-    };
     let guard = raised("Expected a bounded list of valid H3 cells");
     let action = if let Some(level) = target {
         let mixed = raised(&tagged_message(H3_MIXED, "Invalid H3 uncompact resolution"));
-        format!(
-            "WHEN {level}>15 OR {level}<list_max(rs) THEN {mixed} WHEN {level}-list_min(rs)>2 THEN {guard} ELSE h3_uncompact_cells(xs,{level})"
-        )
+        h3_uncompact_action(&level.to_string(), &mixed, &guard)
+    } else if site.placement.order_free {
+        h3_compact_action(H3_COMPACT_CELLS, &guard)
     } else {
-        let native = if site.placement.order_free {
-            "h3_compact_cells(xs)".to_owned()
-        } else {
-            let order = raised("H3 cell order requires a size or membership reader");
-            format!(
-                "list_transform([h3_compact_cells(xs)],lambda cells: IF(len(cells)>1,{order},cells))[1]"
-            )
-        };
-        format!(
-            "WHEN len(xs)=2 THEN xs WHEN list_min(rs)<>list_max(rs) OR len(xs)<>list_unique(xs) THEN {guard} ELSE {native}"
-        )
+        let order = raised("H3 cell order requires a size or membership reader");
+        h3_compact_action(&h3_ordered_cells(H3_COMPACT_CELLS, &order), &guard)
     };
     Ok(Emitted::new(
-        format!(
-            r"list_transform([{}],lambda j: CASE WHEN j IS NULL THEN NULL WHEN NOT regexp_full_match(j,'\[ *{pattern}( *, *{pattern})* *\]') THEN {guard} ELSE list_transform([CAST(j::JSON AS {ty}[])],lambda xs: list_transform([list_transform(xs,lambda c: h3_get_resolution(c))],lambda rs: to_json(CASE WHEN len(xs)>64 OR NOT list_bool_and(list_transform(xs,lambda c: h3_is_valid_cell(c))) THEN {guard} {action} END))[1])[1] END)[1]",
-            value.sql
-        ),
+        h3_cell_list(&value.sql, name.ends_with("_STRINGS"), &action, &guard),
         SnowflakeType::SemiStructured,
     ))
 }

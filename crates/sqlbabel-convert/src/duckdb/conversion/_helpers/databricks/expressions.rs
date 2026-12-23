@@ -1402,6 +1402,7 @@ fn subscript(
 ) -> Result<(String, DuckdbType), Refusal> {
     for convert in [
         steps::weekday,
+        steps::h3_cells,
         cell_reader,
         cell_index_reader,
         geohash_point,

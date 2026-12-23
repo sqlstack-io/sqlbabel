@@ -1,5 +1,4 @@
 //! Spatial index decoding and validation.
-
 pub mod bounds;
 pub mod buffer;
 pub mod cell_index;
@@ -11,6 +10,10 @@ pub mod detects_format;
 pub mod distance;
 pub mod geohash;
 pub mod geohash_axis;
+pub mod h3_cell_list;
+pub mod h3_compact_action;
+pub mod h3_ordered_cells;
+pub mod h3_uncompact_action;
 pub mod make_point;
 pub mod members;
 pub mod outside_shape_domain;
