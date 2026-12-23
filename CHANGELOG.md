@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.140.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.139.0...v0.140.0) (2026-12-23)
+
+
+### Features
+
+* credit route cases where both engines raise the same data exception ([#987](https://github.com/sqlstack-io/sqlbabel/issues/987)) ([5facf00](https://github.com/sqlstack-io/sqlbabel/commit/5facf006adbdb5f9ec9c538b8d044b18686eea2c))
+
 ## [0.139.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.138.0...v0.139.0) (2026-12-23)
 
 
