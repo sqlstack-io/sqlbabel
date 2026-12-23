@@ -33,6 +33,16 @@ duckdb = "BIGINT"
 reason = "Both are signed 64-bit integers."
 
 [[comparator.type_equality]]
+snowflake = "UINT64"
+duckdb = "UBIGINT"
+reason = "Both are unsigned 64-bit integers."
+
+[[comparator.type_equality]]
+snowflake = "INT128"
+duckdb = "DECIMAL(38,0)"
+reason = "DuckDB exports HUGEINT sums as DECIMAL(38,0). The closed inputs keep every sum within the recorder's 38-digit range."
+
+[[comparator.type_equality]]
 snowflake = "BOOL"
 duckdb = "BOOLEAN"
 reason = "The same true and false values."
@@ -41,6 +51,31 @@ reason = "The same true and false values."
 snowflake = "STRING"
 duckdb = "VARCHAR"
 reason = "Compare UTF-8 text byte for byte."
+
+[[comparator.type_equality]]
+snowflake = "STRING"
+duckdb = "JSON"
+reason = "Compare JSON text byte for byte; the writer reads only documents both engines print alike."
+
+[[comparator.type_equality]]
+snowflake = "DECIMAL(p,s)"
+duckdb = "DECIMAL(p,s)"
+reason = "Compare exact unscaled integers with the same precision and scale."
+
+[[comparator.type_equality]]
+snowflake = "DATE32"
+duckdb = "DATE"
+reason = "Compare calendar days within the Date32 range."
+
+[[comparator.type_equality]]
+snowflake = "DATETIME64(6)"
+duckdb = "TIMESTAMP"
+reason = "The UTC session preserves all six digits of the local timestamp."
+
+[uncounted_statements]
+"ALTER TABLE UPDATE" = "ClickHouse reports no rows changed for a mutation; DuckDB counts the rows its UPDATE matched. The table probes compare every row before and after."
+"ALTER TABLE DELETE" = "ClickHouse reports no rows removed for a mutation; DuckDB counts the rows its DELETE matched. The table probes compare every row before and after."
+"TRUNCATE TABLE" = "ClickHouse reports no rows removed by TRUNCATE; DuckDB counts them. The table probes compare every row before and after."
 
 # The profile name comes from the shared DuckDB inputs.
 [session_profiles.bigquery-default-v1]

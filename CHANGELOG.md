@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.138.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.137.0...v0.138.0) (2026-12-23)
+
+
+### Features
+
+* convert relational DuckDB queries to ClickHouse ([#981](https://github.com/sqlstack-io/sqlbabel/issues/981)) ([434c0bb](https://github.com/sqlstack-io/sqlbabel/commit/434c0bb940bb886c819f6f3a0b3f601e3b77dd73))
+
+## [0.137.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.136.0...v0.137.0) (2026-12-22)
+
+
+### Features
+
+* convert typed DuckDB scalars to ClickHouse ([#977](https://github.com/sqlstack-io/sqlbabel/issues/977)) ([7c830d5](https://github.com/sqlstack-io/sqlbabel/commit/7c830d5f813de706a1a3fe1eb7df0e5a2f285219))
+
+## [0.136.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.135.0...v0.136.0) (2026-12-22)
+
+
+### Features
+
+* convert typed DuckDB projections and counts to ClickHouse ([#975](https://github.com/sqlstack-io/sqlbabel/issues/975)) ([56f911f](https://github.com/sqlstack-io/sqlbabel/commit/56f911fdf5b88024d37ed90d1a01c60ec8e6f3e7))
+* translate bounded Databricks projections and spatial measurements ([#973](https://github.com/sqlstack-io/sqlbabel/issues/973)) ([6342bd3](https://github.com/sqlstack-io/sqlbabel/commit/6342bd3044f9afb3d1522fab0c959814cc71fa92))
+
 ## [0.135.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.134.0...v0.135.0) (2026-12-22)
 
 

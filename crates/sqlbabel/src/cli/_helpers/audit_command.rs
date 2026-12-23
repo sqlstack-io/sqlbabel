@@ -165,7 +165,7 @@ fn compare(arguments: &AuditArguments) -> Result<Vec<AuditEntry>, String> {
     let mut unordered: BTreeMap<String, EvidenceDialect> = BTreeMap::new();
     let target = evidence.policy.duckdb_target;
     if evidence.policy.source_dialect == EvidenceDialect::Duckdb
-        && target == DuckdbTarget::Databricks
+        && matches!(target, DuckdbTarget::Databricks | DuckdbTarget::ClickHouse)
     {
         let converter = PipelineConverter {
             duckdb_target: target,

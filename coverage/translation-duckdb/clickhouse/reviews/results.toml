@@ -5,51 +5,51 @@ reason = "dd.ddl.alter-database: SBL0001 statement: the SQL does not parse: Synt
 
 [limits."dd.ddl.alter-table.add-constraint.t001"]
 hash = "e95c20869a19c0e223ac1f44464e913f72ffd45b6bbd4513be628bd546bf2e4d"
-reason = "translation/ddl/alter-table.add-constraint.toml#e001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/alter-table.add-constraint.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
 
 [limits."dd.ddl.alter-table.add-primary-key.t001"]
 hash = "a7329c5724d7d3fcb15b5d1f420dc5ec8b83a3f5e3c3b3cc249d70d5447e9645"
-reason = "translation/ddl/alter-table.add-primary-key.toml#e001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/alter-table.add-primary-key.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
 
 [limits."dd.ddl.alter-table.alter.t004"]
 hash = "d468b700b2436bbecd4ff238b4a1766a50a13187a009ed88161c97ec31dfc2a4"
-reason = "translation/ddl/alter-table.alter.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/alter-table.alter.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
 
 [limits."dd.ddl.alter-table.alter.t001"]
 hash = "96093b4fa3cd12e365ca03df608e485ebeef5ca4ce08514ed59a6a83c649c43c"
-reason = "translation/ddl/alter-table.alter.toml#e001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/alter-table.alter.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
 
 [limits."dd.ddl.alter-table.alter.t002"]
 hash = "618a3335cb33c499320e189c584840e5d66c0f07507d181c8677c2ee9a83745c"
-reason = "translation/ddl/alter-table.alter.toml#e002: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/alter-table.alter.toml#e002: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
 
 [limits."dd.ddl.alter-table.alter.t003"]
 hash = "e36aea8bcc76d1eebcbc5765dcff3bd2b76c8a53354048434490c9f9bd58681b"
-reason = "translation/ddl/alter-table.alter.toml#e003: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/alter-table.alter.toml#e003: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
 
 [limits."dd.ddl.alter-table.drop.t001"]
 hash = "a6b22b4e08e506b92b796f62068e10557627755ad1aacddb65a708eca9e6cdf8"
-reason = "translation/ddl/alter-table.drop.toml#e001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/alter-table.drop.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
 
 [limits."dd.ddl.alter-table.rename-to.t001"]
 hash = "7a8d43eeea8ded1200c2e53da22750bfabb9d2ad655b89157a45a0d2cce1c323"
-reason = "translation/ddl/alter-table.rename-to.toml#e001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/alter-table.rename-to.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
 
 [limits."dd.ddl.alter-table.rename-to.t002"]
 hash = "8b6ee8b051c5272ac4770bab8b92a10b35f6b165c832fe7ae94d9d02472e16fc"
-reason = "translation/ddl/alter-table.rename-to.toml#e002: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/alter-table.rename-to.toml#e002: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
 
 [limits."dd.ddl.alter-table.rename-to.syntax.t001"]
 hash = "b1ebe5c2fcbd2ac1c1494b0b58032c0f7f7483d00e85ac14630ad438f0f57669"
-reason = "translation/ddl/alter-table.rename-to.syntax.toml#e001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/alter-table.rename-to.syntax.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
 
 [limits."dd.ddl.alter-table.table-options.t001"]
 hash = "a5d53ab4a909b575d9d7a9121c5d8a494740c023a2e973486e3849031460b9d9"
-reason = "translation/ddl/alter-table.table-options.toml#e001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/alter-table.table-options.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
 
 [limits."dd.ddl.alter-view.t001"]
 hash = "e73851e0f7e32489b7f9f6ba8c25b1b43933ec81adf656ffa479753325ff735a"
-reason = "translation/ddl/alter-view.toml#e001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/alter-view.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB create_view"
 
 [limits."dd.ddl.comment-on.t001"]
 hash = "6124b39fcd5dcd926abb65305aba8bee8a642c84de21c42d23fa2739d2d16c08"
@@ -57,7 +57,7 @@ reason = "translation/ddl/comment-on.hand.toml#h001: unsupported catalogue obser
 
 [limits."dd.ddl.constraints.t001"]
 hash = "684994a1c4d0da953ba409475aa573a23bba40dd1c2e9bac22bec08d34ea8050"
-reason = "translation/ddl/constraints.toml#e001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/constraints.toml#e001: missing rule: no rule handles `constraints`, `primary_key` set on column"
 
 [limits."dd.ddl.create-index.create-index-on.o001"]
 syntax_case = "dd.ddl.create-index.create-index-on.k7fb034ff2cba"
@@ -71,43 +71,35 @@ reason = "dd.ddl.create-index.drop-index: SBL0002 node:select: the select node h
 
 [limits."dd.ddl.create-macro.t001"]
 hash = "816c5b3e0f02aa76ab50ef8591a68f1f606774929544be70fc7877ecd28a3696"
-reason = "translation/ddl/create-macro.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/create-macro.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB create_function"
 
 [limits."dd.ddl.create-schema.t001"]
 hash = "711f3d3d8ef25c8202846c2cee9eb94da444a7ec3c3801f186e19da17a3cbb2f"
-reason = "translation/ddl/create-schema.toml#e001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/create-schema.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB create_schema"
 
 [limits."dd.ddl.create-schema.t002"]
 hash = "6cbfe69c620071b57e1689163dfdb4940a0bf9fd0e34e6129ded07dc5887e7bc"
-reason = "translation/ddl/create-schema.toml#e002: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/create-schema.toml#e002: missing rule: no typed ClickHouse conversion for this DuckDB create_schema"
 
 [limits."dd.ddl.create-schema.nested.t001"]
 hash = "4081e6275446e0105c79c1b2d6a4f51ad1a85c7b8f885bcbed82acafe538f2c4"
-reason = "translation/ddl/create-schema.nested.toml#e001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/create-schema.nested.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB create_schema"
 
 [limits."dd.ddl.create-sequence.if-not-exists.t001"]
 hash = "5f9b5e796f90ba45cb96bcc1f75a6b035706305491b6a4429120a9be9e6f0687"
-reason = "translation/ddl/create-sequence.if-not-exists.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/create-sequence.if-not-exists.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB create_sequence"
 
 [limits."dd.ddl.create-sequence.sequence.t001"]
 hash = "491a87746816826fe6b81777f5445c72a44a9fedbe6d7c31aeed1fe99893a88e"
-reason = "translation/ddl/create-sequence.sequence.hand.toml#h001: ClickHouse conversion accepts queries only"
-
-[limits."dd.ddl.create-table.as.t001"]
-hash = "f01b33b9e5fdd5934dde93335a3f81d44bea1188f51fb9113a6ef92df3ba3420"
-reason = "translation/ddl/create-table.as.toml#e001: ClickHouse conversion accepts queries only"
-
-[limits."dd.ddl.create-table.as.t002"]
-hash = "d20c8d2132b7ee1ce3d01daef24d061d06f14cd6be2b149e8e8859f47d3ba588"
-reason = "translation/ddl/create-table.as.toml#e002: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/create-sequence.sequence.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB create_sequence"
 
 [limits."dd.ddl.create-table.named-check.t002"]
 hash = "abca51972df6aa861c168a8dbd99560ea1cfa3fe3d9550c0eef1b90f544775d6"
-reason = "translation/ddl/create-table.named-check.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/create-table.named-check.hand.toml#h001: missing rule: no rule handles `constraints` set on create_table"
 
 [limits."dd.ddl.create-table.named-check.t001"]
 hash = "c2673c0aa1632ee2ad70d60dcbb694d00789fab3545162ca001dcce0a78e8ce6"
-reason = "translation/ddl/create-table.named-check.toml#e001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/create-table.named-check.toml#e001: missing rule: no rule handles `constraints` set on create_table"
 
 [limits."dd.ddl.create-trigger.create-trigger-before-after.o081"]
 syntax_case = "dd.ddl.create-trigger.create-trigger-before-after.k29123d382d18"
@@ -121,47 +113,39 @@ reason = "dd.ddl.create-trigger.drop-trigger-on: SBL0002 node:select: the select
 
 [limits."dd.ddl.create-type.t001"]
 hash = "7ec162ed506a38496127b43f70765f63d38193a64d36103e263b3bedb5f0b251"
-reason = "translation/ddl/create-type.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/create-type.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB create_type"
 
 [limits."dd.ddl.create-type.or-replace.t001"]
 hash = "52da0b7c64b696afd9ffbaa1c123441140e466de1830d42ba2d7bfb1dce8f4e3"
-reason = "translation/ddl/create-type.or-replace.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/create-type.or-replace.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB create_type"
 
 [limits."dd.ddl.create-view.secure.t001"]
 hash = "dbeb002265cdefae942d97eeb9d470da21aafa72abf9feec3663dfe4b88ffd0a"
-reason = "translation/ddl/create-view.secure.toml#e001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/create-view.secure.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB create_view"
 
 [limits."dd.ddl.create-view.view-as.t001"]
 hash = "1b6974b47fb5c5d1bb843eb1e31bdb0780960d4c629e3580684dd5d7e5e534da"
-reason = "translation/ddl/create-view.view-as.toml#e001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/create-view.view-as.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB create_view"
 
 [limits."dd.ddl.create-view.view-as.t002"]
 hash = "82b852051405f78a7a0401503b90bb4fe185bd75d491e0cc975b0e6f574a8d5d"
-reason = "translation/ddl/create-view.view-as.toml#e002: ClickHouse conversion accepts queries only"
-
-[limits."dd.ddl.drop.t001"]
-hash = "9bb298a6cbbc2338f4fc71be76f91d59bbf94f3aee7afb23d2a7353cb4926f3e"
-reason = "translation/ddl/drop.toml#e001: ClickHouse conversion accepts queries only"
-
-[limits."dd.ddl.drop.t002"]
-hash = "0b64ac35ff8c2927e239d1be2222b5cf3e6a06071ac8523d8a203062834cf3a8"
-reason = "translation/ddl/drop.toml#e002: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/create-view.view-as.toml#e002: missing rule: no typed ClickHouse conversion for this DuckDB create_view"
 
 [limits."dd.ddl.drop.t003"]
 hash = "572a2bef78f89c5a4cd7a2c60610387d7b20a8444e8c600f9178d1c2a3cf91fc"
-reason = "translation/ddl/drop.toml#e003: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/drop.toml#e003: missing rule: no typed ClickHouse conversion for this DuckDB create_view"
 
 [limits."dd.ddl.enum.enum-from-select.t001"]
 hash = "0a8eeb626299c44ddd49bb9246b3b0e9891448099a62678e0519b6866a27832d"
-reason = "translation/ddl/enum.enum-from-select.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/enum.enum-from-select.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB create_type"
 
 [limits."dd.ddl.text.column-compression.t001"]
 hash = "a04468ca100cd6b79c8311b4b310c1901e03c2d870de6757c80a6256214c11bb"
-reason = "translation/ddl/text.column-compression.toml#e001: ClickHouse conversion accepts queries only"
+reason = "translation/ddl/text.column-compression.toml#e001: missing rule: no rule handles `encoding` set on column"
 
 [limits."dd.dml.copy.from.t001"]
 hash = "8ad7e8c965fef41cd540527b71a2e6a459c615393c29846e75c26a36285ea2ae"
-reason = "translation/dml/copy.from.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/dml/copy.from.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB copy"
 
 [limits."dd.dml.copy.from-database-to-schema.t001"]
 hash = "1d7719309f20fd003e0821eba6e082aa17e2e1cddf0316cf1e48d4f4e8be7c7a"
@@ -169,88 +153,48 @@ reason = "translation/dml/copy.from-database-to-schema.hand.toml#h001: unsupport
 
 [limits."dd.dml.copy.legacy-options.t001"]
 hash = "e3819fb7dfcfe1460544112c9e3dfce2c686082b224fcd12e7911ad8b294fe32"
-reason = "translation/dml/copy.legacy-options.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/dml/copy.legacy-options.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB copy"
 
 [limits."dd.dml.copy.to.o001"]
 syntax_case = "dd.dml.copy.to.kb19067bfb6e1"
 hash = "b19067bfb6e1fb3987f5c01370f1041b757a1111ba38b1ad60d5334328480064"
 reason = "dd.dml.copy.to: SBL0002 node:select: the select node has no fields"
 
-[limits."dd.dml.delete.delete-from.t001"]
-hash = "eb794678cd6a2d87ee390f8ad66e6b731446788d6f53d40fb882b7d1eb9656ac"
-reason = "translation/dml/delete.delete-from.toml#e001: ClickHouse conversion accepts queries only"
-
-[limits."dd.dml.delete.delete-from.t002"]
-hash = "8cc73b0219aae2dbeca879efdae14fb8f23d4a4de692125c43faefafd0ece38e"
-reason = "translation/dml/delete.delete-from.toml#e002: ClickHouse conversion accepts queries only"
-
 [limits."dd.dml.delete.delete-from.t003"]
 hash = "4e017ba417262bd38232ccb1b8b818e49d48d490db896e4d3ca2727faaa5bf1c"
-reason = "translation/dml/delete.delete-from.toml#e003: ClickHouse conversion accepts queries only"
-
-[limits."dd.dml.delete.truncate.t001"]
-hash = "c26ddeffe64c6b1022d514f497237485906d3149f626ed077f6815754b68b554"
-reason = "translation/dml/delete.truncate.toml#e001: ClickHouse conversion accepts queries only"
-
-[limits."dd.dml.delete.truncate.t002"]
-hash = "3cdfc3e7ad374a8f03da1bed3811d7bc9a9bc160141b1ec514d667f59f3d1941"
-reason = "translation/dml/delete.truncate.toml#e002: ClickHouse conversion accepts queries only"
-
-[limits."dd.dml.insert.t001"]
-hash = "faca382d0c339e7e5bad759bd7dcc2c26ed230a7d5b566179e6f879d06d057b3"
-reason = "translation/dml/insert.toml#e001: ClickHouse conversion accepts queries only"
-
-[limits."dd.dml.insert.t002"]
-hash = "3aa5e00f0b39154373221b9aa407b21b7bb78bc6462e3e5a14b9a4e55aca2e40"
-reason = "translation/dml/insert.toml#e002: ClickHouse conversion accepts queries only"
-
-[limits."dd.dml.insert.t003"]
-hash = "462256675b28f508da4f741d338d4a0e2ec0732b57554b45257bfbbf02475de9"
-reason = "translation/dml/insert.toml#e003: ClickHouse conversion accepts queries only"
-
-[limits."dd.dml.insert.t004"]
-hash = "da6d2eb8a92d2ed7e15880e4bafe361b1e57594d3a62b76ed2ae8c3cf0d7e3fd"
-reason = "translation/dml/insert.toml#e004: ClickHouse conversion accepts queries only"
+reason = "translation/dml/delete.delete-from.toml#e003: missing rule: no rule handles `using` set on delete"
 
 [limits."dd.dml.insert.t005"]
 hash = "9ead091fce9a93725301fa6e5578ddf1cc091b0caddd2720740dcc8455e6ed07"
-reason = "translation/dml/insert.toml#e005: ClickHouse conversion accepts queries only"
+reason = "translation/dml/insert.toml#e005: missing rule: no rule handles `constraints`, `primary_key` set on column"
 
 [limits."dd.dml.insert.t006"]
 hash = "e19201eccd5fe8efe043e6fde3ceb290b33a1c04ea4c199e421a5d2c3289e058"
-reason = "translation/dml/insert.toml#e006: ClickHouse conversion accepts queries only"
+reason = "translation/dml/insert.toml#e006: missing rule: no rule handles `constraints`, `primary_key` set on column"
 
 [limits."dd.dml.merge-into.t001"]
 hash = "b77470d42f79e6dce3ca8df301bdb885a6292d462709e373a941b62a0749a2a4"
-reason = "translation/dml/merge-into.toml#e001: ClickHouse conversion accepts queries only"
+reason = "translation/dml/merge-into.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB merge"
 
 [limits."dd.dml.merge-into.t002"]
 hash = "e8827b0e4ff71853511a1220c5039bcdb9f0c9e3a731bc5bc034abba17609ac7"
-reason = "translation/dml/merge-into.toml#e002: ClickHouse conversion accepts queries only"
+reason = "translation/dml/merge-into.toml#e002: missing rule: no typed ClickHouse conversion for this DuckDB merge"
 
 [limits."dd.dml.merge-into.t003"]
 hash = "2a5e5e1e3b0f090397b8cd72351c7440f5b5d986b025877dbbfdb80fc6624b6c"
-reason = "translation/dml/merge-into.toml#e003: ClickHouse conversion accepts queries only"
+reason = "translation/dml/merge-into.toml#e003: missing rule: no typed ClickHouse conversion for this DuckDB merge"
 
 [limits."dd.dml.merge-into.using-columns.t001"]
 hash = "8ce9585f89df280d127a7a56c84dc5d9e7f24bcbbc85357fcf85ca66e9fbfb49"
-reason = "translation/dml/merge-into.using-columns.toml#e001: ClickHouse conversion accepts queries only"
-
-[limits."dd.dml.update.t001"]
-hash = "ec1597f94a54448744a5dea9ede0ccb92aa05c74c0c70615beede3fd83e91cc7"
-reason = "translation/dml/update.toml#e001: ClickHouse conversion accepts queries only"
-
-[limits."dd.dml.update.t002"]
-hash = "c9a0fd6cda151ce3801c5b8b9a52a7347758c915c677f242770c7a394d16355c"
-reason = "translation/dml/update.toml#e002: ClickHouse conversion accepts queries only"
+reason = "translation/dml/merge-into.using-columns.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB merge"
 
 [limits."dd.dml.update.t003"]
 hash = "fd8a64ba759ed81477340dfec830707f27d2a0a83b7f0b63501f6228d64c708c"
-reason = "translation/dml/update.toml#e003: ClickHouse conversion accepts queries only"
+reason = "translation/dml/update.toml#e003: missing rule: no rule handles `from_clause` set on update"
 
 [limits."dd.dml.update.t004"]
 hash = "5fa1cb5b83baac1082146277885358fe80756c1059ff813fe33abdce3982231d"
-reason = "translation/dml/update.toml#e004: ClickHouse conversion accepts queries only"
+reason = "translation/dml/update.toml#e004: missing rule: no rule handles `from_clause` set on update"
 
 [limits."dd.dml.update.returning.t001"]
 hash = "d458815a28e484db7de09f735ff04f9129192d2fa788fb9bc1fc4fc9a91ef249"
@@ -262,31 +206,31 @@ reason = "translation/dml/update.returning.toml#e002: this target and probe cann
 
 [limits."dd.expressions.prepared-statements.auto-parameter.t001"]
 hash = "515b235c0c1a9b4219f661f8453ffc3b56dd93a4d41dd225d01e26c2b73354af"
-reason = "translation/expressions/prepared-statements.auto-parameter.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/expressions/prepared-statements.auto-parameter.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB prepare"
 
 [limits."dd.expressions.prepared-statements.named-parameter.t001"]
 hash = "4b072a6d8db7ae75ab0f2cdc12143640ae0cff7062f26b1d9679d619c5e0fe0f"
-reason = "translation/expressions/prepared-statements.named-parameter.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/expressions/prepared-statements.named-parameter.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB prepare"
 
 [limits."dd.expressions.prepared-statements.positional-parameter.t001"]
 hash = "9924319fcbb105048e72633717feceabe396443181554dc507d64ba15bf8ad10"
-reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB prepare"
 
 [limits."dd.expressions.prepared-statements.positional-parameter.t002"]
 hash = "0d7f356aaf107f264f412468b90abd56d1d44fb073ef956eff3720ffb05835cd"
-reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h002: ClickHouse conversion accepts queries only"
+reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h002: missing rule: no typed ClickHouse conversion for this DuckDB prepare"
 
 [limits."dd.functions.utility.getvariable.t001"]
 hash = "295b13ebd177b607fa173375dc7ad13b2b5e810c3d41613ac4a72ce78079dc1b"
-reason = "translation/functions/utility.getvariable.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/functions/utility.getvariable.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB set_statement"
 
 [limits."dd.functions.utility.getvariable.t002"]
 hash = "3a6cb93f057651f53ba0d6641aba01f76d4d3dd2ba8b9c5154d8e26695adc889"
-reason = "translation/functions/utility.getvariable.hand.toml#h002: ClickHouse conversion accepts queries only"
+reason = "translation/functions/utility.getvariable.hand.toml#h002: missing rule: no typed ClickHouse conversion for this DuckDB set_statement"
 
 [limits."dd.functions.utility.getvariable.t003"]
 hash = "92950ad89f1be479e9e7f2fb2c5ed1557cfe8cd3cc454d824af6baef9a13053d"
-reason = "translation/functions/utility.getvariable.hand.toml#h003: ClickHouse conversion accepts queries only"
+reason = "translation/functions/utility.getvariable.hand.toml#h003: missing rule: no typed ClickHouse conversion for this DuckDB set_statement"
 
 [limits."dd.query.with.data-modifying.t001"]
 hash = "d27246e43f7a969acb71f32f595558e02574f0eb67290373a76a13033d725337"
@@ -308,19 +252,19 @@ reason = "dd.security_admin.create-secret.drop-secret: SBL0002 node:select: the 
 
 [limits."dd.transaction_session.indexes.begin.t001"]
 hash = "908a57fe06d9a3e47f3741783a022ade98c2fe8b713d1a318df6ea13de7638f4"
-reason = "translation/transaction_session/indexes.begin.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/transaction_session/indexes.begin.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB transaction"
 
 [limits."dd.transaction_session.set-variable.reset-variable.t001"]
 hash = "e27d446fba5991e8dfdc147c6750afe0f30cd4de938b0b0857c80dd77d2d497c"
-reason = "translation/transaction_session/set-variable.reset-variable.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/transaction_session/set-variable.reset-variable.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB set_statement"
 
 [limits."dd.transaction_session.set-variable.set-variable-to.t001"]
 hash = "e672a5a854212529ca82a1ac8d9e66fceaa485e65423d5770bc51fe37c323c91"
-reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB set_statement"
 
 [limits."dd.transaction_session.set-variable.set-variable-to.t002"]
 hash = "2d5bd8634a10622f8e5be0a755f525215f926e4430e602a28d525f980444be3b"
-reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h002: ClickHouse conversion accepts queries only"
+reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h002: missing rule: no typed ClickHouse conversion for this DuckDB set_statement"
 
 [limits."dd.transaction_session.set.reset.t001"]
 hash = "e73fbabd3d99cc7007ba3b8e53226d1dbc433dd97e3bbb2e5595f195bc61f31d"
@@ -332,27 +276,27 @@ reason = "translation/transaction_session/set.set-to.hand.toml#h001: unsupported
 
 [limits."dd.transaction_session.transactions.abort.t001"]
 hash = "7b7d94ba7243e7113b45a4159bbba57eb7c6562f88858cc79413d19e11d71d7a"
-reason = "translation/transaction_session/transactions.abort.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/transaction_session/transactions.abort.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB transaction"
 
 [limits."dd.transaction_session.transactions.begin.t001"]
 hash = "16d96e9f82d3e3a0aa781714a1049e2a56b736bcabdba597c5d3123c1b62b536"
-reason = "translation/transaction_session/transactions.begin.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/transaction_session/transactions.begin.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB transaction"
 
 [limits."dd.transaction_session.transactions.commit.t001"]
 hash = "c7a16f81fc5117e0692e908b34ad2519bd5bcc7dbb9d700ac158b4ae02348156"
-reason = "translation/transaction_session/transactions.commit.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/transaction_session/transactions.commit.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB transaction"
 
 [limits."dd.transaction_session.transactions.rollback.t001"]
 hash = "0cb67dd23e916dd2ab32ba79dae23473e590067deb5d5749971962cbf6cada41"
-reason = "translation/transaction_session/transactions.rollback.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/transaction_session/transactions.rollback.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB transaction"
 
 [limits."dd.transaction_session.use.t001"]
 hash = "24a21280b7b708e00d952a1a9bb96897bd775c667800251e0659e5f0e5066181"
-reason = "translation/transaction_session/use.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/transaction_session/use.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB create_schema"
 
 [limits."dd.utility.analyze.t001"]
 hash = "97048c82fc0ea62646a279a39a22f15873b98e40251cd9d456f31ac62ca98b95"
-reason = "translation/utility/analyze.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/utility/analyze.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB utility_statement"
 
 [limits."dd.utility.attach.attach.o001"]
 syntax_case = "dd.utility.attach.attach.k4907b63f1b02"
@@ -435,11 +379,11 @@ reason = "dd.utility.prepare.deallocate: SBL0002 node:select: the select node ha
 
 [limits."dd.utility.prepare.execute.t001"]
 hash = "4ebbfeadc9b40961e3205f1f92ebd1c6c68920c78bab580a9d56d76c22cb595a"
-reason = "translation/utility/prepare.execute.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/utility/prepare.execute.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB prepare"
 
 [limits."dd.utility.prepare.prepare-as.t001"]
 hash = "4544e0709149670582b81d29364b00092c3fae70e39f5f4057011091c967bdd4"
-reason = "translation/utility/prepare.prepare-as.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/utility/prepare.prepare-as.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB prepare"
 
 [limits."dd.utility.update-extensions.o001"]
 syntax_case = "dd.utility.update-extensions.k093d630f1bf0"
@@ -448,4 +392,4 @@ reason = "dd.utility.update-extensions: SBL0002 node:select: the select node has
 
 [limits."dd.utility.vacuum.t001"]
 hash = "93f913b53a3bbb6b039d9f1befbfa8a9f784883661236e522c8aa7a6857b5286"
-reason = "translation/utility/vacuum.hand.toml#h001: ClickHouse conversion accepts queries only"
+reason = "translation/utility/vacuum.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB utility_statement"
