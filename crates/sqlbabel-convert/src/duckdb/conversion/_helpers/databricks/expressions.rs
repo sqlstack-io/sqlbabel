@@ -7,7 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::{arithmetic, guarded_quotient};
 use crate::duckdb::conversion::_helpers::databricks::buckets::timezone;
 use crate::duckdb::conversion::_helpers::databricks::casts::{
-    decimal_string, hex_decimal, parsed_decimal,
+    decimal_string, hex_decimal, parsed_decimal, parsed_float,
 };
 use crate::duckdb::conversion::_helpers::databricks::cells::{cell_reader, geohash_point};
 use crate::duckdb::conversion::_helpers::databricks::clocks;
@@ -380,7 +380,12 @@ pub(super) fn expression(
         "paren" => {
             let value = field(understood(payload, kind, &["this"])?, "this");
             if value.get("case").is_some() {
-                for convert in [guarded_quotient, decimal_ratio, parsed_decimal] {
+                for convert in [
+                    guarded_quotient,
+                    decimal_ratio,
+                    parsed_decimal,
+                    parsed_float,
+                ] {
                     if let Some(result) = convert(node, columns, log)? {
                         return Ok(result);
                     }
