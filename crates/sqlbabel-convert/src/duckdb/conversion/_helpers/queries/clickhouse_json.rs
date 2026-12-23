@@ -8,6 +8,11 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, literal, typed, unsupported,
 };
 use crate::duckdb::conversion::constants::JSON_INDEX_DIGITS;
+
+/// The start of a bare word DuckDB's JSON reader takes as NaN.
+const NAN_WORD: &str = "nan";
+/// The start of a bare word DuckDB's JSON reader takes as an infinity.
+const INFINITY_WORD: &str = "inf";
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element};
 
 /// Refuse JSON unless standard with whole integers only: the numbers DuckDB and ClickHouse print alike.
@@ -164,7 +169,7 @@ fn located(j: &str, path: &Value, log: &ProvenanceLog) -> Result<(String, String
 /// Refuse text whose validity the engines judge apart: DuckDB also reads trailing commas, NaN, Infinity, integers past 64 bits and numbers past a double's range, and the reader stops at its nesting limit.
 fn valid_alike(text: &str) -> Result<(), Refusal> {
     let refused = || unsupported("JSON validity");
-    if text.contains("NaN") || text.contains("Infinity") || trailing_comma(text) {
+    if special_number(text) || trailing_comma(text) {
         return Err(refused());
     }
     match serde_json::from_str::<Value>(text) {
@@ -193,6 +198,15 @@ fn valid_alike(text: &str) -> Result<(), Refusal> {
         }
         Err(_) => Err(refused()),
     }
+}
+
+/// Whether a bare word of `text` outside strings reads as DuckDB's NaN or infinity, which it takes in any case and with a sign, and ClickHouse rejects.
+fn special_number(text: &str) -> bool {
+    let words: String = outside_strings(text).collect();
+    words
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .map(str::to_ascii_lowercase)
+        .any(|word| word.starts_with(NAN_WORD) || word.starts_with(INFINITY_WORD))
 }
 
 /// The characters of `text` outside its string literals, each literal read as one space.

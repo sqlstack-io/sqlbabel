@@ -200,6 +200,11 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             expected_reason: "JSON validity",
         },
         RefuseTestCase {
+            description: "DuckDB reads a bare nan or inf in any case and with a sign as valid JSON, which ClickHouse rejects",
+            query: "WITH t(i,s) AS (VALUES (1,'[1, -iNf]')) SELECT json_valid(s) AS r FROM t ORDER BY i",
+            expected_reason: "JSON validity",
+        },
+        RefuseTestCase {
             description: "ClickHouse has no NULL array for a document lacking the keys' path",
             query: "WITH t(i,j) AS (VALUES (1,'{\"a\": 1}'::JSON)) SELECT json_keys(j, '$.b') AS r FROM t ORDER BY i",
             expected_reason: "NULL list",
