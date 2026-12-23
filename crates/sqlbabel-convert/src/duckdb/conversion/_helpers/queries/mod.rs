@@ -1,6 +1,8 @@
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse;
 #[cfg(feature = "clickhouse")]
+pub(crate) mod clickhouse_aggregates;
+#[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_dates;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_effects;

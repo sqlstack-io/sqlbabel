@@ -21,6 +21,11 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "CAST(arrayElement(`src`.`x`, `src`.`n`) AS Nullable(Int32))",
         },
         ConvertTestCase {
+            description: "a DOUBLE input is a numeric literal, since ClickHouse's default text cast misrounds some, such as 8.41e21",
+            query: "WITH t(i,x) AS (VALUES (1,CAST('8.41e21' AS DOUBLE))) SELECT x AS r FROM t ORDER BY i",
+            expected_sql: "CAST(8.41e21 AS Nullable(Float64)) AS `x`",
+        },
+        ConvertTestCase {
             description: "a row field counts from 1 and reads that column",
             query: "WITH t(i,x,y) AS (VALUES (1,NULL,'a'),(2,5,NULL)) SELECT row(x,y)[2] AS r FROM t ORDER BY i",
             expected_sql: "SELECT `src`.`y` AS `r`",
@@ -34,6 +39,21 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             description: "a join sets join_use_nulls itself, after the union's order",
             query: "WITH t(i,x) AS (VALUES (1,2),(3,NULL)) SELECT a.i AS l FROM t a LEFT JOIN t b ON a.x=b.x UNION ALL SELECT i FROM t ORDER BY ALL",
             expected_sql: "ORDER BY `l` ASC NULLS LAST SETTINGS join_use_nulls = 1",
+        },
+        ConvertTestCase {
+            description: "a filtered aggregate reads NULL for rows the filter skips, and FILTER's NULL skips the row",
+            query: "WITH t(i,x) AS (VALUES (1,2),(2,-1),(3,NULL)) SELECT sum(x) FILTER (WHERE x > 0) AS r FROM t",
+            expected_sql: "sumOrNull(toInt128(if((`src`.`x` > CAST(0 AS Nullable(Int32))), `src`.`x`, NULL)))",
+        },
+        ConvertTestCase {
+            description: "string_agg sorts the present values on a unique key",
+            query: "WITH t(i,s) AS (VALUES (2,'b'),(1,'a'),(3,NULL)) SELECT string_agg(s, '-' ORDER BY i DESC) AS r FROM t",
+            expected_sql: "arrayReverseSort(groupArrayIf(tuple(`src`.`i`, assumeNotNull(`src`.`s`)), `src`.`s` IS NOT NULL))",
+        },
+        ConvertTestCase {
+            description: "a discrete quantile at a DECIMAL level picks DuckDB's index in integers, the 11th of 12 values at 0.9",
+            query: "WITH t(x) AS (VALUES (1),(2)) SELECT quantile_disc(x, 0.9) AS r FROM t",
+            expected_sql: "arrayElement(arraySort(groupArray(`src`.`x`)), greatest(1, count(`src`.`x`) - intDiv(count(`src`.`x`) * 1, 10)))",
         },
         ConvertTestCase {
             description: "a moving sum widens before computing the frame",
@@ -170,9 +190,9 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             expected_reason: "from",
         },
         RefuseTestCase {
-            description: "distinct count",
-            query: "WITH t(x) AS (VALUES (1), (1)) SELECT count(DISTINCT x) AS n FROM t",
-            expected_reason: "count",
+            description: "a distinct sum, which only count reads as distinct",
+            query: "WITH t(x) AS (VALUES (1), (1)) SELECT sum(DISTINCT x) AS n FROM t",
+            expected_reason: "sum",
         },
         RefuseTestCase {
             description: "unresolved ties",
@@ -198,6 +218,31 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "multiple statements",
             query: "SELECT 1 AS a; SELECT 2 AS b",
             expected_reason: "one",
+        },
+        RefuseTestCase {
+            description: "ClickHouse rejects a frame that starts after it ends, which DuckDB reads as empty",
+            query: "WITH t(i,x) AS (VALUES (1,3),(2,4)) SELECT sum(x) OVER (ORDER BY i ROWS BETWEEN 2 FOLLOWING AND 1 FOLLOWING) AS r FROM t ORDER BY i",
+            expected_reason: "window frame",
+        },
+        RefuseTestCase {
+            description: "ClickHouse reads the union in no fixed order, so a pick among different values is undecided",
+            query: "WITH t(i,x) AS (VALUES (1,3),(2,NULL),(3,4)) SELECT any_value(x) AS r FROM t",
+            expected_reason: "order-dependent pick",
+        },
+        RefuseTestCase {
+            description: "rows tied on the sort key may join in either order",
+            query: "WITH t(i,k,s) AS (VALUES (1,1,'a'),(2,1,'b')) SELECT string_agg(s, '-' ORDER BY k) AS r FROM t",
+            expected_reason: "tied string_agg key",
+        },
+        RefuseTestCase {
+            description: "DuckDB rejects a quantile level above 1",
+            query: "WITH t(x) AS (VALUES (1),(2)) SELECT quantile_disc(x, 1.5) AS r FROM t",
+            expected_reason: "quantile level",
+        },
+        RefuseTestCase {
+            description: "either engine may pick either of two rows tied on the value",
+            query: "WITH t(i,x,y) AS (VALUES (1,3,5),(2,-7,5),(3,1,2)) SELECT arg_max(x, y) AS r FROM t",
+            expected_reason: "tied arg",
         },
         RefuseTestCase {
             description: "an interval column's tuple counts and compares unlike DuckDB's interval",
