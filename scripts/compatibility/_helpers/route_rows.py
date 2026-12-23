@@ -28,6 +28,7 @@ from scripts.compatibility.constants import (
     BAG,
     BEFORE,
     BIGQUERY,
+    BIGQUERY_ERRORS,
     BIGQUERY_NUMERIC,
     BINARY,
     BOOLEAN,
@@ -40,6 +41,8 @@ from scripts.compatibility.constants import (
     EFFECT,
     EFFECT_DONE,
     EMPTY,
+    ERROR,
+    ERROR_STATES,
     EXACT_TYPES,
     FIXED,
     FLOAT_VECTOR,
@@ -59,6 +62,7 @@ from scripts.compatibility.constants import (
     MAP_OUTPUT,
     MAP_TYPES,
     MATCH,
+    MATCHING_ERROR,
     MAX_VARIANCE_ROWS,
     MAX_ZIP_FIELDS,
     NORM_CHECK,
@@ -66,6 +70,7 @@ from scripts.compatibility.constants import (
     OBJECT_OUTPUT,
     OBJECT_TYPES,
     ORDERED,
+    RAISED_ERROR,
     REAL,
     REMOVE_AT_CALL,
     REMOVE_AT_FILTER,
@@ -295,6 +300,31 @@ def _same_engine_or_replayed(*, row: Row, columns: list[tuple]) -> bool:
     return digest(json.dumps(identity, separators=(",", ":")).encode()) in _paired_replays()
 
 
+def _error_state(target: Row) -> str | None:
+    """The SQLSTATE of a target's own data exception; None for syntax, binding and the rest."""
+    error: Row = target[ERROR]
+    if target.get("source_dialect") == BIGQUERY:
+        return next(
+            (state for prefix, state in BIGQUERY_ERRORS if re.match(prefix, error["message"])), None
+        )
+    return error.get("sqlstate") if error.get("sqlstate") in ERROR_STATES else None
+
+
+def raised_message(target: Row) -> str | None:
+    """The Snowflake error a translation raises itself, as the reader spelled it."""
+    match: re.Match[str] | None = re.match(RAISED_ERROR, target[ERROR]["message"])
+    return match[1] if match else None
+
+
+def same_error(*, source: Row, target: Row) -> bool:
+    """A raised Snowflake code must be the source's own; a native error must share its SQLSTATE."""
+    raised: str | None = raised_message(target)
+    if raised is not None:
+        return raised.startswith(f"sqlbabel:{source[ERROR]['errno']}#")
+    state: str | None = _error_state(target)
+    return state is not None and state == source[ERROR]["sqlstate"]
+
+
 def compare_rows(
     *, connection: duckdb.DuckDBPyConnection, row: Row, receipt: Row, results: Path
 ) -> tuple[str, str | None]:
@@ -339,6 +369,12 @@ def _compare(
     if source != recorded:
         raise InputMismatch(f"stale source metadata: {row['ref']}")
     target: Row = json.loads(receipt["metadata"])
+    if source["outcome"] == target["outcome"] == ERROR and same_error(source=source, target=target):
+        try:
+            connection.execute(row["conversion"]["sql"]).fetchall()
+        except duckdb.Error:
+            return MATCHING_ERROR, None
+        return "reader_mismatch", None
     if source["outcome"] != ROWS or target["outcome"] != ROWS:
         return f"review_{source['outcome']}_vs_{target['outcome']}", None
     original: pyarrow.Table = _table(

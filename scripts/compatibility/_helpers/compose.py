@@ -28,6 +28,7 @@ from scripts.compatibility._helpers.route_rows import (
     compare_rows,
     effect_key,
     effect_receipts,
+    raised_message,
     replay_effect,
     reviewed_warning,
 )
@@ -57,6 +58,7 @@ from scripts.compatibility.constants import (
     FROZEN_SORT,
     LOUD,
     MATCH,
+    MATCHING_ERROR,
     REVIEWED_JSON,
     REVIEWED_NUMERIC_RANGE,
     REVIEWED_PERCENTILE,
@@ -225,6 +227,16 @@ def _guard_gap(
     return None
 
 
+def _observed_trigger(*, link: Row, observed: str, receipt: Row) -> Row:
+    """A target that raised the reader's own error has triggered that guard on this input."""
+    raised: str | None = (
+        raised_message(json.loads(receipt["metadata"])) if observed == MATCHING_ERROR else None
+    )
+    if raised is None:
+        return link
+    return {**link, "controls": {**link.get("controls", {}), raised: link["key"]}}
+
+
 def _policies(*, root: Path, target: str, suffix: str) -> tuple[Row, Row]:
     return (
         _unchanged_rules(
@@ -260,7 +272,10 @@ def _policy_gap(
     if guard:
         return guard
     outcome: str = row["baseline_statement"]["outcome"]
-    if outcome != MATCH and not (outcome == SHAPE_ONLY and observed == ROWS):
+    if outcome != MATCH and not (
+        (outcome == SHAPE_ONLY and observed == ROWS)
+        or (outcome == MATCHING_ERROR and observed == MATCHING_ERROR)
+    ):
         return "reader_not_exact"
     first: Row = conversion["provenance"]["divergences"]
     second: Row = program.get("divergences", {})
@@ -468,7 +483,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                 reason = (
                     _policy_gap(
                         row=row,
-                        link=link,
+                        link=_observed_trigger(link=link, observed=observed, receipt=receipt),
                         previous=previous
                         if not supplemental or (previous and supplemental.get("rechecked"))
                         else None,
@@ -569,6 +584,7 @@ def _mode_reports(
             "eligible": len(report[mode]["forms"]),
             "obligations": report[mode]["obligations"],
             "nonempty_cases": report[mode]["counts"][ROWS] + len(report[mode]["known_differences"]),
+            "matching_errors": report[mode]["counts"][MATCHING_ERROR],
             "known_differences": len(report[mode]["known_differences"]),
             "mismatches": len(report[mode]["mismatches"]),
         }

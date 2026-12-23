@@ -10,6 +10,7 @@ import pytest
 from scripts.compatibility._helpers.compose import (
     _array_output_site,
     _guard_gap,
+    _observed_trigger,
     _policy_gap,
     _replay_inputs,
 )
@@ -31,6 +32,7 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteArrayTestCase,
     RouteCellTestCase,
     RouteDifferenceTestCase,
+    RouteErrorTestCase,
     RouteFormTestCase,
     RouteGuardTestCase,
     RouteObservationTestCase,
@@ -380,6 +382,140 @@ def test_given_unpaired_engine_when_rows_differ_then_report_the_mismatch_without
     assert observed == test_case.expected_observation
 
 
+RAISED: str = "sqlbabel:100051#0123456789ab: Division by zero"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteErrorTestCase(
+            "native division by zero",
+            "databricks",
+            "22012",
+            "[DIVIDE_BY_ZERO] Division by zero. SQLSTATE: 22012",
+            "SELECT CAST('x' AS INTEGER)",
+            "matching_error",
+        ),
+        RouteErrorTestCase(
+            "a cast failure for a division by zero",
+            "databricks",
+            "22018",
+            "[CAST_INVALID_INPUT] The value 'x' cannot be cast. SQLSTATE: 22018",
+            "SELECT CAST('x' AS INTEGER)",
+            "review_error_vs_error",
+        ),
+        RouteErrorTestCase(
+            "the source's own Snowflake code",
+            "databricks",
+            "P0001",
+            f"[USER_RAISED_EXCEPTION] {RAISED} SQLSTATE: P0001",
+            "SELECT CAST('x' AS INTEGER)",
+            "matching_error",
+        ),
+        RouteErrorTestCase(
+            "another Snowflake code",
+            "databricks",
+            "P0001",
+            "[USER_RAISED_EXCEPTION] sqlbabel:100038#0123456789ab: Numeric value is not"
+            " recognized SQLSTATE: P0001",
+            "SELECT CAST('x' AS INTEGER)",
+            "review_error_vs_error",
+        ),
+        RouteErrorTestCase(
+            "a domain guard",
+            "databricks",
+            "P0001",
+            "[USER_RAISED_EXCEPTION] a text outside the closed input SQLSTATE: P0001",
+            "SELECT CAST('x' AS INTEGER)",
+            "review_error_vs_error",
+        ),
+        RouteErrorTestCase(
+            "a syntax error in the same state",
+            "databricks",
+            "42601",
+            "[PARSE_SYNTAX_ERROR] Syntax error at or near 'x'. SQLSTATE: 42601",
+            "SELECT CAST('x' AS INTEGER)",
+            "review_error_vs_error",
+            "42601",
+        ),
+        RouteErrorTestCase(
+            "BigQuery names the class in its message",
+            "bigquery",
+            "invalidQuery",
+            "division by zero: MOD(1, 0)",
+            "SELECT CAST('x' AS INTEGER)",
+            "matching_error",
+        ),
+        RouteErrorTestCase(
+            "a reader that no longer raises",
+            "databricks",
+            "22012",
+            "[DIVIDE_BY_ZERO] Division by zero. SQLSTATE: 22012",
+            "SELECT 1",
+            "reader_mismatch",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_both_engines_raise_when_comparing_then_require_the_same_data_exception(
+    test_case: RouteErrorTestCase, tmp_path: Path
+) -> None:
+    source: Row = {
+        "outcome": "error",
+        "error": {"errno": 100051, "sqlstate": test_case.source_state},
+        "duckdb_version": "v" + duckdb.__version__,
+        "arrow_sha256": None,
+        "row_count": None,
+        "columns": [],
+    }
+    (tmp_path / "case.json").write_text(json.dumps(source))
+    row: Row = {
+        "hash": "case",
+        "order": "Ordered",
+        "expected": source,
+        "conversion": {"sql": test_case.reader, "setup": []},
+    }
+    target: Row = {
+        "outcome": "error",
+        "columns": [],
+        "error": {"sqlstate": test_case.sqlstate, "message": test_case.message},
+        "source_dialect": test_case.dialect,
+    }
+    receipt: Row = {"metadata": json.dumps(target)}
+    with duckdb.connect() as connection:
+        observed, _ = compare_rows(
+            connection=connection, row=row, receipt=receipt, results=tmp_path
+        )
+    assert observed == test_case.expected_observation
+
+
+def test_given_a_raised_reader_error_when_composing_then_the_observation_triggers_its_guard() -> (
+    None
+):
+    conversion: Row = {
+        "raises": {"0123456789ab": []},
+        "sql": f"SELECT CAST(CAST('{RAISED}' AS INTEGER) AS \"NULL\")",
+    }
+    program: Row = {"sql": f"SELECT RAISE_ERROR('{RAISED}')"}
+    target: Row = {"error": {"message": f"[USER_RAISED_EXCEPTION] {RAISED} SQLSTATE: P0001"}}
+    receipt: Row = {"metadata": json.dumps(target)}
+    for observed, expected_gap in (("matching_error", None), ("rows", "guard_trigger_unproved")):
+        link: Row = _observed_trigger(link={"key": "k"}, observed=observed, receipt=receipt)
+        proof: Row = link.get("controls", {})
+        assert _guard_gap(conversion=conversion, program=program, proof=proof) == expected_gap
+    reader: Row = {
+        "baseline_statement": {"outcome": "matching_error"},
+        "conversion": {"raises": {}, "provenance": {"divergences": {}}},
+        "overrides": [],
+        "expected_divergence": None,
+    }
+    for observed, expected_gap in (("matching_error", None), ("rows", "reader_not_exact")):
+        gap: str | None = _policy_gap(
+            row=reader, link={"program": {}}, previous=None, observed=observed, rules=({}, {})
+        )
+        assert gap == expected_gap
+
+
 @pytest.mark.parametrize(
     "test_case",
     (
@@ -635,6 +771,10 @@ def test_given_repeated_rows_when_comparing_then_only_bag_order_is_ignored(
         RouteFormTestCase("nonempty witness", "rows", "empty", "rows", "candidate"),
         RouteFormTestCase("unmet link", "rows", "writer_refused", "rows", "partial"),
         RouteFormTestCase("wrong obligation", "rows", "rows", "rejection", "partial"),
+        RouteFormTestCase("matching error link", "rows", "matching_error", "rows", "candidate"),
+        RouteFormTestCase("errors only", "matching_error", "matching_error", "rows", "partial"),
+        RouteFormTestCase("error parity", "matching_error", "rows", "error", "candidate"),
+        RouteFormTestCase("parse refusal", "matching_error", "rows", "rejection", "partial"),
     ),
     ids=lambda case: case.description,
 )
