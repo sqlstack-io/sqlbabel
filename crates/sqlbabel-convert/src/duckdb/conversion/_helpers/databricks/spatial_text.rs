@@ -1,4 +1,4 @@
-//! Shapes decoded from literal WKT or WKB text, looked up per literal; other columns stay refused.
+//! Shapes decoded from literal WKT, WKB or GeoJSON text, looked up per literal; other columns stay refused.
 
 use serde_json::Value;
 use sqlbabel_blocks::spatial::main::{
@@ -7,6 +7,7 @@ use sqlbabel_blocks::spatial::main::{
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{bound_column, string_literal};
+use crate::duckdb::conversion::_helpers::databricks::json_kinds::guard_tag;
 use crate::duckdb::conversion::_helpers::databricks::moments::{
     formula, matches_formula, qualified,
 };
@@ -20,6 +21,11 @@ const MAX_DIGITS: u32 = 12;
 const PARSE_FAILURE: &str = ": Error parsing geometry input";
 const UPPER: &str = "upper";
 const HEX: &str = "hex";
+const AUTO: &str = "list_transform";
+const AUTO_INPUT: &str =
+    r"list_transform([{}], lambda raw: IF(regexp_matches(raw, '^\s*[\{\[]'), raw, upper(raw)))[1]";
+const POINT_WKB_DIGITS: usize = 42;
+const POINT_EWKB_DIGITS: usize = 50;
 const POINT_WKB: &str = "0101000000";
 const POINT_EWKB: &str = "0101000020";
 const RING_WKB: &str = "01030000000100000005000000";
@@ -41,7 +47,7 @@ const MAX_LATITUDE: u64 = 80;
 struct Lookup {
     column: String,
     outcomes: Vec<(String, Outcome)>,
-    failure: String,
+    failure: Option<String>,
 }
 
 fn literal_only() -> Refusal {
@@ -57,6 +63,8 @@ struct Decoder {
     geographic: bool,
     allow_invalid: bool,
     srid: Option<i64>,
+    auto: bool,
+    tolerant: bool,
 }
 
 enum Outcome {
@@ -69,9 +77,14 @@ enum Outcome {
     Malformed,
 }
 
-/// The column a constructor reads, through `upper` for text or `hex` for binary.
+/// The column a constructor reads through `upper`, `hex` or format detection.
 fn source_column(node: &Value) -> Option<(&Value, &'static str)> {
     let call = &node["subscript"]["this"]["function"]["args"][0]["array"]["expressions"][0];
+    let detected = &call["subscript"]["this"]["function"];
+    if detected["name"] == AUTO {
+        let column = detected["args"][0]["array"]["expressions"][0].get("column")?;
+        return Some((column, AUTO));
+    }
     let name = [UPPER, HEX]
         .into_iter()
         .find(|name| call["function"]["name"] == *name)?;
@@ -146,21 +159,46 @@ fn parse_failure(node: &Value) -> Option<String> {
     }
 }
 
-/// Every format paired with both reference systems, geographic first.
-fn variants(formats: &[bool]) -> Vec<(bool, bool)> {
-    let mut all: Vec<(bool, bool)> = Vec::new();
-    for &wkb in formats {
-        all.extend([(wkb, true), (wkb, false)]);
+/// The constructors a source column can feed, each with its format and reference system.
+fn constructors(call: &str) -> &'static [&'static str] {
+    const DETECTING: [&str; 4] = [
+        "TO_GEOGRAPHY",
+        "TO_GEOMETRY",
+        "TRY_TO_GEOGRAPHY",
+        "TRY_TO_GEOMETRY",
+    ];
+    match call {
+        AUTO => &DETECTING,
+        HEX => &[
+            "ST_GEOGFROMWKB",
+            "ST_GEOMFROMWKB",
+            "TO_GEOGRAPHY",
+            "TO_GEOMETRY",
+            "TRY_TO_GEOGRAPHY",
+            "TRY_TO_GEOMETRY",
+        ],
+        _ => &[
+            "ST_GEOGFROMWKT",
+            "ST_GEOMFROMWKT",
+            "ST_GEOGFROMWKB",
+            "ST_GEOMFROMWKB",
+        ],
     }
-    all
 }
 
 fn decoder(shape: &Value, input: &str, call: &str) -> Result<Option<Decoder>, Refusal> {
     let mut ids: Vec<i64> = integers(shape);
     ids.sort_unstable();
     ids.dedup();
-    let formats: &[bool] = if call == HEX { &[true] } else { &[false, true] };
-    for (wkb, geographic) in variants(formats) {
+    let source = if call == AUTO {
+        AUTO_INPUT.replace("{}", input)
+    } else {
+        format!("{call}({input})")
+    };
+    for &name in constructors(call) {
+        let geographic = name.contains("GEOG");
+        let auto = name.starts_with("TO_") || name.starts_with("TRY_");
+        let wkb = name.ends_with("WKB");
         for allow_invalid in [false, true] {
             let mut references: Vec<(String, String, Option<i64>)> = if geographic {
                 vec![(GEOGRAPHIC_SRID.to_string(), String::new(), None)]
@@ -176,15 +214,9 @@ fn decoder(shape: &Value, input: &str, call: &str) -> Result<Option<Decoder>, Re
                     )
                 }));
             }
-            let name = match (geographic, wkb) {
-                (true, false) => "ST_GEOGFROMWKT",
-                (false, false) => "ST_GEOMFROMWKT",
-                (true, true) => "ST_GEOGFROMWKB",
-                (false, true) => "ST_GEOMFROMWKB",
-            };
             for (srid, compatible, id) in references {
                 let expected = decode_shape(
-                    (&format!("{call}({input})"), &srid, &compatible),
+                    (&source, &srid, &compatible),
                     name,
                     geographic,
                     allow_invalid,
@@ -195,6 +227,8 @@ fn decoder(shape: &Value, input: &str, call: &str) -> Result<Option<Decoder>, Re
                         geographic,
                         allow_invalid,
                         srid: id,
+                        auto,
+                        tolerant: name.starts_with("TRY_"),
                     }));
                 }
             }
@@ -232,13 +266,17 @@ fn canonical(body: &str) -> Option<(&str, Vec<(i64, i64)>)> {
     fits.then_some((kind, points))
 }
 
-/// A point or line with one bare coordinate cannot be read by any WKT parser.
+/// Bare words, or a point or line with one bare coordinate, cannot be read by any WKT parser.
 fn unparsable(body: &str) -> bool {
-    ["POINT(", "LINESTRING("].iter().any(|kind| {
-        body.strip_prefix(kind)
-            .and_then(|rest| rest.strip_suffix(')'))
-            .is_some_and(|n| number(n).is_some())
-    })
+    let words = !body.is_empty()
+        && body.bytes().all(|b| b.is_ascii_alphabetic() || b == b' ')
+        && !body.contains("EMPTY");
+    words
+        || ["POINT(", "LINESTRING("].iter().any(|kind| {
+            body.strip_prefix(kind)
+                .and_then(|rest| rest.strip_suffix(')'))
+                .is_some_and(|n| number(n).is_some())
+        })
 }
 
 fn sign(n: i128) -> i128 {
@@ -280,13 +318,16 @@ fn validity(kind: &str, p: &[(i64, i64)]) -> Result<bool, Refusal> {
 }
 
 fn in_domain(d: Decoder, text: &str, kind: &str, p: &[(i64, i64)]) -> bool {
-    if kind == POLYGON && !d.allow_invalid {
+    if kind == POLYGON && !d.allow_invalid && !d.auto {
         return false;
     }
     let mut distinct = p.to_vec();
     distinct.sort_unstable();
     distinct.dedup();
     if !d.geographic {
+        if d.auto && !d.allow_invalid {
+            return validity(kind, p).unwrap_or(false);
+        }
         return d.allow_invalid || kind == POINT || distinct.len() > 1;
     }
     let digit_then = |next: &[u8]| {
@@ -316,6 +357,7 @@ fn in_domain(d: Decoder, text: &str, kind: &str, p: &[(i64, i64)]) -> bool {
             && distinct.len() == RING_CORNERS
             && xs.len() == RECTANGLE_SIDES
             && ys.len() == RECTANGLE_SIDES
+            && (d.allow_invalid || p.windows(2).all(|e| e[0].0 == e[1].0 || e[0].1 == e[1].1))
     } else {
         distinct.len() == p.len()
     };
@@ -323,9 +365,71 @@ fn in_domain(d: Decoder, text: &str, kind: &str, p: &[(i64, i64)]) -> bool {
 }
 
 fn decode(d: Decoder, value: &str) -> Result<Outcome, Refusal> {
+    if d.auto {
+        return detected(d, value);
+    }
     if d.wkb {
         return decode_wkb(d, value);
     }
+    decode_wkt(d, value)
+}
+
+/// Mirrors format detection: WKB points, GeoJSON points, then WKT; other hex or JSON is refused.
+fn detected(d: Decoder, value: &str) -> Result<Outcome, Refusal> {
+    if value.trim_start().starts_with(['{', '[']) {
+        let (x, y) = geojson_point(value).ok_or_else(literal_only)?;
+        let wkt = format!("POINT({x} {y})");
+        return resolved(
+            d,
+            Parsed {
+                given: None,
+                wkt: &wkt,
+                text: value,
+                kind: POINT,
+                points: vec![(x, y)],
+            },
+        );
+    }
+    let s = value.to_ascii_uppercase();
+    let hex = !s.is_empty() && s.bytes().all(|b| b.is_ascii_hexdigit());
+    let point = (s.starts_with(POINT_WKB) && s.len() == POINT_WKB_DIGITS)
+        || (s.starts_with(POINT_EWKB) && s.len() == POINT_EWKB_DIGITS);
+    match (hex, point) {
+        (true, true) => decode_wkb(Decoder { wkb: true, ..d }, value),
+        (true, false) => Err(literal_only()),
+        _ => decode_wkt(d, value),
+    }
+}
+
+/// A GeoJSON point with integer coordinates, spaced only by blanks between its tokens.
+fn geojson_point(value: &str) -> Option<(i64, i64)> {
+    const OPENING: [&str; 8] = [
+        "{",
+        "\"type\"",
+        ":",
+        "\"Point\"",
+        ",",
+        "\"coordinates\"",
+        ":",
+        "[",
+    ];
+    if value.chars().any(|c| c.is_whitespace() && c != ' ') {
+        return None;
+    }
+    let mut rest = value;
+    for token in OPENING {
+        rest = rest.trim_start_matches(' ').strip_prefix(token)?;
+    }
+    let (x, rest) = rest.split_once(',')?;
+    let (y, rest) = rest.split_once(']')?;
+    let rest = rest.trim_start_matches(' ').strip_prefix('}')?;
+    if !rest.trim_matches(' ').is_empty() {
+        return None;
+    }
+    Some((number(x.trim_matches(' '))?, number(y.trim_matches(' '))?))
+}
+
+fn decode_wkt(d: Decoder, value: &str) -> Result<Outcome, Refusal> {
     if !value.is_ascii() || value.contains(['+', '\t', '\n', '\r']) {
         return Err(literal_only());
     }
@@ -489,12 +593,9 @@ fn lookup(
     }
     let mut sql = format!("CASE {}", site.column);
     for (literal, outcome) in &site.outcomes {
-        let result = match outcome {
-            Outcome::Malformed => {
-                format!(
-                    "CAST(RAISE_ERROR({}) AS {ty})",
-                    string_literal(&site.failure)
-                )
+        let result = match (outcome, &site.failure) {
+            (Outcome::Malformed, Some(failure)) => {
+                format!("CAST(RAISE_ERROR({}) AS {ty})", string_literal(failure))
             }
             _ => value(outcome)?,
         };
@@ -509,6 +610,20 @@ pub(super) fn text_shape(
     node: &Value,
     input: &DatabricksInput,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let mut detected = false;
+    let read = literal_read(node, input, &mut detected);
+    if detected {
+        return Ok(read.ok().flatten());
+    }
+    read
+}
+
+/// A detected format leaves unproved reads to the other spatial rules.
+fn literal_read(
+    node: &Value,
+    input: &DatabricksInput,
+    detected: &mut bool,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
     let mut tree: Value = normalized(node);
     let mut stack = vec![&mut tree];
     let (shape, col, call) = loop {
@@ -517,6 +632,7 @@ pub(super) fn text_shape(
         };
         if let Some((col, call)) = source_column(candidate) {
             let col = col.clone();
+            *detected = call == AUTO;
             break (candidate, col, call);
         }
         match candidate {
@@ -528,6 +644,9 @@ pub(super) fn text_shape(
     let Some(d) = decoder(shape, &qualified(&col)?, call)? else {
         return Ok(None);
     };
+    if !d.tolerant && guard_tag(node).is_none() {
+        return Ok(None);
+    }
     let (ty, known, column) = if call == HEX {
         (DuckdbType::Blob, &input.hex_values, "HEX(`{}`)")
     } else {
@@ -549,7 +668,11 @@ pub(super) fn text_shape(
             .iter()
             .map(|v| Ok((v.clone(), decode(d, v)?)))
             .collect::<Result<Vec<_>, Refusal>>()?,
-        failure: parse_failure(node).ok_or_else(literal_only)?,
+        failure: if d.tolerant {
+            None
+        } else {
+            Some(parse_failure(node).ok_or_else(literal_only)?)
+        },
     };
     *shape = formula("NULL")?;
     let wkt = |o: &Outcome| match o {
@@ -573,7 +696,11 @@ pub(super) fn text_shape(
         )));
     }
     if matches_formula(&tree, "(NULL IS NULL)")? {
-        let present = lookup(&site, "BOOLEAN", |_| Ok("FALSE".to_owned()))?;
+        let present = lookup(&site, "BOOLEAN", |o| {
+            Ok(matches!(o, Outcome::Malformed)
+                .to_string()
+                .to_ascii_uppercase())
+        })?;
         return Ok(Some((
             format!(
                 "CASE WHEN {} IS NULL THEN TRUE ELSE {present} END",
@@ -592,7 +719,7 @@ pub(super) fn text_shape(
             Outcome::Shape { kind, points, .. } => {
                 Ok(validity(kind, points)?.to_string().to_ascii_uppercase())
             }
-            Outcome::Malformed => Err(literal_only()),
+            Outcome::Malformed => Ok("CAST(NULL AS BOOLEAN)".to_owned()),
         };
         return Ok(Some((
             lookup(&site, "BOOLEAN", valid)?,

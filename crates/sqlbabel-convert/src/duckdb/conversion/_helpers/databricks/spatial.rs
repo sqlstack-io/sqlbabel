@@ -412,9 +412,7 @@ pub(super) fn shape_projection(
     input: &DatabricksInput,
     log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
-    if guard_tag(node).is_some()
-        && let Some(result) = super::spatial_text::text_shape(node, input)?
-    {
+    if let Some(result) = super::spatial_text::text_shape(node, input)? {
         let _rule = log.rule(CAST_RULE);
         return Ok(Some(result));
     }

@@ -746,7 +746,10 @@ fn cast(
     if let Some(failure) = guard_failure(value)? {
         let (message, _) = expression(failure, columns, log)?;
         let sql_type = cast_type(target, target)?;
-        return Ok((format!("CAST(RAISE_ERROR({message}) AS {sql_type})"), target));
+        return Ok((
+            format!("CAST(RAISE_ERROR({message}) AS {sql_type})"),
+            target,
+        ));
     }
     if target == DuckdbType::INTEGER
         && let Some(negated) = value.get("neg")

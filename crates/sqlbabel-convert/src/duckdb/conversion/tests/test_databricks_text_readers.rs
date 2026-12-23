@@ -153,6 +153,13 @@ fn given_literal_wkt_or_wkb_when_converting_constructors_then_read_back_each_lit
     let hex_geometry = read("upper(\"v\")", "ST_GEOMFROMWKB", "coalesce(g[2],0)", false);
     let hex_geography = read("upper(\"v\")", "ST_GEOGFROMWKB", "4326", true);
     let binary_geometry = read("hex(\"v\")", "ST_GEOMFROMWKB", "coalesce(g[2],0)", false);
+    let detected = r#"list_transform(["v"], lambda raw: IF(regexp_matches(raw, '^\s*[\{\[]'), raw, upper(raw)))[1]"#;
+    let try_geography = read(detected, "TRY_TO_GEOGRAPHY", "4326", true);
+    let to_geography = read(detected, "TO_GEOGRAPHY", "4326", true);
+    let formats = "SELECT 'point(10 20)' AS v UNION ALL \
+                   SELECT '0101000020E610000000000000000024400000000000003440' UNION ALL \
+                   SELECT '{\"type\":\"Point\",\"coordinates\":[10,20]}' UNION ALL \
+                   SELECT 'not a shape' UNION ALL SELECT 'SRID=3857;POINT(10 20)'";
     let point = "010100000000000000000024400000000000003440";
     let foreign = "0101000020110F000000000000000024400000000000003440";
     let fraction = "0101000000000000000000F83F0000000000000040";
@@ -234,6 +241,24 @@ fn given_literal_wkt_or_wkb_when_converting_constructors_then_read_back_each_lit
             expected_sql: Some("THEN CAST(RAISE_ERROR('sqlbabel:100255#"),
         },
         MetricTestCase {
+            description: "a detected format reads each literal and a tolerant failure is null",
+            setup: None,
+            query: wkt(&try_geography, formats),
+            expected_sql: Some(
+                "CASE `v` WHEN 'point(10 20)' THEN 'POINT(10 20)' \
+                 WHEN '0101000020E610000000000000000024400000000000003440' THEN 'POINT(10 20)' \
+                 WHEN '{\"type\":\"Point\",\"coordinates\":[10,20]}' THEN 'POINT(10 20)' \
+                 WHEN 'not a shape' THEN CAST(NULL AS STRING) \
+                 WHEN 'SRID=3857;POINT(10 20)' THEN CAST(NULL AS STRING) END",
+            ),
+        },
+        MetricTestCase {
+            description: "a detected format still raises when the constructor is strict",
+            setup: None,
+            query: wkt(&to_geography, "SELECT 'not a shape' AS v"),
+            expected_sql: Some("WHEN 'not a shape' THEN CAST(RAISE_ERROR('sqlbabel:"),
+        },
+        MetricTestCase {
             description: "a crossing ring is invalid and a rectangle is valid",
             setup: None,
             query: validity,
@@ -280,6 +305,14 @@ fn given_literal_wkt_or_wkb_when_converting_constructors_then_read_back_each_lit
             expected_reason: "spatial constructors translate only literal WKT or WKB inputs",
         },
     ];
+    let line = wkt(
+        &try_geography,
+        "SELECT '{\"type\":\"LineString\",\"coordinates\":[[0,0],[1,1]]}' AS v",
+    );
+    assert!(
+        analyze_databricks(&line).is_err(),
+        "JSON other than a point is outside the detected formats"
+    );
     for test_case in refusals {
         let result = analyze_databricks(&test_case.query);
         assert_eq!(
