@@ -8,7 +8,9 @@ use crate::duckdb::conversion::_helpers::expressions::temporal::naive_instant;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, column_of, literal, order_key, predicate, quoted, temporal_text, typed, unsupported,
 };
-use crate::duckdb::conversion::_helpers::support::tree::{field, list, node_kind, understood};
+use crate::duckdb::conversion::_helpers::support::tree::{
+    Payload, field, list, node_kind, understood,
+};
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, CURRENT_ROW_BOUND, DOUBLE_ZERO, UNBOUNDED_FOLLOWING, UNBOUNDED_PRECEDING,
     WINDOW_RULE,
@@ -16,7 +18,7 @@ use crate::duckdb::conversion::constants::{
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
 /// The DuckDB aggregate names the writer converts.
-pub(crate) const AGGREGATES: [&str; 17] = [
+pub(crate) const AGGREGATES: [&str; 24] = [
     "count",
     "sum",
     "min",
@@ -34,6 +36,13 @@ pub(crate) const AGGREGATES: [&str; 17] = [
     "bool_or",
     "countif",
     "count_if",
+    "any_value",
+    "first",
+    "last",
+    "arbitrary",
+    "string_agg",
+    "listagg",
+    "group_concat",
 ];
 
 pub(crate) fn aggregate(
@@ -46,14 +55,34 @@ pub(crate) fn aggregate(
     let Some((kind @ ("function" | "aggregate_function"), payload)) = node_kind(node) else {
         return Err(unsupported("aggregate"));
     };
-    let call = understood(payload, kind, &["name", "args", "set_quantifier"])?;
-    let name = field(call, "name").as_str().unwrap_or_default();
-    if !matches!(field(call, "set_quantifier").as_str(), Some("none")) {
+    let call = understood(
+        payload,
+        kind,
+        &["name", "args", "set_quantifier", "filter", "order_by"],
+    )?;
+    let lower = field(call, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let name = lower.as_str();
+    let distinct = match field(call, "set_quantifier").as_str() {
+        Some("none") => false,
+        Some("distinct") if matches!(name, "count") && over.is_empty() => true,
+        _ => return Err(unsupported(name)),
+    };
+    let filter = match field(call, "filter") {
+        Value::Null => None,
+        test => Some(predicate(test, input, log)?),
+    };
+    if matches!(name, "string_agg" | "listagg" | "group_concat") && over.is_empty() {
+        return joined_text(call, filter.as_deref(), input, log);
+    }
+    if !list(call, "order_by").is_empty() {
         return Err(unsupported(name));
     }
     if let [arg, val] = list(call, "args") {
-        let extreme = arg_extreme(&name.to_ascii_lowercase(), (arg, val), input, log)?;
-        if !over.is_empty() {
+        let extreme = arg_extreme(name, (arg, val), input, log)?;
+        if !over.is_empty() || filter.is_some() {
             return Err(unsupported("windowed arg extreme"));
         }
         return Ok(extreme);
@@ -61,7 +90,10 @@ pub(crate) fn aggregate(
     let [arg] = list(call, "args") else {
         return Err(unsupported(name));
     };
-    if matches!(name.to_ascii_lowercase().as_str(), "countif" | "count_if") {
+    if matches!(name, "countif" | "count_if") {
+        if filter.is_some() {
+            return Err(unsupported(name));
+        }
         let test = predicate(arg, input, log)?;
         return Ok((
             format!(
@@ -71,19 +103,47 @@ pub(crate) fn aggregate(
         ));
     }
     if let Some(star) = arg.get("star")
-        && name.eq_ignore_ascii_case("count")
+        && matches!(name, "count")
+        && !distinct
     {
         understood(star, "star", &[])?;
-        return Ok((format!("toInt64(count(*){over})"), DuckdbType::BIGINT));
+        let count = match &filter {
+            Some(test) => format!("countIf({test})"),
+            None => "count(*)".to_owned(),
+        };
+        return Ok((format!("toInt64({count}{over})"), DuckdbType::BIGINT));
     }
     let (column, ty) = column_of(arg, &input.scope, unsupported)?;
-    let sql = format!("`src`.{}", quoted(column)?);
-    match name.to_ascii_lowercase().as_str() {
+    let mut sql = format!("`src`.{}", quoted(column)?);
+    if let Some(test) = &filter {
+        sql = format!("if({test}, {sql}, NULL)");
+    }
+    if distinct {
+        let signed_zero = |value: &Constant| matches!(value, Constant::Double(n) if *n == DOUBLE_ZERO && n.is_sign_negative());
+        let doubles = *ty == DuckdbType::Double && !input.values(arg, log)?.iter().any(signed_zero);
+        if !orderable(ty) && !doubles {
+            return Err(unsupported(name));
+        }
+        return Ok((format!("toInt64(uniqExact({sql}))"), DuckdbType::BIGINT));
+    }
+    if matches!(name, "any_value" | "first" | "last" | "arbitrary") {
+        let skip_nulls = matches!(name, "any_value");
+        let mut candidates = input
+            .values(arg, log)?
+            .into_iter()
+            .filter(|value| !skip_nulls || *value != Constant::Null);
+        let first = candidates.next();
+        if !over.is_empty() || !orderable(ty) || candidates.any(|value| Some(value) != first) {
+            return Err(unsupported("order-dependent pick"));
+        }
+        return Ok((typed(&format!("any({sql})"), *ty)?, *ty));
+    }
+    match name {
         "count" => Ok((format!("toInt64(count({sql}){over})"), DuckdbType::BIGINT)),
         "min" => Ok((format!("minOrNull({sql}){over}"), *ty)),
         "max" => Ok((format!("maxOrNull({sql}){over}"), *ty)),
         "bit_and" | "bit_or" | "bit_xor" if matches!(ty, DuckdbType::Signed { .. }) => {
-            let func = match name.to_ascii_lowercase().as_str() {
+            let func = match name {
                 "bit_and" => "groupBitAndOrNull",
                 "bit_or" => "groupBitOrOrNull",
                 _ => "groupBitXorOrNull",
@@ -108,6 +168,70 @@ pub(crate) fn aggregate(
         },
         _ => Err(unsupported(name)),
     }
+}
+
+/// Whether both engines compare and order values of `ty` alike; DOUBLE is left out, since ClickHouse hashes -0 and 0 apart where DuckDB counts them once.
+fn orderable(ty: &DuckdbType) -> bool {
+    matches!(
+        ty,
+        DuckdbType::Signed { .. }
+            | DuckdbType::Decimal { .. }
+            | DuckdbType::Boolean
+            | DuckdbType::Varchar
+            | DuckdbType::Date
+            | DuckdbType::Timestamp
+    )
+}
+
+/// DuckDB's string_agg, listagg and group_concat over a VARCHAR column sorted on one key, refused unless the key is the column or holds no NULL or repeated value.
+fn joined_text(
+    call: &Payload,
+    filter: Option<&str>,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let (arg, separator) = match list(call, "args") {
+        [arg] => (arg, "','".to_owned()),
+        [arg, separator] => match literal(separator, log)? {
+            sep if matches!(sep.constant, Some(Constant::Text(_))) => (arg, sep.sql),
+            _ => return Err(unsupported("separator")),
+        },
+        _ => return Err(unsupported("string_agg")),
+    };
+    let (column, ty) = column_of(arg, &input.scope, unsupported)?;
+    let [entry] = list(call, "order_by") else {
+        return Err(unsupported("unordered string_agg"));
+    };
+    let entry = understood(entry, "order_by", &["this", "desc", "nulls_first"])?;
+    let (key, key_ty) = column_of(field(entry, "this"), &input.scope, unsupported)?;
+    if *ty != DuckdbType::Varchar || !orderable(key_ty) {
+        return Err(unsupported("string_agg"));
+    }
+    if key != column {
+        let mut seen: Vec<String> = Vec::new();
+        for value in input.values(field(entry, "this"), log)? {
+            match order_value(&value)? {
+                Some(k) if !seen.contains(&k) => seen.push(k),
+                _ => return Err(unsupported("tied string_agg key")),
+            }
+        }
+    }
+    let mut text = format!("`src`.{}", quoted(column)?);
+    if let Some(test) = filter {
+        text = format!("if({test}, {text}, NULL)");
+    }
+    let sort = match field(entry, "desc").as_bool() {
+        Some(true) => "arrayReverseSort",
+        _ => "arraySort",
+    };
+    let pairs = format!(
+        "groupArrayIf(tuple(`src`.{}, assumeNotNull({text})), {text} IS NOT NULL)",
+        quoted(key)?
+    );
+    let sql = format!(
+        "if(count({text}) = 0, NULL, arrayStringConcat(arrayMap(pair -> tupleElement(pair, 2), {sort}({pairs})), {separator}))"
+    );
+    Ok((typed(&sql, DuckdbType::Varchar)?, DuckdbType::Varchar))
 }
 
 /// Which rows an arg_min or arg_max variant reads: rows with both values, rows with a value, or every row with NULL values ranked last.

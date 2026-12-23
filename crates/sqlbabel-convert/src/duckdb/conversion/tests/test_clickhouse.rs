@@ -41,6 +41,16 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "ORDER BY `l` ASC NULLS LAST SETTINGS join_use_nulls = 1",
         },
         ConvertTestCase {
+            description: "a filtered aggregate reads NULL for rows the filter skips, and FILTER's NULL skips the row",
+            query: "WITH t(i,x) AS (VALUES (1,2),(2,-1),(3,NULL)) SELECT sum(x) FILTER (WHERE x > 0) AS r FROM t",
+            expected_sql: "sumOrNull(toInt128(if((`src`.`x` > CAST(0 AS Nullable(Int32))), `src`.`x`, NULL)))",
+        },
+        ConvertTestCase {
+            description: "string_agg sorts the present values on a unique key",
+            query: "WITH t(i,s) AS (VALUES (2,'b'),(1,'a'),(3,NULL)) SELECT string_agg(s, '-' ORDER BY i DESC) AS r FROM t",
+            expected_sql: "arrayReverseSort(groupArrayIf(tuple(`src`.`i`, assumeNotNull(`src`.`s`)), `src`.`s` IS NOT NULL))",
+        },
+        ConvertTestCase {
             description: "a moving sum widens before computing the frame",
             query: "WITH t(i,x) AS (VALUES (1,2),(2,NULL)) SELECT sum(x) OVER (ORDER BY i ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM t ORDER BY i",
             expected_sql: "sumOrNull(toInt128(`src`.`x`)) OVER (ORDER BY `src`.`i` ASC NULLS LAST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)",
@@ -175,9 +185,9 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             expected_reason: "from",
         },
         RefuseTestCase {
-            description: "distinct count",
-            query: "WITH t(x) AS (VALUES (1), (1)) SELECT count(DISTINCT x) AS n FROM t",
-            expected_reason: "count",
+            description: "a distinct sum, which only count reads as distinct",
+            query: "WITH t(x) AS (VALUES (1), (1)) SELECT sum(DISTINCT x) AS n FROM t",
+            expected_reason: "sum",
         },
         RefuseTestCase {
             description: "unresolved ties",
@@ -208,6 +218,16 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "ClickHouse rejects a frame that starts after it ends, which DuckDB reads as empty",
             query: "WITH t(i,x) AS (VALUES (1,3),(2,4)) SELECT sum(x) OVER (ORDER BY i ROWS BETWEEN 2 FOLLOWING AND 1 FOLLOWING) AS r FROM t ORDER BY i",
             expected_reason: "window frame",
+        },
+        RefuseTestCase {
+            description: "ClickHouse reads the union in no fixed order, so a pick among different values is undecided",
+            query: "WITH t(i,x) AS (VALUES (1,3),(2,NULL),(3,4)) SELECT any_value(x) AS r FROM t",
+            expected_reason: "order-dependent pick",
+        },
+        RefuseTestCase {
+            description: "rows tied on the sort key may join in either order",
+            query: "WITH t(i,k,s) AS (VALUES (1,1,'a'),(2,1,'b')) SELECT string_agg(s, '-' ORDER BY k) AS r FROM t",
+            expected_reason: "tied string_agg key",
         },
         RefuseTestCase {
             description: "either engine may pick either of two rows tied on the value",
