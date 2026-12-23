@@ -9,7 +9,10 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, literal, scalar, typed, unsupported,
 };
-use crate::duckdb::conversion::_helpers::support::tree::{field, understood};
+use crate::duckdb::conversion::_helpers::support::tree::{field, refused, understood};
+use crate::duckdb::conversion::constants::{
+    DOUBLE_ONE, DOUBLE_ZERO, EXACT_DOUBLE_LIMIT, GAMMA_LIMIT, INEXACT_MATH,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
 /// The wider of two signed integer types, which DuckDB gives integer arithmetic and bitwise operators.
@@ -22,20 +25,135 @@ pub(crate) fn wider(a: DuckdbType, b: DuckdbType) -> Option<DuckdbType> {
     }
 }
 
+/// The ClickHouse function computing a one-argument DuckDB math function bit for bit, and whether a known DOUBLE argument is in the domain DuckDB answers with a finite number.
+fn math(name: &str) -> Option<(&'static str, fn(f64) -> bool)> {
+    let any: fn(f64) -> bool = |x| x.is_finite();
+    Some(match name {
+        "sqrt" => ("sqrt", |x| x >= DOUBLE_ZERO && x.is_finite()),
+        "log" | "log10" => ("log10", |x| x > DOUBLE_ZERO && x.is_finite()),
+        "log2" => ("log2", |x| x > DOUBLE_ZERO && x.is_finite()),
+        "sin" => ("sin", any),
+        "cos" => ("cos", any),
+        "tan" => ("tan", any),
+        "atan" => ("atan", any),
+        "asinh" => ("asinh", any),
+        "radians" => ("radians", any),
+        "asin" => ("asin", |x| x.abs() <= DOUBLE_ONE),
+        "acos" => ("acos", |x| x.abs() <= DOUBLE_ONE),
+        "atanh" => ("atanh", |x| x.abs() < DOUBLE_ONE),
+        "acosh" => ("acosh", |x| x >= DOUBLE_ONE && x.is_finite()),
+        "sinh" => ("sinh", |x| x.sinh().is_finite()),
+        "cosh" => ("cosh", |x| x.cosh().is_finite()),
+        "degrees" => ("degrees", |x| x.to_degrees().is_finite()),
+        "lgamma" => ("lgamma", |x| x > DOUBLE_ZERO && x.is_finite()),
+        "gamma" => ("tgamma", |x| x > DOUBLE_ZERO && x < GAMMA_LIMIT),
+        _ => return None,
+    })
+}
+
+/// DuckDB's one- and two-argument math functions over numbers read as DOUBLE, each refused for a known argument outside its finite domain; `None` for any other call.
+fn math_call(
+    name: &str,
+    (args, nodes): (&[(String, DuckdbType)], &[Value]),
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    if matches!(name, "exp" | "ln" | "cbrt" | "tanh" | "fmod") {
+        return Err(refused(name, INEXACT_MATH.to_owned()));
+    }
+    if math(name).is_none() && !matches!(name, "atan2" | "cot" | "fdiv" | "even") {
+        return Ok(None);
+    }
+    let mut known: Vec<Vec<Option<f64>>> = Vec::new();
+    let mut reals: Vec<String> = Vec::new();
+    for ((sql, ty), node) in args.iter().zip(nodes) {
+        if !matches!(
+            ty,
+            DuckdbType::Signed { .. } | DuckdbType::Double | DuckdbType::Decimal { .. }
+        ) {
+            return Ok(None);
+        }
+        let values = input.values(node, log)?;
+        known.push(
+            values
+                .iter()
+                .map(|v| real(v, *ty))
+                .collect::<Result<Vec<_>, _>>()?,
+        );
+        reals.push(if *ty == DuckdbType::Double {
+            sql.clone()
+        } else {
+            format!("toFloat64({sql})")
+        });
+    }
+    let count = known.first().map_or(0, Vec::len);
+    let mut complete: Vec<Option<Vec<f64>>> = vec![Some(Vec::new()); count];
+    for column in &known {
+        for (row, value) in complete.iter_mut().zip(column) {
+            match (row.as_mut(), value) {
+                (Some(cells), Some(value)) => cells.push(*value),
+                _ => *row = None,
+            }
+        }
+    }
+    let rows = |test: &dyn Fn(&[f64]) -> bool| complete.iter().flatten().all(|row| test(row));
+    let (sql, domain) = match (name, reals.as_slice()) {
+        (_, [x]) if let Some((func, test)) = math(name) => {
+            (format!("{func}({x})"), rows(&|r: &[f64]| test(r[0])))
+        }
+        ("atan2", [y, x]) => (
+            format!("atan2({y}, {x})"),
+            rows(&|r: &[f64]| r.iter().all(|v| v.is_finite())),
+        ),
+        ("cot", [x]) => (
+            format!("divide(1, tan({x}))"),
+            rows(&|r: &[f64]| (DOUBLE_ONE / r[0].tan()).is_finite()),
+        ),
+        ("log", [b, x]) => (
+            format!("divide(log10({x}), log10({b}))"),
+            rows(&|r: &[f64]| {
+                r[0] > DOUBLE_ZERO
+                    && r[1] > DOUBLE_ZERO
+                    && (r[1].log10() / r[0].log10()).is_finite()
+            }),
+        ),
+        ("fdiv", [x, y]) => (
+            format!("floor(divide({x}, {y}))"),
+            rows(&|r: &[f64]| (r[0] / r[1]).is_finite()),
+        ),
+        ("even", [x]) => (
+            format!("if({x} < 0, -(ceil(-{x}) + (ceil(-{x}) % 2)), ceil({x}) + (ceil({x}) % 2))"),
+            rows(&|r: &[f64]| r[0].is_finite()),
+        ),
+        _ => return Ok(None),
+    };
+    if !domain {
+        return Err(unsupported("math domain"));
+    }
+    Ok(Some((typed(&sql, DuckdbType::Double)?, DuckdbType::Double)))
+}
+
+/// Whether `x` is a whole number.
+fn whole(x: f64) -> bool {
+    x.fract().classify() == FpCategory::Zero
+}
+
 /// A known operand as the DOUBLE DuckDB computes with; `None` for NULL.
 fn real(value: &Constant, ty: DuckdbType) -> Result<Option<f64>, Refusal> {
     Ok(match (value, ty) {
         (Constant::Null, _) => None,
         (Constant::Int(n), _) => Some(*n as f64),
         (Constant::Double(x), _) => Some(*x),
-        (Constant::Decimal(n), DuckdbType::Decimal { scale, .. }) => {
+        (Constant::Decimal(n), DuckdbType::Decimal { scale, .. })
+            if (*n as f64).abs() < EXACT_DOUBLE_LIMIT =>
+        {
             Some(*n as f64 / 10_f64.powi(i32::from(scale)))
         }
         _ => return Err(unsupported("operand")),
     })
 }
 
-/// DuckDB arithmetic computed in DOUBLE: any operation with a DOUBLE operand, `/` and `**` of any numbers, and `//` of DOUBLEs, which DuckDB divides without truncating. Every known pair must give a finite result, since DuckDB and ClickHouse spell NaN differently and a zero divisor gives no number.
+/// DuckDB arithmetic computed in DOUBLE: any operation with a DOUBLE operand, `/` and `**` of integers and DOUBLEs, and `//` of DOUBLEs, which DuckDB divides without truncating. Each is one correctly rounded operation in both engines, except where ClickHouse rounds otherwise: a DOUBLE remainder, a DECIMAL quotient or a DECIMAL beyond 2^53 units read as DOUBLE, and a power other than an exact one of whole numbers. Every known pair must give a finite result, since DuckDB and ClickHouse spell NaN differently and a zero divisor gives no number.
 pub(crate) fn float_arithmetic(
     func: &str,
     (x, a): (&str, DuckdbType),
@@ -48,7 +166,12 @@ pub(crate) fn float_arithmetic(
             DuckdbType::Signed { .. } | DuckdbType::Double | DuckdbType::Decimal { .. }
         )
     };
-    if !number(a) || !number(b) {
+    let decimal = |ty| matches!(ty, DuckdbType::Decimal { .. });
+    if !number(a)
+        || !number(b)
+        || matches!(func, "modulo")
+        || ((decimal(a) || decimal(b)) && matches!(func, "divide" | "pow"))
+    {
         return Err(unsupported(func));
     }
     for (p, q) in pairs {
@@ -68,6 +191,11 @@ pub(crate) fn float_arithmetic(
         };
         if !result.is_finite() {
             return Err(unsupported("non-finite result"));
+        }
+        if matches!(func, "pow")
+            && !(whole(p) && whole(q) && q.is_sign_positive() && result.abs() < EXACT_DOUBLE_LIMIT)
+        {
+            return Err(unsupported("inexact power"));
         }
     }
     let real = |sql: &str, ty| {
@@ -96,11 +224,7 @@ fn pairs(
 }
 
 /// Refuse a shift whose result DuckDB raises for or gives where ClickHouse wraps: a left shift of a negative value, past the width or overflowing it, and any shift by a negative count or the whole width.
-fn shift_guard(
-    left: bool,
-    bits: u8,
-    pairs: &[(Constant, Constant)],
-) -> Result<(), Refusal> {
+fn shift_guard(left: bool, bits: u8, pairs: &[(Constant, Constant)]) -> Result<(), Refusal> {
     let max = (1_i128 << (bits - 1)) - 1;
     for pair in pairs {
         let (x, n) = match pair {
@@ -280,17 +404,32 @@ pub(crate) fn numeric_call(
             (typed(&format!("bitXor({x}, {y})"), ty)?, ty)
         }
         ("greatest" | "least", [(_, first), _, ..]) => {
-            let ty = args.iter().try_fold(*first, |ty, (_, next)| match (ty, *next) {
-                (DuckdbType::Double, DuckdbType::Double) => Some(ty),
-                (DuckdbType::Decimal { .. }, _) if ty == *next => Some(ty),
-                _ => wider(ty, *next),
-            });
+            let ty = args
+                .iter()
+                .try_fold(*first, |ty, (_, next)| match (ty, *next) {
+                    (DuckdbType::Double, DuckdbType::Double) => Some(ty),
+                    (DuckdbType::Decimal { .. }, _) if ty == *next => Some(ty),
+                    _ => wider(ty, *next),
+                });
             let Some(ty) = ty else {
                 return Ok(None);
             };
             let items: Vec<&str> = args.iter().map(|(sql, _)| sql.as_str()).collect();
             (typed(&format!("{name}({})", items.join(", ")), ty)?, ty)
         }
-        _ => return Ok(None),
+        ("signbit", [(x, DuckdbType::Double)]) => (
+            format!("toBool(bitShiftRight(reinterpretAsUInt64({x}), 63))"),
+            DuckdbType::Boolean,
+        ),
+        ("isnan" | "isinf" | "isfinite", [(x, DuckdbType::Double)]) => {
+            let func = match name {
+                "isnan" => "isNaN",
+                "isinf" => "isInfinite",
+                _ => "isFinite",
+            };
+            (format!("toBool({func}({x}))"), DuckdbType::Boolean)
+        }
+        ("pi", []) => ("pi()".to_owned(), DuckdbType::Double),
+        _ => return math_call(name, (args, nodes), input, log),
     }))
 }

@@ -998,7 +998,11 @@ pub(crate) fn scalar(
             return arithmetic(kind, payload, input, log);
         }
         Some((
-            kind @ ("pos" | "bitwise_not" | "bitwise_and" | "bitwise_or" | "bitwise_left_shift"
+            kind @ ("pos"
+            | "bitwise_not"
+            | "bitwise_and"
+            | "bitwise_or"
+            | "bitwise_left_shift"
             | "bitwise_right_shift"),
             payload,
         )) => return numeric_operator(kind, payload, input, log),
