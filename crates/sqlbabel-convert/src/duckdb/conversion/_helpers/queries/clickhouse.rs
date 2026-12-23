@@ -18,7 +18,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
-    text_call, text_operator, text_subscript,
+    like_operator, text_call, text_operator, text_subscript,
 };
 use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
@@ -983,6 +983,9 @@ pub(crate) fn scalar(
         }
         Some((kind @ ("concat" | "array_slice"), payload)) => {
             return text_operator(kind, payload, input, log);
+        }
+        Some((kind @ ("like" | "i_like"), payload)) => {
+            return like_operator(kind, payload, input, log);
         }
         Some(("paren", payload)) => {
             let inner = understood(payload, "paren", &["this"])?;

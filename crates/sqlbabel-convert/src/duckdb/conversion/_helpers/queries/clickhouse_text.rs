@@ -10,7 +10,7 @@ use crate::duckdb::conversion::_helpers::expressions::patterns::regex_groups;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, literal, scalar, unsupported,
 };
-use crate::duckdb::conversion::_helpers::support::tree::{field, node_kind, understood};
+use crate::duckdb::conversion::_helpers::support::tree::{field, flag, node_kind, understood};
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -25,6 +25,15 @@ const SURROGATES: std::ops::RangeInclusive<i128> = 0xD800..=0xDFFF;
 
 /// The last Unicode code point.
 const LAST_CODE_POINT: i128 = 0x10_FFFF;
+
+/// The binary units DuckDB's format_bytes writes past bytes, each 1024 times the one before, with its power of two.
+const BYTE_UNITS: [(&str, u32); 5] = [
+    ("KiB", 10),
+    ("MiB", 20),
+    ("GiB", 30),
+    ("TiB", 40),
+    ("PiB", 50),
+];
 
 /// A known text literal, refused when it is not text or holds NUL.
 fn known_text(node: &Value, log: &ProvenanceLog) -> Result<String, Refusal> {
@@ -196,13 +205,13 @@ fn bounded(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<bool, Ref
         .all(|n| (0..=LENGTH_LIMIT).contains(&n)))
 }
 
-/// A DuckDB LIKE pattern with escape `escape` as a ClickHouse LIKE pattern, which escapes with a backslash; an escaped character reads literally, and `None` stands for the trailing escape DuckDB rejects.
-fn like_pattern(pattern: &str, escape: char) -> Option<String> {
+/// A DuckDB LIKE pattern with escape `escape`, if any, as a ClickHouse LIKE pattern, which escapes with a backslash; an escaped character reads literally, and `None` stands for the trailing escape DuckDB rejects.
+fn like_pattern(pattern: &str, escape: Option<char>) -> Option<String> {
     let mut out = String::new();
     let mut characters = pattern.chars();
     while let Some(character) = characters.next() {
         match character {
-            _ if character == escape => match characters.next()? {
+            _ if Some(character) == escape => match characters.next()? {
                 next @ ('%' | '_' | '\\') => {
                     out.push('\\');
                     out.push(next);
@@ -325,7 +334,7 @@ fn plain_text(
             };
             let pattern = known_text(&nodes[1], log)?;
             let rewritten =
-                like_pattern(&pattern, escape).ok_or_else(|| unsupported("like escape"))?;
+                like_pattern(&pattern, Some(escape)).ok_or_else(|| unsupported("like escape"))?;
             let insensitive = name.contains("ilike");
             let ascii = input
                 .values(&nodes[0], log)?
@@ -388,7 +397,29 @@ fn translation(from: &str, to: &str) -> (String, String) {
     (mapped + &dropped, replacements)
 }
 
-/// DuckDB's text calls over code points and digits: ascii, unicode, chr, hex, bin, translate, split_part, levenshtein, greatest and least; ClickHouse's edit distance from empty text counts the other's bytes, so empty text reads its length in characters; DuckDB writes an integer's hex or bin digits for 64 bits without leading zeros, where ClickHouse writes whole bytes of its width.
+/// DuckDB's format_bytes of integer `n`: whole bytes below 1 KiB, else tenths of the largest binary unit up to PiB, truncated toward zero as DuckDB does.
+fn byte_size(n: &str) -> String {
+    let size = format!("abs(toInt128({n}))");
+    let mut arms = vec![
+        format!("{size} = 1, concat(toString({n}), ' byte')"),
+        format!("{size} < 1024, concat(toString({n}), ' bytes')"),
+    ];
+    for (i, (unit, power)) in BYTE_UNITS.iter().enumerate() {
+        let tenths = format!("intDiv(toInt128({n}) * 10, bitShiftLeft(toInt128(1), {power}))");
+        let shown = format!(
+            "concat(if({tenths} < 0, '-', ''), toString(intDiv(abs({tenths}), 10)), '.', toString(abs({tenths}) % 10), ' {unit}')"
+        );
+        match BYTE_UNITS.get(i + 1) {
+            Some((_, next)) => arms.push(format!(
+                "{size} < bitShiftLeft(toInt128(1), {next}), {shown}"
+            )),
+            None => arms.push(shown),
+        }
+    }
+    format!("multiIf({})", arms.join(", "))
+}
+
+/// DuckDB's text calls over code points and digits: ascii, unicode, chr, hex, bin, translate, split_part, levenshtein, format_bytes, greatest and least; ClickHouse's edit distance from empty text counts the other's bytes, so empty text reads its length in characters; DuckDB writes an integer's hex or bin digits for 64 bits without leading zeros, where ClickHouse writes whole bytes of its width.
 fn coded_text(
     name: &str,
     (args, nodes): (&[(String, DuckdbType)], &[Value]),
@@ -455,6 +486,10 @@ fn coded_text(
                 text,
             )
         }
+        (
+            "format_bytes" | "formatreadablesize" | "pg_size_pretty",
+            [(n, DuckdbType::Signed { .. })],
+        ) => (byte_size(n), text),
         ("levenshtein" | "editdist3", [(a, _), (b, _)]) if all_text => (
             format!(
                 "toInt64(multiIf({a} = '', lengthUTF8({b}), {b} = '', lengthUTF8({a}), editDistanceUTF8({a}, {b})))"
@@ -558,4 +593,70 @@ pub(crate) fn text_operator(
         return Err(unsupported("concat"));
     }
     Ok((format!("concat({l}, {r})"), DuckdbType::Varchar))
+}
+
+/// DuckDB's LIKE and ILIKE operators over text, whose pattern has no escape unless ESCAPE names one: a known pattern is rewritten for ClickHouse, which escapes with a backslash, and a column pattern converts only while none of its known values holds one.
+pub(crate) fn like_operator(
+    kind: &str,
+    payload: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let node = understood(payload, kind, &["left", "right", "escape", "negated"])?;
+    let (s, ty) = scalar(field(node, "left"), input, log)?;
+    if ty != DuckdbType::Varchar {
+        return Err(unsupported("like"));
+    }
+    let escape = match field(node, "escape") {
+        Value::Null => None,
+        escape => {
+            let escape = known_text(escape, log)?;
+            let mut chars = escape.chars();
+            let (Some(escape), None) = (chars.next(), chars.next()) else {
+                return Err(unsupported("like escape"));
+            };
+            Some(escape)
+        }
+    };
+    let right = field(node, "right");
+    let (pattern, ascii_pattern) = match literal(right, log) {
+        Ok(_) => {
+            let pattern = known_text(right, log)?;
+            let rewritten =
+                like_pattern(&pattern, escape).ok_or_else(|| unsupported("like escape"))?;
+            (quoted_text(&rewritten), pattern.is_ascii())
+        }
+        Err(_) => {
+            let (p, ty) = scalar(right, input, log)?;
+            let values = input.values(right, log)?;
+            let plain = values.iter().all(|value| match value {
+                Constant::Text(t) => !t.contains('\\') && escape.is_none_or(|e| !t.contains(e)),
+                Constant::Null => true,
+                _ => false,
+            });
+            if ty != DuckdbType::Varchar || !plain {
+                return Err(unsupported("like pattern"));
+            }
+            let ascii = values
+                .iter()
+                .all(|value| !matches!(value, Constant::Text(t) if !t.is_ascii()));
+            (p, ascii)
+        }
+    };
+    let insensitive = matches!(kind, "i_like");
+    let ascii = input
+        .values(field(node, "left"), log)?
+        .iter()
+        .all(|value| !matches!(value, Constant::Text(t) if !t.is_ascii()));
+    if insensitive && (!ascii || !ascii_pattern) {
+        return Err(unsupported("non-ASCII case-insensitive like"));
+    }
+    let func = if insensitive { "ilike" } else { "like" };
+    let test = format!("{func}({s}, {pattern})");
+    let test = if flag(node, "negated") {
+        format!("NOT {test}")
+    } else {
+        test
+    };
+    Ok((format!("toBool({test})"), DuckdbType::Boolean))
 }

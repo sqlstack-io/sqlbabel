@@ -81,6 +81,11 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "concat(`src`.`s`, `src`.`n`) AS `r`, concat(ifNull(`src`.`s`, ''), ifNull(CAST('x' AS Nullable(String)), ''))",
         },
         ConvertTestCase {
+            description: "a LIKE pattern without ESCAPE reads a backslash literally, which ClickHouse would read as an escape",
+            query: "WITH t(i,s) AS (VALUES (1,'a\\b')) SELECT s LIKE '%\\b' AS r FROM t ORDER BY i",
+            expected_sql: "toBool(like(`src`.`s`, '%\\\\\\\\b'))",
+        },
+        ConvertTestCase {
             description: "a moving sum widens before computing the frame",
             query: "WITH t(i,x) AS (VALUES (1,2),(2,NULL)) SELECT sum(x) OVER (ORDER BY i ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM t ORDER BY i",
             expected_sql: "sumOrNull(toInt128(`src`.`x`)) OVER (ORDER BY `src`.`i` ASC NULLS LAST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)",
@@ -278,6 +283,11 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "a text subscript the writer cannot place before running is refused",
             query: "WITH t(i,s,n) AS (VALUES (1,'abc',2)) SELECT s[n] AS r FROM t ORDER BY i",
             expected_reason: "text subscript",
+        },
+        RefuseTestCase {
+            description: "a column LIKE pattern holding a backslash would escape in ClickHouse",
+            query: "WITH t(i,s,p) AS (VALUES (1,'a','x\\%')) SELECT s LIKE p AS r FROM t ORDER BY i",
+            expected_reason: "like pattern",
         },
         RefuseTestCase {
             description: "either engine may pick either of two rows tied on the value",
