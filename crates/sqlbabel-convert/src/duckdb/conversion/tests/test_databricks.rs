@@ -5,6 +5,7 @@ use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, MetricTestCase, RefuseTestCase,
 };
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+use sqlbabel_blocks::temporal::main::weekday_shift::weekday_shift;
 use sqlbabel_blocks::text::main::guarded_pattern::guarded_pattern;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
@@ -1885,6 +1886,53 @@ fn given_a_guarded_pattern_column_when_matching_then_databricks_reads_it_as_re2(
             description: "a literal flag prefix is not the reader's parameter column",
             setup: None,
             query: guarded("(?i)"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query)
+            .ok()
+            .map(|result| result.sql);
+        assert_eq!(
+            actual.as_deref().map(|sql| test_case
+                .expected_sql
+                .is_some_and(|expected| sql.contains(expected))),
+            test_case.expected_sql.map(|_| true),
+            "{}: {:?}",
+            test_case.description,
+            actual
+        );
+    }
+}
+
+#[test]
+fn given_the_readers_weekday_shift_when_converting_then_databricks_calls_next_day() {
+    let invalid = "CAST(CAST('sqlbabel:100059#df29545b5bc5: Weekday is not recognized' AS INTEGER) AS \"NULL\")";
+    let shifted = |direction: &str, day: &str| {
+        format!(
+            "WITH t AS (SELECT CAST('2024-03-01' AS DATE) AS d, 'Friday' AS w) SELECT {} AS r FROM t",
+            weekday_shift("t.d", day, direction, invalid)
+        )
+    };
+    let test_cases = [
+        MetricTestCase {
+            description: "a following weekday is Databricks' NEXT_DAY behind the reader's guard",
+            setup: None,
+            query: shifted("+", "t.w"),
+            expected_sql: Some(
+                "THEN CAST(RAISE_ERROR('sqlbabel:100059#df29545b5bc5: Weekday is not recognized') AS DATE) ELSE NEXT_DAY(a.d, a.w) END)[0]",
+            ),
+        },
+        MetricTestCase {
+            description: "a preceding weekday starts NEXT_DAY eight days earlier",
+            setup: None,
+            query: shifted("-", "t.w"),
+            expected_sql: Some("NEXT_DAY(DATE_SUB(a.d, 8), a.w)"),
+        },
+        MetricTestCase {
+            description: "a day that is not text has no weekday prefix",
+            setup: None,
+            query: shifted("+", "CAST(1 AS INTEGER)"),
             expected_sql: None,
         },
     ];

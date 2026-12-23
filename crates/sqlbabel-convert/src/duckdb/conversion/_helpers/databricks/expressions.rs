@@ -28,6 +28,7 @@ use crate::duckdb::conversion::_helpers::databricks::math::math_call;
 use crate::duckdb::conversion::_helpers::databricks::positions;
 use crate::duckdb::conversion::_helpers::databricks::records::member;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
+use crate::duckdb::conversion::_helpers::databricks::steps;
 use crate::duckdb::conversion::_helpers::databricks::subqueries::subquery;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{
     calendar_operator, extract, interval, interval_sql, offset_text, period_end,
@@ -1400,6 +1401,7 @@ fn subscript(
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     for convert in [
+        steps::weekday,
         cell_reader,
         cell_index_reader,
         geohash_point,
