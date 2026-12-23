@@ -438,6 +438,16 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             expected_decoded: decoded("ARRAY(ARRAY(UINT8))", DataType::Utf8, vec![text("[[1,2]]")]),
         },
         RecordedCellsTestCase {
+            description: "an array of decimals is kept as text, so no element rounds through a double",
+            type_name: "Array(Nullable(Decimal(38, 0)))",
+            cells: &[Some("[12345678901234567890123456789,null]")],
+            expected_decoded: decoded(
+                "ARRAY(NULLABLE(DECIMAL(38,0)))",
+                DataType::Utf8,
+                vec![text("[12345678901234567890123456789,null]")],
+            ),
+        },
+        RecordedCellsTestCase {
             description: "a Tuple is kept as text under its own name",
             type_name: "Tuple(UInt8, String)",
             cells: &[Some("[1, \"a\"]")],

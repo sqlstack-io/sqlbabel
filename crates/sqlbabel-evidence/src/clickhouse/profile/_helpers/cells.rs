@@ -134,11 +134,11 @@ fn element(canonical: &str) -> Option<&str> {
     Some(arguments(inner, NULLABLE_ELEMENT_START).unwrap_or(inner))
 }
 
-/// How cells of the canonical type `canonical` decode.
+/// How cells of the canonical type `canonical` decode; an array of decimals or 128-bit integers stays text, since its JSON elements would round through a double.
 fn cells(canonical: &str) -> Cells {
     if let Some(inner) = element(canonical) {
         return match cells(inner) {
-            Cells::List(_) | Cells::Nothing => Cells::Text,
+            Cells::List(_) | Cells::Nothing | Cells::Decimal(..) | Cells::Int128 => Cells::Text,
             kind => Cells::List(Box::new(kind)),
         };
     }
