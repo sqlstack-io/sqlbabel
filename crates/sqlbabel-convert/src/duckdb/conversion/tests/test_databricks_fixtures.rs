@@ -1413,8 +1413,8 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
         },
         ConvertTestCase {
             description: "an aliased series projection keeps its qualified column and bounded remainders",
-            query: "SELECT min(CAST(((\"G\".\"S$Q\" + 128) % 256 - 128) AS DECIMAL(3,0))) AS lo FROM (SELECT CAST(range AS BIGINT) AS \"S$Q\" FROM range(300)) AS \"G\"",
-            expected_sql: "SELECT MIN(CAST((IF((`G`.`S$Q` + CAST('128' AS INT)) = -9223372036854775808 AND CAST('256' AS INT) = -1, (-(`G`.`S$Q` + CAST('128' AS INT))), ((`G`.`S$Q` + CAST('128' AS INT)) % CAST('256' AS INT))) - CAST('128' AS INT)) AS DECIMAL(3,0))) AS `lo` FROM (SELECT CAST(`range` AS BIGINT) AS `S$Q` FROM (SELECT 0L + id * (1L) AS `range` FROM RANGE(300))) AS `G`",
+            query: "SELECT min(CAST(((\"G\".\"S$Q\" + 128) % 256 - 128) AS DECIMAL(3,0))) AS lo, CAST(count(DISTINCT CAST((\"G\".\"S$Q\" % 128) AS DECIMAL(3,0))) AS DECIMAL(18,0)) AS n FROM (SELECT CAST(range AS BIGINT) AS \"S$Q\" FROM range(300)) AS \"G\"",
+            expected_sql: "SELECT MIN(CAST((IF((`G`.`S$Q` + CAST('128' AS INT)) = -9223372036854775808 AND CAST('256' AS INT) = -1, (-(`G`.`S$Q` + CAST('128' AS INT))), ((`G`.`S$Q` + CAST('128' AS INT)) % CAST('256' AS INT))) - CAST('128' AS INT)) AS DECIMAL(3,0))) AS `lo`, CAST(COUNT(DISTINCT CAST(IF(`G`.`S$Q` = -9223372036854775808 AND CAST('128' AS INT) = -1, (-`G`.`S$Q`), (`G`.`S$Q` % CAST('128' AS INT))) AS DECIMAL(3,0))) AS DECIMAL(18,0)) AS `n` FROM (SELECT CAST(`range` AS BIGINT) AS `S$Q` FROM (SELECT 0L + id * (1L) AS `range` FROM RANGE(300))) AS `G`",
         },
         ConvertTestCase {
             description: "a typed raise fails wherever it is evaluated",

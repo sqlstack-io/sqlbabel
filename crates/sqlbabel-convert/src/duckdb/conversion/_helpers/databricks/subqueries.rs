@@ -342,6 +342,7 @@ pub(super) fn derived_query(
             DatabricksInput {
                 columns: output.columns,
                 relation: Some((alias.clone(), alias)),
+                integer_series: source.integer_series,
                 ..DatabricksInput::default()
             },
         ));
