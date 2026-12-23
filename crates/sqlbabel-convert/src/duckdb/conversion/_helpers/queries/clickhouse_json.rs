@@ -95,6 +95,13 @@ pub(crate) fn json_read(
     };
     let (at, has) = located(j, path, log)?;
     documents(document, input, log)?;
+    for value in input.values(document, log)? {
+        if let Constant::Text(text) = value
+            && separates_lines(&text)
+        {
+            return Err(unsupported("JSON line separator"));
+        }
+    }
     if matches!(name, "json_extract") {
         let raw = format!("if({has}, JSONExtractRaw({j}, {at}), NULL)");
         return Ok((typed(&raw, DuckdbType::Json)?, DuckdbType::Json));
@@ -115,14 +122,28 @@ fn documents(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<Vec<Opt
             Constant::Null => Ok(None),
             Constant::Text(text) => {
                 plain_json(&text)?;
-                if text.split(|c: char| !(c == '-' || c.is_ascii_digit())).any(|t| t == "-0") {
+                if negative_zero(&text) {
                     return Err(unsupported("JSON number"));
                 }
-                Ok(serde_json::from_str(&text).ok())
+                serde_json::from_str(&text)
+                    .map(Some)
+                    .map_err(|_| unsupported("JSON text"))
             }
             _ => Err(unsupported("JSON text")),
         })
         .collect()
+}
+
+/// Whether `text` holds U+2028 or U+2029, raw or escaped, which ClickHouse escapes in raw JSON and DuckDB writes raw.
+fn separates_lines(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    text.contains(['\u{2028}', '\u{2029}']) || lower.contains("\\u2028") || lower.contains("\\u2029")
+}
+
+/// Whether a number of `text` is written `-0`, which DuckDB types as signed and ClickHouse reads as zero.
+fn negative_zero(text: &str) -> bool {
+    text.split(|c: char| c != '-' && !c.is_ascii_digit())
+        .any(|token| matches!(token, "-0"))
 }
 
 /// A literal path's ClickHouse accessor arguments after the document, and the test that `j` holds it: an index reads only inside an array.
@@ -234,21 +255,19 @@ pub(crate) fn json_call(
         return Ok(None);
     }
     let path = nodes.get(1);
-    if name == "json_valid" && args.len() == 1 {
-        for value in input.values(node, log)? {
-            match value {
-                Constant::Null => {}
-                Constant::Text(text) => valid_alike(&text)?,
-                _ => return Err(unsupported("JSON text")),
+    match (name, args.len()) {
+        ("json_valid", 1) => {
+            for value in input.values(node, log)? {
+                match value {
+                    Constant::Null => {}
+                    Constant::Text(text) => valid_alike(&text)?,
+                    _ => return Err(unsupported("JSON text")),
+                }
             }
+            return Ok(Some((format!("toBool(isValidJSON({j}))"), DuckdbType::Boolean)));
         }
-        return Ok(Some((format!("toBool(isValidJSON({j}))"), DuckdbType::Boolean)));
-    }
-    if !matches!(name, "json_type" | "json_array_length" | "json_exists" | "json_keys")
-        || args.len() > 2
-        || (name == "json_exists") != (args.len() == 2)
-    {
-        return Ok(None);
+        ("json_type" | "json_array_length" | "json_keys", 1 | 2) | ("json_exists", 2) => {}
+        _ => return Ok(None),
     }
     let known = documents(node, input, log)?;
     let (at, has) = match path {
@@ -260,7 +279,7 @@ pub(crate) fn json_call(
     };
     let present = |sql: String| match &has {
         Some(has) => format!("if({has}, {sql}, NULL)"),
-        None => sql,
+        None => format!("if({j} IS NULL, NULL, {sql})"),
     };
     let (sql, result) = match name {
         "json_type" => {
@@ -270,12 +289,15 @@ pub(crate) fn json_call(
             );
             (present(named), DuckdbType::Varchar)
         }
-        "json_array_length" => (
-            present(format!(
-                "toUInt64(if(JSONType({j}{at}) = 'Array', JSONLength({j}{at}), 0))"
-            )),
-            DuckdbType::Unsigned { bits: 64 },
-        ),
+        "json_array_length" => {
+            let length = present(format!(
+                "if(JSONType({j}{at}) = 'Array', JSONLength({j}{at}), 0)"
+            ));
+            return Ok(Some((
+                format!("CAST({length} AS Nullable(UInt64))"),
+                DuckdbType::Unsigned { bits: 64 },
+            )));
+        }
         "json_exists" => (format!("toBool({})", has.unwrap_or_default()), DuckdbType::Boolean),
         _ => {
             if known.iter().any(Option::is_none)

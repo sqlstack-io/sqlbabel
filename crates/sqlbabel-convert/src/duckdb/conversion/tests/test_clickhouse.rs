@@ -21,6 +21,16 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "CAST(if(abs(`src`.`n`) <= length(`src`.`x`), arrayElement(`src`.`x`, `src`.`n`), NULL) AS Nullable(Int32))",
         },
         ConvertTestCase {
+            description: "DuckDB names a JSON integer's type by its sign, where ClickHouse names both Int64",
+            query: "WITH t(i,j) AS (VALUES (1,'{\"a\": -5}'::JSON)) SELECT json_type(j, '$.a') AS r FROM t ORDER BY i",
+            expected_sql: "if(JSONExtractInt(`src`.`j`, 'a') < 0, 'BIGINT', 'UBIGINT')",
+        },
+        ConvertTestCase {
+            description: "a NULL document has no array length, where ClickHouse's if reads its NULL test as false",
+            query: "WITH t(i,j) AS (VALUES (1,'[1]'::JSON),(2,NULL)) SELECT json_array_length(j) AS r FROM t ORDER BY i",
+            expected_sql: "if(`src`.`j` IS NULL, NULL, if(JSONType(`src`.`j`) = 'Array', JSONLength(`src`.`j`), 0))",
+        },
+        ConvertTestCase {
             description: "a NULL needle has no list position",
             query: "WITH t(i,s,n) AS (VALUES (1,'',NULL::VARCHAR)) SELECT list_position(string_split(s, ','), n) AS r FROM t",
             expected_sql: "if(`src`.`n` IS NULL, NULL, nullIf(toInt32(indexOf(",
@@ -182,6 +192,16 @@ fn given_unproven_inputs_when_converting_then_refuse() {
         RefuseTestCase {
             description: "ClickHouse has no nullable array",
             query: "WITH t(i,x) AS (VALUES (1,[1]),(2,NULL)) SELECT length(x) AS r FROM t ORDER BY i",
+            expected_reason: "NULL list",
+        },
+        RefuseTestCase {
+            description: "DuckDB accepts a trailing comma as valid JSON, which ClickHouse rejects",
+            query: "WITH t(i,s) AS (VALUES (1,'[1,]')) SELECT json_valid(s) AS r FROM t ORDER BY i",
+            expected_reason: "JSON validity",
+        },
+        RefuseTestCase {
+            description: "ClickHouse has no NULL array for a document lacking the keys' path",
+            query: "WITH t(i,j) AS (VALUES (1,'{\"a\": 1}'::JSON)) SELECT json_keys(j, '$.b') AS r FROM t ORDER BY i",
             expected_reason: "NULL list",
         },
         RefuseTestCase {

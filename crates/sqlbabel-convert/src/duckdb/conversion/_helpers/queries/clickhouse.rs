@@ -664,10 +664,9 @@ fn arithmetic(
                 if ty != DuckdbType::Json {
                     return Err(unsupported("JSON operand"));
                 }
-                let name = if arrow == "->" {
-                    "json_extract"
-                } else {
-                    "json_extract_string"
+                let name = match arrow {
+                    "->" => "json_extract",
+                    _ => "json_extract_string",
                 };
                 return json_read(name, (&j, &nodes), input, log);
             }
