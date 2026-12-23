@@ -12,7 +12,8 @@ use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
 use crate::duckdb::conversion::_helpers::databricks::json_arrays::array_projection;
 use crate::duckdb::conversion::_helpers::databricks::json_kinds::literal_kinds;
 use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
-use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit};
+use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit, query};
+use crate::duckdb::conversion::_helpers::databricks::steps::canonical_json;
 use crate::duckdb::conversion::_helpers::databricks::variant_writers::writer_query;
 use crate::duckdb::conversion::_helpers::databricks::vectors::vector_query;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
@@ -156,6 +157,12 @@ pub(crate) fn json_query(
         && let Ok(result) = writer_query(node, false, log)
     {
         return Ok(result);
+    }
+    if helper == VARIANT_JSON_TEXT_V2
+        && let Ok(inner) = wrapped_query(node)
+        && canonical_json(&inner["select"]["expressions"][0]["alias"]["this"])?
+    {
+        return query(inner, log);
     }
     let node = if helper == VARIANT_JSON_TEXT_V2 {
         wrapped_query(node)?

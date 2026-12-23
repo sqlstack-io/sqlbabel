@@ -5,6 +5,7 @@ use std::io::{self, BufRead, Write};
 
 use serde_json::{Value, json};
 use sqlbabel_blocks::checking::constants::LOAD_H3;
+use sqlbabel_blocks::macros::constants::CREATE_HELPER_SCHEMA;
 use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_convert::duckdb::analysis::main::analyze_catalogue_effect::analyze_catalogue_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
@@ -88,7 +89,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             .map(|value| value.as_str().ok_or("invalid setup"))
             .collect::<Result<Vec<_>, _>>()?
             .join(";\n");
-        let registered = input.starts_with("CREATE SCHEMA") && *setup == helper_statements(&[sql]);
+        // The reader's H3 extension may precede the helper schema it registers.
+        let registered =
+            setup.iter().any(|s| s == CREATE_HELPER_SCHEMA) && *setup == helper_statements(&[sql]);
         // Loading the reader's H3 extension changes no state the query reads.
         let converted = if *setup == [LOAD_H3] {
             analyze_databricks(sql)
