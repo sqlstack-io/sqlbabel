@@ -240,9 +240,14 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             expected_reason: "list_reduce of an empty list",
         },
         RefuseTestCase {
-            description: "a wall-clock time a clock change skips or repeats names no single instant",
-            query: "WITH t(i,x) AS (VALUES (1,TIMESTAMP '2016-03-13 02:30:00')) SELECT x AT TIME ZONE 'America/New_York' AS r FROM t ORDER BY i",
+            description: "the engines' zone data differ for many zones outside 1971 to 2026, as for 1901 in Amsterdam",
+            query: "WITH t(i,x) AS (VALUES (1,TIMESTAMPTZ '1901-06-01 00:00:00+00')) SELECT x AT TIME ZONE 'Europe/Amsterdam' AS r FROM t ORDER BY i",
             expected_reason: "time zone",
+        },
+        RefuseTestCase {
+            description: "DuckDB 2 rejects the deprecated arrow form of a lambda",
+            query: "WITH t(i,x) AS (VALUES (1,[1,2])) SELECT list_transform(x, v -> v + 1) AS r FROM t ORDER BY i",
+            expected_reason: "arrow lambda",
         },
         RefuseTestCase {
             description: "DuckDB reads a slice with a negative step backwards",

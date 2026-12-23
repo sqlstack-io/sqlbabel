@@ -575,7 +575,7 @@ pub(crate) fn extract(
     Ok((format!("toInt64({func}({sql}))"), DuckdbType::BIGINT))
 }
 
-/// `x AT TIME ZONE 'zone'` for a known region zone: a TIMESTAMPTZ's wall-clock time in the zone, which every instant has exactly once, and a TIMESTAMP read as UTC. A TIMESTAMP in any other zone is refused, since a wall-clock time a clock change skips or repeats names no single instant.
+/// `x AT TIME ZONE 'UTC'`: a TIMESTAMPTZ's wall-clock time in UTC and a TIMESTAMP read as UTC. Any other zone is refused: DuckDB's and ClickHouse's zone data differ for many zones before 1971 and after 2026, ClickHouse takes zone names only in their exact case, and a wall-clock time a clock change skips or repeats names no single instant.
 pub(crate) fn at_time_zone(
     payload: &Value,
     input: &Input,
@@ -585,23 +585,14 @@ pub(crate) fn at_time_zone(
     let Some(Constant::Text(zone)) = literal(field(at, "zone"), log)?.constant else {
         return Err(unsupported("time zone"));
     };
-    let region = zone
-        .split_once('/')
-        .is_some_and(|(_, place)| !place.contains('/'))
-        && zone
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'/'));
-    let utc = zone.eq_ignore_ascii_case("UTC");
-    let (x, ty) = scalar(field(at, "this"), input, log)?;
-    match ty {
-        DuckdbType::TimestampTz if region || utc => {
-            let zone = if utc { "UTC" } else { zone.as_str() };
-            let wall = format!("toDateTime64(toString(toTimeZone({x}, '{zone}')), 6, 'UTC')");
-            Ok((typed(&wall, DuckdbType::Timestamp)?, DuckdbType::Timestamp))
-        }
-        DuckdbType::Timestamp if utc => {
-            Ok((typed(&x, DuckdbType::TimestampTz)?, DuckdbType::TimestampTz))
-        }
-        _ => Err(unsupported("time zone")),
+    if !zone.eq_ignore_ascii_case("UTC") {
+        return Err(unsupported("time zone"));
     }
+    let (x, ty) = scalar(field(at, "this"), input, log)?;
+    let ty = match ty {
+        DuckdbType::TimestampTz => DuckdbType::Timestamp,
+        DuckdbType::Timestamp => DuckdbType::TimestampTz,
+        _ => return Err(unsupported("time zone")),
+    };
+    Ok((typed(&x, ty)?, ty))
 }

@@ -10,7 +10,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
 };
 use crate::duckdb::conversion::_helpers::support::scope::Scope;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, identifier, list, node_kind, understood,
+    field, flag, identifier, list, node_kind, understood,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -22,7 +22,7 @@ enum Apply {
     Reduce,
 }
 
-/// A call of `name` whose second argument is a lambda; `None` where no argument is one.
+/// A call of `name` whose second argument is a lambda written `lambda x: ...`, the only form DuckDB 2 accepts; `None` where no argument is a lambda.
 pub(crate) fn lambda_call(
     name: &str,
     args: &[Value],
@@ -110,6 +110,9 @@ fn applied(
     )?;
     if list(lambda, "parameter_types").iter().any(|t| !t.is_null()) {
         return Err(unsupported("typed lambda parameter"));
+    }
+    if !flag(lambda, "colon") {
+        return Err(unsupported("arrow lambda"));
     }
     let names: Vec<String> = list(lambda, "parameters")
         .iter()
