@@ -2,13 +2,13 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::clickhouse::journal::_helpers::effects::write_effect;
 use crate::clickhouse::journal::_helpers::outcomes::{create_new, imported, pending_by_sql};
-use crate::clickhouse::journal::constants::NO_EFFECTS;
 use crate::clickhouse::journal::models::{ImportSummary, JournalRow, RowImport};
 use crate::errors::EvidenceError;
 use crate::pending::models::PendingCase;
 
-/// Writes the result of every pending case a statement in `journals` answers, matched by its SQL; an effect case stays pending, as ClickHouse evidence records none.
+/// Writes the result of every pending case a statement in `journals` answers, matched by its SQL; an effect case's SQL is its statements alone, which cases with other setups share, so it takes only the line naming it.
 pub fn import_clickhouse_journal(
     journals: &[PathBuf],
     (pending, results): (&Path, &Path),
@@ -32,10 +32,14 @@ pub fn import_clickhouse_journal(
                 summary.unmatched += 1;
                 continue;
             };
+            let answered = answered
+                .iter()
+                .filter(|case| case.effect.is_none() || case.case_reference == row.key);
             for case in answered {
                 match import_row((case, &row), (results, server_version))? {
                     RowImport::Rows => summary.rows += 1,
                     RowImport::Error => summary.errors += 1,
+                    RowImport::Effect => summary.effects += 1,
                     RowImport::AlreadyRecorded => summary.already_recorded += 1,
                     RowImport::NotRecordable(reason) => summary
                         .not_recordable
@@ -56,8 +60,8 @@ fn import_row(
     if metadata_path.exists() {
         return Ok(RowImport::AlreadyRecorded);
     }
-    if case.effect.is_some() {
-        return Ok(RowImport::NotRecordable(NO_EFFECTS.to_owned()));
+    if let Some(effect) = &case.effect {
+        return write_effect((case, effect, row), (results, server_version));
     }
     let result = match imported((case, row), server_version) {
         Ok(result) => result,

@@ -3,8 +3,10 @@
 use serde_json::json;
 use sqlbabel_compare::values::models::CanonicalValue;
 
+use crate::clickhouse::journal::main::import_clickhouse_journal::import_clickhouse_journal;
 use crate::clickhouse::journal::tests::helpers::import_twice;
-use crate::clickhouse::journal::tests::test_types::{Import, ImportTestCase};
+use crate::clickhouse::journal::tests::test_types::{EffectImportTestCase, Import, ImportTestCase};
+use crate::results::main::content_sha256::content_sha256;
 
 #[test]
 fn given_a_clickhouse_journal_line_when_imported_then_only_case_outcomes_are_recorded_once() {
@@ -128,6 +130,107 @@ fn given_a_clickhouse_journal_line_when_imported_then_only_case_outcomes_are_rec
         assert_eq!(
             import_twice(&test_case.fields, fragment),
             test_case.expected_import,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_effect_journal_line_when_imported_then_count_only_rows_the_statement_stored() {
+    const HASH: &str = "0000000000000000000000000000000000000000000000000000000000000002";
+    let statements = [
+        "INSERT INTO `t` (`a`) SELECT 1",
+        "ALTER TABLE `t` DELETE WHERE true",
+    ];
+    let probe = json!({"columns": [{"name": "a", "type_name": "Nullable(Int32)"}], "rows": [["1"]], "row_count": 1});
+    let test_cases = [
+        EffectImportTestCase {
+            description: "an insert counts the rows it wrote and a mutation counts none",
+            case_hash: HASH,
+            statements: json!([{"state": "SUCCEEDED", "written_rows": 1}, {"state": "SUCCEEDED", "written_rows": 0}]),
+            expected_receipt: Ok(vec![(Some(1), "INSERT"), (None, "ALTER TABLE DELETE")]),
+        },
+        EffectImportTestCase {
+            description: "an insert without written_rows has no count to compare",
+            case_hash: HASH,
+            statements: json!([{"state": "SUCCEEDED"}, {"state": "SUCCEEDED", "written_rows": 0}]),
+            expected_receipt: Err("no written_rows for a INSERT statement"),
+        },
+        EffectImportTestCase {
+            description: "a line answering another case's setup is not this case's outcome",
+            case_hash: "0000000000000000000000000000000000000000000000000000000000000003",
+            statements: json!([{"state": "SUCCEEDED", "written_rows": 1}, {"state": "SUCCEEDED", "written_rows": 0}]),
+            expected_receipt: Err("not this one"),
+        },
+    ];
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("temporary directory");
+        let (pending, results) = (
+            directory.path().join("pending"),
+            directory.path().join("results"),
+        );
+        std::fs::create_dir_all(&pending).expect("pending directory");
+        let source = statements.join("\n");
+        let case = json!({
+            "format": 1, "case_hash": HASH, "case_reference": "translation/dml/delete.toml#e001",
+            "source_dialect": "clickhouse", "session_parameters": {}, "source_sql": source,
+            "duckdb_version": "v2.0.1", "setup": ["CREATE TABLE `t` (`a` Nullable(Int32)) ENGINE = Memory"],
+            "effect": {"statements": statements, "probes": ["SELECT * FROM `t`"], "parts": {
+                "statements_sha256": "s", "setup_sha256": "u", "state_sha256": "p", "parameters_sha256": "q"}},
+        });
+        std::fs::write(pending.join(format!("{HASH}.json")), case.to_string())
+            .expect("pending case");
+        let line = json!({
+            "key": "translation/dml/delete.toml#e001", "construct": "dd.dml.delete",
+            "sql_sha256": content_sha256(source.as_bytes()), "recorded_at": "2026-12-23T00:00:00Z",
+            "state": "SUCCEEDED",
+            "effect": {"case_hash": test_case.case_hash, "statements": test_case.statements, "before": [probe], "after": [probe]},
+        });
+        let journal = directory.path().join("journal.jsonl");
+        std::fs::write(&journal, line.to_string()).expect("journal");
+        let summary = import_clickhouse_journal(&[journal], (&pending, &results), "26.1.12.23")
+            .expect("the journal imports");
+        let outcomes = |bytes: Vec<u8>| -> Vec<(Option<u64>, String)> {
+            let receipt: serde_json::Value = serde_json::from_slice(&bytes).expect("receipt JSON");
+            let listed = receipt["outcomes"].as_array().cloned().unwrap_or_default();
+            listed
+                .iter()
+                .map(|o| {
+                    (
+                        o["affected_rows"].as_u64(),
+                        o["command"].as_str().unwrap_or("").to_owned(),
+                    )
+                })
+                .collect()
+        };
+        let receipt = std::fs::read(results.join(format!("{HASH}.effect.json")))
+            .ok()
+            .map(outcomes);
+        let fragment = test_case.expected_receipt.as_ref().err().copied();
+        let recorded = summary
+            .not_recordable
+            .first()
+            .map(|(_, reason)| {
+                fragment
+                    .filter(|fragment| reason.contains(fragment))
+                    .map_or_else(|| reason.clone(), str::to_owned)
+            })
+            .map_or_else(|| Ok(receipt.unwrap_or_default()), Err);
+        let expected = test_case
+            .expected_receipt
+            .as_ref()
+            .map(|listed| {
+                listed
+                    .iter()
+                    .map(|(n, c)| (*n, (*c).to_owned()))
+                    .collect::<Vec<_>>()
+            })
+            .map_err(|fragment| (*fragment).to_owned());
+        assert_eq!(recorded, expected, "{}", test_case.description);
+        assert_eq!(
+            summary.effects,
+            usize::from(test_case.expected_receipt.is_ok()),
             "{}",
             test_case.description
         );
