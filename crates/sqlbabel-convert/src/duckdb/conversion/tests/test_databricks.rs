@@ -1111,6 +1111,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "nonzero fixed step",
         },
         RefuseTestCase {
+            description: "a grouping position names the construct it refuses",
+            query: "WITH t AS (SELECT 1 AS x, 'a' AS name) SELECT count(*) AS n, upper(name) AS u FROM t WHERE x IS NOT NULL GROUP BY 2",
+            expected_reason: "not a select-list position",
+        },
+        RefuseTestCase {
+            description: "a grouping expression names the construct it refuses",
+            query: "WITH t AS (SELECT 'a' AS name) SELECT upper(name) AS u FROM t GROUP BY upper(name)",
+            expected_reason: "must name a column, not a",
+        },
+        RefuseTestCase {
             description: "an unordered pick must not determine group order",
             query: "WITH t AS (SELECT 2 AS i, 1 AS g) SELECT g, first(i) AS i FROM t GROUP BY g ORDER BY i",
             expected_reason: "no Databricks rule for these arguments to first",

@@ -16,7 +16,7 @@ use crate::duckdb::profile::constants::{
     DUCKDB_VALUES_COLUMN,
 };
 use crate::lineage::constants::{DATE_PART_FUNCTIONS, WINDOW_ONLY_FUNCTIONS};
-use crate::lineage::models::{Engine, JoinConditionReach};
+use crate::lineage::models::{DuplicateOutputs, Engine, JoinConditionReach, ShadowingOutputs};
 use crate::lineage::models::{Lineage, LineageContext};
 use crate::lineage::types::DialectRules;
 use crate::lineage::types::ValueType;
@@ -32,6 +32,10 @@ impl DialectProfile for DuckDb {
 
     fn dialect(&self) -> Dialect {
         Dialect::DuckDB
+    }
+
+    fn value_keywords(&self) -> &'static [&'static str] {
+        &DUCKDB_VALUE_KEYWORDS
     }
 
     fn resolved_identifier(&self, name: &str, _quoted: bool) -> String {
@@ -98,6 +102,15 @@ impl DialectRules for DuckDbRules {
 
     fn refuses_distinct_order_by_unselected(&self) -> bool {
         false
+    }
+
+    fn shadowing_outputs(&self) -> ShadowingOutputs {
+        ShadowingOutputs {
+            order_names: true,
+            order_expressions: false,
+            having: true,
+            duplicates: DuplicateOutputs::LastAlias,
+        }
     }
 
     fn date_part_functions(&self) -> &'static [(&'static str, usize)] {
@@ -178,10 +191,6 @@ impl DialectRules for DuckDbRules {
 
     fn findings_keep_written_case(&self) -> bool {
         false
-    }
-
-    fn value_keywords(&self) -> &'static [&'static str] {
-        &DUCKDB_VALUE_KEYWORDS
     }
 
     fn single_join_prefers_left(&self) -> bool {

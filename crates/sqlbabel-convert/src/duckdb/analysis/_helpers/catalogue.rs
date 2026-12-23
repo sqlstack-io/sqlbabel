@@ -1,14 +1,17 @@
 //! Resolve a closed catalogue read without executing any setup SQL.
 
+use std::collections::BTreeSet;
+
 use regex::Regex;
 
 use crate::duckdb::analysis::_helpers::relations::relation_query;
 
 pub(super) const LOCAL: &str =
     "database_name = current_database() AND schema_name = current_schema()";
-const STAGE_GUARD: &str = "SELECT error('Stage scripts require a fresh database') WHERE EXISTS (SELECT 1 FROM duckdb_databases() WHERE lower(database_name) = '_sqlbabel')";
+pub(super) const STAGE_GUARD: &str = "SELECT error('Stage scripts require a fresh database') WHERE EXISTS (SELECT 1 FROM duckdb_databases() WHERE lower(database_name) = '_sqlbabel')";
 const TAG_COLUMNS: &str = "(object_name VARCHAR PRIMARY KEY, tag_value VARCHAR)";
 const NULL_TEXT: &str = "NULL::VARCHAR";
+const SCHEMA_READ: &str = r#"SELECT CURRENT_SCHEMA() AS "CURRENT_SCHEMA()""#;
 
 pub(super) fn fields<'a, const N: usize>(text: &'a str, pattern: &str) -> Option<[&'a str; N]> {
     let Ok(re) = Regex::new(&format!(r"\A{pattern}\z")) else {
@@ -96,7 +99,7 @@ fn database(steps: &[&str], sql: &str) -> Option<String> {
     {
         return None;
     }
-    let rest = if let [extra, tail @ ..] = rest
+    let (rest, second) = if let [extra, tail @ ..] = rest
         && let Some(other) = extra.strip_prefix(&format!("CREATE SCHEMA {db}."))
     {
         fields::<0>(other, r#""[A-Z_]+""#)?;
@@ -108,10 +111,21 @@ fn database(steps: &[&str], sql: &str) -> Option<String> {
         {
             return None;
         }
-        tail
+        (tail, Some(other))
     } else {
-        rest
+        (rest, None)
     };
+    if sql == SCHEMA_READ {
+        let mut current = None;
+        for step in rest {
+            let selected = step.strip_prefix(&format!("USE {db}."))?;
+            if selected != name && Some(selected) != second {
+                return None;
+            }
+            current = Some(selected.trim_matches('"'));
+        }
+        return Some(format!(r#"SELECT '{}' AS "CURRENT_SCHEMA()""#, current?));
+    }
     let path = rest
         .first()?
         .strip_prefix("CREATE TABLE ")?
@@ -119,6 +133,32 @@ fn database(steps: &[&str], sql: &str) -> Option<String> {
         .0;
     fields::<0>(path.strip_prefix(&format!("{db}.{name}."))?, r#""[A-Z_]+""#)?;
     tag(rest, path, sql)
+}
+
+fn variable_read(steps: &[&str], sql: &str) -> Option<String> {
+    let mut names: BTreeSet<&str> = BTreeSet::new();
+    for step in steps {
+        if let Some(name) = step.strip_prefix("RESET VARIABLE ") {
+            if !names.remove(name) {
+                return None;
+            }
+            continue;
+        }
+        let (name, value) = step.strip_prefix("SET VARIABLE ")?.split_once(" = ")?;
+        fields::<0>(name, r#""[A-Z_]+""#)?;
+        names.insert(name);
+        if let Some(text) = value.strip_prefix("'SELECT ") {
+            fields::<0>(text, r"[0-9]{1,8}'")?;
+        } else {
+            let [magnitude, digits] = fields(value, r"CAST\(-?([0-9]+) AS DECIMAL\(([1-9]),0\)\)")?;
+            if magnitude.len() > usize::from(digits.as_bytes()[0] - b'0') {
+                return None;
+            }
+        }
+    }
+    let item = r#"(?:\(-CAST\([0-9]+ AS DECIMAL\([1-9],0\)\)\)|CAST\((?:NULL AS VARCHAR|[0-9]+ AS DECIMAL\([1-9],0\))\)) AS "[A-Z_0-9]+""#;
+    fields::<0>(sql, &format!("SELECT {item}(?:, {item})*"))?;
+    Some(sql.to_owned())
 }
 
 fn function(create: &str, steps: &[&str], sql: &str) -> Option<String> {
@@ -209,6 +249,29 @@ fn stage(steps: &[&str], sql: &str) -> Option<String> {
         create,
         r"CREATE TABLE _sqlbabel\.stage_([a-z_]+) \(path VARCHAR PRIMARY KEY, content BLOB NOT NULL, written_at TIMESTAMPTZ DEFAULT current_timestamp\)",
     )?;
+    if sql
+        == format!("SELECT '{name}/' || path AS FILE_NAME FROM _sqlbabel.stage_{name} ORDER BY 1")
+    {
+        let mut paths: BTreeSet<String> = BTreeSet::new();
+        for transaction in tail.chunks(3) {
+            let ["BEGIN TRANSACTION", insert, "COMMIT"] = transaction else {
+                return None;
+            };
+            let [path] = fields(
+                insert.strip_prefix(&format!("INSERT INTO _sqlbabel.stage_{name} "))?,
+                r"\(path, content\) VALUES \('([a-zA-Z0-9_.-]+)', encode\('[0-9,-]+' \|\| chr\(10\)\)\)",
+            )?;
+            if !paths.insert(format!("('{name}/{path}')")) {
+                return None;
+            }
+        }
+        if !paths.is_empty() {
+            let rows = paths.into_iter().collect::<Vec<_>>().join(", ");
+            return Some(format!(
+                "SELECT * FROM (VALUES {rows}) AS files(FILE_NAME) ORDER BY FILE_NAME"
+            ));
+        }
+    }
     if let Some(table) = tail.first().and_then(|s| s.strip_prefix("CREATE TABLE ")) {
         let [path] = fields(table, r"(_sqlbabel\.tag_[A-Z_]+) .+")?;
         return tag(&tail, path, sql);
@@ -246,6 +309,9 @@ pub(crate) fn catalogue_query(setup: &str, sql: &str) -> Option<String> {
     }
     if first.starts_with("ATTACH ") {
         return database(&steps, sql);
+    }
+    if first.starts_with("SET VARIABLE ") {
+        return variable_read(&steps, sql);
     }
     if *first == STAGE_GUARD {
         return stage(rest, sql);

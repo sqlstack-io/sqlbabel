@@ -76,7 +76,17 @@ def test_given_an_inline_result_when_recording_then_the_answer_is_written_once(
     "test_case",
     [
         EffectTestCase(
-            "a successful delete", {"state": "SUCCEEDED", "command": "DELETE"}, "SUCCEEDED"
+            "a successful delete",
+            {"state": "SUCCEEDED", "command": "DELETE"},
+            "SUCCEEDED",
+            {"column_count": 0},
+        ),
+        EffectTestCase(
+            "a table copy declares a count column but returns no count",
+            {"state": "SUCCEEDED", "command": "CREATE"},
+            "SUCCEEDED",
+            {"columns": [{"name": "num_affected_rows"}]},
+            "CREATE TABLE extra AS SELECT 1 AS x",
         ),
         EffectTestCase(
             "an error still needs both probes",
@@ -89,6 +99,7 @@ def test_given_an_inline_result_when_recording_then_the_answer_is_written_once(
                 },
             },
             "FAILED",
+            {"column_count": 0},
         ),
     ],
     ids=lambda case: case.description,
@@ -109,12 +120,16 @@ def test_given_an_effect_when_recording_then_both_probes_share_one_disposable_sc
     client.require.side_effect = [VERSION, *SETTINGS, {}, {}, probe, probe, {}]
     client.execute.return_value = {
         "statement_id": "statement-two",
+        "manifest": {
+            "schema": test_case.schema,
+            "total_row_count": 0,
+        },
         "status": {
             "state": test_case.expected_state,
             "error": {"message": "[INVALID_ARGUMENT] bad value SQLSTATE: 22023"},
         },
     }
-    sql: str = "DELETE FROM items WHERE x = 2"
+    sql: str = test_case.sql
     pending: Path = tmp_path / "example.json"
     pending.write_text(
         json.dumps(

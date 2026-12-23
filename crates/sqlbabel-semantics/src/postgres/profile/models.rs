@@ -8,7 +8,7 @@ use crate::dialects::types::DialectProfile;
 use crate::lineage::constants::{
     DATE_PART_FUNCTIONS, SNOWFLAKE_VALUES_COLUMN, WINDOW_ONLY_FUNCTIONS,
 };
-use crate::lineage::models::{Engine, JoinConditionReach};
+use crate::lineage::models::{DuplicateOutputs, Engine, JoinConditionReach, ShadowingOutputs};
 use crate::lineage::models::{Lineage, LineageContext, NameFinding};
 use crate::lineage::types::DialectRules;
 use crate::lineage::types::ValueType;
@@ -33,6 +33,10 @@ impl DialectProfile for Postgres {
 
     fn dialect(&self) -> Dialect {
         Dialect::PostgreSQL
+    }
+
+    fn value_keywords(&self) -> &'static [&'static str] {
+        &[]
     }
 
     fn resolved_identifier(&self, name: &str, quoted: bool) -> String {
@@ -102,6 +106,15 @@ impl DialectRules for PostgresRules {
 
     fn refuses_distinct_order_by_unselected(&self) -> bool {
         false
+    }
+
+    fn shadowing_outputs(&self) -> ShadowingOutputs {
+        ShadowingOutputs {
+            order_names: true,
+            order_expressions: false,
+            having: false,
+            duplicates: DuplicateOutputs::AmbiguousUnlessEqual,
+        }
     }
 
     fn date_part_functions(&self) -> &'static [(&'static str, usize)] {
@@ -174,10 +187,6 @@ impl DialectRules for PostgresRules {
 
     fn findings_keep_written_case(&self) -> bool {
         false
-    }
-
-    fn value_keywords(&self) -> &'static [&'static str] {
-        &[]
     }
 
     fn single_join_prefers_left(&self) -> bool {

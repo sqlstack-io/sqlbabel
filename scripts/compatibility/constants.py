@@ -227,9 +227,21 @@ CONTRACT: str = "contract"
 METADATA_HASH: str = "metadata_sha256"
 ROUTE_MANIFEST: str = "d5fdc219341c4bb0d744bcd6d1a7e485ad5229ce05b16955c73bf88e34fb193e"
 ROUTE_CONTROLS: str = "62e43d1b7853982a3eb3404cdb000e6efc68f171cc801efdbb00115eeb1f4f39"
-ROUTE_REPLAY: str = "ccc7a48d388cd43f1f70aa89ed9aa2f81ed812243286cfb0991fd2efe9903a8f"
+ROUTE_EFFECTS: str = "a3b15a162c4f22d3c48a5573eaeec71daf6fa9156d520a1b6c5c384ab60bbd02"
+EFFECT_DONE: str = "done"
+BEFORE: str = "before"
+AFFECTED_ROWS: str = "affected_rows"
+CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
+    "comments": ("NAME", "DESCRIPTION"),
+    "sequences": ("NAME", "START_VALUE", "INCREMENT", "NEXT_VALUE", "ORDERED", "COMMENT"),
+    "stages": ("NAME", "STAGE_TYPE", "COMMENT"),
+    "tables": ("NAME", "KIND"),
+}
+STAGE_ROWS: str = "stage_rows"
+CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
+ROUTE_REPLAY: str = "bef0962beb8c8171a20888b963c49078c30d1650a768c60200fbeb17ebe54625"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
-ROUTE_OBSERVATIONS: str = "4bbe85c4a82107f6dfa2023b1e37772ba1c5670e63fbb41b3bcb213dad951fa1"
+ROUTE_OBSERVATIONS: str = "906e264e9f518b31bc28597fdfa3ccb8666bb209225fb44217d0c8ae065f670c"
 CLOSED_SETUP: str = "closed_setup"
 FROZEN_PERCENTILE: str = "f28f371438c4ac88435dab591cd461cc9b47957ee669ee1e53538d62616ccba3"
 REVIEWED_PERCENTILE: str = "f4c1d15b3802f94d3a2095589ccb74dfda0e7e98c886f9b117ecbea20c58943c"
@@ -303,6 +315,20 @@ FIXED: str = "FIXED"
 NUMERIC: str = "NUMERIC"
 BIGQUERY_NUMERIC: tuple[int, int] = (38, 9)
 SHAPE_ONLY: str = "shape_only"
+MATCHING_ERROR: str = "matching_error"
+ERROR_STATES: tuple[str, ...] = ("22012", "22003", "22018")
+RAISED_ERROR: str = (
+    r"(?:\[USER_RAISED_EXCEPTION\] )?(sqlbabel:[0-9]+#[a-f0-9]{12}: [^\n]*?)"
+    r"(?: SQLSTATE: P0001)?(?:\n|$)"
+)
+BIGQUERY_ERRORS: tuple[tuple[str, str], ...] = (
+    (r"division by zero: ", "22012"),
+    (r"numeric overflow casting to ", "22003"),
+    (r"Integer Overflow casting to ", "22003"),
+    (r"double overflow: ", "22003"),
+    (r"Floating point overflow in function: ", "22003"),
+    (r"Bad (?:int64|double|numeric|bignumeric) value: ", "22018"),
+)
 ALLOW: str = "allow"
 LOUD: str = "loud"
 UTC_ASSUMPTION: str = "session_timezone_utc"

@@ -8,6 +8,18 @@ fn given_invalid_catalogue_setup_when_reading_metadata_then_refuse() {
     let local = "database_name = current_database() AND schema_name = current_schema()";
     let test_cases = [
         MetricTestCase {
+            description: "a later valid schema cannot mask an unknown earlier selection",
+            setup: Some(r#"ATTACH ':memory:' AS "A"; CREATE SCHEMA "A"."STORE"; USE "A"."MISSING"; USE "A"."STORE""#.to_owned()),
+            query: r#"SELECT CURRENT_SCHEMA() AS "CURRENT_SCHEMA()""#.to_owned(),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "an overflowing assignment cannot be discarded before a constant read",
+            setup: Some(r#"SET VARIABLE "QTY" = CAST(-100 AS DECIMAL(2,0))"#.to_owned()),
+            query: r#"SELECT CAST(1 AS DECIMAL(1,0)) AS "N""#.to_owned(),
+            expected_sql: None,
+        },
+        MetricTestCase {
             description: "macro shadows a zero-argument catalogue lookup",
             setup: Some(r#"CREATE MACRO "CURRENT_DATABASE"(x DOUBLE) AS x * 2"#.to_owned()),
             query: format!(r#"SELECT function_name AS "name", coalesce(comment, 'user-defined function') AS "description", 'SQL' AS "language" FROM duckdb_functions() WHERE {local} AND function_type = 'macro' AND function_name = 'CURRENT_DATABASE'"#),

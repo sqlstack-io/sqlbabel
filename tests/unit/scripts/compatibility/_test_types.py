@@ -162,6 +162,25 @@ class RouteObservationTestCase:
 
 
 @dataclass(frozen=True)
+class RouteErrorTestCase:
+    description: str
+    dialect: str
+    sqlstate: str
+    message: str
+    reader: str
+    expected_observation: str
+    source_state: str = "22012"
+
+
+@dataclass(frozen=True)
+class RouteTriggerTestCase:
+    description: str
+    observed: str
+    expected_guard_gap: str | None
+    expected_policy_gap: str | None
+
+
+@dataclass(frozen=True)
 class RouteArrayTestCase:
     description: str
     target: str

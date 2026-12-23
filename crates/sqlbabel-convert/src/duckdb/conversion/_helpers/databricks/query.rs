@@ -15,7 +15,7 @@ use crate::duckdb::conversion::_helpers::databricks::clock_precision::{
 };
 use crate::duckdb::conversion::_helpers::databricks::collections::bounded_collection;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    bound_column, column, expression, name, string_literal,
+    bound_column, column, expression, name, result_alias, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::files::file_query;
 use crate::duckdb::conversion::_helpers::databricks::fixtures::exact_clock_inputs;
@@ -1385,6 +1385,7 @@ pub(super) fn relation(
                 let from = if matches!(key.as_str(), "unnest") {
                     format!(" FROM (SELECT col AS `unnest` FROM {sql})")
                 } else {
+                    input.integer_series = ty == DuckdbType::BIGINT;
                     format!(" FROM {sql}")
                 };
                 input.columns.push((key, ty));
@@ -1854,10 +1855,7 @@ pub(super) fn project(
     let mut fields: Vec<String> = Vec::new();
     for item in items {
         let (alias, value) = match node_kind(item) {
-            Some(("alias", payload)) => {
-                let alias = understood(payload, "alias", &["alias", "this"])?;
-                (name(field(alias, "alias"))?, field(alias, "this"))
-            }
+            Some(("alias", payload)) => result_alias(payload, input.columns.is_empty())?,
             Some(("column", payload)) if input.generated.is_some() => {
                 (name(&payload["name"])?, item)
             }

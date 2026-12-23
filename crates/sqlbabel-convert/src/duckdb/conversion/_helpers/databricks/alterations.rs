@@ -6,7 +6,8 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::Expression;
 
 use crate::duckdb::conversion::_helpers::databricks::effects::{
-    checked, destination, insert, insert_from, local_table, tree, unsupported,
+    checked, column_type, destination, insert, insert_from, local_table, mutation, tree,
+    unsupported,
 };
 use crate::duckdb::conversion::_helpers::databricks::expressions::name;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
@@ -28,6 +29,51 @@ pub(crate) fn column_comment(node: &Value, table: &str, input: &Input) -> Result
     checked(format!(
         "ALTER TABLE `{table}` ALTER COLUMN `{key}` COMMENT '{text}'"
     ))
+}
+
+pub(crate) fn relation_comment(
+    node: &Value,
+    relation: &str,
+    view: bool,
+) -> Result<String, Refusal> {
+    understood(node, "comment", &["this", "kind", "expression"])?;
+    let kind = if view { "VIEW" } else { "TABLE" };
+    if node["kind"] != kind || !local_table(&node["this"]["table"])?.eq_ignore_ascii_case(relation)
+    {
+        return Err(unsupported("comment must target the declared relation"));
+    }
+    let text = if node["expression"].get("null").is_some() {
+        "NULL".to_owned()
+    } else {
+        let value = literal(&node["expression"])?;
+        if value.is_empty() || value.contains(['\'', '\\', '$', '\0']) {
+            return Err(unsupported("expected a nonempty plain literal comment"));
+        }
+        format!("'{value}'")
+    };
+    checked(format!("COMMENT ON TABLE `{relation}` IS {text}"))
+}
+
+pub(crate) fn comment_view(node: &Value, table: &str) -> Result<String, Refusal> {
+    understood(
+        node,
+        "create_view",
+        &["name", "query", "security_sql_style"],
+    )?;
+    let view = local_table(&node["name"])?;
+    let query = &node["query"]["select"];
+    let fields = understood(query, "select", &["expressions", "from"])?;
+    let from = understood(&query["from"], "from", &["expressions"])?;
+    let [item] = list(fields, "expressions") else {
+        return Err(unsupported("expected a view over all table columns"));
+    };
+    understood(&item["star"], "star", &[])?;
+    if view.eq_ignore_ascii_case(table)
+        || !matches!(list(from, "expressions"), [source] if local_table(&source["table"])?.eq_ignore_ascii_case(table))
+    {
+        return Err(unsupported("expected a fresh view of the declared table"));
+    }
+    Ok(view)
 }
 
 fn action<'a>(statement: &'a Value, table: &str) -> Result<(&'a str, &'a Value), Refusal> {
@@ -77,6 +123,29 @@ pub(crate) fn alter_columns(
     let statement = tree(first)?;
     let mut output = input.clone();
     let (change, property) = match action(&statement, table)? {
+        ("AddColumn", payload) => {
+            understood(payload, "add_column", &["column"])?;
+            let column = &payload["column"];
+            understood(column, "column", &["name", "data_type"])?;
+            let key = name(&column["name"])?;
+            if !column["nullable"].is_null()
+                || input
+                    .columns
+                    .iter()
+                    .any(|(other, _)| key.eq_ignore_ascii_case(other))
+            {
+                return Err(unsupported("expected a fresh nullable column"));
+            }
+            let (sql, ty) = column_type(&column["data_type"], true)?;
+            output.columns.push((key.clone(), ty));
+            let mut writes = vec![checked(format!(
+                "ALTER TABLE `{table}` ADD COLUMNS (`{key}` {sql})"
+            ))?];
+            for item in rest {
+                writes.push(mutation(&tree(item)?, table, &output, log)?);
+            }
+            return Ok((create.to_owned(), writes));
+        }
         ("DropColumn", payload) => {
             understood(payload, "drop_column", &["name"])?;
             let (key, _) = destination(&payload["name"], input)?;

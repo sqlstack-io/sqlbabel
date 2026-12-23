@@ -23,7 +23,15 @@ from scripts.compatibility._helpers.receipts import (
 )
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
-from scripts.compatibility._helpers.route_rows import closed_sites, compare_rows, reviewed_warning
+from scripts.compatibility._helpers.route_rows import (
+    closed_sites,
+    compare_rows,
+    effect_key,
+    effect_receipts,
+    raised_message,
+    replay_effect,
+    reviewed_warning,
+)
 from scripts.compatibility._helpers.writers import (
     attach_supplements,
     reader_rows,
@@ -50,6 +58,7 @@ from scripts.compatibility.constants import (
     FROZEN_SORT,
     LOUD,
     MATCH,
+    MATCHING_ERROR,
     REVIEWED_JSON,
     REVIEWED_NUMERIC_RANGE,
     REVIEWED_PERCENTILE,
@@ -57,6 +66,7 @@ from scripts.compatibility.constants import (
     ROWS,
     SHAPE_ONLY,
     SNOWFLAKE,
+    SUPPLEMENT,
     UNPROVED,
     UTC,
     UTC_ASSUMPTION,
@@ -66,6 +76,20 @@ from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from scripts.duckshop_measure.constants import REPLAY_SESSION
 from sqlbabel import _native
+
+
+def _bound_read(*, row: Row, supplemental: Row | None) -> bool:
+    if row["effect"] or row["baseline_statement"]["outcome"] != MATCH or not supplemental:
+        return False
+    result: Row = supplemental.get(SUPPLEMENT, {})
+    return (
+        result.get("target") == DATABRICKS
+        and result.get("source") == row["hash"]
+        and result.get("source_context")
+        == fingerprint(
+            {k: row[k] for k in ("source_setup", "source_sql", "parameters", "order", "pin")}
+        )
+    )
 
 
 def _gap(
@@ -92,7 +116,11 @@ def _gap(
     if (
         row["bindings"]
         or row["clock"]
-        or (row["source_setup"] and not row["conversion"]["setup"])
+        or (
+            row["source_setup"]
+            and not row["conversion"]["setup"]
+            and not _bound_read(row=row, supplemental=supplemental)
+        )
         or link["program"]["setup"]
     ):
         return "context_review"
@@ -199,6 +227,16 @@ def _guard_gap(
     return None
 
 
+def _observed_trigger(*, link: Row, observed: str, receipt: Row) -> Row:
+    """A target that raised the reader's own error has triggered that guard on this input."""
+    raised: str | None = (
+        raised_message(json.loads(receipt["metadata"])) if observed == MATCHING_ERROR else None
+    )
+    if raised is None:
+        return link
+    return {**link, "controls": {**link.get("controls", {}), raised: link["key"]}}
+
+
 def _policies(*, root: Path, target: str, suffix: str) -> tuple[Row, Row]:
     return (
         _unchanged_rules(
@@ -234,7 +272,10 @@ def _policy_gap(
     if guard:
         return guard
     outcome: str = row["baseline_statement"]["outcome"]
-    if outcome != MATCH and not (outcome == SHAPE_ONLY and observed == ROWS):
+    if outcome != MATCH and not (
+        (outcome == SHAPE_ONLY and observed == ROWS)
+        or (outcome == MATCHING_ERROR and observed == MATCHING_ERROR)
+    ):
         return "reader_not_exact"
     first: Row = conversion["provenance"]["divergences"]
     second: Row = program.get("divergences", {})
@@ -346,6 +387,17 @@ def _replay_inputs(
     return row, {**link, "controls": proof}, supplemental
 
 
+def _effect_link(
+    *, row: Row, link: Row, program: Row, effects: dict[str, Row], results: Path
+) -> tuple[Row, str | None]:
+    key: str = effect_key(row=row, program=program)
+    if key not in effects:
+        return link, None
+    bound: Row = setup_link(link=link, program=program)
+    bound.update(key=key, metadata_sha256=fingerprint(effects[key]))
+    return bound, replay_effect(row=row, program=program, receipt=effects[key], results=results)
+
+
 def compose(*, directory: Path, root: Path, target: str) -> Row:
     pin: Row = tomllib.loads(Path("evidence.toml").read_text())["pins"][SNOWFLAKE]
     results: Path = pinned_snapshot(dialect=SNOWFLAKE, pin=pin) / "convert/snowflake/results"
@@ -376,6 +428,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
     )
     observations_by_sql: dict[tuple[str, str, str], Row] = backfill(root=root, target=target)
     controls: dict[tuple[str, str, str], list[Row]] = route_controls(target)
+    effects: dict[str, Row] = effect_receipts() if target == DATABRICKS else {}
     rows: Iterator[Row] = reader_rows(contracts=directory / "reader-contracts.jsonl", links=links)
     with (
         duckdb.connect(config={"enable_external_access": False}) as connection,
@@ -389,7 +442,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
             if row["pin"] != pin or link != expected:
                 raise InputMismatch(f"stale route: {row['ref']}")
             identity: tuple[str, str] = row["mode"], row["ref"]
-            if identity in setups:
+            if identity in setups and not row["effect"]:
                 link = setup_link(link=link, program=setups[identity])
             replay, link, supplemental = _replay_inputs(
                 connection=connection,
@@ -407,6 +460,11 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
             )
             observed: str | None = None
             warning: str | None = None
+            if row["effect"] and identity in setups:
+                link, observed = _effect_link(
+                    row=row, link=link, program=setups[identity], effects=effects, results=results
+                )
+                reason = observed or reason
             if reason is None:
                 receipt: Row = supplemental or receipts[link["key"]]
                 observed, middle = compare_rows(
@@ -425,7 +483,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                 reason = (
                     _policy_gap(
                         row=row,
-                        link=link,
+                        link=_observed_trigger(link=link, observed=observed, receipt=receipt),
                         previous=previous
                         if not supplemental or (previous and supplemental.get("rechecked"))
                         else None,
@@ -526,6 +584,7 @@ def _mode_reports(
             "eligible": len(report[mode]["forms"]),
             "obligations": report[mode]["obligations"],
             "nonempty_cases": report[mode]["counts"][ROWS] + len(report[mode]["known_differences"]),
+            "matching_errors": report[mode]["counts"][MATCHING_ERROR],
             "known_differences": len(report[mode]["known_differences"]),
             "mismatches": len(report[mode]["mismatches"]),
         }
