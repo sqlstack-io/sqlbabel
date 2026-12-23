@@ -150,6 +150,14 @@ pub const DECIMAL_TEXT_PATTERN: &str = "[+-]?([0-9]+[.]?[0-9]*|[.][0-9]+)([eE][+
 pub const BARE_EXPONENT_PATTERN: &str = "[+-]?([0-9]+[.]?[0-9]*|[.][0-9]+)[eE]";
 /// An exponent without a mantissa, which Snowflake reads as zero.
 pub const MANTISSA_FREE_PATTERN: &str = "[eE][+-]?[0-9]+";
+/// Number text without a digit: a sign, a lone point or an exponent marker, but not a bare sign, which Snowflake reads as zero.
+pub const DIGITLESS_NUMBER_PATTERN: &str = "[+-]?([.]([eE][+-]?[0-9]*)?|[eE][+-]?[0-9]*)";
+/// Hexadecimal text that Snowflake reads as a FLOAT: hex digits with an optional point and binary exponent.
+pub const HEX_FLOAT_PATTERN: &str =
+    "[+-]?0[xX]([0-9a-fA-F]+[.]?[0-9a-fA-F]*|[.][0-9a-fA-F]+)([pP][+-]?[0-9]+)?";
+/// Why converted SQL raises where Snowflake reads hexadecimal text as a FLOAT.
+pub const HEX_FLOAT_MESSAGE: &str =
+    "Hexadecimal numeric text is not converted; Snowflake reads it as a hexadecimal FLOAT";
 /// The longest argument a block repeats inline; a longer one is bound once, so nesting stays linear.
 pub const INLINE_ARGUMENT_LIMIT: usize = 256;
 /// Whitespace conversions ignore around a value (space, tab, line feed; not no-break space).

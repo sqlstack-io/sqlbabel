@@ -1173,7 +1173,7 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     if vector and normalize and VECTOR_NORM in target:
         tags.update(
             re.findall(
-                r"sqlbabel\.variant_float_v1\('#([a-f0-9]{12})', json_extract\(list_transform\(",
+                r"sqlbabel\.variant_float_v[12]\('#([a-f0-9]{12})', json_extract\(list_transform\(",
                 sql,
             )
         )

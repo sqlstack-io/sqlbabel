@@ -2,7 +2,8 @@
 
 use crate::blocks::_helpers::text::space_trimmed;
 use crate::blocks::constants::{
-    BARE_EXPONENT_PATTERN, DECIMAL_TEXT_PATTERN, MANTISSA_FREE_PATTERN, MAX_DECIMAL_PRECISION,
+    BARE_EXPONENT_PATTERN, DECIMAL_TEXT_PATTERN, DIGITLESS_NUMBER_PATTERN, MANTISSA_FREE_PATTERN,
+    MAX_DECIMAL_PRECISION,
 };
 use crate::blocks::models::NumberTarget;
 
@@ -26,7 +27,7 @@ pub(crate) fn read_trimmed_number(sql: &str, target: &NumberTarget) -> String {
          CASE WHEN regexp_matches({trimmed}, '[eE]') AND abs({}) > {largest} THEN {overflow} \
          WHEN regexp_full_match({trimmed}, '{DECIMAL_TEXT_PATTERN}|{BARE_EXPONENT_PATTERN}') \
          THEN coalesce({}, {overflow}) \
-         WHEN regexp_full_match({trimmed}, '{MANTISSA_FREE_PATTERN}') THEN {} \
+         WHEN regexp_full_match({trimmed}, '{DIGITLESS_NUMBER_PATTERN}') THEN {} \
          ELSE {} END)[1] END)",
         space_trimmed(sql),
         wrapped(&target.try_cast, trimmed),
