@@ -152,6 +152,7 @@ impl Parser {
                 order_by: Vec::new(),
                 limit: None,
                 ignore_nulls: None,
+                quoted,
                 ..AggregateFunction::default()
             }));
 
@@ -202,6 +203,7 @@ impl Parser {
                 order_by,
                 limit: agg_limit,
                 ignore_nulls,
+                quoted,
                 ..AggregateFunction::default()
             })))
         } else {
