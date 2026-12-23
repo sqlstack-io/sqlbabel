@@ -405,8 +405,7 @@ fn tagged(mut formula: String, messages: &[&str]) -> Option<String> {
     Some(formula)
 }
 
-/// A pattern column behind the reader's recorded-syntax guard, as the guarded Java pattern.
-/// Both engines run the same guard; only its end anchor needs Java's `\z`.
+/// A pattern column behind the reader's recorded-syntax guard, as the same guard over a Java pattern.
 fn guarded_column(node: &Value, input: &DatabricksInput) -> Result<Option<String>, Refusal> {
     let args = &node["subscript"]["this"]["function"]["args"];
     let Some(column) = args[0]["array"]["expressions"][0].get("column") else {
@@ -468,9 +467,7 @@ fn flag_column(node: &Value, input: &DatabricksInput) -> Result<Option<String>, 
     )))
 }
 
-/// Full matches against a guarded pattern column, behind optional parameter flags. UNIX_LINES
-/// gives `.` RE2's meaning, `&\&` keeps `&&` literal in a bracket expression, and a
-/// case-insensitive match is limited to ASCII text, where Java and RE2 fold case alike.
+/// Full matches against a guarded pattern column with optional flags, evaluated so its guards raise beside NULL.
 fn column_match(
     subject: &str,
     pattern: &Value,
@@ -498,8 +495,6 @@ fn column_match(
         string_literal(r"&\&"),
         string_literal(r")\z")
     );
-    // An array evaluates the pattern, so its guards raise even beside a NULL subject, as in
-    // DuckDB; RLIKE alone would skip its pattern there.
     if flags.is_none() {
         return Ok(Some(format!(
             "TRANSFORM(ARRAY({java}), q -> {subject} RLIKE q)[0]"

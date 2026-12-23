@@ -30,6 +30,24 @@ pub const FIXTURE_RULE: &str = "duckdb.fixture";
 pub const QUERY_RULE: &str = "duckdb.query";
 /// The rule writing an aggregate over a group's rows.
 pub const AGGREGATE_RULE: &str = "duckdb.aggregate";
+/// DuckDB's list map, whose one-element form applies a lambda to a single value.
+pub(crate) const LIST_TRANSFORM: &str = "list_transform";
+/// DuckDB's longitude of an H3 cell centre; its sibling reads the latitude.
+pub(crate) const H3_CELL_TO_LNG: &str = "h3_cell_to_lng";
+/// DuckDB's H3 cell from a latitude, longitude and resolution.
+pub(crate) const H3_LATLNG_TO_CELL: &str = "h3_latlng_to_cell";
+/// DuckDB's H3 grid distance between two cells.
+pub(crate) const H3_GRID_DISTANCE: &str = "h3_grid_distance";
+/// DuckDB's H3 cell boundary as WKT, whose vertex count alone is portable.
+pub(crate) const H3_CELL_TO_BOUNDARY_WKT: &str = "h3_cell_to_boundary_wkt";
+/// DuckDB's text split, used here to count boundary vertices.
+pub(crate) const STRING_SPLIT: &str = "string_split";
+/// The separator between WKT boundary vertices.
+pub(crate) const VERTEX_SEPARATOR: &str = ",";
+/// DuckDB's extraction of every regular expression match from a text.
+pub(crate) const REGEXP_EXTRACT_ALL: &str = "regexp_extract_all";
+/// A plain decimal numeral whose matches parse to the same DOUBLE on both engines.
+pub(crate) const DECIMAL_NUMERAL_PATTERN: &str = r"-?[0-9]{1,3}(?:\.[0-9]{1,9})?";
 /// The rule writing `GROUP BY`, its grouping sets and `HAVING`.
 pub const GROUPING_RULE: &str = "duckdb.grouping";
 /// The rule writing a window function over `OVER (...)`, `QUALIFY` and a named window written out in place.

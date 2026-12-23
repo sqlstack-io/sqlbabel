@@ -18,7 +18,7 @@ use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, node_kind, outside, understood,
 };
-use crate::duckdb::conversion::constants::LAMBDA_RULE;
+use crate::duckdb::conversion::constants::{LAMBDA_RULE, LIST_TRANSFORM};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 type Scalar = (String, DuckdbType);
@@ -298,7 +298,6 @@ fn singleton(
         let Ok((value, bound)) = expression(item, input, log) else {
             return Ok(None);
         };
-        // A coordinate or cell pair binds as an array the body reads by position.
         if !plain(&bound)
             && bound != DuckdbType::list_of(DuckdbType::Double)
             && bound != DuckdbType::list_of(DuckdbType::BIGINT)
@@ -325,8 +324,7 @@ fn singleton(
     )))
 }
 
-/// `list_transform([x], lambda p: body)[1]` applies the body to `x` once, so its result may be
-/// a coordinate pair, which no list may hold here.
+/// `list_transform([x], lambda p: body)[1]` applies the body once, so it may return a coordinate pair.
 pub(super) fn applied(
     node: &Value,
     input: &Input,
@@ -341,7 +339,7 @@ pub(super) fn applied(
         return Ok(None);
     };
     let index = &node["subscript"]["index"]["literal"];
-    if op != "list_transform"
+    if op != LIST_TRANSFORM
         || index["literal_type"].as_str() != Some("number")
         || index["value"].as_str() != Some("1")
     {

@@ -18,7 +18,6 @@ pub(super) fn databricks_query(
     sql: &str,
     tables: Option<&serde_json::Map<String, serde_json::Value>>,
 ) -> Result<Converted, Refusal> {
-    // Loading the reader's H3 extension changes no state the query reads.
     let sql = sql
         .trim_start()
         .strip_prefix(LOAD_H3)

@@ -47,9 +47,10 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     ARITHMETIC_RULE, BITWISE_RULE, CASE_KIND, CAST_RULE, COMPARISON_RULE, CONDITIONAL_RULE,
-    DATE_DISTANCE_DIGITS, DOUBLE_DECIMAL_DIGITS, INT64_DECIMAL_WIDTH, LIST_RULE, LITERAL_RULE,
-    LOGIC_RULE, MAX_DECIMAL_PRECISION, MEDIAN_BIGINT_DIGITS, NUMERIC_INTEGER_DIGITS, NUMERIC_SCALE,
-    TEMPORAL_RULE, TEXT_RULE,
+    DATE_DISTANCE_DIGITS, DECIMAL_NUMERAL_PATTERN, DOUBLE_DECIMAL_DIGITS, H3_GRID_DISTANCE,
+    H3_LATLNG_TO_CELL, INT64_DECIMAL_WIDTH, LIST_RULE, LITERAL_RULE, LOGIC_RULE,
+    MAX_DECIMAL_PRECISION, MEDIAN_BIGINT_DIGITS, NUMERIC_INTEGER_DIGITS, NUMERIC_SCALE,
+    REGEXP_EXTRACT_ALL, TEMPORAL_RULE, TEXT_RULE,
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
@@ -398,9 +399,8 @@ pub(super) fn expression(
         "comprehension" => comprehension(payload, columns, log),
         "array" => array(payload, None, columns, log),
         "subscript" => subscript(node, columns, log),
-        // A whole decimal either fits BIGINT exactly or becomes NULL on both engines.
         "try_cast"
-            if target_type(&payload["to"]).ok() == Some(DuckdbType::BIGINT)
+            if target_type(&payload["to"]).is_ok_and(|to| to == DuckdbType::BIGINT)
                 && let Ok((sql, DuckdbType::Decimal { scale: 0, .. })) =
                     emit(field(understood(payload, kind, &["this", "to"])?, "this")) =>
         {
@@ -762,26 +762,23 @@ fn cast(
             target,
         ));
     }
-    // Every H3 cell index is below 0x09 << 56, which has 18 digits, and a grid distance is
-    // below the 6e14 cells of the finest resolution.
     if let DuckdbType::Decimal {
         precision: 18..,
         scale: 0,
     } = target
         && let Some(call) = value["function"]["name"].as_str()
-        && (call.eq_ignore_ascii_case("h3_latlng_to_cell")
-            || call.eq_ignore_ascii_case("h3_grid_distance"))
+        && (call.eq_ignore_ascii_case(H3_LATLNG_TO_CELL)
+            || call.eq_ignore_ascii_case(H3_GRID_DISTANCE))
         && let (sql, DuckdbType::Unsigned { bits: 64 } | DuckdbType::BIGINT) =
             expression(value, columns, log)?
     {
         let spelling = cast_type(target, target)?;
         return Ok((format!("CAST({sql} AS {spelling})"), target));
     }
-    // Matches of a plain decimal numeral pattern parse to the same DOUBLE on both engines.
     if target == DuckdbType::list_of(DuckdbType::Double)
         && let Ok((op, [_, pattern])) = scalar(&value["function"])
-        && op == "regexp_extract_all"
-        && text_literal(pattern).is_ok_and(|p| p == r"-?[0-9]{1,3}(?:\.[0-9]{1,9})?")
+        && op == REGEXP_EXTRACT_ALL
+        && text_literal(pattern).is_ok_and(|p| p == DECIMAL_NUMERAL_PATTERN)
         && let (sql, ty) = expression(value, columns, log)?
         && ty == DuckdbType::list_of(DuckdbType::Varchar)
     {
@@ -1456,7 +1453,6 @@ fn subscript(
     if ty == DuckdbType::list_of(DuckdbType::Blob) {
         return element_at(&sql, DuckdbType::Blob, &index);
     }
-    // A transform's decimal results keep their declared type in the Databricks array.
     if let DuckdbType::List(element) = ty
         && let decimal @ DuckdbType::Decimal { .. } = element.get()
         && field(fields, "this").get("function").is_some()

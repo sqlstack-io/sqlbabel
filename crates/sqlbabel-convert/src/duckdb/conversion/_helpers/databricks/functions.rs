@@ -387,7 +387,6 @@ fn eager_call(
             ));
         }
     }
-    // Databricks evaluates only the selected IF branch, so the guard raises only where DuckDB's does.
     if let ("if", [test, value, failure]) = (name.as_str(), raw)
         && let Some(message) = guard_failure(failure)?
     {

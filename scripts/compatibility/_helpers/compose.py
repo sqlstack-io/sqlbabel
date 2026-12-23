@@ -234,7 +234,6 @@ def _observed_trigger(*, link: Row, observed: str, receipt: Row) -> Row:
     )
     if raised is None:
         return link
-    # A setup-bound program's observation is keyed by its SQL digest.
     key: str = link.get("key") or digest(link["program"]["sql"].encode())
     return {**link, "controls": {**link.get("controls", {}), raised: key}}
 

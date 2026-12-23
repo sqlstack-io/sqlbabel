@@ -11,6 +11,10 @@ use sqlbabel_blocks::spatial::main::valid::valid;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::constants::{
+    H3_CELL_TO_BOUNDARY_WKT, H3_CELL_TO_LNG, STRING_SPLIT, VERTEX_SEPARATOR,
+};
+
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     bound_column, guard_failure, string_literal,
 };
@@ -39,13 +43,10 @@ fn hash_precision(node: &Value) -> Option<u64> {
     }
 }
 
-/// Native H3 calls whose Databricks counterpart returns the same value over the same domain.
+/// Native H3 calls with a Databricks counterpart over the same domain, wrapping longitudes and guarding cells.
 pub(super) fn h3_call(name: &str, args: &[(String, DuckdbType)]) -> Option<(String, DuckdbType)> {
     use DuckdbType::{Boolean, Double, Unsigned, Varchar};
-    // DuckDB reads only the resolution bits; Databricks would reject an invalid cell instead.
     let level = |cell: &str| format!("CAST(SHIFTRIGHT({cell}, 52) & 15 AS INT)");
-    // H3 wraps any longitude, but Databricks rejects one outside [-180, 180], so the
-    // translation wraps it first; both ends of that range name the same cells.
     let located = |function: &str, (lat, lng, res): (&str, &str, &str)| {
         format!(
             "CASE WHEN ABS({lat}) > 90 THEN RAISE_ERROR('Outside the supported H3 coordinate domain') ELSE {function}(CASE WHEN ABS({lng}) > 180 THEN {lng} - 360 * ROUND({lng} / 360) ELSE {lng} END, {lat}, {res}) END"
@@ -64,9 +65,8 @@ pub(super) fn h3_call(name: &str, args: &[(String, DuckdbType)]) -> Option<(Stri
             "h3_latlng_to_cell_string",
             [(lat, Double), (lng, Double), (res, DuckdbType::INTEGER)],
         ) => (located("H3_LONGLATASH3STRING", (lat, lng, res)), Varchar),
-        // Databricks spells a cell's centre only as a longitude, latitude point.
         ("h3_cell_to_lng" | "h3_cell_to_lat", [(cell, DuckdbType::BIGINT)]) => {
-            let axis = if name == "h3_cell_to_lng" { 1 } else { 2 };
+            let axis = if name == H3_CELL_TO_LNG { 1 } else { 2 };
             (
                 format!(
                     "CAST(REGEXP_EXTRACT(H3_CENTERASWKT({cell}), '^POINT[(]([^ ]+) ([^)]+)[)]', {axis}) AS DOUBLE)"
@@ -74,7 +74,6 @@ pub(super) fn h3_call(name: &str, args: &[(String, DuckdbType)]) -> Option<(Stri
                 Double,
             )
         }
-        // Both return NULL when no grid path exists between the cells.
         ("h3_grid_distance", [(a, DuckdbType::BIGINT), (b, DuckdbType::BIGINT)]) => {
             (format!("H3_TRY_DISTANCE({a}, {b})"), DuckdbType::BIGINT)
         }
@@ -82,8 +81,7 @@ pub(super) fn h3_call(name: &str, args: &[(String, DuckdbType)]) -> Option<(Stri
     })
 }
 
-/// The cell whose boundary `len(string_split(h3_cell_to_boundary_wkt(cell), ','))` counts.
-/// Only the vertex count is portable: the two engines print coordinates differently.
+/// The cell whose boundary vertices `len(string_split(h3_cell_to_boundary_wkt(cell), ','))` counts.
 pub(super) fn h3_vertices<'a>(name: &str, raw: &'a [Value]) -> Option<&'a Value> {
     let ("len", [split]) = (name, raw) else {
         return None;
@@ -96,11 +94,11 @@ pub(super) fn h3_vertices<'a>(name: &str, raw: &'a [Value]) -> Option<&'a Value>
     let [cell] = boundary["args"].as_array()?.as_slice() else {
         return None;
     };
-    (split["name"].as_str()?.eq_ignore_ascii_case("string_split")
-        && separator["literal"]["value"].as_str()? == ","
+    (split["name"].as_str()?.eq_ignore_ascii_case(STRING_SPLIT)
+        && separator["literal"]["value"].as_str()? == VERTEX_SEPARATOR
         && boundary["name"]
             .as_str()?
-            .eq_ignore_ascii_case("h3_cell_to_boundary_wkt"))
+            .eq_ignore_ascii_case(H3_CELL_TO_BOUNDARY_WKT))
     .then_some(cell)
 }
 

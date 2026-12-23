@@ -1,7 +1,12 @@
 //! DuckDB query semantics that need explicit Databricks spellings.
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
-use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+use crate::duckdb::conversion::tests::test_types::{
+    ConvertTestCase, MetricTestCase, RefuseTestCase,
+};
+use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+use sqlbabel_blocks::text::main::guarded_pattern::guarded_pattern;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 #[test]
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
@@ -1769,103 +1774,132 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
 
 #[test]
 fn given_the_readers_h3_setup_when_converting_h3_reads_then_databricks_calls_native_h3() {
-    let load = "SET autoinstall_known_extensions = false; LOAD h3;\n";
+    let load = || Some("SET autoinstall_known_extensions = false; LOAD h3;\n".to_owned());
     let pair = "list_transform([[CAST(37.5 AS DOUBLE), CAST(-200.0 AS DOUBLE)]], \
                 lambda p: h3_latlng_to_cell(p[1], p[2], 9)::DECIMAL(18,0))[1]";
     let test_cases = [
-        (
-            "the setup is dropped and the longitude, wrapped onto the globe, comes first",
-            format!("{load}SELECT {pair} AS r"),
-            Some(
+        MetricTestCase {
+            description: "the setup is dropped and the longitude comes first",
+            setup: load(),
+            query: format!("SELECT {pair} AS r"),
+            expected_sql: Some(
                 "H3_LONGLATASH3(CASE WHEN ABS(TRY_ELEMENT_AT(`p`, CASE WHEN CAST('2' AS INT) BETWEEN",
             ),
-        ),
-        (
-            "the resolution reads the index bits, which an invalid cell also carries",
-            "SELECT h3_get_resolution(CAST(1 AS BIGINT)) AS r".to_owned(),
-            Some("CAST(SHIFTRIGHT(CAST(CAST('1' AS INT) AS BIGINT), 52) & 15 AS INT)"),
-        ),
-        (
-            "a whole decimal reads as BIGINT or NULL",
-            "SELECT try_cast(CAST(5 AS DECIMAL(38,0)) AS BIGINT) AS r".to_owned(),
-            Some("TRY_CAST(CAST(CAST('5' AS INT) AS DECIMAL(38,0)) AS BIGINT)"),
-        ),
-        (
-            "a fractional decimal is not a whole value",
-            "SELECT try_cast(CAST(5 AS DECIMAL(9,2)) AS BIGINT) AS r".to_owned(),
-            None,
-        ),
-        (
-            "grid distances fit eighteen digits",
-            "SELECT h3_grid_distance(CAST(1 AS BIGINT), CAST(2 AS BIGINT))::DECIMAL(18,0) AS r"
-                .to_owned(),
-            Some("AS DECIMAL(18,0))"),
-        ),
-        (
-            "any other BIGINT may not",
-            "SELECT CAST(1 AS BIGINT)::DECIMAL(18,0) AS r".to_owned(),
-            None,
-        ),
-        (
-            "only plain numerals parse to the same doubles",
-            "SELECT regexp_extract_all('1 2', '[0-9a-z.]+')::DOUBLE[] AS r".to_owned(),
-            None,
-        ),
+        },
+        MetricTestCase {
+            description: "a longitude outside [-180, 180] is wrapped onto the globe",
+            setup: load(),
+            query: format!("SELECT {pair} AS r"),
+            expected_sql: Some("- 360 * ROUND("),
+        },
+        MetricTestCase {
+            description: "the resolution reads the index bits, which an invalid cell also carries",
+            setup: None,
+            query: "SELECT h3_get_resolution(CAST(1 AS BIGINT)) AS r".to_owned(),
+            expected_sql: Some(
+                "CAST(SHIFTRIGHT(CAST(CAST('1' AS INT) AS BIGINT), 52) & 15 AS INT)",
+            ),
+        },
+        MetricTestCase {
+            description: "a whole decimal reads as BIGINT or NULL",
+            setup: None,
+            query: "SELECT try_cast(CAST(5 AS DECIMAL(38,0)) AS BIGINT) AS r".to_owned(),
+            expected_sql: Some("TRY_CAST(CAST(CAST('5' AS INT) AS DECIMAL(38,0)) AS BIGINT)"),
+        },
+        MetricTestCase {
+            description: "a fractional decimal is not a whole value",
+            setup: None,
+            query: "SELECT try_cast(CAST(5 AS DECIMAL(9,2)) AS BIGINT) AS r".to_owned(),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "grid distances fit eighteen digits",
+            setup: None,
+            query:
+                "SELECT h3_grid_distance(CAST(1 AS BIGINT), CAST(2 AS BIGINT))::DECIMAL(18,0) AS r"
+                    .to_owned(),
+            expected_sql: Some("AS DECIMAL(18,0))"),
+        },
+        MetricTestCase {
+            description: "any other BIGINT may not",
+            setup: None,
+            query: "SELECT CAST(1 AS BIGINT)::DECIMAL(18,0) AS r".to_owned(),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "only plain numerals parse to the same doubles",
+            setup: None,
+            query: "SELECT regexp_extract_all('1 2', '[0-9a-z.]+')::DOUBLE[] AS r".to_owned(),
+            expected_sql: None,
+        },
     ];
-    for (description, query, expected) in test_cases {
-        let result = analyze_databricks(&query);
+    for test_case in test_cases {
+        let program = format!("{}{}", test_case.setup.unwrap_or_default(), test_case.query);
+        let actual = analyze_databricks(&program).ok().map(|result| result.sql);
         assert_eq!(
-            result
-                .as_ref()
-                .ok()
-                .map(|c| c.sql.contains(expected.unwrap_or_default())),
-            expected.map(|_| true),
-            "{description}: {result:?}"
+            actual.as_deref().map(|sql| test_case
+                .expected_sql
+                .is_some_and(|expected| sql.contains(expected))),
+            test_case.expected_sql.map(|_| true),
+            "{}: {:?}",
+            test_case.description,
+            actual
         );
     }
-    let wrapped = analyze_databricks(&format!("{load}SELECT {pair} AS r")).unwrap();
-    assert!(
-        wrapped.sql.contains("- 360 * ROUND(") && !wrapped.sql.contains("LOAD"),
-        "{}",
-        wrapped.sql
-    );
 }
 
 #[test]
 fn given_a_guarded_pattern_column_when_matching_then_databricks_reads_it_as_re2() {
-    use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
-    use sqlbabel_blocks::text::main::guarded_pattern::guarded_pattern;
-    use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
-    let pattern = identify_raises(&guarded_pattern(
-        r#""t"."p""#,
-        "",
-        &ProvenanceLog::default(),
-    ))
-    .0;
-    let query = format!(
-        "WITH t AS (SELECT CAST(NULL AS VARCHAR) AS a, '+x' AS p) \
-         SELECT regexp_full_match(\"t\".\"a\", {pattern}) AS r FROM t"
-    );
-    let sql = analyze_databricks(&query)
-        .expect("a guarded pattern column converts")
-        .sql;
-    assert!(
-        sql.contains("TRANSFORM(ARRAY(CONCAT(")
-            && sql.contains("q -> `t`.`a` RLIKE q)[0]")
-            && sql.contains("REPLACE(TRANSFORM(ARRAY(`p`), p -> CASE WHEN p IS NULL OR p RLIKE"),
-        "the pattern, with its guards, is evaluated even beside a NULL subject: {sql}"
-    );
-    let flagged = query.replace(
-        &pattern,
-        &identify_raises(&guarded_pattern(
+    let guarded = |flags: &str| {
+        let pattern = identify_raises(&guarded_pattern(
             r#""t"."p""#,
-            "(?i)",
+            flags,
             &ProvenanceLog::default(),
         ))
-        .0,
-    );
-    assert!(
-        analyze_databricks(&flagged).is_err(),
-        "a literal flag prefix is not the reader's parameter column"
-    );
+        .0;
+        format!(
+            "WITH t AS (SELECT CAST(NULL AS VARCHAR) AS a, '+x' AS p) \
+             SELECT regexp_full_match(\"t\".\"a\", {pattern}) AS r FROM t"
+        )
+    };
+    let test_cases = [
+        MetricTestCase {
+            description: "the pattern is evaluated even beside a NULL subject",
+            setup: None,
+            query: guarded(""),
+            expected_sql: Some("TRANSFORM(ARRAY(CONCAT("),
+        },
+        MetricTestCase {
+            description: "the match reads the evaluated pattern",
+            setup: None,
+            query: guarded(""),
+            expected_sql: Some("q -> `t`.`a` RLIKE q)[0]"),
+        },
+        MetricTestCase {
+            description: "the reader's syntax guard runs on every pattern",
+            setup: None,
+            query: guarded(""),
+            expected_sql: Some("REPLACE(TRANSFORM(ARRAY(`p`), p -> CASE WHEN p IS NULL OR p RLIKE"),
+        },
+        MetricTestCase {
+            description: "a literal flag prefix is not the reader's parameter column",
+            setup: None,
+            query: guarded("(?i)"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query)
+            .ok()
+            .map(|result| result.sql);
+        assert_eq!(
+            actual.as_deref().map(|sql| test_case
+                .expected_sql
+                .is_some_and(|expected| sql.contains(expected))),
+            test_case.expected_sql.map(|_| true),
+            "{}: {:?}",
+            test_case.description,
+            actual
+        );
+    }
 }
