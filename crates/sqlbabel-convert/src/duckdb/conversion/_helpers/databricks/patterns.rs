@@ -4,9 +4,14 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::text::constants::RECORDED_PATTERN_SYNTAX;
+use sqlbabel_blocks::text::main::guarded_pattern::guarded_pattern;
+
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    bound_column, expression, string_literal,
+    bound_column, expression, guard_failure, string_literal,
 };
+use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::patterns::regex_groups;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
@@ -378,6 +383,130 @@ fn literal_pattern(
     Some((body, groups, inline.contains('i')))
 }
 
+/// The tagged message a reader guard raises, if `node` is one.
+fn message(node: &Value) -> Result<Option<String>, Refusal> {
+    Ok(match guard_failure(node)? {
+        Some(text) => Some(literal(text)?.to_owned()),
+        None => None,
+    })
+}
+
+/// Put each raised message's own tag in place of the unidentified one in a rebuilt formula.
+fn tagged(mut formula: String, messages: &[&str]) -> Option<String> {
+    for message in messages {
+        let (tag, rest) = message.split_once('#')?;
+        let (id, _) = rest.split_once(':')?;
+        let placeholder = format!("'{tag}#?:");
+        if !formula.contains(&placeholder) {
+            return None;
+        }
+        formula = formula.replacen(&placeholder, &format!("'{tag}#{id}:"), 1);
+    }
+    Some(formula)
+}
+
+/// A pattern column behind the reader's recorded-syntax guard, as the guarded Java pattern.
+/// Both engines run the same guard; only its end anchor needs Java's `\z`.
+fn guarded_column(node: &Value, input: &DatabricksInput) -> Result<Option<String>, Refusal> {
+    let args = &node["subscript"]["this"]["function"]["args"];
+    let Some(column) = args[0]["array"]["expressions"][0].get("column") else {
+        return Ok(None);
+    };
+    let case = &args[1]["lambda"]["body"]["case"];
+    let (Some(invalid), Some(unsupported)) =
+        (message(&case["whens"][1][1])?, message(&case["else_"])?)
+    else {
+        return Ok(None);
+    };
+    let Ok((key, DuckdbType::Varchar)) = bound_column(column, input) else {
+        return Ok(None);
+    };
+    let reader = guarded_pattern(&qualified(column)?, "", &ProvenanceLog::default());
+    let Some(reader) = tagged(reader, &[&invalid, &unsupported]) else {
+        return Ok(None);
+    };
+    if !matches_formula(node, &reader)? {
+        return Ok(None);
+    }
+    let syntax = string_literal(&format!(r"(?d)\A(?:{RECORDED_PATTERN_SYNTAX})\z"));
+    let opening = string_literal(r"(?d)\A(?:[+*?]|\w*\[\z)");
+    Ok(Some(format!(
+        "TRANSFORM(ARRAY(`{key}`), p -> CASE WHEN p IS NULL OR p RLIKE {syntax} THEN p WHEN p RLIKE {opening} THEN RAISE_ERROR({}) ELSE RAISE_ERROR({}) END)[0]",
+        string_literal(&invalid),
+        string_literal(&unsupported)
+    )))
+}
+
+/// The reader's c, i and s parameter column as inline flags, raising for other letters.
+fn flag_column(node: &Value, input: &DatabricksInput) -> Result<Option<String>, Refusal> {
+    let args = &node["subscript"]["this"]["function"]["args"];
+    let Some(column) = args[0]["array"]["expressions"][0]["cast"]["this"].get("column") else {
+        return Ok(None);
+    };
+    let Some(outside) = message(&args[1]["lambda"]["body"]["case"]["else_"]["cast"]["this"])?
+    else {
+        return Ok(None);
+    };
+    let Ok((key, DuckdbType::Varchar)) = bound_column(column, input) else {
+        return Ok(None);
+    };
+    let reader = format!(
+        "list_transform([CAST({} AS VARCHAR)], lambda opts: CASE WHEN opts IS NULL THEN NULL \
+         WHEN regexp_full_match(opts, '[cis]*') THEN if(regexp_matches(opts, 'is*$'), '(?i)', '') \
+         || if(contains(opts, 's'), '(?s)', '') ELSE CAST({} AS VARCHAR) END)[1]",
+        qualified(column)?,
+        raised(&outside)
+    );
+    if !matches_formula(node, &reader)? {
+        return Ok(None);
+    }
+    Ok(Some(format!(
+        "TRANSFORM(ARRAY(`{key}`), o -> CASE WHEN o IS NULL THEN NULL WHEN o RLIKE {} THEN CONCAT(IF(o RLIKE {}, '(?i)', ''), IF(o LIKE '%s%', '(?s)', '')) ELSE RAISE_ERROR({}) END)[0]",
+        string_literal(r"\A[cis]*\z"),
+        string_literal(r"is*\z"),
+        string_literal(&outside)
+    )))
+}
+
+/// Full matches against a guarded pattern column, behind optional parameter flags. UNIX_LINES
+/// gives `.` RE2's meaning, `&\&` keeps `&&` literal in a bracket expression, and a
+/// case-insensitive match is limited to ASCII text, where Java and RE2 fold case alike.
+fn column_match(
+    subject: &str,
+    pattern: &Value,
+    input: &DatabricksInput,
+) -> Result<Option<String>, Refusal> {
+    let (flags, guarded) = match pattern.get("concat") {
+        Some(concat) => {
+            let (Some(flags), Some(guarded)) = (
+                flag_column(&concat["left"], input)?,
+                guarded_column(&concat["right"], input)?,
+            ) else {
+                return Ok(None);
+            };
+            (Some(flags), guarded)
+        }
+        None => match guarded_column(pattern, input)? {
+            Some(guarded) => (None, guarded),
+            None => return Ok(None),
+        },
+    };
+    let java = format!(
+        "CONCAT({}, {}, REPLACE({guarded}, '&&', {}), {})",
+        string_literal(r"(?d)\A(?:"),
+        flags.as_deref().unwrap_or("''"),
+        string_literal(r"&\&"),
+        string_literal(r")\z")
+    );
+    let Some(flags) = flags else {
+        return Ok(Some(format!("({subject} RLIKE {java})")));
+    };
+    let ascii = string_literal(r"[^\x00-\x7F]");
+    Ok(Some(format!(
+        "CASE WHEN {flags} LIKE '%(?i)%' AND ({subject} RLIKE {ascii} OR {guarded} RLIKE {ascii}) THEN CAST(RAISE_ERROR('Outside the supported case-insensitive pattern domain') AS BOOLEAN) ELSE ({subject} RLIKE {java}) END"
+    )))
+}
+
 pub(super) fn regex_call(
     name: &str,
     raw: &[Value],
@@ -398,6 +527,12 @@ pub(super) fn regex_call(
     let (sql, ty) = expression(arg, input, log)?;
     if ty != Varchar {
         return Err(invalid());
+    }
+    if matches!(name, "regexp_full_match")
+        && rest.is_empty()
+        && let Some(sql) = column_match(&sql, pattern, input)?
+    {
+        return Ok((sql, Boolean));
     }
     if matches!(name, "regexp_full_match")
         && rest.is_empty()
