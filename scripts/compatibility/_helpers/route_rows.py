@@ -39,6 +39,8 @@ from scripts.compatibility.constants import (
     DATABRICKS,
     DATABRICKS_ARRAY,
     DECIMAL_QUOTIENT,
+    DUCKDB_ERRORS,
+    DUCKDB_RAISED,
     EFFECT,
     EFFECT_DONE,
     EMPTY,
@@ -318,6 +320,27 @@ def raised_message(target: Row) -> str | None:
     return match[1] if match else None
 
 
+def _reader_error(message: str) -> Row:
+    """DuckDB spells a reader's own raise inside a failed cast and names no SQLSTATE."""
+    raised: re.Match[str] | None = re.match(DUCKDB_RAISED, message)
+    if raised:
+        return {ERROR: {"message": raised[1]}}
+    state: str | None = next(
+        (state for prefix, state in DUCKDB_ERRORS if re.match(prefix, message)), None
+    )
+    return {ERROR: {"message": message, "sqlstate": state}}
+
+
+def _replayed_error(*, connection: duckdb.DuckDBPyConnection, row: Row) -> str:
+    """The reader must still fail on replay, and with the source's own class."""
+    try:
+        connection.execute(row["conversion"]["sql"]).fetchall()
+    except duckdb.Error as error:
+        if same_error(source=row["expected"], target=_reader_error(str(error))):
+            return MATCHING_ERROR
+    return "reader_mismatch"
+
+
 def same_error(*, source: Row, target: Row) -> bool:
     """A raised Snowflake code must be the source's own; a native error must share its SQLSTATE."""
     raised: str | None = raised_message(target)
@@ -372,11 +395,7 @@ def _compare(
         raise InputMismatch(f"stale source metadata: {row['ref']}")
     target: Row = json.loads(receipt["metadata"])
     if source["outcome"] == target["outcome"] == ERROR and same_error(source=source, target=target):
-        try:
-            connection.execute(row["conversion"]["sql"]).fetchall()
-        except duckdb.Error:
-            return MATCHING_ERROR, None
-        return "reader_mismatch", None
+        return _replayed_error(connection=connection, row=row), None
     if source["outcome"] != ROWS or target["outcome"] != ROWS:
         return f"review_{source['outcome']}_vs_{target['outcome']}", None
     original: pyarrow.Table = _table(
@@ -1139,7 +1158,9 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     ):
         return _text_variance_sites(source["sql"])
     if observed == ROWS and not source.get("setup") and not program.get("registered_setup"):
-        parsed: set[str] = _text_parse_sites(sql=source.get("sql", ""), target=program["sql"])
+        parsed: set[str] = _text_parse_sites(
+            sql=source.get("sql", ""), target=program.get("sql", "")
+        )
         if parsed:
             return parsed
     if (

@@ -331,6 +331,15 @@ BIGQUERY_ERRORS: tuple[tuple[str, str], ...] = (
     (r"Floating point overflow in function: ", "22003"),
     (r"Bad (?:int64|double|numeric|bignumeric) value: ", "22018"),
 )
+DUCKDB_RAISED: str = (
+    r"Conversion Error: Could not convert string '(sqlbabel:[0-9]+#[a-f0-9]{12}: [^\n]*?)' to "
+)
+DUCKDB_ERRORS: tuple[tuple[str, str], ...] = (
+    (r"Invalid Input Error: Division by zero in expression ", "22012"),
+    (r"Conversion Error: Casting value .* failed: value is out of range", "22003"),
+    (r"Out of Range Error: Overflow in ", "22003"),
+    (r"Conversion Error: Could not convert string '.*' to ", "22018"),
+)
 ALLOW: str = "allow"
 LOUD: str = "loud"
 UTC_ASSUMPTION: str = "session_timezone_utc"
