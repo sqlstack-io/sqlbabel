@@ -1088,6 +1088,15 @@ pub(crate) fn scalar(
         Some((kind @ ("like" | "i_like"), payload)) => {
             return like_operator(kind, payload, input, log);
         }
+        Some(("j_s_o_n_extract", payload)) => {
+            let node = understood(payload, "j_s_o_n_extract", &["this", "expression"])?;
+            let nodes = [field(node, "this").clone(), field(node, "expression").clone()];
+            let (j, ty) = scalar(&nodes[0], input, log)?;
+            if ty != DuckdbType::Json {
+                return Err(unsupported("JSON operand"));
+            }
+            return json_read("json_extract", (&j, &nodes), input, log);
+        }
         Some(("paren", payload)) => {
             let inner = understood(payload, "paren", &["this"])?;
             return scalar(field(inner, "this"), input, log);
@@ -1237,11 +1246,13 @@ fn json_integer(token: &str) -> Result<(), Refusal> {
     fits.map_err(|_| unsupported("JSON number"))
 }
 
-/// A `$.key` or `$.key[n]` path as ClickHouse JSON accessor arguments, whose indexes count from one.
+/// A `$.key` or `$.key[n]` path, or a bare `key`, which DuckDB reads as `$.key`, as ClickHouse JSON accessor arguments, whose indexes count from one.
 fn json_path(path: &str) -> Result<(String, Option<u32>), Refusal> {
-    let rest = path
-        .strip_prefix("$.")
-        .ok_or_else(|| unsupported("JSON path"))?;
+    let rest = match path.strip_prefix("$.") {
+        Some(rest) => rest,
+        None if !path.starts_with(['$', '/']) && !path.contains('[') => path,
+        None => return Err(unsupported("JSON path")),
+    };
     let (key, index) = match rest.split_once('[') {
         Some((key, tail)) => {
             let n = tail
