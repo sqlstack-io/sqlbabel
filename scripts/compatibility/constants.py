@@ -241,7 +241,7 @@ STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
 ROUTE_REPLAY: str = "5aceb20491ab3cd8beee25637957ef6689469b4b522e2c63b1a414944b1aff85"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
-ROUTE_OBSERVATIONS: str = "760e468155679740a92839ea3c2b25b3a4c9dda697c429149194b30f0dd6960e"
+ROUTE_OBSERVATIONS: str = "be4a7495d4119bfe1eea3919eae54d2afd7e1173ac813c87cb7325ec92b91e2a"
 CLOSED_SETUP: str = "closed_setup"
 FROZEN_PERCENTILE: str = "f28f371438c4ac88435dab591cd461cc9b47957ee669ee1e53538d62616ccba3"
 REVIEWED_PERCENTILE: str = "f4c1d15b3802f94d3a2095589ccb74dfda0e7e98c886f9b117ecbea20c58943c"
@@ -317,6 +317,20 @@ FIXED: str = "FIXED"
 NUMERIC: str = "NUMERIC"
 BIGQUERY_NUMERIC: tuple[int, int] = (38, 9)
 SHAPE_ONLY: str = "shape_only"
+MATCHING_ERROR: str = "matching_error"
+ERROR_STATES: tuple[str, ...] = ("22012", "22003", "22018")
+RAISED_ERROR: str = (
+    r"(?:\[USER_RAISED_EXCEPTION\] )?(sqlbabel:[0-9]+#[a-f0-9]{12}: [^\n]*?)"
+    r"(?: SQLSTATE: P0001)?(?:\n|$)"
+)
+BIGQUERY_ERRORS: tuple[tuple[str, str], ...] = (
+    (r"division by zero: ", "22012"),
+    (r"numeric overflow casting to ", "22003"),
+    (r"Integer Overflow casting to ", "22003"),
+    (r"double overflow: ", "22003"),
+    (r"Floating point overflow in function: ", "22003"),
+    (r"Bad (?:int64|double|numeric|bignumeric) value: ", "22018"),
+)
 ALLOW: str = "allow"
 LOUD: str = "loud"
 UTC_ASSUMPTION: str = "session_timezone_utc"
