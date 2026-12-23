@@ -1,7 +1,16 @@
 //! Typed closed queries keep column names, cardinality and a deterministic LIMIT.
 
 use crate::duckdb::analysis::main::analyze_clickhouse::analyze_clickhouse;
-use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+use crate::duckdb::analysis::main::analyze_clickhouse_effect::analyze_clickhouse_effect;
+use crate::duckdb::conversion::tests::test_types::{
+    ConvertTestCase, EffectRefuseTestCase, EffectTestCase, RefuseTestCase,
+};
+
+/// The setup every effect case below starts from: one table of three rows, one with a NULL.
+const EFFECT_SETUP: [&str; 2] = [
+    "CREATE TABLE t (a INTEGER, b VARCHAR)",
+    "INSERT INTO t VALUES (1, 'x'), (2, 'y'), (3, NULL)",
+];
 
 #[test]
 fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
@@ -187,6 +196,101 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             matches!(&result, Err(error) if error.reason.contains(test_case.expected_reason)),
             "{}: {result:?}",
             test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_tables_the_case_creates_when_changing_them_then_emit_memory_table_statements() {
+    let test_cases = [
+        EffectTestCase {
+            description: "an update and a delete are mutations a Memory table applies before answering",
+            statements: &[
+                "UPDATE t SET b = 'q' WHERE a = 2",
+                "DELETE FROM t WHERE b IS NULL",
+            ],
+            probes: &["t"],
+            expected_statements: &[
+                "ALTER TABLE `t` UPDATE `b` = CAST('q' AS Nullable(String)) WHERE (`a` = CAST(2 AS Nullable(Int32)))",
+                "ALTER TABLE `t` DELETE WHERE toBool(`b` IS NULL)",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "an omitted column takes NULL, and a copy reads the new table unqualified",
+            statements: &[
+                "INSERT INTO t (b) VALUES ('v')",
+                "CREATE TABLE t2 AS SELECT a, b FROM t WHERE a > 1",
+            ],
+            probes: &["t"],
+            expected_statements: &[
+                "INSERT INTO `t` (`b`) SELECT CAST('v' AS Nullable(String))",
+                "CREATE TABLE `t2` ENGINE = Memory AS SELECT CAST(`a` AS Nullable(Int32)) AS `a`, CAST(`b` AS Nullable(String)) AS `b` FROM `t` WHERE (`a` > CAST(1 AS Nullable(Int32)))",
+            ],
+            expected_divergences: &[],
+        },
+    ];
+    for test_case in test_cases {
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|s| (*s).to_owned())
+            .collect();
+        let probes: Vec<String> = test_case.probes.iter().map(|s| (*s).to_owned()).collect();
+        let converted =
+            analyze_clickhouse_effect((&EFFECT_SETUP.map(str::to_owned), &statements), &probes)
+                .expect(test_case.description);
+        assert_eq!(
+            converted.statements, test_case.expected_statements,
+            "{}",
+            test_case.description
+        );
+        assert!(
+            converted.setup[0].ends_with("ENGINE = Memory"),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_rows_an_effect_may_hold_when_guarding_values_then_refuse_what_any_could_break() {
+    let test_cases = [
+        EffectRefuseTestCase {
+            description: "a row an earlier update may have set to the maximum overflows",
+            statements: &[
+                "UPDATE t SET a = 2147483647 WHERE b = 'x'",
+                "UPDATE t SET a = a + 1",
+            ],
+            expected_reason: "overflow",
+        },
+        EffectRefuseTestCase {
+            description: "a computed update leaves the rows unknown to later guards",
+            statements: &["UPDATE t SET a = a * 10", "DELETE FROM t WHERE a > 1"],
+            expected_reason: "table rows",
+        },
+        EffectRefuseTestCase {
+            description: "a copied expression without a name has none DuckDB and ClickHouse share",
+            statements: &["CREATE TABLE t2 AS SELECT a + 1 FROM t"],
+            expected_reason: "CREATE TABLE column",
+        },
+    ];
+    for test_case in test_cases {
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|s| (*s).to_owned())
+            .collect();
+        let refusal = analyze_clickhouse_effect(
+            (&EFFECT_SETUP.map(str::to_owned), &statements),
+            &["t".to_owned()],
+        )
+        .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
         );
     }
 }
