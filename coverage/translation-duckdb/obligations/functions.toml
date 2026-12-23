@@ -10884,6 +10884,17 @@ cases = ["cases/translation/functions/list.list-negative-inner-product.toml#t008
 required = true
 
 [[obligation]]
+id = "dd.functions.list.list-position.t011"
+form = "dd.functions.list.list-position"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "list_position of a NULL needle in a split, which has no NULL elements, is NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-position.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.list.list-position.t001"
 form = "dd.functions.list.list-position"
 kind = "type_combination"
