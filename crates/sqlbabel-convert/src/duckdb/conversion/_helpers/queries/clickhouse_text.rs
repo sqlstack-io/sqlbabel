@@ -7,7 +7,9 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::patterns::regex_groups;
-use crate::duckdb::conversion::_helpers::queries::clickhouse::{Input, literal, unsupported};
+use crate::duckdb::conversion::_helpers::queries::clickhouse::{
+    Input, literal, scalar, unsupported,
+};
 use crate::duckdb::conversion::_helpers::support::tree::{field, node_kind, understood};
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 use unicode_segmentation::UnicodeSegmentation;
@@ -514,7 +516,7 @@ pub(crate) fn text_subscript(
 }
 
 /// DuckDB's slice `s[a:b]` of text with literal or open bounds, in characters: it keeps both ends, clamps them to the text, and reads an open or zero start as the first character.
-pub(crate) fn text_slice(
+fn text_slice(
     s: &str,
     (start, end): (&Value, &Value),
     log: &ProvenanceLog,
@@ -531,4 +533,29 @@ pub(crate) fn text_slice(
         format!("substringUTF8({s}, {start}, toUInt64(greatest({end} - {start} + 1, 0)))"),
         DuckdbType::Varchar,
     ))
+}
+
+/// DuckDB's text operators: `||`, which keeps a NULL operand's NULL and writes an integer operand's digits, and the `array_slice` form of a text slice.
+pub(crate) fn text_operator(
+    kind: &str,
+    payload: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    if matches!(kind, "array_slice") {
+        let node = understood(payload, "array_slice", &["this", "start", "end"])?;
+        let (s, ty) = scalar(field(node, "this"), input, log)?;
+        if ty != DuckdbType::Varchar {
+            return Err(unsupported("slice"));
+        }
+        return text_slice(&s, (field(node, "start"), field(node, "end")), log);
+    }
+    let node = understood(payload, "concat", &["left", "right"])?;
+    let (l, a) = scalar(field(node, "left"), input, log)?;
+    let (r, b) = scalar(field(node, "right"), input, log)?;
+    let joinable = |ty: DuckdbType| matches!(ty, DuckdbType::Varchar | DuckdbType::Signed { .. });
+    if !joinable(a) || !joinable(b) || (a != DuckdbType::Varchar && b != DuckdbType::Varchar) {
+        return Err(unsupported("concat"));
+    }
+    Ok((format!("concat({l}, {r})"), DuckdbType::Varchar))
 }

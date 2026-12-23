@@ -18,7 +18,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
-    text_call, text_slice, text_subscript,
+    text_call, text_operator, text_subscript,
 };
 use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
@@ -981,13 +981,8 @@ pub(crate) fn scalar(
                 _ => Err(unsupported("subscript")),
             };
         }
-        Some(("array_slice", payload)) => {
-            let node = understood(payload, "array_slice", &["this", "start", "end"])?;
-            let (s, ty) = scalar(field(node, "this"), input, log)?;
-            if ty != DuckdbType::Varchar {
-                return Err(unsupported("slice"));
-            }
-            return text_slice(&s, (field(node, "start"), field(node, "end")), log);
+        Some((kind @ ("concat" | "array_slice"), payload)) => {
+            return text_operator(kind, payload, input, log);
         }
         Some(("paren", payload)) => {
             let inner = understood(payload, "paren", &["this"])?;

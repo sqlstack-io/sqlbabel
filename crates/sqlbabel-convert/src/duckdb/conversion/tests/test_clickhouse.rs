@@ -76,6 +76,11 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "substringUTF8(`src`.`s`, greatest((lengthUTF8(`src`.`s`) + -8), 1), toUInt64(greatest(2 - greatest((lengthUTF8(`src`.`s`) + -8), 1) + 1, 0)))",
         },
         ConvertTestCase {
+            description: "the || operator keeps a NULL operand's NULL, where concat() reads it as empty",
+            query: "WITH t(i,s,n) AS (VALUES (1,'a',2),(2,NULL,3)) SELECT s || n AS r, concat(s, 'x') AS c FROM t ORDER BY i",
+            expected_sql: "concat(`src`.`s`, `src`.`n`) AS `r`, concat(ifNull(`src`.`s`, ''), ifNull(CAST('x' AS Nullable(String)), ''))",
+        },
+        ConvertTestCase {
             description: "a moving sum widens before computing the frame",
             query: "WITH t(i,x) AS (VALUES (1,2),(2,NULL)) SELECT sum(x) OVER (ORDER BY i ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM t ORDER BY i",
             expected_sql: "sumOrNull(toInt128(`src`.`x`)) OVER (ORDER BY `src`.`i` ASC NULLS LAST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)",
