@@ -500,11 +500,11 @@ fn column_match(
     );
     // An array evaluates the pattern, so its guards raise even beside a NULL subject, as in
     // DuckDB; RLIKE alone would skip its pattern there.
-    let Some(flags) = flags else {
+    if flags.is_none() {
         return Ok(Some(format!(
             "TRANSFORM(ARRAY({java}), q -> {subject} RLIKE q)[0]"
         )));
-    };
+    }
     let ascii = string_literal(r"[^\x00-\x7F]");
     Ok(Some(format!(
         "TRANSFORM(ARRAY({java}), q -> CASE WHEN q LIKE '%(?i)%' AND ({subject} RLIKE {ascii} OR q RLIKE {ascii}) THEN CAST(RAISE_ERROR('Outside the supported case-insensitive pattern domain') AS BOOLEAN) ELSE {subject} RLIKE q END)[0]"
