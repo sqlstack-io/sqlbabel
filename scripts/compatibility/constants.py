@@ -316,14 +316,11 @@ NUMERIC: str = "NUMERIC"
 BIGQUERY_NUMERIC: tuple[int, int] = (38, 9)
 SHAPE_ONLY: str = "shape_only"
 MATCHING_ERROR: str = "matching_error"
-# Native data exceptions both engines raise alike: division by zero, out of range, cast failure.
 ERROR_STATES: tuple[str, ...] = ("22012", "22003", "22018")
-# A translation's own raise of a Snowflake error, as Databricks or BigQuery reports it.
 RAISED_ERROR: str = (
     r"(?:\[USER_RAISED_EXCEPTION\] )?(sqlbabel:[0-9]+#[a-f0-9]{12}: [^\n]*?)"
     r"(?: SQLSTATE: P0001)?(?:\n|$)"
 )
-# BigQuery reports no SQLSTATE, so the start of its message names the class.
 BIGQUERY_ERRORS: tuple[tuple[str, str], ...] = (
     (r"division by zero: ", "22012"),
     (r"numeric overflow casting to ", "22003"),

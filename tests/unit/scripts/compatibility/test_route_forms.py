@@ -41,6 +41,7 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteQuotientTestCase,
     RouteReplayTestCase,
     RouteSourceTestCase,
+    RouteTriggerTestCase,
     RouteVectorTestCase,
 )
 
@@ -489,9 +490,27 @@ def test_given_both_engines_raise_when_comparing_then_require_the_same_data_exce
     assert observed == test_case.expected_observation
 
 
-def test_given_a_raised_reader_error_when_composing_then_the_observation_triggers_its_guard() -> (
-    None
-):
+@pytest.mark.parametrize(
+    "test_case",
+    [
+        RouteTriggerTestCase(
+            description="matching error proves its own guard",
+            observed="matching_error",
+            expected_guard_gap=None,
+            expected_policy_gap=None,
+        ),
+        RouteTriggerTestCase(
+            description="rows leave the guard unproved",
+            observed="rows",
+            expected_guard_gap="guard_trigger_unproved",
+            expected_policy_gap="reader_not_exact",
+        ),
+    ],
+    ids=lambda case: case.description,
+)
+def test_given_a_raised_reader_error_when_composing_then_the_observation_triggers_its_guard(
+    test_case: RouteTriggerTestCase,
+) -> None:
     conversion: Row = {
         "raises": {"0123456789ab": []},
         "sql": f"SELECT CAST(CAST('{RAISED}' AS INTEGER) AS \"NULL\")",
@@ -499,21 +518,22 @@ def test_given_a_raised_reader_error_when_composing_then_the_observation_trigger
     program: Row = {"sql": f"SELECT RAISE_ERROR('{RAISED}')"}
     target: Row = {"error": {"message": f"[USER_RAISED_EXCEPTION] {RAISED} SQLSTATE: P0001"}}
     receipt: Row = {"metadata": json.dumps(target)}
-    for observed, expected_gap in (("matching_error", None), ("rows", "guard_trigger_unproved")):
-        link: Row = _observed_trigger(link={"key": "k"}, observed=observed, receipt=receipt)
-        proof: Row = link.get("controls", {})
-        assert _guard_gap(conversion=conversion, program=program, proof=proof) == expected_gap
+    link: Row = _observed_trigger(link={"key": "k"}, observed=test_case.observed, receipt=receipt)
+    proof: Row = link.get("controls", {})
+    assert (
+        _guard_gap(conversion=conversion, program=program, proof=proof)
+        == test_case.expected_guard_gap
+    )
     reader: Row = {
         "baseline_statement": {"outcome": "matching_error"},
         "conversion": {"raises": {}, "provenance": {"divergences": {}}},
         "overrides": [],
         "expected_divergence": None,
     }
-    for observed, expected_gap in (("matching_error", None), ("rows", "reader_not_exact")):
-        gap: str | None = _policy_gap(
-            row=reader, link={"program": {}}, previous=None, observed=observed, rules=({}, {})
-        )
-        assert gap == expected_gap
+    gap: str | None = _policy_gap(
+        row=reader, link={"program": {}}, previous=None, observed=test_case.observed, rules=({}, {})
+    )
+    assert gap == test_case.expected_policy_gap
 
 
 @pytest.mark.parametrize(

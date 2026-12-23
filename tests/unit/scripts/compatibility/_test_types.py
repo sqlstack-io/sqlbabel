@@ -173,6 +173,14 @@ class RouteErrorTestCase:
 
 
 @dataclass(frozen=True)
+class RouteTriggerTestCase:
+    description: str
+    observed: str
+    expected_guard_gap: str | None
+    expected_policy_gap: str | None
+
+
+@dataclass(frozen=True)
 class RouteArrayTestCase:
     description: str
     target: str
