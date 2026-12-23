@@ -31,6 +31,10 @@ impl DialectProfile for Sqlite {
         Dialect::SQLite
     }
 
+    fn value_keywords(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     fn resolved_identifier(&self, name: &str, _quoted: bool) -> String {
         name.to_owned()
     }
@@ -176,10 +180,6 @@ impl DialectRules for SqliteRules {
 
     fn findings_keep_written_case(&self) -> bool {
         false
-    }
-
-    fn value_keywords(&self) -> &'static [&'static str] {
-        &[]
     }
 
     fn single_join_prefers_left(&self) -> bool {

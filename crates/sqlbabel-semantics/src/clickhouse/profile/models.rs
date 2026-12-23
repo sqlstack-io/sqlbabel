@@ -32,6 +32,10 @@ impl DialectProfile for ClickHouse {
         Dialect::ClickHouse
     }
 
+    fn value_keywords(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     fn resolved_identifier(&self, name: &str, _quoted: bool) -> String {
         name.to_owned()
     }
@@ -191,10 +195,6 @@ impl DialectRules for ClickHouseRules {
 
     fn findings_keep_written_case(&self) -> bool {
         true
-    }
-
-    fn value_keywords(&self) -> &'static [&'static str] {
-        &[]
     }
 
     fn single_join_prefers_left(&self) -> bool {

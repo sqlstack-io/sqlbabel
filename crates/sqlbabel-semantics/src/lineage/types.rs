@@ -156,9 +156,6 @@ pub(crate) trait DialectRules: Sync {
     /// Whether a name finding quotes the name as written rather than in lower case.
     fn findings_keep_written_case(&self) -> bool;
 
-    /// Keywords a bare name reads as their value when no column in reach has that name.
-    fn value_keywords(&self) -> &'static [&'static str];
-
     /// Whether a name both sides of a query's one join offer is read from the left side.
     fn single_join_prefers_left(&self) -> bool;
 
