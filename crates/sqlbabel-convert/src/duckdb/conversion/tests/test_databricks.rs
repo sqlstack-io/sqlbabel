@@ -1760,6 +1760,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             query: "SELECT amount FROM orders",
             expected_reason: "orders is not defined",
         },
+        RefuseTestCase {
+            description: "Java and RE2 capture differently in a repeated group that can match empty",
+            query: "SELECT regexp_extract('aab', '(a?)*b', 1) AS r",
+            expected_reason: "expected a shared nonempty literal pattern and constant options",
+        },
     ];
     for test_case in test_cases {
         let refused = analyze_databricks(test_case.query).expect_err("query refuses");
