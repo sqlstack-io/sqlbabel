@@ -313,6 +313,22 @@ fn shift_guard(left: bool, bits: u8, pairs: &[(Constant, Constant)]) -> Result<(
     Ok(())
 }
 
+/// Refuse what ClickHouse's gcd and lcm raise for, beside the NULL rows it computes over their stored zeros, and DuckDB answers or raises differently for: a zero, which ClickHouse divides by, a BIGINT minimum, and a pair whose product leaves BIGINT, past which ClickHouse reports an intermediate overflow, which also bounds the lcm.
+fn common_factor_guard(pairs: &[(Constant, Constant)]) -> Result<(), Refusal> {
+    let limit = 1_i128 << 63;
+    for pair in pairs {
+        let (x, y) = match pair {
+            (Constant::Null, _) | (_, Constant::Null) => continue,
+            (Constant::Int(x), Constant::Int(y)) => (*x, *y),
+            _ => return Err(unsupported("common factor")),
+        };
+        if x == 0 || y == 0 || x <= -limit || y <= -limit || (x * y).abs() >= limit {
+            return Err(unsupported("common factor range"));
+        }
+    }
+    Ok(())
+}
+
 /// DuckDB's unary `+` and `-`, `~` and the binary bitwise operators over signed integers: negation refuses the type's minimum, and shifts stay within the width.
 pub(crate) fn numeric_operator(
     kind: &str,
@@ -504,6 +520,22 @@ pub(crate) fn numeric_call(
             (format!("toBool({func}({x}))"), DuckdbType::Boolean)
         }
         ("pi", []) => ("pi()".to_owned(), DuckdbType::Double),
+        ("bit_count", [(x, DuckdbType::Signed { .. })]) => (format!("toInt8(bitCount({x}))"), tiny),
+        (
+            "gcd" | "greatest_common_divisor" | "lcm" | "least_common_multiple",
+            [
+                (x, DuckdbType::Signed { .. }),
+                (y, DuckdbType::Signed { .. }),
+            ],
+        ) => {
+            common_factor_guard(&pairs(&nodes[0], &nodes[1], input, log)?)?;
+            let func = if name.starts_with('l') { "lcm" } else { "gcd" };
+            let ty = DuckdbType::BIGINT;
+            let sql = format!(
+                "if({x} IS NULL OR {y} IS NULL, NULL, {func}(ifNull(toInt64({x}), 1), ifNull(toInt64({y}), 1)))"
+            );
+            (typed(&sql, ty)?, ty)
+        }
         ("round_even" | "roundbankers", [(x, DuckdbType::Double), _])
             if known_int(&nodes[1], log)? == 0 =>
         {
