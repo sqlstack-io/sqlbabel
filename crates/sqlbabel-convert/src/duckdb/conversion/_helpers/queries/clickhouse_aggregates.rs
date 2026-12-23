@@ -24,7 +24,7 @@ const HALF: f64 = 0.5;
 const EXACT_WEIGHT_LEVELS: [f64; 3] = [0.0, HALF, 1.0];
 
 /// The DuckDB aggregate names the writer converts.
-pub(crate) const AGGREGATES: [&str; 29] = [
+pub(crate) const AGGREGATES: [&str; 31] = [
     "count",
     "sum",
     "min",
@@ -54,6 +54,8 @@ pub(crate) const AGGREGATES: [&str; 29] = [
     "quantile_cont",
     "median",
     "regr_count",
+    "list",
+    "array_agg",
 ];
 
 pub(crate) fn aggregate(
@@ -87,6 +89,9 @@ pub(crate) fn aggregate(
     };
     if matches!(name, "string_agg" | "listagg" | "group_concat") && over.is_empty() {
         return joined_text(call, filter.as_deref(), input, log);
+    }
+    if matches!(name, "list" | "array_agg") && over.is_empty() && filter.is_none() && !distinct {
+        return ordered_list(call, input, log);
     }
     if !list(call, "order_by").is_empty() {
         return Err(unsupported(name));
@@ -402,6 +407,48 @@ fn joined_text(
         "if(count({text}) = 0, NULL, arrayStringConcat(arrayMap(pair -> tupleElement(pair, 2), {sort}({pairs})), {separator}))"
     );
     Ok((typed(&sql, DuckdbType::Varchar)?, DuckdbType::Varchar))
+}
+
+/// DuckDB's list and array_agg sorted on one key, NULL elements kept, refused unless the key is the column or holds no NULL or repeated value, and over no rows, where DuckDB gives NULL and ClickHouse has no NULL array.
+fn ordered_list(
+    call: &Payload,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let [arg] = list(call, "args") else {
+        return Err(unsupported("list"));
+    };
+    let (column, ty) = column_of(arg, &input.scope, unsupported)?;
+    let [entry] = list(call, "order_by") else {
+        return Err(unsupported("unordered list"));
+    };
+    let entry = understood(entry, "order_by", &["this", "desc", "nulls_first"])?;
+    let (key, key_ty) = column_of(field(entry, "this"), &input.scope, unsupported)?;
+    if matches!(ty, DuckdbType::List(_) | DuckdbType::Struct)
+        || !orderable(key_ty)
+        || input.rows.is_empty()
+        || flag(entry, "desc")
+        || flag(entry, "nulls_first")
+    {
+        return Err(unsupported("list"));
+    }
+    if key != column {
+        let mut seen: Vec<String> = Vec::new();
+        for value in input.values(field(entry, "this"), log)? {
+            match order_value(&value)? {
+                Some(k) if !seen.contains(&k) => seen.push(k),
+                _ => return Err(unsupported("tied list key")),
+            }
+        }
+    }
+    let pairs = format!(
+        "groupArray(tuple(`src`.{}, `src`.{}))",
+        quoted(key)?,
+        quoted(column)?
+    );
+    let ty = DuckdbType::list_of(*ty);
+    let sql = format!("arrayMap(pair -> tupleElement(pair, 2), arraySort({pairs}))");
+    Ok((typed(&sql, ty)?, ty))
 }
 
 /// Which rows an arg_min or arg_max variant reads: rows with both values, rows with a value, or every row with NULL values ranked last.
