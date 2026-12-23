@@ -43,6 +43,11 @@ duckdb = "DECIMAL(38,0)"
 reason = "DuckDB exports HUGEINT sums as DECIMAL(38,0). The closed inputs keep every sum within the recorder's 38-digit range."
 
 [[comparator.type_equality]]
+snowflake = "FLOAT64"
+duckdb = "DOUBLE"
+reason = "Both are 64-bit IEEE 754 floats. Compare with zero ULP tolerance."
+
+[[comparator.type_equality]]
 snowflake = "BOOL"
 duckdb = "BOOLEAN"
 reason = "The same true and false values."

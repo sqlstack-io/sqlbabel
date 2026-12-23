@@ -2,13 +2,17 @@
 
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::expressions::temporal::{instant_literal, naive_instant};
-use crate::duckdb::conversion::_helpers::queries::clickhouse::unsupported;
-use crate::duckdb::conversion::constants::{
-    HOURS_PER_DAY, MICROS_PER_DAY, MINUTES_PER_HOUR, MONTHS_PER_YEAR, SECONDS_PER_MINUTE,
-    STRFTIME_NO_PAD,
+use crate::duckdb::conversion::_helpers::expressions::temporal::{
+    civil_from_days, days_from_civil, days_in_month, instant_literal, naive_instant,
 };
-use crate::duckdb::conversion::models::DuckdbType;
+use crate::duckdb::conversion::_helpers::queries::clickhouse::{temporal_text, unsupported};
+use crate::duckdb::conversion::constants::{
+    CLICKHOUSE_FIRST_DAY, CLICKHOUSE_INTERVAL_TUPLE, CLICKHOUSE_LAST_DAY, HOURS_PER_DAY,
+    MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MILLISECOND, MICROS_PER_MINUTE, MICROS_PER_SECOND,
+    MINUTES_PER_HOUR, MONTHS_PER_YEAR, SECONDS_PER_DAY, SECONDS_PER_MINUTE, SECONDS_PER_MONTH,
+    SECONDS_PER_YEAR, STRFTIME_NO_PAD,
+};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Span};
 
 /// Date parts DuckDB derives from the year, the ISO week or the microseconds within the minute.
 pub(crate) fn calendar_part(
@@ -325,20 +329,12 @@ fn fields(shape: &Shape, text: &str) -> Option<[u32; 6]> {
     Some(out)
 }
 
-fn days_in_month(year: u32, month: u32) -> u32 {
-    match month {
-        2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,
-        2 => 28,
-        _ => 30 + (month + month / 8) % 2,
-    }
-}
-
 /// Whether DuckDB reads `f` as a real instant, and whether ClickHouse can hold it.
 fn reading(f: [u32; 6]) -> (bool, bool) {
     let [y, m, d, h, mi, s] = f;
     let real = (1..=MONTHS_PER_YEAR).contains(&i64::from(m))
         && d >= 1
-        && d <= days_in_month(y, m)
+        && i32::try_from(y).is_ok_and(|y| d <= days_in_month(y, m))
         && i64::from(h) < HOURS_PER_DAY
         && i64::from(mi) < MINUTES_PER_HOUR
         && i64::from(s) < SECONDS_PER_MINUTE;
@@ -405,4 +401,170 @@ pub(crate) fn parsed(
         format!("multiIf({}, NULL)", branches.join(", ")),
         DuckdbType::Timestamp,
     ))
+}
+
+/// An INTERVAL input cell as the months, days and microseconds tuple the writer stores it in.
+pub(crate) fn interval_cell(value: &Constant) -> Result<String, Refusal> {
+    let (months, days, micros) = match value {
+        Constant::Interval(span) => (
+            span.months.to_string(),
+            span.days.to_string(),
+            span.micros.to_string(),
+        ),
+        Constant::Null => ("NULL".into(), "NULL".into(), "NULL".into()),
+        _ => return Err(unsupported("interval")),
+    };
+    Ok(format!(
+        "CAST(tuple({months}, {days}, {micros}) AS {CLICKHOUSE_INTERVAL_TUPLE})"
+    ))
+}
+
+/// Whether ClickHouse's Date32 holds the day `day` days after 1970-01-01.
+fn held(day: i64) -> bool {
+    (CLICKHOUSE_FIRST_DAY..=CLICKHOUSE_LAST_DAY).contains(&day)
+}
+
+/// Whether `start` plus `span`, months first, then days, then microseconds as DuckDB adds them, stays in the Date32 range throughout.
+fn shift_held(start: i64, span: Span) -> Option<bool> {
+    let clock = start.rem_euclid(MICROS_PER_DAY);
+    let (year, month, day) = civil_from_days(start.div_euclid(MICROS_PER_DAY));
+    let total = (year * MONTHS_PER_YEAR + month - 1).checked_add(span.months)?;
+    let (Ok(year), Ok(month), Ok(day)) = (
+        i32::try_from(total.div_euclid(MONTHS_PER_YEAR)),
+        u32::try_from(total.rem_euclid(MONTHS_PER_YEAR) + 1),
+        u32::try_from(day),
+    ) else {
+        return None;
+    };
+    let day = day.min(days_in_month(year, month));
+    let first = i64::from(days_from_civil(year, month, day));
+    let second = first.checked_add(span.days)?;
+    let end = second
+        .checked_mul(MICROS_PER_DAY)?
+        .checked_add(clock)?
+        .checked_add(span.micros)?;
+    Some(held(first) && held(second) && held(end.div_euclid(MICROS_PER_DAY)))
+}
+
+/// A date or timestamp `stamp` plus or minus an interval whose months, days and microseconds read as `parts`, refused unless every input stays in range.
+pub(crate) fn shifted(
+    stamp: &str,
+    parts: [String; 3],
+    pairs: &[(Constant, Constant)],
+    subtract: bool,
+) -> Result<(String, DuckdbType), Refusal> {
+    for pair in pairs {
+        let (Constant::Temporal(text), Constant::Interval(span)) = pair else {
+            continue;
+        };
+        let start = naive_instant(temporal_text(text)?).ok_or_else(|| unsupported("timestamp"))?;
+        let span = if subtract {
+            Span {
+                months: span
+                    .months
+                    .checked_neg()
+                    .ok_or_else(|| unsupported("interval"))?,
+                days: span
+                    .days
+                    .checked_neg()
+                    .ok_or_else(|| unsupported("interval"))?,
+                micros: span
+                    .micros
+                    .checked_neg()
+                    .ok_or_else(|| unsupported("interval"))?,
+            }
+        } else {
+            *span
+        };
+        if shift_held(start, span) != Some(true) {
+            return Err(unsupported("calendar range"));
+        }
+    }
+    let [months, days, micros] = parts.map(|p| if subtract { format!("-({p})") } else { p });
+    Ok((
+        format!("addMicroseconds(addDays(addMonths({stamp}, {months}), {days}), {micros})"),
+        DuckdbType::Timestamp,
+    ))
+}
+
+/// DuckDB's date_part of an interval whose months, days and microseconds read as `parts`: each field truncated toward zero, and epoch counting a year as 365.25 days and a month as 30.
+pub(crate) fn interval_part(
+    part: &str,
+    parts: &[String; 3],
+) -> Result<(String, DuckdbType), Refusal> {
+    let [months, days, micros] = parts;
+    let field = match part.to_ascii_lowercase().as_str() {
+        "year" | "years" => format!("intDiv({months}, {MONTHS_PER_YEAR})"),
+        "month" | "months" => format!("{months} % {MONTHS_PER_YEAR}"),
+        "day" | "days" => days.clone(),
+        "hour" | "hours" => format!("intDiv({micros}, {MICROS_PER_HOUR})"),
+        "minute" | "minutes" => {
+            format!("intDiv({micros} % {MICROS_PER_HOUR}, {MICROS_PER_MINUTE})")
+        }
+        "second" | "seconds" => {
+            format!("intDiv({micros} % {MICROS_PER_MINUTE}, {MICROS_PER_SECOND})")
+        }
+        "millisecond" | "milliseconds" => {
+            format!("intDiv({micros} % {MICROS_PER_MINUTE}, {MICROS_PER_MILLISECOND})")
+        }
+        "microsecond" | "microseconds" => format!("{micros} % {MICROS_PER_MINUTE}"),
+        "epoch" => {
+            return Ok((
+                format!(
+                    "toFloat64(intDiv({months}, {MONTHS_PER_YEAR}) * {SECONDS_PER_YEAR} \
+                     + {months} % {MONTHS_PER_YEAR} * {SECONDS_PER_MONTH} + {days} * {SECONDS_PER_DAY}) \
+                     + {micros} / {MICROS_PER_SECOND}"
+                ),
+                DuckdbType::Double,
+            ));
+        }
+        _ => return Err(unsupported("interval part")),
+    };
+    Ok((format!("toInt64({field})"), DuckdbType::BIGINT))
+}
+
+/// Day of year counts from January 1 because toDayOfYear reports 364 on the last Date32 day, 2299-12-31.
+pub(crate) fn extract(
+    part: &str,
+    sql: &str,
+    ty: DuckdbType,
+) -> Result<(String, DuckdbType), Refusal> {
+    if !matches!(
+        ty,
+        DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz
+    ) {
+        return Err(unsupported("extract"));
+    }
+    let func = match part.to_ascii_lowercase().as_str() {
+        "year" => "toYear",
+        "quarter" => "toQuarter",
+        "month" => "toMonth",
+        "day" | "dayofmonth" => "toDayOfMonth",
+        "dayofyear" | "doy" => {
+            let first = format!("toDate32(concat(toString(toYear({sql})), '-01-01'))");
+            return Ok((
+                format!("dateDiff('day', {first}, {sql}) + 1"),
+                DuckdbType::BIGINT,
+            ));
+        }
+        "isodow" => "toDayOfWeek",
+        "week" | "weekofyear" => "toISOWeek",
+        "isoyear" => "toISOYear",
+        "dayofweek" | "dow" | "weekday" => {
+            return Ok((
+                format!("toInt64(toDayOfWeek({sql}) % 7)"),
+                DuckdbType::BIGINT,
+            ));
+        }
+        "hour" if ty != DuckdbType::Date => "toHour",
+        "minute" if ty != DuckdbType::Date => "toMinute",
+        "second" if ty != DuckdbType::Date => "toSecond",
+        "hour" | "minute" | "second" | "millisecond" | "microsecond" if ty == DuckdbType::Date => {
+            return Ok((format!("toInt64(toYear({sql}) * 0)"), DuckdbType::BIGINT));
+        }
+        _ => {
+            return calendar_part(part, sql, ty);
+        }
+    };
+    Ok((format!("toInt64({func}({sql}))"), DuckdbType::BIGINT))
 }

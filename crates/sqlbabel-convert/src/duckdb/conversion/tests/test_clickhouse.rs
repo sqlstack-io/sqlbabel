@@ -199,6 +199,16 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             query: "SELECT 1 AS a; SELECT 2 AS b",
             expected_reason: "one",
         },
+        RefuseTestCase {
+            description: "an interval column's tuple counts and compares unlike DuckDB's interval",
+            query: "WITH t(i,x) AS (VALUES (1,INTERVAL '1 day'),(2,NULL)) SELECT count(x) AS r FROM t",
+            expected_reason: "interval value",
+        },
+        RefuseTestCase {
+            description: "ClickHouse clamps a month added past 2299 even when the days bring it back",
+            query: "WITH t(i,x,y) AS (VALUES (1,DATE '2299-12-15',INTERVAL '1 month -30 days')) SELECT x + y AS r FROM t ORDER BY i",
+            expected_reason: "calendar range",
+        },
     ];
     for test_case in test_cases {
         let result = analyze_clickhouse(test_case.query);
