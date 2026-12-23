@@ -123,7 +123,7 @@ pub(crate) fn list_call(
                 group + 1
             )
         }
-        _ => return list_to_list(name, (args, nodes), log),
+        _ => return list_to_list(name, (args, nodes), input, log),
     };
     Ok(Some((sql, texts)))
 }
@@ -140,6 +140,7 @@ fn known_count(node: &Value, log: &ProvenanceLog) -> Result<i128, Refusal> {
 fn list_to_list(
     name: &str,
     (args, nodes): (&[(String, DuckdbType)], &[Value]),
+    input: &Input,
     log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
     let Some((_, ty @ DuckdbType::List(element))) = args
@@ -190,7 +191,75 @@ fn list_to_list(
                 _ => return Err(unsupported(name)),
             }
         }
-        _ => return Ok(None),
+        _ => return list_scalar(name, (args, nodes), (ty, item), (input, log)),
     };
     Ok(Some((typed(&sql, ty)?, ty)))
+}
+
+/// Whether some known list of `node` holds a NULL element.
+fn holds_null(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<bool, Refusal> {
+    for value in input.values(node, log)? {
+        if let Constant::List(items) = value
+            && items.contains(&Constant::Null)
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// DuckDB's list functions with a scalar result over lists of integers or text, whose elements both engines compare alike: length, NULL-free count, containment and position, which DuckDB answers NULL for a NULL needle in a non-empty list or a missing position; `None` for any other call.
+fn list_scalar(
+    name: &str,
+    (args, nodes): (&[(String, DuckdbType)], &[Value]),
+    (ty, item): (DuckdbType, DuckdbType),
+    (input, log): (&Input, &ProvenanceLog),
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let comparable = matches!(item, DuckdbType::Signed { .. } | DuckdbType::Varchar);
+    let needle = |q: DuckdbType| {
+        q == item
+            || matches!(
+                (q, item),
+                (DuckdbType::Signed { .. }, DuckdbType::Signed { .. })
+            )
+    };
+    let (sql, result) = match (name, args) {
+        ("len" | "length" | "array_length" | "list_length", [(a, p)]) if *p == ty => {
+            (format!("toInt64(length({a}))"), DuckdbType::BIGINT)
+        }
+        ("list_count", [(a, p)]) if *p == ty => (
+            format!("toInt64(arrayCount(x -> x IS NOT NULL, {a}))"),
+            DuckdbType::BIGINT,
+        ),
+        ("list_contains" | "list_has" | "array_contains" | "array_has", [(a, p), (e, q)])
+            if *p == ty && needle(*q) && comparable =>
+        {
+            (
+                format!("multiIf(empty({a}), false, {e} IS NULL, NULL, toBool(has({a}, {e})))"),
+                DuckdbType::Boolean,
+            )
+        }
+        (
+            "list_position" | "list_indexof" | "array_position" | "array_indexof",
+            [(a, p), (e, q)],
+        ) if *p == ty && needle(*q) && comparable => (
+            format!("nullIf(toInt32(indexOf({a}, {e})), 0)"),
+            DuckdbType::INTEGER,
+        ),
+        ("list_has_any" | "array_has_any" | "list_has_all" | "array_has_all", [(a, p), (b, q)])
+            if *p == ty && *q == ty && comparable =>
+        {
+            if holds_null(&nodes[0], input, log)? || holds_null(&nodes[1], input, log)? {
+                return Err(unsupported("NULL element"));
+            }
+            let func = if name.ends_with("any") {
+                "hasAny"
+            } else {
+                "hasAll"
+            };
+            (format!("toBool({func}({a}, {b}))"), DuckdbType::Boolean)
+        }
+        _ => return Ok(None),
+    };
+    Ok(Some((typed(&sql, result)?, result)))
 }
