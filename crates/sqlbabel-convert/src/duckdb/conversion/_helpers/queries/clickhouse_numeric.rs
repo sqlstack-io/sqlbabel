@@ -126,7 +126,9 @@ fn math_call(
         ),
         ("even", [x]) => (
             format!("if({x} < 0, -(ceil(-{x}) + (ceil(-{x}) % 2)), ceil({x}) + (ceil({x}) % 2))"),
-            rows(&|r: &[f64]| r[0].is_finite()),
+            rows(&|r: &[f64]| {
+                r[0].is_finite() && !(r[0] == DOUBLE_ZERO && r[0].is_sign_negative())
+            }),
         ),
         _ => return Ok(None),
     };

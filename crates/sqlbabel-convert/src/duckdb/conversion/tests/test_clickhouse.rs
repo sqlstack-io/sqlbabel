@@ -210,6 +210,11 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             expected_reason: "NULL list",
         },
         RefuseTestCase {
+            description: "DuckDB's even keeps the sign of negative zero, where the converted ceiling arithmetic gives zero",
+            query: "WITH t(i,x) AS (VALUES (1,CAST('-0.0' AS DOUBLE))) SELECT even(x) AS r FROM t ORDER BY i",
+            expected_reason: "math domain",
+        },
+        RefuseTestCase {
             description: "a zero index reads no element",
             query: "WITH t(i,x,n) AS (VALUES (1,[1],0)) SELECT x[n] AS r FROM t ORDER BY i",
             expected_reason: "list index",
