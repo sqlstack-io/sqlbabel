@@ -12,7 +12,7 @@ use crate::duckdb::conversion::_helpers::databricks::inline_text::texts;
 use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::databricks::math::double_input;
 use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
-use crate::duckdb::conversion::_helpers::databricks::records::row_projection;
+use crate::duckdb::conversion::_helpers::databricks::records::{constructed, row_projection};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -259,53 +259,74 @@ pub(super) fn lambda_call(
     };
     narrow().or_else(|refusal| match (op, rest, params.as_slice()) {
         ("list_transform", [], [parameter]) => {
-            singleton((items, parameter), body, input, log).ok_or(refusal)
+            singleton((items, parameter), body, input, log)?.ok_or(refusal)
         }
         _ => Err(refusal),
     })
 }
 
-/// Bind one scalar value in a Databricks lambda when no narrower rule converts the transform.
+/// Bind one scalar or record in a lambda; a record's own refusal explains the transform's.
 fn singleton(
     (items, parameter): (&Value, &str),
     body: &Value,
     input: &Input,
     log: &ProvenanceLog,
-) -> Option<Scalar> {
+) -> Result<Option<Scalar>, Refusal> {
     if !parameter.starts_with(|c: char| c.is_ascii_alphabetic())
         || !parameter
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'_')
     {
-        return None;
+        return Ok(None);
     }
-    let Ok(array) = understood(items.get("array")?, "array", &["expressions"]) else {
-        return None;
+    let Some(Ok(array)) = items
+        .get("array")
+        .map(|a| understood(a, "array", &["expressions"]))
+    else {
+        return Ok(None);
     };
     let [item] = list(array, "expressions") else {
-        return None;
+        return Ok(None);
     };
-    let Ok((value, bound)) = expression(item, input, log) else {
-        return None;
+    let (value, local) = if let Some(record) = constructed(item, input, log)? {
+        let local = Input {
+            records: vec![(parameter.to_owned(), record.fields)],
+            ..Input::default()
+        };
+        (record.sql, lambda_body(body, &local, log)?)
+    } else {
+        let Ok((value, bound)) = expression(item, input, log) else {
+            return Ok(None);
+        };
+        if !plain(&bound) {
+            return Ok(None);
+        }
+        let local = Input {
+            columns: vec![(parameter.to_owned(), bound)],
+            ..Input::default()
+        };
+        let Ok(mapped) = lambda_body(body, &local, log) else {
+            return Ok(None);
+        };
+        (value, mapped)
     };
-    if !plain(&bound) {
-        return None;
-    }
-    let local = Input {
-        columns: vec![(parameter.to_owned(), bound)],
-        ..Input::default()
-    };
-    let Ok((mapped, result)) = expression(body, &local, log) else {
-        return None;
-    };
+    let (mapped, result) = local;
     if !plain(&result) {
-        return None;
+        return Ok(None);
     }
     let _rule = log.rule(LAMBDA_RULE);
-    Some((
+    Ok(Some((
         format!("TRANSFORM(ARRAY({value}), {parameter} -> {mapped})"),
         DuckdbType::list_of(result),
-    ))
+    )))
+}
+
+/// A conditional body may raise on its selected branch, as Databricks evaluates only that branch.
+fn lambda_body(body: &Value, local: &Input, log: &ProvenanceLog) -> Result<Scalar, Refusal> {
+    match body.get("case") {
+        Some(payload) => case(payload, local, log, true),
+        None => expression(body, local, log),
+    }
 }
 
 /// Scalar values a Databricks lambda binds and returns with the same meaning.

@@ -275,15 +275,18 @@ pub(super) fn arithmetic(
         "divide" if *a == Double && *b == Double => {
             return Ok((format!("({left} / {right})"), Double));
         }
-        "mod" if integers => {
-            let min = if *a == DuckdbType::INTEGER {
-                i64::from(i32::MIN)
+        "mod"
+            if matches!(*a, DuckdbType::INTEGER | DuckdbType::BIGINT)
+                && matches!(*b, DuckdbType::INTEGER | DuckdbType::BIGINT) =>
+        {
+            let (ty, min) = if *a == DuckdbType::INTEGER && *b == DuckdbType::INTEGER {
+                (DuckdbType::INTEGER, i64::from(i32::MIN))
             } else {
-                i64::MIN
+                (DuckdbType::BIGINT, i64::MIN)
             };
             return Ok((
                 format!("IF({left} = {min} AND {right} = -1, (-{left}), ({left} % {right}))"),
-                *a,
+                ty,
             ));
         }
         "mod" if a == b && matches!(a, Decimal { .. }) => {

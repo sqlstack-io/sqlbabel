@@ -24,7 +24,7 @@ use crate::duckdb::conversion::_helpers::databricks::lambdas::comprehension;
 use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
 use crate::duckdb::conversion::_helpers::databricks::math::math_call;
 use crate::duckdb::conversion::_helpers::databricks::positions;
-use crate::duckdb::conversion::_helpers::databricks::records::position;
+use crate::duckdb::conversion::_helpers::databricks::records::member;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::subqueries::subquery;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{
@@ -57,7 +57,7 @@ pub(super) fn name(node: &Value) -> Result<String, Refusal> {
     if name.trim().is_empty()
         || !name
             .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b' '))
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b' ' | b'$'))
     {
         return Err(outside(
             "identifier",
@@ -743,6 +743,11 @@ fn cast(
         failure
     })?;
     let value = field(cast, "this");
+    if let Some(failure) = guard_failure(value)? {
+        let (message, _) = expression(failure, columns, log)?;
+        let sql_type = cast_type(target, target)?;
+        return Ok((format!("CAST(RAISE_ERROR({message}) AS {sql_type})"), target));
+    }
     if target == DuckdbType::INTEGER
         && let Some(negated) = value.get("neg")
         && negated["this"]["literal"]["literal_type"].as_str() == Some("number")
@@ -987,9 +992,31 @@ fn bounded_integer_sum(value: &Value, digits: u8, input: &Input) -> bool {
     })
 }
 
+/// A remainder by a literal stays below its divisor; a flag marks that one took part.
+fn remainder_bound(node: &Value) -> Option<(u128, bool)> {
+    let node = node.get("paren").map_or(node, |p| &p["this"]);
+    let number = |v: &Value| integer(v).filter(|n| *n >= 0).map(i64::unsigned_abs);
+    if let Some(negated) = node.get("neg") {
+        return remainder_bound(&negated["this"]);
+    }
+    if let Some(n) = number(node) {
+        return Some((u128::from(n), false));
+    }
+    if let Some(rest) = node.get("mod") {
+        return Some((u128::from(number(&rest["right"])?.checked_sub(1)?), true));
+    }
+    let pair = node.get("add").or_else(|| node.get("sub"))?;
+    let (left, a) = remainder_bound(&pair["left"])?;
+    let (right, b) = remainder_bound(&pair["right"])?;
+    Some((left.checked_add(right)?, a || b))
+}
+
 /// Calendar fields and the magnitude of a signed literal can fit narrower decimals than BIGINT.
 fn decimal_integer_fits(value: &Value, digits: u8, columns: &Input) -> bool {
     let inner = value.get("paren").map_or(value, |p| &p["this"]);
+    if let Some((bound, true)) = remainder_bound(inner) {
+        return bound < 10_u128.pow(u32::from(digits));
+    }
     if let Some(diff) = inner.get("sub") {
         let date = |v: &Value| {
             matches!(
@@ -1363,7 +1390,7 @@ fn subscript(
         && let Some(column) = field(fields, "this").get("column")
         && name(field(understood(column, "column", &["name"])?, "name"))?
             .eq_ignore_ascii_case(parameter)
-        && let Some((key, ty)) = members.get(position(field(fields, "index"))?)
+        && let Some((key, ty)) = member(members, field(fields, "index"))?
     {
         return Ok((format!("`{parameter}`.`{key}`"), *ty));
     }
