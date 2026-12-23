@@ -10,7 +10,8 @@ use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, unit_type};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
-    boundaries, calendar_name, calendar_part, epoch_ms, last_day, truncated, utc_text,
+    boundaries, calendar_name, calendar_part, epoch_ms, formatted, last_day, parsed, truncated,
+    utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
 use crate::duckdb::conversion::_helpers::queries::typed_input;
@@ -21,7 +22,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION,
-    CLICKHOUSE_JOIN_SETTINGS, JSON_INDEX_DIGITS, MICROS_PER_DAY, QUERY_RULE, WINDOW_RULE,
+    CLICKHOUSE_JOIN_SETTINGS, JSON_INDEX_DIGITS, MICROS_PER_DAY, QUERY_RULE, TRY_STRPTIME_FUNCTION,
+    WINDOW_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -732,6 +734,42 @@ fn call(
         .collect::<Result<Vec<_>, _>>()?;
     let text = DuckdbType::Varchar;
     match (name.as_str(), args.as_slice()) {
+        (
+            "strftime",
+            [
+                (s, ty @ (DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz)),
+                _,
+            ],
+        ) => {
+            let Some(Constant::Text(format)) = literal(&list(call, "args")[1], log)?.constant
+            else {
+                return Err(unsupported("strftime"));
+            };
+            formatted(&format, s, *ty)
+        }
+        ("strptime" | "try_strptime", [(s, DuckdbType::Varchar), _]) => {
+            let formats: Vec<String> = match literal(&list(call, "args")[1], log)?.constant {
+                Some(Constant::Text(format)) => vec![format],
+                Some(Constant::List(items)) => items
+                    .into_iter()
+                    .map(|item| match item {
+                        Constant::Text(format) => Ok(format),
+                        _ => Err(unsupported(&name)),
+                    })
+                    .collect::<Result<_, _>>()?,
+                _ => return Err(unsupported(&name)),
+            };
+            let values = input
+                .values(&list(call, "args")[0], log)?
+                .into_iter()
+                .map(|value| match value {
+                    Constant::Text(text) => Ok(Some(text)),
+                    Constant::Null => Ok(None),
+                    _ => Err(unsupported(&name)),
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            parsed(s, &formats, &values, name == TRY_STRPTIME_FUNCTION)
+        }
         ("datepart" | "date_part", [_, (s, ty)]) => {
             let Some(Constant::Text(part)) = literal(&list(call, "args")[0], log)?.constant else {
                 return Err(unsupported("date part"));

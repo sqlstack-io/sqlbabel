@@ -740,6 +740,8 @@ pub const PARSE_REJECTED_ERROR: &str =
 pub const PARSE_LOOSE_ERROR: &str = "Invalid datetime string: DuckDB reads this text loosely against the format, which no rule reads alike";
 /// DuckDB's strptime that returns NULL, not an error, for text that fits no format.
 pub const TRY_STRPTIME_FUNCTION: &str = "try_strptime";
+/// The strftime flag that drops a field's leading zeros, as in `%-d`.
+pub const STRFTIME_NO_PAD: &str = "-";
 /// The months of a year.
 pub const MONTHS_PER_YEAR: i64 = 12;
 /// The months from March to December, which a year counted from March puts before January.
