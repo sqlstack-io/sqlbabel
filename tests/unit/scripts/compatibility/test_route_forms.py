@@ -37,6 +37,7 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteGuardTestCase,
     RouteObservationTestCase,
     RouteOrderTestCase,
+    RoutePairTestCase,
     RoutePolicyTestCase,
     RouteQuotientTestCase,
     RouteReplayTestCase,
@@ -143,6 +144,53 @@ def test_given_geography_literals_when_closing_sites_then_require_parsable_shape
     program: Row = {"sql": "WITH `INPUT` AS (SELECT 1) SELECT CASE `V` END"}
     row: Row = {"conversion": {"sql": sql, "setup": []}}
     assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+    assert not closed_sites(row=row, program=program, observed="empty")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RoutePairTestCase(
+            "one shared reference",
+            "'POINT(10 5)'",
+            "coalesce(g[2],0)",
+            ("0123456789ab", "fedcba987654"),
+        ),
+        RoutePairTestCase(
+            "a foreign reference may differ", "'POINT(10 5)'", "3857", ("0123456789ab",)
+        ),
+        RoutePairTestCase(
+            "a fractional coordinate may not parse", "'POINT(1.5 5)'", "coalesce(g[2],0)", ()
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_two_shape_columns_when_closing_sites_then_require_parsable_operands_and_one_reference(
+    test_case: RoutePairTestCase,
+) -> None:
+    def shape(column: str, srid: str) -> str:
+        return (
+            f'list_transform([list_transform(["INPUT"."{column}"], lambda raw: raw)[1]],lambda s: '
+            "list_transform([row(s,NULL)],lambda g: CASE WHEN g[1] IS NULL THEN CAST(CAST("
+            "'sqlbabel:100256#0123456789ab: Error parsing geometry input' AS INTEGER) AS \"NULL\") "
+            f"ELSE struct_pack(wkt := g[1], srid := {srid}) END)[1])[1]"
+        )
+
+    sql: str = (
+        'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
+        "'POLYGON((0 0,10 0,10 10,0 10,0 0))' AS \"V\", 'POINT(5 5)' AS \"W\" UNION ALL "
+        f"SELECT CAST(2 AS DECIMAL(1,0)), 'POLYGON((0 0,10 0,10 10,0 10,0 0))', {test_case.point}) "
+        f"SELECT list_transform([row({shape('V', 'coalesce(g[2],0)')},{shape('W', test_case.reference)})], "
+        "lambda pair: CASE WHEN pair[1]['srid'] <> pair[2]['srid'] THEN CAST(CAST("
+        '\'sqlbabel:100388#fedcba987654: Incompatible SRID\' AS INTEGER) AS "NULL") END)[1] AS "R" '
+        'FROM "INPUT" ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST'
+    )
+    program: Row = {"sql": "WITH `INPUT` AS (SELECT 1) SELECT CASE `V` END"}
+    row: Row = {"conversion": {"sql": sql, "setup": []}}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+    assert closed_sites(row=row, program=program, observed="matching_error") == set(
+        test_case.expected_sites
+    )
     assert not closed_sites(row=row, program=program, observed="empty")
 
 

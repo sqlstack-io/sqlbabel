@@ -196,6 +196,14 @@ class RouteVectorTestCase:
 
 
 @dataclass(frozen=True)
+class RoutePairTestCase:
+    description: str
+    point: str
+    reference: str
+    expected_sites: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class RouteShapeTestCase:
     description: str
     cell: str

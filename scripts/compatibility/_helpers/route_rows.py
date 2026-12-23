@@ -1002,6 +1002,45 @@ def _rectangle_sites(*, query: str, projection: str) -> set[str]:
     return {tag for tag, count in tags.items() if projection.count("#" + tag) == count}
 
 
+def _pair_sites(*, query: str, projection: str) -> set[str]:
+    """Canonical operands parse, and operands without a reference keep one shared reference."""
+    coordinate: str = r"(?:0|-?[1-9][0-9]{0,8})"
+    pair: str = rf"{coordinate} {coordinate}"
+    shape: str = (
+        rf"'(?:POINT\({pair}\)|LINESTRING\({pair}(?:,{pair})+\)"
+        rf"|POLYGON\(\(({pair})(?:,{pair}){{2,3}},\1\)\))'|CAST\(NULL AS VARCHAR\)"
+    )
+    literal: str = r"('[^']*'|CAST\(NULL AS VARCHAR\))"
+    for index, branch in enumerate(query.split(" UNION ALL SELECT ")):
+        cell: str = re.sub(r"^CAST\(\d+ AS DECIMAL\(\d+,0\)\)", "", branch.removeprefix("SELECT "))
+        layout: str = (
+            rf' AS "ORDINAL", {literal} AS "V", {literal} AS "W"'
+            if not index
+            else rf", {literal}, {literal}"
+        )
+        operands: re.Match[str] | None = re.fullmatch(layout, cell)
+        if not operands or not all(re.fullmatch(shape, operand) for operand in operands.groups()):
+            return set()
+    tags: Counter[str] = Counter(
+        re.findall(
+            r"CAST\('sqlbabel:100256#([a-f0-9]{12}): Error parsing geometry input' AS INTEGER\)",
+            projection,
+        )
+    )
+    if len(re.findall(r'list_transform\(\["INPUT"\."[VW]"\], lambda raw:', projection)) != sum(
+        tags.values()
+    ):
+        return set()
+    if len(set(re.findall(r"struct_pack\(wkt := g\[1\], srid := ([^)]+)\)", projection))) == 1:
+        tags.update(
+            re.findall(
+                r"CAST\('sqlbabel:100388#([a-f0-9]{12}): Incompatible SRID' AS INTEGER\)",
+                projection,
+            )
+        )
+    return {tag for tag, count in tags.items() if projection.count("#" + tag) == count}
+
+
 def _shape_sites(sql: str) -> set[str]:
     """A canonical WKT literal parses before the reader checks the shape's domain."""
     query, separator, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
@@ -1010,7 +1049,11 @@ def _shape_sites(sql: str) -> set[str]:
     ):
         return set()
     if query.endswith(' AS "W"'):
-        return _rectangle_sites(query=query, projection=projection)
+        return _rectangle_sites(query=query, projection=projection) or _pair_sites(
+            query=query, projection=projection
+        )
+    if query.split(" UNION ALL SELECT ")[0].endswith(' AS "W"'):
+        return _pair_sites(query=query, projection=projection)
     coordinate: str = r"(?:0|-?[1-9][0-9]{0,8})"
     pair: str = rf"{coordinate} {coordinate}"
     shape: str = (
@@ -1187,13 +1230,15 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     """The registered writer checks the full formula. Recheck its closed input domain."""
     source: Row = row["conversion"]
     if (
-        observed == ROWS
+        observed in (ROWS, MATCHING_ERROR)
         and not source.get("setup")
         and not program.get("registered_setup")
         and source.get("sql", "").startswith(JSON_INPUT)
         and (GEOMETRY_GUARD in source["sql"] or re.search(r"sqlbabel:10028[12]#", source["sql"]))
         and program["sql"].startswith("WITH `INPUT` AS (SELECT ")
     ):
+        if observed == MATCHING_ERROR:
+            return _shape_sites(source["sql"])
         return _shape_sites(source["sql"]) | _point_sites(source["sql"])
     if (
         observed == ROWS
