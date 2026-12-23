@@ -654,6 +654,22 @@ fn arithmetic(
         let pair = understood(payload, kind, &["this", "operator", "expression"])?;
         let var = understood(&field(pair, "operator")["var"], "var", &["this"])?;
         op = match field(var, "this").as_str() {
+            Some(arrow @ ("->" | "->>")) => {
+                let nodes = [
+                    field(pair, "this").clone(),
+                    field(pair, "expression").clone(),
+                ];
+                let (j, ty) = scalar(&nodes[0], input, log)?;
+                if ty != DuckdbType::Json {
+                    return Err(unsupported("JSON operand"));
+                }
+                let name = if arrow == "->" {
+                    "json_extract"
+                } else {
+                    "json_extract_string"
+                };
+                return json_read(name, (&j, &nodes), input, log);
+            }
             Some("//") => Arith::IntDiv,
             Some("**" | "^") => Arith::Pow,
             _ => return Err(unsupported(kind)),
@@ -935,9 +951,16 @@ fn call(
             ))
         }
         (
-            "json_extract" | "json_extract_string",
+            "json_extract" | "json_extract_string" | "json_extract_path" | "json_extract_path_text",
             [(j, DuckdbType::Json), (_, DuckdbType::Varchar)],
-        ) => json_read(&name, (j, list(call, "args")), input, log),
+        ) => {
+            let read = if name.ends_with("string") || name.ends_with("text") {
+                "json_extract_string"
+            } else {
+                "json_extract"
+            };
+            json_read(read, (j, list(call, "args")), input, log)
+        }
         ("coalesce" | "ifnull", [(a, x), (b, y)]) if x == y => {
             Ok((format!("coalesce({a}, {b})"), *x))
         }
