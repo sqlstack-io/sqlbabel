@@ -243,7 +243,7 @@ fn list_scalar(
             "list_position" | "list_indexof" | "array_position" | "array_indexof",
             [(a, p), (e, q)],
         ) if *p == ty && needle(*q) && comparable => (
-            format!("nullIf(toInt32(indexOf({a}, {e})), 0)"),
+            format!("if({e} IS NULL, NULL, nullIf(toInt32(indexOf({a}, {e})), 0))"),
             DuckdbType::INTEGER,
         ),
         ("list_has_any" | "array_has_any" | "list_has_all" | "array_has_all", [(a, p), (b, q)])

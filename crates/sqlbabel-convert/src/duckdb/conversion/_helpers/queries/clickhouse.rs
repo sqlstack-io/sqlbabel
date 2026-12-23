@@ -1496,7 +1496,7 @@ fn map_call(
     }
 }
 
-/// DuckDB's 1-based element, from the end when negative; zero and NULL indexes read none, so refuse.
+/// DuckDB's 1-based element, from the end when negative, and NULL past either end, where ClickHouse reads the element type's default; zero and NULL indexes read none, so refuse.
 fn element_at(
     (list, element): (&str, Element),
     (index, node): (&str, &Value),
@@ -1511,7 +1511,8 @@ fn element_at(
         return Err(unsupported("list index"));
     }
     let ty = element.get();
-    Ok((typed(&format!("arrayElement({list}, {index})"), ty)?, ty))
+    let sql = format!("if(abs({index}) <= length({list}), arrayElement({list}, {index}), NULL)");
+    Ok((typed(&sql, ty)?, ty))
 }
 
 /// A condition. DuckDB compares an integer with a DOUBLE as the integer's DOUBLE, where ClickHouse compares exactly, so the integer reads as Float64.
