@@ -24,6 +24,8 @@ pub const VARIANT_JSON_TEXT_V2: &str = "variant_json_text_v2";
 pub const VARIANT_NUMBER_V1: &str = "variant_number_v1";
 /// A VARIANT cast to FLOAT.
 pub const VARIANT_FLOAT_V1: &str = "variant_float_v1";
+/// A VARIANT cast to FLOAT as variant_float_v1 casts it, raising a named error for hexadecimal text.
+pub const VARIANT_FLOAT_V2: &str = "variant_float_v2";
 /// A VARIANT cast to BOOLEAN.
 pub const VARIANT_BOOLEAN_V1: &str = "variant_boolean_v1";
 /// A VARIANT cast to DATE.
