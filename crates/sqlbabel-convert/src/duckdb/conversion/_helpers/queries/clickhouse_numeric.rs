@@ -25,9 +25,12 @@ pub(crate) fn wider(a: DuckdbType, b: DuckdbType) -> Option<DuckdbType> {
     }
 }
 
+/// Whether a known DOUBLE argument is in a function's finite domain.
+type Domain = fn(f64) -> bool;
+
 /// The ClickHouse function computing a one-argument DuckDB math function bit for bit, and whether a known DOUBLE argument is in the domain DuckDB answers with a finite number.
-fn math(name: &str) -> Option<(&'static str, fn(f64) -> bool)> {
-    let any: fn(f64) -> bool = |x| x.is_finite();
+fn math(name: &str) -> Option<(&'static str, Domain)> {
+    let any: Domain = |x| x.is_finite();
     Some(match name {
         "sqrt" => ("sqrt", |x| x >= DOUBLE_ZERO && x.is_finite()),
         "log" | "log10" => ("log10", |x| x > DOUBLE_ZERO && x.is_finite()),
