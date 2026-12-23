@@ -1,8 +1,8 @@
 //! Convert a self-contained DuckDB query to Databricks SQL.
 
 use sqlbabel_blocks::macros::constants::{
-    DECIMAL_QUOTIENT_V2, JSON_CHECKED_V7, JSON_EXPONENT_V1, VARIANT_FLOAT_V1, VARIANT_JSON_TEXT_V2,
-    VARIANT_TEXT_V2,
+    DECIMAL_QUOTIENT_V2, JSON_CHECKED_V7, JSON_EXPONENT_V1, VARIANT_FLOAT_V1, VARIANT_FLOAT_V2,
+    VARIANT_JSON_TEXT_V2, VARIANT_TEXT_V2,
 };
 use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -34,6 +34,8 @@ fn helper_program(sql: &str) -> Option<(&str, &'static str)> {
         DECIMAL_QUOTIENT_V2
     } else if sql.contains(JSON_EXPONENT_V1) {
         JSON_EXPONENT_V1
+    } else if sql.contains(VARIANT_FLOAT_V2) && sql.contains(JSON_CHECKED_V7) {
+        VARIANT_FLOAT_V2
     } else if sql.contains(VARIANT_FLOAT_V1) && sql.contains(JSON_CHECKED_V7) {
         VARIANT_FLOAT_V1
     } else if sql.contains(VARIANT_TEXT_V2) {
@@ -46,8 +48,10 @@ fn helper_program(sql: &str) -> Option<(&str, &'static str)> {
     let mut calls = format!("sqlbabel.{helper}(");
     if helper == VARIANT_TEXT_V2 && sql.to_ascii_lowercase().contains(VARIANT_JSON_TEXT_V2) {
         calls.push_str(&format!("sqlbabel.{VARIANT_JSON_TEXT_V2}("));
-    } else if matches!(helper, JSON_EXPONENT_V1 | VARIANT_FLOAT_V1)
-        || (helper == VARIANT_JSON_TEXT_V2 && sql.contains(JSON_CHECKED_V7))
+    } else if matches!(
+        helper,
+        JSON_EXPONENT_V1 | VARIANT_FLOAT_V1 | VARIANT_FLOAT_V2
+    ) || (helper == VARIANT_JSON_TEXT_V2 && sql.contains(JSON_CHECKED_V7))
     {
         calls.push_str(&format!("sqlbabel.{JSON_CHECKED_V7}("));
     }

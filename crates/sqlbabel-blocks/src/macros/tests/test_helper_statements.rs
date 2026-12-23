@@ -241,6 +241,11 @@ fn given_a_released_helper_when_defined_then_its_definition_is_unchanged() {
             expected_md5: Some("341be6e5bc4bdda42a6ed3b450d8f414"),
         },
         PinnedDefinitionTestCase {
+            description: "variant_float_v2's definition is unchanged; a change takes a new version",
+            name: "variant_float_v2",
+            expected_md5: Some("18d09df6d7c97349bc49c8de705a72ca"),
+        },
+        PinnedDefinitionTestCase {
             description: "variant_boolean_v1's released definition is unchanged; a change takes a new version",
             name: "variant_boolean_v1",
             expected_md5: Some("d5b0885f71609c1398f52fca89aa7f50"),
