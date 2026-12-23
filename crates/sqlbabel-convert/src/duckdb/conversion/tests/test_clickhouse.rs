@@ -31,6 +31,16 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "if(`src`.`j` IS NULL, NULL, if(JSONType(`src`.`j`) = 'Array', JSONLength(`src`.`j`), 0))",
         },
         ConvertTestCase {
+            description: "a comprehension filters its list before it maps the kept elements",
+            query: "WITH t(i,x) AS (VALUES (1,[1,2,3])) SELECT [v * 2 FOR v IN x IF v > 1] AS r FROM t ORDER BY i",
+            expected_sql: "CAST(arrayMap((`v`) -> CAST(multiply(`v`, CAST(2 AS Nullable(Int32))) AS Nullable(Int32)), arrayFilter((`v`) -> ifNull((`v` > CAST(1 AS Nullable(Int32))), 0), `src`.`x`)) AS Array(Nullable(Int32)))",
+        },
+        ConvertTestCase {
+            description: "list_reduce without a seed starts from the first element and folds the rest",
+            query: "WITH t(i,x) AS (VALUES (1,[1,2,3])) SELECT list_reduce(x, lambda a, b: a + b) AS r FROM t ORDER BY i",
+            expected_sql: "CAST(arrayFold((`a`, `b`) -> CAST(CAST(plus(`a`, `b`) AS Nullable(Int32)) AS Nullable(Int32)), arraySlice(`src`.`x`, 2), `src`.`x`[1]) AS Nullable(Int32))",
+        },
+        ConvertTestCase {
             description: "a NULL needle has no list position",
             query: "WITH t(i,s,n) AS (VALUES (1,'',NULL::VARCHAR)) SELECT list_position(string_split(s, ','), n) AS r FROM t",
             expected_sql: "if(`src`.`n` IS NULL, NULL, nullIf(toInt32(indexOf(",
@@ -208,6 +218,41 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "ClickHouse has no NULL array for a document lacking the keys' path",
             query: "WITH t(i,j) AS (VALUES (1,'{\"a\": 1}'::JSON)) SELECT json_keys(j, '$.b') AS r FROM t ORDER BY i",
             expected_reason: "NULL list",
+        },
+        RefuseTestCase {
+            description: "DuckDB's lgamma of negative infinity is infinite, where ClickHouse's is NaN",
+            query: "WITH t(i,x) AS (VALUES (1,CAST('-inf' AS DOUBLE))) SELECT lgamma(x) AS r FROM t ORDER BY i",
+            expected_reason: "math domain",
+        },
+        RefuseTestCase {
+            description: "even of an infinity is NaN in DuckDB, with a sign ClickHouse does not give it",
+            query: "WITH t(i,x) AS (VALUES (1,CAST('inf' AS DOUBLE))) SELECT even(x) AS r FROM t ORDER BY i",
+            expected_reason: "math domain",
+        },
+        RefuseTestCase {
+            description: "the engines set the sign of a NaN they compute differently, so signbit reads only an input's",
+            query: "WITH t(i,x) AS (VALUES (1,CAST('inf' AS DOUBLE))) SELECT signbit(sin(x)) AS r FROM t ORDER BY i",
+            expected_reason: "sign of a computed NaN",
+        },
+        RefuseTestCase {
+            description: "DuckDB raises on list_reduce of an empty list without a seed",
+            query: "WITH t(i,x) AS (VALUES (1,[1,2]),(2,[]::INTEGER[])) SELECT list_reduce(x, lambda a, b: a + b) AS r FROM t ORDER BY i",
+            expected_reason: "list_reduce of an empty list",
+        },
+        RefuseTestCase {
+            description: "a wall-clock time a clock change skips or repeats names no single instant",
+            query: "WITH t(i,x) AS (VALUES (1,TIMESTAMP '2016-03-13 02:30:00')) SELECT x AT TIME ZONE 'America/New_York' AS r FROM t ORDER BY i",
+            expected_reason: "time zone",
+        },
+        RefuseTestCase {
+            description: "DuckDB reads a slice with a negative step backwards",
+            query: "WITH t(i,x) AS (VALUES (1,[1,2,3])) SELECT x[3:1:-1] AS r FROM t ORDER BY i",
+            expected_reason: "slice step",
+        },
+        RefuseTestCase {
+            description: "lowercase mappings beyond Latin-1 may differ between the engines",
+            query: "WITH t(i,s) AS (VALUES (1,'Ǆ')) SELECT s COLLATE NOCASE = 'ǆ' AS r FROM t ORDER BY i",
+            expected_reason: "collation",
         },
         RefuseTestCase {
             description: "a zero index reads no element",
