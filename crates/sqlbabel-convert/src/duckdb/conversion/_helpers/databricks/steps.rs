@@ -9,6 +9,7 @@ use sqlbabel_blocks::spatial::main::h3_ordered_json::h3_ordered_json;
 use sqlbabel_blocks::spatial::main::h3_uncompact_action::h3_uncompact_action;
 use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
 use sqlbabel_blocks::temporal::main::weekday_shift::weekday_shift;
+use sqlbabel_blocks::variants::main::json_array_contains::json_array_contains;
 use sqlbabel_blocks::variants::main::json_array_size::json_array_size;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -18,8 +19,8 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::moments::{formula, same};
 use crate::duckdb::conversion::constants::{
-    FOLLOWING_DIRECTION, LIST_RULE, PRECEDING_DIRECTION, STEP_HOLES, TEMPORAL_RULE,
-    TIMESTAMP_DIGITS,
+    FOLLOWING_DIRECTION, LIST_RULE, PRECEDING_DIRECTION, QUOTIENT_SITE_DIGITS, STEP_HOLES,
+    TEMPORAL_RULE, TIMESTAMP_DIGITS,
 };
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
@@ -56,8 +57,22 @@ fn bind<'a>(node: &'a Value, template: &Value, bound: &mut Bound<'a>) -> bool {
         (Value::Array(x), Value::Array(y)) => {
             x.len() == y.len() && x.iter().zip(y).all(|(v, w)| bind(v, w, bound))
         }
+        (Value::String(x), Value::String(y)) => x == y || identified(x, y),
         _ => node == template,
     }
+}
+
+/// Whether `text` is the template's `<tag>#?: <message>` raise with its site identified.
+fn identified(text: &str, template: &str) -> bool {
+    let Some((tag, message)) = template.split_once("#?: ") else {
+        return false;
+    };
+    text.strip_prefix(tag)
+        .and_then(|rest| rest.strip_prefix('#'))
+        .and_then(|rest| rest.split_at_checked(QUOTIENT_SITE_DIGITS))
+        .is_some_and(|(id, rest)| {
+            id.bytes().all(|b| b.is_ascii_hexdigit()) && rest.strip_prefix(": ") == Some(message)
+        })
 }
 
 /// The operands `node` gives a reader block whose formula over `STEP_HOLES` is `template`.
@@ -160,16 +175,70 @@ fn h3_templates() -> Vec<(bool, usize, String)> {
 /// Whether the reader step yields JSON that is only an array of integers or hex cell strings,
 /// whose text the VARIANT output wrapper returns unchanged.
 pub(super) fn canonical_json(node: &Value) -> Result<bool, Refusal> {
-    for (_, _, template) in h3_templates() {
-        if operands(node, &template)?.is_some() {
-            return Ok(true);
-        }
+    if cell_strings(node)?.is_some() {
+        return Ok(true);
     }
     let ordered = h3_ordered_json(STEP_HOLES[0], STEP_HOLES[1]);
     match operands(node, &ordered)? {
         Some([Some(cells), ..]) => canonical_json(cells),
         _ => Ok(false),
     }
+}
+
+/// Whether `node` is a reader H3 cell list of hex strings (true) or of integers (false).
+fn cell_strings(node: &Value) -> Result<Option<bool>, Refusal> {
+    for (strings, _, template) in h3_templates() {
+        if operands(node, &template)?.is_some() {
+            return Ok(Some(strings));
+        }
+    }
+    Ok(None)
+}
+
+/// ARRAY_CONTAINS over a reader H3 cell list. Its elements are integers or 15-digit hex
+/// strings, so the reader's JSON text equality is native equality on the matching cell type.
+pub(super) fn h3_contains(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<Scalar>, Refusal> {
+    let [value, array, ..] = STEP_HOLES;
+    let template = json_array_contains((value, array), &ProvenanceLog::default());
+    let Some([Some(value), Some(array), ..]) = operands(node, &template)? else {
+        return Ok(None);
+    };
+    let Some(strings) = cell_strings(array)? else {
+        return Ok(None);
+    };
+    let wrapper = if strings {
+        format!("to_json({})", STEP_HOLES[0])
+    } else {
+        format!(
+            "json(CAST(CAST({} AS DECIMAL(18,0)) AS VARCHAR))",
+            STEP_HOLES[0]
+        )
+    };
+    let Some([Some(value), ..]) = operands(value, &wrapper)? else {
+        return Ok(None);
+    };
+    let (value, ty) = expression(value, input, log)?;
+    let (element, value) = match (strings, ty) {
+        (true, DuckdbType::Varchar) => ("STRING", value),
+        (false, DuckdbType::BIGINT) => ("BIGINT", value),
+        (false, DuckdbType::Signed { .. } | DuckdbType::Unsigned { bits: 8 | 16 | 32 })
+        | (false, DuckdbType::Decimal { scale: 0, .. }) => {
+            ("BIGINT", format!("CAST({value} AS BIGINT)"))
+        }
+        _ => return Ok(None),
+    };
+    let (array, DuckdbType::Json) = expression(array, input, log)? else {
+        return Ok(None);
+    };
+    let _rule = log.rule(LIST_RULE);
+    Ok(Some((
+        format!("ARRAY_CONTAINS(FROM_JSON({array}, 'ARRAY<{element}>'), {value})"),
+        DuckdbType::Boolean,
+    )))
 }
 
 /// H3 cell lists the reader checks, then compacts or uncompacts, on Databricks' native H3 calls.
