@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.139.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.138.0...v0.139.0) (2026-12-23)
+
+
+### Features
+
+* convert DuckDB effects, tuples, structs, maps and JSON paths to ClickHouse ([#983](https://github.com/sqlstack-io/sqlbabel/issues/983)) ([0b38c52](https://github.com/sqlstack-io/sqlbabel/commit/0b38c524b7387ca2dcbdff751683aca12bc54ad2))
+* convert DuckDB schema changes, views and comments to ClickHouse and name the rest ([#986](https://github.com/sqlstack-io/sqlbabel/issues/986)) ([2f8e08b](https://github.com/sqlstack-io/sqlbabel/commit/2f8e08b1facc9e0b380c371775455174221c7980))
+* expose each dialect's value keywords on its profile ([#984](https://github.com/sqlstack-io/sqlbabel/issues/984)) ([0c66baa](https://github.com/sqlstack-io/sqlbabel/commit/0c66baae560973602fb68d3a7fd57c02898ad68c))
+* translate Databricks state changes, catalogue comments and staged files ([#978](https://github.com/sqlstack-io/sqlbabel/issues/978)) ([29fa573](https://github.com/sqlstack-io/sqlbabel/commit/29fa5736930a3ad4345242ffeae79bcab160844c))
+
+
+### Bug Fixes
+
+* read names that SELECT outputs shadow as each engine does ([#979](https://github.com/sqlstack-io/sqlbabel/issues/979)) ([366679c](https://github.com/sqlstack-io/sqlbabel/commit/366679cb6e8bebcba48f6e932e8a7daa6faa1894))
+
 ## [0.138.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.137.0...v0.138.0) (2026-12-23)
 
 
