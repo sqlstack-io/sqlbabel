@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.137.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.136.0...v0.137.0) (2026-12-22)
+
+
+### Features
+
+* convert typed DuckDB scalars to ClickHouse ([#977](https://github.com/sqlstack-io/sqlbabel/issues/977)) ([7c830d5](https://github.com/sqlstack-io/sqlbabel/commit/7c830d5f813de706a1a3fe1eb7df0e5a2f285219))
+
 ## [0.136.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.135.0...v0.136.0) (2026-12-22)
 
 
