@@ -12,7 +12,7 @@ use crate::blocks::constants::{
 };
 use crate::blocks::main::cast::cast;
 use crate::blocks::main::text_to_boolean::text_to_boolean;
-use crate::blocks::main::text_to_float::{released_text_to_float, text_to_float};
+use crate::blocks::main::text_to_float::text_to_float;
 use crate::blocks::main::text_to_number::text_to_number;
 use crate::blocks::models::{NumberTarget, NumberText, TextFailure};
 use crate::macros::_helpers::guards::{bound, fidelity_error};
@@ -131,11 +131,8 @@ fn scalar_read(
     };
     let (from_string, from_number, from_boolean) = match target {
         SnowflakeType::Float => (
-            match released {
-                true => released_text_to_float(&string, log),
-                false => text_to_float(&string, TextFailure::Variant, log),
-            },
-            released_text_to_float(&number, log),
+            text_to_float(&string, (TextFailure::Variant, released), log),
+            text_to_float(&number, (TextFailure::Variant, true), log),
             refused("a boolean")?,
         ),
         SnowflakeType::Boolean => (

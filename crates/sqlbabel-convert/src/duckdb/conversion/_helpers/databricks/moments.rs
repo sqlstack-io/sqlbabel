@@ -407,7 +407,7 @@ fn text_variance(
         return Ok(None);
     }
     let scratch = ProvenanceLog::default();
-    let text = text_to_float(&qualified(column)?, TextFailure::Text, &scratch);
+    let text = text_to_float(&qualified(column)?, (TextFailure::Text, false), &scratch);
     for sample in [false, true] {
         let formula = exact_float_moments(
             &text,

@@ -11,19 +11,17 @@ use crate::blocks::constants::{
 use crate::blocks::models::TextFailure;
 use crate::raises::main::raised::raised;
 
-/// Text to a double; special-value words in ASCII only; hexadecimal text raises even when trying; other unrecorded text fails, or is NULL trying.
-pub fn text_to_float(sql: &str, failure: TextFailure, log: &ProvenanceLog) -> String {
+/// Text to a double; special-value words in ASCII only; hexadecimal text raises even when trying, except in a `released` VARIANT read, which keeps variant_float_v1's body; other unrecorded text fails, or is NULL trying.
+pub fn text_to_float(
+    sql: &str,
+    (failure, released): (TextFailure, bool),
+    log: &ProvenanceLog,
+) -> String {
     log.building_block(TEXT_TO_FLOAT);
     once_bound(sql, "float_text", |sql| match failure {
-        TextFailure::Variant => variant_read_float(sql, true),
+        TextFailure::Variant => variant_read_float(sql, !released),
         TextFailure::Text | TextFailure::Null => read_float(sql, failure),
     })
-}
-
-/// A VARIANT string to a double as released variant_float_v1 reads it, hexadecimal text failing as unread.
-pub fn released_text_to_float(sql: &str, log: &ProvenanceLog) -> String {
-    log.building_block(TEXT_TO_FLOAT);
-    once_bound(sql, "float_text", |sql| variant_read_float(sql, false))
 }
 
 /// The CASE reading the text `sql` as a double, its trimmed text bound once; numbers tested first.
