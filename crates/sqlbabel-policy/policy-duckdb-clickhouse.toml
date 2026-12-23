@@ -38,6 +38,11 @@ duckdb = "UBIGINT"
 reason = "Both are unsigned 64-bit integers."
 
 [[comparator.type_equality]]
+snowflake = "UINT32"
+duckdb = "UINTEGER"
+reason = "Both are unsigned 32-bit integers."
+
+[[comparator.type_equality]]
 snowflake = "INT128"
 duckdb = "DECIMAL(38,0)"
 reason = "DuckDB exports HUGEINT sums as DECIMAL(38,0). The closed inputs keep every sum within the recorder's 38-digit range."

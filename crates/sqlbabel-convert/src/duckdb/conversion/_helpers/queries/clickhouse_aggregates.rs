@@ -18,7 +18,7 @@ use crate::duckdb::conversion::constants::{
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
 /// The DuckDB aggregate names the writer converts.
-pub(crate) const AGGREGATES: [&str; 24] = [
+pub(crate) const AGGREGATES: [&str; 29] = [
     "count",
     "sum",
     "min",
@@ -43,6 +43,11 @@ pub(crate) const AGGREGATES: [&str; 24] = [
     "string_agg",
     "listagg",
     "group_concat",
+    "quantile",
+    "quantile_disc",
+    "quantile_cont",
+    "median",
+    "regr_count",
 ];
 
 pub(crate) fn aggregate(
@@ -79,6 +84,15 @@ pub(crate) fn aggregate(
     }
     if !list(call, "order_by").is_empty() {
         return Err(unsupported(name));
+    }
+    if matches!(
+        name,
+        "quantile" | "quantile_disc" | "quantile_cont" | "median" | "regr_count"
+    ) {
+        if !over.is_empty() || filter.is_some() || distinct {
+            return Err(unsupported(name));
+        }
+        return order_statistic(name, list(call, "args"), input, log);
     }
     if let [arg, val] = list(call, "args") {
         let extreme = arg_extreme(name, (arg, val), input, log)?;
@@ -181,6 +195,96 @@ fn orderable(ty: &DuckdbType) -> bool {
             | DuckdbType::Date
             | DuckdbType::Timestamp
     )
+}
+
+/// Whether any of `values` is a DOUBLE -0, which ClickHouse hashes and sorts apart from 0 where DuckDB does not.
+fn negative_zero(values: &[Constant]) -> bool {
+    values.iter().any(
+        |value| matches!(value, Constant::Double(n) if *n == DOUBLE_ZERO && n.is_sign_negative()),
+    )
+}
+
+/// DuckDB's order statistics over the sorted present values: a discrete quantile picks the value DuckDB's index max(1, n - floor(n * (1 - q))) names, in integers for a DECIMAL level, a continuous one interpolates in DOUBLE between the neighbours of (n - 1) * q, and regr_count counts rows with both values.
+fn order_statistic(
+    name: &str,
+    args: &[Value],
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let column = |node: &Value| -> Result<(String, DuckdbType), Refusal> {
+        let (column, ty) = column_of(node, &input.scope, unsupported)?;
+        Ok((format!("`src`.{}", quoted(column)?), *ty))
+    };
+    if let ("regr_count", [y, x]) = (name, args) {
+        let ((y, y_ty), (x, x_ty)) = (column(y)?, column(x)?);
+        let number = |ty: DuckdbType| matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Double);
+        if !number(y_ty) || !number(x_ty) {
+            return Err(unsupported(name));
+        }
+        return Ok((
+            format!("toUInt32(countIf({y} IS NOT NULL AND {x} IS NOT NULL))"),
+            DuckdbType::Unsigned { bits: 32 },
+        ));
+    }
+    let (arg, level) = match (name, args) {
+        ("median", [arg]) => (arg, None),
+        ("quantile" | "quantile_disc" | "quantile_cont", [arg, q]) => (arg, Some(literal(q, log)?)),
+        _ => return Err(unsupported(name)),
+    };
+    let (sql, ty) = column(arg)?;
+    let count = format!("count({sql})");
+    let (q, index) = match level
+        .as_ref()
+        .map(|level| (&level.constant, level.data_type))
+    {
+        None => (0.5, String::new()),
+        Some((Some(Constant::Double(q)), _)) if (0.0..=1.0).contains(q) => (
+            *q,
+            format!("greatest(1, {count} - toUInt64(floor({count} - {count} * {q:?})))"),
+        ),
+        Some((Some(Constant::Int(integral)), _)) if (0..=1).contains(integral) => (
+            *integral as f64,
+            format!(
+                "greatest(1, {count} - intDiv({count} * {}, 1))",
+                1 - integral
+            ),
+        ),
+        Some((Some(Constant::Decimal(integral)), DuckdbType::Decimal { scale, .. })) => {
+            let scaling = 10_i128
+                .checked_pow(u32::from(scale))
+                .ok_or_else(|| unsupported("quantile level"))?;
+            if !(0..=scaling).contains(integral) {
+                return Err(unsupported("quantile level"));
+            }
+            (
+                *integral as f64 / scaling as f64,
+                format!(
+                    "greatest(1, {count} - intDiv({count} * {}, {scaling}))",
+                    scaling - integral
+                ),
+            )
+        }
+        _ => return Err(unsupported("quantile level")),
+    };
+    let signed_zero = negative_zero(&input.values(arg, log)?);
+    let continuous = matches!(name, "median" | "quantile_cont");
+    let numeric = matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Double);
+    if signed_zero || (continuous && !numeric) || (!continuous && !numeric && !orderable(&ty)) {
+        return Err(unsupported(name));
+    }
+    let sorted = format!("arraySort(groupArray({sql}))");
+    if !continuous {
+        let pick = format!("if({count} = 0, NULL, arrayElement({sorted}, {index}))");
+        return Ok((typed(&pick, ty)?, ty));
+    }
+    let rank = format!("((greatest({count}, 1) - 1) * {q:?})");
+    let at =
+        |edge: &str| format!("toFloat64(arrayElement({sorted}, toUInt64({edge}({rank})) + 1))");
+    let (lo, hi) = (at("floor"), at("ceil"));
+    let value = format!(
+        "if({count} = 0, NULL, if(floor({rank}) = ceil({rank}), {lo}, {lo} + ({hi} - {lo}) * ({rank} - floor({rank}))))"
+    );
+    Ok((typed(&value, DuckdbType::Double)?, DuckdbType::Double))
 }
 
 /// DuckDB's string_agg, listagg and group_concat over a VARCHAR column sorted on one key, refused unless the key is the column or holds no NULL or repeated value.

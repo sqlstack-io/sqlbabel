@@ -51,6 +51,11 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "arrayReverseSort(groupArrayIf(tuple(`src`.`i`, assumeNotNull(`src`.`s`)), `src`.`s` IS NOT NULL))",
         },
         ConvertTestCase {
+            description: "a discrete quantile at a DECIMAL level picks DuckDB's index in integers, the 11th of 12 values at 0.9",
+            query: "WITH t(x) AS (VALUES (1),(2)) SELECT quantile_disc(x, 0.9) AS r FROM t",
+            expected_sql: "arrayElement(arraySort(groupArray(`src`.`x`)), greatest(1, count(`src`.`x`) - intDiv(count(`src`.`x`) * 1, 10)))",
+        },
+        ConvertTestCase {
             description: "a moving sum widens before computing the frame",
             query: "WITH t(i,x) AS (VALUES (1,2),(2,NULL)) SELECT sum(x) OVER (ORDER BY i ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM t ORDER BY i",
             expected_sql: "sumOrNull(toInt128(`src`.`x`)) OVER (ORDER BY `src`.`i` ASC NULLS LAST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)",
@@ -228,6 +233,11 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "rows tied on the sort key may join in either order",
             query: "WITH t(i,k,s) AS (VALUES (1,1,'a'),(2,1,'b')) SELECT string_agg(s, '-' ORDER BY k) AS r FROM t",
             expected_reason: "tied string_agg key",
+        },
+        RefuseTestCase {
+            description: "DuckDB rejects a quantile level above 1",
+            query: "WITH t(x) AS (VALUES (1),(2)) SELECT quantile_disc(x, 1.5) AS r FROM t",
+            expected_reason: "quantile level",
         },
         RefuseTestCase {
             description: "either engine may pick either of two rows tied on the value",
