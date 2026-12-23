@@ -1,6 +1,7 @@
 //! Closed DuckDB queries. Type every input before UNION ALL and prove the order from its rows.
 
 use std::collections::BTreeSet;
+use std::num::FpCategory;
 
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -119,6 +120,12 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
         (Some(Constant::Struct(known)), DuckdbType::Struct) => tuple(known)?,
         (Some(Constant::List(items)), DuckdbType::List(element)) => {
             let element = element.get();
+            if items
+                .iter()
+                .any(|item| matches!(item, Constant::Double(x) if x.classify() == FpCategory::Zero && x.is_sign_negative()))
+            {
+                return Err(unsupported("negative zero list"));
+            }
             let cells = items
                 .iter()
                 .map(|item| rendered(Some(item), element).and_then(|sql| typed(&sql, element)))
