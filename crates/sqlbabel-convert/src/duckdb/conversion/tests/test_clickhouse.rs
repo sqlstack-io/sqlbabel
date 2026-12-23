@@ -86,6 +86,11 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "toBool(like(`src`.`s`, '%\\\\\\\\b'))",
         },
         ConvertTestCase {
+            description: "a DOUBLE's sign compares with zero, since ClickHouse's sign reads some fractions as 0",
+            query: "WITH t(i,x) AS (VALUES (1,CAST(-0.4 AS DOUBLE))) SELECT sign(x) AS r FROM t ORDER BY i",
+            expected_sql: "toInt8((`src`.`x` > 0) - (`src`.`x` < 0))",
+        },
+        ConvertTestCase {
             description: "a moving sum widens before computing the frame",
             query: "WITH t(i,x) AS (VALUES (1,2),(2,NULL)) SELECT sum(x) OVER (ORDER BY i ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM t ORDER BY i",
             expected_sql: "sumOrNull(toInt128(`src`.`x`)) OVER (ORDER BY `src`.`i` ASC NULLS LAST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)",
@@ -293,6 +298,11 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "a combining accent joins two characters into one grapheme, which ClickHouse cannot count",
             query: "WITH t(i,s) AS (VALUES (1,'e\u{301}x')) SELECT left_grapheme(s, 1) AS r FROM t ORDER BY i",
             expected_reason: "left_grapheme",
+        },
+        RefuseTestCase {
+            description: "DuckDB rounds a DOUBLE to decimal places through a wider intermediate ClickHouse lacks",
+            query: "WITH t(i,x) AS (VALUES (1,CAST(2.005 AS DOUBLE))) SELECT round(x, 2) AS r FROM t ORDER BY i",
+            expected_reason: "round",
         },
         RefuseTestCase {
             description: "either engine may pick either of two rows tied on the value",
