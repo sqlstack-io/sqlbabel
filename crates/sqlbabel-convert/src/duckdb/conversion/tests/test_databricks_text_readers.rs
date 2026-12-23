@@ -30,11 +30,16 @@ fn given_closed_text_when_converting_strict_readers_then_map_each_text_to_its_re
         let parse = identify_raises(&parse).0;
         format!(
             "WITH t AS (SELECT ' 1.5' AS v UNION ALL SELECT '-2.5' UNION ALL SELECT 'e4' \
-             UNION ALL SELECT '1234' UNION ALL SELECT 'abc') SELECT {parse} AS r FROM t"
+             UNION ALL SELECT '-.' UNION ALL SELECT '+e5' UNION ALL SELECT '1234' UNION ALL SELECT 'abc') SELECT {parse} AS r FROM t"
         )
     };
     let float = |failure| {
-        let parse = identify_raises(&text_to_float("\"v\"", failure, &ProvenanceLog::default())).0;
+        let parse = identify_raises(&text_to_float(
+            "\"v\"",
+            (failure, false),
+            &ProvenanceLog::default(),
+        ))
+        .0;
         format!(
             "WITH t AS (SELECT '0.1' AS v UNION ALL SELECT '-0' UNION ALL SELECT 'INF' \
              UNION ALL SELECT '-nan' UNION ALL SELECT 'x') SELECT {parse} AS r FROM t"
@@ -59,6 +64,18 @@ fn given_closed_text_when_converting_strict_readers_then_map_each_text_to_its_re
             setup: None,
             query: strict.clone(),
             expected_sql: Some("WHEN `v` = 'e4' THEN CAST('0' AS DECIMAL(3,0))"),
+        },
+        MetricTestCase {
+            description: "a signed point without digits reads as zero",
+            setup: None,
+            query: strict.clone(),
+            expected_sql: Some("WHEN `v` = '-.' THEN CAST('0' AS DECIMAL(3,0))"),
+        },
+        MetricTestCase {
+            description: "a signed exponent without a mantissa reads as zero",
+            setup: None,
+            query: strict.clone(),
+            expected_sql: Some("WHEN `v` = '+e5' THEN CAST('0' AS DECIMAL(3,0))"),
         },
         MetricTestCase {
             description: "a strict reader raises its own overflow error",
@@ -115,7 +132,7 @@ fn given_closed_text_when_converting_strict_readers_then_map_each_text_to_its_re
             expected_sql: None,
         },
         MetricTestCase {
-            description: "Snowflake reads hexadecimal text that the reader leaves unread",
+            description: "hexadecimal text, which the reader raises for, stays unconverted",
             setup: None,
             query: float(TextFailure::Null).replace("'x'", "' -0X1f'"),
             expected_sql: None,
