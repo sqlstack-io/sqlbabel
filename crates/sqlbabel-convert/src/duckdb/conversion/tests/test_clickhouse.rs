@@ -293,6 +293,21 @@ fn given_rows_an_effect_may_hold_when_guarding_values_then_refuse_what_any_could
             statements: &["CREATE TABLE t2 AS SELECT a + 1 FROM t"],
             expected_reason: "CREATE TABLE column",
         },
+        EffectRefuseTestCase {
+            description: "an added column's DEFAULT would leave existing rows at the type's zero",
+            statements: &["ALTER TABLE t ADD COLUMN c INTEGER DEFAULT 5"],
+            expected_reason: "fills its existing rows with the type's zero",
+        },
+        EffectRefuseTestCase {
+            description: "a narrower integer type wraps where DuckDB raises",
+            statements: &["ALTER TABLE t ALTER a TYPE SMALLINT"],
+            expected_reason: "only an integer column without a DEFAULT widens",
+        },
+        EffectRefuseTestCase {
+            description: "text cast to an integer becomes NULL where DuckDB raises",
+            statements: &["ALTER TABLE t ALTER b TYPE INTEGER"],
+            expected_reason: "only an integer column without a DEFAULT widens",
+        },
     ];
     for test_case in test_cases {
         let statements: Vec<String> = test_case
