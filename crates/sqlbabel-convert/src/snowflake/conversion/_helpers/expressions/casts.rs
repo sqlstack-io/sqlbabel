@@ -708,7 +708,8 @@ fn cast_sql(
                 Some(Literal::Text(text)) => float_literal(text, log),
                 _ => None,
             };
-            Ok(folded.unwrap_or_else(|| text_to_float(&operand.sql, text_failure(trying), log)))
+            Ok(folded
+                .unwrap_or_else(|| text_to_float(&operand.sql, (text_failure(trying), false), log)))
         }
         (SnowflakeType::Varchar, SnowflakeType::Boolean, _) => {
             let _rule = cast_rule(CAST_PARSED_TEXT, log);

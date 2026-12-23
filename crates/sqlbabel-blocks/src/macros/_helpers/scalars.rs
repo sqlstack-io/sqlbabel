@@ -19,7 +19,7 @@ use crate::macros::_helpers::guards::{bound, fidelity_error};
 use crate::macros::constants::{
     DIVIDEND_PARAMETER, DIVISOR_PARAMETER, LIMIT_PARAMETER, NUMBER_LARGEST_PARAMETER,
     NUMBER_TYPE_PARAMETER, POWER_PARAMETER, ROUNDED_PARAMETER, SHIFT_PARAMETER, SITE_PARAMETER,
-    VALUE_PARAMETER, VARIANT_BOOLEAN_V1, VARIANT_DATE_V1, VARIANT_FLOAT_V1,
+    VALUE_PARAMETER, VARIANT_BOOLEAN_V1, VARIANT_DATE_V1, VARIANT_FLOAT_V2,
     VARIANT_TIMESTAMP_NTZ_V1,
 };
 use crate::raises::main::site_raised::site_raised;
@@ -82,10 +82,16 @@ pub(crate) fn scalar_body(target: SnowflakeType) -> String {
     sited(&scalar_case(target, &ProvenanceLog::default()).unwrap_or_default())
 }
 
+/// Released variant_float_v1's body, whose pinned definition reads hexadecimal text as unread.
+pub(crate) fn released_float_body() -> String {
+    let log = ProvenanceLog::default();
+    sited(&scalar_read(SnowflakeType::Float, &log, true).unwrap_or_default())
+}
+
 /// The helper macro casting a VARIANT to `target`, other than NUMBER.
 pub(crate) fn scalar_macro(target: SnowflakeType) -> Option<&'static str> {
     match target {
-        SnowflakeType::Float => Some(VARIANT_FLOAT_V1),
+        SnowflakeType::Float => Some(VARIANT_FLOAT_V2),
         SnowflakeType::Boolean => Some(VARIANT_BOOLEAN_V1),
         SnowflakeType::Date => Some(VARIANT_DATE_V1),
         SnowflakeType::TimestampNtz { precision: 9 } => Some(VARIANT_TIMESTAMP_NTZ_V1),
@@ -104,6 +110,15 @@ pub(crate) fn largest_number(precision: u8, scale: u8) -> String {
 
 /// Strings read as text, numbers as text or epoch seconds, JSON null as NULL; others raise.
 pub(crate) fn scalar_case(target: SnowflakeType, log: &ProvenanceLog) -> Result<String, String> {
+    scalar_read(target, log, false)
+}
+
+/// scalar_case, with a FLOAT string read as `released` variant_float_v1 reads it.
+fn scalar_read(
+    target: SnowflakeType,
+    log: &ProvenanceLog,
+    released: bool,
+) -> Result<String, String> {
     let string = "json_extract_string(j, '$')".to_owned();
     let number = "CAST(j AS VARCHAR)".to_owned();
     let numeric = "('BIGINT', 'UBIGINT', 'DOUBLE')";
@@ -116,8 +131,8 @@ pub(crate) fn scalar_case(target: SnowflakeType, log: &ProvenanceLog) -> Result<
     };
     let (from_string, from_number, from_boolean) = match target {
         SnowflakeType::Float => (
-            text_to_float(&string, TextFailure::Variant, log),
-            text_to_float(&number, TextFailure::Variant, log),
+            text_to_float(&string, (TextFailure::Variant, released), log),
+            text_to_float(&number, (TextFailure::Variant, true), log),
             refused("a boolean")?,
         ),
         SnowflakeType::Boolean => (

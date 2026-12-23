@@ -10,7 +10,9 @@ use crate::macros::_helpers::reading::{
     checked_body_v6, checked_body_v7, databricks_array_checked_body, databricks_array_read_body,
     databricks_checked_body, databricks_read_body, exponent_body, read_body, read_body_v2,
 };
-use crate::macros::_helpers::scalars::{number_body, quotient_body, quotient_body_v2, scalar_body};
+use crate::macros::_helpers::scalars::{
+    number_body, quotient_body, quotient_body_v2, released_float_body, scalar_body,
+};
 use crate::macros::_helpers::temporal::{
     timestamp_body, utc_zoned_body, zone_name_body, zoned_body,
 };
@@ -27,14 +29,14 @@ use crate::macros::constants::{
     OBJECTS_PARAMETER, POWER_PARAMETER, ROUNDED_PARAMETER, SHIFT_PARAMETER, SITE_PARAMETER,
     TEXT_PARAMETER, TIME_ZONE_V1, TIMESTAMP_TEXT_V1, TRY_DATE_TEXT_V1, TRY_TIMESTAMP_TEXT_V1,
     TRY_UTC_ZONED_TEXT_V1, TRY_ZONED_TEXT_V1, TRYING_PARAMETER, UTC_ZONED_TEXT_V1, VALUE_PARAMETER,
-    VALUES_PARAMETER, VARIANT_BOOLEAN_V1, VARIANT_DATE_V1, VARIANT_FLOAT_V1, VARIANT_JSON_TEXT_V1,
-    VARIANT_JSON_TEXT_V2, VARIANT_NUMBER_V1, VARIANT_ORDER_V1, VARIANT_TEXT_V1, VARIANT_TEXT_V2,
-    VARIANT_TIMESTAMP_NTZ_V1, VARIANT_WRITTEN_V1, ZONED_TEXT_V1,
+    VALUES_PARAMETER, VARIANT_BOOLEAN_V1, VARIANT_DATE_V1, VARIANT_FLOAT_V1, VARIANT_FLOAT_V2,
+    VARIANT_JSON_TEXT_V1, VARIANT_JSON_TEXT_V2, VARIANT_NUMBER_V1, VARIANT_ORDER_V1,
+    VARIANT_TEXT_V1, VARIANT_TEXT_V2, VARIANT_TIMESTAMP_NTZ_V1, VARIANT_WRITTEN_V1, ZONED_TEXT_V1,
 };
 use crate::macros::models::HelperMacro;
 
 /// The helper macros, dependencies first.
-pub(crate) fn helper_macros() -> [HelperMacro; 37] {
+pub(crate) fn helper_macros() -> [HelperMacro; 38] {
     [
         HelperMacro {
             name: VARIANT_ORDER_V1,
@@ -333,10 +335,17 @@ pub(crate) fn helper_macros() -> [HelperMacro; 37] {
         HelperMacro {
             name: VARIANT_FLOAT_V1,
             parameters: &[SITE_PARAMETER, VALUE_PARAMETER],
-            body: || scalar_body(SnowflakeType::Float),
+            body: released_float_body,
             explain: "A VARIANT cast to FLOAT: a number as a double, a string read as Snowflake \
                       reads number text, JSON null as NULL. Raises Snowflake's error for text it \
                       does not read (100071), and json_fidelity for a boolean, object or array.",
+        },
+        HelperMacro {
+            name: VARIANT_FLOAT_V2,
+            parameters: &[SITE_PARAMETER, VALUE_PARAMETER],
+            body: || scalar_body(SnowflakeType::Float),
+            explain: "variant_float_v1's result, except that hexadecimal text, which Snowflake \
+                      reads as a hexadecimal FLOAT, raises a named error instead of 100071.",
         },
         HelperMacro {
             name: VARIANT_BOOLEAN_V1,

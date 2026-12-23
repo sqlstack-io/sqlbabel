@@ -1,7 +1,7 @@
 //! Checked, fixed-width numeric arrays with exact half-unit components.
 
 use serde_json::Value;
-use sqlbabel_blocks::macros::constants::{JSON_CHECKED_V7, VARIANT_FLOAT_V1};
+use sqlbabel_blocks::macros::constants::{JSON_CHECKED_V7, VARIANT_FLOAT_V1, VARIANT_FLOAT_V2};
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -132,7 +132,7 @@ fn normalize(
     expr: &Value,
     array: &str,
     (x, values): (&str, &[String]),
-    float: bool,
+    float: Option<&str>,
 ) -> Result<(String, DuckdbType), Refusal> {
     let zero = raised("VECTOR_NORMALIZE requires a nonzero norm");
     let tag = site(expr).ok_or_else(invalid)?;
@@ -154,13 +154,13 @@ fn normalize(
         let normalized = format!(
             "list_transform([{input}], lambda v: CASE WHEN v IS NULL THEN NULL ELSE CAST('[' || array_to_string(list_transform(list_transform([sqrt(list_inner_product(v, v))], lambda norm: CASE WHEN norm = 0 THEN {zero} ELSE list_transform(v, lambda x: CAST(x / norm AS FLOAT)) END)[1], lambda x: printf('%.15e', x)), ',') || ']' AS JSON) END)[1]"
         );
-        if !float {
+        let Some(float) = float else {
             if matches_formula(expr, &format!("({normalized} IS NULL)"))? {
                 validate(values, size, integer, true)?;
                 return Ok((format!("({x} IS NULL)"), DuckdbType::Boolean));
             }
             continue;
-        }
+        };
         let i = find(expr, |v| {
             matches!(v["function"]["name"].as_str(), Some("json_extract"))
         })
@@ -173,7 +173,7 @@ fn normalize(
             return Err(invalid());
         }
         let expected = format!(
-            "(round(CAST(sqlbabel.variant_float_v1('{tag}', json_extract({normalized}, '$[{i}]')) AS DOUBLE) * CAST(1e3 AS DOUBLE)) / CAST(1e3 AS DOUBLE) + 0.0)"
+            "(round(CAST(sqlbabel.{float}('{tag}', json_extract({normalized}, '$[{i}]')) AS DOUBLE) * CAST(1e3 AS DOUBLE)) / CAST(1e3 AS DOUBLE) + 0.0)"
         );
         if matches_formula(expr, &expected)? {
             validate(values, size, integer, true)?;
@@ -267,7 +267,12 @@ pub(super) fn vector_query(
         let (sql, ty) = if aggregate {
             reduction(expr, &array, &x, values)?
         } else {
-            normalize(expr, &array, (&x, values), helper == VARIANT_FLOAT_V1)?
+            normalize(
+                expr,
+                &array,
+                (&x, values),
+                matches!(helper, VARIANT_FLOAT_V1 | VARIANT_FLOAT_V2).then_some(helper),
+            )?
         };
         terms.push(format!("{sql} AS `{output}`"));
         columns.push((output, ty));
