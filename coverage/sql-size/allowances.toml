@@ -24,381 +24,381 @@ case = "aggregate/mode.toml#mode_floats"
 from = 4477
 to = 6164
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "aggregate/mode.toml#mode_signed_zero"
 from = 3911
 to = 5598
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "aggregate/next_swathe_aggregates.toml#sum_float_of_text"
 from = 4343
 to = 4825
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "comparison/predicates_batch2.toml#coalesce_text_float"
 from = 1930
 to = 2653
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "conditional/text_unification.toml#coalesce_text_with_float_and_timestamp"
 from = 8533
 to = 10095
-reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+reason = "Six text reads as a FLOAT each gain one WHEN clause raising a named error for hexadecimal text (1,446 bytes), and four number reads match digitless text with a longer pattern so it reads as zero (116 bytes)."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "conversion/float_text_magnitudes.toml#float_text_from_text"
 from = 1360
 to = 1601
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "conversion/float_text_remaining.toml#float_concat_from_text"
 from = 1286
 to = 1527
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "conversion/to_float.toml#text_float_overflow"
 from = 616
 to = 857
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "conversion/to_float.toml#text_float_spellings"
 from = 1003
 to = 1244
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "conversion/to_float.toml#text_to_float"
 from = 782
 to = 1023
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "conversion/to_float.toml#text_to_float_invalid"
 from = 614
 to = 855
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "conversion/to_float.toml#text_to_float_lenient"
 from = 909
 to = 1150
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "fidelity/text_float_non_ascii.toml#cast_float_dotted_capital_i"
 from = 620
 to = 861
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "fidelity/text_float_non_ascii.toml#to_double_dotted_capital_i"
 from = 615
 to = 856
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "fidelity/text_float_non_ascii.toml#try_float_words_non_ascii"
 from = 1559
 to = 2041
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "fidelity/to_double.toml#to_double_invalid"
 from = 613
 to = 854
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "fidelity/to_double.toml#to_double_invalid~canonical"
 from = 613
 to = 854
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "fidelity/to_double.toml#to_double_text"
 from = 760
 to = 1001
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "fidelity/to_double.toml#to_double_text~canonical"
 from = 760
 to = 1001
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "fidelity/to_double.toml#try_to_double_text"
 from = 1029
 to = 1270
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "fidelity/to_double.toml#try_to_double_text~canonical"
 from = 1029
 to = 1270
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "generated/casts/from_varchar.toml#varchar_to_float"
 from = 868
 to = 1109
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "generated/casts/from_varchar.toml#varchar_to_float_invalid"
 from = 614
 to = 855
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "generated/casts/try_from_varchar.toml#varchar_try_cast_float"
 from = 946
 to = 1187
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "generated/hazards/cast_parsed_text__conversion.toml#node_cast_combination_3_text"
 from = 661
 to = 902
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "generated/hazards/cast_parsed_text__conversion.toml#node_cast_combination_7_text"
 from = 713
 to = 954
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "generated/hazards/reduce__semi-structured-array.toml#fn_reduce_0_variant_hazards"
 from = 2731
 to = 3213
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "generated/hazards/reduce__semi-structured-array.toml#fn_reduce_0_variant_large_numbers"
 from = 2656
 to = 3138
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "generated/hazards/reduce__semi-structured-array.toml#fn_reduce_0_variant_number_spellings"
 from = 2621
 to = 3103
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "generated/hazards/reduce__semi-structured-array.toml#fn_reduce_combination_0_variant"
 from = 2310
 to = 2792
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "generated/hazards/unary_plus__numeric.toml#node_pos_0_text_hazards"
 from = 1605
 to = 1846
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "generated/hazards/unary_plus__numeric.toml#node_pos_combination_0_text"
 from = 661
 to = 902
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "relational/set_operation_text_unification.toml#union_float_and_text"
 from = 1769
 to = 2251
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "semi-structured/next_swathe_variants.toml#reduce_text_amounts"
 from = 2423
 to = 2905
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/expressions/data-types-numeric.double.toml#t001_synonyms"
 from = 2643
 to = 3848
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/expressions/data-types-numeric.double.toml#t002_special_values"
 from = 1754
 to = 2477
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/expressions/data-types-numeric.double.toml#t003_null"
 from = 706
 to = 947
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/expressions/operators-arithmetic.unary-plus.toml#t001_text"
 from = 1213
 to = 1695
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/expressions/operators-arithmetic.unary-plus.toml#t004_null"
 from = 626
 to = 867
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/expressions/operators-arithmetic.unary-plus.toml#t005_empty"
 from = 607
 to = 848
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/expressions/operators-arithmetic.unary-plus.toml#t006_bad_text"
 from = 609
 to = 850
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/functions/atan2.toml#t003_text"
 from = 1179
 to = 1661
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/functions/atan2.toml#t007_bad_text"
 from = 700
 to = 941
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/functions/avg.avg.toml#t004_varchar"
 from = 2575
 to = 3057
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/functions/interpolate-bfill.interpolate-linear-over-order-by.toml#t003_text"
 from = 3650
 to = 4855
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/functions/skew.toml#t003_varchar"
 from = 1926
 to = 2167
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/functions/sum.sum.toml#t004_varchar"
 from = 2076
 to = 2317
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/functions/to-double.toml#t001_strings"
 from = 745
 to = 986
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/functions/to-double.toml#t003_invalid"
 from = 610
 to = 851
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/functions/to-double.toml#t004_null_expr"
 from = 626
 to = 867
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/functions/try-to-double.toml#t001_valid"
 from = 713
 to = 954
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/functions/try-to-double.toml#t002_invalid"
 from = 712
 to = 953
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "translation/functions/try-to-double.toml#t004_null_string_expr"
 from = 678
 to = 919
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[case]]
 case = "typing/try_to_double.toml#try_to_double_text"
 from = 863
 to = 1104
 reason = "Text read as a FLOAT gains one WHEN clause that raises a named error for hexadecimal text, which Snowflake reads as a hexadecimal FLOAT where the converted SQL returned NULL or the generic unread error."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
 
 [[total]]
 from = 13493747
 bytes = 8937
-reason = "The other text-to-FLOAT reads gain the same WHEN clause raising a named error for hexadecimal text, each too small to list."
-ruling = "Coordinator decision D5523 to raise a named error for hexadecimal FLOAT text, and the independent audit of that fix."
+reason = "The other text-to-FLOAT reads gain the same WHEN clause raising a named error for hexadecimal text, and number reads match digitless text with a longer pattern so it reads as zero, each too small to list."
+ruling = "The decision to raise a named error for hexadecimal FLOAT text and read digitless number text as zero, and the independent audit of that fix."
