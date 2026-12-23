@@ -1403,6 +1403,8 @@ fn subscript(
     for convert in [
         steps::weekday,
         steps::h3_cells,
+        steps::h3_ordered,
+        steps::array_size,
         cell_reader,
         cell_index_reader,
         geohash_point,

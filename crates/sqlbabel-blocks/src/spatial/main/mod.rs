@@ -13,6 +13,7 @@ pub mod geohash_axis;
 pub mod h3_cell_list;
 pub mod h3_compact_action;
 pub mod h3_ordered_cells;
+pub mod h3_ordered_json;
 pub mod h3_uncompact_action;
 pub mod make_point;
 pub mod members;

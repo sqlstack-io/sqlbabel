@@ -5,9 +5,11 @@ use sqlbabel_blocks::spatial::constants::H3_COMPACT_CELLS;
 use sqlbabel_blocks::spatial::main::h3_cell_list::h3_cell_list;
 use sqlbabel_blocks::spatial::main::h3_compact_action::h3_compact_action;
 use sqlbabel_blocks::spatial::main::h3_ordered_cells::h3_ordered_cells;
+use sqlbabel_blocks::spatial::main::h3_ordered_json::h3_ordered_json;
 use sqlbabel_blocks::spatial::main::h3_uncompact_action::h3_uncompact_action;
 use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
 use sqlbabel_blocks::temporal::main::weekday_shift::weekday_shift;
+use sqlbabel_blocks::variants::main::json_array_size::json_array_size;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -218,4 +220,52 @@ pub(super) fn h3_cells(
         }
     }
     Ok(None)
+}
+
+/// A JSON cell list the reader refuses to show in order, raising beside more than one cell.
+pub(super) fn h3_ordered(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<Scalar>, Refusal> {
+    let template = h3_ordered_json(STEP_HOLES[0], STEP_HOLES[1]);
+    let Some([Some(cells), Some(order), ..]) = operands(node, &template)? else {
+        return Ok(None);
+    };
+    let Some(order) = raised_text(order, input, log)? else {
+        return Ok(None);
+    };
+    let (cells, DuckdbType::Json) = expression(cells, input, log)? else {
+        return Ok(None);
+    };
+    let _rule = log.rule(LIST_RULE);
+    Ok(Some((
+        format!(
+            "TRANSFORM(ARRAY({cells}), cells -> IF(JSON_ARRAY_LENGTH(cells) > 1, CAST(RAISE_ERROR({order}) AS STRING), cells))[0]"
+        ),
+        DuckdbType::Json,
+    )))
+}
+
+/// ARRAY_SIZE of a JSON value: an array's length, and NULL for anything else.
+pub(super) fn array_size(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<Scalar>, Refusal> {
+    let template = json_array_size(STEP_HOLES[0], &ProvenanceLog::default());
+    let Some([Some(value), ..]) = operands(node, &template)? else {
+        return Ok(None);
+    };
+    let (value, DuckdbType::Json) = expression(value, input, log)? else {
+        return Ok(None);
+    };
+    let _rule = log.rule(LIST_RULE);
+    Ok(Some((
+        format!("CAST(JSON_ARRAY_LENGTH({value}) AS DECIMAL(9,0))"),
+        DuckdbType::Decimal {
+            precision: 9,
+            scale: 0,
+        },
+    )))
 }

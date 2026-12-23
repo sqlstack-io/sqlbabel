@@ -7,6 +7,7 @@ use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::integer_literal;
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::spatial::main::h3_ordered_json::h3_ordered_json;
 use sqlbabel_diagnostics::failures::constants::{H3_COORDINATES, H3_DISK, H3_LEVEL, H3_MIXED};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -257,10 +258,7 @@ pub(super) fn read(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<
     };
     if ordered {
         let guard = raised("H3 cell order requires a size or membership reader");
-        result.sql = format!(
-            "list_transform([{}],lambda cells: IF(json_array_length(cells)>1,{guard},cells))[1]",
-            result.sql
-        );
+        result.sql = h3_ordered_json(&result.sql, &guard);
     }
     Ok(Some(result))
 }
