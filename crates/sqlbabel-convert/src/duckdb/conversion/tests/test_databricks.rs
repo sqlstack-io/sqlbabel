@@ -1830,3 +1830,42 @@ fn given_the_readers_h3_setup_when_converting_h3_reads_then_databricks_calls_nat
         wrapped.sql
     );
 }
+
+#[test]
+fn given_a_guarded_pattern_column_when_matching_then_databricks_reads_it_as_re2() {
+    use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+    use sqlbabel_blocks::text::main::guarded_pattern::guarded_pattern;
+    use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+    let pattern = identify_raises(&guarded_pattern(
+        r#""t"."p""#,
+        "",
+        &ProvenanceLog::default(),
+    ))
+    .0;
+    let query = format!(
+        "WITH t AS (SELECT CAST(NULL AS VARCHAR) AS a, '+x' AS p) \
+         SELECT regexp_full_match(\"t\".\"a\", {pattern}) AS r FROM t"
+    );
+    let sql = analyze_databricks(&query)
+        .expect("a guarded pattern column converts")
+        .sql;
+    assert!(
+        sql.contains("TRANSFORM(ARRAY(CONCAT(")
+            && sql.contains("q -> `t`.`a` RLIKE q)[0]")
+            && sql.contains("REPLACE(TRANSFORM(ARRAY(`p`), p -> CASE WHEN p IS NULL OR p RLIKE"),
+        "the pattern, with its guards, is evaluated even beside a NULL subject: {sql}"
+    );
+    let flagged = query.replace(
+        &pattern,
+        &identify_raises(&guarded_pattern(
+            r#""t"."p""#,
+            "(?i)",
+            &ProvenanceLog::default(),
+        ))
+        .0,
+    );
+    assert!(
+        analyze_databricks(&flagged).is_err(),
+        "a literal flag prefix is not the reader's parameter column"
+    );
+}
