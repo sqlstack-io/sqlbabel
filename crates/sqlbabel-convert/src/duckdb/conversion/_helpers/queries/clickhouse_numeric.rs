@@ -118,12 +118,13 @@ fn math_call(
         (_, [x]) if let Some((func, test)) = math(name) => (
             format!("{func}({x})"),
             rows(&|r: &[f64]| {
-                test(r[0]) || (special(r[0]) && !(name == "lgamma" && r[0] == f64::NEG_INFINITY))
+                test(r[0])
+                    || (special(r[0]) && !(matches!(name, "lgamma") && r[0] == f64::NEG_INFINITY))
             }),
         ),
         ("atan2", [y, x]) => (
             format!("atan2({y}, {x})"),
-            rows(&|r: &[f64]| r.iter().filter(|v| special(**v)).count() < 2),
+            rows(&|r: &[f64]| !r.iter().all(|v| special(*v))),
         ),
         ("cot", [x]) => (
             format!("divide(1, tan({x}))"),

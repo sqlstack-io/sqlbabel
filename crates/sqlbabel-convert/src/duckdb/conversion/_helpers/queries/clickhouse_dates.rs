@@ -5,7 +5,13 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
     civil_from_days, days_from_civil, days_in_month, instant_literal, naive_instant,
 };
-use crate::duckdb::conversion::_helpers::queries::clickhouse::{temporal_text, unsupported};
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+
+use crate::duckdb::conversion::_helpers::queries::clickhouse::{
+    Input, literal, scalar, temporal_text, typed, unsupported,
+};
+use crate::duckdb::conversion::_helpers::support::tree::{field, understood};
 use crate::duckdb::conversion::constants::{
     CLICKHOUSE_FIRST_DAY, CLICKHOUSE_INTERVAL_TUPLE, CLICKHOUSE_LAST_DAY, HOURS_PER_DAY,
     MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MILLISECOND, MICROS_PER_MINUTE, MICROS_PER_SECOND,
@@ -567,4 +573,35 @@ pub(crate) fn extract(
         }
     };
     Ok((format!("toInt64({func}({sql}))"), DuckdbType::BIGINT))
+}
+
+/// `x AT TIME ZONE 'zone'` for a known region zone: a TIMESTAMPTZ's wall-clock time in the zone, which every instant has exactly once, and a TIMESTAMP read as UTC. A TIMESTAMP in any other zone is refused, since a wall-clock time a clock change skips or repeats names no single instant.
+pub(crate) fn at_time_zone(
+    payload: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let at = understood(payload, "at_time_zone", &["this", "zone"])?;
+    let Some(Constant::Text(zone)) = literal(field(at, "zone"), log)?.constant else {
+        return Err(unsupported("time zone"));
+    };
+    let region = zone
+        .split_once('/')
+        .is_some_and(|(_, place)| !place.contains('/'))
+        && zone
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'/'));
+    let utc = zone.eq_ignore_ascii_case("UTC");
+    let (x, ty) = scalar(field(at, "this"), input, log)?;
+    match ty {
+        DuckdbType::TimestampTz if region || utc => {
+            let zone = if utc { "UTC" } else { zone.as_str() };
+            let wall = format!("toDateTime64(toString(toTimeZone({x}, '{zone}')), 6, 'UTC')");
+            Ok((typed(&wall, DuckdbType::Timestamp)?, DuckdbType::Timestamp))
+        }
+        DuckdbType::Timestamp if utc => {
+            Ok((typed(&x, DuckdbType::TimestampTz)?, DuckdbType::TimestampTz))
+        }
+        _ => Err(unsupported("time zone")),
+    }
 }

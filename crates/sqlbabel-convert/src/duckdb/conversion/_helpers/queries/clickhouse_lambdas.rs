@@ -49,7 +49,7 @@ pub(crate) fn lambda_call(
     })
 }
 
-/// `[body FOR x[, i] IN list IF condition]`, where a condition comes without an index.
+/// `[body FOR x[, i] IN list IF condition]`, where a condition comes without an index; the body converts against every element, those the condition drops included, which can only refuse more.
 pub(crate) fn comprehension(
     payload: &Value,
     input: &Input,
@@ -84,7 +84,6 @@ pub(crate) fn comprehension(
             lists.parameters
         );
     }
-    // The body converts against every element, those the condition drops included, which can only refuse more.
     let (body, ty) = scalar(field(node, "this"), &lists.input, log)?;
     let mapped = format!(
         "arrayMap({} -> {body}, {})",
@@ -118,7 +117,7 @@ fn applied(
         .collect::<Result<_, _>>()?;
     let body = field(lambda, "body");
     if apply == Apply::Reduce {
-        return reduce((items, seed), &names, body, input, log);
+        return reduce((items, seed), (&names, body), input, log);
     }
     let lists = Elements::of(items, &names, input, log)?;
     let array = lists.arguments(&lists.array);
@@ -167,7 +166,7 @@ impl Elements {
         let DuckdbType::List(element) = *list_type else {
             return Err(unsupported("lambda list"));
         };
-        let mut rows = Vec::new();
+        let mut rows: Vec<Vec<Emitted>> = Vec::new();
         for value in input.values(node, log)? {
             let Constant::List(items) = value else {
                 return Err(unsupported("NULL list"));
@@ -207,7 +206,7 @@ impl Elements {
             array: input.column_sql(column)?,
             list_type: *list_type,
             parameters: format!("({})", quoted.join(", ")),
-            indexed: names.len() == 2,
+            indexed: names.get(1).is_some(),
             input: inner,
         })
     }
@@ -231,8 +230,7 @@ fn known(value: Constant, data_type: DuckdbType) -> Emitted {
 /// `reduce(list, (a, b) -> a op b[, seed])` for `+`, `-` and `*` over INTEGER and DOUBLE lists, folded from the left with the seed or the first element; each running value is known, so the operation's checks see every pair.
 fn reduce(
     (items, seed): (&Value, Option<&Value>),
-    names: &[String],
-    body: &Value,
+    (names, body): (&[String], &Value),
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
@@ -276,7 +274,7 @@ fn reduce(
         }
         None => None,
     };
-    let mut rows = Vec::new();
+    let mut rows: Vec<Vec<Emitted>> = Vec::new();
     for value in input.values(items, log)? {
         let Constant::List(list) = value else {
             return Err(unsupported("NULL list"));

@@ -103,7 +103,7 @@ pub(crate) fn aggregate(
         if !over.is_empty() || filter.is_some() || distinct {
             return Err(unsupported(name));
         }
-        return order_statistic(name, list(call, "args"), false, input, log);
+        return order_statistic((name, false), list(call, "args"), input, log);
     }
     if let [arg, val] = list(call, "args") {
         let extreme = arg_extreme(name, (arg, val), input, log)?;
@@ -215,7 +215,6 @@ fn negative_zero(values: &[Constant]) -> bool {
     )
 }
 
-/// DuckDB's order statistics over the sorted present values: a discrete quantile picks the value DuckDB's index max(1, n - floor(n * (1 - q))) names, in integers for a DECIMAL level, a continuous one at a level of 0, 0.5 or 1 weighs the neighbours of (n - 1) * q, and regr_count counts rows with both values. DuckDB fuses the weighting into one multiply-add, which ClickHouse lacks; halves and wholes keep both products exact, so the two agree only at those levels.
 /// `percentile_cont(q)` and `percentile_disc(q) WITHIN GROUP (ORDER BY x)`: DuckDB's quantile_cont and quantile_disc of `x`, ranked from the largest where the key is DESC.
 pub(crate) fn within_group(
     node: &Value,
@@ -256,14 +255,13 @@ pub(crate) fn within_group(
     }
     let key = understood(key, "ordered", &["this", "desc", "nulls_first"])?;
     let args = [field(key, "this").clone(), level.clone()];
-    order_statistic(quantile, &args, flag(key, "desc"), input, log)
+    order_statistic((quantile, flag(key, "desc")), &args, input, log)
 }
 
-/// DuckDB's median, quantiles and regr_count over one input column; a quantile ranks from the largest where `descending`.
+/// DuckDB's order statistics over the sorted present values: a discrete quantile picks the value DuckDB's index max(1, n - floor(n * (1 - q))) names, in integers for a DECIMAL level, a continuous one at a level of 0, 0.5 or 1 weighs the neighbours of (n - 1) * q, and regr_count counts rows with both values; ranking from the largest where `descending` takes the quantile at 1 - q, exact at each of those levels. DuckDB fuses the weighting into one multiply-add, which ClickHouse lacks; halves and wholes keep both products exact, so the two agree only at those levels.
 fn order_statistic(
-    name: &str,
+    (name, descending): (&str, bool),
     args: &[Value],
-    descending: bool,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
@@ -322,7 +320,6 @@ fn order_statistic(
         }
         _ => return Err(unsupported("quantile level")),
     };
-    // Ranking from the largest takes the quantile at 1 - q, exact at every level a continuous quantile converts.
     let q = if descending { 1.0 - q } else { q };
     let signed_zero = negative_zero(&input.values(arg, log)?);
     let continuous = matches!(name, "median" | "quantile_cont");

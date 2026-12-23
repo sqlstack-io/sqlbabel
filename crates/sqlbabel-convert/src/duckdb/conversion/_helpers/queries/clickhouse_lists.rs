@@ -136,7 +136,7 @@ fn known_count(node: &Value, log: &ProvenanceLog) -> Result<i128, Refusal> {
     }
 }
 
-/// DuckDB's functions from lists to a list of the same element type: concatenation, appending and prepending an element, reversal, removal of the last or first element, slices with known positive bounds, resizing with NULL or a known fill, and sorts of integers and text, which both engines order alike with NULLs last; `None` for any other call.
+/// DuckDB's functions from lists to a list of the same element type: concatenation, appending and prepending an element, reversal, removal of the last or first element, slices with known positive bounds, resizing with NULL or a known fill to a known size or to sizes read per row that are each known, not NULL and within DuckDB's limit, and sorts of integers and text, which both engines order alike with NULLs last; `None` for any other call.
 fn list_to_list(
     name: &str,
     (args, nodes): (&[(String, DuckdbType)], &[Value]),
@@ -187,7 +187,6 @@ fn list_to_list(
             "list_resize" | "array_resize",
             [(a, _), (size, DuckdbType::Signed { .. }), rest @ ..],
         ) if literal(&nodes[1], log).is_err() => {
-            // A size read per row: every known size must be a length DuckDB builds, not NULL.
             let sizes = input.values(&nodes[1], log)?;
             if !sizes
                 .iter()
