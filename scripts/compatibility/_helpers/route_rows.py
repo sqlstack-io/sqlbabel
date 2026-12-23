@@ -62,6 +62,7 @@ from scripts.compatibility.constants import (
     JSON_ORDER,
     JSON_TEXT_CALL,
     JSON_TYPE_CALL,
+    LOAD_H3,
     MAP_CHECK,
     MAP_OUTPUT,
     MAP_TYPES,
@@ -353,6 +354,15 @@ def same_error(*, source: Row, target: Row) -> bool:
     return state is not None and state == source[ERROR]["sqlstate"]
 
 
+def replay_connection() -> duckdb.DuckDBPyConnection:
+    """Load the installed H3 extension the reader's setup names, then lock the session."""
+    connection: duckdb.DuckDBPyConnection = duckdb.connect()
+    connection.execute(LOAD_H3)
+    connection.execute("SET enable_external_access = false")
+    connection.execute(REPLAY_SESSION)
+    return connection
+
+
 def compare_rows(
     *, connection: duckdb.DuckDBPyConnection, row: Row, receipt: Row, results: Path
 ) -> tuple[str, str | None]:
@@ -365,6 +375,9 @@ def compare_rows(
         return "requires_script", None
     if not catalogue and len(setup) > 1 and receipt.get("registered_setup") != setup:
         return "requires_script", None
+    if setup == [LOAD_H3]:
+        with replay_connection() as isolated:
+            return _compare(connection=isolated, row=row, receipt=receipt, results=results)
     with (
         duckdb.connect(config={"enable_external_access": False})
         if catalogue

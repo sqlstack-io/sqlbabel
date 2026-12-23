@@ -1,5 +1,6 @@
 //! Convert a self-contained DuckDB query to Databricks SQL.
 
+use sqlbabel_blocks::checking::constants::LOAD_H3;
 use sqlbabel_blocks::macros::constants::{
     DECIMAL_QUOTIENT_V2, JSON_CHECKED_V7, JSON_EXPONENT_V1, VARIANT_FLOAT_V1, VARIANT_JSON_TEXT_V2,
     VARIANT_TEXT_V2,
@@ -17,6 +18,12 @@ pub(super) fn databricks_query(
     sql: &str,
     tables: Option<&serde_json::Map<String, serde_json::Value>>,
 ) -> Result<Converted, Refusal> {
+    // Loading the reader's H3 extension changes no state the query reads.
+    let sql = sql
+        .trim_start()
+        .strip_prefix(LOAD_H3)
+        .and_then(|rest| rest.trim_start().strip_prefix(';'))
+        .unwrap_or(sql);
     let (query, helper) =
         helper_program(sql).map_or((sql, None), |(query, helper)| (query, Some(helper)));
     analyze_with(query, |statement| {

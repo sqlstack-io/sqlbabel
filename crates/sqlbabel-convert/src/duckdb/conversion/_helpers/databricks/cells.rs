@@ -39,6 +39,70 @@ fn hash_precision(node: &Value) -> Option<u64> {
     }
 }
 
+/// Native H3 calls whose Databricks counterpart returns the same value over the same domain.
+pub(super) fn h3_call(name: &str, args: &[(String, DuckdbType)]) -> Option<(String, DuckdbType)> {
+    use DuckdbType::{Boolean, Double, Unsigned, Varchar};
+    // DuckDB reads only the resolution bits; Databricks would reject an invalid cell instead.
+    let level = |cell: &str| format!("CAST(SHIFTRIGHT({cell}, 52) & 15 AS INT)");
+    // H3 wraps any longitude, but Databricks rejects one outside [-180, 180].
+    let located = |function: &str, (lat, lng, res): (&str, &str, &str)| {
+        format!(
+            "CASE WHEN ABS({lat}) > 90 OR ABS({lng}) > 180 THEN RAISE_ERROR('Outside the supported H3 coordinate domain') ELSE {function}({lng}, {lat}, {res}) END"
+        )
+    };
+    Some(match (name, args) {
+        ("h3_is_valid_cell", [(cell, DuckdbType::BIGINT)]) => {
+            (format!("H3_ISVALID({cell})"), Boolean)
+        }
+        ("h3_get_resolution", [(cell, DuckdbType::BIGINT)]) => (level(cell), DuckdbType::INTEGER),
+        ("h3_latlng_to_cell", [(lat, Double), (lng, Double), (res, DuckdbType::INTEGER)]) => (
+            located("H3_LONGLATASH3", (lat, lng, res)),
+            Unsigned { bits: 64 },
+        ),
+        (
+            "h3_latlng_to_cell_string",
+            [(lat, Double), (lng, Double), (res, DuckdbType::INTEGER)],
+        ) => (located("H3_LONGLATASH3STRING", (lat, lng, res)), Varchar),
+        // Databricks spells a cell's centre only as a longitude, latitude point.
+        ("h3_cell_to_lng" | "h3_cell_to_lat", [(cell, DuckdbType::BIGINT)]) => {
+            let axis = if name == "h3_cell_to_lng" { 1 } else { 2 };
+            (
+                format!(
+                    "CAST(REGEXP_EXTRACT(H3_CENTERASWKT({cell}), '^POINT[(]([^ ]+) ([^)]+)[)]', {axis}) AS DOUBLE)"
+                ),
+                Double,
+            )
+        }
+        // Both return NULL when no grid path exists between the cells.
+        ("h3_grid_distance", [(a, DuckdbType::BIGINT), (b, DuckdbType::BIGINT)]) => {
+            (format!("H3_TRY_DISTANCE({a}, {b})"), DuckdbType::BIGINT)
+        }
+        _ => return None,
+    })
+}
+
+/// The cell whose boundary `len(string_split(h3_cell_to_boundary_wkt(cell), ','))` counts.
+/// Only the vertex count is portable: the two engines print coordinates differently.
+pub(super) fn h3_vertices<'a>(name: &str, raw: &'a [Value]) -> Option<&'a Value> {
+    let ("len", [split]) = (name, raw) else {
+        return None;
+    };
+    let split = split.get("function")?;
+    let [inner, separator] = split["args"].as_array()?.as_slice() else {
+        return None;
+    };
+    let boundary = inner.get("function")?;
+    let [cell] = boundary["args"].as_array()?.as_slice() else {
+        return None;
+    };
+    (split["name"].as_str()?.eq_ignore_ascii_case("string_split")
+        && separator["literal"]["value"].as_str()? == ","
+        && boundary["name"]
+            .as_str()?
+            .eq_ignore_ascii_case("h3_cell_to_boundary_wkt"))
+    .then_some(cell)
+}
+
 /// The two axes have at most 50 bits each, so their midpoints fit exactly in DOUBLE.
 pub(super) fn geohash_point(
     node: &Value,
@@ -107,14 +171,14 @@ pub(super) fn geohash_point(
     Ok(None)
 }
 
-pub(super) fn cell_reader(
+/// The reader's formula that decodes a cell index from a column, and its Databricks spelling.
+fn cell_decoder(
     node: &Value,
     input: &Input,
     log: &ProvenanceLog,
-) -> Result<Option<(String, DuckdbType)>, Refusal> {
-    use DuckdbType::{Boolean, Decimal, Varchar};
-    let outer = &node["subscript"]["this"]["function"]["args"];
-    let inner = &outer[0]["array"]["expressions"][0]["subscript"]["this"]["function"]["args"];
+) -> Result<Option<(String, String)>, Refusal> {
+    use DuckdbType::{Decimal, Varchar};
+    let inner = &node["subscript"]["this"]["function"]["args"];
     let Some(column) = inner[0]["array"]["expressions"][0].get("column") else {
         return Ok(None);
     };
@@ -122,8 +186,10 @@ pub(super) fn cell_reader(
     if branches.is_null() {
         return Ok(None);
     }
+    let Ok((key, ty)) = bound_column(column, input) else {
+        return Ok(None);
+    };
     let _rule = log.rule(LIST_RULE);
-    let (key, ty) = bound_column(column, input)?;
     let key = format!("`{key}`");
     let (overflow, index) = match ty {
         Decimal { scale: 0, .. } => {
@@ -147,7 +213,35 @@ pub(super) fn cell_reader(
         ),
         _ => return Ok(None),
     };
-    let source = cell_index(&qualified(column)?, overflow.as_deref());
+    Ok(Some((
+        cell_index(&qualified(column)?, overflow.as_deref()),
+        index,
+    )))
+}
+
+/// A cell index the reader decoded from an integer or a canonical spelling, as a BIGINT.
+pub(super) fn cell_index_reader(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Some((source, index)) = cell_decoder(node, input, log)? else {
+        return Ok(None);
+    };
+    Ok(matches_formula(node, &source)?.then_some((index, DuckdbType::BIGINT)))
+}
+
+pub(super) fn cell_reader(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    use DuckdbType::{Boolean, Decimal, Varchar};
+    let outer = &node["subscript"]["this"]["function"]["args"];
+    let Some((source, index)) = cell_decoder(&outer[0]["array"]["expressions"][0], input, log)?
+    else {
+        return Ok(None);
+    };
     if matches_formula(node, &decoded(&source, &valid()))? {
         return Ok(Some((
             format!("TRANSFORM(ARRAY({index}), c -> H3_ISVALID(c))[0]"),

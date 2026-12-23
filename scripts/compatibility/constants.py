@@ -243,6 +243,8 @@ ROUTE_REPLAY: str = "ad77cdc8a4f48c3a58c1476d464434ff6d85b90a6b0af84e1681256b336
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
 ROUTE_OBSERVATIONS: str = "a1a8af7dfcefba7281d7a47438fe63b031a53f0fa8ace800cf8aaa67613f544e"
 CLOSED_SETUP: str = "closed_setup"
+# The reader loads only the H3 extension the CI image installs; replay locks the session after it.
+LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"
 FROZEN_PERCENTILE: str = "f28f371438c4ac88435dab591cd461cc9b47957ee669ee1e53538d62616ccba3"
 REVIEWED_PERCENTILE: str = "f4c1d15b3802f94d3a2095589ccb74dfda0e7e98c886f9b117ecbea20c58943c"
 FROZEN_JSON: str = "977ced605f361ae9fd7a768bbb0b446693388bc21edfe786a2ec808f901821e0"

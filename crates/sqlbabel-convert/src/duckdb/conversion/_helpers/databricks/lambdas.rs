@@ -298,7 +298,11 @@ fn singleton(
         let Ok((value, bound)) = expression(item, input, log) else {
             return Ok(None);
         };
-        if !plain(&bound) {
+        // A coordinate or cell pair binds as an array the body reads by position.
+        if !plain(&bound)
+            && bound != DuckdbType::list_of(DuckdbType::Double)
+            && bound != DuckdbType::list_of(DuckdbType::BIGINT)
+        {
             return Ok(None);
         }
         let local = Input {
@@ -318,6 +322,76 @@ fn singleton(
     Ok(Some((
         format!("TRANSFORM(ARRAY({value}), {parameter} -> {mapped})"),
         DuckdbType::list_of(result),
+    )))
+}
+
+/// `list_transform([x], lambda p: body)[1]` applies the body to `x` once, so its result may be
+/// a coordinate pair, which no list may hold here.
+pub(super) fn applied(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<Scalar>, Refusal> {
+    let pair = |ty: &DuckdbType| {
+        plain(ty)
+            || *ty == DuckdbType::list_of(DuckdbType::Double)
+            || *ty == DuckdbType::list_of(DuckdbType::BIGINT)
+    };
+    let Ok((op, [items, lambda])) = scalar(&node["subscript"]["this"]["function"]) else {
+        return Ok(None);
+    };
+    let index = &node["subscript"]["index"]["literal"];
+    if op != "list_transform"
+        || index["literal_type"].as_str() != Some("number")
+        || index["value"].as_str() != Some("1")
+    {
+        return Ok(None);
+    }
+    let [item] = items["array"]["expressions"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+    else {
+        return Ok(None);
+    };
+    let [parameter] = lambda["lambda"]["parameters"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+    else {
+        return Ok(None);
+    };
+    let parameter = name(parameter)?;
+    if !parameter.starts_with(|c: char| c.is_ascii_alphabetic())
+        || !parameter
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        || lambda["lambda"]["parameter_types"]
+            .as_array()
+            .is_some_and(|t| t.iter().any(|ty| !ty.is_null()))
+    {
+        return Ok(None);
+    }
+    let Ok((value, bound)) = expression(item, input, log) else {
+        return Ok(None);
+    };
+    if !pair(&bound) {
+        return Ok(None);
+    }
+    let local = Input {
+        columns: vec![(parameter.clone(), bound)],
+        ..Input::default()
+    };
+    let Ok((mapped, result)) = lambda_body(&lambda["lambda"]["body"], &local, log) else {
+        return Ok(None);
+    };
+    if !pair(&result) {
+        return Ok(None);
+    }
+    let _rule = log.rule(LAMBDA_RULE);
+    Ok(Some((
+        format!("TRANSFORM(ARRAY({value}), {parameter} -> {mapped})[0]"),
+        result,
     )))
 }
 

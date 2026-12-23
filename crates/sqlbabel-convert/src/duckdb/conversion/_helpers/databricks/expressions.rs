@@ -9,7 +9,9 @@ use crate::duckdb::conversion::_helpers::databricks::buckets::timezone;
 use crate::duckdb::conversion::_helpers::databricks::casts::{
     decimal_string, hex_decimal, parsed_decimal, parsed_float,
 };
-use crate::duckdb::conversion::_helpers::databricks::cells::{cell_reader, geohash_point};
+use crate::duckdb::conversion::_helpers::databricks::cells::{
+    cell_index_reader, cell_reader, geohash_point,
+};
 use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::date_pairs::date_pair;
@@ -20,7 +22,7 @@ use crate::duckdb::conversion::_helpers::databricks::inline_text::{
 };
 use crate::duckdb::conversion::_helpers::databricks::interval_fields::checked_interval;
 use crate::duckdb::conversion::_helpers::databricks::json::json_call;
-use crate::duckdb::conversion::_helpers::databricks::lambdas::comprehension;
+use crate::duckdb::conversion::_helpers::databricks::lambdas::{applied, comprehension};
 use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
 use crate::duckdb::conversion::_helpers::databricks::math::math_call;
 use crate::duckdb::conversion::_helpers::databricks::positions;
@@ -396,6 +398,15 @@ pub(super) fn expression(
         "comprehension" => comprehension(payload, columns, log),
         "array" => array(payload, None, columns, log),
         "subscript" => subscript(node, columns, log),
+        // A whole decimal either fits BIGINT exactly or becomes NULL on both engines.
+        "try_cast"
+            if target_type(&payload["to"]).ok() == Some(DuckdbType::BIGINT)
+                && let Ok((sql, DuckdbType::Decimal { scale: 0, .. })) =
+                    emit(field(understood(payload, kind, &["this", "to"])?, "this")) =>
+        {
+            let _rule = log.rule(CAST_RULE);
+            Ok((format!("TRY_CAST({sql} AS BIGINT)"), DuckdbType::BIGINT))
+        }
         "interval" => {
             let _rule = log.rule(TEMPORAL_RULE);
             interval(payload)
@@ -750,6 +761,31 @@ fn cast(
             format!("CAST(RAISE_ERROR({message}) AS {sql_type})"),
             target,
         ));
+    }
+    // Every H3 cell index is below 0x09 << 56, which has 18 digits, and a grid distance is
+    // below the 6e14 cells of the finest resolution.
+    if let DuckdbType::Decimal {
+        precision: 18..,
+        scale: 0,
+    } = target
+        && let Some(call) = value["function"]["name"].as_str()
+        && (call.eq_ignore_ascii_case("h3_latlng_to_cell")
+            || call.eq_ignore_ascii_case("h3_grid_distance"))
+        && let (sql, DuckdbType::Unsigned { bits: 64 } | DuckdbType::BIGINT) =
+            expression(value, columns, log)?
+    {
+        let spelling = cast_type(target, target)?;
+        return Ok((format!("CAST({sql} AS {spelling})"), target));
+    }
+    // Matches of a plain decimal numeral pattern parse to the same DOUBLE on both engines.
+    if target == DuckdbType::list_of(DuckdbType::Double)
+        && let Ok((op, [_, pattern])) = scalar(&value["function"])
+        && op == "regexp_extract_all"
+        && text_literal(pattern).is_ok_and(|p| p == r"-?[0-9]{1,3}(?:\.[0-9]{1,9})?")
+        && let (sql, ty) = expression(value, columns, log)?
+        && ty == DuckdbType::list_of(DuckdbType::Varchar)
+    {
+        return Ok((format!("CAST({sql} AS ARRAY<DOUBLE>)"), target));
     }
     if target == DuckdbType::INTEGER
         && let Some(negated) = value.get("neg")
@@ -1366,7 +1402,13 @@ fn subscript(
     columns: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
-    for convert in [cell_reader, geohash_point, parsed_decimal, decimal_string] {
+    for convert in [
+        cell_reader,
+        cell_index_reader,
+        geohash_point,
+        parsed_decimal,
+        decimal_string,
+    ] {
         if let Some(result) = convert(node, columns, log)? {
             return Ok(result);
         }
@@ -1397,7 +1439,10 @@ fn subscript(
     {
         return Ok((format!("`{parameter}`.`{key}`"), *ty));
     }
-    let (sql, ty) = expression(field(fields, "this"), columns, log)?;
+    let (sql, ty) = match expression(field(fields, "this"), columns, log) {
+        Ok(value) => value,
+        Err(refusal) => return applied(node, columns, log)?.ok_or(refusal),
+    };
     if matches!(ty, DuckdbType::List(_))
         && let Some(slice) = field(fields, "index").get("slice")
     {
@@ -1410,6 +1455,13 @@ fn subscript(
     }
     if ty == DuckdbType::list_of(DuckdbType::Blob) {
         return element_at(&sql, DuckdbType::Blob, &index);
+    }
+    // A transform's decimal results keep their declared type in the Databricks array.
+    if let DuckdbType::List(element) = ty
+        && let decimal @ DuckdbType::Decimal { .. } = element.get()
+        && field(fields, "this").get("function").is_some()
+    {
+        return element_at(&sql, decimal, &index);
     }
     element_at(&sql, element_type(ty)?, &index)
 }
