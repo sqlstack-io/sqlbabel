@@ -693,6 +693,12 @@ fn call(
         return Err(unsupported(&name));
     }
     if matches!(name.as_str(), "struct_extract")
+        && let [record, index] = list(call, "args")
+        && let Some(read) = row_field(record, index, input, log)?
+    {
+        return Ok(read);
+    }
+    if matches!(name.as_str(), "struct_extract")
         && let [record, key] = list(call, "args")
         && record.get("column").is_some()
         && let Some(Constant::Text(key)) = literal(key, log)?.constant
@@ -827,6 +833,18 @@ pub(crate) fn scalar(
         }
         Some(("subscript", payload)) => {
             let node = understood(payload, "subscript", &["this", "index"])?;
+            if let Some(read) = row_field(field(node, "this"), field(node, "index"), input, log)? {
+                return Ok(read);
+            }
+            if field(node, "this").get("column").is_some()
+                && let (column, DuckdbType::Struct) =
+                    typed_input::column(field(node, "this"), &input.scope, unsupported)?
+            {
+                let Some(Constant::Text(key)) = literal(field(node, "index"), log)?.constant else {
+                    return Err(unsupported("subscript"));
+                };
+                return member(input, column, &key);
+            }
             if is_map(field(node, "this")) {
                 let (m, ty) = map_value(field(node, "this"), input, log)?;
                 let key = text_key(field(node, "index"), log)?;
@@ -889,6 +907,44 @@ pub(crate) fn scalar(
     }
     let value = literal(node, log)?;
     Ok((typed(&value.sql, value.data_type)?, value.data_type))
+}
+
+/// Field `index` (from 1) of `row(...)` over bare columns is that column; DuckDB binds the index, so it must be a literal in range.
+fn row_field(
+    record: &Value,
+    index: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Some(("function", call)) = node_kind(record) else {
+        return Ok(None);
+    };
+    if !call["name"]
+        .as_str()
+        .is_some_and(|n| n.eq_ignore_ascii_case("row"))
+    {
+        return Ok(None);
+    }
+    let call = understood(call, "function", &["name", "args", "set_quantifier"])?;
+    let args = list(call, "args");
+    if field(call, "set_quantifier").as_str() != Some("none")
+        || args.iter().any(|arg| arg.get("column").is_none())
+    {
+        return Err(unsupported("row"));
+    }
+    let Some(Constant::Int(n)) = literal(index, log)?.constant else {
+        return Err(unsupported("row field"));
+    };
+    let position = usize::try_from(n).map_err(|_| unsupported("row field"))?;
+    let arg = position
+        .checked_sub(1)
+        .and_then(|i| args.get(i))
+        .ok_or_else(|| unsupported("row field"))?;
+    let (sql, ty) = scalar(arg, input, log)?;
+    if matches!(ty, DuckdbType::List(_) | DuckdbType::Struct) {
+        return Err(unsupported("row field"));
+    }
+    Ok(Some((sql, ty)))
 }
 
 /// A STRUCT column's field, named as DuckDB matches names: ignoring case.
