@@ -1093,7 +1093,10 @@ pub(crate) fn scalar(
         }
         Some(("j_s_o_n_extract", payload)) => {
             let node = understood(payload, "j_s_o_n_extract", &["this", "expression"])?;
-            let nodes = [field(node, "this").clone(), field(node, "expression").clone()];
+            let nodes = [
+                field(node, "this").clone(),
+                field(node, "expression").clone(),
+            ];
             let (j, ty) = scalar(&nodes[0], input, log)?;
             if ty != DuckdbType::Json {
                 return Err(unsupported("JSON operand"));

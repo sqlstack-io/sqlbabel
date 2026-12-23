@@ -119,7 +119,11 @@ pub(crate) fn json_read(
 }
 
 /// Each known document of `node`, refused unless standard JSON with whole integers only; `None` for NULL.
-fn documents(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<Vec<Option<Value>>, Refusal> {
+fn documents(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Vec<Option<Value>>, Refusal> {
     input
         .values(node, log)?
         .into_iter()
@@ -142,7 +146,9 @@ fn documents(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<Vec<Opt
 /// Whether `text` holds U+2028 or U+2029, raw or escaped, which ClickHouse escapes in raw JSON and DuckDB writes raw.
 fn separates_lines(text: &str) -> bool {
     let lower = text.to_ascii_lowercase();
-    text.contains(['\u{2028}', '\u{2029}']) || lower.contains("\\u2028") || lower.contains("\\u2029")
+    text.contains(['\u{2028}', '\u{2029}'])
+        || lower.contains("\\u2028")
+        || lower.contains("\\u2029")
 }
 
 /// Whether a number of `text` is written `-0`, which DuckDB types as signed and ClickHouse reads as zero.
@@ -237,7 +243,11 @@ fn trailing_comma(text: &str) -> bool {
 }
 
 /// Whether every known document holds `path`, which a ClickHouse array read needs, having no NULL array.
-fn holds_path(documents: &[Option<Value>], path: &Value, log: &ProvenanceLog) -> Result<bool, Refusal> {
+fn holds_path(
+    documents: &[Option<Value>],
+    path: &Value,
+    log: &ProvenanceLog,
+) -> Result<bool, Refusal> {
     let Some(Constant::Text(path)) = literal(path, log)?.constant else {
         return Err(unsupported("JSON path"));
     };
@@ -278,7 +288,10 @@ pub(crate) fn json_call(
                     _ => return Err(unsupported("JSON text")),
                 }
             }
-            return Ok(Some((format!("toBool(isValidJSON({j}))"), DuckdbType::Boolean)));
+            return Ok(Some((
+                format!("toBool(isValidJSON({j}))"),
+                DuckdbType::Boolean,
+            )));
         }
         ("json_type" | "json_array_length" | "json_keys", 1 | 2) | ("json_exists", 2) => {}
         _ => return Ok(None),
@@ -312,7 +325,10 @@ pub(crate) fn json_call(
                 DuckdbType::Unsigned { bits: 64 },
             )));
         }
-        "json_exists" => (format!("toBool({})", has.unwrap_or_default()), DuckdbType::Boolean),
+        "json_exists" => (
+            format!("toBool({})", has.unwrap_or_default()),
+            DuckdbType::Boolean,
+        ),
         _ => {
             if known.iter().any(Option::is_none)
                 || path.is_some_and(|path| !holds_path(&known, path, log).unwrap_or(false))
@@ -322,7 +338,10 @@ pub(crate) fn json_call(
             let texts = Element::of(DuckdbType::Varchar)
                 .map(DuckdbType::List)
                 .ok_or_else(|| unsupported(name))?;
-            return Ok(Some((format!("JSONExtractKeys(assumeNotNull({j}){at})"), texts)));
+            return Ok(Some((
+                format!("JSONExtractKeys(assumeNotNull({j}){at})"),
+                texts,
+            )));
         }
     };
     Ok(Some((typed(&sql, result)?, result)))
