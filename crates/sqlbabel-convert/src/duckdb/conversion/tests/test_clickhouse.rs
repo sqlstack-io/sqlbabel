@@ -199,6 +199,16 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             query: "SELECT 1 AS a; SELECT 2 AS b",
             expected_reason: "one",
         },
+        RefuseTestCase {
+            description: "an interval column's tuple counts and compares unlike DuckDB's interval",
+            query: "WITH t(i,x) AS (VALUES (1,INTERVAL '1 day'),(2,NULL)) SELECT count(x) AS r FROM t",
+            expected_reason: "interval value",
+        },
+        RefuseTestCase {
+            description: "ClickHouse clamps a month added past 2299 even when the days bring it back",
+            query: "WITH t(i,x,y) AS (VALUES (1,DATE '2299-12-15',INTERVAL '1 month -30 days')) SELECT x + y AS r FROM t ORDER BY i",
+            expected_reason: "calendar range",
+        },
     ];
     for test_case in test_cases {
         let result = analyze_clickhouse(test_case.query);
@@ -292,6 +302,82 @@ fn given_rows_an_effect_may_hold_when_guarding_values_then_refuse_what_any_could
             description: "a copied expression without a name has none DuckDB and ClickHouse share",
             statements: &["CREATE TABLE t2 AS SELECT a + 1 FROM t"],
             expected_reason: "CREATE TABLE column",
+        },
+        EffectRefuseTestCase {
+            description: "an added column's DEFAULT would leave existing rows at the type's zero",
+            statements: &["ALTER TABLE t ADD COLUMN c INTEGER DEFAULT 5"],
+            expected_reason: "fills its existing rows with the type's zero",
+        },
+        EffectRefuseTestCase {
+            description: "a narrower integer type wraps where DuckDB raises",
+            statements: &["ALTER TABLE t ALTER a TYPE SMALLINT"],
+            expected_reason: "only an integer column without a DEFAULT widens",
+        },
+        EffectRefuseTestCase {
+            description: "text cast to an integer becomes NULL where DuckDB raises",
+            statements: &["ALTER TABLE t ALTER b TYPE INTEGER"],
+            expected_reason: "only an integer column without a DEFAULT widens",
+        },
+        EffectRefuseTestCase {
+            description: "ClickHouse clamps a stored date before 1900 to 1900-01-01",
+            statements: &[
+                "CREATE TABLE d (x DATE)",
+                "INSERT INTO d VALUES (DATE '0001-01-01')",
+            ],
+            expected_reason: "calendar range",
+        },
+        EffectRefuseTestCase {
+            description: "ClickHouse clamps a date stored from text before 1900",
+            statements: &[
+                "CREATE TABLE d (x DATE)",
+                "INSERT INTO d VALUES ('0001-01-01')",
+            ],
+            expected_reason: "stored value",
+        },
+        EffectRefuseTestCase {
+            description: "ClickHouse clamps a copied date past 2299-12-31 to that day",
+            statements: &[
+                "CREATE TABLE d (x DATE)",
+                "INSERT INTO d VALUES (DATE '2299-12-31')",
+                "INSERT INTO d SELECT x + 1 FROM d",
+            ],
+            expected_reason: "date range",
+        },
+        EffectRefuseTestCase {
+            description: "ClickHouse clamps an updated date before 1900 to 1900-01-01",
+            statements: &[
+                "CREATE TABLE d (x DATE)",
+                "INSERT INTO d VALUES (DATE '1900-01-01')",
+                "UPDATE d SET x = x - 1",
+            ],
+            expected_reason: "date range",
+        },
+        EffectRefuseTestCase {
+            description: "ClickHouse wraps an updated timestamp past 2299",
+            statements: &[
+                "CREATE TABLE d (x TIMESTAMP)",
+                "INSERT INTO d VALUES (TIMESTAMP '2299-12-31 00:00:00')",
+                "UPDATE d SET x = x + INTERVAL 1 DAY",
+            ],
+            expected_reason: "timestamp range",
+        },
+        EffectRefuseTestCase {
+            description: "a table created from a date past 2299-12-31 would hold the clamped day",
+            statements: &[
+                "CREATE TABLE d (x DATE)",
+                "INSERT INTO d VALUES (DATE '2299-12-31')",
+                "CREATE TABLE e AS SELECT x + 1 AS x FROM d",
+            ],
+            expected_reason: "date range",
+        },
+        EffectRefuseTestCase {
+            description: "an update to a date before 1900 would store 1900-01-01",
+            statements: &[
+                "CREATE TABLE d (x DATE)",
+                "INSERT INTO d VALUES (DATE '2000-01-01')",
+                "UPDATE d SET x = DATE '0001-01-01'",
+            ],
+            expected_reason: "calendar range",
         },
     ];
     for test_case in test_cases {

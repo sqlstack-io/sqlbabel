@@ -372,6 +372,19 @@ pub const CLICKHOUSE_DECIMAL_OPERAND_PRECISION: u8 = 18;
 pub const CLICKHOUSE_JOIN_SETTINGS: &str = " SETTINGS join_use_nulls = 1";
 /// The engine of a table an effect case creates: Memory applies an `ALTER TABLE` mutation before the statement returns.
 pub const CLICKHOUSE_TABLE_ENGINE: &str = "ENGINE = Memory";
+/// The ClickHouse type an INTERVAL input column is stored as: DuckDB's months, days and microseconds kept apart.
+pub const CLICKHOUSE_INTERVAL_TUPLE: &str =
+    "Tuple(months Nullable(Int64), days Nullable(Int64), micros Nullable(Int64))";
+/// The first day ClickHouse's Date32 and DateTime64 hold, 1900-01-01, in days after 1970-01-01.
+pub const CLICKHOUSE_FIRST_DAY: i64 = -25_567;
+/// The last day ClickHouse's Date32 and DateTime64 hold, 2299-12-31, in days after 1970-01-01.
+pub const CLICKHOUSE_LAST_DAY: i64 = 120_529;
+/// The seconds DuckDB counts in an interval's year when it reads the epoch: 365.25 days.
+pub const SECONDS_PER_YEAR: i64 = 31_557_600;
+/// The seconds DuckDB counts in an interval's month when it reads the epoch: 30 days.
+pub const SECONDS_PER_MONTH: i64 = 2_592_000;
+/// The seconds in a day.
+pub const SECONDS_PER_DAY: i64 = 86_400;
 /// One more than the digits a JSON path index may have.
 pub const JSON_INDEX_DIGITS: usize = 10;
 /// The statement API saturates Databricks day-time intervals outside signed nanoseconds.
@@ -740,6 +753,8 @@ pub const PARSE_REJECTED_ERROR: &str =
 pub const PARSE_LOOSE_ERROR: &str = "Invalid datetime string: DuckDB reads this text loosely against the format, which no rule reads alike";
 /// DuckDB's strptime that returns NULL, not an error, for text that fits no format.
 pub const TRY_STRPTIME_FUNCTION: &str = "try_strptime";
+/// The strftime flag that drops a field's leading zeros, as in `%-d`.
+pub const STRFTIME_NO_PAD: &str = "-";
 /// The months of a year.
 pub const MONTHS_PER_YEAR: i64 = 12;
 /// The months from March to December, which a year counted from March puts before January.

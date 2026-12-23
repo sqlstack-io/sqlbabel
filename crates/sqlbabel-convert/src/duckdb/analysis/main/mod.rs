@@ -8,6 +8,8 @@ pub mod analyze_catalogue_effect;
 #[cfg(feature = "clickhouse")]
 pub mod analyze_clickhouse;
 #[cfg(feature = "clickhouse")]
+pub mod analyze_clickhouse_comments;
+#[cfg(feature = "clickhouse")]
 pub mod analyze_clickhouse_effect;
 #[cfg(feature = "databricks")]
 pub mod analyze_databricks;

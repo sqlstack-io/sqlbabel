@@ -180,7 +180,8 @@ pub(crate) fn value_keyword(
     context: LineageContext<'_>,
 ) -> bool {
     if name.quoted
-        || !dialect_rules(context.profile)
+        || !context
+            .profile
             .value_keywords()
             .iter()
             .any(|keyword| name.name.eq_ignore_ascii_case(keyword))

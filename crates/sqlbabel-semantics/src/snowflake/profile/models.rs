@@ -32,6 +32,10 @@ impl DialectProfile for Snowflake {
         Dialect::Snowflake
     }
 
+    fn value_keywords(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     fn resolved_identifier(&self, name: &str, quoted: bool) -> String {
         match quoted {
             true => name.to_owned(),
@@ -67,6 +71,10 @@ impl DialectProfile for SnowflakeQuotedIgnoringCase {
 
     fn dialect(&self) -> Dialect {
         Dialect::Snowflake
+    }
+
+    fn value_keywords(&self) -> &'static [&'static str] {
+        &[]
     }
 
     fn resolved_identifier(&self, name: &str, _quoted: bool) -> String {
@@ -234,10 +242,6 @@ impl DialectRules for SnowflakeRules {
 
     fn findings_keep_written_case(&self) -> bool {
         false
-    }
-
-    fn value_keywords(&self) -> &'static [&'static str] {
-        &[]
     }
 
     fn single_join_prefers_left(&self) -> bool {

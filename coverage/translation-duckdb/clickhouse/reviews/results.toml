@@ -1,200 +1,159 @@
-[limits."dd.ddl.alter-database.o001"]
-syntax_case = "dd.ddl.alter-database.ka202dae8a4eb"
-hash = "a202dae8a4ebdd8f70113352a58cd35a4cb41eed882cfd974a760f7d9aca533c"
-reason = "dd.ddl.alter-database: SBL0001 statement: the SQL does not parse: Syntax error at or near 'RENAME'"
+[[signoff]]
+subject = "not-translatable:duckdb-extensions"
+sha256 = "3332113eb80a781b88946e710cd3a8686feaf00650f4768a9a588e7c192b215b"
+scope = "full"
+reviewed_utc = "2026-12-23T03:41:37Z"
+
+[[signoff]]
+subject = "not-translatable:duckdb-database-files"
+sha256 = "40ffe2ae6ac7f54eaa2ee3c7d0ab30ff912724a116d710b60882bf4a3965b2da"
+scope = "full"
+reviewed_utc = "2026-12-23T03:41:37Z"
+
+[[signoff]]
+subject = "not-translatable:storage-maintenance"
+sha256 = "25746966fa2950190e2dc4e4eb65e2b7e99379211531232a044932dbabce2172"
+scope = "full"
+reviewed_utc = "2026-12-23T03:41:37Z"
+
+[[signoff]]
+subject = "not-translatable:engine-settings"
+sha256 = "eeb3414dba4ce0d351faebe81cbe33a140add3217745c357ed3eaa79a93c1e00"
+scope = "full"
+reviewed_utc = "2026-12-23T03:41:37Z"
+
+[[signoff]]
+subject = "not-translatable:triggers"
+sha256 = "ea48d33f6fb816c9440e29bb1aa062e3d34e70a4cf835c08d1c021dbf188625e"
+scope = "full"
+reviewed_utc = "2026-12-23T03:41:37Z"
+
+[[signoff]]
+subject = "not-translatable:ducklake-table-options"
+sha256 = "c6b22958430310f4ba1d2f1a03a0aa46cf996a7cc8c3d2ac4d5946df42a888a5"
+scope = "full"
+reviewed_utc = "2026-12-23T03:41:37Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:calendar-range"
+sha256 = "9bb58a38f8efbe2c66d2c50a5a2d09b34980830d098bfd4272313342d57bcdb5"
+scope = "full"
+reviewed_utc = "2026-12-23T05:53:58Z"
 
 [limits."dd.ddl.alter-table.add-constraint.t001"]
 hash = "e95c20869a19c0e223ac1f44464e913f72ffd45b6bbd4513be628bd546bf2e4d"
-reason = "translation/ddl/alter-table.add-constraint.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
+reason = "translation/ddl/alter-table.add-constraint.toml#e001: missing rule: a Memory table takes no ALTER TABLE ADD CONSTRAINT, and ClickHouse enforces no PRIMARY KEY, UNIQUE or FOREIGN KEY constraint"
 
 [limits."dd.ddl.alter-table.add-primary-key.t001"]
 hash = "a7329c5724d7d3fcb15b5d1f420dc5ec8b83a3f5e3c3b3cc249d70d5447e9645"
-reason = "translation/ddl/alter-table.add-primary-key.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
+reason = "translation/ddl/alter-table.add-primary-key.toml#e001: missing rule: a Memory table takes no ALTER TABLE ADD CONSTRAINT, and ClickHouse enforces no PRIMARY KEY, UNIQUE or FOREIGN KEY constraint"
 
 [limits."dd.ddl.alter-table.alter.t004"]
 hash = "d468b700b2436bbecd4ff238b4a1766a50a13187a009ed88161c97ec31dfc2a4"
-reason = "translation/ddl/alter-table.alter.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
-
-[limits."dd.ddl.alter-table.alter.t001"]
-hash = "96093b4fa3cd12e365ca03df608e485ebeef5ca4ce08514ed59a6a83c649c43c"
-reason = "translation/ddl/alter-table.alter.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
-
-[limits."dd.ddl.alter-table.alter.t002"]
-hash = "618a3335cb33c499320e189c584840e5d66c0f07507d181c8677c2ee9a83745c"
-reason = "translation/ddl/alter-table.alter.toml#e002: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
+reason = "translation/ddl/alter-table.alter.hand.toml#h001: missing rule: a Memory table fills its existing rows with the type's zero, not the DEFAULT, when a column is added, and a later ALTER cannot fill them"
 
 [limits."dd.ddl.alter-table.alter.t003"]
 hash = "e36aea8bcc76d1eebcbc5765dcff3bd2b76c8a53354048434490c9f9bd58681b"
-reason = "translation/ddl/alter-table.alter.toml#e003: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
-
-[limits."dd.ddl.alter-table.drop.t001"]
-hash = "a6b22b4e08e506b92b796f62068e10557627755ad1aacddb65a708eca9e6cdf8"
-reason = "translation/ddl/alter-table.drop.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
-
-[limits."dd.ddl.alter-table.rename-to.t001"]
-hash = "7a8d43eeea8ded1200c2e53da22750bfabb9d2ad655b89157a45a0d2cce1c323"
-reason = "translation/ddl/alter-table.rename-to.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
+reason = "translation/ddl/alter-table.alter.toml#e003: missing rule: a Memory table fills its existing rows with the type's zero, not the DEFAULT, when a column is added, and a later ALTER cannot fill them"
 
 [limits."dd.ddl.alter-table.rename-to.t002"]
 hash = "8b6ee8b051c5272ac4770bab8b92a10b35f6b165c832fe7ae94d9d02472e16fc"
-reason = "translation/ddl/alter-table.rename-to.toml#e002: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
-
-[limits."dd.ddl.alter-table.rename-to.syntax.t001"]
-hash = "b1ebe5c2fcbd2ac1c1494b0b58032c0f7f7483d00e85ac14630ad438f0f57669"
-reason = "translation/ddl/alter-table.rename-to.syntax.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
-
-[limits."dd.ddl.alter-table.table-options.t001"]
-hash = "a5d53ab4a909b575d9d7a9121c5d8a494740c023a2e973486e3849031460b9d9"
-reason = "translation/ddl/alter-table.table-options.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB alter_table"
-
-[limits."dd.ddl.alter-view.t001"]
-hash = "e73851e0f7e32489b7f9f6ba8c25b1b43933ec81adf656ffa479753325ff735a"
-reason = "translation/ddl/alter-view.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB create_view"
-
-[limits."dd.ddl.comment-on.t001"]
-hash = "6124b39fcd5dcd926abb65305aba8bee8a642c84de21c42d23fa2739d2d16c08"
-reason = "translation/ddl/comment-on.hand.toml#h001: unsupported catalogue observation for this target"
+reason = "translation/ddl/alter-table.rename-to.toml#e002: missing rule: a Memory table loses a column's stored values when the column is renamed, so the writer renames columns of empty tables only"
 
 [limits."dd.ddl.constraints.t001"]
 hash = "684994a1c4d0da953ba409475aa573a23bba40dd1c2e9bac22bec08d34ea8050"
-reason = "translation/ddl/constraints.toml#e001: missing rule: no rule handles `constraints`, `primary_key` set on column"
+reason = "translation/ddl/constraints.toml#e001: missing rule: a Memory table takes no ALTER TABLE ADD CONSTRAINT, and ClickHouse enforces no PRIMARY KEY, UNIQUE or FOREIGN KEY constraint"
 
 [limits."dd.ddl.create-index.create-index-on.o001"]
 syntax_case = "dd.ddl.create-index.create-index-on.k7fb034ff2cba"
 hash = "7fb034ff2cbad5d3800db3254e05faec6222b592da795784dae969d149201c61"
-reason = "dd.ddl.create-index.create-index-on: SBL0002 node:select: the select node has no fields"
+reason = "dd.ddl.create-index.create-index-on: SBL0002 node:create_index: ClickHouse indexes are MergeTree data-skipping indexes, which a Memory table takes none of, and none enforces uniqueness"
 
 [limits."dd.ddl.create-index.drop-index.o001"]
 syntax_case = "dd.ddl.create-index.drop-index.k5af829361a05"
 hash = "5af829361a0571c6895f71452f1e935a5eccf510acae7bfde1b2dca545d8d5e1"
-reason = "dd.ddl.create-index.drop-index: SBL0002 node:select: the select node has no fields"
+reason = "dd.ddl.create-index.drop-index: SBL0002 node:drop_object: ClickHouse indexes are MergeTree data-skipping indexes, which a Memory table takes none of, and none enforces uniqueness"
 
 [limits."dd.ddl.create-macro.t001"]
 hash = "816c5b3e0f02aa76ab50ef8591a68f1f606774929544be70fc7877ecd28a3696"
-reason = "translation/ddl/create-macro.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB create_function"
-
-[limits."dd.ddl.create-schema.t001"]
-hash = "711f3d3d8ef25c8202846c2cee9eb94da444a7ec3c3801f186e19da17a3cbb2f"
-reason = "translation/ddl/create-schema.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB create_schema"
-
-[limits."dd.ddl.create-schema.t002"]
-hash = "6cbfe69c620071b57e1689163dfdb4940a0bf9fd0e34e6129ded07dc5887e7bc"
-reason = "translation/ddl/create-schema.toml#e002: missing rule: no typed ClickHouse conversion for this DuckDB create_schema"
-
-[limits."dd.ddl.create-schema.nested.t001"]
-hash = "4081e6275446e0105c79c1b2d6a4f51ad1a85c7b8f885bcbed82acafe538f2c4"
-reason = "translation/ddl/create-schema.nested.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB create_schema"
+reason = "translation/ddl/create-macro.hand.toml#h001: missing rule: a DuckDB macro would be a ClickHouse SQL function, which belongs to the whole server rather than the case, and the writer creates no server-wide objects"
 
 [limits."dd.ddl.create-sequence.if-not-exists.t001"]
 hash = "5f9b5e796f90ba45cb96bcc1f75a6b035706305491b6a4429120a9be9e6f0687"
-reason = "translation/ddl/create-sequence.if-not-exists.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB create_sequence"
+reason = "translation/ddl/create-sequence.if-not-exists.hand.toml#h001: missing rule: ClickHouse has no sequences; generateSerialID, the nearest counter, needs Keeper, which the writer profile does not run"
 
 [limits."dd.ddl.create-sequence.sequence.t001"]
 hash = "491a87746816826fe6b81777f5445c72a44a9fedbe6d7c31aeed1fe99893a88e"
-reason = "translation/ddl/create-sequence.sequence.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB create_sequence"
+reason = "translation/ddl/create-sequence.sequence.hand.toml#h001: missing rule: ClickHouse has no sequences; generateSerialID, the nearest counter, needs Keeper, which the writer profile does not run"
 
 [limits."dd.ddl.create-table.named-check.t002"]
 hash = "abca51972df6aa861c168a8dbd99560ea1cfa3fe3d9550c0eef1b90f544775d6"
-reason = "translation/ddl/create-table.named-check.hand.toml#h001: missing rule: no rule handles `constraints` set on create_table"
+reason = "translation/ddl/create-table.named-check.hand.toml#h001: missing rule: the writer checks every statement it emits with SQLBabel's ClickHouse parser, which does not yet read table constraints such as CHECK"
 
 [limits."dd.ddl.create-table.named-check.t001"]
 hash = "c2673c0aa1632ee2ad70d60dcbb694d00789fab3545162ca001dcce0a78e8ce6"
-reason = "translation/ddl/create-table.named-check.toml#e001: missing rule: no rule handles `constraints` set on create_table"
-
-[limits."dd.ddl.create-trigger.create-trigger-before-after.o081"]
-syntax_case = "dd.ddl.create-trigger.create-trigger-before-after.k29123d382d18"
-hash = "29123d382d18e1cf8536a7a835bf452b584921774c38bae041ad75b988fe1b83"
-reason = "dd.ddl.create-trigger.create-trigger-before-after: SBL0002 node:statement: a conversion reads one statement, not 2"
-
-[limits."dd.ddl.create-trigger.drop-trigger-on.o001"]
-syntax_case = "dd.ddl.create-trigger.drop-trigger-on.k30ad4edad0f7"
-hash = "30ad4edad0f768b7b7d03100c59e7630355c6ca7532ef20c07c1a8ac3b64e770"
-reason = "dd.ddl.create-trigger.drop-trigger-on: SBL0002 node:select: the select node has no fields"
+reason = "translation/ddl/create-table.named-check.toml#e001: missing rule: the writer checks every statement it emits with SQLBabel's ClickHouse parser, which does not yet read table constraints such as CHECK"
 
 [limits."dd.ddl.create-type.t001"]
 hash = "7ec162ed506a38496127b43f70765f63d38193a64d36103e263b3bedb5f0b251"
-reason = "translation/ddl/create-type.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB create_type"
+reason = "translation/ddl/create-type.hand.toml#h001: missing rule: ClickHouse has Enum8 and Enum16 column types but no named types, and the writer does not yet write an enum into each column that uses it"
 
 [limits."dd.ddl.create-type.or-replace.t001"]
 hash = "52da0b7c64b696afd9ffbaa1c123441140e466de1830d42ba2d7bfb1dce8f4e3"
-reason = "translation/ddl/create-type.or-replace.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB create_type"
-
-[limits."dd.ddl.create-view.secure.t001"]
-hash = "dbeb002265cdefae942d97eeb9d470da21aafa72abf9feec3663dfe4b88ffd0a"
-reason = "translation/ddl/create-view.secure.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB create_view"
-
-[limits."dd.ddl.create-view.view-as.t001"]
-hash = "1b6974b47fb5c5d1bb843eb1e31bdb0780960d4c629e3580684dd5d7e5e534da"
-reason = "translation/ddl/create-view.view-as.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB create_view"
-
-[limits."dd.ddl.create-view.view-as.t002"]
-hash = "82b852051405f78a7a0401503b90bb4fe185bd75d491e0cc975b0e6f574a8d5d"
-reason = "translation/ddl/create-view.view-as.toml#e002: missing rule: no typed ClickHouse conversion for this DuckDB create_view"
-
-[limits."dd.ddl.drop.t003"]
-hash = "572a2bef78f89c5a4cd7a2c60610387d7b20a8444e8c600f9178d1c2a3cf91fc"
-reason = "translation/ddl/drop.toml#e003: missing rule: no typed ClickHouse conversion for this DuckDB create_view"
+reason = "translation/ddl/create-type.or-replace.hand.toml#h001: missing rule: ClickHouse has Enum8 and Enum16 column types but no named types, and the writer does not yet write an enum into each column that uses it"
 
 [limits."dd.ddl.enum.enum-from-select.t001"]
 hash = "0a8eeb626299c44ddd49bb9246b3b0e9891448099a62678e0519b6866a27832d"
-reason = "translation/ddl/enum.enum-from-select.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB create_type"
-
-[limits."dd.ddl.text.column-compression.t001"]
-hash = "a04468ca100cd6b79c8311b4b310c1901e03c2d870de6757c80a6256214c11bb"
-reason = "translation/ddl/text.column-compression.toml#e001: missing rule: no rule handles `encoding` set on column"
+reason = "translation/ddl/enum.enum-from-select.hand.toml#h001: missing rule: ClickHouse has Enum8 and Enum16 column types but no named types, and the writer does not yet write an enum into each column that uses it"
 
 [limits."dd.dml.copy.from.t001"]
 hash = "8ad7e8c965fef41cd540527b71a2e6a459c615393c29846e75c26a36285ea2ae"
-reason = "translation/dml/copy.from.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB copy"
-
-[limits."dd.dml.copy.from-database-to-schema.t001"]
-hash = "1d7719309f20fd003e0821eba6e082aa17e2e1cddf0316cf1e48d4f4e8be7c7a"
-reason = "translation/dml/copy.from-database-to-schema.hand.toml#h001: unsupported catalogue observation for this target"
+reason = "translation/dml/copy.from.hand.toml#h001: missing rule: the writer profile reads and writes no files, so COPY is not converted"
 
 [limits."dd.dml.copy.legacy-options.t001"]
 hash = "e3819fb7dfcfe1460544112c9e3dfce2c686082b224fcd12e7911ad8b294fe32"
-reason = "translation/dml/copy.legacy-options.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB copy"
+reason = "translation/dml/copy.legacy-options.hand.toml#h001: missing rule: the writer profile reads and writes no files, so COPY is not converted"
 
 [limits."dd.dml.copy.to.o001"]
 syntax_case = "dd.dml.copy.to.kb19067bfb6e1"
 hash = "b19067bfb6e1fb3987f5c01370f1041b757a1111ba38b1ad60d5334328480064"
-reason = "dd.dml.copy.to: SBL0002 node:select: the select node has no fields"
+reason = "dd.dml.copy.to: SBL0002 node:copy: the writer profile reads and writes no files, so COPY is not converted"
 
 [limits."dd.dml.delete.delete-from.t003"]
 hash = "4e017ba417262bd38232ccb1b8b818e49d48d490db896e4d3ca2727faaa5bf1c"
-reason = "translation/dml/delete.delete-from.toml#e003: missing rule: no rule handles `using` set on delete"
+reason = "translation/dml/delete.delete-from.toml#e003: missing rule: a ClickHouse ALTER TABLE UPDATE or DELETE mutation reads no other table in a FROM or USING clause, and the writer does not yet rewrite the join into a subquery"
 
 [limits."dd.dml.insert.t005"]
 hash = "9ead091fce9a93725301fa6e5578ddf1cc091b0caddd2720740dcc8455e6ed07"
-reason = "translation/dml/insert.toml#e005: missing rule: no rule handles `constraints`, `primary_key` set on column"
+reason = "translation/dml/insert.toml#e005: missing rule: a Memory table takes no ALTER TABLE ADD CONSTRAINT, and ClickHouse enforces no PRIMARY KEY, UNIQUE or FOREIGN KEY constraint"
 
 [limits."dd.dml.insert.t006"]
 hash = "e19201eccd5fe8efe043e6fde3ceb290b33a1c04ea4c199e421a5d2c3289e058"
-reason = "translation/dml/insert.toml#e006: missing rule: no rule handles `constraints`, `primary_key` set on column"
+reason = "translation/dml/insert.toml#e006: missing rule: a Memory table takes no ALTER TABLE ADD CONSTRAINT, and ClickHouse enforces no PRIMARY KEY, UNIQUE or FOREIGN KEY constraint"
 
 [limits."dd.dml.merge-into.t001"]
 hash = "b77470d42f79e6dce3ca8df301bdb885a6292d462709e373a941b62a0749a2a4"
-reason = "translation/dml/merge-into.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB merge"
+reason = "translation/dml/merge-into.toml#e001: missing rule: ClickHouse 26.1 has no MERGE statement"
 
 [limits."dd.dml.merge-into.t002"]
 hash = "e8827b0e4ff71853511a1220c5039bcdb9f0c9e3a731bc5bc034abba17609ac7"
-reason = "translation/dml/merge-into.toml#e002: missing rule: no typed ClickHouse conversion for this DuckDB merge"
+reason = "translation/dml/merge-into.toml#e002: missing rule: ClickHouse 26.1 has no MERGE statement"
 
 [limits."dd.dml.merge-into.t003"]
 hash = "2a5e5e1e3b0f090397b8cd72351c7440f5b5d986b025877dbbfdb80fc6624b6c"
-reason = "translation/dml/merge-into.toml#e003: missing rule: no typed ClickHouse conversion for this DuckDB merge"
+reason = "translation/dml/merge-into.toml#e003: missing rule: ClickHouse 26.1 has no MERGE statement"
 
 [limits."dd.dml.merge-into.using-columns.t001"]
 hash = "8ce9585f89df280d127a7a56c84dc5d9e7f24bcbbc85357fcf85ca66e9fbfb49"
-reason = "translation/dml/merge-into.using-columns.toml#e001: missing rule: no typed ClickHouse conversion for this DuckDB merge"
+reason = "translation/dml/merge-into.using-columns.toml#e001: missing rule: ClickHouse 26.1 has no MERGE statement"
 
 [limits."dd.dml.update.t003"]
 hash = "fd8a64ba759ed81477340dfec830707f27d2a0a83b7f0b63501f6228d64c708c"
-reason = "translation/dml/update.toml#e003: missing rule: no rule handles `from_clause` set on update"
+reason = "translation/dml/update.toml#e003: missing rule: a ClickHouse ALTER TABLE UPDATE or DELETE mutation reads no other table in a FROM or USING clause, and the writer does not yet rewrite the join into a subquery"
 
 [limits."dd.dml.update.t004"]
 hash = "5fa1cb5b83baac1082146277885358fe80756c1059ff813fe33abdce3982231d"
-reason = "translation/dml/update.toml#e004: missing rule: no rule handles `from_clause` set on update"
+reason = "translation/dml/update.toml#e004: missing rule: a ClickHouse ALTER TABLE UPDATE or DELETE mutation reads no other table in a FROM or USING clause, and the writer does not yet rewrite the join into a subquery"
 
 [limits."dd.dml.update.returning.t001"]
 hash = "d458815a28e484db7de09f735ff04f9129192d2fa788fb9bc1fc4fc9a91ef249"
@@ -206,31 +165,31 @@ reason = "translation/dml/update.returning.toml#e002: this target and probe cann
 
 [limits."dd.expressions.prepared-statements.auto-parameter.t001"]
 hash = "515b235c0c1a9b4219f661f8453ffc3b56dd93a4d41dd225d01e26c2b73354af"
-reason = "translation/expressions/prepared-statements.auto-parameter.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB prepare"
+reason = "translation/expressions/prepared-statements.auto-parameter.hand.toml#h001: missing rule: ClickHouse has no prepared statements; the writer does not yet bind query parameters, their nearest equivalent"
 
 [limits."dd.expressions.prepared-statements.named-parameter.t001"]
 hash = "4b072a6d8db7ae75ab0f2cdc12143640ae0cff7062f26b1d9679d619c5e0fe0f"
-reason = "translation/expressions/prepared-statements.named-parameter.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB prepare"
+reason = "translation/expressions/prepared-statements.named-parameter.hand.toml#h001: missing rule: ClickHouse has no prepared statements; the writer does not yet bind query parameters, their nearest equivalent"
 
 [limits."dd.expressions.prepared-statements.positional-parameter.t001"]
 hash = "9924319fcbb105048e72633717feceabe396443181554dc507d64ba15bf8ad10"
-reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB prepare"
+reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h001: missing rule: ClickHouse has no prepared statements; the writer does not yet bind query parameters, their nearest equivalent"
 
 [limits."dd.expressions.prepared-statements.positional-parameter.t002"]
 hash = "0d7f356aaf107f264f412468b90abd56d1d44fb073ef956eff3720ffb05835cd"
-reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h002: missing rule: no typed ClickHouse conversion for this DuckDB prepare"
+reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h002: missing rule: ClickHouse has no prepared statements; the writer does not yet bind query parameters, their nearest equivalent"
 
 [limits."dd.functions.utility.getvariable.t001"]
 hash = "295b13ebd177b607fa173375dc7ad13b2b5e810c3d41613ac4a72ce78079dc1b"
-reason = "translation/functions/utility.getvariable.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB set_statement"
+reason = "translation/functions/utility.getvariable.hand.toml#h001: missing rule: the writer's stateless HTTP profile keeps no session between statements, so a DuckDB variable or setting has nothing to set; query parameters are the nearest equivalent and are not yet bound"
 
 [limits."dd.functions.utility.getvariable.t002"]
 hash = "3a6cb93f057651f53ba0d6641aba01f76d4d3dd2ba8b9c5154d8e26695adc889"
-reason = "translation/functions/utility.getvariable.hand.toml#h002: missing rule: no typed ClickHouse conversion for this DuckDB set_statement"
+reason = "translation/functions/utility.getvariable.hand.toml#h002: missing rule: the writer's stateless HTTP profile keeps no session between statements, so a DuckDB variable or setting has nothing to set; query parameters are the nearest equivalent and are not yet bound"
 
 [limits."dd.functions.utility.getvariable.t003"]
 hash = "92950ad89f1be479e9e7f2fb2c5ed1557cfe8cd3cc454d824af6baef9a13053d"
-reason = "translation/functions/utility.getvariable.hand.toml#h003: missing rule: no typed ClickHouse conversion for this DuckDB set_statement"
+reason = "translation/functions/utility.getvariable.hand.toml#h003: missing rule: the writer's stateless HTTP profile keeps no session between statements, so a DuckDB variable or setting has nothing to set; query parameters are the nearest equivalent and are not yet bound"
 
 [limits."dd.query.with.data-modifying.t001"]
 hash = "d27246e43f7a969acb71f32f595558e02574f0eb67290373a76a13033d725337"
@@ -243,153 +202,58 @@ reason = "translation/query/with.data-modifying.toml#e002: this target cannot re
 [limits."dd.security_admin.create-secret.create-secret-type.o001"]
 syntax_case = "dd.security_admin.create-secret.create-secret-type.k977d7a212ddf"
 hash = "977d7a212ddf784cb979cf027c248e05b074996cf9cba0b298602bf7209d2121"
-reason = "dd.security_admin.create-secret.create-secret-type: SBL0002 node:select: the select node has no fields"
+reason = "dd.security_admin.create-secret.create-secret-type: SBL0002 node:create_secret: ClickHouse keeps credentials in named collections, which need access-management rights the writer profile does not grant"
 
 [limits."dd.security_admin.create-secret.drop-secret.o001"]
 syntax_case = "dd.security_admin.create-secret.drop-secret.kc95aaa9fff0f"
 hash = "c95aaa9fff0fa80277d48c34364228d2be29ef730bbe279be2c899f3ac3bc9b7"
-reason = "dd.security_admin.create-secret.drop-secret: SBL0002 node:select: the select node has no fields"
+reason = "dd.security_admin.create-secret.drop-secret: SBL0002 node:drop_secret: ClickHouse keeps credentials in named collections, which need access-management rights the writer profile does not grant"
 
 [limits."dd.transaction_session.indexes.begin.t001"]
 hash = "908a57fe06d9a3e47f3741783a022ade98c2fe8b713d1a318df6ea13de7638f4"
-reason = "translation/transaction_session/indexes.begin.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB transaction"
+reason = "translation/transaction_session/indexes.begin.hand.toml#h001: missing rule: ClickHouse 26.1 raises NOT_IMPLEMENTED for BEGIN on these Memory tables; its experimental transactions need MergeTree and Keeper, and a rolled-back statement has no result of its own to compare"
 
 [limits."dd.transaction_session.set-variable.reset-variable.t001"]
 hash = "e27d446fba5991e8dfdc147c6750afe0f30cd4de938b0b0857c80dd77d2d497c"
-reason = "translation/transaction_session/set-variable.reset-variable.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB set_statement"
+reason = "translation/transaction_session/set-variable.reset-variable.hand.toml#h001: missing rule: the writer's stateless HTTP profile keeps no session between statements, so a DuckDB variable or setting has nothing to set; query parameters are the nearest equivalent and are not yet bound"
 
 [limits."dd.transaction_session.set-variable.set-variable-to.t001"]
 hash = "e672a5a854212529ca82a1ac8d9e66fceaa485e65423d5770bc51fe37c323c91"
-reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB set_statement"
+reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h001: missing rule: the writer's stateless HTTP profile keeps no session between statements, so a DuckDB variable or setting has nothing to set; query parameters are the nearest equivalent and are not yet bound"
 
 [limits."dd.transaction_session.set-variable.set-variable-to.t002"]
 hash = "2d5bd8634a10622f8e5be0a755f525215f926e4430e602a28d525f980444be3b"
-reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h002: missing rule: no typed ClickHouse conversion for this DuckDB set_statement"
-
-[limits."dd.transaction_session.set.reset.t001"]
-hash = "e73fbabd3d99cc7007ba3b8e53226d1dbc433dd97e3bbb2e5595f195bc61f31d"
-reason = "translation/transaction_session/set.reset.hand.toml#h001: unsupported catalogue observation for this target"
-
-[limits."dd.transaction_session.set.set-to.t001"]
-hash = "c63aac744f006329851fab90dc04b3b75080cd33d6bac3b21746d0cf4e3e2222"
-reason = "translation/transaction_session/set.set-to.hand.toml#h001: unsupported catalogue observation for this target"
+reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h002: missing rule: the writer's stateless HTTP profile keeps no session between statements, so a DuckDB variable or setting has nothing to set; query parameters are the nearest equivalent and are not yet bound"
 
 [limits."dd.transaction_session.transactions.abort.t001"]
 hash = "7b7d94ba7243e7113b45a4159bbba57eb7c6562f88858cc79413d19e11d71d7a"
-reason = "translation/transaction_session/transactions.abort.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB transaction"
+reason = "translation/transaction_session/transactions.abort.hand.toml#h001: missing rule: ClickHouse 26.1 raises NOT_IMPLEMENTED for BEGIN on these Memory tables; its experimental transactions need MergeTree and Keeper, and a rolled-back statement has no result of its own to compare"
 
 [limits."dd.transaction_session.transactions.begin.t001"]
 hash = "16d96e9f82d3e3a0aa781714a1049e2a56b736bcabdba597c5d3123c1b62b536"
-reason = "translation/transaction_session/transactions.begin.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB transaction"
+reason = "translation/transaction_session/transactions.begin.hand.toml#h001: missing rule: ClickHouse 26.1 raises NOT_IMPLEMENTED for BEGIN on these Memory tables; its experimental transactions need MergeTree and Keeper, and a rolled-back statement has no result of its own to compare"
 
 [limits."dd.transaction_session.transactions.commit.t001"]
 hash = "c7a16f81fc5117e0692e908b34ad2519bd5bcc7dbb9d700ac158b4ae02348156"
-reason = "translation/transaction_session/transactions.commit.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB transaction"
+reason = "translation/transaction_session/transactions.commit.hand.toml#h001: missing rule: ClickHouse 26.1 raises NOT_IMPLEMENTED for BEGIN on these Memory tables; its experimental transactions need MergeTree and Keeper, and a rolled-back statement has no result of its own to compare"
 
 [limits."dd.transaction_session.transactions.rollback.t001"]
 hash = "0cb67dd23e916dd2ab32ba79dae23473e590067deb5d5749971962cbf6cada41"
-reason = "translation/transaction_session/transactions.rollback.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB transaction"
+reason = "translation/transaction_session/transactions.rollback.hand.toml#h001: missing rule: ClickHouse 26.1 raises NOT_IMPLEMENTED for BEGIN on these Memory tables; its experimental transactions need MergeTree and Keeper, and a rolled-back statement has no result of its own to compare"
 
 [limits."dd.transaction_session.use.t001"]
 hash = "24a21280b7b708e00d952a1a9bb96897bd775c667800251e0659e5f0e5066181"
-reason = "translation/transaction_session/use.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB create_schema"
-
-[limits."dd.utility.analyze.t001"]
-hash = "97048c82fc0ea62646a279a39a22f15873b98e40251cd9d456f31ac62ca98b95"
-reason = "translation/utility/analyze.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB utility_statement"
-
-[limits."dd.utility.attach.attach.o001"]
-syntax_case = "dd.utility.attach.attach.k4907b63f1b02"
-hash = "4907b63f1b02ec1375526ac29b03b917c16ffc66d1fc0a4c356fd18b5a8033b5"
-reason = "dd.utility.attach.attach: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.attach.detach.o001"]
-syntax_case = "dd.utility.attach.detach.k327b2832afa1"
-hash = "327b2832afa14704a6c13b3964c35aceca9980ce5557853ae5ca02d57f30d06c"
-reason = "dd.utility.attach.detach: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.attach.options.o001"]
-syntax_case = "dd.utility.attach.options.k08bfaee8bdb3"
-hash = "08bfaee8bdb3b7675eecfcd9ddc4573ed3eca85ba68b686c3cf8f7c9927826fe"
-reason = "dd.utility.attach.options: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.checkpoint.o001"]
-syntax_case = "dd.utility.checkpoint.k0de324280814"
-hash = "0de324280814aebfe0ff6d40bf52007b858b565bbb9191ae31619347a669a1d5"
-reason = "dd.utility.checkpoint: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.connect.connect.o001"]
-syntax_case = "dd.utility.connect.connect.ka7218e833726"
-hash = "a7218e83372671ac4dea29f367f46eca0d445b9339c406af41b93e5d7f777521"
-reason = "dd.utility.connect.connect: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.connect.disconnect.o001"]
-syntax_case = "dd.utility.connect.disconnect.k6ab06dcfaa51"
-hash = "6ab06dcfaa51790dd7c96d52d3be8ae0a193daa13c0f14d45b7452d43d58f643"
-reason = "dd.utility.connect.disconnect: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.export.export-database.o001"]
-syntax_case = "dd.utility.export.export-database.ka922ecce7826"
-hash = "a922ecce782663f77b0d5ad06c5681337f1f120f521b2c5870c1a4dd958a8809"
-reason = "dd.utility.export.export-database: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.export.import-database.o001"]
-syntax_case = "dd.utility.export.import-database.kf9dd029a505b"
-hash = "f9dd029a505bbfe989fdd0753b1d16caa6b045476a4b96a3a658d69e6b5a4a2a"
-reason = "dd.utility.export.import-database: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.extension-repositories.create.o001"]
-syntax_case = "dd.utility.extension-repositories.create.k45439475cd02"
-hash = "45439475cd022fe8bb53e0c07a32dc97ccea790d45bba7e47be479509278eda4"
-reason = "dd.utility.extension-repositories.create: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.extension-repositories.drop.o001"]
-syntax_case = "dd.utility.extension-repositories.drop.k2146fa36d034"
-hash = "2146fa36d0347a8b92d3787b8e9c1e4ea1fed297ed39ecc97549d317b6115902"
-reason = "dd.utility.extension-repositories.drop: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.extension-repositories.install-from.o001"]
-syntax_case = "dd.utility.extension-repositories.install-from.k9cc36f0ffc9a"
-hash = "9cc36f0ffc9aa1476598800bfe643ddb10ca3054242945df0e030c4d644dee25"
-reason = "dd.utility.extension-repositories.install-from: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.extension-repositories.install-path.o001"]
-syntax_case = "dd.utility.extension-repositories.install-path.ka2bfa1013a70"
-hash = "a2bfa1013a70a18d9480ded63cc1b40d3617274a2cb90a0eeb6bcf9e84a0cc59"
-reason = "dd.utility.extension-repositories.install-path: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.load-and-install.install.o001"]
-syntax_case = "dd.utility.load-and-install.install.k904449160478"
-hash = "904449160478340826bfd1009e65fffc4a86ecc7e132a2939fef9e734a41f7e4"
-reason = "dd.utility.load-and-install.install: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.load-and-install.load.o001"]
-syntax_case = "dd.utility.load-and-install.load.kd2fa49b4f551"
-hash = "d2fa49b4f551b24cb03fb706671a67f385198b1f5e1354fc24ca50d104661b3a"
-reason = "dd.utility.load-and-install.load: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.pragmas.pragma-assign.t001"]
-hash = "36f75b5d8637616cce0dd2f3e09c6fd737f947c4487bc0a47ed091190c3f8150"
-reason = "translation/utility/pragmas.pragma-assign.hand.toml#h001: unsupported catalogue observation for this target"
+reason = "translation/transaction_session/use.hand.toml#h001: missing rule: the writer's stateless HTTP profile keeps no session between statements, so USE has nothing to change"
 
 [limits."dd.utility.prepare.deallocate.o001"]
 syntax_case = "dd.utility.prepare.deallocate.k765056f7191b"
 hash = "765056f7191b683e376a8259eb8ec69f91910e22b61e90f9b85903fa09721028"
-reason = "dd.utility.prepare.deallocate: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.prepare.deallocate: SBL0002 node:prepare: ClickHouse has no prepared statements; the writer does not yet bind query parameters, their nearest equivalent"
 
 [limits."dd.utility.prepare.execute.t001"]
 hash = "4ebbfeadc9b40961e3205f1f92ebd1c6c68920c78bab580a9d56d76c22cb595a"
-reason = "translation/utility/prepare.execute.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB prepare"
+reason = "translation/utility/prepare.execute.hand.toml#h001: missing rule: ClickHouse has no prepared statements; the writer does not yet bind query parameters, their nearest equivalent"
 
 [limits."dd.utility.prepare.prepare-as.t001"]
 hash = "4544e0709149670582b81d29364b00092c3fae70e39f5f4057011091c967bdd4"
-reason = "translation/utility/prepare.prepare-as.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB prepare"
-
-[limits."dd.utility.update-extensions.o001"]
-syntax_case = "dd.utility.update-extensions.k093d630f1bf0"
-hash = "093d630f1bf031f51e593f5a4257f8c53204566a2ae4fb9fd4b67c0fba3735e6"
-reason = "dd.utility.update-extensions: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.vacuum.t001"]
-hash = "93f913b53a3bbb6b039d9f1befbfa8a9f784883661236e522c8aa7a6857b5286"
-reason = "translation/utility/vacuum.hand.toml#h001: missing rule: no typed ClickHouse conversion for this DuckDB utility_statement"
+reason = "translation/utility/prepare.prepare-as.hand.toml#h001: missing rule: ClickHouse has no prepared statements; the writer does not yet bind query parameters, their nearest equivalent"

@@ -9,6 +9,11 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, unit_type};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
+    boundaries, calendar_name, epoch_ms, extract, formatted, interval_cell, interval_part,
+    last_day, parsed, shifted, truncated, utc_text,
+};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
 use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
@@ -17,7 +22,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION,
-    CLICKHOUSE_JOIN_SETTINGS, JSON_INDEX_DIGITS, MICROS_PER_DAY, QUERY_RULE, WINDOW_RULE,
+    CLICKHOUSE_JOIN_SETTINGS, JSON_INDEX_DIGITS, MICROS_PER_DAY, QUERY_RULE, TRY_STRPTIME_FUNCTION,
+    WINDOW_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -58,6 +64,7 @@ pub(crate) fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
         DuckdbType::Boolean => "Bool",
         DuckdbType::Date => "Date32",
         DuckdbType::Timestamp => "DateTime64(6, 'UTC')",
+        DuckdbType::TimestampTz => "DateTime64(6, 'Etc/UTC')",
         DuckdbType::Varchar | DuckdbType::Json => "String",
         _ => return Err(unsupported("type")),
     };
@@ -74,7 +81,10 @@ pub(crate) fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refu
     }
     if !matches!(
         node_kind(inner),
-        Some(("literal" | "null" | "boolean" | "array" | "struct", _))
+        Some((
+            "literal" | "null" | "boolean" | "array" | "struct" | "interval",
+            _
+        ))
     ) {
         return Err(unsupported("literal"));
     }
@@ -110,6 +120,8 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
             format!("'{}'", decimal_text(*n, scale))
         }
         (Some(Constant::Bool(b)), DuckdbType::Boolean) => b.to_string(),
+        (Some(span @ Constant::Interval(_)), DuckdbType::Interval) => interval_cell(span)?,
+        (Some(Constant::Temporal(sql)), DuckdbType::TimestampTz) => format!("'{}'", utc_text(sql)?),
         (Some(Constant::Temporal(sql)), DuckdbType::Date | DuckdbType::Timestamp) => {
             let text = temporal_text(sql)?;
             format!("'{text}'")
@@ -121,7 +133,7 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
     })
 }
 
-fn temporal_text(sql: &str) -> Result<&str, Refusal> {
+pub(crate) fn temporal_text(sql: &str) -> Result<&str, Refusal> {
     sql.strip_prefix("DATE '")
         .or_else(|| sql.strip_prefix("DATETIME '"))
         .and_then(|s| s.strip_suffix('\''))
@@ -129,38 +141,32 @@ fn temporal_text(sql: &str) -> Result<&str, Refusal> {
         .ok_or_else(|| unsupported("calendar range"))
 }
 
-/// Day of year counts from January 1 because toDayOfYear reports 364 on the last Date32 day, 2299-12-31.
-fn extract(part: &str, sql: &str, ty: DuckdbType) -> Result<(String, DuckdbType), Refusal> {
-    if !matches!(ty, DuckdbType::Date | DuckdbType::Timestamp) {
-        return Err(unsupported("extract"));
+/// A column of `scope`, refused when it is an INTERVAL, which only interval arithmetic and parts read from its tuple.
+fn column_of<'a>(
+    node: &Value,
+    scope: &'a Scope,
+    refuse: fn(&str) -> Refusal,
+) -> Result<&'a (String, DuckdbType), Refusal> {
+    let column = typed_input::column(node, scope, refuse)?;
+    if column.1 == DuckdbType::Interval {
+        return Err(refuse("interval value"));
     }
-    let func = match part.to_ascii_lowercase().as_str() {
-        "year" => "toYear",
-        "quarter" => "toQuarter",
-        "month" => "toMonth",
-        "day" | "dayofmonth" => "toDayOfMonth",
-        "dayofyear" | "doy" => {
-            let first = format!("toDate32(concat(toString(toYear({sql})), '-01-01'))");
-            return Ok((
-                format!("dateDiff('day', {first}, {sql}) + 1"),
-                DuckdbType::BIGINT,
-            ));
-        }
-        "isodow" => "toDayOfWeek",
-        "week" | "weekofyear" => "toISOWeek",
-        "isoyear" => "toISOYear",
-        "dayofweek" | "dow" | "weekday" => {
-            return Ok((
-                format!("toInt64(toDayOfWeek({sql}) % 7)"),
-                DuckdbType::BIGINT,
-            ));
-        }
-        "hour" if ty == DuckdbType::Timestamp => "toHour",
-        "minute" if ty == DuckdbType::Timestamp => "toMinute",
-        "second" if ty == DuckdbType::Timestamp => "toSecond",
-        _ => return Err(unsupported("extract")),
+    Ok(column)
+}
+
+/// The months, days and microseconds of an INTERVAL input column, read from its tuple.
+fn interval_column(node: &Value, input: &Input) -> Result<Option<[String; 3]>, Refusal> {
+    if node.get("column").is_none() {
+        return Ok(None);
+    }
+    let Ok((name, DuckdbType::Interval)) = typed_input::column(node, &input.scope, unsupported)
+    else {
+        return Ok(None);
     };
-    Ok((format!("toInt64({func}({sql}))"), DuckdbType::BIGINT))
+    let column = input.column_sql(name)?;
+    Ok(Some(
+        [1, 2, 3].map(|i| format!("tupleElement({column}, {i})")),
+    ))
 }
 
 #[derive(Default)]
@@ -376,6 +382,14 @@ fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, Str
                 cells.push(cell);
                 continue;
             }
+            if *ty == DuckdbType::Interval {
+                let value = value
+                    .constant
+                    .as_ref()
+                    .ok_or_else(|| unsupported("interval"))?;
+                cells.push(format!("{} AS {}", interval_cell(value)?, quoted(column)?));
+                continue;
+            }
             cells.push(format!(
                 "{} AS {}",
                 typed(&value.sql, *ty)?,
@@ -463,7 +477,14 @@ fn shift_instant(ops: &Operands) -> Result<(String, DuckdbType), Refusal> {
         return Err(unsupported("interval"));
     };
     if span.months != 0 {
-        return Err(unsupported("calendar months"));
+        let stamp = typed(&ops.left, DuckdbType::Timestamp)?;
+        let parts = [span.months, span.days, span.micros].map(|n| n.to_string());
+        let starts = ops.input.values(ops.a, ops.log)?;
+        let pairs: Vec<_> = starts
+            .into_iter()
+            .map(|start| (start, Constant::Interval(span)))
+            .collect();
+        return shifted(&stamp, parts, &pairs, ops.op == Arith::Sub);
     }
     let micros = i128::from(span.days) * i128::from(MICROS_PER_DAY) + i128::from(span.micros);
     let delta = if ops.op == Arith::Sub {
@@ -612,11 +633,14 @@ fn arithmetic(
         input,
         log,
     };
-    if matches!(ty, DuckdbType::Date | DuckdbType::Timestamp)
-        && shift
-        && b.get("interval").is_some()
-    {
-        return shift_instant(&ops);
+    if matches!(ty, DuckdbType::Date | DuckdbType::Timestamp) && shift {
+        if let Some(parts) = interval_column(b, input)? {
+            let stamp = typed(&ops.left, DuckdbType::Timestamp)?;
+            return shifted(&stamp, parts, &ops.pairs()?, op == Arith::Sub);
+        }
+        if b.get("interval").is_some() {
+            return shift_instant(&ops);
+        }
     }
     let (right, other) = scalar(b, input, log)?;
     if ty == DuckdbType::Date && other == DuckdbType::INTEGER && shift {
@@ -703,7 +727,7 @@ fn call(
         && record.get("column").is_some()
         && let Some(Constant::Text(key)) = literal(key, log)?.constant
     {
-        let (column, ty) = typed_input::column(record, &input.scope, unsupported)?;
+        let (column, ty) = column_of(record, &input.scope, unsupported)?;
         if *ty != DuckdbType::Struct {
             return Err(unsupported("struct_extract"));
         }
@@ -712,19 +736,100 @@ fn call(
     if list(call, "args").first().is_some_and(is_map) {
         return map_call(&name, list(call, "args"), input, log);
     }
+    if let [.., last] = list(call, "args")
+        && let Some(parts) = interval_column(last, input)?
+    {
+        return match (name.as_str(), list(call, "args")) {
+            ("date_part" | "datepart", [part, _]) => {
+                let Some(Constant::Text(part)) = literal(part, log)?.constant else {
+                    return Err(unsupported("date part"));
+                };
+                interval_part(&part, &parts)
+            }
+            ("epoch", [_]) => interval_part("epoch", &parts),
+            _ => Err(unsupported(&name)),
+        };
+    }
     let args = list(call, "args")
         .iter()
         .map(|arg| scalar(arg, input, log))
         .collect::<Result<Vec<_>, _>>()?;
     let text = DuckdbType::Varchar;
     match (name.as_str(), args.as_slice()) {
+        (
+            "strftime",
+            [
+                (s, ty @ (DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz)),
+                _,
+            ],
+        ) => {
+            let Some(Constant::Text(format)) = literal(&list(call, "args")[1], log)?.constant
+            else {
+                return Err(unsupported("strftime"));
+            };
+            formatted(&format, s, *ty)
+        }
+        ("strptime" | "try_strptime", [(s, DuckdbType::Varchar), _]) => {
+            let formats: Vec<String> = match literal(&list(call, "args")[1], log)?.constant {
+                Some(Constant::Text(format)) => vec![format],
+                Some(Constant::List(items)) => items
+                    .into_iter()
+                    .map(|item| match item {
+                        Constant::Text(format) => Ok(format),
+                        _ => Err(unsupported(&name)),
+                    })
+                    .collect::<Result<_, _>>()?,
+                _ => return Err(unsupported(&name)),
+            };
+            let values = input
+                .values(&list(call, "args")[0], log)?
+                .into_iter()
+                .map(|value| match value {
+                    Constant::Text(text) => Ok(Some(text)),
+                    Constant::Null => Ok(None),
+                    _ => Err(unsupported(&name)),
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            parsed(s, &formats, &values, name == TRY_STRPTIME_FUNCTION)
+        }
         ("datepart" | "date_part", [_, (s, ty)]) => {
             let Some(Constant::Text(part)) = literal(&list(call, "args")[0], log)?.constant else {
                 return Err(unsupported("date part"));
             };
             extract(&part, s, *ty)
         }
-        (_, [(s, ty @ (DuckdbType::Date | DuckdbType::Timestamp))])
+        (
+            "date_trunc" | "datetrunc" | "date_diff" | "datediff",
+            [
+                _,
+                (a, x @ (DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz)),
+                rest @ ..,
+            ],
+        ) => {
+            let Some(Constant::Text(part)) = literal(&list(call, "args")[0], log)?.constant else {
+                return Err(unsupported("date part"));
+            };
+            match rest {
+                [] => truncated(&part, a, *x),
+                [(b, y)] if y == x => boundaries(&part, (a, b), *x),
+                _ => Err(unsupported(&name)),
+            }
+        }
+        ("dayname", [(s, DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz)]) => {
+            Ok(calendar_name("weekday", s))
+        }
+        (
+            "monthname",
+            [(s, DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz)],
+        ) => Ok(calendar_name("month", s)),
+        ("last_day", [(s, DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz)]) => {
+            Ok(last_day(s))
+        }
+        ("epoch_us", [(s, DuckdbType::Timestamp | DuckdbType::TimestampTz)]) => {
+            Ok((format!("toUnixTimestamp64Micro({s})"), DuckdbType::BIGINT))
+        }
+        ("epoch_ms", [(s, DuckdbType::Timestamp | DuckdbType::TimestampTz)]) => Ok(epoch_ms(s)),
+        (_, [(s, ty @ (DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz))])
             if !matches!(name.as_str(), "dow" | "doy") =>
         {
             extract(&name, s, *ty)
@@ -817,7 +922,7 @@ pub(crate) fn scalar(
         }
     }
     if node.get("column").is_some() {
-        let (name, ty) = typed_input::column(node, &input.scope, unsupported)?;
+        let (name, ty) = column_of(node, &input.scope, unsupported)?;
         return Ok((input.column_sql(name)?, *ty));
     }
     match node_kind(node) {
@@ -838,7 +943,7 @@ pub(crate) fn scalar(
             }
             if field(node, "this").get("column").is_some()
                 && let (column, DuckdbType::Struct) =
-                    typed_input::column(field(node, "this"), &input.scope, unsupported)?
+                    column_of(field(node, "this"), &input.scope, unsupported)?
             {
                 let Some(Constant::Text(key)) = literal(field(node, "index"), log)?.constant else {
                     return Err(unsupported("subscript"));
@@ -868,6 +973,9 @@ pub(crate) fn scalar(
             let part = field(node, "field")
                 .as_str()
                 .ok_or_else(|| unsupported("extract"))?;
+            if let Some(parts) = interval_column(field(node, "this"), input)? {
+                return interval_part(part, &parts);
+            }
             let (sql, ty) = scalar(field(node, "this"), input, log)?;
             return extract(part, &sql, ty);
         }
@@ -1367,7 +1475,7 @@ fn aggregate(
         understood(star, "star", &[])?;
         return Ok((format!("toInt64(count(*){over})"), DuckdbType::BIGINT));
     }
-    let (column, ty) = typed_input::column(arg, scope, unsupported)?;
+    let (column, ty) = column_of(arg, scope, unsupported)?;
     let sql = format!("`src`.{}", quoted(column)?);
     match name.to_ascii_lowercase().as_str() {
         "count" => Ok((format!("toInt64(count({sql}){over})"), DuckdbType::BIGINT)),
@@ -1393,7 +1501,7 @@ fn aggregate(
 
 fn order_key(entry: &Value, scope: &Scope) -> Result<(String, String), Refusal> {
     let ordered = understood(entry, "ordered", &["this", "desc", "nulls_first"])?;
-    let (name, _) = typed_input::column(field(ordered, "this"), scope, unsupported)?;
+    let (name, _) = column_of(field(ordered, "this"), scope, unsupported)?;
     let direction = if flag(ordered, "desc") { "DESC" } else { "ASC" };
     let nulls = if flag(ordered, "nulls_first") {
         "FIRST"
@@ -1421,7 +1529,7 @@ fn window(
     let mut parts: Vec<String> = Vec::new();
     let mut partition: Vec<String> = Vec::new();
     for col in list(spec, "partition_by") {
-        let (name, _) = typed_input::column(col, scope, unsupported)?;
+        let (name, _) = column_of(col, scope, unsupported)?;
         partition.push(format!("`src`.{}", quoted(name)?));
     }
     if !partition.is_empty() {
@@ -1532,6 +1640,11 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
 
 fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let _rule = log.rule(QUERY_RULE);
+    if let Some((kind, payload)) = node_kind(node)
+        && !matches!(kind, "select" | "union")
+    {
+        return Err(node_limit(kind, payload));
+    }
     if let Some(union) = node.get("union") {
         let op = understood(
             union,
@@ -1613,9 +1726,9 @@ fn joined(node: &Value, input: &Input, source: &str) -> Result<(String, Columns)
         if col["column"]["table"].is_null() {
             return Err(unsupported("join qualifier"));
         }
-        let (side, (name, ty)) = match typed_input::column(col, left, unsupported) {
+        let (side, (name, ty)) = match column_of(col, left, unsupported) {
             Ok(column) => ("src", column),
-            Err(_) => ("rhs", typed_input::column(col, &right, unsupported)?),
+            Err(_) => ("rhs", column_of(col, &right, unsupported)?),
         };
         Ok((side, name, *ty))
     };
@@ -1719,19 +1832,14 @@ fn projection(
             let alias = understood(alias, "alias", &["this", "alias"])?;
             (field(alias, "this"), identifier(field(alias, "alias"))?)
         } else {
-            (
-                item,
-                typed_input::column(item, &input.scope, unsupported)?
-                    .0
-                    .clone(),
-            )
+            (item, column_of(item, &input.scope, unsupported)?.0.clone())
         };
         if columns.iter().any(|(n, _)| n.eq_ignore_ascii_case(&name)) {
             return Err(unsupported("duplicate result name"));
         }
         if value.get("column").is_none()
             || struct_read(value, input)
-            || !typed_input::column(value, &input.scope, unsupported)?
+            || !column_of(value, &input.scope, unsupported)?
                 .0
                 .eq_ignore_ascii_case(&name)
         {
@@ -1749,7 +1857,7 @@ fn projection(
             window(payload, &input.scope, log)?
         } else {
             if let Some(key) = key
-                && &typed_input::column(value, &input.scope, unsupported)?.0 != key
+                && &column_of(value, &input.scope, unsupported)?.0 != key
             {
                 return Err(unsupported("group_by"));
             }
@@ -1813,7 +1921,7 @@ fn block(
         let [node] = list(group, "expressions") else {
             return Err(unsupported("group_by"));
         };
-        Some(&typed_input::column(node, &input.scope, unsupported)?.0)
+        Some(&column_of(node, &input.scope, unsupported)?.0)
     };
     let distinct = flag(select, "distinct");
     let Projection {

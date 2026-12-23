@@ -27,3 +27,10 @@ pub(crate) struct FieldAccessTestCase {
 
 /// A dialect's native parser, reduced to the first statement it reads from some SQL.
 pub(crate) type FirstStatement = fn(&str) -> Expression;
+
+/// A profile and the bare keywords it reads as values.
+pub(crate) struct ValueKeywordsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) profile: &'static dyn DialectProfile,
+    pub(crate) expected_keywords: &'static [&'static str],
+}

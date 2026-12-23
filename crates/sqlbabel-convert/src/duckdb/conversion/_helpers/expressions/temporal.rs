@@ -503,7 +503,7 @@ pub(crate) fn instant_literal(micros: i64) -> String {
 }
 
 /// The proleptic Gregorian year, month and day `days` after 1970-01-01, as `days_from_civil` counts them.
-fn civil_from_days(days: i64) -> (i64, i64, i64) {
+pub(crate) fn civil_from_days(days: i64) -> (i64, i64, i64) {
     let shifted = days + 719_468;
     let era = shifted.div_euclid(146_097);
     let day_of_era = shifted - era * 146_097;
@@ -521,7 +521,7 @@ fn civil_from_days(days: i64) -> (i64, i64, i64) {
 }
 
 /// Days since 1970-01-01 of a proleptic Gregorian date.
-fn days_from_civil(year: i32, month: u32, day: u32) -> i32 {
+pub(crate) fn days_from_civil(year: i32, month: u32, day: u32) -> i32 {
     let year = if month <= FEBRUARY { year - 1 } else { year };
     let era = year.div_euclid(400);
     let year_of_era = year - era * 400;

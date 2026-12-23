@@ -34,6 +34,10 @@ impl DialectProfile for DuckDb {
         Dialect::DuckDB
     }
 
+    fn value_keywords(&self) -> &'static [&'static str] {
+        &DUCKDB_VALUE_KEYWORDS
+    }
+
     fn resolved_identifier(&self, name: &str, _quoted: bool) -> String {
         name.to_owned()
     }
@@ -187,10 +191,6 @@ impl DialectRules for DuckDbRules {
 
     fn findings_keep_written_case(&self) -> bool {
         false
-    }
-
-    fn value_keywords(&self) -> &'static [&'static str] {
-        &DUCKDB_VALUE_KEYWORDS
     }
 
     fn single_join_prefers_left(&self) -> bool {
