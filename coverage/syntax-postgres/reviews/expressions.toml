@@ -1673,3 +1673,32 @@ note = "Re-read after a later list item's literal value takes the next value, ag
 "pg.expressions.sql-syntax-calling-funcs.mixed-notation" = "972fc6c6673c08095b568ff1cfa9e65866068037f3af0d1dd988d3f92b4b3a4e"
 "pg.expressions.sql-syntax-calling-funcs.named-notation" = "d7e90654fca9cb5caebb19b478d8c34cef63ff9d0c445a8f5210003f964d946c"
 "pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals" = "d099c7108210a9288bb41384692864966ef512d65d3aed104a652e5839342f8e"
+
+[[review]]
+id = "pg-expressions-027"
+family = "expressions"
+parser_tree = "79f8ccff4e3a34bbc013c0340c2897ff8b7e0e33"
+reviewed_utc = "2026-12-23T18:35:50Z"
+verdict = "approved"
+forms = [
+  "pg.expressions.sql-expressions.aggregate-distinct",
+  "pg.expressions.sql-expressions.aggregate-star",
+  "pg.expressions.sql-expressions.aggregate-within-group",
+  "pg.expressions.sql-expressions.window-star-definition",
+  "pg.expressions.sql-expressions.window-star-name",
+]
+note = "Re-read after aggregate calls keep their name's quoted mark, against evidence a2ffdff0 and the pinned pages. Each case's tree was compared field by field with the one the earlier approval bound: 10 of the forms' 96 cases changed, every one an accept case that calls a quoted name (\"SELECT\" or \"f1 Q\") in aggregate form, and each differs only by quoted = true on its aggregate_function node, which the written name has. No verdict, receipt phase, obligation or other field changed, and every required obligation is met. The earlier approvals stand. sql-expressions.aggregate-distinct: 2 accept cases gain the mark. sql-expressions.aggregate-star: 2 accept cases gain the mark. sql-expressions.aggregate-within-group: 2 accept cases gain the mark on the call WITHIN GROUP wraps. sql-expressions.window-star-definition: 2 accept cases gain the mark on the call OVER wraps. sql-expressions.window-star-name: 2 accept cases gain the mark on the call OVER wraps."
+
+[review.fingerprints]
+"pg.expressions.sql-expressions.aggregate-distinct" = "670017f4384901bfda2b010cd2ef0ab9edb42b321b7ac96d654f8ed9e0f0cbaf"
+"pg.expressions.sql-expressions.aggregate-star" = "fc7d3f82d2c6627bd3c953e62d074601d8252ca94208b89064243b06cf439d56"
+"pg.expressions.sql-expressions.aggregate-within-group" = "58159b84dd20627056b392fcb070cbf2df72400fb52620c7312c34e1ab207b91"
+"pg.expressions.sql-expressions.window-star-definition" = "7c9845f4229be138f0ede6bf3e7bf8c653fac2ec0caa86557da7ab776bc6c3c0"
+"pg.expressions.sql-expressions.window-star-name" = "1e7f65f50c881b37e8beff16746919ae64d894e45c918d88dbb2f322b7437974"
+
+[review.definitions]
+"pg.expressions.sql-expressions.aggregate-distinct" = "4e4784bcf9488a026ae356c2ec7b244df3d85bc2cd93488d094be681bf96d26a"
+"pg.expressions.sql-expressions.aggregate-star" = "436aa6d5d63cfdad1ebc8c52e8f69f141fe779c2458d86d1cd8f0fb93889ccc5"
+"pg.expressions.sql-expressions.aggregate-within-group" = "4702b7a0ebb9f374f3d3e268e5012dcb251e70a02da2161c624d1ae23c7b0491"
+"pg.expressions.sql-expressions.window-star-definition" = "420776c379ccf512628d57f70852b0d9217ddc82bce6575d23d8c38afb921cf0"
+"pg.expressions.sql-expressions.window-star-name" = "013b2938b6ce8fffb334961bb04f102d4718f7cf36d79466739518c9121c0912"
