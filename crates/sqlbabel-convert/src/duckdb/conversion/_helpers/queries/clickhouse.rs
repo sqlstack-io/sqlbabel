@@ -19,6 +19,9 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_json::{json_call, json_read};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_lambdas::{
+    comprehension, lambda_call,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_lists::list_call;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
     float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
@@ -140,6 +143,11 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
         (Some(Constant::Double(n)), DuckdbType::Double) if n.is_finite() && !n.is_subnormal() => {
             format!("{n:?}")
         }
+        (Some(Constant::Double(n)), DuckdbType::Double) if !n.is_finite() => {
+            let sign = if n.is_sign_negative() { "-" } else { "" };
+            let name = if n.is_nan() { "nan" } else { "inf" };
+            format!("{sign}{name}")
+        }
         (Some(Constant::Bool(b)), DuckdbType::Boolean) => b.to_string(),
         (Some(span @ Constant::Interval(_)), DuckdbType::Interval) => interval_cell(span)?,
         (Some(Constant::Temporal(sql)), DuckdbType::TimestampTz) => format!("'{}'", utc_text(sql)?),
@@ -202,7 +210,7 @@ pub(crate) struct Input {
 
 impl Input {
     /// A column as this input reads it.
-    fn column_sql(&self, name: &str) -> Result<String, Refusal> {
+    pub(crate) fn column_sql(&self, name: &str) -> Result<String, Refusal> {
         let column = quoted(name)?;
         Ok(if self.bare {
             column
@@ -821,6 +829,9 @@ fn call(
     if let (Some(op), [a, b]) = (Arith::function(&name), list(call, "args")) {
         return binary((&name, op), (a, b), input, log);
     }
+    if let Some(converted) = lambda_call(&name, list(call, "args"), input, log) {
+        return converted;
+    }
     if list(call, "args").first().is_some_and(is_map) {
         return map_call(&name, list(call, "args"), input, log);
     }
@@ -1124,6 +1135,7 @@ pub(crate) fn scalar(
             return cast(kind, payload, input, log);
         }
         Some(("function", payload)) => return call(payload, input, log),
+        Some(("comprehension", payload)) => return comprehension(payload, input, log),
         Some(("case", payload)) => {
             let case = understood(payload, "case", &["whens", "else_"])?;
             let (mut sql, ty) = scalar(field(case, "else_"), input, log)?;
