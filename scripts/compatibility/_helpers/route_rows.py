@@ -31,6 +31,7 @@ from scripts.compatibility.constants import (
     BIGQUERY_ERRORS,
     BIGQUERY_NUMERIC,
     BINARY,
+    BINARY_SHAPE_INPUT,
     BOOLEAN,
     CATALOGUE_FIELDS,
     CATALOGUE_TYPES,
@@ -88,6 +89,7 @@ from scripts.compatibility.constants import (
     SQL_SEPARATOR,
     STAGE_ROWS,
     SUPPLEMENT,
+    TEXT_SHAPE_INPUT,
     TO_ARRAY_CHECK,
     TO_ARRAY_USE,
     UNION_CHECK,
@@ -103,6 +105,7 @@ from scripts.compatibility.constants import (
     VECTOR_LENGTH,
     VECTOR_NORM,
     VECTOR_WIDTH,
+    WKB_PARSE_CODE,
     ZIP_CALL,
     ZIP_INPUT,
 )
@@ -1068,8 +1071,8 @@ def _constructor_sites(sql: str) -> set[str]:
         return set()
     geographic: bool = any(site[0] for site in sites)
     codes: set[str] = {site[1] for site in sites}
-    wkb: bool = codes == {"100254"}
-    binary: bool = 'hex("INPUT"."B")' in projection
+    wkb: bool = codes == {WKB_PARSE_CODE}
+    binary: bool = BINARY_SHAPE_INPUT in projection
     if len(codes) != 1 or (binary and not wkb):
         return set()
     coordinate: str = r"(?:0|-?[1-9][0-9]{0,8})"
@@ -1094,7 +1097,7 @@ def _constructor_sites(sql: str) -> set[str]:
         r"END\)\[1\]\)"
     )
     column: str = "B" if binary else "V"
-    call: str = 'hex("INPUT"."B")' if binary else 'upper("INPUT"."V")'
+    call: str = BINARY_SHAPE_INPUT if binary else TEXT_SHAPE_INPUT
     if projection.count(f'"INPUT"."{column}"') != projection.count(call) or call not in projection:
         return set()
     checked: Counter[str] = Counter(site[2] for site in sites)

@@ -40,6 +40,7 @@ from tests.unit.scripts.compatibility._test_types import (
     RoutePolicyTestCase,
     RouteQuotientTestCase,
     RouteReplayTestCase,
+    RouteShapeTestCase,
     RouteSourceTestCase,
     RouteTriggerTestCase,
     RouteVectorTestCase,
@@ -100,41 +101,44 @@ def test_given_folded_text_when_closing_sites_then_require_safe_literal_rows(
     assert not closed_sites(row=row, program=program, observed="rows")
 
 
+TEXT: tuple[str, str] = ("V", 'upper("INPUT"."V")')
+BINARY: tuple[str, str] = ("B", 'hex("INPUT"."B")')
+
+
 @pytest.mark.parametrize(
     "test_case",
     (
-        RouteVectorTestCase("canonical text", "'SRID=4326;POINT(10 -20)'", ("0123456789ab",)),
-        RouteVectorTestCase("foreign reference", "'SRID=3857;POINT(10 20)'", ()),
-        RouteVectorTestCase("fractional coordinate", "'POINT(1.5 2)'", ()),
-        RouteVectorTestCase("lower case", "'point(1 2)'", ()),
-        RouteVectorTestCase(
+        RouteShapeTestCase(
+            "canonical text", "'SRID=4326;POINT(10 -20)'", *TEXT, "100255", ("0123456789ab",)
+        ),
+        RouteShapeTestCase("foreign reference", "'SRID=3857;POINT(10 20)'", *TEXT, "100255", ()),
+        RouteShapeTestCase("fractional coordinate", "'POINT(1.5 2)'", *TEXT, "100255", ()),
+        RouteShapeTestCase("lower case", "'point(1 2)'", *TEXT, "100255", ()),
+        RouteShapeTestCase(
             "checked binary point",
             "unhex(list_transform(['0101000020E610000000000000000024400000000000003440'], "
             "lambda src: CASE WHEN src IS NOT NULL THEN coalesce(CASE WHEN "
             "regexp_full_match(src, '(?:[0-9A-Fa-f]{2})*') THEN upper(src) END, "
             "CAST(CAST(CAST('sqlbabel:100115#fedcba987654: The following string is not a legal "
             'hex-encoded value\' AS INTEGER) AS "NULL") AS VARCHAR)) END)[1])',
+            *BINARY,
+            "100254",
             ("0123456789ab", "fedcba987654"),
         ),
-        RouteVectorTestCase("truncated point", "'0101000000'", ()),
+        RouteShapeTestCase("truncated point", "'0101000000'", *TEXT, "100254", ()),
     ),
     ids=lambda case: case.description,
 )
 def test_given_geography_literals_when_closing_sites_then_require_parsable_shapes(
-    test_case: RouteVectorTestCase,
+    test_case: RouteShapeTestCase,
 ) -> None:
-    binary: bool = test_case.value.startswith("unhex(")
-    wkb: bool = "01010000" in test_case.value
-    column: str = "B" if binary else "V"
     sql: str = (
         'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
-        f'{test_case.value} AS "{column}") SELECT (list_transform(['
-        + ('hex("INPUT"."B")' if binary else 'upper("INPUT"."V")')
-        + "],lambda s: CASE WHEN s IS NULL THEN NULL ELSE list_transform([row(s,NULL)],"
-        "lambda g: CASE WHEN g[1] IS NULL OR g[2] <> 4326 THEN CAST(CAST('sqlbabel:"
-        + ("100254" if wkb else "100255")
-        + '#0123456789ab: Error parsing geometry input\' AS INTEGER) AS "NULL") '
-        'ELSE g END)[1] END)[1]) AS "R" FROM "INPUT"'
+        f'{test_case.cell} AS "{test_case.column}") SELECT (list_transform([{test_case.call}],'
+        "lambda s: CASE WHEN s IS NULL THEN NULL ELSE list_transform([row(s,NULL)],"
+        "lambda g: CASE WHEN g[1] IS NULL OR g[2] <> 4326 THEN CAST(CAST("
+        f"'sqlbabel:{test_case.code}#0123456789ab: Error parsing geometry input' AS INTEGER) "
+        'AS "NULL") ELSE g END)[1] END)[1]) AS "R" FROM "INPUT"'
     )
     program: Row = {"sql": "WITH `INPUT` AS (SELECT 1) SELECT CASE `V` END"}
     row: Row = {"conversion": {"sql": sql, "setup": []}}
