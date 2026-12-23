@@ -10,3 +10,6 @@ pub const PENTAGON_BASE: &str = "((c >> 45) & 127) IN (4,14,24,38,49,58,63,72,83
 
 /// DuckDB's native compaction of the checked cell list `xs`.
 pub const H3_COMPACT_CELLS: &str = "h3_compact_cells(xs)";
+
+/// A WKT coordinate the reader accepts: up to three whole and nine fractional digits.
+pub const H3_WKT_COORD: &str = r"-?[0-9]{1,3}(?:\.[0-9]{1,9})?";

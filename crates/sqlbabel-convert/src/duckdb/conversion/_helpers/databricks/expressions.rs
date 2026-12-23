@@ -1406,6 +1406,8 @@ fn subscript(
         steps::h3_ordered,
         steps::array_size,
         steps::h3_contains,
+        steps::h3_polygon,
+        steps::h3_disk,
         cell_reader,
         cell_index_reader,
         geohash_point,

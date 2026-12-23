@@ -1,11 +1,14 @@
 //! Named reader steps: a reader block's own formula, matched with its operands left open.
 
 use serde_json::Value;
-use sqlbabel_blocks::spatial::constants::H3_COMPACT_CELLS;
+use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::spatial::constants::{H3_COMPACT_CELLS, H3_WKT_COORD};
 use sqlbabel_blocks::spatial::main::h3_cell_list::h3_cell_list;
 use sqlbabel_blocks::spatial::main::h3_compact_action::h3_compact_action;
+use sqlbabel_blocks::spatial::main::h3_grid_disk::h3_grid_disk;
 use sqlbabel_blocks::spatial::main::h3_ordered_cells::h3_ordered_cells;
 use sqlbabel_blocks::spatial::main::h3_ordered_json::h3_ordered_json;
+use sqlbabel_blocks::spatial::main::h3_polygon_cells::h3_polygon_cells;
 use sqlbabel_blocks::spatial::main::h3_uncompact_action::h3_uncompact_action;
 use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
 use sqlbabel_blocks::temporal::main::weekday_shift::weekday_shift;
@@ -191,6 +194,162 @@ fn cell_strings(node: &Value) -> Result<Option<bool>, Refusal> {
         if operands(node, &template)?.is_some() {
             return Ok(Some(strings));
         }
+    }
+    for ((strings, ..), _, template) in polygon_templates() {
+        if operands(node, &template)?.is_some() {
+            return Ok(Some(strings));
+        }
+    }
+    for strings in [false, true] {
+        if operands(node, &disk_template(strings))?.is_some() {
+            return Ok(Some(strings));
+        }
+    }
+    Ok(None)
+}
+
+const DISK_GUARD: &str = "Unproven H3 grid traversal";
+
+fn disk_template(strings: bool) -> String {
+    let [cell, radius, invalid, _] = STEP_HOLES;
+    h3_grid_disk((cell, radius), strings, (invalid, &raised(DISK_GUARD)))
+}
+
+/// The reader's checked grid disk within two steps, on Databricks' native k-ring.
+pub(super) fn h3_disk(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<Scalar>, Refusal> {
+    for strings in [false, true] {
+        let Some([Some(cell), Some(radius), Some(invalid), _]) =
+            operands(node, &disk_template(strings))?
+        else {
+            continue;
+        };
+        let Some(invalid) = raised_text(invalid, input, log)? else {
+            return Ok(None);
+        };
+        let integer = |ty: &DuckdbType| {
+            matches!(
+                ty,
+                DuckdbType::Signed { .. }
+                    | DuckdbType::Unsigned { bits: 8 | 16 | 32 }
+                    | DuckdbType::Decimal { scale: 0, .. }
+            )
+        };
+        let (cell, cell_type) = expression(cell, input, log)?;
+        let (radius, radius_type) = expression(radius, input, log)?;
+        if !integer(&cell_type) || !integer(&radius_type) {
+            return Ok(None);
+        }
+        let ring = if strings {
+            "TRANSFORM(H3_KRING(p.c, CAST(p.k AS INT)), i -> H3_H3TOSTRING(i))"
+        } else {
+            "H3_KRING(p.c, CAST(p.k AS INT))"
+        };
+        let guard = string_literal(DISK_GUARD);
+        let _rule = log.rule(LIST_RULE);
+        return Ok(Some((
+            format!(
+                "TRANSFORM(ARRAY(NAMED_STRUCT('c', CAST({cell} AS BIGINT), 'k', {radius})), p -> CASE WHEN p.c IS NULL OR p.k IS NULL THEN NULL \
+                WHEN p.k < 0 THEN CAST(RAISE_ERROR({invalid}) AS STRING) WHEN p.k > 2 THEN CAST(RAISE_ERROR({guard}) AS STRING) \
+                ELSE TO_JSON({ring}) END)[0]"
+            ),
+            DuckdbType::Json,
+        )));
+    }
+    Ok(None)
+}
+
+const POLYGON_GUARD: &str = "Expected a small triangular or rectangular H3 polygon";
+
+/// The reader's polygon fills: (string cells, coverage, crossing allowed), attempt, template.
+fn polygon_templates() -> Vec<((bool, bool, bool), bool, String)> {
+    let [wkt, level, invalid, overflow] = STEP_HOLES;
+    let guard = raised(POLYGON_GUARD);
+    let mut templates = Vec::new();
+    for kind in [false, true].into_iter().flat_map(|strings| {
+        [false, true]
+            .into_iter()
+            .flat_map(move |coverage| [false, true].map(|allow| (strings, coverage, allow)))
+    }) {
+        for attempt in [false, true] {
+            let raises = if attempt {
+                ("NULL", "NULL")
+            } else {
+                (invalid, overflow)
+            };
+            let template = h3_polygon_cells((wkt, level), kind, (&guard, raises.0, raises.1));
+            templates.push((kind, attempt, template));
+        }
+    }
+    templates
+}
+
+/// The reader's small-polygon H3 fill or coverage, on Databricks' native polyfill and cover.
+pub(super) fn h3_polygon(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<Scalar>, Refusal> {
+    for ((strings, coverage, allow), attempt, template) in polygon_templates() {
+        let Some([Some(wkt), Some(level), invalid, overflow]) = operands(node, &template)? else {
+            continue;
+        };
+        let (wkt, DuckdbType::Varchar) = expression(wkt, input, log)? else {
+            return Ok(None);
+        };
+        let (level, DuckdbType::INTEGER | DuckdbType::BIGINT) = expression(level, input, log)?
+        else {
+            return Ok(None);
+        };
+        let raise = |message: &str| format!("CAST(RAISE_ERROR({message}) AS STRING)");
+        let (invalid, overflow) = match (attempt, invalid, overflow) {
+            (true, None, None) => ("NULL".to_owned(), "NULL".to_owned()),
+            (false, Some(invalid), Some(overflow)) => {
+                match (
+                    raised_text(invalid, input, log)?,
+                    raised_text(overflow, input, log)?,
+                ) {
+                    (Some(invalid), Some(overflow)) => (raise(&invalid), raise(&overflow)),
+                    // A TRY fill's NULLs also fill these holes; its own template follows.
+                    _ => continue,
+                }
+            }
+            _ => return Ok(None),
+        };
+        let guard = raise(&string_literal(POLYGON_GUARD));
+        let fill = match (coverage, strings) {
+            (false, false) => "H3_POLYFILLASH3",
+            (false, true) => "H3_POLYFILLASH3STRING",
+            (true, false) => "H3_COVERASH3",
+            (true, true) => "H3_COVERASH3STRING",
+        };
+        let coordinate = H3_WKT_COORD;
+        let shape = string_literal(&format!(
+            r"\APOLYGON\(\({coordinate} {coordinate}(,{coordinate} {coordinate}){{3,4}}\)\)\z"
+        ));
+        let coordinate = string_literal(coordinate);
+        let allow = if allow { "TRUE" } else { "FALSE" };
+        let _rule = log.rule(LIST_RULE);
+        return Ok(Some((
+            format!(
+                "TRANSFORM(ARRAY({wkt}), w -> CASE WHEN w IS NULL THEN NULL WHEN NOT w RLIKE {shape} THEN {guard} ELSE \
+                TRANSFORM(ARRAY(TRANSFORM(REGEXP_EXTRACT_ALL(w, {coordinate}, 0), s -> CAST(s AS DOUBLE))), v -> \
+                TRANSFORM(ARRAY(FILTER(v, (e, i) -> i % 2 = 0)), x -> TRANSFORM(ARRAY(FILTER(v, (e, i) -> i % 2 = 1)), y -> \
+                CASE WHEN v[0] <> ELEMENT_AT(v, -2) OR v[1] <> ELEMENT_AT(v, -1) \
+                OR NOT (ARRAY_MIN(y) >= -80 AND ARRAY_MAX(y) <= 80 AND ARRAY_MIN(x) >= -170 AND ARRAY_MAX(x) <= 170) THEN {guard} \
+                WHEN {allow} AND SIZE(v) = 10 AND v[0] = v[6] AND v[2] = v[4] AND v[1] = v[5] AND v[3] = v[7] AND v[0] <> v[2] AND v[1] <> v[3] THEN NULL \
+                WHEN NOT (CASE WHEN SIZE(v) = 8 THEN (v[2] - v[0]) * (v[5] - v[1]) <> (v[4] - v[0]) * (v[3] - v[1]) \
+                ELSE v[0] = v[6] AND v[2] = v[4] AND v[1] = v[3] AND v[5] = v[7] AND v[0] <> v[2] AND v[1] <> v[5] END) THEN {guard} \
+                WHEN {level} > 15 THEN {invalid} \
+                WHEN {level} = 15 AND SIZE(v) = 10 AND ABS(v[0] - v[2]) BETWEEN 10 AND 30 AND ABS(v[1] - v[5]) BETWEEN 10 AND 30 THEN {overflow} \
+                WHEN {level} > 9 OR ARRAY_MAX(x) - ARRAY_MIN(x) > 0.001 OR ARRAY_MAX(y) - ARRAY_MIN(y) > 0.001 THEN {guard} \
+                ELSE TO_JSON({fill}(w, {level})) END)[0])[0])[0] END)[0]"
+            ),
+            DuckdbType::Json,
+        )));
     }
     Ok(None)
 }
