@@ -7,6 +7,7 @@ use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
 use sqlbabel_blocks::spatial::main::{
     decode_shape::decode_shape, members::members, valid_member::valid_member,
 };
+use sqlbabel_blocks::spatial_relations::main::relation::relation;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
@@ -322,4 +323,104 @@ fn given_literal_wkt_or_wkb_when_converting_constructors_then_read_back_each_lit
             test_case.description
         );
     }
+}
+
+#[test]
+fn given_detected_rectangles_and_points_when_relating_them_then_read_back_each_pair() {
+    let detected = |column: &str| {
+        format!(
+            r#"list_transform(["{column}"], lambda raw: IF(regexp_matches(raw, '^\s*[\{{\[]'), raw, upper(raw)))[1]"#
+        )
+    };
+    let shape = |column: &str, srid: &str, compatible: &str, (name, geographic): (&str, bool)| {
+        decode_shape(
+            (&detected(column), srid, compatible),
+            name,
+            geographic,
+            false,
+        )
+    };
+    let planar = |name: &str| {
+        identify_raises(&relation(
+            name,
+            &shape("v", "coalesce(g[2],0)", "", ("TO_GEOMETRY", false)),
+            &shape("w", "coalesce(g[2],0)", "", ("TO_GEOMETRY", false)),
+            false,
+        ))
+        .0
+    };
+    let rows = "SELECT 'POLYGON((0 0,10 0,10 10,0 10,0 0))' AS v, 'POINT(5 5)' AS w UNION ALL \
+                SELECT 'POLYGON((0 0,10 0,10 10,0 10,0 0))', 'POINT(10 5)'";
+    let read = |sql: &str| format!("WITH t AS ({rows}) SELECT {sql} AS r FROM t");
+    let mismatch = identify_raises(&relation(
+        "ST_COVERS",
+        &shape("v", "coalesce(g[2],0)", "", ("TO_GEOMETRY", false)),
+        &shape(
+            "w",
+            "3857",
+            "coalesce(g[2],3857) = 3857 AND ",
+            ("TO_GEOMETRY", false),
+        ),
+        false,
+    ))
+    .0;
+    let sphere = identify_raises(&relation(
+        "ST_CONTAINS",
+        &shape("v", "4326", "", ("TO_GEOGRAPHY", true)),
+        &shape("w", "4326", "", ("TO_GEOGRAPHY", true)),
+        true,
+    ))
+    .0;
+    let test_cases = [
+        MetricTestCase {
+            description: "a strict containment excludes a point on the rectangle's edge",
+            setup: None,
+            query: read(&planar("ST_CONTAINS")),
+            expected_sql: Some("WHEN 'POINT(10 5)' THEN FALSE WHEN 'POINT(5 5)' THEN TRUE"),
+        },
+        MetricTestCase {
+            description: "covering includes the edge",
+            setup: None,
+            query: read(&planar("ST_COVERS")),
+            expected_sql: Some("WHEN 'POINT(10 5)' THEN TRUE WHEN 'POINT(5 5)' THEN TRUE"),
+        },
+        MetricTestCase {
+            description: "a null test is true only for a missing operand",
+            setup: None,
+            query: read(&format!("({} IS NULL)", planar("ST_DISJOINT"))),
+            expected_sql: Some("IS NULL THEN TRUE ELSE CASE `v` WHEN"),
+        },
+        MetricTestCase {
+            description: "different references raise the reader's error",
+            setup: None,
+            query: read(&mismatch),
+            expected_sql: Some("THEN CAST(RAISE_ERROR('sqlbabel:100388#"),
+        },
+        MetricTestCase {
+            description: "a spherical containment reads the arc test",
+            setup: None,
+            query: read(&sphere),
+            expected_sql: Some("WHEN 'POINT(10 5)' THEN FALSE WHEN 'POINT(5 5)' THEN TRUE"),
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(&test_case.query);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|c| c.sql.contains(test_case.expected_sql.unwrap_or_default())),
+            test_case.expected_sql.map(|_| true),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+    let line = format!(
+        "WITH t AS (SELECT 'LINESTRING(0 0,10 10)' AS v, 'POINT(5 5)' AS w) SELECT {} AS r FROM t",
+        planar("ST_COVERS")
+    );
+    assert!(
+        analyze_databricks(&line).is_err(),
+        "a line has no bounding-box predicate"
+    );
 }

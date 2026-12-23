@@ -17,11 +17,13 @@ use crate::duckdb::conversion::constants::MAX_DECIMAL_PRECISION;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 const GEOGRAPHIC_SRID: i64 = 4326;
+
+type Points = Vec<(i64, i64)>;
 const MAX_DIGITS: u32 = 12;
 const PARSE_FAILURE: &str = ": Error parsing geometry input";
 const UPPER: &str = "upper";
 const HEX: &str = "hex";
-const AUTO: &str = "list_transform";
+pub(super) const AUTO: &str = "list_transform";
 const AUTO_INPUT: &str =
     r"list_transform([{}], lambda raw: IF(regexp_matches(raw, '^\s*[\{\[]'), raw, upper(raw)))[1]";
 const POINT_WKB_DIGITS: usize = 42;
@@ -34,8 +36,8 @@ const COORDINATE_DIGITS: usize = 16;
 const HEX_LITERAL: &str = "unhex(list_transform([''], lambda src: CASE WHEN src IS NOT NULL THEN coalesce(CASE WHEN regexp_full_match(src, '(?:[0-9A-Fa-f]{2})*') THEN upper(src) END, CAST(CAST(CAST('sqlbabel:100115#?: The following string is not a legal hex-encoded value' AS INTEGER) AS \"NULL\") AS VARCHAR)) END)[1])";
 const HEX_SLOT: &str =
     "/function/args/0/subscript/this/function/args/0/array/expressions/0/literal/value";
-const POINT: &str = "POINT";
-const POLYGON: &str = "POLYGON";
+pub(super) const POINT: &str = "POINT";
+pub(super) const POLYGON: &str = "POLYGON";
 const LINE_POINTS: usize = 2;
 const RING_POINTS: usize = 5;
 const RING_CORNERS: usize = 4;
@@ -50,7 +52,7 @@ struct Lookup {
     failure: Option<String>,
 }
 
-fn literal_only() -> Refusal {
+pub(super) fn literal_only() -> Refusal {
     outside(
         "geometry",
         "spatial constructors translate only literal WKT or WKB inputs".to_owned(),
@@ -58,13 +60,13 @@ fn literal_only() -> Refusal {
 }
 
 #[derive(Clone, Copy)]
-struct Decoder {
+pub(super) struct Decoder {
     wkb: bool,
-    geographic: bool,
+    pub(super) geographic: bool,
     allow_invalid: bool,
     srid: Option<i64>,
-    auto: bool,
-    tolerant: bool,
+    pub(super) auto: bool,
+    pub(super) tolerant: bool,
 }
 
 enum Outcome {
@@ -78,7 +80,7 @@ enum Outcome {
 }
 
 /// The column a constructor reads through `upper`, `hex` or format detection.
-fn source_column(node: &Value) -> Option<(&Value, &'static str)> {
+pub(super) fn source_column(node: &Value) -> Option<(&Value, &'static str)> {
     let call = &node["subscript"]["this"]["function"]["args"][0]["array"]["expressions"][0];
     let detected = &call["subscript"]["this"]["function"];
     if detected["name"] == AUTO {
@@ -149,12 +151,15 @@ fn integers(node: &Value) -> Vec<i64> {
 }
 
 fn parse_failure(node: &Value) -> Option<String> {
+    tagged(node, PARSE_FAILURE)
+}
+
+/// The reader's tagged message ending in `suffix`.
+pub(super) fn tagged(node: &Value, suffix: &str) -> Option<String> {
     match node {
-        Value::Array(items) => items.iter().find_map(parse_failure),
-        Value::Object(fields) => fields.values().find_map(parse_failure),
-        Value::String(s) if s.starts_with("sqlbabel:") && s.ends_with(PARSE_FAILURE) => {
-            Some(s.clone())
-        }
+        Value::Array(items) => items.iter().find_map(|x| tagged(x, suffix)),
+        Value::Object(fields) => fields.values().find_map(|x| tagged(x, suffix)),
+        Value::String(s) if s.starts_with("sqlbabel:") && s.ends_with(suffix) => Some(s.clone()),
         _ => None,
     }
 }
@@ -186,7 +191,7 @@ fn constructors(call: &str) -> &'static [&'static str] {
     }
 }
 
-fn decoder(shape: &Value, input: &str, call: &str) -> Result<Option<Decoder>, Refusal> {
+pub(super) fn decoder(shape: &Value, input: &str, call: &str) -> Result<Option<Decoder>, Refusal> {
     let mut ids: Vec<i64> = integers(shape);
     ids.sort_unstable();
     ids.dedup();
@@ -284,7 +289,7 @@ fn sign(n: i128) -> i128 {
 }
 
 /// Mirrors the reader's member validity; a degenerate turn is outside its domain.
-fn validity(kind: &str, p: &[(i64, i64)]) -> Result<bool, Refusal> {
+pub(super) fn validity(kind: &str, p: &[(i64, i64)]) -> Result<bool, Refusal> {
     match kind {
         "POINT" => Ok(true),
         "LINESTRING" => {
@@ -362,6 +367,16 @@ fn in_domain(d: Decoder, text: &str, kind: &str, p: &[(i64, i64)]) -> bool {
         distinct.len() == p.len()
     };
     bounds && arc && shape
+}
+
+/// A decoded literal's reference, kind and vertices, or nothing when it is malformed.
+pub(super) fn decoded(d: Decoder, value: &str) -> Result<Option<(i64, String, Points)>, Refusal> {
+    Ok(match decode(d, value)? {
+        Outcome::Shape {
+            srid, kind, points, ..
+        } => Some((srid, kind, points)),
+        Outcome::Malformed => None,
+    })
 }
 
 fn decode(d: Decoder, value: &str) -> Result<Outcome, Refusal> {
@@ -610,19 +625,23 @@ pub(super) fn text_shape(
     node: &Value,
     input: &DatabricksInput,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
-    let mut detected = false;
-    let read = literal_read(node, input, &mut detected);
-    if detected {
-        return Ok(read.ok().flatten());
+    if super::spatial_relations::sites(node, "").is_empty() {
+        return literal_read(node, input);
     }
-    read
+    let read = match super::spatial_relations::relation(node, input) {
+        Ok(None) => literal_read(node, input),
+        found => found,
+    };
+    match read {
+        Err(_unproved) => Ok(None),
+        read => read,
+    }
 }
 
 /// A detected format leaves unproved reads to the other spatial rules.
 fn literal_read(
     node: &Value,
     input: &DatabricksInput,
-    detected: &mut bool,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
     let mut tree: Value = normalized(node);
     let mut stack = vec![&mut tree];
@@ -632,7 +651,6 @@ fn literal_read(
         };
         if let Some((col, call)) = source_column(candidate) {
             let col = col.clone();
-            *detected = call == AUTO;
             break (candidate, col, call);
         }
         match candidate {

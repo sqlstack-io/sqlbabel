@@ -2,17 +2,15 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::spatial::main::bounds::bounds;
 use sqlbabel_blocks::spatial::main::valid_member::valid_member;
 use sqlbabel_blocks::spatial::main::{
     decode_shape::decode_shape, detects_format::detects_format, members::members,
     outside_shape_domain::outside_shape_domain, planar_measure::planar_measure as measure,
 };
 use sqlbabel_blocks::spatial::main::{make_point::make_point, point_bytes::point_bytes};
+use sqlbabel_blocks::spatial_relations::main::relation::relation;
 use sqlbabel_diagnostics::classification::models::Construct;
-use sqlbabel_diagnostics::failures::constants::{
-    INCOMPATIBLE_SRID, NOT_A_LINE, POINT_INDEX_OUT_OF_RANGE,
-};
+use sqlbabel_diagnostics::failures::constants::{NOT_A_LINE, POINT_INDEX_OUT_OF_RANGE};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -205,27 +203,11 @@ pub(crate) fn spatial_relation(
         "ST_WITHIN" | "ST_COVEREDBY" => (right, left),
         _ => (left, right),
     };
-    if spherical {
-        return Ok(super::geography::relation(name, &left, &right));
-    }
-    let mismatch = raised(&tagged_message(INCOMPATIBLE_SRID, "Incompatible SRID"));
-    let guard = raised("Expected two distinct planar points");
-    let (value,kind) = match name {
-        "ST_DISTANCE" => ("sqrt(pow(greatest(0,a[1] - b[3],b[1] - a[3]),2) + pow(greatest(0,a[2] - b[4],b[2] - a[4]),2))".to_owned(),SnowflakeType::Float),
-        "ST_AZIMUTH" => (format!("CASE WHEN a[1] = a[3] AND b[1] = b[3] AND a <> b THEN atan2(b[1] - a[1],b[2] - a[2]) + IF(b[1] < a[1],2*pi(),0) ELSE {guard} END"),SnowflakeType::Float),
-        "ST_CONTAINS" | "ST_WITHIN" => ("CASE WHEN a[1] <> a[3] AND b[1] = b[3] THEN b[1] > a[1] AND b[1] < a[3] AND b[2] > a[2] AND b[2] < a[4] ELSE a[1] <= b[1] AND a[2] <= b[2] AND b[3] <= a[3] AND b[4] <= a[4] END".to_owned(),SnowflakeType::Boolean),
-        "ST_COVERS" | "ST_COVEREDBY" => ("a[1] <= b[1] AND a[2] <= b[2] AND b[3] <= a[3] AND b[4] <= a[4]".to_owned(),SnowflakeType::Boolean),
-        _ => { let invert = match name { "ST_INTERSECTS" => "NOT", _ => "" };
-            (format!("{invert} (a[1] > b[3] OR b[1] > a[3] OR a[2] > b[4] OR b[2] > a[4])"),SnowflakeType::Boolean) }
+    let kind = match name {
+        "ST_DISTANCE" | "ST_AZIMUTH" => SnowflakeType::Float,
+        _ => SnowflakeType::Boolean,
     };
-    let a = bounds("pair[1]['wkt']");
-    let b = bounds("pair[2]['wkt']");
-    Ok(Emitted::new(
-        format!(
-            "list_transform([row({left},{right})], lambda pair: CASE WHEN pair[1] IS NULL OR pair[2] IS NULL THEN NULL WHEN pair[1]['srid'] <> pair[2]['srid'] THEN {mismatch} ELSE list_transform([{a}], lambda a: list_transform([{b}],lambda b: {value})[1])[1] END)[1]"
-        ),
-        kind,
-    ))
+    Ok(Emitted::new(relation(name, &left, &right, spherical), kind))
 }
 
 /// A quadrilateral with no collinear triple crosses exactly when two of its four turns go left.
