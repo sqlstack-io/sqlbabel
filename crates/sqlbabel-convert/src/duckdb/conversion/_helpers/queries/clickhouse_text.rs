@@ -570,13 +570,28 @@ fn text_slice(
     ))
 }
 
-/// DuckDB's text operators: `||`, which keeps a NULL operand's NULL and writes an integer operand's digits, and the `array_slice` form of a text slice.
+/// DuckDB's text operators: `||`, which keeps a NULL operand's NULL and writes an integer operand's digits, SIMILAR TO as a full regular-expression match, and the `array_slice` form of a text slice.
 pub(crate) fn text_operator(
     kind: &str,
     payload: &Value,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
+    if matches!(kind, "similar_to") {
+        let node = understood(payload, "similar_to", &["this", "pattern", "not"])?;
+        let nodes = [field(node, "this").clone(), field(node, "pattern").clone()];
+        let args = [
+            scalar(&nodes[0], input, log)?,
+            scalar(&nodes[1], input, log)?,
+        ];
+        let (test, ty) = text_call("regexp_full_match", (&args, &nodes), input, log)?
+            .ok_or_else(|| unsupported("similar_to"))?;
+        return Ok(if flag(node, "not") {
+            (format!("NOT {test}"), ty)
+        } else {
+            (test, ty)
+        });
+    }
     if matches!(kind, "array_slice") {
         let node = understood(payload, "array_slice", &["this", "start", "end"])?;
         let (s, ty) = scalar(field(node, "this"), input, log)?;
