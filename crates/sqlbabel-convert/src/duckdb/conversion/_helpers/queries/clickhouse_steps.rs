@@ -20,7 +20,7 @@ pub(crate) fn clickhouse_step(id: &str) -> Option<&'static str> {
             Some("if(JSONType({array}) = 'Array', toDecimal32(JSONLength({array}), 0), NULL)")
         }
         "snowflake.array_contains" => Some(
-            "multiIf({array} IS NULL OR {value} IS NULL, NULL, NOT startsWith({array}, '['), toBool(throwIf(1, {guard.0})), JSONType(assumeNotNull({value})) IN ('Object', 'Array', 'Double') OR arrayExists(i -> JSONType(assumeNotNull({array}), i) = 'Double' AND NOT (JSONExtractFloat(assumeNotNull({array}), i) != trunc(JSONExtractFloat(assumeNotNull({array}), i)) AND abs(JSONExtractFloat(assumeNotNull({array}), i)) >= 1e-6), range(1, JSONLength(assumeNotNull({array})) + 1)), toBool(throwIf(1, {guard.1})), has(JSONExtractArrayRaw(assumeNotNull({array})), {value}))",
+            "multiIf({array} IS NULL OR {value} IS NULL, NULL, NOT startsWith({array}, '['), toBool(throwIf(1, {guard.0})), JSONType(assumeNotNull({value})) IN ('Object', 'Array', 'Double') OR arrayExists(i -> JSONType(assumeNotNull({array}), i) = 'Double' AND NOT (JSONExtractFloat(assumeNotNull({array}), i) != trunc(JSONExtractFloat(assumeNotNull({array}), i)) AND abs(JSONExtractFloat(assumeNotNull({array}), i)) >= 1e-6), range(1, JSONLength(assumeNotNull({array})) + 1)), toBool(throwIf(1, {guard.1})), has(arrayMap(i -> tuple(JSONType(assumeNotNull({array}), i), if(JSONType(assumeNotNull({array}), i) = 'String', JSONExtractString(assumeNotNull({array}), i), JSONExtractRaw(assumeNotNull({array}), i))), range(1, JSONLength(assumeNotNull({array})) + 1)), tuple(JSONType(assumeNotNull({value})), if(JSONType(assumeNotNull({value})) = 'String', JSONExtractString(assumeNotNull({value})), JSONExtractRaw(assumeNotNull({value}))))))",
         ),
         _ => None,
     }

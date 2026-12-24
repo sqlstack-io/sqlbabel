@@ -1826,7 +1826,7 @@ fn given_step_calls_when_converting_for_bigquery_or_databricks_then_only_placed_
             writer: Dialect::BigQuery,
             query: CONTAINS_QUERY,
             placed: true,
-            expected_mention: "ELSE ('\"{array}\"') IN UNNEST(JSON_QUERY_ARRAY((a))) END",
+            expected_mention: "ELSE IF(STARTS_WITH(('\"{array}\"'), '\"'), CONCAT('S', JSON_VALUE(('\"{array}\"'))), CONCAT('R', ('\"{array}\"'))) IN (SELECT",
         },
         StepCallTestCase {
             description: "a placed call over an operand of another type",
