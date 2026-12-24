@@ -297,6 +297,8 @@ pub(crate) fn aggregate(
         set_quantifier: SetQuantifier::from_distinct(distinct),
         filter,
         ignore_nulls,
+        qualified_name: function.qualified_name,
+        quoted: function.quoted,
         ..AggregateFunction::default()
     }))
 }

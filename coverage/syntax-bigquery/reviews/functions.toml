@@ -3187,3 +3187,20 @@ note = "Fixes-only re-read against the pinned BigQuery pages (evidence c429f22f)
 
 [review.definitions]
 "bq.functions.bqml.ai-search" = "e1e05f9f6c2b459f6285f9a71121bf185593ff68fdb7ccb901b9207436379248"
+
+[[review]]
+id = "bq-functions-090"
+family = "functions"
+parser_tree = "19ff7b15a7380f283b40832998ca375d2e54b31e"
+reviewed_utc = "2026-12-23T18:35:50Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.ai-agg",
+]
+note = "Re-read after aggregate calls keep their name's qualified parts, against evidence 2d720136 and the pinned page. Each case's tree was compared field by field with the one the earlier approval bound: 1 of the form's 10 cases changed, the accept case AI . AGG ( DISTINCT c1 , ... ), whose aggregate_function node gains qualified_name with the unquoted parts AI and AGG as written. No verdict, receipt phase, obligation or other field changed, and every required obligation is met. The earlier approval stands."
+
+[review.fingerprints]
+"bq.functions.bqml.ai-agg" = "81957a10cdf0696d2f6114860f095cde0cd793c5b2a851dbc9c2a4c5c704bb1e"
+
+[review.definitions]
+"bq.functions.bqml.ai-agg" = "7612648bca80bfa860f36ae346f8edc92c50a93c3ab7cf3bd1b970e10121ad80"
