@@ -298,6 +298,48 @@ VARIANCE_INPUT: str = 'CASE WHEN "INPUT"."X" IS NULL THEN NULL'
 FOLD_GUARD: str = "case_folding#"
 GEOMETRY_GUARD: str = "sqlbabel:100256#"
 WKB_PARSE_CODE: str = "100254"
+SQL_QUOTES: str = "'\""
+SQL_OPENERS: str = "(["
+SQL_CLOSERS: str = ")]"
+SQL_COMMA: str = ","
+SQL_NULL: str = "NULL"
+CASE_OPEN: str = "CASE"
+CASE_CLOSE: str = "END"
+CASE_ELSE: str = "ELSE"
+CASE_RESULTS: tuple[str, ...] = ("THEN", CASE_ELSE)
+IF_ARITY: int = 3
+LAMBDA_ARITY: int = 2
+FIDELITY_RAISES: int = 2
+RAISED_NULL: str = r"""CAST\(CAST\('[^']*' AS INTEGER\) AS "NULL"\)"""
+H3_CELL_LISTS: tuple[str, ...] = (
+    "h3_polygon_wkt_to_cells",
+    "h3_polygon_wkt_to_cells_experimental",
+    "h3_grid_disk",
+    "h3_compact_cells",
+    "h3_uncompact_cells",
+)
+WEEKDAYS: tuple[str, ...] = ("mo", "tu", "we", "th", "fr", "sa", "su")
+WEEKDAY_SITE: str = (
+    r"w := lower\(left\(ltrim\('([A-Za-z ]*)'\), 2\)\)\)\], lambda (\w+): CASE WHEN \2\['d'\] "
+    r"IS NULL OR \2\['w'\] IS NULL THEN NULL ELSE \2\['d'\] [+-] CAST\(1 \+ \(\(6 [+-] \(coalesce\("
+    r"list_position\(\['mo','tu','we','th','fr','sa','su'\], \2\['w'\]\), CAST\(CAST\("
+    r"'sqlbabel:100059#([a-f0-9]{12}): Weekday is not recognized'"
+)
+RADIUS_SITE: str = (
+    r",(?:[0-9]+|CAST\([0-9]+ AS DECIMAL\([0-9]{1,2},0\)\))\]\],lambda (\w+): CASE WHEN "
+    r"\1\[1\] IS NULL OR \1\[2\] IS NULL THEN NULL WHEN \1\[2\] <0 THEN CAST\(CAST\("
+    r"'sqlbabel:100412#([a-f0-9]{12}): Negative H3 radius'"
+)
+MEMBERSHIP_GUARD: str = (
+    r"\)\], lambda p: \(CASE WHEN p\['a'\] IS NULL OR p\['v'\] IS NULL THEN NULL "
+    r"WHEN json_type\(p\['a'\]\) <> 'ARRAY' THEN CAST\(CAST\(CAST\('json_fidelity#([a-f0-9]{12}): "
+    r"ARRAY_CONTAINS of a value other than an array' AS INTEGER\) AS \"NULL\"\) AS BOOLEAN\) "
+    r"WHEN json_type\(p\['v'\]\) IN \('OBJECT', 'ARRAY', 'DOUBLE'\) OR "
+    r"list_bool_or\(list_transform\(json_extract\(p\['a'\], '\$\[\*\]'\), lambda e: "
+    r"json_type\(e\) = 'DOUBLE' AND NOT regexp_full_match\(CAST\(e AS VARCHAR\), "
+    r"'-\?\[0-9\]\+\\\.\[0-9\]\*\[1-9\]'\)\)\) THEN CAST\(CAST\(CAST\('json_fidelity#\1: "
+    r"ARRAY_CONTAINS comparing decimal or nested values' AS INTEGER\)"
+)
 BINARY_SHAPE_INPUT: str = 'hex("INPUT"."B")'
 TEXT_SHAPE_INPUT: str = 'upper("INPUT"."V")'
 FOLD_COMPARISON: str = " LIKE "

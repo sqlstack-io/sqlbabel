@@ -351,6 +351,160 @@ def test_given_literal_kinds_when_proving_guards_then_exclude_possible_dates(
     assert not closed_sites(row=row, program=program, observed="empty")
 
 
+RAISE: str = (
+    "CAST(CAST('sqlbabel:100410#0123456789ab: Invalid H3 resolution' AS INTEGER) AS \"NULL\")"
+)
+CELLS: str = (
+    'list_transform(["INPUT"."C"],lambda c: CASE WHEN c IS NULL THEN NULL WHEN 1>2 THEN '
+    "CAST(CAST('Expected a valid H3 cell' AS INTEGER) AS \"NULL\") "
+    "ELSE to_json(list_transform(h3_grid_disk(c,1),lambda i: lower(hex(i)))) END)[1]"
+)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("false literal comparison", "9>15", ("0123456789ab",)),
+        RouteVectorTestCase("false first conjunct", "9=15 AND len(v)=10", ("0123456789ab",)),
+        RouteVectorTestCase("true literal comparison", "16>15", ()),
+        RouteVectorTestCase("disjunction may still fire", "9>15 AND x OR len(v)=10", ()),
+        RouteVectorTestCase("column operand", "r>15", ()),
+        RouteVectorTestCase("negated comparison", "NOT 9>15", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_literal_guard_conditions_when_closing_sites_then_only_false_ones_close(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        f"SELECT CASE WHEN r IS NULL THEN NULL WHEN {test_case.value} THEN {RAISE} ELSE r END"
+    )
+    row: Row = {"conversion": {"setup": [], "sql": sql}}
+    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == set(
+        test_case.expected_sites
+    )
+    row["conversion"]["sql"] = sql + f", CASE WHEN r THEN {RAISE} END"
+    assert not closed_sites(row=row, program={"sql": ""}, observed="rows")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("weekday spelling", "  Thursday", ("0123456789ab",)),
+        RouteVectorTestCase("unknown weekday", "xy", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_weekday_literal_when_closing_sites_then_require_a_recognized_name(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        'SELECT list_transform([struct_pack(d := "INPUT"."D", '
+        f"w := lower(left(ltrim('{test_case.value}'), 2)))], lambda a: CASE WHEN a['d'] IS NULL OR "
+        "a['w'] IS NULL THEN NULL ELSE a['d'] + CAST(1 + ((6 + (coalesce(list_position("
+        "['mo','tu','we','th','fr','sa','su'], a['w']), CAST(CAST('sqlbabel:100059#0123456789ab: "
+        "Weekday is not recognized' AS INTEGER) AS \"NULL\")) - isodow(a['d']))) % 7) AS INTEGER) "
+        "END)[1]"
+    )
+    row: Row = {"conversion": {"setup": [], "sql": sql}}
+    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == set(
+        test_case.expected_sites
+    )
+    row["conversion"]["sql"] = sql.replace("a['w']), ", "a['d']), ")
+    assert not closed_sites(row=row, program={"sql": ""}, observed="rows")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("radius literal", "CAST(2 AS DECIMAL(1,0))", ("0123456789ab",)),
+        RouteVectorTestCase("negative radius", "(-CAST(1 AS DECIMAL(1,0)))", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_radius_literal_when_closing_sites_then_require_a_nonnegative_value(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        f'SELECT list_transform([["INPUT"."C",{test_case.value}]],lambda p: CASE WHEN p[1] IS NULL '
+        "OR p[2] IS NULL THEN NULL WHEN p[2] <0 THEN CAST(CAST('sqlbabel:100412#0123456789ab: "
+        'Negative H3 radius\' AS INTEGER) AS "NULL") ELSE to_json(h3_grid_disk(p[1],p[2])) END)[1]'
+    )
+    row: Row = {"conversion": {"setup": [], "sql": sql}}
+    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == set(
+        test_case.expected_sites
+    )
+    row["conversion"]["sql"] = sql.replace("p[2] <0", "p[1] <0")
+    assert not closed_sites(row=row, program={"sql": ""}, observed="rows")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("cell spellings", f"CAST({CELLS} AS JSON)", ("0123456789ab",)),
+        RouteVectorTestCase("listed numbers", "CAST(to_json([1.5, 2]) AS JSON)", ()),
+        RouteVectorTestCase(
+            "raw input in one branch",
+            f'CAST(CASE WHEN x THEN {CELLS} ELSE "INPUT"."J" END AS JSON)',
+            (),
+        ),
+        RouteVectorTestCase(
+            "shadowed binding",
+            f'CAST(list_transform([{CELLS}],lambda cells: list_transform(["INPUT"."J"],'
+            "lambda cells: cells)[1])[1] AS JSON)",
+            (),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_array_membership_when_closing_sites_then_require_cell_lists_and_a_scalar_literal(
+    test_case: RouteVectorTestCase,
+) -> None:
+    def contains(scalar: str) -> str:
+        return (
+            f"SELECT list_transform([struct_pack(v := CAST(to_json({scalar}) AS JSON), "
+            f"a := {test_case.value})], lambda p: (CASE WHEN p['a'] IS NULL OR p['v'] IS NULL "
+            "THEN NULL WHEN json_type(p['a']) <> 'ARRAY' THEN CAST(CAST(CAST('json_fidelity#"
+            '0123456789ab: ARRAY_CONTAINS of a value other than an array\' AS INTEGER) AS "NULL") '
+            "AS BOOLEAN) WHEN json_type(p['v']) IN ('OBJECT', 'ARRAY', 'DOUBLE') OR list_bool_or("
+            "list_transform(json_extract(p['a'], '$[*]'), lambda e: json_type(e) = 'DOUBLE' AND "
+            "NOT regexp_full_match(CAST(e AS VARCHAR), '-?[0-9]+\\.[0-9]*[1-9]'))) THEN CAST(CAST("
+            "CAST('json_fidelity#0123456789ab: ARRAY_CONTAINS comparing decimal or nested values' "
+            "AS INTEGER) AS \"NULL\") AS BOOLEAN) ELSE list_contains(CAST(json_extract(p['a'], "
+            "'$[*]') AS VARCHAR[]), CAST(p['v'] AS VARCHAR)) END))[1]"
+        )
+
+    row: Row = {"conversion": {"setup": [], "sql": contains("'89283082803ffff'")}}
+    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == set(
+        test_case.expected_sites
+    )
+    row["conversion"]["sql"] = contains("1.5")
+    assert not closed_sites(row=row, program={"sql": ""}, observed="rows")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("cell list", CELLS, ("0123456789ab",)),
+        RouteVectorTestCase("parsed input", 'CAST("INPUT"."C" AS JSON)', ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_variant_output_of_a_matching_error_when_composing_then_require_a_cell_list(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        "SELECT * REPLACE (CAST(sqlbabel.variant_json_text_v2('#0123456789ab', \"R\") AS JSON) "
+        'AS "R") FROM (WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
+        f'\'8928308280fffff\' AS "C") SELECT {test_case.value} AS "R" FROM "INPUT") '
+        'AS "_sqlbabel_output"'
+    )
+    row: Row = {"conversion": {"setup": [], "sql": sql}, "expected": {"columns": []}}
+    expected: str | None = next(iter(test_case.expected_sites), None)
+    assert _array_output_site(row=row, program={"sql": ""}, observed="matching_error") == expected
+    assert _array_output_site(row=row, program={"sql": ""}, observed="rows") is None
+
+
 @pytest.mark.parametrize(
     "test_case",
     (

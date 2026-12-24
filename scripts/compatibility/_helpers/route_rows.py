@@ -33,6 +33,10 @@ from scripts.compatibility.constants import (
     BINARY,
     BINARY_SHAPE_INPUT,
     BOOLEAN,
+    CASE_CLOSE,
+    CASE_ELSE,
+    CASE_OPEN,
+    CASE_RESULTS,
     CATALOGUE_FIELDS,
     CATALOGUE_TYPES,
     CLOSED_SETUP,
@@ -48,12 +52,15 @@ from scripts.compatibility.constants import (
     ERROR,
     ERROR_STATES,
     EXACT_TYPES,
+    FIDELITY_RAISES,
     FIXED,
     FLOAT_VECTOR,
     FOLD_COMPARISON,
     FOLD_GUARD,
     FOLD_INPUT,
     GEOMETRY_GUARD,
+    H3_CELL_LISTS,
+    IF_ARITY,
     INT_VECTOR,
     JSON_EXPONENT_CALL,
     JSON_INPUT,
@@ -62,6 +69,7 @@ from scripts.compatibility.constants import (
     JSON_ORDER,
     JSON_TEXT_CALL,
     JSON_TYPE_CALL,
+    LAMBDA_ARITY,
     LOAD_H3,
     MAP_CHECK,
     MAP_OUTPUT,
@@ -70,13 +78,16 @@ from scripts.compatibility.constants import (
     MATCHING_ERROR,
     MAX_VARIANCE_ROWS,
     MAX_ZIP_FIELDS,
+    MEMBERSHIP_GUARD,
     NORM_CHECK,
     NUMERIC,
     OBJECT_OUTPUT,
     OBJECT_TYPES,
     ORDERED,
     PARSE_LAMBDAS,
+    RADIUS_SITE,
     RAISED_ERROR,
+    RAISED_NULL,
     REAL,
     REMOVE_AT_CALL,
     REMOVE_AT_FILTER,
@@ -87,6 +98,11 @@ from scripts.compatibility.constants import (
     SLICE_CALL,
     SLICE_FILTER,
     SORTED_OUTPUT,
+    SQL_CLOSERS,
+    SQL_COMMA,
+    SQL_NULL,
+    SQL_OPENERS,
+    SQL_QUOTES,
     SQL_SEPARATOR,
     STAGE_ROWS,
     SUPPLEMENT,
@@ -106,6 +122,8 @@ from scripts.compatibility.constants import (
     VECTOR_LENGTH,
     VECTOR_NORM,
     VECTOR_WIDTH,
+    WEEKDAY_SITE,
+    WEEKDAYS,
     WKB_PARSE_CODE,
     ZIP_CALL,
     ZIP_INPUT,
@@ -1239,7 +1257,231 @@ def _array_text_sites(sql: str) -> set[str]:
     return {match[1]}
 
 
+def _masked(text: str) -> str:
+    """Blank everything nested in quotes, parentheses or brackets, keeping the delimiters."""
+    out: list[str] = []
+    depth: int = 0
+    quote: str = ""
+    for char in text:
+        if quote:
+            out.append(" ")
+            if char == quote:
+                quote = ""
+            continue
+        if char in SQL_QUOTES:
+            quote = char
+            out.append(" " if depth else char)
+            continue
+        if char in SQL_OPENERS:
+            depth += 1
+            out.append(char if depth == 1 else " ")
+            continue
+        if char in SQL_CLOSERS:
+            depth -= 1
+            out.append(char if not depth else " ")
+            continue
+        out.append(" " if depth else char)
+    return "".join(out) if not depth and not quote else ""
+
+
+def _call(*, expr: str, name: str) -> list[str] | None:
+    """The top-level arguments of `name(...)` when the call spans all of `expr`."""
+    if not expr.startswith(name + "(") or _closing(text=expr, start=len(name)) != len(expr) - 1:
+        return None
+    inner: str = expr[len(name) + 1 : -1]
+    cuts: list[int] = [i for i, c in enumerate(_masked(inner)) if c == SQL_COMMA]
+    return [inner[a + 1 : b].strip() for a, b in zip([-1, *cuts], [*cuts, len(inner)], strict=True)]
+
+
+def _closing(*, text: str, start: int) -> int:
+    """The index closing the parenthesis or bracket opened at `start`, or -1."""
+    depth: int = 0
+    quote: str = ""
+    for index in range(start, len(text)):
+        char: str = text[index]
+        if quote:
+            quote = "" if char == quote else quote
+        elif char in SQL_QUOTES:
+            quote = char
+        elif char in SQL_OPENERS:
+            depth += 1
+        elif char in SQL_CLOSERS:
+            depth -= 1
+            if not depth:
+                return index
+    return -1
+
+
+def _branches(expr: str) -> list[str] | None:
+    """The result branches of a CASE spanning all of `expr`, with NULL for a missing ELSE."""
+    masked: str = _masked(expr)
+    words: list[re.Match[str]] = list(re.finditer(r"\b(CASE|WHEN|THEN|ELSE|END)\b", masked))
+    if not words or words[0][0] != CASE_OPEN or words[0].start() or words[-1].end() != len(expr):
+        return None
+    depth: int = 0
+    top: list[re.Match[str]] = []
+    for word in words:
+        depth += word[1] == CASE_OPEN
+        if depth == 1:
+            top.append(word)
+        depth -= word[1] == CASE_CLOSE
+        if not depth and word is not words[-1]:
+            return None
+    values: list[str] = [
+        expr[word.end() : after.start()].strip()
+        for word, after in zip(top, top[1:], strict=False)
+        if word[1] in CASE_RESULTS
+    ]
+    return values if CASE_ELSE in (w[1] for w in top) else [*values, SQL_NULL]
+
+
+def _cell_list(*, expr: str, values: frozenset[str], lists: frozenset[str]) -> bool:
+    """Every value is NULL, a raise, or JSON for a list of H3 cells: never an object or a double."""
+    expr = expr.strip()
+    if expr == SQL_NULL or expr in values or re.fullmatch(RAISED_NULL, expr):
+        return True
+    produced: list[str] | None = _call(expr=expr, name="to_json")
+    if produced is not None:
+        return len(produced) == 1 and _cells(expr=produced[0], lists=lists)
+    chosen: list[str] | None = _branches(expr)
+    choice: list[str] | None = _call(expr=expr, name="IF")
+    if choice is not None and len(choice) == IF_ARITY:
+        chosen = choice[1:]
+    if chosen is not None:
+        return all(_cell_list(expr=value, values=values, lists=lists) for value in chosen)
+    bound: tuple[str, str, str] | None = _singleton_lambda(expr)
+    if bound is None:
+        return False
+    item, name, body = bound
+    kept: bool = _cell_list(expr=item, values=values, lists=lists)
+    listed: bool = bool(re.fullmatch(r"CAST\(\w+::JSON AS (?:BIGINT|VARCHAR)\[\]\)", item))
+    return _cell_list(
+        expr=body,
+        values=(values - {name}) | ({name} if kept else set()),
+        lists=(lists - {name}) | ({name} if listed else set()),
+    )
+
+
+def _singleton_lambda(expr: str) -> tuple[str, str, str] | None:
+    """`list_transform([item], lambda name: body)[1]` applies `body` to `item` alone."""
+    if not expr.endswith("[1]"):
+        return None
+    args: list[str] | None = _call(expr=expr.removesuffix("[1]"), name="list_transform")
+    if (
+        not args
+        or len(args) != LAMBDA_ARITY
+        or not args[0].startswith("[")
+        or _closing(text=args[0], start=0) != len(args[0]) - 1
+    ):
+        return None
+    lambda_: re.Match[str] | None = re.fullmatch(r"lambda (\w+):\s*(.*)", args[1], re.DOTALL)
+    if SQL_COMMA in _masked(args[0][1:-1]) or not lambda_:
+        return None
+    return args[0][1:-1], lambda_[1], lambda_[2]
+
+
+def _cells(*, expr: str, lists: frozenset[str]) -> bool:
+    """A list of integer cell IDs or their lower-case hex spellings."""
+    expr = expr.strip()
+    if expr == SQL_NULL or expr in lists or re.fullmatch(RAISED_NULL, expr):
+        return True
+    for name in H3_CELL_LISTS:
+        if _call(expr=expr, name=name) is not None:
+            return True
+    spelled: list[str] | None = _call(expr=expr, name="list_transform")
+    if spelled and len(spelled) == LAMBDA_ARITY:
+        spelling: re.Match[str] | None = re.fullmatch(
+            r"lambda (\w+): lower\(hex\(\1\)\)", spelled[1]
+        )
+        return bool(spelling) and _cells(expr=spelled[0], lists=lists)
+    chosen: list[str] | None = _branches(expr)
+    return chosen is not None and all(_cells(expr=value, lists=lists) for value in chosen)
+
+
+def _constant_sites(sql: str) -> set[str]:
+    """A raise whose condition is false for the integer, weekday or radius literal it tests."""
+    proved: Counter[str] = Counter()
+    for site in re.finditer(
+        r"WHEN ((?:(?!\bWHEN\b|\bTHEN\b).)*?) THEN CAST\(CAST\('sqlbabel:\d+#([a-f0-9]{12}):",
+        sql,
+        re.DOTALL,
+    ):
+        first: re.Match[str] | None = re.match(r"(\d+)(>=|<=|<>|>|<|=)(\d+)(?: AND |$)", site[1])
+        masked: str = _masked(site[1])
+        if not first or not masked or re.search(r"\bOR\b", masked):
+            continue
+        left, right = int(first[1]), int(first[3])
+        holds: bool = {
+            ">=": left >= right,
+            "<=": left <= right,
+            "<>": left != right,
+            ">": left > right,
+            "<": left < right,
+            "=": left == right,
+        }[first[2]]
+        if not holds:
+            proved[site[2]] += 1
+    for weekday in re.finditer(WEEKDAY_SITE, sql):
+        if weekday[1].lstrip(" ")[:2].lower() in WEEKDAYS:
+            proved[weekday[3]] += 1
+    proved.update(radius[2] for radius in re.finditer(RADIUS_SITE, sql))
+    return {tag for tag, count in proved.items() if sql.count("#" + tag) == count}
+
+
+def _membership_sites(sql: str) -> set[str]:
+    """ARRAY_CONTAINS of a literal scalar in an H3 cell list cannot meet either fidelity raise."""
+    proved: set[str] = set()
+    for site in re.finditer(
+        r"struct_pack\(v := CAST\((?:to_json\((?:-?[0-9]{1,18}|'[^'\\]*')\)|json\(CAST\(CAST\("
+        r"-?[0-9]{1,18} AS DECIMAL\([0-9]{1,2},0\)\) AS VARCHAR\)\)) AS JSON\), a := (?=CAST\()",
+        sql,
+    ):
+        end: int = _closing(text=sql, start=site.end() + len("CAST"))
+        operand: list[str] | None = _call(expr=sql[site.end() : end + 1], name="CAST")
+        guard: re.Match[str] | None = re.match(MEMBERSHIP_GUARD, sql[end + 1 :])
+        if (
+            operand
+            and len(operand) == 1
+            and operand[0].endswith(" AS JSON")
+            and guard
+            and sql.count("#" + guard[1]) == FIDELITY_RAISES
+            and _cell_list(
+                expr=operand[0].removesuffix(" AS JSON"), values=frozenset(), lists=frozenset()
+            )
+        ):
+            proved.add(guard[1])
+    return proved
+
+
+def cell_output_site(sql: str) -> str | None:
+    """The key-sort raise in the output writer needs an object, which a cell list never holds."""
+    match: re.Match[str] | None = re.fullmatch(
+        r"SELECT \* REPLACE \(CAST\(sqlbabel\.variant_json_text_v2\('#([a-f0-9]{12})', "
+        r'"(\w+)"\) AS JSON\) AS "\2"\) FROM \(WITH "INPUT" AS \(.*?\) SELECT (.*) AS "\2" '
+        r'FROM "INPUT"\) AS "_sqlbabel_output"',
+        sql,
+        re.DOTALL,
+    )
+    if (
+        not match
+        or sql.count("#" + match[1]) != 1
+        or not _cell_list(expr=match[3], values=frozenset(), lists=frozenset())
+    ):
+        return None
+    return match[1]
+
+
 def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
+    """Sites no input can reach, plus those closed for the formula the registered writer checks."""
+    sql: str = row["conversion"].get("sql", "")
+    return (
+        _constant_sites(sql)
+        | _membership_sites(sql)
+        | _closed_input_sites(row=row, program=program, observed=observed)
+    )
+
+
+def _closed_input_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     """The registered writer checks the full formula. Recheck its closed input domain."""
     source: Row = row["conversion"]
     if (

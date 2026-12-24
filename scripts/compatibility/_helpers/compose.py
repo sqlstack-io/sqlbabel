@@ -24,6 +24,7 @@ from scripts.compatibility._helpers.receipts import (
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
 from scripts.compatibility._helpers.route_rows import (
+    cell_output_site,
     closed_sites,
     compare_rows,
     effect_key,
@@ -183,6 +184,8 @@ def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
 def _array_output_site(*, row: Row, program: Row, observed: str) -> str | None:
     """Only a fully replayed, object-free output cannot reach the key-sort raise."""
     source: Row = row["conversion"]
+    if observed == MATCHING_ERROR:
+        return cell_output_site(source.get("sql", ""))
     if (
         observed != ROWS
         or not program.get("registered_setup")
