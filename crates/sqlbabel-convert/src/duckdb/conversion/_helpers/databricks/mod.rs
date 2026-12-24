@@ -34,6 +34,7 @@ pub(crate) mod inline_text;
 pub(crate) mod integer_quotient;
 pub(crate) mod interval_fields;
 pub(crate) mod interval_results;
+pub(crate) mod ip_addresses;
 pub(crate) mod joined_mutations;
 pub(crate) mod json;
 pub(crate) mod json_arrays;
