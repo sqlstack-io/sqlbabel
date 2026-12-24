@@ -12,6 +12,7 @@ use crate::duckdb::conversion::_helpers::databricks::casts::{
 use crate::duckdb::conversion::_helpers::databricks::cells::{
     cell_index_reader, cell_reader, geohash_point,
 };
+use crate::duckdb::conversion::_helpers::databricks::checked_maps;
 use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::date_pairs::date_pair;
@@ -1417,6 +1418,7 @@ fn subscript(
         steps::h3_polygon,
         steps::h3_disk,
         steps::h3_children,
+        checked_maps::sorted_keys,
         cell_reader,
         cell_index_reader,
         geohash_point,

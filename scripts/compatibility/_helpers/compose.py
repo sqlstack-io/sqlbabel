@@ -65,6 +65,7 @@ from scripts.compatibility.constants import (
     MAP_OUTPUT,
     MATCH,
     MATCHING_ERROR,
+    RAISED,
     REVIEWED_JSON,
     REVIEWED_NUMERIC_RANGE,
     REVIEWED_PERCENTILE,
@@ -188,12 +189,14 @@ def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
     return rules
 
 
-def _array_output_site(*, row: Row, program: Row, observed: str) -> str | None:
+def _array_output_site(
+    *, row: Row, program: Row, observed: str, raised: str | None = None
+) -> str | None:
     """Replayed object-free output, or any whole-number map, never reaches the key-sort raise."""
     source: Row = row["conversion"]
     sql: str = source.get("sql", "")
     if observed == MATCHING_ERROR:
-        return cell_output_site(sql)
+        return cell_output_site(sql) or _errored_site(row=row, program=program, raised=raised)
     if (
         observed != ROWS
         or not program.get("registered_setup")
@@ -203,9 +206,8 @@ def _array_output_site(*, row: Row, program: Row, observed: str) -> str | None:
     return _wrapped_site(row)
 
 
-def _wrapped_site(row: Row) -> str | None:
-    """The output writer's site, shared by every column it wraps, each an array or integer map."""
-    sql: str = row["conversion"].get("sql", "")
+def _shared_site(sql: str) -> tuple[str, list[str]] | None:
+    """The one site every column of the output writer's REPLACE list carries, and the columns."""
     head: re.Match[str] | None = re.match(r"SELECT \* REPLACE \((.*?)\) FROM \(", sql)
     wrapped: list[tuple[str, str]] = re.findall(WRAPPED_COLUMN, head[1]) if head else []
     rebuilt: str = ", ".join(
@@ -215,14 +217,37 @@ def _wrapped_site(row: Row) -> str | None:
     if not head or not wrapped or rebuilt != head[1]:
         return None
     site: str = wrapped[0][0]
-    if any(other != site for other, _ in wrapped):
+    if any(other != site for other, _ in wrapped) or sql.count("#" + site) != len(wrapped):
+        return None
+    return site, [name for _, name in wrapped]
+
+
+def _errored_site(*, row: Row, program: Row, raised: str | None) -> str | None:
+    """A case that errors writes nothing, once Databricks raised the translation's own error."""
+    sql: str = row["conversion"].get("sql", "")
+    shared: tuple[str, list[str]] | None = _shared_site(sql)
+    if (
+        shared is None
+        or raised is None
+        or f"CAST('{raised}' AS INTEGER)" not in sql
+        or f"RAISE_ERROR('{raised}')" not in program.get("sql", "")
+    ):
+        return None
+    return shared[0]
+
+
+def _wrapped_site(row: Row) -> str | None:
+    """The output writer's site, shared by every column it wraps, each an array or integer map."""
+    sql: str = row["conversion"].get("sql", "")
+    shared: tuple[str, list[str]] | None = _shared_site(sql)
+    if shared is None:
         return None
     integer_map: bool = (
         MAP_BUILT in sql
         and sql.count(" AS MAP(") == sql.count(INTEGER_MAP)
         and not re.search(FRACTIONAL_TYPE, sql)
     )
-    for _, name in wrapped:
+    for name in shared[1]:
         columns: list[str] = [
             c["type_name"] for c in row["expected"]["columns"] if c["name"] == name
         ]
@@ -230,7 +255,7 @@ def _wrapped_site(row: Row) -> str | None:
             return None
         if columns[0] == MAP_OUTPUT and not integer_map:
             return None
-    return site if sql.count("#" + site) == len(wrapped) else None
+    return shared[0]
 
 
 def _guard_gap(
@@ -265,7 +290,7 @@ def _observed_trigger(*, link: Row, observed: str, receipt: Row) -> Row:
     if raised is None:
         return link
     key: str = link.get("key") or digest(link["program"]["sql"].encode())
-    return {**link, "controls": {**link.get("controls", {}), raised: key}}
+    return {**link, "controls": {**link.get("controls", {}), raised: key}, RAISED: raised}
 
 
 def _policies(*, root: Path, target: str, suffix: str) -> tuple[Row, Row]:
@@ -297,7 +322,9 @@ def _policy_gap(
         conversion=conversion,
         program=program,
         proof=proof,
-        output_site=_array_output_site(row=row, program=program, observed=observed),
+        output_site=_array_output_site(
+            row=row, program=program, observed=observed, raised=link.get(RAISED)
+        ),
         closed=closed_sites(row=row, program=program, observed=observed),
     )
     if guard:

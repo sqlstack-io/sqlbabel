@@ -26,12 +26,13 @@ from scripts.compatibility._helpers.route_rows import (
     reviewed_warning,
     same_rows,
 )
-from scripts.compatibility.constants import SUPPLEMENT
+from scripts.compatibility.constants import SORTED_KEYS_HEAD, SORTED_KEYS_TAIL, SUPPLEMENT
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
     RouteArrayTestCase,
     RouteCellTestCase,
     RouteDifferenceTestCase,
+    RouteErroredSiteTestCase,
     RouteErrorTestCase,
     RouteFormTestCase,
     RouteGuardTestCase,
@@ -44,12 +45,16 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteQuotientTestCase,
     RouteReplayTestCase,
     RouteShapeTestCase,
+    RouteSortedKeysTestCase,
     RouteSourceTestCase,
     RouteTriggerTestCase,
     RouteVectorTestCase,
 )
 
 ENTRIES: str = '[{"key":"a","value":1},{"key":"b","value":null}]'
+SITE: str = "0123456789ab"
+WHOLE: str = "CAST(CAST({} AS DECIMAL(1,0)) AS DECIMAL(38,0))"
+TWO: str = "CAST('02' AS DECIMAL(38,0))"
 
 
 @pytest.mark.parametrize(
@@ -529,6 +534,68 @@ def test_given_a_map_insert_when_closing_sites_then_require_a_value_and_an_unsee
     )
 
 
+COLUMN_KEY: str = 'CAST("INPUT"."X" AS DECIMAL(38,0))'
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteSortedKeysTestCase(
+            "text keys", "VARCHAR", "DECIMAL(38,0)", "('b', 1), ('a', 2)", ("a" * 12, "b" * 12)
+        ),
+        RouteSortedKeysTestCase(
+            "one computed whole key",
+            "DECIMAL(38,0)",
+            "VARCHAR",
+            f"({COLUMN_KEY}, 'a'), ({WHOLE.format(2)}, 'b')",
+            ("a" * 12, "b" * 12),
+        ),
+        RouteSortedKeysTestCase(
+            "two computed whole keys",
+            "DECIMAL(38,0)",
+            "VARCHAR",
+            f"({COLUMN_KEY}, 'a'), ({COLUMN_KEY.replace('X', 'Y')}, 'b')",
+            ("a" * 12,),
+        ),
+        RouteSortedKeysTestCase(
+            "a literal no double holds",
+            "DECIMAL(38,0)",
+            "VARCHAR",
+            f"({COLUMN_KEY}, 'a'), (CAST('9007199254740993' AS DECIMAL(38,0)), 'b')",
+            ("a" * 12,),
+        ),
+        RouteSortedKeysTestCase(
+            "another sort",
+            "VARCHAR",
+            "DECIMAL(38,0)",
+            "('b', 1), ('a', 2)",
+            (),
+            sort="list_reverse_sort(k)",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_sorted_map_keys_when_closing_sites_then_require_an_unambiguous_order(
+    test_case: RouteSortedKeysTestCase,
+) -> None:
+    built: str = (
+        f"list_transform([list_filter([{test_case.entries}], lambda pair: pair[1] IS NOT NULL)], "
+        "lambda pairs: CASE WHEN list_unique(list_transform(pairs, lambda pair: pair[1])) < "
+        "len(pairs) THEN CAST(CAST(CAST('sqlbabel:100103#cccccccccccc: Duplicate field key' AS "
+        f'INTEGER) AS "NULL") AS MAP({test_case.key_type}, {test_case.value_type})) ELSE map_from_entries(pairs) '
+        "END)[1]"
+    )
+    tail: str = (
+        SORTED_KEYS_TAIL.replace("#?", "#" + "a" * 12, 1)
+        .replace("#?", "#" + "b" * 12, 1)
+        .replace("list_sort(k)", test_case.sort)
+    )
+    sql: str = f'SELECT {SORTED_KEYS_HEAD}{built}{tail} AS "R" FROM "INPUT"'
+    row: Row = {"conversion": {"setup": [], "sql": sql}}
+    closed: set[str] = closed_sites(row=row, program={"sql": ""}, observed="rows")
+    assert closed - {"c" * 12} == set(test_case.expected_sites)
+
+
 @pytest.mark.parametrize(
     "test_case",
     (
@@ -536,6 +603,13 @@ def test_given_a_map_insert_when_closing_sites_then_require_a_value_and_an_unsee
         RouteVectorTestCase("a repeated literal key", "('a', 1), ('a', 2)", ()),
         RouteVectorTestCase("a column key", '(\'a\', 1), ("INPUT"."K", 2)', ()),
         RouteVectorTestCase("a key needing quotes", "('a b', 1)", ()),
+        RouteVectorTestCase(
+            "distinct whole keys", f"({WHOLE.format(1)}, 'x'), ({TWO}, 'y')", (SITE,)
+        ),
+        RouteVectorTestCase(
+            "one whole number twice", f"({TWO}, 'x'), ({WHOLE.format(2)}, 'y')", ()
+        ),
+        RouteVectorTestCase("text beside a number", f"('a', 'x'), ({TWO}, 'y')", ()),
     ),
     ids=lambda case: case.description,
 )
@@ -1222,7 +1296,6 @@ def test_given_closed_arrays_when_replaying_then_require_registered_setup_and_ex
     assert observed == test_case.expected_observation
 
 
-SITE: str = "0123456789ab"
 CHECKED_MAP: str = (
     "list_transform([list_filter([('a', 1)], lambda pair: pair[1] IS NOT NULL)], "
     "lambda pairs: CASE WHEN list_unique(list_transform(pairs, lambda pair: pair[1])) < len(pairs) "
@@ -1346,6 +1419,73 @@ def test_given_wrapped_output_when_composing_then_close_the_key_sort_only_where_
     }
     program: Row = {"registered_setup": ["registered"], "sql": ""}
     site: str | None = _array_output_site(row=row, program=program, observed=test_case.observed)
+    assert site == test_case.expected_site
+
+
+DUPLICATE: str = f"sqlbabel:100103#{'d' * 12}: Duplicate field key"
+OWN_RAISE: str = f"SELECT CASE WHEN x THEN RAISE_ERROR('{DUPLICATE}') END"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteErroredSiteTestCase(
+            "the translation's own error",
+            "matching_error",
+            f"[USER_RAISED_EXCEPTION] {DUPLICATE} SQLSTATE: P0001",
+            OWN_RAISE,
+            SITE,
+        ),
+        RouteErroredSiteTestCase(
+            "a malformed query",
+            "matching_error",
+            "[PARSE_SYNTAX_ERROR] Syntax error at or near 'MAP'. SQLSTATE: 42601",
+            OWN_RAISE,
+            None,
+        ),
+        RouteErroredSiteTestCase(
+            "an error the translation does not raise",
+            "matching_error",
+            f"[USER_RAISED_EXCEPTION] {DUPLICATE} SQLSTATE: P0001",
+            "SELECT 1",
+            None,
+        ),
+        RouteErroredSiteTestCase(
+            "an error the reader never raises",
+            "matching_error",
+            f"[USER_RAISED_EXCEPTION] {DUPLICATE.replace('d', 'e')} SQLSTATE: P0001",
+            OWN_RAISE.replace("d", "e"),
+            None,
+        ),
+        RouteErroredSiteTestCase(
+            "a case that returned rows",
+            "rows",
+            f"[USER_RAISED_EXCEPTION] {DUPLICATE} SQLSTATE: P0001",
+            OWN_RAISE,
+            None,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_errored_case_when_composing_then_skip_the_key_sort_only_for_its_own_error(
+    test_case: RouteErroredSiteTestCase,
+) -> None:
+    sql: str = (
+        f"SELECT * REPLACE (CAST(sqlbabel.variant_json_text_v2('#{SITE}', \"R\") AS JSON) "
+        f"AS \"R\") FROM (SELECT CASE WHEN x THEN CAST('{DUPLICATE}' AS INTEGER) END AS R)"
+    )
+    row: Row = {
+        "conversion": {"setup": ["registered"], "sql": sql},
+        "expected": {"columns": []},
+    }
+    program: Row = {"registered_setup": ["registered"], "sql": test_case.program}
+    receipt: Row = {"metadata": json.dumps({"error": {"message": test_case.target_error}})}
+    link: Row = _observed_trigger(
+        link={"program": program}, observed=test_case.observed, receipt=receipt
+    )
+    site: str | None = _array_output_site(
+        row=row, program=program, observed=test_case.observed, raised=link.get("raised")
+    )
     assert site == test_case.expected_site
 
 

@@ -192,6 +192,25 @@ class RouteOutputSiteTestCase:
 
 
 @dataclass(frozen=True)
+class RouteSortedKeysTestCase:
+    description: str
+    key_type: str
+    value_type: str
+    entries: str
+    expected_sites: tuple[str, ...]
+    sort: str = "list_sort(k)"
+
+
+@dataclass(frozen=True)
+class RouteErroredSiteTestCase:
+    description: str
+    observed: str
+    target_error: str
+    program: str
+    expected_site: str | None
+
+
+@dataclass(frozen=True)
 class RouteMapSchemaTestCase:
     description: str
     sql: str

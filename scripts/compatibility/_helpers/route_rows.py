@@ -39,6 +39,7 @@ from scripts.compatibility.constants import (
     CASE_RESULTS,
     CATALOGUE_FIELDS,
     CATALOGUE_TYPES,
+    CHECKED_MAP_TEXT,
     CHECKED_MEMBER,
     CLOSED_SETUP,
     CLOSED_TEXT_ELSE,
@@ -53,6 +54,7 @@ from scripts.compatibility.constants import (
     ENTRY_FIELDS,
     ERROR,
     ERROR_STATES,
+    EXACT_DOUBLE_LIMIT,
     EXACT_TYPES,
     FIDELITY_RAISES,
     FIRST_ITEM,
@@ -78,6 +80,7 @@ from scripts.compatibility.constants import (
     LIST_TRANSFORM,
     LITERAL_KEY,
     LITERAL_MAP,
+    LITERAL_WHOLE_KEY,
     LOAD_H3,
     MAP_BUILT,
     MAP_CHECK,
@@ -110,6 +113,9 @@ from scripts.compatibility.constants import (
     SET_FLAG,
     SLICE_CALL,
     SLICE_FILTER,
+    SORTED_KEYS_END,
+    SORTED_KEYS_HEAD,
+    SORTED_KEYS_TAIL,
     SORTED_OUTPUT,
     SQL_CLOSERS,
     SQL_COMMA,
@@ -120,6 +126,7 @@ from scripts.compatibility.constants import (
     SQL_SEPARATOR,
     STAGE_ROWS,
     SUPPLEMENT,
+    TEXT_KEYS,
     TEXT_SHAPE_INPUT,
     TO_ARRAY_CHECK,
     TO_ARRAY_USE,
@@ -1523,18 +1530,54 @@ def cell_output_site(sql: str) -> str | None:
     return match[1]
 
 
+def _entry_keys(entries: str) -> list[str] | None:
+    """The key text of each `(key, value)` entry."""
+    pairs: list[list[str] | None] = [
+        call(expr=entry, name="") for entry in call(expr=f"({entries})", name="") or []
+    ]
+    if not pairs or any(not pair or len(pair) != MAP_ENTRY_FIELDS for pair in pairs):
+        return None
+    return [pair[0] for pair in pairs if pair]
+
+
+def _whole_key(text: str) -> int | None:
+    key: re.Match[str] | None = re.fullmatch(LITERAL_WHOLE_KEY, text)
+    return int(key[1] or key[2]) if key else None
+
+
 def _distinct_keys(entries: str) -> list[str] | None:
-    """The keys of `(key, value)` entries when every key is a distinct letter-and-digit literal."""
-    keys: list[str] = []
-    for entry in call(expr=f"({entries})", name="") or []:
-        pair: list[str] | None = call(expr=entry, name="")
-        key: re.Match[str] | None = (
-            re.fullmatch(LITERAL_KEY, pair[0]) if pair and len(pair) == MAP_ENTRY_FIELDS else None
-        )
-        if not key:
-            return None
-        keys.append(key[1])
-    return keys if keys and len(set(keys)) == len(keys) else None
+    """Entry keys when all are distinct letter-and-digit text or all distinct whole literals."""
+    texts: list[str] = _entry_keys(entries) or []
+    words: list[re.Match[str] | None] = [re.fullmatch(LITERAL_KEY, text) for text in texts]
+    wholes: list[int | None] = [_whole_key(text) for text in texts]
+    keys: list[str] = (
+        [word[1] for word in words if word]
+        if all(words)
+        else [str(whole) for whole in wholes if whole is not None]
+    )
+    return keys if texts and len(keys) == len(texts) == len(set(keys)) else None
+
+
+def _sorted_keys_sites(sql: str) -> set[str]:
+    """ARRAY_SORT of checked map keys: an array, unambiguous for text or near-literal numbers."""
+    sites: Counter[str] = Counter()
+    for head in re.finditer(re.escape(SORTED_KEYS_HEAD), sql):
+        opened: int = head.end() - 1
+        end: int = closing(text=sql, start=opened)
+        built: re.Match[str] | None = re.fullmatch(CHECKED_MAP_TEXT, sql[opened + 1 : end])
+        stop: int = sql.find(SORTED_KEYS_END, end)
+        tail: str = sql[end : stop + len(SORTED_KEYS_END)]
+        tags: list[str] = re.findall(r"#([a-f0-9]{12}):", tail)
+        if not built or stop < 0 or re.sub(r"#[a-f0-9]{12}:", "#?:", tail) != SORTED_KEYS_TAIL:
+            continue
+        sites[tags[0]] += 1
+        keys: list[str] = _entry_keys(built[1]) or []
+        wholes: list[int | None] = [_whole_key(key) for key in keys]
+        computed: int = wholes.count(None)
+        exact: bool = all(abs(w) < EXACT_DOUBLE_LIMIT for w in wholes if w is not None)
+        if keys and (built[2] == TEXT_KEYS or (computed <= 1 and exact)):
+            sites[tags[1]] += 1
+    return {tag for tag, count in sites.items() if sql.count("#" + tag) == count}
 
 
 def _literal_map_sites(sql: str) -> set[str]:
@@ -1596,6 +1639,7 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
         | _membership_sites(sql)
         | _literal_map_sites(sql)
         | _insert_sites(sql)
+        | _sorted_keys_sites(sql)
         | _closed_input_sites(row=row, program=program, observed=observed)
     )
 

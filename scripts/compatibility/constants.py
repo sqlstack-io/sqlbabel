@@ -261,6 +261,7 @@ TO_ARRAY_CHECK: str = "WHEN json_type(q) = 'ARRAY' THEN q ELSE CAST(to_json([q])
 MAP_CHECK: str = "map_concat(maps[1], maps[2])"
 MAP_BUILT: str = "ELSE map_from_entries(pairs) END)[1]"
 INTEGER_MAP: str = " AS MAP(VARCHAR, DECIMAL(38,0))"
+RAISED: str = "raised"
 WRAPPED_COLUMN: str = (
     r"CAST\(sqlbabel\.variant_json_text_v2\('#([a-f0-9]{12})', \"(\w+)\"\) AS JSON\) AS \"\2\""
 )
@@ -355,6 +356,42 @@ CHECKED_MEMBER: str = (
 JSON_INTEGERS: range = range(-(2**63), 2**64)
 MAP_INSERT_ARGS: int = 3
 LITERAL_KEY: str = r"'([A-Za-z0-9]+)'"
+LITERAL_WHOLE_KEY: str = (
+    r"CAST\((?:CAST\((-?\d+) AS DECIMAL\(\d+,0\)\)|'(-?\d+)') AS DECIMAL\(38,0\)\)"
+)
+EXACT_DOUBLE_LIMIT: int = 2**53
+TEXT_KEYS: str = "VARCHAR"
+SORTED_KEYS_HEAD: str = "list_transform([CAST(list_transform([to_json(MAP_KEYS("
+SORTED_KEYS_END: str = "END)[1] END))[1]"
+CHECKED_MAP_TEXT: str = (
+    r"list_transform\(\[list_filter\(\[(.*)\], lambda pair: pair\[1\] IS NOT NULL\)\], "
+    r"lambda pairs: CASE WHEN list_unique\(list_transform\(pairs, lambda pair: pair\[1\]\)\) "
+    r"< len\(pairs\) THEN CAST\(CAST\(CAST\('sqlbabel:100103#[a-f0-9]{12}: Duplicate field key' "
+    r"AS INTEGER\) AS \"NULL\"\) AS MAP\((VARCHAR|DECIMAL\(38,0\)), "
+    r"(?:VARCHAR|DECIMAL\(38,0\))\)\) ELSE map_from_entries\(pairs\) END\)\[1\]"
+)
+SORTED_KEYS_TAIL: str = (
+    "))], lambda j: (CASE WHEN j IS NULL OR json_type(j) = 'NULL' THEN NULL WHEN "
+    "json_type(j) <> 'ARRAY' THEN CAST(json_array(j) AS JSON) ELSE j END))[1] AS JSON)], "
+    "lambda q: (CASE WHEN q IS NULL THEN NULL WHEN json_type(q) <> 'ARRAY' THEN "
+    "CAST(CAST(CAST('sqlbabel:100098#?: argument is not an array' AS INTEGER) AS \"NULL\") "
+    "AS JSON) ELSE list_transform([list_transform(json_extract(q, '$[*]'), lambda e: "
+    "struct_pack(r := CASE json_type(e) WHEN 'BOOLEAN' THEN 0 WHEN 'UBIGINT' THEN 1 WHEN "
+    "'BIGINT' THEN 1 WHEN 'DOUBLE' THEN 1 WHEN 'VARCHAR' THEN 2 WHEN 'OBJECT' THEN 3 "
+    "WHEN 'ARRAY' THEN 4 WHEN 'NULL' THEN 5 END, b := CASE WHEN json_type(e) = 'BOOLEAN' "
+    "THEN CAST(e AS BOOLEAN) END, n := CASE WHEN json_type(e) IN ('UBIGINT', 'BIGINT', "
+    "'DOUBLE') THEN CAST(e AS DOUBLE) END, s := CASE WHEN json_type(e) = 'VARCHAR' THEN "
+    "json_extract_string(e, '$') END, t := CAST(e AS VARCHAR)))], lambda k: CASE WHEN "
+    "len(list_distinct(list_transform(list_filter(k, lambda x: x['r'] = 3), lambda x: "
+    "x['t']))) > 1 OR len(list_distinct(list_transform(list_filter(k, lambda x: x['r'] = "
+    "4), lambda x: x['t']))) > 1 OR len(list_distinct(list_transform(list_filter(k, "
+    "lambda x: x['n'] IS NOT NULL), lambda x: x['n']))) <> "
+    "len(list_distinct(list_transform(list_filter(k, lambda x: x['n'] IS NOT NULL), "
+    "lambda x: x['t']))) THEN CAST(CAST(CAST('array_sort_order#?: ARRAY_SORT of objects, "
+    'arrays or numbers whose order no recording shows\' AS INTEGER) AS "NULL") AS JSON) '
+    "ELSE CAST(to_json(list_transform(list_sort(k), lambda x: CAST(x['t'] AS JSON))) AS "
+    "JSON) END)[1] END))[1]"
+)
 MAP_ENTRY_FIELDS: int = 2
 LIST_TRANSFORM: str = "list_transform"
 FIRST_ITEM: str = "[1]"

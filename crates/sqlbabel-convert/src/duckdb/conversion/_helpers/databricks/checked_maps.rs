@@ -1,6 +1,7 @@
 //! The reader's checked text-keyed maps, on Databricks maps that keep the reader's guards.
 
 use serde_json::Value;
+use sqlbabel_blocks::arrays::main::json_array_sort::json_array_sort;
 use sqlbabel_blocks::maps::main::checked_map::checked_map;
 use sqlbabel_blocks::maps::main::map_insert::map_insert;
 use sqlbabel_blocks::maps::main::map_keep::map_keep;
@@ -18,12 +19,22 @@ use crate::duckdb::conversion::_helpers::databricks::json_types::{site, supporte
 use crate::duckdb::conversion::_helpers::databricks::moments::{formula, matches_formula, same};
 use crate::duckdb::conversion::_helpers::databricks::steps::{operands, site_message};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::tree::{outside, understood};
 use crate::duckdb::conversion::constants::{LIST_RULE, STEP_HOLES};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
-const MAP_TYPE: &str = "MAP<STRING, DECIMAL(38,0)>";
-const READER_TYPES: &str = "VARCHAR, DECIMAL(38,0)";
+/// The reader's map types, the Databricks type, and whether keys are whole numbers.
+const MAP_KINDS: [(&str, &str, bool); 2] = [
+    (
+        "VARCHAR, DECIMAL(38,0)",
+        "MAP<STRING, DECIMAL(38,0)>",
+        false,
+    ),
+    ("DECIMAL(38,0), VARCHAR", "MAP<DECIMAL(38,0), STRING>", true),
+];
+/// Whole numbers DOUBLE holds exactly, so no two such keys sort as one.
+const EXACT_DOUBLE_LIMIT: i128 = 1 << 53;
 const DUPLICATE_GUARD: &str = "sqlbabel:100103#?: Duplicate field key";
 const NULL_VALUE_GUARD: &str = "sqlbabel:220002#?: NULL value in non-nullable map";
 const PICK_GUARD: &str = "MAP_PICK requires an array of text keys";
@@ -38,7 +49,7 @@ fn invalid() -> Refusal {
 
 /// A reader map step, its operands still DuckDB nodes.
 enum Step<'a> {
-    Built(Vec<(&'a Value, &'a Value)>, String),
+    Built(Vec<(&'a Value, &'a Value)>, String, bool),
     Guarded(&'a Value, Box<Step<'a>>),
     Kept(Box<Step<'a>>, &'a [Value], bool),
     Inserted(Box<Step<'a>>, [&'a Value; 2], bool, [String; 2]),
@@ -115,7 +126,10 @@ fn message(opened: &Value, template: &str) -> Result<String, Refusal> {
 /// The reader map step `node` is, or None when it is none.
 fn parse(node: &Value) -> Result<Option<Step<'_>>, Refusal> {
     let [entries, ..] = STEP_HOLES;
-    if let Some((found, opened)) = step(node, &checked_map(entries, READER_TYPES), &[0])? {
+    for (types, _, numeric) in MAP_KINDS {
+        let Some((found, opened)) = step(node, &checked_map(entries, types), &[0])? else {
+            continue;
+        };
         let mut pairs: Vec<(&Value, &Value)> = Vec::new();
         for item in found[0].as_array().ok_or_else(invalid)? {
             let fields = understood(&item["tuple"], "tuple", &["expressions"])?;
@@ -128,7 +142,8 @@ fn parse(node: &Value) -> Result<Option<Step<'_>>, Refusal> {
             };
             pairs.push((key, value));
         }
-        return Ok(Some(Step::Built(pairs, message(&opened, DUPLICATE_GUARD)?)));
+        let guard = message(&opened, DUPLICATE_GUARD)?;
+        return Ok(Some(Step::Built(pairs, guard, numeric)));
     }
     if let Some((found, _)) = step(node, NULL_GUARD, &[])?
         && let Some(map) = parse(found[1])?
@@ -169,11 +184,66 @@ fn parse(node: &Value) -> Result<Option<Step<'_>>, Refusal> {
     Ok(None)
 }
 
-fn raise(message: &str) -> String {
-    format!(
-        "CAST(RAISE_ERROR({}) AS {MAP_TYPE})",
-        string_literal(message)
-    )
+fn raise(message: &str, numeric: bool) -> String {
+    let ty = MAP_KINDS
+        .iter()
+        .find(|(.., whole)| *whole == numeric)
+        .map_or("", |(_, ty, _)| *ty);
+    format!("CAST(RAISE_ERROR({}) AS {ty})", string_literal(message))
+}
+
+/// Whether the map `step` builds on has whole-number keys.
+fn numeric(step: &Step<'_>) -> bool {
+    match step {
+        Step::Built(.., numeric) => *numeric,
+        Step::Guarded(_, map) | Step::Kept(map, ..) | Step::Picked(map, _) => numeric(map),
+        Step::Inserted(map, ..) => numeric(map),
+    }
+}
+
+/// A whole-number literal key, through any casts.
+fn whole_literal(node: &Value) -> Option<i128> {
+    match node.get("cast") {
+        Some(cast) => whole_literal(&cast["this"]),
+        None => {
+            let Ok(value) = node["literal"]["value"].as_str()?.parse::<i128>() else {
+                return None;
+            };
+            Some(value)
+        }
+    }
+}
+
+/// A text literal of digits cast to DECIMAL(38,0), written as that whole number.
+fn digits_key(node: &Value) -> Option<String> {
+    let cast = node.get("cast")?;
+    let Ok(DuckdbType::Decimal {
+        precision: 38,
+        scale: 0,
+    }) = target_type(&cast["to"])
+    else {
+        return None;
+    };
+    let Ok(text) = literal(&cast["this"]) else {
+        return None;
+    };
+    let Ok(value) = text.parse::<i128>() else {
+        return None;
+    };
+    Some(format!("CAST({value} AS DECIMAL(38,0))"))
+}
+
+/// Whole-number keys DOUBLE orders as Databricks does: one computed key beside exact literals.
+fn exact_keys(step: &Step<'_>) -> bool {
+    match step {
+        Step::Built(pairs, ..) => {
+            let literals: Vec<i128> = pairs.iter().filter_map(|(k, _)| whole_literal(k)).collect();
+            pairs.len() - literals.len() <= 1
+                && literals.iter().all(|k| k.abs() < EXACT_DOUBLE_LIMIT)
+        }
+        Step::Guarded(_, map) => exact_keys(map),
+        _ => false,
+    }
 }
 
 fn text_key(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
@@ -199,19 +269,28 @@ fn whole(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Ref
 /// Distinct literal keys cannot repeat, so only computed keys keep the reader's duplicate guard.
 fn built(
     pairs: &[(&Value, &Value)],
-    guard: &str,
+    (guard, numeric): (&str, bool),
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<String, Refusal> {
     let mut keys: Vec<String> = Vec::new();
     let mut values: Vec<String> = Vec::new();
-    let mut literals: Vec<&str> = Vec::new();
+    let mut literals: Vec<String> = Vec::new();
     for (key, value) in pairs {
-        if let Ok(text) = literal(key) {
-            literals.push(text);
+        if numeric {
+            literals.extend(whole_literal(key).map(|k| k.to_string()));
+            keys.push(match digits_key(key) {
+                Some(sql) => sql,
+                None => whole(key, input, log)?,
+            });
+            values.push(text_key(value, input, log)?);
+        } else {
+            if let Ok(text) = literal(key) {
+                literals.push(text.to_owned());
+            }
+            keys.push(text_key(key, input, log)?);
+            values.push(whole(value, input, log)?);
         }
-        keys.push(text_key(key, input, log)?);
-        values.push(whole(value, input, log)?);
     }
     let mut distinct = literals.clone();
     distinct.sort_unstable();
@@ -235,7 +314,7 @@ fn built(
         .collect::<Vec<_>>();
     Ok(format!(
         "CASE WHEN SIZE(ARRAY_DISTINCT({present})) < SIZE({present}) THEN {} ELSE MAP_FROM_ENTRIES(FILTER(ARRAY({}), babel_entry -> babel_entry.key IS NOT NULL)) END",
-        raise(guard),
+        raise(guard, numeric),
         entries.join(", ")
     ))
 }
@@ -278,13 +357,16 @@ fn closed_keys(array: &Value, input: &Input) -> Result<(String, Vec<KeyCase>), R
 
 fn render(step: &Step<'_>, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
     match step {
+        Step::Kept(map, ..) | Step::Picked(map, _) | Step::Inserted(map, ..) if numeric(map) => {
+            Err(invalid())
+        }
         Step::Picked(map, array) => {
             let m = render(map, input, log)?;
             let (column, cases) = closed_keys(array, input)?;
             let mut sql = format!("CASE {column}");
             for (text, names) in cases {
                 let picked = match names {
-                    None => raise(PICK_GUARD),
+                    None => raise(PICK_GUARD, false),
                     Some(names) if names.is_empty() => {
                         format!("MAP_FILTER({m}, (babel_key, babel_value) -> FALSE)")
                     }
@@ -299,9 +381,9 @@ fn render(step: &Step<'_>, input: &Input, log: &ProvenanceLog) -> Result<String,
                 };
                 sql.push_str(&format!(" WHEN {} THEN {picked}", string_literal(&text)));
             }
-            Ok(format!("{sql} ELSE {} END", raise(PICK_GUARD)))
+            Ok(format!("{sql} ELSE {} END", raise(PICK_GUARD, false)))
         }
-        Step::Built(pairs, guard) => built(pairs, guard, input, log),
+        Step::Built(pairs, guard, numeric) => built(pairs, (guard, *numeric), input, log),
         Step::Guarded(test, map) => {
             let (test, DuckdbType::Boolean) = expression(test, input, log)? else {
                 return Err(invalid());
@@ -332,11 +414,11 @@ fn render(step: &Step<'_>, input: &Input, log: &ProvenanceLog) -> Result<String,
                     "TRANSFORM_VALUES({m}, (babel_key, babel_value) -> IF(babel_key = {k}, {v}, babel_value))"
                 )
             } else {
-                raise(duplicate)
+                raise(duplicate, false)
             };
             Ok(format!(
                 "CASE WHEN {k} IS NULL THEN NULL WHEN {v} IS NULL THEN {} WHEN ARRAY_CONTAINS(MAP_KEYS({m}), {k}) THEN {present} ELSE MAP_CONCAT({m}, MAP({k}, {v})) END",
-                raise(null)
+                raise(null, false)
             ))
         }
     }
@@ -360,7 +442,8 @@ fn plain_keys(step: &Step<'_>, input: &Input) -> Result<bool, Refusal> {
             .is_some_and(|(_, values)| values.iter().all(|v| alphanumeric(v))))
     };
     Ok(match step {
-        Step::Built(pairs, _) => pairs
+        Step::Built(_, _, true) => true,
+        Step::Built(pairs, ..) => pairs
             .iter()
             .map(|(k, _)| plain(k))
             .collect::<Result<Vec<_>, _>>()?
@@ -397,7 +480,40 @@ fn reads(call: &Value) -> Result<Option<(&'static str, Step<'_>)>, Refusal> {
 
 /// Whether `node` is a JSON read of a checked map, which Databricks writes as the VARIANT wrapper would.
 pub(super) fn canonical(node: &Value) -> Result<bool, Refusal> {
-    Ok(reads(&node["function"])?.is_some())
+    Ok(reads(&node["function"])?.is_some() || sorted_map(node)?.is_some())
+}
+
+/// The map whose keys `node` sorts as the reader's ARRAY_SORT of MAP_KEYS writes it.
+fn sorted_map(node: &Value) -> Result<Option<Step<'_>>, Refusal> {
+    let quiet = ProvenanceLog::default();
+    let template = json_array_sort(&json_kind_cast(STEP_HOLES[0], "ARRAY", &quiet), &quiet);
+    let Some((found, _)) = step(node, &template, &[])? else {
+        return Ok(None);
+    };
+    Ok(match reads(&found[0]["function"])? {
+        Some(("map_keys", map)) => Some(map),
+        _ => None,
+    })
+}
+
+/// ARRAY_SORT of a checked map's keys, where DOUBLE and Databricks order the keys alike.
+pub(super) fn sorted_keys(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Some(map) = sorted_map(node)? else {
+        return Ok(None);
+    };
+    if !plain_keys(&map, input)? || numeric(&map) && !exact_keys(&map) {
+        return Err(invalid());
+    }
+    let _rule = log.rule(LIST_RULE);
+    let m = render(&map, input, log)?;
+    Ok(Some((
+        format!("TO_JSON(ARRAY_SORT(MAP_KEYS({m})))"),
+        DuckdbType::Json,
+    )))
 }
 
 /// A JSON read of a checked map `call`; the map's keys sorted as the VARIANT wrapper sorts them.
@@ -409,7 +525,7 @@ pub(super) fn map_json(
     let Some((read, map)) = reads(call)? else {
         return Ok(None);
     };
-    if !plain_keys(&map, input)? {
+    if !plain_keys(&map, input)? || numeric(&map) && !matches!(read, "map_keys") {
         return Err(invalid());
     }
     let _rule = log.rule(LIST_RULE);

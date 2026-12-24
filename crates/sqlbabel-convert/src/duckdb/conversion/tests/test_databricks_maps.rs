@@ -1,5 +1,6 @@
 //! Databricks conversion of the reader's checked maps into native maps behind the reader's guards.
 
+use sqlbabel_blocks::arrays::main::json_array_sort::json_array_sort;
 use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_blocks::maps::main::checked_map::checked_map;
 use sqlbabel_blocks::maps::main::map_insert::map_insert;
@@ -73,6 +74,23 @@ fn given_checked_maps_when_converting_then_databricks_keeps_the_readers_guards()
         "ARRAY",
         &ProvenanceLog::default(),
     );
+    let sorted = |map: &str| {
+        let log = ProvenanceLog::default();
+        json_array_sort(
+            &json_kind_cast(&format!("to_json(MAP_KEYS({map}))"), "ARRAY", &log),
+            &log,
+        )
+    };
+    let numbers = |keys: &[&str]| {
+        let entries = keys
+            .iter()
+            .enumerate()
+            .map(|(i, k)| format!("({k}, 'v{i}')"))
+            .collect::<Vec<_>>();
+        checked_map(&entries.join(", "), "DECIMAL(38,0), VARCHAR")
+    };
+    let whole = r#"CAST("INPUT"."X" AS DECIMAL(38,0))"#;
+    let two = "CAST(CAST(2 AS DECIMAL(1,0)) AS DECIMAL(38,0))";
     let test_cases = [
         MetricTestCase {
             description: "distinct literal keys build a plain map",
@@ -161,6 +179,42 @@ fn given_checked_maps_when_converting_then_databricks_keeps_the_readers_guards()
             expected_sql: Some(
                 r#"CASE `INPUT`.`A` WHEN '["a",1]' THEN CAST(RAISE_ERROR('MAP_PICK requires an array of text keys')"#,
             ),
+        },
+        MetricTestCase {
+            description: "sorted text keys need no order guard",
+            setup: setup.clone(),
+            query: variant(&[("R", sorted(&literal(&["b", "a"])))], row),
+            expected_sql: Some("TO_JSON(ARRAY_SORT(MAP_KEYS(MAP('b', "),
+        },
+        MetricTestCase {
+            description: "a computed whole-number key beside exact literals keeps the duplicate guard",
+            setup: setup.clone(),
+            query: variant(&[("R", sorted(&numbers(&[whole, two])))], row),
+            expected_sql: Some("TO_JSON(ARRAY_SORT(MAP_KEYS(CASE WHEN SIZE(ARRAY_DISTINCT("),
+        },
+        MetricTestCase {
+            description: "a key of digit text is that whole number, so distinct literal keys need no guard",
+            setup: setup.clone(),
+            query: variant(
+                &[(
+                    "R",
+                    sorted(&numbers(&[
+                        "CAST('02' AS DECIMAL(38,0))",
+                        two.replace('2', "1").as_str(),
+                    ])),
+                )],
+                row,
+            ),
+            expected_sql: Some("TO_JSON(ARRAY_SORT(MAP_KEYS(MAP(CAST(2 AS DECIMAL(38,0)), 'v0', "),
+        },
+        MetricTestCase {
+            description: "two computed whole-number keys could share a DOUBLE, so they are refused",
+            setup: setup.clone(),
+            query: variant(
+                &[("R", sorted(&numbers(&[whole, &whole.replace('X', "Y")])))],
+                r#"'z' AS "K", CAST(7 AS DECIMAL(38,0)) AS "X", CAST(8 AS DECIMAL(38,0)) AS "Y""#,
+            ),
+            expected_sql: None,
         },
     ];
     for test_case in test_cases {
