@@ -129,3 +129,16 @@ pub(crate) struct ParseTypeTestCase {
     /// The parsed type's kind, or text the error names.
     pub(crate) expected_type: Result<&'static str, &'static str>,
 }
+
+#[cfg(any(feature = "bigquery", feature = "clickhouse"))]
+pub(crate) struct NestedTypeTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) dialect: sqlbabel_syntax::Dialect,
+    /// The type's text is the prefix, the term `count` times, then the suffix.
+    pub(crate) prefix: &'static str,
+    pub(crate) term: &'static str,
+    pub(crate) count: usize,
+    pub(crate) suffix: &'static str,
+    /// The parsed type's kind, or text the error names.
+    pub(crate) expected_type: Result<&'static str, &'static str>,
+}

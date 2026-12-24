@@ -6,7 +6,7 @@ use sqlbabel_syntax::{DataType, Dialect};
 use crate::parsing::_helpers::guarded::{failure, guarded_options};
 use crate::parsing::constants::MAX_FUNCTION_CALL_DEPTH;
 
-/// The data type `text` names in `dialect`, such as `NUMBER(38, 0)` or `STRUCT<a INT64>`, read by the dialect's own parser when its feature is on and by the shared parser otherwise; text after the type is an error, except one semicolon the shared parser allows.
+/// The data type `text` names in `dialect`, such as `NUMBER(38, 0)` or `STRUCT<a INT64>`, read by the parser that reads the dialect's statements: its own crate when its feature is on, PostgreSQL's included, and the shared parser for Snowflake, DuckDB and SQLite; a dialect needing a crate whose feature is off is refused. Text after the type is an error, except one semicolon the shared parser allows.
 pub fn parse_type(text: &str, dialect: Dialect) -> Result<DataType, ParseFailure> {
     match dialect {
         #[cfg(feature = "bigquery")]
@@ -29,7 +29,19 @@ pub fn parse_type(text: &str, dialect: Dialect) -> Result<DataType, ParseFailure
             dialect,
             &guarded_options(MAX_FUNCTION_CALL_DEPTH),
         )
-        .map_err(|error| failure(&error)),
+        .map_err(|error| at_least_line_one(text, failure(&error))),
+    }
+}
+
+/// `refusal`, placed at the end of `text` when the shared parser located it before the first line, as it does for empty input.
+fn at_least_line_one(text: &str, refusal: ParseFailure) -> ParseFailure {
+    let end: usize = text.chars().count();
+    ParseFailure {
+        location: refusal.location.map(|location| match location.line {
+            0 => sqlbabel_syntax::tokens::models::SourceLines::new(text).location(end, end),
+            _ => location,
+        }),
+        ..refusal
     }
 }
 

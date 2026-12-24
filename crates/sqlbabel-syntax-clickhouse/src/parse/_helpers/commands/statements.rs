@@ -14,24 +14,8 @@ use crate::scan::main::decoded_bytes::decoded_bytes;
 use crate::scan::models::TokenKind;
 
 impl Parser<'_> {
-    /// One statement of a multi-statement input and its `;`, as `splitMultipartQuery` reads it.
-    pub(crate) fn top_level_statement(&mut self) -> Parsing<Expression> {
-        let Some(first) = self.peek().cloned() else {
-            return Err(self.empty_query());
-        };
-        if first.kind == TokenKind::Semicolon {
-            return Err(self.empty_query());
-        }
-        if first.kind.is_error() {
-            return Err(self.error());
-        }
-        self.opaque = false;
-        let start = self.at;
-        let parsed: Parsing<Expression> = self.statement();
-        if let Some(error) = self.too_deep.take() {
-            return Err(error);
-        }
-        let statement: Expression = parsed?;
+    /// Refuses a malformed `\x` escape in the literals and names read since token `start`; one spelling bytes that are not UTF-8 makes the input opaque.
+    pub(crate) fn check_hex_escapes(&mut self, start: usize) -> Result<(), ParseError> {
         for token in &self.tokens[start..self.at] {
             if matches!(
                 token.kind,
@@ -53,6 +37,28 @@ impl Parser<'_> {
                 }
             }
         }
+        Ok(())
+    }
+
+    /// One statement of a multi-statement input and its `;`, as `splitMultipartQuery` reads it.
+    pub(crate) fn top_level_statement(&mut self) -> Parsing<Expression> {
+        let Some(first) = self.peek().cloned() else {
+            return Err(self.empty_query());
+        };
+        if first.kind == TokenKind::Semicolon {
+            return Err(self.empty_query());
+        }
+        if first.kind.is_error() {
+            return Err(self.error());
+        }
+        self.opaque = false;
+        let start = self.at;
+        let parsed: Parsing<Expression> = self.statement();
+        if let Some(error) = self.too_deep.take() {
+            return Err(error);
+        }
+        let statement: Expression = parsed?;
+        self.check_hex_escapes(start)?;
         if !self.at_end() {
             return Err(self.error());
         }
