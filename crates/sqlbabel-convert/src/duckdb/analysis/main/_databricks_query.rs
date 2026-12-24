@@ -66,12 +66,14 @@ fn helper_program(sql: &str) -> Option<(&str, &'static str)> {
     if schema.trim() != create || helpers.is_empty() {
         return None;
     }
+    // A definition may hold a semicolon in a string literal, so it ends at the first semicolon
+    // after a prefix that matches it.
     for registered in helpers {
-        let (definition, query) = rest.split_once(';')?;
-        if !matches_definition(definition, registered) {
-            return None;
-        }
-        rest = query;
+        let end = rest
+            .match_indices(';')
+            .map(|(at, _)| at)
+            .find(|&at| matches_definition(&rest[..at], registered))?;
+        rest = &rest[end + 1..];
     }
     Some((rest, helper))
 }
