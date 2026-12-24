@@ -8,7 +8,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::patterns::regex_groups;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
-    Input, literal, scalar, unsupported,
+    Input, compared, literal, scalar, unsupported,
 };
 use crate::duckdb::conversion::_helpers::support::tree::{field, flag, node_kind, understood};
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
@@ -58,16 +58,7 @@ pub(crate) fn pattern(
     log: &ProvenanceLog,
 ) -> Result<String, Refusal> {
     let pattern = known_text(node, log)?;
-    let rust_only = ["&&", "--", "~~"].iter().any(|set| pattern.contains(set))
-        || pattern
-            .split(['{', ',', '}'])
-            .any(|part| match part.parse::<u32>() {
-                Ok(count) => count > RE2_REPEAT_LIMIT,
-                Err(error) => matches!(error.kind(), IntErrorKind::PosOverflow),
-            });
-    if rust_only || regex_groups(&pattern).is_none() || regex::Regex::new(&pattern).is_err() {
-        return Err(unsupported("regular expression"));
-    }
+    shared_syntax(&pattern)?;
     let options = options.unwrap_or_default();
     if !options.chars().all(|option| matches!(option, 'c' | 'i')) {
         return Err(unsupported("regular-expression options"));
@@ -75,6 +66,69 @@ pub(crate) fn pattern(
     let insensitive = options.ends_with('i');
     let flags = if insensitive { "(?i-s)" } else { "(?-s)" };
     Ok(format!("{flags}{pattern}"))
+}
+
+/// Refuse a pattern unless it means the same to DuckDB's RE2 and ClickHouse's: no class operation or repetition count only Rust's engine reads, and groups the writer can count.
+fn shared_syntax(pattern: &str) -> Result<(), Refusal> {
+    let rust_only = ["&&", "--", "~~"].iter().any(|set| pattern.contains(set))
+        || pattern
+            .split(['{', ',', '}'])
+            .any(|part| match part.parse::<u32>() {
+                Ok(count) => count > RE2_REPEAT_LIMIT,
+                Err(error) => matches!(error.kind(), IntErrorKind::PosOverflow),
+            });
+    if rust_only || regex_groups(pattern).is_none() || regex::Regex::new(pattern).is_err() {
+        return Err(unsupported("regular expression"));
+    }
+    Ok(())
+}
+
+/// `regexp_matches` and `regexp_full_match` of a pattern read per row, each known pattern passing the checks a constant one does.
+fn row_pattern(
+    name: &str,
+    (s, column): (&str, &str),
+    pattern: &Value,
+    (input, log): (&Input, &ProvenanceLog),
+) -> Result<(String, DuckdbType), Refusal> {
+    for value in input.values(pattern, log)? {
+        match value {
+            Constant::Text(text) => shared_syntax(&text)?,
+            Constant::Null => {}
+            _ => return Err(unsupported("regular expression")),
+        }
+    }
+    let (open, close) = match name {
+        "regexp_full_match" => (r"(?-s)\A(?:", r")\z"),
+        _ => ("(?-s)", ""),
+    };
+    Ok((
+        format!(
+            "toBool(match({s}, concat({}, {column}, {})))",
+            quoted_text(open),
+            quoted_text(close)
+        ),
+        DuckdbType::Boolean,
+    ))
+}
+
+/// `concat_ws` of the present `items`: arrayStringConcat with a known separator, and a separator read per row, which arrayStringConcat cannot take, by folding; DuckDB gives NULL for a NULL separator.
+fn joined(
+    column: &str,
+    items: &[String],
+    separator: &Value,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let parts = format!(
+        "arrayMap(part -> assumeNotNull(part), arrayFilter(part -> part IS NOT NULL, [{}]))",
+        items.join(", ")
+    );
+    if literal(separator, log).is_err() {
+        return Ok(format!(
+            "if({column} IS NULL, NULL, arrayFold((acc, part) -> concat(acc, assumeNotNull({column}), part), arraySlice({parts}, 2), {parts}[1]))"
+        ));
+    }
+    let separator = quoted_text(&known_text(separator, log)?);
+    Ok(format!("arrayStringConcat({parts}, {separator})"))
 }
 
 /// DuckDB's text calls the writer converts; `None` for any other.
@@ -92,6 +146,11 @@ pub(crate) fn text_call(
     }
     let text = DuckdbType::Varchar;
     Ok(Some(match (name, args, nodes) {
+        ("regexp_matches" | "regexp_full_match", [(s, ty), (column, p_ty)], [_, p])
+            if *ty == text && *p_ty == text && literal(p, log).is_err() =>
+        {
+            row_pattern(name, (s, column), p, (input, log))?
+        }
         ("regexp_matches" | "regexp_full_match", [(s, ty), _, rest @ ..], [_, p, options @ ..])
             if *ty == text && rest.len() <= 1 =>
         {
@@ -258,16 +317,9 @@ fn plain_text(
                 _ => (format!("concat({})", parts.join(", ")), text),
             }
         }
-        ("concat_ws", [(_, separator), ..]) if all_spelled && *separator == text => {
-            let separator = quoted_text(&known_text(&nodes[0], log)?);
+        ("concat_ws", [(column, separator), ..]) if all_spelled && *separator == text => {
             let items: Vec<String> = args[1..].iter().map(spelled).collect();
-            (
-                format!(
-                    "arrayStringConcat(arrayMap(part -> assumeNotNull(part), arrayFilter(part -> part IS NOT NULL, [{}])), {separator})",
-                    items.join(", ")
-                ),
-                text,
-            )
+            (joined(column, &items, &nodes[0], log)?, text)
         }
         ("overlay", [(s, a), (r, b), (at, DuckdbType::Signed { .. }), rest @ ..])
             if *a == text && *b == text && rest.len() <= 1 =>
@@ -788,4 +840,39 @@ pub(crate) fn ungraphemed(
     } else {
         base.to_owned()
     })
+}
+
+/// `x COLLATE NOCASE op y` over text: both sides lowercased, refused unless every known value is Latin-1 or emoji, where ClickHouse's lowerUTF8 and DuckDB's lower agree character for character.
+pub(crate) fn nocase(
+    kind: &str,
+    (collation, right): (&Value, &Value),
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let collation = understood(collation, "collation", &["this", "collation"])?;
+    if !field(collation, "collation")
+        .as_str()
+        .is_some_and(|name| name.eq_ignore_ascii_case("nocase"))
+    {
+        return Err(unsupported("collation"));
+    }
+    let lowered = |node: &Value| {
+        let (sql, ty) = scalar(node, input, log)?;
+        let shared = input.values(node, log)?.iter().all(|value| match value {
+            Constant::Text(text) => lowercase_shared(text),
+            _ => matches!(value, Constant::Null),
+        });
+        if ty != DuckdbType::Varchar || !shared {
+            return Err(unsupported("collation"));
+        }
+        Ok(format!("lowerUTF8({sql})"))
+    };
+    let (left, right) = (lowered(field(collation, "this"))?, lowered(right)?);
+    Ok(compared(kind, &left, &right))
+}
+
+/// Whether every character of `text` is Latin-1 or emoji, whose lowercase both engines give alike.
+fn lowercase_shared(text: &str) -> bool {
+    text.chars()
+        .all(|c| matches!(c, '\0'..='\u{ff}' | '\u{1f300}'..='\u{1faff}'))
 }

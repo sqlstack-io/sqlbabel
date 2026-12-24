@@ -11,20 +11,23 @@ use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, unit_type};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
-    AGGREGATES, aggregate, window,
+    AGGREGATES, aggregate, window, within_group,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
-    boundaries, calendar_name, epoch_ms, extract, formatted, interval_cell, interval_part,
-    last_day, parsed, shifted, truncated, utc_text,
+    at_time_zone, boundaries, calendar_name, epoch_ms, extract, formatted, interval_cell,
+    interval_part, last_day, parsed, shifted, truncated, utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_json::{json_call, json_read};
-use crate::duckdb::conversion::_helpers::queries::clickhouse_lists::list_call;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_lambdas::{
+    comprehension, lambda_call,
+};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_lists::{list_call, list_slice};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
     float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
-    like_operator, text_call, text_operator, text_subscript, ungraphemed,
+    like_operator, nocase, text_call, text_operator, text_subscript, ungraphemed,
 };
 use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
@@ -54,7 +57,7 @@ pub(crate) fn quoted(name: &str) -> Result<String, Refusal> {
 
 /// ClickHouse has no nullable array, so a list column holds only non-NULL lists.
 pub(crate) fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
-    if let DuckdbType::List(element) = ty {
+    if let DuckdbType::List(element) | DuckdbType::Array { element, .. } = ty {
         let inner = typed("x", element.get())?;
         let name = inner
             .strip_prefix("CAST(x AS ")
@@ -119,7 +122,13 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
         (Some(Constant::Null), DuckdbType::List(_)) => return Err(unsupported("NULL list")),
         (Some(Constant::Null), _) => "NULL".to_owned(),
         (Some(Constant::Struct(known)), DuckdbType::Struct) => tuple(known)?,
-        (Some(Constant::List(items)), DuckdbType::List(element)) => {
+        (Some(Constant::List(items)), DuckdbType::List(element))
+        | (Some(Constant::List(items)), DuckdbType::Array { element, .. }) => {
+            if let DuckdbType::Array { size, .. } = ty
+                && items.len() != size as usize
+            {
+                return Err(unsupported("array size"));
+            }
             let element = element.get();
             if items
                 .iter()
@@ -139,6 +148,11 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
         }
         (Some(Constant::Double(n)), DuckdbType::Double) if n.is_finite() && !n.is_subnormal() => {
             format!("{n:?}")
+        }
+        (Some(Constant::Double(n)), DuckdbType::Double) if !n.is_finite() => {
+            let sign = if n.is_sign_negative() { "-" } else { "" };
+            let name = if n.is_nan() { "nan" } else { "inf" };
+            format!("{sign}{name}")
         }
         (Some(Constant::Bool(b)), DuckdbType::Boolean) => b.to_string(),
         (Some(span @ Constant::Interval(_)), DuckdbType::Interval) => interval_cell(span)?,
@@ -202,7 +216,7 @@ pub(crate) struct Input {
 
 impl Input {
     /// A column as this input reads it.
-    fn column_sql(&self, name: &str) -> Result<String, Refusal> {
+    pub(crate) fn column_sql(&self, name: &str) -> Result<String, Refusal> {
         let column = quoted(name)?;
         Ok(if self.bare {
             column
@@ -821,6 +835,9 @@ fn call(
     if let (Some(op), [a, b]) = (Arith::function(&name), list(call, "args")) {
         return binary((&name, op), (a, b), input, log);
     }
+    if let Some(converted) = lambda_call(&name, list(call, "args"), input, log) {
+        return converted;
+    }
     if list(call, "args").first().is_some_and(is_map) {
         return map_call(&name, list(call, "args"), input, log);
     }
@@ -1001,6 +1018,53 @@ fn call(
     }
 }
 
+/// `x[i]` and `x[a:b:c]`: a STRUCT field, a map value, a text character or slice, a list element, or a list slice.
+fn subscript(
+    payload: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let node = understood(payload, "subscript", &["this", "index"])?;
+    if let Some(("slice", slice)) = node_kind(field(node, "index")) {
+        let slice = understood(slice, "slice", &["this", "expression", "step", "end_dash"])?;
+        let bound = |name: &str| Some(field(slice, name)).filter(|b| !b.is_null());
+        let list = scalar(field(node, "this"), input, log)?;
+        return list_slice(
+            (&list.0, list.1),
+            (bound("this"), bound("expression"), bound("step")),
+            log,
+        );
+    }
+    if let Some(read) = row_field(field(node, "this"), field(node, "index"), input, log)? {
+        return Ok(read);
+    }
+    if field(node, "this").get("column").is_some()
+        && let (column, DuckdbType::Struct) =
+            column_of(field(node, "this"), &input.scope, unsupported)?
+    {
+        let Some(Constant::Text(key)) = literal(field(node, "index"), log)?.constant else {
+            return Err(unsupported("subscript"));
+        };
+        return member(input, column, &key);
+    }
+    if is_map(field(node, "this")) {
+        let (m, ty) = map_value(field(node, "this"), input, log)?;
+        let key = text_key(field(node, "index"), log)?;
+        return Ok((typed(&format!("{m}[{key}]"), ty)?, ty));
+    }
+    let (s, ty) = scalar(field(node, "this"), input, log)?;
+    if ty == DuckdbType::Varchar {
+        return text_subscript(&s, field(node, "index"), log);
+    }
+    let (i, index) = scalar(field(node, "index"), input, log)?;
+    match (ty, index) {
+        (DuckdbType::List(element), DuckdbType::Signed { .. }) => {
+            element_at((&s, element), (&i, field(node, "index")), input, log)
+        }
+        _ => Err(unsupported("subscript")),
+    }
+}
+
 /// One scalar expression; `x.a` reads a STRUCT field only where no relation is named `x`.
 pub(crate) fn scalar(
     node: &Value,
@@ -1048,42 +1112,23 @@ pub(crate) fn scalar(
         }
         Some((
             "and" | "or" | "not" | "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "between"
-            | "null_safe_eq" | "null_safe_neq",
+            | "null_safe_eq" | "null_safe_neq" | "in",
             _,
         )) => {
             let sql = predicate(node, input, log)?;
             return Ok((format!("toBool({sql})"), DuckdbType::Boolean));
         }
-        Some(("subscript", payload)) => {
-            let node = understood(payload, "subscript", &["this", "index"])?;
-            if let Some(read) = row_field(field(node, "this"), field(node, "index"), input, log)? {
-                return Ok(read);
-            }
-            if field(node, "this").get("column").is_some()
-                && let (column, DuckdbType::Struct) =
-                    column_of(field(node, "this"), &input.scope, unsupported)?
-            {
-                let Some(Constant::Text(key)) = literal(field(node, "index"), log)?.constant else {
-                    return Err(unsupported("subscript"));
-                };
-                return member(input, column, &key);
-            }
-            if is_map(field(node, "this")) {
-                let (m, ty) = map_value(field(node, "this"), input, log)?;
-                let key = text_key(field(node, "index"), log)?;
-                return Ok((typed(&format!("{m}[{key}]"), ty)?, ty));
-            }
-            let (s, ty) = scalar(field(node, "this"), input, log)?;
-            if ty == DuckdbType::Varchar {
-                return text_subscript(&s, field(node, "index"), log);
-            }
-            let (i, index) = scalar(field(node, "index"), input, log)?;
-            return match (ty, index) {
-                (DuckdbType::List(element), DuckdbType::Signed { .. }) => {
-                    element_at((&s, element), (&i, field(node, "index")), input, log)
-                }
-                _ => Err(unsupported("subscript")),
-            };
+        Some(("subscript", payload)) => return subscript(payload, input, log),
+        Some(("array_slice", payload))
+            if matches!(
+                scalar(&payload["this"], input, log),
+                Ok((_, DuckdbType::List(_)))
+            ) =>
+        {
+            let node = understood(payload, "array_slice", &["this", "start", "end"])?;
+            let bound = |name: &str| Some(field(node, name)).filter(|b| !b.is_null());
+            let list = scalar(field(node, "this"), input, log)?;
+            return list_slice((&list.0, list.1), (bound("start"), bound("end"), None), log);
         }
         Some((kind @ ("concat" | "array_slice" | "similar_to" | "glob"), payload)) => {
             return text_operator(kind, payload, input, log);
@@ -1124,6 +1169,8 @@ pub(crate) fn scalar(
             return cast(kind, payload, input, log);
         }
         Some(("function", payload)) => return call(payload, input, log),
+        Some(("at_time_zone", payload)) => return at_time_zone(payload, input, log),
+        Some(("comprehension", payload)) => return comprehension(payload, input, log),
         Some(("case", payload)) => {
             let case = understood(payload, "case", &["whens", "else_"])?;
             let (mut sql, ty) = scalar(field(case, "else_"), input, log)?;
@@ -1445,6 +1492,7 @@ pub(crate) fn predicate(
             let right = predicate(field(pair, "right"), input, log)?;
             Ok(format!("({left} {} {right})", kind.to_ascii_uppercase()))
         }
+        "in" => any_of(payload, input, log),
         "between" => {
             let test = understood(payload, kind, &["this", "low", "high"])?;
             let x = signed(field(test, "this"))?;
@@ -1454,6 +1502,9 @@ pub(crate) fn predicate(
         }
         "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "null_safe_eq" | "null_safe_neq" => {
             let pair = understood(payload, kind, &["left", "right"])?;
+            if let Some(collation) = field(pair, "left").get("collation") {
+                return nocase(kind, (collation, field(pair, "right")), input, log);
+            }
             let (mut left, mut a) = scalar(field(pair, "left"), input, log)?;
             let (mut right, mut b) = scalar(field(pair, "right"), input, log)?;
             match (a, b) {
@@ -1475,23 +1526,52 @@ pub(crate) fn predicate(
             {
                 return Err(unsupported(kind));
             }
-            let op = match kind {
-                "null_safe_eq" => return Ok(format!("isNotDistinctFrom({left}, {right})")),
-                "null_safe_neq" => return Ok(format!("(NOT isNotDistinctFrom({left}, {right}))")),
-                "eq" => "=",
-                "neq" => "!=",
-                "lt" => "<",
-                "lte" => "<=",
-                "gt" => ">",
-                _ => ">=",
-            };
-            Ok(format!("({left} {op} {right})"))
+            Ok(compared(kind, &left, &right))
         }
         _ => match scalar(node, input, log)? {
             (sql, DuckdbType::Boolean) => Ok(sql),
             _ => Err(unsupported("where")),
         },
     }
+}
+
+/// `x [NOT] IN (a, b, ...)` as an OR of equalities, a NULL item kept as NULL: both engines take OR and NOT over three values. A subquery is refused.
+fn any_of(payload: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
+    let test = understood(payload, "in", &["this", "expressions", "not", "query"])?;
+    if !field(test, "query").is_null() || list(test, "expressions").is_empty() {
+        return Err(unsupported("in"));
+    }
+    let mut tests: Vec<String> = Vec::new();
+    for item in list(test, "expressions") {
+        tests.push(match node_kind(item) {
+            Some(("null", _)) => "NULL".to_owned(),
+            _ => {
+                let pair = serde_json::json!({"eq": {"left": field(test, "this"), "right": item}});
+                predicate(&pair, input, log)?
+            }
+        });
+    }
+    let any = format!("({})", tests.join(" OR "));
+    Ok(if flag(test, "not") {
+        format!("(NOT {any})")
+    } else {
+        any
+    })
+}
+
+/// The comparison `kind` of two converted operands.
+pub(crate) fn compared(kind: &str, left: &str, right: &str) -> String {
+    let op = match kind {
+        "null_safe_eq" => return format!("isNotDistinctFrom({left}, {right})"),
+        "null_safe_neq" => return format!("(NOT isNotDistinctFrom({left}, {right}))"),
+        "eq" => "=",
+        "neq" => "!=",
+        "lt" => "<",
+        "lte" => "<=",
+        "gt" => ">",
+        _ => ">=",
+    };
+    format!("({left} {op} {right})")
 }
 
 pub(crate) fn order_key(entry: &Value, scope: &Scope) -> Result<(String, String), Refusal> {
@@ -1745,6 +1825,9 @@ fn projection(
         {
             aggregates += 1;
             aggregate(value, input, log, "")?
+        } else if value.get("within_group").is_some() {
+            aggregates += 1;
+            within_group(value, input, log)?
         } else if let Some(payload) = value.get("window_function") {
             if key.is_some() {
                 return Err(unsupported("grouped window"));

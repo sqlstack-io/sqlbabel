@@ -166,7 +166,6 @@ impl Dialect {
         parser.parse_standalone_data_type_if_present()
     }
 
-    #[cfg(test)]
     /// Parse a standalone data type using per-call complexity limits.
     pub(crate) fn parse_data_type_with_options(
         &self,

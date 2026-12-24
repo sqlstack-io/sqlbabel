@@ -9,7 +9,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, column_of, literal, order_key, predicate, quoted, temporal_text, typed, unsupported,
 };
 use crate::duckdb::conversion::_helpers::support::tree::{
-    Payload, field, list, node_kind, understood,
+    Payload, field, flag, list, node_kind, understood,
 };
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, CURRENT_ROW_BOUND, DOUBLE_ZERO, UNBOUNDED_FOLLOWING, UNBOUNDED_PRECEDING,
@@ -24,7 +24,7 @@ const HALF: f64 = 0.5;
 const EXACT_WEIGHT_LEVELS: [f64; 3] = [0.0, HALF, 1.0];
 
 /// The DuckDB aggregate names the writer converts.
-pub(crate) const AGGREGATES: [&str; 29] = [
+pub(crate) const AGGREGATES: [&str; 31] = [
     "count",
     "sum",
     "min",
@@ -54,6 +54,8 @@ pub(crate) const AGGREGATES: [&str; 29] = [
     "quantile_cont",
     "median",
     "regr_count",
+    "list",
+    "array_agg",
 ];
 
 pub(crate) fn aggregate(
@@ -88,6 +90,9 @@ pub(crate) fn aggregate(
     if matches!(name, "string_agg" | "listagg" | "group_concat") && over.is_empty() {
         return joined_text(call, filter.as_deref(), input, log);
     }
+    if matches!(name, "list" | "array_agg") && over.is_empty() && filter.is_none() && !distinct {
+        return ordered_list(call, input, log);
+    }
     if !list(call, "order_by").is_empty() {
         return Err(unsupported(name));
     }
@@ -98,7 +103,7 @@ pub(crate) fn aggregate(
         if !over.is_empty() || filter.is_some() || distinct {
             return Err(unsupported(name));
         }
-        return order_statistic(name, list(call, "args"), input, log);
+        return order_statistic((name, false), list(call, "args"), input, log);
     }
     if let [arg, val] = list(call, "args") {
         let extreme = arg_extreme(name, (arg, val), input, log)?;
@@ -210,9 +215,52 @@ fn negative_zero(values: &[Constant]) -> bool {
     )
 }
 
-/// DuckDB's order statistics over the sorted present values: a discrete quantile picks the value DuckDB's index max(1, n - floor(n * (1 - q))) names, in integers for a DECIMAL level, a continuous one at a level of 0, 0.5 or 1 weighs the neighbours of (n - 1) * q, and regr_count counts rows with both values. DuckDB fuses the weighting into one multiply-add, which ClickHouse lacks; halves and wholes keep both products exact, so the two agree only at those levels.
+/// `percentile_cont(q)` and `percentile_disc(q) WITHIN GROUP (ORDER BY x)`: DuckDB's quantile_cont and quantile_disc of `x`, ranked from the largest where the key is DESC.
+pub(crate) fn within_group(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let _rule = log.rule(AGGREGATE_RULE);
+    let Some(("within_group", group)) = node_kind(node) else {
+        return Err(unsupported("within_group"));
+    };
+    let group = understood(group, "within_group", &["this", "order_by"])?;
+    let Some((kind @ ("function" | "aggregate_function"), call)) = node_kind(field(group, "this"))
+    else {
+        return Err(unsupported("within_group"));
+    };
+    let call = understood(
+        call,
+        kind,
+        &["name", "args", "set_quantifier", "filter", "order_by"],
+    )?;
+    let name = field(call, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let quantile = match name.as_str() {
+        "percentile_cont" => "quantile_cont",
+        "percentile_disc" => "quantile_disc",
+        _ => return Err(unsupported(&name)),
+    };
+    let ([key], [level]) = (list(group, "order_by"), list(call, "args")) else {
+        return Err(unsupported(&name));
+    };
+    if field(call, "set_quantifier").as_str() != Some("none")
+        || !field(call, "filter").is_null()
+        || !list(call, "order_by").is_empty()
+    {
+        return Err(unsupported(&name));
+    }
+    let key = understood(key, "ordered", &["this", "desc", "nulls_first"])?;
+    let args = [field(key, "this").clone(), level.clone()];
+    order_statistic((quantile, flag(key, "desc")), &args, input, log)
+}
+
+/// DuckDB's order statistics over the sorted present values: a discrete quantile picks the value DuckDB's index max(1, n - floor(n * (1 - q))) names, in integers for a DECIMAL level, a continuous one at a level of 0, 0.5 or 1 weighs the neighbours of (n - 1) * q, and regr_count counts rows with both values; ranking from the largest where `descending` takes the quantile at 1 - q, exact at each of those levels. DuckDB fuses the weighting into one multiply-add, which ClickHouse lacks; halves and wholes keep both products exact, so the two agree only at those levels.
 fn order_statistic(
-    name: &str,
+    (name, descending): (&str, bool),
     args: &[Value],
     input: &Input,
     log: &ProvenanceLog,
@@ -272,6 +320,7 @@ fn order_statistic(
         }
         _ => return Err(unsupported("quantile level")),
     };
+    let q = if descending { 1.0 - q } else { q };
     let signed_zero = negative_zero(&input.values(arg, log)?);
     let continuous = matches!(name, "median" | "quantile_cont");
     let tiny = input
@@ -285,7 +334,12 @@ fn order_statistic(
     if signed_zero || (continuous && !numeric) || (!continuous && !numeric && !orderable(&ty)) {
         return Err(unsupported(name));
     }
-    let sorted = format!("arraySort(groupArray({sql}))");
+    let sort = if descending && !continuous {
+        "arrayReverseSort"
+    } else {
+        "arraySort"
+    };
+    let sorted = format!("{sort}(groupArray({sql}))");
     if !continuous {
         let pick = format!("if({count} = 0, NULL, arrayElement({sorted}, {index}))");
         return Ok((typed(&pick, ty)?, ty));
@@ -350,6 +404,48 @@ fn joined_text(
         "if(count({text}) = 0, NULL, arrayStringConcat(arrayMap(pair -> tupleElement(pair, 2), {sort}({pairs})), {separator}))"
     );
     Ok((typed(&sql, DuckdbType::Varchar)?, DuckdbType::Varchar))
+}
+
+/// DuckDB's list and array_agg sorted on one key, NULL elements kept, refused unless the key is the column or holds no NULL or repeated value, and over no rows, where DuckDB gives NULL and ClickHouse has no NULL array.
+fn ordered_list(
+    call: &Payload,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let [arg] = list(call, "args") else {
+        return Err(unsupported("list"));
+    };
+    let (column, ty) = column_of(arg, &input.scope, unsupported)?;
+    let [entry] = list(call, "order_by") else {
+        return Err(unsupported("unordered list"));
+    };
+    let entry = understood(entry, "order_by", &["this", "desc", "nulls_first"])?;
+    let (key, key_ty) = column_of(field(entry, "this"), &input.scope, unsupported)?;
+    if matches!(ty, DuckdbType::List(_) | DuckdbType::Struct)
+        || !orderable(key_ty)
+        || input.rows.is_empty()
+        || flag(entry, "desc")
+        || flag(entry, "nulls_first")
+    {
+        return Err(unsupported("list"));
+    }
+    if key != column {
+        let mut seen: Vec<String> = Vec::new();
+        for value in input.values(field(entry, "this"), log)? {
+            match order_value(&value)? {
+                Some(k) if !seen.contains(&k) => seen.push(k),
+                _ => return Err(unsupported("tied list key")),
+            }
+        }
+    }
+    let pairs = format!(
+        "groupArray(tuple(`src`.{}, `src`.{}))",
+        quoted(key)?,
+        quoted(column)?
+    );
+    let ty = DuckdbType::list_of(*ty);
+    let sql = format!("arrayMap(pair -> tupleElement(pair, 2), arraySort({pairs}))");
+    Ok((typed(&sql, ty)?, ty))
 }
 
 /// Which rows an arg_min or arg_max variant reads: rows with both values, rows with a value, or every row with NULL values ranked last.

@@ -10,22 +10,27 @@ pub(crate) fn parse_guarded(
     dialect: Dialect,
     max_call_depth: usize,
 ) -> Result<Vec<Expression>, ParseFailure> {
-    let options = ParseOptions {
-        complexity_guard: Some(ComplexityGuardOptions {
-            max_function_call_depth: Some(max_call_depth),
-            ..ComplexityGuardOptions::default()
-        }),
-    };
     sqlbabel_syntax_snowflake::parse_statements_with(
         sql,
         dialect,
-        &options,
+        &guarded_options(max_call_depth),
         CallMode::FaithfulLocated,
     )
     .map_err(|error| failure(&error))
 }
 
-fn failure(error: &Error) -> ParseFailure {
+/// The shared parser's limits with `max_call_depth` nested function calls allowed.
+pub(crate) fn guarded_options(max_call_depth: usize) -> ParseOptions {
+    ParseOptions {
+        complexity_guard: Some(ComplexityGuardOptions {
+            max_function_call_depth: Some(max_call_depth),
+            ..ComplexityGuardOptions::default()
+        }),
+    }
+}
+
+/// A shared-parser error as a failure with its location.
+pub(crate) fn failure(error: &Error) -> ParseFailure {
     let location = match error {
         Error::Tokenize {
             line,
