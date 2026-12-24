@@ -18,7 +18,6 @@ use sqlbabel_blocks::variants::main::json_array_cat::json_array_cat;
 use sqlbabel_blocks::variants::main::json_array_compact::json_array_compact;
 use sqlbabel_blocks::variants::main::json_array_construct::json_array_construct;
 use sqlbabel_blocks::variants::main::json_array_construct_compact::json_array_construct_compact;
-use sqlbabel_blocks::variants::main::json_array_contains::json_array_contains;
 use sqlbabel_blocks::variants::main::json_array_except::json_array_except;
 use sqlbabel_blocks::variants::main::json_array_position::json_array_position;
 use sqlbabel_blocks::variants::main::json_is_kind::json_is_kind;
@@ -440,11 +439,11 @@ fn array_search(
     }
     let (untainted, sourced) = context.typed.since(reads);
     compared_by_text((untainted, sourced && !label), construct, context)?;
-    Ok(if position {
-        json_array_position((sql, &array.sql), context.log)
-    } else {
-        json_array_contains((sql, &array.sql), context.log)
-    })
+    if position {
+        return Ok(json_array_position((sql, &array.sql), context.log));
+    }
+    marked("snowflake.array_contains", &[sql, &array.sql], context.log)
+        .map_err(|reason| missing(construct.clone(), reason))
 }
 
 /// ARRAY_CONSTRUCT, or with `compact` ARRAY_CONSTRUCT_COMPACT, of `values`, held when typed.
