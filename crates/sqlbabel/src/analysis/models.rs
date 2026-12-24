@@ -11,6 +11,7 @@ use std::path::PathBuf;
 use crate::analysis::errors::CasePreparationError;
 use serde::Serialize;
 use sqlbabel_blocks::layout::main::checked_layout::checked_layout;
+use sqlbabel_blocks::steps::models::StepSite;
 use sqlbabel_convert::snowflake::analysis::main::analyze::analyze;
 use sqlbabel_convert::snowflake::analysis::models::Analysis;
 use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_catalogue;
@@ -244,6 +245,23 @@ impl PipelineConverter {
             options,
             python,
         })
+    }
+
+    /// The SQL of a Snowflake case's one converted statement and the step sites in it, or nothing when it has no sites or its conversion refuses.
+    pub fn step_sites(&self, case: &LoadedCase) -> Option<(String, Vec<StepSite>)> {
+        if !case.source_dialect.is_snowflake() {
+            return None;
+        }
+        let analysis: Analysis = self.snowflake_case(case).ok()?.analysis;
+        match (
+            analysis.refusals.is_empty(),
+            analysis.conversions.as_slice(),
+        ) {
+            (true, [converted]) if !converted.step_sites.is_empty() => {
+                Some((converted.sql.clone(), converted.step_sites.clone()))
+            }
+            _ => None,
+        }
     }
 }
 

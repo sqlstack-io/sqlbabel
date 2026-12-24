@@ -11,6 +11,7 @@ use sqlbabel_convert::duckdb::analysis::main::analyze_catalogue_effect::analyze_
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
+use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_steps::analyze_databricks_steps;
 
 fn effect_link(row: &Value) -> Option<Value> {
     let source = &row["conversion"];
@@ -64,6 +65,29 @@ fn effect_link(row: &Value) -> Option<Value> {
     }))
 }
 
+/// The Databricks program of a case whose reader placed step calls Databricks lowers, when it has no setup beyond the reader's H3 extension.
+fn step_link(row: &Value) -> Option<Value> {
+    let source = &row["conversion"];
+    let sql = source["step_sql"]["databricks"].as_str()?;
+    let setup = source["setup"].as_array()?;
+    if !(setup.is_empty() || *setup == [LOAD_H3]) {
+        return None;
+    }
+    let program = analyze_databricks_steps(sql).ok()?;
+    if !program.setup.is_empty() || program.warning.is_some() {
+        return None;
+    }
+    let mut link = json!({
+        "mode": row["mode"], "ref": row["ref"], "sql": program.sql,
+        "setup": program.setup, "provenance": program.provenance,
+        "profile": "dbx-default-v1",
+    });
+    if !setup.is_empty() {
+        link["closed_setup"] = source["setup"].clone();
+    }
+    Some(link)
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let mut out = io::BufWriter::new(io::stdout().lock());
     for line in io::stdin().lock().lines() {
@@ -78,10 +102,14 @@ fn main() -> Result<(), Box<dyn Error>> {
         let (Some(sql), Some(setup)) = (source["sql"].as_str(), source["setup"].as_array()) else {
             continue;
         };
-        if setup.is_empty() {
+        if !source["python"].is_null() || row["overrides"] != json!([]) {
             continue;
         }
-        if !source["python"].is_null() || row["overrides"] != json!([]) {
+        if let Some(link) = step_link(&row) {
+            writeln!(out, "{link}")?;
+            continue;
+        }
+        if setup.is_empty() {
             continue;
         }
         let input = setup

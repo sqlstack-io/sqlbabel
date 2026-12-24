@@ -1,6 +1,6 @@
 //! Export both conversion modes, including refusals, without executing emitted SQL.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
 use std::fs;
 use std::io::{self, Write};
@@ -9,6 +9,8 @@ use std::path::Path;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlbabel::analysis::models::PipelineConverter;
+use sqlbabel_blocks::steps::main::rewritten::rewritten;
+use sqlbabel_convert::duckdb::analysis::main::step_lowering::step_lowering;
 use sqlbabel_convert::snowflake::analysis::models::ConversionChoices;
 use sqlbabel_convert::snowflake::session::main::configured_options::configured_options;
 use sqlbabel_evidence::cases::main::load_cases::load_cases;
@@ -17,6 +19,9 @@ use sqlbabel_evidence::results::main::load_result::load_result;
 use sqlbabel_evidence::verify::models::{Conversion, EffectConversion};
 use sqlbabel_evidence::verify::types::CaseConverter;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
+
+/// The writers a step can lower for, as step proofs name them.
+const STEP_WRITERS: [&str; 3] = ["bigquery", "clickhouse", "databricks"];
 
 fn conversion(reader: &PipelineConverter, case: &LoadedCase) -> Value {
     if case.effect.is_some() {
@@ -42,15 +47,43 @@ fn conversion(reader: &PipelineConverter, case: &LoadedCase) -> Value {
             raises,
             provenance,
             python,
-        } => json!({
-            "setup": setup, "sql": sql, "raises": raises, "provenance": provenance,
-            "python": python.map(|replay| replay.functions),
-        }),
+        } => {
+            let mut converted = json!({
+                "setup": setup, "sql": sql, "raises": raises, "provenance": provenance,
+                "python": python.map(|replay| replay.functions),
+            });
+            if let Some((steps, step_sql)) = step_programs(reader, case, &sql) {
+                converted["steps"] = json!(steps);
+                converted["step_sql"] = json!(step_sql);
+            }
+            converted
+        }
         Conversion::Refused {
             reasons,
             constructs,
         } => json!({"refusal": reasons, "constructs": constructs}),
     }
+}
+
+/// The steps a Snowflake case's conversion `sql` holds, and for each writer lowering one, `sql` with those sites written as step calls; nothing when its sites belong to other SQL.
+fn step_programs(
+    reader: &PipelineConverter,
+    case: &LoadedCase,
+    sql: &str,
+) -> Option<(BTreeSet<String>, BTreeMap<&'static str, String>)> {
+    let (converted, sites) = reader.step_sites(case)?;
+    if converted != sql {
+        return None;
+    }
+    let steps: BTreeSet<String> = sites.iter().map(|site| site.step.clone()).collect();
+    let mut programs: BTreeMap<&'static str, String> = BTreeMap::new();
+    for writer in STEP_WRITERS {
+        let lowered = rewritten(sql, &sites, |id| step_lowering(writer, id).is_some());
+        if lowered != sql {
+            programs.insert(writer, lowered);
+        }
+    }
+    Some((steps, programs))
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
