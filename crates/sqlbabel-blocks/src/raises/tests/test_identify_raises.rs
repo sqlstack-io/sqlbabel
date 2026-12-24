@@ -25,6 +25,15 @@ fn given_guarded_sql_when_identifying_raises_then_ids_follow_the_expression_cont
             expected_same: false,
         },
         SameIdTestCase {
+            description: "step markers, whose nonce differs per conversion, do not change the ID",
+            left: format!(
+                "\u{E000}0123456789abcdefs0\u{E001}{}\u{E000}0123456789abcdef/s0\u{E001}",
+                guarded("b")
+            ),
+            right: guarded("b"),
+            expected_same: true,
+        },
+        SameIdTestCase {
             description: "an inner raise identified already does not change the outer ID",
             left: format!("COALESCE({}, {})", guarded("b"), raised("numeric_range: x")),
             right: format!(
