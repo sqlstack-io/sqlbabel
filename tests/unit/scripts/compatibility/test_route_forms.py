@@ -208,6 +208,49 @@ def test_given_two_shape_columns_when_closing_sites_then_require_parsable_operan
 @pytest.mark.parametrize(
     "test_case",
     (
+        RoutePairTestCase(
+            "points have one vertex each",
+            "'POINT(0 0)'",
+            "4326",
+            ("0123456789ab", "00000000000d", "0000000000a1"),
+        ),
+        RoutePairTestCase(
+            "a line has several vertices",
+            "'LINESTRING(0 0,1 1)'",
+            "4326",
+            ("0123456789ab", "00000000000d"),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_point_measures_when_closing_sites_then_require_single_vertices_and_a_literal_divisor(
+    test_case: RoutePairTestCase,
+) -> None:
+    def shape(column: str) -> str:
+        return (
+            f'list_transform([list_transform(["INPUT"."{column}"], lambda raw: raw)[1]],lambda s: '
+            "list_transform([row(s,NULL)],lambda g: CASE WHEN g[1] IS NULL THEN CAST(CAST("
+            "'sqlbabel:100256#0123456789ab: Error parsing geometry input' AS INTEGER) AS \"NULL\") "
+            f"ELSE struct_pack(wkt := g[1], srid := {test_case.reference}) END)[1])[1]"
+        )
+
+    sql: str = (
+        'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
+        f'{test_case.point} AS "V", \'POINT(0 1)\' AS "W") '
+        "SELECT (CASE WHEN CAST(CAST(1000 AS DECIMAL(4,0)) AS DOUBLE) = 0 THEN CAST(CAST("
+        "'sqlbabel:100051#00000000000d: Division by zero' AS INTEGER) AS \"NULL\") ELSE "
+        f"list_transform([row({shape('V')},{shape('W')})], lambda pair: CASE WHEN "
+        "len(p)<>1 OR len(q)<>1 THEN CAST(CAST('sqlbabel:100344#0000000000a1: Expected two "
+        'points\' AS INTEGER) AS "NULL") END)[1] / 1000 END) AS "KM" FROM "INPUT"'
+    )
+    program: Row = {"sql": "WITH `INPUT` AS (SELECT 1) SELECT CASE `V` END"}
+    row: Row = {"conversion": {"sql": sql, "setup": []}}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         RouteVectorTestCase("half units", "-999.5", ("0123456789ab", "fedcba987654")),
         RouteVectorTestCase("quarter units", "1.25", ()),
         RouteVectorTestCase("outside bound", "1000", ()),

@@ -131,8 +131,10 @@ from scripts.compatibility.constants import (
     SUPPLEMENT,
     TEXT_KEYS,
     TEXT_SHAPE_INPUT,
+    THOUSANDS_DIVISION,
     TO_ARRAY_CHECK,
     TO_ARRAY_USE,
+    TWO_POINTS,
     UNION_CHECK,
     UNION_ROWS,
     UNION_VALUES,
@@ -1074,6 +1076,7 @@ def _pair_sites(*, query: str, projection: str) -> set[str]:
         rf"|POLYGON\(\(({pair})(?:,{pair}){{2,3}},\1\)\))'|CAST\(NULL AS VARCHAR\)"
     )
     literal: str = r"('[^']*'|CAST\(NULL AS VARCHAR\))"
+    points: bool = True
     for index, branch in enumerate(query.split(" UNION ALL SELECT ")):
         cell: str = re.sub(r"^CAST\(\d+ AS DECIMAL\(\d+,0\)\)", "", branch.removeprefix("SELECT "))
         layout: str = (
@@ -1084,6 +1087,9 @@ def _pair_sites(*, query: str, projection: str) -> set[str]:
         operands: re.Match[str] | None = re.fullmatch(layout, cell)
         if not operands or not all(re.fullmatch(shape, operand) for operand in operands.groups()):
             return set()
+        points = points and not any(
+            operand.startswith(("'LINE", "'POLY")) for operand in operands.groups()
+        )
     tags: Counter[str] = Counter(
         re.findall(
             r"CAST\('sqlbabel:100256#([a-f0-9]{12}): Error parsing geometry input' AS INTEGER\)",
@@ -1094,6 +1100,9 @@ def _pair_sites(*, query: str, projection: str) -> set[str]:
         tags.values()
     ):
         return set()
+    tags.update(re.findall(THOUSANDS_DIVISION, projection))
+    if points:
+        tags.update(re.findall(TWO_POINTS, projection))
     if len(set(re.findall(r"struct_pack\(wkt := g\[1\], srid := ([^)]+)\)", projection))) == 1:
         tags.update(
             re.findall(
@@ -1112,7 +1121,7 @@ def _shape_sites(sql: str) -> set[str]:
     ):
         return set()
     if query.endswith(' AS "W"'):
-        return _rectangle_sites(query=query, projection=projection) or _pair_sites(
+        return _rectangle_sites(query=query, projection=projection) | _pair_sites(
             query=query, projection=projection
         )
     if query.split(" UNION ALL SELECT ")[0].endswith(' AS "W"'):
@@ -1151,13 +1160,7 @@ def _shape_sites(sql: str) -> set[str]:
         tags.values()
     ):
         return set()
-    tags.update(
-        re.findall(
-            r"CASE WHEN CAST\(CAST\(1000 AS DECIMAL\(4,0\)\) AS DOUBLE\) = 0 THEN "
-            r"CAST\(CAST\('sqlbabel:100051#([a-f0-9]{12}): Division by zero' AS INTEGER\)",
-            projection,
-        )
-    )
+    tags.update(re.findall(THOUSANDS_DIVISION, projection))
     return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
 
 

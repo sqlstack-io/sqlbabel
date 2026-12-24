@@ -241,9 +241,9 @@ CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "ec8168fafe576d6a0e46a303de346af54c15612426ea048bab817d19767ea932"
+ROUTE_REPLAY: str = "eaf4236966c8c1e4275bc6d6a04326ce171170c473b0af0166b09630232c58a0"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
-ROUTE_OBSERVATIONS: str = "20fdeba32b0909a556b697a9269c7b2c20dafb66a2ee70fb9369fad0b1036404"
+ROUTE_OBSERVATIONS: str = "80ea1af6a78ec35f52f502d8037aa5999523f52c9a4b453cf86b666274b1d049"
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"
 FROZEN_PERCENTILE: str = "f28f371438c4ac88435dab591cd461cc9b47957ee669ee1e53538d62616ccba3"
@@ -427,6 +427,16 @@ CLOSED_TEXT_ELSE: str = "ELSE CAST(RAISE_ERROR('a text outside the closed input'
 PARSE_LAMBDAS: tuple[str, ...] = ("number_trimmed", "float_trimmed")
 PARSE_INPUT: str = r"list_transform\(\[trim\((.*?), \(' ' \|\| chr\(9\)"
 LITERAL_TEXT: str = r"'(?:[^']|'')*'"
+# The reader's guard on a nonzero literal divisor of 1000, as in a metres-to-kilometres conversion.
+THOUSANDS_DIVISION: str = (
+    r"CASE WHEN CAST\(CAST\(1000 AS DECIMAL\(4,0\)\) AS DOUBLE\) = 0 THEN "
+    r"CAST\(CAST\('sqlbabel:100051#([a-f0-9]{12}): Division by zero' AS INTEGER\)"
+)
+# The reader's azimuth guard, which fires only when an operand has more than one point.
+TWO_POINTS: str = (
+    r"CASE WHEN len\(p\)<>1 OR len\(q\)<>1 THEN "
+    r"CAST\(CAST\('sqlbabel:100344#([a-f0-9]{12}): Expected two points' AS INTEGER\)"
+)
 CONSTANT_NUMBER: str = r"SELECT CAST\('-?\d+(?:\.\d+)?' AS DECIMAL\(\d+,\d+\)\) AS `\w+`"
 MAX_ZIP_FIELDS: int = 9
 VECTOR_BOUND: int = 65536
