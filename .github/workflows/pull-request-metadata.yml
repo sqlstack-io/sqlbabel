@@ -63,7 +63,7 @@ jobs:
 
       # A pull request that changes a file coverage/protected-paths.toml lists needs a comment opening
       # with "Approved at <head SHA>" (docs/coverage.md, Protected changes).
-      - name: Require the Auditor's approval of protected changes
+      - name: Require a reviewer's approval of protected changes
         if: github.event_name != 'merge_group'
         env:
           GH_TOKEN: ${{ github.token }}

@@ -6,7 +6,7 @@ from scripts.protected_changes.main.check import run_protected_check
 
 
 def main(argv: list[str] | None = None) -> int:
-    """List the protected files a branch changes, which need the Auditor's exact-head approval."""
+    """List the protected files a branch changes, which need a reviewer's exact-head approval."""
     return run_protected_check(argv)
 
 

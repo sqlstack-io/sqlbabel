@@ -1,4 +1,4 @@
-# Files whose changes decide what SQLBabel credits or refuses, so a change to one needs the Auditor's
+# Files whose changes decide what SQLBabel credits or refuses, so a change to one needs a reviewer's
 # approval of the exact head. `make protected-changes` lists the ones a branch changes; `*` matches
 # across folders. This file is itself protected.
 paths = [

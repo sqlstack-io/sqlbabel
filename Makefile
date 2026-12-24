@@ -281,7 +281,7 @@ step-proofs: gate-build python-module
 	  LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel step-proofs --evidence "$$evidence"
 
 # Lists the files coverage/protected-paths.toml protects that this branch changes since BASE. Pull
-# Request Metadata also requires the Auditor's approval of the head when there are any.
+# Request Metadata also requires a reviewer's approval of the head when there are any.
 protected-changes: BASE ?= $(EVIDENCE_BASE)
 protected-changes:
 	uv run python -m scripts.check_protected_changes --base $(BASE)
