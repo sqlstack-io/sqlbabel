@@ -21,7 +21,7 @@ use crate::duckdb::conversion::_helpers::databricks::steps::{operands, site_mess
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::tree::{outside, understood};
-use crate::duckdb::conversion::constants::{LIST_RULE, STEP_HOLES};
+use crate::duckdb::conversion::constants::{CARDINALITY, LIST_RULE, MAP_EXTRACT_VALUE, STEP_HOLES};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 /// The reader's map types, the Databricks type, and whether keys are whole numbers.
@@ -543,7 +543,7 @@ pub(super) fn value_precision(call: &Value) -> Result<Option<u8>, Refusal> {
     let Ok((name, [arg, _])) = scalar(call) else {
         return Ok(None);
     };
-    let (true, Some(Step::Built(pairs, _, false))) = (name == "map_extract_value", parse(arg)?)
+    let (true, Some(Step::Built(pairs, _, false))) = (name == MAP_EXTRACT_VALUE, parse(arg)?)
     else {
         return Ok(None);
     };
@@ -573,7 +573,7 @@ pub(super) fn map_read(
     };
     if !matches!(
         (name.as_str(), rest),
-        ("cardinality", []) | ("map_extract_value", [_])
+        (CARDINALITY, []) | (MAP_EXTRACT_VALUE, [_])
     ) {
         return Ok(None);
     }

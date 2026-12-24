@@ -59,6 +59,8 @@ pub(crate) const STRING_SPLIT: &str = "string_split";
 pub(crate) const VERTEX_SEPARATOR: &str = ",";
 /// DuckDB's count of a map's entries.
 pub(crate) const CARDINALITY: &str = "cardinality";
+/// DuckDB's read of the value a map holds at a key.
+pub(crate) const MAP_EXTRACT_VALUE: &str = "map_extract_value";
 /// DuckDB's extraction of every regular expression match from a text.
 pub(crate) const REGEXP_EXTRACT_ALL: &str = "regexp_extract_all";
 /// A plain decimal numeral whose matches parse to the same DOUBLE on both engines.
