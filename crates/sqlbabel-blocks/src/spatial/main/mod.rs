@@ -10,6 +10,7 @@ pub mod detects_format;
 pub mod distance;
 pub mod geohash;
 pub mod geohash_axis;
+pub mod geohash_cell;
 pub mod make_point;
 pub mod members;
 pub mod mercator;

@@ -7,6 +7,9 @@ use sqlbabel_blocks::spatial::main::bounds::bounds;
 use sqlbabel_blocks::spatial::main::coordinates::coordinates;
 use sqlbabel_blocks::spatial::main::geohash::geohash as decode_geohash;
 use sqlbabel_blocks::spatial::main::geohash_axis::geohash_axis;
+use sqlbabel_blocks::spatial::main::geohash_cell::{
+    cell_contains as contains_formula, geohash_cell,
+};
 use sqlbabel_blocks::spatial::main::mercator::{mercator, target_srid};
 use sqlbabel_blocks::spatial::main::{
     buffer::buffer, centre_or_box::centre_or_box, overlay::overlay,
@@ -106,11 +109,7 @@ fn geography_cell(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusa
     if hash.data_type != SnowflakeType::Varchar {
         return Ok(None);
     }
-    let guard = raised("Expected a lowercase geohash cell of at most ten characters");
-    Ok(Some(format!(
-        "list_transform([{}],lambda h: CASE WHEN h IS NULL THEN NULL WHEN regexp_full_match(h,'[0-9bcdefghjkmnpqrstuvwxyz]{{1,20}}') AND least(len(h),{precision})<=10 THEN left(h,{precision}) ELSE CAST({guard} AS VARCHAR) END)[1]",
-        hash.sql
-    )))
+    Ok(Some(geohash_cell(&hash.sql, &precision.to_string())))
 }
 
 pub(super) fn cell_key(node: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
@@ -141,20 +140,7 @@ pub(super) fn cell_contains(
     if !(x.abs() < LONGITUDE_LIMIT && y.abs() < LATITUDE_LIMIT) {
         return Ok(None);
     }
-    let bounds = [(1, 360, "0"), (1, 360, "1"), (2, 180, "0"), (2, 180, "1")]
-        .map(|(start, span, offset)| geohash_axis(start, span, offset))
-        .join(",");
-    let guard = raised("Geohash point near a cell edge or pole");
-    let sql = format!(
-        "list_transform([{cell}],lambda h: CASE WHEN h IS NULL THEN NULL ELSE \
-         list_transform([array_to_string(list_transform(string_split(h,''),lambda c: lpad(bin(strpos('{GEOHASH_DIGITS}',c)-1),5,'0')),'')],lambda bits: \
-         list_transform([[{bounds}]],lambda b: CASE WHEN b[3]<=-90 OR b[4]>=90 THEN {guard} \
-         WHEN {x}<b[1]-1e-8 OR {x}>b[2]+1e-8 THEN FALSE WHEN {x}<=b[1]+1e-8 OR {x}>=b[2]-1e-8 THEN {guard} ELSE \
-         list_transform([cos(radians(b[2]-b[1])/2)],lambda c: CASE \
-         WHEN {y} BETWEEN greatest(b[3],degrees(atan(tan(radians(b[3]))/c)))+1e-8 AND least(b[4],degrees(atan(tan(radians(b[4]))/c)))-1e-8 THEN TRUE \
-         WHEN {y}<least(b[3],degrees(atan(tan(radians(b[3]))/c)))-1e-8 OR {y}>greatest(b[4],degrees(atan(tan(radians(b[4]))/c)))+1e-8 THEN FALSE \
-         ELSE {guard} END)[1] END)[1])[1] END)[1]"
-    );
+    let sql = contains_formula(&cell, &lon, &lat);
     Ok(Some(Emitted::new(sql, SnowflakeType::Boolean)))
 }
 
