@@ -126,3 +126,35 @@ fn given_a_valid_proof_when_the_writer_lowering_changes_then_the_proof_no_longer
         );
     }
 }
+
+#[test]
+fn given_a_refused_step_when_the_writer_lowers_it_then_the_refusal_no_longer_counts() {
+    let test_cases = [
+        BoundLoweringTestCase {
+            description: "the writer has no lowering of the step it refuses",
+            lowering: no_lowering,
+            expected_problems: vec![],
+        },
+        BoundLoweringTestCase {
+            description: "the writer lowers a step its evidence refuses, so nothing proves what it emits",
+            lowering: proven_lowering,
+            expected_problems: vec!["clickhouse: test.double is refused, but the writer lowers it"],
+        },
+    ];
+    for test_case in test_cases {
+        let evidence = tempfile::tempdir().expect("temporary directory");
+        let path = evidence.path().join("steps/clickhouse/refusals.toml");
+        std::fs::create_dir_all(path.parent().expect("a parent")).expect("directory");
+        std::fs::write(path, REFUSED).expect("the file is written");
+        let problems = step_problems(
+            evidence.path(),
+            (&["test.double"], &["clickhouse"]),
+            test_case.lowering,
+        );
+        assert_eq!(
+            problems, test_case.expected_problems,
+            "{}",
+            test_case.description
+        );
+    }
+}
