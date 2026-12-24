@@ -1,19 +1,19 @@
 //! Named reader steps: a reader block's own formula, matched with its operands left open.
 
 use serde_json::Value;
+use sqlbabel_blocks::h3::main::h3_cell_list::h3_cell_list;
+use sqlbabel_blocks::h3::main::h3_compact_action::h3_compact_action;
+use sqlbabel_blocks::h3::main::h3_grid_disk::h3_grid_disk;
+use sqlbabel_blocks::h3::main::h3_ordered_cells::h3_ordered_cells;
+use sqlbabel_blocks::h3::main::h3_ordered_json::h3_ordered_json;
+use sqlbabel_blocks::h3::main::h3_polygon_cells::h3_polygon_cells;
+use sqlbabel_blocks::h3::main::h3_uncompact_action::h3_uncompact_action;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::spatial::constants::{H3_COMPACT_CELLS, H3_WKT_COORD};
-use sqlbabel_blocks::spatial::main::h3_cell_list::h3_cell_list;
-use sqlbabel_blocks::spatial::main::h3_compact_action::h3_compact_action;
-use sqlbabel_blocks::spatial::main::h3_grid_disk::h3_grid_disk;
-use sqlbabel_blocks::spatial::main::h3_ordered_cells::h3_ordered_cells;
-use sqlbabel_blocks::spatial::main::h3_ordered_json::h3_ordered_json;
-use sqlbabel_blocks::spatial::main::h3_polygon_cells::h3_polygon_cells;
-use sqlbabel_blocks::spatial::main::h3_uncompact_action::h3_uncompact_action;
 use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
-use sqlbabel_blocks::temporal::main::weekday_shift::weekday_shift;
 use sqlbabel_blocks::variants::main::json_array_contains::json_array_contains;
 use sqlbabel_blocks::variants::main::json_array_size::json_array_size;
+use sqlbabel_blocks::weekdays::main::weekday_shift::weekday_shift;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -30,38 +30,46 @@ use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 type Scalar = (String, DuckdbType);
 type Bound<'a> = [Option<&'a Value>; STEP_HOLES.len()];
 
+const DISK_GUARD: &str = "Unproven H3 grid traversal";
+const POLYGON_GUARD: &str = "Expected a small triangular or rectangular H3 polygon";
+
 fn hole(template: &Value) -> Option<usize> {
     let column = template.get("column")?;
     if !column["table"].is_null() {
         return None;
     }
-    let label = name(&column["name"]).ok()?;
+    let Ok(label) = name(&column["name"]) else {
+        return None;
+    };
     STEP_HOLES.iter().position(|hole| *hole == label)
 }
 
-fn bind<'a>(node: &'a Value, template: &Value, bound: &mut Bound<'a>) -> bool {
+/// `bound` extended so that `node` matches `template`, or None when it cannot.
+fn bind<'a>(node: &'a Value, template: &Value, bound: Bound<'a>) -> Option<Bound<'a>> {
     if let Some(index) = hole(template) {
         return match bound[index] {
-            Some(earlier) => same(earlier, node),
+            Some(earlier) => same(earlier, node).then_some(bound),
             None => {
-                bound[index] = Some(node);
-                true
+                let mut next = bound;
+                next[index] = Some(node);
+                Some(next)
             }
         };
     }
     match (node, template) {
-        (Value::Object(x), Value::Object(y)) => {
-            x.len() == y.len()
-                && x.iter().all(|(k, v)| {
-                    y.get(k)
-                        .is_some_and(|w| matches!(k.as_str(), "span") || bind(v, w, bound))
-                })
+        (Value::Object(x), Value::Object(y)) if x.len() == y.len() => {
+            x.iter().try_fold(bound, |next, (k, v)| match y.get(k) {
+                Some(_) if matches!(k.as_str(), "span") => Some(next),
+                Some(w) => bind(v, w, next),
+                None => None,
+            })
         }
-        (Value::Array(x), Value::Array(y)) => {
-            x.len() == y.len() && x.iter().zip(y).all(|(v, w)| bind(v, w, bound))
-        }
-        (Value::String(x), Value::String(y)) => x == y || identified(x, y),
-        _ => node == template,
+        (Value::Array(x), Value::Array(y)) if x.len() == y.len() => x
+            .iter()
+            .zip(y)
+            .try_fold(bound, |next, (v, w)| bind(v, w, next)),
+        (Value::String(x), Value::String(y)) => (x == y || identified(x, y)).then_some(bound),
+        _ => (node == template).then_some(bound),
     }
 }
 
@@ -81,8 +89,10 @@ fn identified(text: &str, template: &str) -> bool {
 /// The operands `node` gives a reader block whose formula over `STEP_HOLES` is `template`.
 fn operands<'a>(node: &'a Value, template: &str) -> Result<Option<Bound<'a>>, Refusal> {
     let expected = formula(template)?;
-    let mut bound: Bound<'a> = [None; STEP_HOLES.len()];
-    Ok((!expected.is_null() && bind(node, &expected, &mut bound)).then_some(bound))
+    if expected.is_null() {
+        return Ok(None);
+    }
+    Ok(bind(node, &expected, [None; STEP_HOLES.len()]))
 }
 
 /// A date operand, reading the reader's timestamp truncation as a Databricks DATE cast.
@@ -161,7 +171,7 @@ fn raised_text(
 fn h3_templates() -> Vec<(bool, usize, String)> {
     let [text, guard, level, second] = STEP_HOLES;
     let native = H3_COMPACT_CELLS;
-    let mut templates = Vec::new();
+    let mut templates: Vec<(bool, usize, String)> = Vec::new();
     for strings in [false, true] {
         let actions = [
             h3_compact_action(native, guard),
@@ -175,8 +185,7 @@ fn h3_templates() -> Vec<(bool, usize, String)> {
     templates
 }
 
-/// Whether the reader step yields JSON that is only an array of integers or hex cell strings,
-/// whose text the VARIANT output wrapper returns unchanged.
+/// Whether the reader step yields JSON holding only integer or hex cell strings, kept verbatim.
 pub(super) fn canonical_json(node: &Value) -> Result<bool, Refusal> {
     if cell_strings(node)?.is_some() {
         return Ok(true);
@@ -207,8 +216,6 @@ fn cell_strings(node: &Value) -> Result<Option<bool>, Refusal> {
     }
     Ok(None)
 }
-
-const DISK_GUARD: &str = "Unproven H3 grid traversal";
 
 fn disk_template(strings: bool) -> String {
     let [cell, radius, invalid, _] = STEP_HOLES;
@@ -262,32 +269,32 @@ pub(super) fn h3_disk(
     Ok(None)
 }
 
-const POLYGON_GUARD: &str = "Expected a small triangular or rectangular H3 polygon";
-
 /// The reader's polygon fills: (string cells, coverage, crossing allowed), attempt, template.
 fn polygon_templates() -> Vec<((bool, bool, bool), bool, String)> {
     let [wkt, level, invalid, overflow] = STEP_HOLES;
     let guard = raised(POLYGON_GUARD);
-    let mut templates = Vec::new();
-    for kind in [false, true].into_iter().flat_map(|strings| {
-        [false, true]
-            .into_iter()
-            .flat_map(move |coverage| [false, true].map(|allow| (strings, coverage, allow)))
-    }) {
-        for attempt in [false, true] {
-            let raises = if attempt {
-                ("NULL", "NULL")
-            } else {
-                (invalid, overflow)
-            };
-            let template = h3_polygon_cells((wkt, level), kind, (&guard, raises.0, raises.1));
-            templates.push((kind, attempt, template));
+    let mut templates: Vec<((bool, bool, bool), bool, String)> = Vec::new();
+    for strings in [false, true] {
+        for coverage in [false, true] {
+            for allow in [false, true] {
+                for attempt in [false, true] {
+                    let raises = if attempt {
+                        ("NULL", "NULL")
+                    } else {
+                        (invalid, overflow)
+                    };
+                    let kind = (strings, coverage, allow);
+                    let template =
+                        h3_polygon_cells((wkt, level), kind, (&guard, raises.0, raises.1));
+                    templates.push((kind, attempt, template));
+                }
+            }
         }
     }
     templates
 }
 
-/// The reader's small-polygon H3 fill or coverage, on Databricks' native polyfill and cover.
+/// The reader's small-polygon H3 fill or coverage, TRY forms included, on Databricks' polyfill.
 pub(super) fn h3_polygon(
     node: &Value,
     input: &Input,
@@ -313,7 +320,6 @@ pub(super) fn h3_polygon(
                     raised_text(overflow, input, log)?,
                 ) {
                     (Some(invalid), Some(overflow)) => (raise(&invalid), raise(&overflow)),
-                    // A TRY fill's NULLs also fill these holes; its own template follows.
                     _ => continue,
                 }
             }
@@ -354,8 +360,7 @@ pub(super) fn h3_polygon(
     Ok(None)
 }
 
-/// ARRAY_CONTAINS over a reader H3 cell list. Its elements are integers or 15-digit hex
-/// strings, so the reader's JSON text equality is native equality on the matching cell type.
+/// ARRAY_CONTAINS over a reader H3 cell list, as native equality on the matching cell type.
 pub(super) fn h3_contains(
     node: &Value,
     input: &Input,

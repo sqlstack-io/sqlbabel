@@ -16,6 +16,5 @@ pub mod truncate_timestamp;
 pub mod truncate_timestamp_to_date;
 pub mod utc_to_zone;
 pub mod utc_wall_time;
-pub mod weekday_shift;
 pub mod zone_checked;
 pub mod zone_to_zone;

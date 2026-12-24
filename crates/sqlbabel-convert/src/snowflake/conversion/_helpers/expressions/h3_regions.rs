@@ -1,13 +1,13 @@
 //! Bounded WKT and cell lists. Check the expansion before calling native H3.
 
 use serde_json::Value;
+use sqlbabel_blocks::h3::main::h3_cell_list::h3_cell_list;
+use sqlbabel_blocks::h3::main::h3_compact_action::h3_compact_action;
+use sqlbabel_blocks::h3::main::h3_ordered_cells::h3_ordered_cells;
+use sqlbabel_blocks::h3::main::h3_polygon_cells::h3_polygon_cells;
+use sqlbabel_blocks::h3::main::h3_uncompact_action::h3_uncompact_action;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::spatial::constants::H3_COMPACT_CELLS;
-use sqlbabel_blocks::spatial::main::h3_cell_list::h3_cell_list;
-use sqlbabel_blocks::spatial::main::h3_compact_action::h3_compact_action;
-use sqlbabel_blocks::spatial::main::h3_ordered_cells::h3_ordered_cells;
-use sqlbabel_blocks::spatial::main::h3_polygon_cells::h3_polygon_cells;
-use sqlbabel_blocks::spatial::main::h3_uncompact_action::h3_uncompact_action;
 use sqlbabel_diagnostics::failures::constants::{H3_LEVEL, H3_LIMIT, H3_MIXED};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::models::Refusal;

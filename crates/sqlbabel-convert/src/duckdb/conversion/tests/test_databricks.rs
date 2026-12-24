@@ -5,8 +5,8 @@ use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, MetricTestCase, RefuseTestCase,
 };
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
-use sqlbabel_blocks::temporal::main::weekday_shift::weekday_shift;
 use sqlbabel_blocks::text::main::guarded_pattern::guarded_pattern;
+use sqlbabel_blocks::weekdays::main::weekday_shift::weekday_shift;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 #[test]

@@ -1,11 +1,9 @@
 //! `h3_polygon_cells`: the H3 cells of a small triangular or rectangular WKT polygon.
 
+use crate::h3::main::h3_cells_json::h3_cells_json;
 use crate::spatial::constants::H3_WKT_COORD as COORD;
-use crate::spatial::main::h3_cells_json::h3_cells_json;
 
-/// The cells whose centres lie in, or with `coverage` that overlap, the WKT polygon `wkt` at
-/// `level`, as JSON. Only small, closed, well-shaped polygons reach DuckDB's fill; `allow` reads
-/// a self-crossing rectangle as NULL, and `guard`, `invalid` and `overflow` raise otherwise.
+/// The cells filling or, with `coverage`, overlapping the small WKT polygon `wkt` as JSON.
 pub fn h3_polygon_cells(
     (wkt, level): (&str, &str),
     (strings, coverage, allow): (bool, bool, bool),

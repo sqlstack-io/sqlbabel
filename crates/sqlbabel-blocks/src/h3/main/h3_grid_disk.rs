@@ -1,9 +1,8 @@
 //! `h3_grid_disk`: the H3 cells within a small grid distance of a checked cell.
 
-use crate::spatial::main::h3_cells_json::h3_cells_json;
+use crate::h3::main::h3_cells_json::h3_cells_json;
 
-/// The cells within `radius` steps of `cell` as JSON, `invalid` raising for a negative
-/// radius and `guard` for one beyond two.
+/// The cells within `radius` steps of `cell` as JSON; `invalid` and `guard` raise outside 0..=2.
 pub fn h3_grid_disk(
     (cell, radius): (&str, &str),
     strings: bool,
