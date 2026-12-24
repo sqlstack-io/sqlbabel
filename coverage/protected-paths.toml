@@ -1,0 +1,15 @@
+# Files whose changes decide what SQLBabel credits or refuses, so a change to one needs the Auditor's
+# approval of the exact head. `make protected-changes` lists the ones a branch changes; `*` matches
+# across folders. This file is itself protected.
+paths = [
+  "coverage/protected-paths.toml",
+  "coverage/*declared-refusals.toml",
+  "coverage/*signoffs.toml",
+  "coverage/*hand-receipts-review.toml",
+  "coverage/sql-size/allowances.toml",
+  "coverage/instruction-counts.toml",
+  "coverage/deep-nesting.toml",
+  "crates/sqlbabel-policy/policy*.toml",
+  "fensu.toml",
+  "evidence.toml",
+]

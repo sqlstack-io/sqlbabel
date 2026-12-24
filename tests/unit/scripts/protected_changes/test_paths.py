@@ -1,0 +1,63 @@
+"""Which changed files the repository's protected patterns cover."""
+
+from __future__ import annotations
+
+import tomllib
+from pathlib import Path
+
+import pytest
+
+from scripts.protected_changes._helpers.paths import protected
+from scripts.protected_changes.constants import PATHS_KEY, PROTECTED_PATHS_FILE
+from tests.unit.scripts.protected_changes._test_types import ProtectedTestCase
+
+REPOSITORY: Path = Path(__file__).resolve().parents[4]
+PATTERNS: tuple[str, ...] = tuple(
+    tomllib.loads((REPOSITORY / PROTECTED_PATHS_FILE).read_text())[PATHS_KEY]
+)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ProtectedTestCase(
+            "declared refusals at any depth and policy pairs",
+            (
+                "coverage/translation-duckdb/clickhouse/declared-refusals.toml",
+                "crates/sqlbabel-policy/policy-duckdb-clickhouse.toml",
+                "crates/sqlbabel-convert/src/lib.rs",
+            ),
+            (
+                "coverage/translation-duckdb/clickhouse/declared-refusals.toml",
+                "crates/sqlbabel-policy/policy-duckdb-clickhouse.toml",
+            ),
+        ),
+        ProtectedTestCase(
+            "sign-offs, fensu exceptions and the list itself",
+            (
+                "coverage/translation-databricks/unsigned-signoffs.toml",
+                "fensu.toml",
+                "coverage/protected-paths.toml",
+            ),
+            (
+                "coverage/protected-paths.toml",
+                "coverage/translation-databricks/unsigned-signoffs.toml",
+                "fensu.toml",
+            ),
+        ),
+        ProtectedTestCase(
+            "results baselines and the policy crate's manifest are not protected",
+            (
+                "coverage/translation-duckdb/results-baseline.json",
+                "crates/sqlbabel-policy/Cargo.toml",
+            ),
+            (),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_changed_paths_when_detecting_then_lists_the_protected_ones(
+    test_case: ProtectedTestCase,
+) -> None:
+    found: tuple[str, ...] = protected(changed=test_case.changed, patterns=PATTERNS)
+    assert found == test_case.expected_paths, test_case.description
