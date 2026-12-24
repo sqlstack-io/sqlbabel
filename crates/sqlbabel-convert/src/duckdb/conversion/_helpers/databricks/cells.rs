@@ -7,6 +7,7 @@ use sqlbabel_blocks::spatial::main::cell_index::cell_index;
 use sqlbabel_blocks::spatial::main::decoded::decoded;
 use sqlbabel_blocks::spatial::main::geohash::geohash;
 use sqlbabel_blocks::spatial::main::geohash_axis::geohash_axis;
+use sqlbabel_blocks::spatial::main::h3_ancestor::h3_ancestor;
 use sqlbabel_blocks::spatial::main::valid::valid;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -20,10 +21,13 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
-use crate::duckdb::conversion::constants::LIST_RULE;
+use crate::duckdb::conversion::constants::{LIST_RULE, QUOTIENT_SITE_DIGITS};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 const HASH_DIGITS: u64 = 20;
+const H3_MAX_LEVEL: u64 = 15;
+/// Literal parent targets tried; every target above the finest level raises.
+const MAX_PARENT_TARGET: u64 = 31;
 
 fn hash_precision(node: &Value) -> Option<u64> {
     if let Some(call) = node.get("function")
@@ -171,7 +175,7 @@ pub(super) fn geohash_point(
 }
 
 /// The reader's formula that decodes a cell index from a column, and its Databricks spelling.
-fn cell_decoder(
+pub(super) fn cell_decoder(
     node: &Value,
     input: &Input,
     log: &ProvenanceLog,
@@ -281,5 +285,59 @@ pub(super) fn cell_reader(
             )));
         }
     }
+    let Some(message) = resolution_message(node) else {
+        return Ok(None);
+    };
+    for target in 0..=MAX_PARENT_TARGET {
+        let level = target.min(H3_MAX_LEVEL);
+        let parent = h3_ancestor("c", &level.to_string());
+        for (value, call, result) in [
+            (
+                format!("{parent}::DECIMAL(18,0)"),
+                format!("CAST(H3_TOPARENT(c, {level}) AS DECIMAL(18,0))"),
+                Decimal {
+                    precision: 18,
+                    scale: 0,
+                },
+            ),
+            (
+                format!("lower(hex({parent}))"),
+                format!("LOWER(HEX(H3_TOPARENT(c, {level})))"),
+                Varchar,
+            ),
+        ] {
+            let checked = format!(
+                "CASE WHEN {target} > {LEVEL} THEN {} ELSE {value} END",
+                raised(message)
+            );
+            let body = format!("CASE WHEN {} THEN {checked} ELSE {guard} END", valid());
+            if matches_formula(node, &decoded(&source, &body))? {
+                return Ok(Some((
+                    format!(
+                        "TRANSFORM(ARRAY({index}), c -> CASE WHEN c IS NULL THEN NULL WHEN NOT H3_ISVALID(c) THEN RAISE_ERROR('Expected a valid H3 cell') WHEN {target} > H3_RESOLUTION(c) THEN RAISE_ERROR({}) ELSE {call} END)[0]",
+                        string_literal(message)
+                    ),
+                    result,
+                )));
+            }
+        }
+    }
     Ok(None)
+}
+
+/// The site-tagged target-resolution raise of the reader's H3 hierarchy read in `node`.
+pub(super) fn resolution_message(node: &Value) -> Option<&str> {
+    match node {
+        Value::Array(items) => items.iter().find_map(resolution_message),
+        Value::Object(fields) => fields.values().find_map(resolution_message),
+        Value::String(text) => text
+            .strip_prefix("sqlbabel:100415#")
+            .and_then(|rest| rest.split_at_checked(QUOTIENT_SITE_DIGITS))
+            .is_some_and(|(id, rest)| {
+                id.bytes().all(|b| b.is_ascii_hexdigit())
+                    && rest == ": Invalid H3 target resolution"
+            })
+            .then_some(text.as_str()),
+        _ => None,
+    }
 }

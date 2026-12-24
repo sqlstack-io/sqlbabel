@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::expressions::name;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
+use crate::duckdb::conversion::_helpers::databricks::steps::weekday_date;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
@@ -321,7 +322,26 @@ fn literal_clock_row(node: &Value) -> bool {
 }
 
 /// Mixed comparisons can overflow when DuckDB promotes a regular timestamp to nanoseconds.
+///
+/// A weekday shift reads its clock only through its date operand, so it is checked as that operand.
 pub(super) fn exact_clock_inputs(node: &Value) -> Option<Payload> {
+    let mut shifted = node.clone();
+    let mut dated = false;
+    for item in shifted["expressions"].as_array_mut()? {
+        if let Some(date) = weekday_date(&item["alias"]["this"]) {
+            item["alias"]["this"] = date.clone();
+            dated = true;
+        }
+    }
+    if !dated {
+        return narrowed(node);
+    }
+    let mut result = narrowed(&shifted)?;
+    result.insert("expressions".to_owned(), node["expressions"].clone());
+    Some(result)
+}
+
+fn narrowed(node: &Value) -> Option<Payload> {
     let select = node.as_object()?;
     let items = list(select, "expressions");
     let nulls = (items.iter().all(formatted_null) || items.iter().all(null_test))

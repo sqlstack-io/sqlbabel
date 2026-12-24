@@ -5,6 +5,7 @@ use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::spatial::constants::{LEVEL, PENTAGON_BASE};
 use sqlbabel_blocks::spatial::main::cell_index::cell_index;
 use sqlbabel_blocks::spatial::main::decoded::decoded;
+use sqlbabel_blocks::spatial::main::h3_ancestor::h3_ancestor;
 use sqlbabel_blocks::spatial::main::valid::valid;
 use sqlbabel_diagnostics::failures::constants::{INVALID_H3_RESOLUTION, NUMBER_OUT_OF_RANGE};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
@@ -38,12 +39,6 @@ pub(super) fn index(value: &Emitted, text: bool) -> String {
     cell_index(&value.sql, overflow.as_deref())
 }
 
-fn ancestor(cell: &str, level: &str) -> String {
-    format!(
-        "(({cell} & ~(15::BIGINT << 52)) | ({level}::BIGINT << 52) | ((1::BIGINT << (45 - 3*{level})) - 1))"
-    )
-}
-
 fn member(node: &Value, text: bool, target: u64) -> Option<String> {
     let cast = node.get("cast")?.as_object()?;
     if !unexpected_fields(cast, &["this", "to"]).is_empty()
@@ -71,7 +66,7 @@ fn member(node: &Value, text: bool, target: u64) -> Option<String> {
     };
     let id = format!("{}::BIGINT", i64::try_from(id).ok()?);
     let check = decoded(&id, &format!("{} AND {LEVEL} = {target}", valid()));
-    Some(format!("{check} AND {} = c", ancestor(&id, LEVEL)))
+    Some(format!("{check} AND {} = c", h3_ancestor(&id, LEVEL)))
 }
 
 pub(super) fn number(precision: u8) -> SnowflakeType {
@@ -193,7 +188,7 @@ pub(super) fn read(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<
         ("H3_STRING_TO_INT", _) => ("c::DECIMAL(18,0)".to_owned(), number(18)),
         ("H3_CELL_TO_PARENT", [_, level]) => {
             let target = integer_literal(level).ok_or_else(invalid)?;
-            let parent = ancestor("c", &target.min(MAX_LEVEL).to_string());
+            let parent = h3_ancestor("c", &target.min(MAX_LEVEL).to_string());
             let (sql, ty) = if text {
                 (format!("lower(hex({parent}))"), SnowflakeType::Varchar)
             } else {

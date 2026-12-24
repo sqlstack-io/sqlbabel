@@ -39,6 +39,7 @@ from scripts.compatibility.constants import (
     CASE_RESULTS,
     CATALOGUE_FIELDS,
     CATALOGUE_TYPES,
+    CHECKED_MEMBER,
     CLOSED_SETUP,
     CLOSED_TEXT_ELSE,
     DATABRICKS,
@@ -64,6 +65,7 @@ from scripts.compatibility.constants import (
     INT_VECTOR,
     JSON_EXPONENT_CALL,
     JSON_INPUT,
+    JSON_INTEGERS,
     JSON_OBJECT_CALL,
     JSON_OBJECT_CAST,
     JSON_ORDER,
@@ -1338,7 +1340,11 @@ def _branches(expr: str) -> list[str] | None:
 def _cell_list(*, expr: str, values: frozenset[str], lists: frozenset[str]) -> bool:
     """Every value is NULL, a raise, or JSON for a list of H3 cells: never an object or a double."""
     expr = expr.strip()
-    if expr == SQL_NULL or expr in values or re.fullmatch(RAISED_NULL, expr):
+    if (
+        expr == SQL_NULL
+        or expr in values
+        or re.fullmatch(rf"{RAISED_NULL}|CAST\({RAISED_NULL} AS JSON\)", expr)
+    ):
         return True
     produced: list[str] | None = _call(expr=expr, name="to_json")
     if produced is not None:
@@ -1428,14 +1434,38 @@ def _constant_sites(sql: str) -> set[str]:
     return {tag for tag, count in proved.items() if sql.count("#" + tag) == count}
 
 
+def _integer_input(*, sql: str, column: str) -> bool:
+    """A one-row input whose column holds an integer that DuckDB's JSON reads as an integer."""
+    fixture: re.Match[str] | None = re.match(
+        r'WITH "INPUT" AS \(SELECT CAST\(\d+ AS DECIMAL\(\d+,0\)\) AS "ORDINAL", (.*?)\) SELECT ',
+        sql,
+    )
+    if not fixture or "SELECT" in fixture[1]:
+        return False
+    cells: list[str] = [
+        value
+        for value, name in re.findall(
+            r'CAST\((-?[0-9]+|NULL) AS DECIMAL\([0-9]+,0\)\) AS "(\w+)"', fixture[1]
+        )
+        if name == column
+    ]
+    return len(cells) == 1 and (cells[0] == SQL_NULL or int(cells[0]) in JSON_INTEGERS)
+
+
 def _membership_sites(sql: str) -> set[str]:
-    """ARRAY_CONTAINS of a literal scalar in an H3 cell list cannot meet either fidelity raise."""
+    """ARRAY_CONTAINS of a JSON integer or string in an H3 cell list meets no fidelity raise."""
     proved: set[str] = set()
     for site in re.finditer(
         r"struct_pack\(v := CAST\((?:to_json\((?:-?[0-9]{1,18}|'[^'\\]*')\)|json\(CAST\(CAST\("
-        r"-?[0-9]{1,18} AS DECIMAL\([0-9]{1,2},0\)\) AS VARCHAR\)\)) AS JSON\), a := (?=CAST\()",
+        r"-?[0-9]{1,18} AS DECIMAL\([0-9]{1,2},0\)\) AS VARCHAR\)\)|"
+        + CHECKED_MEMBER
+        + r") AS JSON\), a := (?=CAST\()",
         sql,
     ):
+        if site[1] and (
+            sql.count("#" + site[1]) != 1 or not _integer_input(sql=sql, column=site[2])
+        ):
+            continue
         end: int = _closing(text=sql, start=site.end() + len("CAST"))
         operand: list[str] | None = _call(expr=sql[site.end() : end + 1], name="CAST")
         guard: re.Match[str] | None = re.match(MEMBERSHIP_GUARD, sql[end + 1 :])
@@ -1450,6 +1480,8 @@ def _membership_sites(sql: str) -> set[str]:
             )
         ):
             proved.add(guard[1])
+            if site[1]:
+                proved.add(site[1])
     return proved
 
 

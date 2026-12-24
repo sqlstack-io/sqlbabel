@@ -9,7 +9,10 @@ use sqlbabel_blocks::h3::main::h3_ordered_json::h3_ordered_json;
 use sqlbabel_blocks::h3::main::h3_polygon_cells::h3_polygon_cells;
 use sqlbabel_blocks::h3::main::h3_uncompact_action::h3_uncompact_action;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::spatial::constants::{H3_COMPACT_CELLS, H3_WKT_COORD};
+use sqlbabel_blocks::spatial::constants::{H3_COMPACT_CELLS, H3_WKT_COORD, LEVEL, PENTAGON_BASE};
+use sqlbabel_blocks::spatial::main::decoded::decoded;
+use sqlbabel_blocks::spatial::main::h3_ancestor::h3_ancestor;
+use sqlbabel_blocks::spatial::main::valid::valid;
 use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
 use sqlbabel_blocks::variants::main::json_array_contains::json_array_contains;
 use sqlbabel_blocks::variants::main::json_array_size::json_array_size;
@@ -17,9 +20,11 @@ use sqlbabel_blocks::weekdays::main::weekday_shift::weekday_shift;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::cells::{cell_decoder, resolution_message};
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     expression, guard_failure, name, string_literal,
 };
+use crate::duckdb::conversion::_helpers::databricks::json_types::site;
 use crate::duckdb::conversion::_helpers::databricks::moments::{formula, same};
 use crate::duckdb::conversion::constants::{
     FOLLOWING_DIRECTION, LIST_RULE, PRECEDING_DIRECTION, QUOTIENT_SITE_DIGITS, STEP_HOLES,
@@ -30,6 +35,10 @@ use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 type Scalar = (String, DuckdbType);
 type Bound<'a> = [Option<&'a Value>; STEP_HOLES.len()];
 
+const CELL_GUARD: &str = "Expected a valid H3 cell";
+const CHILD_LEVELS_GUARD: &str = "Expected at most two H3 child levels";
+const RESOLUTION_GUARD: &str = "sqlbabel:100415#?: Invalid H3 target resolution";
+const CONTAINS_GUARD: &str = "ARRAY_CONTAINS comparing decimal or nested values";
 const DISK_GUARD: &str = "Unproven H3 grid traversal";
 const POLYGON_GUARD: &str = "Expected a small triangular or rectangular H3 polygon";
 
@@ -115,6 +124,16 @@ fn date_operand(
     })
 }
 
+/// The date operand of the reader's weekday shift `node`, when it is one.
+pub(super) fn weekday_date(node: &Value) -> Option<&Value> {
+    [FOLLOWING_DIRECTION, PRECEDING_DIRECTION]
+        .into_iter()
+        .find_map(|direction| {
+            let template = weekday_shift(STEP_HOLES[0], STEP_HOLES[1], direction, STEP_HOLES[2]);
+            operands(node, &template).ok().flatten()?[0]
+        })
+}
+
 /// NEXT_DAY and PREVIOUS_DAY as the reader's weekday shift, on Databricks' NEXT_DAY.
 pub(super) fn weekday(
     node: &Value,
@@ -187,7 +206,7 @@ fn h3_templates() -> Vec<(bool, usize, String)> {
 
 /// Whether the reader step yields JSON holding only integer or hex cell strings, kept verbatim.
 pub(super) fn canonical_json(node: &Value) -> Result<bool, Refusal> {
-    if cell_strings(node)?.is_some() {
+    if cell_strings(node)?.is_some() || operands(node, &beyond_levels(STEP_HOLES[0]))?.is_some() {
         return Ok(true);
     }
     let ordered = h3_ordered_json(STEP_HOLES[0], STEP_HOLES[1]);
@@ -220,6 +239,111 @@ fn cell_strings(node: &Value) -> Result<Option<bool>, Refusal> {
 fn disk_template(strings: bool) -> String {
     let [cell, radius, invalid, _] = STEP_HOLES;
     h3_grid_disk((cell, radius), strings, (invalid, &raised(DISK_GUARD)))
+}
+
+/// The reader's child list for a target beyond every level: NULL or a raise.
+fn beyond_levels(source: &str) -> String {
+    let body = format!(
+        "CASE WHEN {} THEN CAST({} AS JSON) ELSE {} END",
+        valid(),
+        raised(RESOLUTION_GUARD),
+        raised(CELL_GUARD)
+    );
+    decoded(source, &body)
+}
+
+/// The reader's H3 child reads, guarded as it guards them, on Databricks' H3_TOCHILDREN.
+pub(super) fn h3_children(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<Scalar>, Refusal> {
+    let Some(message) = resolution_message(node) else {
+        return Ok(None);
+    };
+    let cell = &node["subscript"]["this"]["function"]["args"][0]["array"]["expressions"][0];
+    let Some((source, index)) = cell_decoder(cell, input, log)? else {
+        return Ok(None);
+    };
+    let [target, member, ..] = STEP_HOLES;
+    let invalid = raised(RESOLUTION_GUARD);
+    let cell = raised(CELL_GUARD);
+    let pentagon = format!("{PENTAGON_BASE} AND NOT regexp_matches(d,'[1-6]')");
+    let id = format!("{member}::BIGINT");
+    let reads = [
+        (
+            format!(
+                "(CASE {target}-{LEVEL} WHEN 0 THEN 1 WHEN 1 THEN IF({pentagon},6,7) \
+                 ELSE IF({pentagon},41,49) END)::DECIMAL(9,0)"
+            ),
+            DuckdbType::Decimal {
+                precision: 9,
+                scale: 0,
+            },
+        ),
+        (
+            format!(
+                "{} AND {} = c",
+                decoded(&id, &format!("{} AND {LEVEL} = {target}", valid())),
+                h3_ancestor(&id, LEVEL)
+            ),
+            DuckdbType::Boolean,
+        ),
+    ];
+    let message = string_literal(message);
+    for (read, ty) in reads {
+        let body = format!(
+            "CASE WHEN {target} NOT BETWEEN {LEVEL} AND 15 THEN {invalid} \
+             WHEN {target}-{LEVEL} > 2 THEN {} ELSE {read} END",
+            raised(CHILD_LEVELS_GUARD)
+        );
+        let template = decoded(
+            &source,
+            &format!("CASE WHEN {} THEN {body} ELSE {cell} END", valid()),
+        );
+        let Some([Some(level), id, ..]) = operands(node, &template)? else {
+            continue;
+        };
+        let Some(level) = level["literal"]["value"]
+            .as_str()
+            .filter(|n| n.parse::<u8>().is_ok())
+        else {
+            return Ok(None);
+        };
+        let children = format!("H3_TOCHILDREN(c, {level})");
+        let call = match (ty, id) {
+            (DuckdbType::Boolean, Some(id)) => {
+                let (id, DuckdbType::BIGINT) = expression(id, input, log)? else {
+                    return Ok(None);
+                };
+                format!("ARRAY_CONTAINS({children}, {id})")
+            }
+            _ => format!("CAST(SIZE({children}) AS DECIMAL(9,0))"),
+        };
+        let _rule = log.rule(LIST_RULE);
+        return Ok(Some((
+            format!(
+                "TRANSFORM(ARRAY({index}), c -> CASE WHEN c IS NULL THEN NULL \
+                 WHEN NOT H3_ISVALID(c) THEN RAISE_ERROR('{CELL_GUARD}') \
+                 WHEN {level} NOT BETWEEN H3_RESOLUTION(c) AND 15 THEN RAISE_ERROR({message}) \
+                 WHEN {level} - H3_RESOLUTION(c) > 2 THEN RAISE_ERROR('{CHILD_LEVELS_GUARD}') \
+                 ELSE {call} END)[0]"
+            ),
+            ty,
+        )));
+    }
+    if operands(node, &beyond_levels(&source))?.is_none() {
+        return Ok(None);
+    }
+    let _rule = log.rule(LIST_RULE);
+    Ok(Some((
+        format!(
+            "TRANSFORM(ARRAY({index}), c -> CASE WHEN c IS NULL THEN NULL \
+             WHEN NOT H3_ISVALID(c) THEN CAST(RAISE_ERROR('{CELL_GUARD}') AS STRING) \
+             ELSE CAST(RAISE_ERROR({message}) AS STRING) END)[0]"
+        ),
+        DuckdbType::Json,
+    )))
 }
 
 /// The reader's checked grid disk within two steps, on Databricks' native k-ring.
@@ -374,6 +498,9 @@ pub(super) fn h3_contains(
     let Some(strings) = cell_strings(array)? else {
         return Ok(None);
     };
+    if !strings && let Some(contains) = checked_contains(node, (value, array), input, log)? {
+        return Ok(Some(contains));
+    }
     let wrapper = if strings {
         format!("to_json({})", STEP_HOLES[0])
     } else {
@@ -403,6 +530,69 @@ pub(super) fn h3_contains(
         format!("ARRAY_CONTAINS(FROM_JSON({array}, 'ARRAY<{element}>'), {value})"),
         DuckdbType::Boolean,
     )))
+}
+
+/// An integer the reader checks as a VARIANT, searched in an integer cell list.
+///
+/// The reader reads integers from -2^63 through 2^64-1 as JSON integers and raises its
+/// nested-value guard on wider ones, which read as doubles.
+fn checked_contains(
+    node: &Value,
+    (value, array): (&Value, &Value),
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<Scalar>, Refusal> {
+    let [integer, tag, ..] = STEP_HOLES;
+    let wrapper = format!(
+        "sqlbabel.json_checked_v7({tag}, CAST(CAST({integer} AS VARCHAR) AS VARCHAR), false, \
+         CAST([] AS VARCHAR[]), ['$'])"
+    );
+    let Some([Some(integer), Some(tag), ..]) = operands(value, &wrapper)? else {
+        return Ok(None);
+    };
+    if tag["literal"]["value"]
+        .as_str()
+        .is_none_or(|text| site(tag) != Some(text))
+    {
+        return Ok(None);
+    }
+    let Some(message) = fidelity_message(node, CONTAINS_GUARD) else {
+        return Ok(None);
+    };
+    let (integer, DuckdbType::Decimal { scale: 0, .. } | DuckdbType::BIGINT) =
+        expression(integer, input, log)?
+    else {
+        return Ok(None);
+    };
+    let (array, DuckdbType::Json) = expression(array, input, log)? else {
+        return Ok(None);
+    };
+    let _rule = log.rule(LIST_RULE);
+    Ok(Some((
+        format!(
+            "TRANSFORM(ARRAY(NAMED_STRUCT('v', CAST({integer} AS DECIMAL(38,0)), \
+             'a', FROM_JSON({array}, 'ARRAY<DECIMAL(38,0)>'))), p -> \
+             CASE WHEN p.v IS NULL OR p.a IS NULL THEN NULL \
+             WHEN p.v < -9223372036854775808 OR p.v > 18446744073709551615 \
+             THEN CAST(RAISE_ERROR('{message}') AS BOOLEAN) \
+             ELSE ARRAY_CONTAINS(p.a, p.v) END)[0]"
+        ),
+        DuckdbType::Boolean,
+    )))
+}
+
+/// The site-tagged `json_fidelity` message in `node` that ends with `reason`.
+fn fidelity_message<'a>(node: &'a Value, reason: &str) -> Option<&'a str> {
+    match node {
+        Value::Array(items) => items.iter().find_map(|item| fidelity_message(item, reason)),
+        Value::Object(fields) => fields
+            .values()
+            .find_map(|item| fidelity_message(item, reason)),
+        Value::String(text) => {
+            identified(text, &format!("json_fidelity#?: {reason}")).then_some(text)
+        }
+        _ => None,
+    }
 }
 
 /// H3 cell lists the reader checks, then compacts or uncompacts, on Databricks' native H3 calls.

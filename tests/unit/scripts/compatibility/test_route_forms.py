@@ -485,7 +485,54 @@ def test_given_array_membership_when_closing_sites_then_require_cell_lists_and_a
 @pytest.mark.parametrize(
     "test_case",
     (
+        RouteVectorTestCase(
+            "largest unsigned integer",
+            "CAST(18446744073709551615 AS DECIMAL(38,0))",
+            ("0123456789ab", "ba9876543210"),
+        ),
+        RouteVectorTestCase(
+            "null integer", "CAST(NULL AS DECIMAL(38,0))", ("0123456789ab", "ba9876543210")
+        ),
+        RouteVectorTestCase(
+            "integer read as a double", "CAST(18446744073709551616 AS DECIMAL(38,0))", ()
+        ),
+        RouteVectorTestCase("decimal text", "'1.5'", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_checked_integer_member_when_closing_sites_then_require_a_json_integer_input(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
+        f'{test_case.value} AS "C") SELECT list_transform([struct_pack(v := CAST('
+        'sqlbabel.json_checked_v7(\'#ba9876543210\', CAST(CAST("INPUT"."C" AS VARCHAR) AS VARCHAR), '
+        f"false, CAST([] AS VARCHAR[]), ['$']) AS JSON), a := CAST({CELLS} AS JSON))], lambda p: "
+        "(CASE WHEN p['a'] IS NULL OR p['v'] IS NULL THEN NULL WHEN json_type(p['a']) <> 'ARRAY' "
+        "THEN CAST(CAST(CAST('json_fidelity#0123456789ab: ARRAY_CONTAINS of a value other than an "
+        "array' AS INTEGER) AS \"NULL\") AS BOOLEAN) WHEN json_type(p['v']) IN ('OBJECT', 'ARRAY', "
+        "'DOUBLE') OR list_bool_or(list_transform(json_extract(p['a'], '$[*]'), lambda e: "
+        "json_type(e) = 'DOUBLE' AND NOT regexp_full_match(CAST(e AS VARCHAR), "
+        "'-?[0-9]+\\.[0-9]*[1-9]'))) THEN CAST(CAST(CAST('json_fidelity#0123456789ab: ARRAY_CONTAINS "
+        'comparing decimal or nested values\' AS INTEGER) AS "NULL") AS BOOLEAN) ELSE list_contains('
+        "CAST(json_extract(p['a'], '$[*]') AS VARCHAR[]), CAST(p['v'] AS VARCHAR)) END))[1] AS \"R\" "
+        'FROM "INPUT"'
+    )
+    row: Row = {"conversion": {"setup": [], "sql": sql}}
+    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == set(
+        test_case.expected_sites
+    )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         RouteVectorTestCase("cell list", CELLS, ("0123456789ab",)),
+        RouteVectorTestCase(
+            "raise read as JSON",
+            "CAST(CAST(CAST('Invalid H3 target resolution' AS INTEGER) AS \"NULL\") AS JSON)",
+            ("0123456789ab",),
+        ),
         RouteVectorTestCase("parsed input", 'CAST("INPUT"."C" AS JSON)', ()),
     ),
     ids=lambda case: case.description,

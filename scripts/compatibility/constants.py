@@ -340,6 +340,11 @@ MEMBERSHIP_GUARD: str = (
     r"'-\?\[0-9\]\+\\\.\[0-9\]\*\[1-9\]'\)\)\) THEN CAST\(CAST\(CAST\('json_fidelity#\1: "
     r"ARRAY_CONTAINS comparing decimal or nested values' AS INTEGER\)"
 )
+CHECKED_MEMBER: str = (
+    r"sqlbabel\.json_checked_v7\('#([a-f0-9]{12})', CAST\(CAST\(\"INPUT\"\.\"(\w+)\" AS VARCHAR\) "
+    r"AS VARCHAR\), false, CAST\(\[\] AS VARCHAR\[\]\), \['\$'\]\)"
+)
+JSON_INTEGERS: range = range(-(2**63), 2**64)
 BINARY_SHAPE_INPUT: str = 'hex("INPUT"."B")'
 TEXT_SHAPE_INPUT: str = 'upper("INPUT"."V")'
 FOLD_COMPARISON: str = " LIKE "
