@@ -141,3 +141,17 @@ class MixedCheckTestCase:
     expected_returncode: int
     expected_summary: str
     absent_summary: str
+
+
+@dataclass(frozen=True)
+class ExpansionImportTestCase:
+    description: str
+    source: str
+    expected_lines: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class ExpansionModulesTestCase:
+    description: str
+    sources: dict[str, str]
+    expected_modules: frozenset[str]
