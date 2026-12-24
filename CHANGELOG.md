@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.145.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.144.0...v0.145.0) (2026-12-24)
+
+
+### Features
+
+* **duckdb:** convert DuckDB JSON reads to ClickHouse ([#999](https://github.com/sqlstack-io/sqlbabel/issues/999)) ([41b12d8](https://github.com/sqlstack-io/sqlbabel/commit/41b12d8361d44c8bdd12fe3b42c464f4d1316310))
+* translate closed SELECT parses, spatial constructors, H3 reads and guarded patterns to Databricks ([#993](https://github.com/sqlstack-io/sqlbabel/issues/993)) ([58c5447](https://github.com/sqlstack-io/sqlbabel/commit/58c544715c1fcd3c8d484b29e4905e8765b360a6))
+
+
+### Bug Fixes
+
+* **semantics:** read an aliased join group's columns from every member ([#1002](https://github.com/sqlstack-io/sqlbabel/issues/1002)) ([058f2c8](https://github.com/sqlstack-io/sqlbabel/commit/058f2c8f7776bda6153785509c4ad649e25f756d))
+
 ## [0.144.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.143.0...v0.144.0) (2026-12-24)
 
 
