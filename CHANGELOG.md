@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.149.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.148.0...v0.149.0) (2026-12-24)
+
+
+### Features
+
+* **steps:** prove and lower ARRAY_SIZE on Databricks and BigQuery ([#1015](https://github.com/sqlstack-io/sqlbabel/issues/1015)) ([067e694](https://github.com/sqlstack-io/sqlbabel/commit/067e694ed7efc3b14947ab6a43dca868d8ed1733))
+
 ## [0.148.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.147.0...v0.148.0) (2026-12-24)
 
 
