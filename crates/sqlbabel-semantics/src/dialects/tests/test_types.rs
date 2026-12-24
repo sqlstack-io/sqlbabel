@@ -34,3 +34,11 @@ pub(crate) struct ValueKeywordsTestCase {
     pub(crate) profile: &'static dyn DialectProfile,
     pub(crate) expected_keywords: &'static [&'static str],
 }
+
+pub(crate) struct CastTypeTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) profile: &'static dyn crate::dialects::types::DialectProfile,
+    pub(crate) text: &'static str,
+    /// The cast's type as the dialect spells it, or `None` when its typing does not know it.
+    pub(crate) expected_type: Option<&'static str>,
+}

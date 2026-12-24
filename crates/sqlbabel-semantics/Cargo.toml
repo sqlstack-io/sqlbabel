@@ -46,6 +46,16 @@ sqlbabel-semantics = { path = ".", features = [
   "sqlite",
   "sqlserver",
 ] }
+# Each dialect's own type grammar, for the cast types the tests read.
+sqlbabel-parse = { workspace = true, features = [
+  "bigquery",
+  "clickhouse",
+  "databricks",
+  "duckdb",
+  "postgres",
+  "sqlite",
+  "sqlserver",
+] }
 sqlbabel-syntax-bigquery.workspace = true
 sqlbabel-syntax-duckdb.workspace = true
 sqlbabel-syntax-postgres.workspace = true
