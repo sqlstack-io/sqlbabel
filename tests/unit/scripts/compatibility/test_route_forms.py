@@ -20,33 +20,43 @@ from scripts.compatibility._helpers.route_rows import (
     _cell,
     _reviews,
     _same_engine_or_replayed,
+    _text_parse_sites,
     closed_sites,
     compare_rows,
     difference_key,
     reviewed_warning,
     same_rows,
 )
-from scripts.compatibility.constants import SUPPLEMENT
+from scripts.compatibility.constants import SORTED_KEYS_HEAD, SORTED_KEYS_TAIL, SUPPLEMENT
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
     RouteArrayTestCase,
     RouteCellTestCase,
     RouteDifferenceTestCase,
+    RouteErroredSiteTestCase,
     RouteErrorTestCase,
     RouteFormTestCase,
     RouteGuardTestCase,
+    RouteMapSchemaTestCase,
     RouteObservationTestCase,
     RouteOrderTestCase,
+    RouteOutputSiteTestCase,
     RoutePairTestCase,
     RoutePolicyTestCase,
     RouteQuotientTestCase,
     RouteReplayTestCase,
     RouteShapeTestCase,
+    RouteSortedKeysTestCase,
     RouteSourceTestCase,
     RouteStepTestCase,
     RouteTriggerTestCase,
     RouteVectorTestCase,
 )
+
+ENTRIES: str = '[{"key":"a","value":1},{"key":"b","value":null}]'
+SITE: str = "0123456789ab"
+WHOLE: str = "CAST(CAST({} AS DECIMAL(1,0)) AS DECIMAL(38,0))"
+TWO: str = "CAST('02' AS DECIMAL(38,0))"
 
 
 @pytest.mark.parametrize(
@@ -352,6 +362,426 @@ def test_given_literal_kinds_when_proving_guards_then_exclude_possible_dates(
     assert not closed_sites(row=row, program=program, observed="empty")
 
 
+RAISE: str = (
+    "CAST(CAST('sqlbabel:100410#0123456789ab: Invalid H3 resolution' AS INTEGER) AS \"NULL\")"
+)
+CELLS: str = (
+    'list_transform(["INPUT"."C"],lambda c: CASE WHEN c IS NULL THEN NULL WHEN 1>2 THEN '
+    "CAST(CAST('Expected a valid H3 cell' AS INTEGER) AS \"NULL\") "
+    "ELSE to_json(list_transform(h3_grid_disk(c,1),lambda i: lower(hex(i)))) END)[1]"
+)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("false literal comparison", "9>15", ("0123456789ab",)),
+        RouteVectorTestCase("false first conjunct", "9=15 AND len(v)=10", ("0123456789ab",)),
+        RouteVectorTestCase("true literal comparison", "16>15", ()),
+        RouteVectorTestCase("disjunction may still fire", "9>15 AND x OR len(v)=10", ()),
+        RouteVectorTestCase("column operand", "r>15", ()),
+        RouteVectorTestCase("negated comparison", "NOT 9>15", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_literal_guard_conditions_when_closing_sites_then_only_false_ones_close(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        f"SELECT CASE WHEN r IS NULL THEN NULL WHEN {test_case.value} THEN {RAISE} ELSE r END"
+    )
+    row: Row = {"conversion": {"setup": [], "sql": sql}}
+    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == set(
+        test_case.expected_sites
+    )
+    row["conversion"]["sql"] = sql + f", CASE WHEN r THEN {RAISE} END"
+    assert not closed_sites(row=row, program={"sql": ""}, observed="rows")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("weekday spelling", "  Thursday", ("0123456789ab",)),
+        RouteVectorTestCase("unknown weekday", "xy", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_weekday_literal_when_closing_sites_then_require_a_recognized_name(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        'SELECT list_transform([struct_pack(d := "INPUT"."D", '
+        f"w := lower(left(ltrim('{test_case.value}'), 2)))], lambda a: CASE WHEN a['d'] IS NULL OR "
+        "a['w'] IS NULL THEN NULL ELSE a['d'] + CAST(1 + ((6 + (coalesce(list_position("
+        "['mo','tu','we','th','fr','sa','su'], a['w']), CAST(CAST('sqlbabel:100059#0123456789ab: "
+        "Weekday is not recognized' AS INTEGER) AS \"NULL\")) - isodow(a['d']))) % 7) AS INTEGER) "
+        "END)[1]"
+    )
+    row: Row = {"conversion": {"setup": [], "sql": sql}}
+    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == set(
+        test_case.expected_sites
+    )
+    row["conversion"]["sql"] = sql.replace("a['w']), ", "a['d']), ")
+    assert not closed_sites(row=row, program={"sql": ""}, observed="rows")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("radius literal", "CAST(2 AS DECIMAL(1,0))", ("0123456789ab",)),
+        RouteVectorTestCase("negative radius", "(-CAST(1 AS DECIMAL(1,0)))", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_radius_literal_when_closing_sites_then_require_a_nonnegative_value(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        f'SELECT list_transform([["INPUT"."C",{test_case.value}]],lambda p: CASE WHEN p[1] IS NULL '
+        "OR p[2] IS NULL THEN NULL WHEN p[2] <0 THEN CAST(CAST('sqlbabel:100412#0123456789ab: "
+        'Negative H3 radius\' AS INTEGER) AS "NULL") ELSE to_json(h3_grid_disk(p[1],p[2])) END)[1]'
+    )
+    row: Row = {"conversion": {"setup": [], "sql": sql}}
+    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == set(
+        test_case.expected_sites
+    )
+    row["conversion"]["sql"] = sql.replace("p[2] <0", "p[1] <0")
+    assert not closed_sites(row=row, program={"sql": ""}, observed="rows")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase(
+            "a true update flag", "NOT true AND map_contains(m, k)", ("0123456789ab",)
+        ),
+        RouteVectorTestCase("a false update flag", "NOT false AND map_contains(m, k)", ()),
+        RouteVectorTestCase("a later alternative", "NOT true AND a OR b", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_update_flag_when_closing_sites_then_only_a_set_flag_closes(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        f"SELECT CASE WHEN k IS NULL THEN NULL WHEN {test_case.value} THEN CAST(CAST(CAST("
+        "'sqlbabel:100103#0123456789ab: Duplicate field key' AS INTEGER) AS \"NULL\") "
+        "AS MAP(VARCHAR, DECIMAL(38,0))) ELSE m END"
+    )
+    row: Row = {"conversion": {"setup": [], "sql": sql}}
+    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == set(
+        test_case.expected_sites
+    )
+
+
+LITERAL_VALUE: str = "CAST(CAST(3 AS DECIMAL(1,0)) AS DECIMAL(38,0))"
+HELD_VALUE: str = 'CAST("INPUT"."X" AS DECIMAL(38,0))'
+MISSING_VALUE: str = 'CAST("INPUT"."Y" AS DECIMAL(38,0))'
+LATER_ROW: str = " UNION ALL SELECT 2, CAST(NULL AS DECIMAL(38,0)), 'k'"
+TEXT_PAIR: str = "'a';'b'"
+WHOLE_PAIR: str = f"{WHOLE.format(5)};{WHOLE.format(6)}"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase(
+            "a new literal key and literal value",
+            f"'c'|{LITERAL_VALUE}|false||{TEXT_PAIR}",
+            ("1" * 12, "2" * 12),
+        ),
+        RouteVectorTestCase(
+            "a present key, updated", f"'a'|{LITERAL_VALUE}|true||{TEXT_PAIR}", ("1" * 12, "2" * 12)
+        ),
+        RouteVectorTestCase(
+            "a present key, not updated", f"'a'|{LITERAL_VALUE}|false||{TEXT_PAIR}", ("1" * 12,)
+        ),
+        RouteVectorTestCase(
+            "a column key", f'"INPUT"."K"|{LITERAL_VALUE}|false||{TEXT_PAIR}', ("1" * 12,)
+        ),
+        RouteVectorTestCase(
+            "a column value held in the row",
+            f"'c'|{HELD_VALUE}|false||{TEXT_PAIR}",
+            ("1" * 12, "2" * 12),
+        ),
+        RouteVectorTestCase(
+            "a column value missing from the row",
+            f"'c'|{MISSING_VALUE}|false||{TEXT_PAIR}",
+            ("2" * 12,),
+        ),
+        RouteVectorTestCase(
+            "a column value NULL in a later row",
+            f"'c'|{HELD_VALUE}|false|{LATER_ROW}|{TEXT_PAIR}",
+            ("2" * 12,),
+        ),
+        RouteVectorTestCase(
+            "a text key into whole-number keys",
+            f"'c'|{LITERAL_VALUE}|false||{WHOLE_PAIR}",
+            ("1" * 12,),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_map_insert_when_closing_sites_then_require_a_value_and_an_unseen_or_set_key(
+    test_case: RouteVectorTestCase,
+) -> None:
+    key, value, flag, later, keys = test_case.value.split("|")
+    raised: str = "CAST(CAST(CAST('sqlbabel:{}#{}: {}' AS INTEGER) AS \"NULL\") AS MAP(VARCHAR, DECIMAL(38,0)))"
+    duplicate: str = raised.format("100103", "2" * 12, "Duplicate field key")
+    null_value: str = raised.format("220002", "1" * 12, "NULL value in non-nullable map")
+    a, b = keys.split(";")
+    built: str = (
+        f"list_transform([list_filter([({a}, {WHOLE.format(1)}), "
+        f"({b}, {WHOLE.format(2)})], lambda pair: pair[1] IS NOT NULL)], "
+        "lambda pairs: CASE WHEN list_unique(list_transform(pairs, lambda pair: pair[1])) < len(pairs) "
+        f"THEN {duplicate} ELSE map_from_entries(pairs) END)[1]"
+    )
+    sql: str = (
+        'SELECT * REPLACE (x) FROM (WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
+        f'CAST(9 AS DECIMAL(38,0)) AS "X", \'k\' AS "K"{later}) SELECT to_json(list_transform([('
+        f"{built}, {key}, {value})], lambda entry: CASE WHEN entry[2] IS NULL THEN NULL "
+        f"WHEN entry[3] IS NULL THEN {null_value} "
+        f"WHEN NOT {flag} AND map_contains(entry[1], entry[2]) THEN {duplicate} "
+        'ELSE map_concat(entry[1], map([entry[2]], [entry[3]])) END)[1]) AS "R" FROM "INPUT")'
+    )
+    row: Row = {"conversion": {"setup": [], "sql": sql}}
+    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == set(
+        test_case.expected_sites
+    )
+
+
+COLUMN_KEY: str = 'CAST("INPUT"."X" AS DECIMAL(38,0))'
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteSortedKeysTestCase(
+            "text keys", "VARCHAR", "DECIMAL(38,0)", "('b', 1), ('a', 2)", ("a" * 12, "b" * 12)
+        ),
+        RouteSortedKeysTestCase(
+            "one computed whole key",
+            "DECIMAL(38,0)",
+            "VARCHAR",
+            f"({COLUMN_KEY}, 'a'), ({WHOLE.format(2)}, 'b')",
+            ("a" * 12, "b" * 12),
+        ),
+        RouteSortedKeysTestCase(
+            "two computed whole keys",
+            "DECIMAL(38,0)",
+            "VARCHAR",
+            f"({COLUMN_KEY}, 'a'), ({COLUMN_KEY.replace('X', 'Y')}, 'b')",
+            ("a" * 12,),
+        ),
+        RouteSortedKeysTestCase(
+            "a literal no double holds",
+            "DECIMAL(38,0)",
+            "VARCHAR",
+            f"({COLUMN_KEY}, 'a'), (CAST('9007199254740993' AS DECIMAL(38,0)), 'b')",
+            ("a" * 12,),
+        ),
+        RouteSortedKeysTestCase(
+            "another sort",
+            "VARCHAR",
+            "DECIMAL(38,0)",
+            "('b', 1), ('a', 2)",
+            (),
+            sort="list_reverse_sort(k)",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_sorted_map_keys_when_closing_sites_then_require_an_unambiguous_order(
+    test_case: RouteSortedKeysTestCase,
+) -> None:
+    built: str = (
+        f"list_transform([list_filter([{test_case.entries}], lambda pair: pair[1] IS NOT NULL)], "
+        "lambda pairs: CASE WHEN list_unique(list_transform(pairs, lambda pair: pair[1])) < "
+        "len(pairs) THEN CAST(CAST(CAST('sqlbabel:100103#cccccccccccc: Duplicate field key' AS "
+        f'INTEGER) AS "NULL") AS MAP({test_case.key_type}, {test_case.value_type})) ELSE map_from_entries(pairs) '
+        "END)[1]"
+    )
+    tail: str = (
+        SORTED_KEYS_TAIL.replace("#?", "#" + "a" * 12, 1)
+        .replace("#?", "#" + "b" * 12, 1)
+        .replace("list_sort(k)", test_case.sort)
+    )
+    sql: str = f'SELECT {SORTED_KEYS_HEAD}{built}{tail} AS "R" FROM "INPUT"'
+    row: Row = {"conversion": {"setup": [], "sql": sql}}
+    closed: set[str] = closed_sites(row=row, program={"sql": ""}, observed="rows")
+    assert closed - {"c" * 12} == set(test_case.expected_sites)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("distinct literal keys", "('a', 1), ('b', 2)", ("0123456789ab",)),
+        RouteVectorTestCase("a repeated literal key", "('a', 1), ('a', 2)", ()),
+        RouteVectorTestCase("a column key", '(\'a\', 1), ("INPUT"."K", 2)', ()),
+        RouteVectorTestCase("a key needing quotes", "('a b', 1)", ()),
+        RouteVectorTestCase(
+            "distinct whole keys", f"({WHOLE.format(1)}, 'x'), ({TWO}, 'y')", (SITE,)
+        ),
+        RouteVectorTestCase(
+            "one whole number twice", f"({TWO}, 'x'), ({WHOLE.format(2)}, 'y')", ()
+        ),
+        RouteVectorTestCase("text beside a number", f"('a', 'x'), ({TWO}, 'y')", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_constructed_map_when_closing_sites_then_require_distinct_literal_keys(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        f"SELECT list_transform([list_filter([{test_case.value}], lambda pair: pair[1] IS NOT NULL)], "
+        "lambda pairs: CASE WHEN list_unique(list_transform(pairs, lambda pair: pair[1])) < len(pairs) "
+        "THEN CAST(CAST(CAST('sqlbabel:100103#0123456789ab: Duplicate field key' AS INTEGER) "
+        'AS "NULL") AS MAP(VARCHAR, DECIMAL(38,0))) ELSE map_from_entries(pairs) END)[1]'
+    )
+    row: Row = {"conversion": {"setup": [], "sql": sql}}
+    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == set(
+        test_case.expected_sites
+    )
+    shared: str = (
+        sql
+        + ", CAST(CAST('sqlbabel:100103#0123456789ab: Duplicate field key' AS INTEGER) AS \"NULL\")"
+    )
+    row["conversion"]["sql"] = shared
+    assert not closed_sites(row=row, program={"sql": ""}, observed="rows")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("cell spellings", f"CAST({CELLS} AS JSON)", ("0123456789ab",)),
+        RouteVectorTestCase("listed numbers", "CAST(to_json([1.5, 2]) AS JSON)", ()),
+        RouteVectorTestCase(
+            "raw input in one branch",
+            f'CAST(CASE WHEN x THEN {CELLS} ELSE "INPUT"."J" END AS JSON)',
+            (),
+        ),
+        RouteVectorTestCase(
+            "shadowed binding",
+            f'CAST(list_transform([{CELLS}],lambda cells: list_transform(["INPUT"."J"],'
+            "lambda cells: cells)[1])[1] AS JSON)",
+            (),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_array_membership_when_closing_sites_then_require_cell_lists_and_a_scalar_literal(
+    test_case: RouteVectorTestCase,
+) -> None:
+    def contains(scalar: str) -> str:
+        return (
+            f"SELECT list_transform([struct_pack(v := CAST(to_json({scalar}) AS JSON), "
+            f"a := {test_case.value})], lambda p: (CASE WHEN p['a'] IS NULL OR p['v'] IS NULL "
+            "THEN NULL WHEN json_type(p['a']) <> 'ARRAY' THEN CAST(CAST(CAST('json_fidelity#"
+            '0123456789ab: ARRAY_CONTAINS of a value other than an array\' AS INTEGER) AS "NULL") '
+            "AS BOOLEAN) WHEN json_type(p['v']) IN ('OBJECT', 'ARRAY', 'DOUBLE') OR list_bool_or("
+            "list_transform(json_extract(p['a'], '$[*]'), lambda e: json_type(e) = 'DOUBLE' AND "
+            "NOT regexp_full_match(CAST(e AS VARCHAR), '-?[0-9]+\\.[0-9]*[1-9]'))) THEN CAST(CAST("
+            "CAST('json_fidelity#0123456789ab: ARRAY_CONTAINS comparing decimal or nested values' "
+            "AS INTEGER) AS \"NULL\") AS BOOLEAN) ELSE list_contains(CAST(json_extract(p['a'], "
+            "'$[*]') AS VARCHAR[]), CAST(p['v'] AS VARCHAR)) END))[1]"
+        )
+
+    row: Row = {"conversion": {"setup": [], "sql": contains("'89283082803ffff'")}}
+    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == set(
+        test_case.expected_sites
+    )
+    row["conversion"]["sql"] = contains("1.5")
+    assert not closed_sites(row=row, program={"sql": ""}, observed="rows")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase(
+            "largest unsigned integer",
+            "CAST(18446744073709551615 AS DECIMAL(38,0))",
+            ("0123456789ab", "ba9876543210"),
+        ),
+        RouteVectorTestCase(
+            "null integer", "CAST(NULL AS DECIMAL(38,0))", ("0123456789ab", "ba9876543210")
+        ),
+        RouteVectorTestCase(
+            "integer read as a double", "CAST(18446744073709551616 AS DECIMAL(38,0))", ()
+        ),
+        RouteVectorTestCase("decimal text", "'1.5'", ()),
+        RouteVectorTestCase(
+            "smallest signed integer",
+            "CAST(-9223372036854775808 AS DECIMAL(38,0))",
+            ("0123456789ab", "ba9876543210"),
+        ),
+        RouteVectorTestCase(
+            "below the smallest signed integer", "CAST(-9223372036854775809 AS DECIMAL(38,0))", ()
+        ),
+        RouteVectorTestCase(
+            "checked site read twice",
+            "'#ba9876543210' AS \"X\", CAST(1 AS DECIMAL(38,0))",
+            (),
+        ),
+        RouteVectorTestCase(
+            "input beside a subquery",
+            '(SELECT CAST(18446744073709551616 AS DECIMAL(38,0))) AS "D", CAST(1 AS DECIMAL(38,0))',
+            (),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_checked_integer_member_when_closing_sites_then_require_a_json_integer_input(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
+        f'{test_case.value} AS "C") SELECT list_transform([struct_pack(v := CAST('
+        'sqlbabel.json_checked_v7(\'#ba9876543210\', CAST(CAST("INPUT"."C" AS VARCHAR) AS VARCHAR), '
+        f"false, CAST([] AS VARCHAR[]), ['$']) AS JSON), a := CAST({CELLS} AS JSON))], lambda p: "
+        "(CASE WHEN p['a'] IS NULL OR p['v'] IS NULL THEN NULL WHEN json_type(p['a']) <> 'ARRAY' "
+        "THEN CAST(CAST(CAST('json_fidelity#0123456789ab: ARRAY_CONTAINS of a value other than an "
+        "array' AS INTEGER) AS \"NULL\") AS BOOLEAN) WHEN json_type(p['v']) IN ('OBJECT', 'ARRAY', "
+        "'DOUBLE') OR list_bool_or(list_transform(json_extract(p['a'], '$[*]'), lambda e: "
+        "json_type(e) = 'DOUBLE' AND NOT regexp_full_match(CAST(e AS VARCHAR), "
+        "'-?[0-9]+\\.[0-9]*[1-9]'))) THEN CAST(CAST(CAST('json_fidelity#0123456789ab: ARRAY_CONTAINS "
+        'comparing decimal or nested values\' AS INTEGER) AS "NULL") AS BOOLEAN) ELSE list_contains('
+        "CAST(json_extract(p['a'], '$[*]') AS VARCHAR[]), CAST(p['v'] AS VARCHAR)) END))[1] AS \"R\" "
+        'FROM "INPUT"'
+    )
+    row: Row = {"conversion": {"setup": [], "sql": sql}}
+    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == set(
+        test_case.expected_sites
+    )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("cell list", CELLS, ("0123456789ab",)),
+        RouteVectorTestCase(
+            "raise read as JSON",
+            "CAST(CAST(CAST('Invalid H3 target resolution' AS INTEGER) AS \"NULL\") AS JSON)",
+            ("0123456789ab",),
+        ),
+        RouteVectorTestCase("parsed input", 'CAST("INPUT"."C" AS JSON)', ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_variant_output_of_a_matching_error_when_composing_then_require_a_cell_list(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        "SELECT * REPLACE (CAST(sqlbabel.variant_json_text_v2('#0123456789ab', \"R\") AS JSON) "
+        'AS "R") FROM (WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
+        f'\'8928308280fffff\' AS "C") SELECT {test_case.value} AS "R" FROM "INPUT") '
+        'AS "_sqlbabel_output"'
+    )
+    row: Row = {"conversion": {"setup": [], "sql": sql}, "expected": {"columns": []}}
+    expected: str | None = next(iter(test_case.expected_sites), None)
+    assert _array_output_site(row=row, program={"sql": ""}, observed="matching_error") == expected
+    assert _array_output_site(row=row, program={"sql": ""}, observed="rows") is None
+
+
 @pytest.mark.parametrize(
     "test_case",
     (
@@ -389,9 +819,21 @@ def test_given_singleton_text_when_closing_sites_then_require_the_exact_path(
         RouteCellTestCase("wrapped text", "appended_array", '["[1]"]', "[[1]]", False),
         RouteCellTestCase("map layout", "VARIANT", '{ "a": 2 }', '{"a":2}', True),
         RouteCellTestCase("map precedence", "VARIANT", '{"a":2}', '{"a":1}', False),
+        RouteCellTestCase("empty map", "VARIANT", "{}", "{ }", True),
+        RouteCellTestCase("NULL map value", "VARIANT", '{"a":null}', '{"a": null}', True),
+        RouteCellTestCase("NULL value or none", "VARIANT", '{"a":null}', "{}", False),
         RouteCellTestCase("zip", "ARRAY", '[{ "$1": true }]', '[{"$1":true}]', True),
         RouteCellTestCase("zip boolean", "ARRAY", '[{"$1":true}]', '[{"$1":1}]', False),
         RouteCellTestCase("zip object", "ARRAY", '[{"$1":1}]', '[[["$1","int",1]]]', False),
+        RouteCellTestCase("map entries", "ARRAY", ENTRIES, ENTRIES, True),
+        RouteCellTestCase("entry value", "ARRAY", ENTRIES, ENTRIES.replace("1", "2"), False),
+        RouteCellTestCase(
+            "entries are not positions",
+            "ARRAY",
+            ENTRIES,
+            '[{"$1":"a","$2":1},{"$1":"b","$2":null}]',
+            False,
+        ),
     ),
     ids=lambda case: case.description,
 )
@@ -870,6 +1312,199 @@ def test_given_closed_arrays_when_replaying_then_require_registered_setup_and_ex
     assert observed == test_case.expected_observation
 
 
+CHECKED_MAP: str = (
+    "list_transform([list_filter([('a', 1)], lambda pair: pair[1] IS NOT NULL)], "
+    "lambda pairs: CASE WHEN list_unique(list_transform(pairs, lambda pair: pair[1])) < len(pairs) "
+    "THEN CAST(CAST('bad#abc: failed' AS INTEGER) AS MAP(VARCHAR, DECIMAL(38,0))) "
+    "ELSE map_from_entries(pairs) END)[1]"
+)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteMapSchemaTestCase(
+            "checked map", f"SELECT CAST(to_json({CHECKED_MAP}) AS JSON) AS R", "rows"
+        ),
+        RouteMapSchemaTestCase(
+            "other map", "SELECT CAST(to_json(MAP {'a': 1}) AS JSON) AS R", "review_schema"
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_variant_maps_when_replaying_then_admit_only_the_readers_map_constructors(
+    test_case: RouteMapSchemaTestCase, tmp_path: Path
+) -> None:
+    table: pa.Table = pa.table({"R": ['{ "a": 1 }']})
+    with pa.ipc.new_file(str(tmp_path / "case.arrow"), table.schema) as writer:
+        writer.write_table(table)
+    source: Row = {
+        "outcome": "rows",
+        "error": None,
+        "duckdb_version": "v" + duckdb.__version__,
+        "arrow_sha256": digest((tmp_path / "case.arrow").read_bytes()),
+        "row_count": 1,
+        "columns": [{"name": "R", "type_name": "VARIANT"}],
+    }
+    (tmp_path / "case.json").write_text(json.dumps(source))
+    setup: list[str] = ["CREATE SCHEMA sample"]
+    row: Row = {
+        "hash": "case",
+        "order": "Ordered",
+        "expected": source,
+        "conversion": {"sql": test_case.sql, "setup": setup},
+    }
+    target: Row = {"outcome": "rows", "columns": [{"name": "R", "type_name": "STRING"}]}
+    receipt: Row = {
+        "metadata": json.dumps(target),
+        SUPPLEMENT: {"rows": [('{"a":1}',)], "target": "databricks"},
+        "registered_setup": setup,
+    }
+    with duckdb.connect() as connection:
+        observed, _ = compare_rows(
+            connection=connection, row=row, receipt=receipt, results=tmp_path
+        )
+    assert observed == test_case.expected_observation
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteOutputSiteTestCase("array", ("ARRAY",), "'[1]'", "rows", SITE),
+        RouteOutputSiteTestCase("whole-number map", ("VARIANT",), CHECKED_MAP, "rows", SITE),
+        RouteOutputSiteTestCase("two maps", ("VARIANT", "VARIANT"), CHECKED_MAP, "rows", SITE),
+        RouteOutputSiteTestCase("map and object", ("VARIANT", "OBJECT"), CHECKED_MAP, "rows", None),
+        RouteOutputSiteTestCase(
+            "fractional map",
+            ("VARIANT",),
+            CHECKED_MAP.replace("DECIMAL(38,0)", "DOUBLE"),
+            "rows",
+            None,
+        ),
+        RouteOutputSiteTestCase("other object", ("VARIANT",), "MAP {'a': 1}", "rows", None),
+        RouteOutputSiteTestCase(
+            "map of JSON", ("VARIANT",), CHECKED_MAP.replace("DECIMAL(38,0)", "JSON"), "rows", None
+        ),
+        RouteOutputSiteTestCase(
+            "map beside a float",
+            ("VARIANT",),
+            f"{{'m': {CHECKED_MAP}, 'x': CAST(1.5 AS DOUBLE)}}",
+            "rows",
+            None,
+        ),
+        RouteOutputSiteTestCase("array that raised", ("ARRAY",), "'[1]'", "matching_error", None),
+        RouteOutputSiteTestCase(
+            "two sites", ("ARRAY", "ARRAY"), "'[1]'", "rows", None, second_site="0123456789ac"
+        ),
+        RouteOutputSiteTestCase(
+            "two sites, the first raised inside",
+            ("ARRAY", "ARRAY"),
+            "'[1]'",
+            "rows",
+            None,
+            second_site="0123456789ac",
+            extra=f", CAST('bad#{SITE}: x' AS INTEGER) AS T",
+        ),
+        RouteOutputSiteTestCase(
+            "site raised inside", ("ARRAY",), f"[CAST('bad#{SITE}: x' AS INTEGER)]", "rows", None
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_wrapped_output_when_composing_then_close_the_key_sort_only_where_no_number_changes(
+    test_case: RouteOutputSiteTestCase,
+) -> None:
+    names: list[str] = ["R", "S"][: len(test_case.types)]
+    sites: list[str] = [SITE, test_case.second_site]
+    wrapped: str = ", ".join(
+        f'CAST(sqlbabel.variant_json_text_v2(\'#{site}\', "{name}") AS JSON) AS "{name}"'
+        for name, site in zip(names, sites, strict=False)
+    )
+    projections: str = ", ".join(f"to_json({test_case.projection}) AS {name}" for name in names)
+    row: Row = {
+        "conversion": {
+            "setup": ["registered"],
+            "sql": f"SELECT * REPLACE ({wrapped}) FROM (SELECT {projections}{test_case.extra})",
+        },
+        "expected": {
+            "columns": [
+                {"name": name, "type_name": kind}
+                for name, kind in zip(names, test_case.types, strict=True)
+            ]
+        },
+    }
+    program: Row = {"registered_setup": ["registered"], "sql": ""}
+    site: str | None = _array_output_site(row=row, program=program, observed=test_case.observed)
+    assert site == test_case.expected_site
+
+
+DUPLICATE: str = f"sqlbabel:100103#{'d' * 12}: Duplicate field key"
+OWN_RAISE: str = f"SELECT CASE WHEN x THEN RAISE_ERROR('{DUPLICATE}') END"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteErroredSiteTestCase(
+            "the translation's own error",
+            "matching_error",
+            f"[USER_RAISED_EXCEPTION] {DUPLICATE} SQLSTATE: P0001",
+            OWN_RAISE,
+            SITE,
+        ),
+        RouteErroredSiteTestCase(
+            "a malformed query",
+            "matching_error",
+            "[PARSE_SYNTAX_ERROR] Syntax error at or near 'MAP'. SQLSTATE: 42601",
+            OWN_RAISE,
+            None,
+        ),
+        RouteErroredSiteTestCase(
+            "an error the translation does not raise",
+            "matching_error",
+            f"[USER_RAISED_EXCEPTION] {DUPLICATE} SQLSTATE: P0001",
+            "SELECT 1",
+            None,
+        ),
+        RouteErroredSiteTestCase(
+            "an error the reader never raises",
+            "matching_error",
+            f"[USER_RAISED_EXCEPTION] {DUPLICATE.replace('d', 'e')} SQLSTATE: P0001",
+            OWN_RAISE.replace("d", "e"),
+            None,
+        ),
+        RouteErroredSiteTestCase(
+            "a case that returned rows",
+            "rows",
+            f"[USER_RAISED_EXCEPTION] {DUPLICATE} SQLSTATE: P0001",
+            OWN_RAISE,
+            None,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_errored_case_when_composing_then_skip_the_key_sort_only_for_its_own_error(
+    test_case: RouteErroredSiteTestCase,
+) -> None:
+    sql: str = (
+        f"SELECT * REPLACE (CAST(sqlbabel.variant_json_text_v2('#{SITE}', \"R\") AS JSON) "
+        f"AS \"R\") FROM (SELECT CASE WHEN x THEN CAST('{DUPLICATE}' AS INTEGER) END AS R)"
+    )
+    row: Row = {
+        "conversion": {"setup": ["registered"], "sql": sql},
+        "expected": {"columns": []},
+    }
+    program: Row = {"registered_setup": ["registered"], "sql": test_case.program}
+    receipt: Row = {"metadata": json.dumps({"error": {"message": test_case.target_error}})}
+    link: Row = _observed_trigger(
+        link={"program": program}, observed=test_case.observed, receipt=receipt
+    )
+    site: str | None = _array_output_site(
+        row=row, program=program, observed=test_case.observed, raised=link.get("raised")
+    )
+    assert site == test_case.expected_site
+
+
 @pytest.mark.parametrize(
     "test_case",
     (
@@ -1057,6 +1692,35 @@ def test_given_a_met_obligation_when_composing_then_every_link_and_a_witness_are
     }
     cases: dict[str, Row] = {"a": {"reason": test_case.first}, "b": {"reason": test_case.second}}
     assert route_forms(index=index, cases=cases)["f"]["state"] == test_case.expected_state
+
+
+LITERAL_PARSE: str = (
+    "SELECT (CASE WHEN {text} IS NULL THEN NULL ELSE list_transform([trim({text}, "
+    "(' ' || chr(9) || chr(10)))], lambda number_trimmed: CASE WHEN regexp_matches(number_trimmed, "
+    "'[eE]') THEN CAST(CAST('sqlbabel:100039#aaaaaaaaaaaa: Numeric value out of range' AS INTEGER) "
+    "AS \"NULL\") ELSE CAST(CAST('sqlbabel:100038#bbbbbbbbbbbb: Numeric value is not recognized' "
+    'AS INTEGER) AS "NULL") END)[1] END) AS "R"'
+)
+CONSTANT_TARGET: str = "SELECT CAST('12.35' AS DECIMAL(12,2)) AS `R`"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("a literal text read as a constant", "'12.345'|", ("a" * 12, "b" * 12)),
+        RouteVectorTestCase("a computed text", '"INPUT"."X"|', ()),
+        RouteVectorTestCase("a target that can still raise", "'12.345'|RAISE_ERROR('x'), ", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_literal_number_parse_when_closing_sites_then_require_a_constant_target(
+    test_case: RouteVectorTestCase,
+) -> None:
+    text, extra = test_case.value.split("|")
+    target: str = CONSTANT_TARGET.replace("SELECT ", "SELECT " + extra)
+    assert _text_parse_sites(sql=LITERAL_PARSE.format(text=text), target=target) == set(
+        test_case.expected_sites
+    )
 
 
 @pytest.mark.parametrize(

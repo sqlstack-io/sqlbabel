@@ -8,6 +8,7 @@ use crate::duckdb::conversion::_helpers::databricks::arithmetic::{
     arithmetic, common_factor, double_call, rounding,
 };
 use crate::duckdb::conversion::_helpers::databricks::cells::{h3_call, h3_vertices};
+use crate::duckdb::conversion::_helpers::databricks::checked_maps;
 use crate::duckdb::conversion::_helpers::databricks::collections::{collection_call, set_consumer};
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     cast_type, column, expression, guard_failure,
@@ -209,6 +210,9 @@ pub(super) fn call(
         return call(&ordinary, columns, log);
     }
     let (name, raw) = scalar(payload)?;
+    if let Some(result) = checked_maps::map_read(payload, columns, log)? {
+        return Ok(result);
+    }
     if matches!(name.as_str(), "equi_width_bins")
         && let [low, high, count, nice] = raw
         && let (Some(low), Some(high), Some(count), Some(nice)) = (
@@ -315,6 +319,9 @@ pub(super) fn call(
         name.as_str(),
         "to_json" | "array_to_json" | "row_to_json" | "json_object"
     ) {
+        if let Some(result) = checked_maps::map_json(payload, columns, log)? {
+            return Ok(result);
+        }
         return create_json(&name, raw, columns, log);
     }
     if name.starts_with("json")

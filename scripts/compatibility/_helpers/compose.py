@@ -24,6 +24,7 @@ from scripts.compatibility._helpers.receipts import (
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
 from scripts.compatibility._helpers.route_rows import (
+    cell_output_site,
     closed_sites,
     compare_rows,
     effect_key,
@@ -53,13 +54,18 @@ from scripts.compatibility.constants import (
     CURRENT_TIME,
     DATABRICKS,
     DIRECT_ONLY,
+    FRACTIONAL_TYPE,
     FROZEN_JSON,
     FROZEN_NUMERIC_RANGE,
     FROZEN_PERCENTILE,
     FROZEN_SORT,
+    INTEGER_MAP,
     LOUD,
+    MAP_BUILT,
+    MAP_OUTPUT,
     MATCH,
     MATCHING_ERROR,
+    RAISED,
     REVIEWED_JSON,
     REVIEWED_NUMERIC_RANGE,
     REVIEWED_PERCENTILE,
@@ -72,6 +78,7 @@ from scripts.compatibility.constants import (
     UTC,
     UTC_ASSUMPTION,
     UTC_PROFILE,
+    WRAPPED_COLUMN,
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
@@ -169,6 +176,8 @@ def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
                 ["fn:ARRAY_APPEND", "fn:PARSE_JSON"],
                 ["fn:ARRAY_UNION_AGG", "fn:PARSE_JSON"],
                 ["fn:ARRAY_CONSTRUCT", "fn:PARSE_JSON"],
+                ["fn:ARRAY_CONTAINS"],
+                ["fn:ARRAY_CONTAINS", "node:cast"],
             ],
         ),
     ):
@@ -180,27 +189,73 @@ def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
     return rules
 
 
-def _array_output_site(*, row: Row, program: Row, observed: str) -> str | None:
-    """Only a fully replayed, object-free output cannot reach the key-sort raise."""
+def _array_output_site(
+    *, row: Row, program: Row, observed: str, raised: str | None = None
+) -> str | None:
+    """Replayed object-free output, or any whole-number map, never reaches the key-sort raise."""
     source: Row = row["conversion"]
+    sql: str = source.get("sql", "")
+    if observed == MATCHING_ERROR:
+        return cell_output_site(sql) or _errored_site(row=row, program=program, raised=raised)
     if (
         observed != ROWS
         or not program.get("registered_setup")
         or program["registered_setup"] != source["setup"]
     ):
         return None
-    sql: str = source["sql"]
-    match: re.Match[str] | None = re.match(
-        r"SELECT \* REPLACE \(CAST\(sqlbabel\.variant_json_text_v2\('#([a-f0-9]{12})', "
-        r'"(\w+)"\) AS JSON\) AS "\2"\) FROM \(',
-        sql,
+    return _wrapped_site(row)
+
+
+def _shared_site(sql: str) -> tuple[str, list[str]] | None:
+    """The one site every column of the output writer's REPLACE list carries, and the columns."""
+    head: re.Match[str] | None = re.match(r"SELECT \* REPLACE \((.*?)\) FROM \(", sql)
+    wrapped: list[tuple[str, str]] = re.findall(WRAPPED_COLUMN, head[1]) if head else []
+    rebuilt: str = ", ".join(
+        f'CAST(sqlbabel.variant_json_text_v2(\'#{site}\', "{name}") AS JSON) AS "{name}"'
+        for site, name in wrapped
     )
-    if not match or sql.count("#" + match[1]) != 1:
+    if not head or not wrapped or rebuilt != head[1]:
         return None
-    columns: list[Row] = [c for c in row["expected"]["columns"] if c["name"] == match[2]]
-    if len(columns) == 1 and columns[0]["type_name"] == ARRAY:
-        return match[1]
-    return None
+    site: str = wrapped[0][0]
+    if any(other != site for other, _ in wrapped) or sql.count("#" + site) != len(wrapped):
+        return None
+    return site, [name for _, name in wrapped]
+
+
+def _errored_site(*, row: Row, program: Row, raised: str | None) -> str | None:
+    """A case that errors writes nothing, once Databricks raised the translation's own error."""
+    sql: str = row["conversion"].get("sql", "")
+    shared: tuple[str, list[str]] | None = _shared_site(sql)
+    if (
+        shared is None
+        or raised is None
+        or f"CAST('{raised}' AS INTEGER)" not in sql
+        or f"RAISE_ERROR('{raised}')" not in program.get("sql", "")
+    ):
+        return None
+    return shared[0]
+
+
+def _wrapped_site(row: Row) -> str | None:
+    """The output writer's site, shared by every column it wraps, each an array or integer map."""
+    sql: str = row["conversion"].get("sql", "")
+    shared: tuple[str, list[str]] | None = _shared_site(sql)
+    if shared is None:
+        return None
+    integer_map: bool = (
+        MAP_BUILT in sql
+        and sql.count(" AS MAP(") == sql.count(INTEGER_MAP)
+        and not re.search(FRACTIONAL_TYPE, sql)
+    )
+    for name in shared[1]:
+        columns: list[str] = [
+            c["type_name"] for c in row["expected"]["columns"] if c["name"] == name
+        ]
+        if len(columns) != 1 or columns[0] not in (ARRAY, MAP_OUTPUT):
+            return None
+        if columns[0] == MAP_OUTPUT and not integer_map:
+            return None
+    return shared[0]
 
 
 def _guard_gap(
@@ -235,7 +290,7 @@ def _observed_trigger(*, link: Row, observed: str, receipt: Row) -> Row:
     if raised is None:
         return link
     key: str = link.get("key") or digest(link["program"]["sql"].encode())
-    return {**link, "controls": {**link.get("controls", {}), raised: key}}
+    return {**link, "controls": {**link.get("controls", {}), raised: key}, RAISED: raised}
 
 
 def _policies(*, root: Path, target: str, suffix: str) -> tuple[Row, Row]:
@@ -267,7 +322,9 @@ def _policy_gap(
         conversion=conversion,
         program=program,
         proof=proof,
-        output_site=_array_output_site(row=row, program=program, observed=observed),
+        output_site=_array_output_site(
+            row=row, program=program, observed=observed, raised=link.get(RAISED)
+        ),
         closed=closed_sites(row=row, program=program, observed=observed),
     )
     if guard:

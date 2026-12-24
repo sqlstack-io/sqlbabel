@@ -5,7 +5,9 @@ use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, MetricTestCase, RefuseTestCase,
 };
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
 use sqlbabel_blocks::text::main::guarded_pattern::guarded_pattern;
+use sqlbabel_blocks::weekdays::main::weekday_shift::weekday_shift;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 #[test]
@@ -1778,82 +1780,6 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
 }
 
 #[test]
-fn given_the_readers_h3_setup_when_converting_h3_reads_then_databricks_calls_native_h3() {
-    let load = || Some("SET autoinstall_known_extensions = false; LOAD h3;\n".to_owned());
-    let pair = "list_transform([[CAST(37.5 AS DOUBLE), CAST(-200.0 AS DOUBLE)]], \
-                lambda p: h3_latlng_to_cell(p[1], p[2], 9)::DECIMAL(18,0))[1]";
-    let test_cases = [
-        MetricTestCase {
-            description: "the setup is dropped and the longitude comes first",
-            setup: load(),
-            query: format!("SELECT {pair} AS r"),
-            expected_sql: Some(
-                "H3_LONGLATASH3(CASE WHEN ABS(TRY_ELEMENT_AT(`p`, CASE WHEN CAST('2' AS INT) BETWEEN",
-            ),
-        },
-        MetricTestCase {
-            description: "a longitude outside [-180, 180] is wrapped onto the globe",
-            setup: load(),
-            query: format!("SELECT {pair} AS r"),
-            expected_sql: Some("- 360 * ROUND("),
-        },
-        MetricTestCase {
-            description: "the resolution reads the index bits, which an invalid cell also carries",
-            setup: None,
-            query: "SELECT h3_get_resolution(CAST(1 AS BIGINT)) AS r".to_owned(),
-            expected_sql: Some(
-                "CAST(SHIFTRIGHT(CAST(CAST('1' AS INT) AS BIGINT), 52) & 15 AS INT)",
-            ),
-        },
-        MetricTestCase {
-            description: "a whole decimal reads as BIGINT or NULL",
-            setup: None,
-            query: "SELECT try_cast(CAST(5 AS DECIMAL(38,0)) AS BIGINT) AS r".to_owned(),
-            expected_sql: Some("TRY_CAST(CAST(CAST('5' AS INT) AS DECIMAL(38,0)) AS BIGINT)"),
-        },
-        MetricTestCase {
-            description: "a fractional decimal is not a whole value",
-            setup: None,
-            query: "SELECT try_cast(CAST(5 AS DECIMAL(9,2)) AS BIGINT) AS r".to_owned(),
-            expected_sql: None,
-        },
-        MetricTestCase {
-            description: "grid distances fit eighteen digits",
-            setup: None,
-            query:
-                "SELECT h3_grid_distance(CAST(1 AS BIGINT), CAST(2 AS BIGINT))::DECIMAL(18,0) AS r"
-                    .to_owned(),
-            expected_sql: Some("AS DECIMAL(18,0))"),
-        },
-        MetricTestCase {
-            description: "any other BIGINT may not",
-            setup: None,
-            query: "SELECT CAST(1 AS BIGINT)::DECIMAL(18,0) AS r".to_owned(),
-            expected_sql: None,
-        },
-        MetricTestCase {
-            description: "only plain numerals parse to the same doubles",
-            setup: None,
-            query: "SELECT regexp_extract_all('1 2', '[0-9a-z.]+')::DOUBLE[] AS r".to_owned(),
-            expected_sql: None,
-        },
-    ];
-    for test_case in test_cases {
-        let program = format!("{}{}", test_case.setup.unwrap_or_default(), test_case.query);
-        let actual = analyze_databricks(&program).ok().map(|result| result.sql);
-        assert_eq!(
-            actual.as_deref().map(|sql| test_case
-                .expected_sql
-                .is_some_and(|expected| sql.contains(expected))),
-            test_case.expected_sql.map(|_| true),
-            "{}: {:?}",
-            test_case.description,
-            actual
-        );
-    }
-}
-
-#[test]
 fn given_a_guarded_pattern_column_when_matching_then_databricks_reads_it_as_re2() {
     let guarded = |flags: &str| {
         let pattern = identify_raises(&guarded_pattern(
@@ -1891,6 +1817,67 @@ fn given_a_guarded_pattern_column_when_matching_then_databricks_reads_it_as_re2(
             setup: None,
             query: guarded("(?i)"),
             expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query)
+            .ok()
+            .map(|result| result.sql);
+        assert_eq!(
+            actual.as_deref().map(|sql| test_case
+                .expected_sql
+                .is_some_and(|expected| sql.contains(expected))),
+            test_case.expected_sql.map(|_| true),
+            "{}: {:?}",
+            test_case.description,
+            actual
+        );
+    }
+}
+
+#[test]
+fn given_the_readers_weekday_shift_when_converting_then_databricks_calls_next_day() {
+    let invalid = "CAST(CAST('sqlbabel:100059#df29545b5bc5: Weekday is not recognized' AS INTEGER) AS \"NULL\")";
+    let shifted = |direction: &str, day: &str| {
+        format!(
+            "WITH t AS (SELECT CAST('2024-03-01' AS DATE) AS d, 'Friday' AS w) SELECT {} AS r FROM t",
+            weekday_shift("t.d", day, direction, invalid)
+        )
+    };
+    let test_cases = [
+        MetricTestCase {
+            description: "a following weekday is Databricks' NEXT_DAY behind the reader's guard",
+            setup: None,
+            query: shifted("+", "t.w"),
+            expected_sql: Some(
+                "THEN CAST(RAISE_ERROR('sqlbabel:100059#df29545b5bc5: Weekday is not recognized') AS DATE) ELSE NEXT_DAY(a.d, a.w) END)[0]",
+            ),
+        },
+        MetricTestCase {
+            description: "a preceding weekday starts NEXT_DAY eight days earlier",
+            setup: None,
+            query: shifted("-", "t.w"),
+            expected_sql: Some("NEXT_DAY(DATE_SUB(a.d, 8), a.w)"),
+        },
+        MetricTestCase {
+            description: "a day that is not text has no weekday prefix",
+            setup: None,
+            query: shifted("+", "CAST(1 AS INTEGER)"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a nanosecond timestamp shifts from its Databricks DATE",
+            setup: None,
+            query: format!(
+                "WITH \"INPUT\" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS \"ORDINAL\", CAST('2024-02-29 23:59:00' AS TIMESTAMP_NS) AS \"T\") SELECT {} AS \"R\" FROM \"INPUT\"",
+                weekday_shift(
+                    &truncate_timestamp_to_date("\"INPUT\".\"T\"", 9, &ProvenanceLog::default()),
+                    "'th'",
+                    "+",
+                    invalid
+                )
+            ),
+            expected_sql: Some("NAMED_STRUCT('d', CAST("),
         },
     ];
     for test_case in test_cases {

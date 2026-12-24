@@ -1,10 +1,11 @@
 //! Keep local maps typed until their final read or explicit VARIANT cast.
 
 use serde_json::Value;
-use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::maps::main::checked_map::checked_map;
+use sqlbabel_blocks::maps::main::map_insert::map_insert;
+use sqlbabel_blocks::maps::main::map_keep::map_keep;
+use sqlbabel_blocks::maps::main::map_pick_array::map_pick_array;
 use sqlbabel_diagnostics::classification::models::Construct;
-use sqlbabel_diagnostics::failures::constants::{NULL_MAP_VALUE, OBJECT_KEY_EXISTS};
-use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
@@ -35,10 +36,6 @@ fn integer(node: &Value, construct: &Construct, site: Site<'_>) -> Result<String
         }
         _ => Err(refused(construct, "a map value other than a whole number")),
     }
-}
-
-fn duplicate() -> String {
-    raised(&tagged_message(OBJECT_KEY_EXISTS, "Duplicate field key"))
 }
 
 fn construct_map(
@@ -83,13 +80,7 @@ fn construct_map(
     } else {
         "VARCHAR, DECIMAL(38,0)"
     };
-    let entries = pairs.join(", ");
-    let error = duplicate();
-    Ok(format!(
-        "list_transform([list_filter([{entries}], lambda pair: pair[1] IS NOT NULL)], \
-        lambda pairs: CASE WHEN list_unique(list_transform(pairs, lambda pair: pair[1])) < len(pairs) \
-        THEN CAST({error} AS MAP({types})) ELSE map_from_entries(pairs) END)[1]"
-    ))
+    Ok(checked_map(&pairs.join(", "), types))
 }
 
 fn insert(args: &[Value], construct: &Construct, site: Site<'_>) -> Result<String, Refusal> {
@@ -115,18 +106,7 @@ fn insert(args: &[Value], construct: &Construct, site: Site<'_>) -> Result<Strin
     let map = map_sql(source, site)?;
     let k = key(k, construct, site)?;
     let v = integer(v, construct, site)?;
-    let null = raised(&tagged_message(
-        NULL_MAP_VALUE,
-        "NULL value in non-nullable map",
-    ));
-    let duplicate = duplicate();
-    Ok(format!(
-        "list_transform([({map}, {k}, {v})], lambda entry: CASE \
-        WHEN entry[2] IS NULL THEN NULL \
-        WHEN entry[3] IS NULL THEN CAST({null} AS MAP(VARCHAR, DECIMAL(38,0))) \
-        WHEN NOT {update} AND map_contains(entry[1], entry[2]) THEN CAST({duplicate} AS MAP(VARCHAR, DECIMAL(38,0))) \
-        ELSE map_concat(entry[1], map([entry[2]], [entry[3]])) END)[1]"
-    ))
+    Ok(map_insert(&map, &k, &v, &update.to_string()))
 }
 
 fn map_sql(node: &Value, site: Site<'_>) -> Result<String, Refusal> {
@@ -159,27 +139,14 @@ fn map_sql(node: &Value, site: Site<'_>) -> Result<String, Refusal> {
                 && super::casts::data_type_name(to).as_deref() == Some("ARRAY")
             {
                 let array = super::objects::variant(array, &construct, site)?;
-                let error = raised("MAP_PICK requires an array of text keys");
-                return Ok(format!(
-                    "list_transform([({map}, {array})], lambda args: CASE WHEN args[2] IS NULL \
-                    OR json_type(args[2]) <> 'ARRAY' OR len(list_filter(json_extract(args[2], '$[*]'), \
-                    lambda k: json_type(k) <> 'VARCHAR')) > 0 THEN CAST({error} AS MAP(VARCHAR, DECIMAL(38,0))) \
-                    ELSE map_from_entries(list_filter(map_entries(args[1]), lambda pair: \
-                    list_contains(json_extract_string(args[2], '$[*]'), pair['key']))) END)[1]"
-                ));
+                return Ok(map_pick_array(&map, &array));
             }
             let keys = keys
                 .iter()
                 .map(|k| key(k, &construct, site))
                 .collect::<Result<Vec<_>, _>>()?
                 .join(", ");
-            let keep = match name.as_str() {
-                "MAP_PICK" => "",
-                _ => "NOT ",
-            };
-            Ok(format!(
-                "list_transform([({map}, [{keys}])], lambda args: map_from_entries(list_filter(map_entries(args[1]), lambda pair: {keep}list_contains(args[2], pair['key']))))[1]"
-            ))
+            Ok(map_keep(&map, &keys, matches!(name.as_str(), "MAP_PICK")))
         }
         _ => Err(invalid()),
     }

@@ -13,7 +13,8 @@ use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
 use crate::duckdb::conversion::_helpers::databricks::json_arrays::array_projection;
 use crate::duckdb::conversion::_helpers::databricks::json_kinds::literal_kinds;
 use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
-use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit};
+use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit, query};
+use crate::duckdb::conversion::_helpers::databricks::steps::canonical_json;
 use crate::duckdb::conversion::_helpers::databricks::variant_writers::writer_query;
 use crate::duckdb::conversion::_helpers::databricks::vectors::vector_query;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
@@ -96,7 +97,20 @@ pub(super) fn supported(text: &str, exponent: bool) -> bool {
     }
 }
 
-fn wrapped_query(node: &Value) -> Result<&Value, Refusal> {
+/// Every column `node` names, in order of first appearance, with repeats.
+fn column_names(node: &Value) -> Vec<String> {
+    match node {
+        Value::Object(fields) => match fields.get("column").map(|c| name(&c["name"])) {
+            Some(Ok(key)) => vec![key],
+            _ => fields.values().flat_map(column_names).collect(),
+        },
+        Value::Array(items) => items.iter().flat_map(column_names).collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The query a VARIANT output wrapper reads, and the columns it rewrites, in order.
+fn wrapped_query(node: &Value) -> Result<(&Value, Vec<String>), Refusal> {
     let outer = understood(&node["select"], "select", &["expressions", "from"])?;
     let from = understood(field(outer, "from"), "from", &["expressions"])?;
     let ([table], [item]) = (list(from, "expressions"), list(outer, "expressions")) else {
@@ -105,17 +119,41 @@ fn wrapped_query(node: &Value) -> Result<&Value, Refusal> {
     let sub = understood(&table["subquery"], "subquery", &["this", "alias"])?;
     name(field(sub, "alias"))?;
     let inner = field(sub, "this");
-    let key = name(&inner["select"]["expressions"][0]["alias"]["alias"])?;
     let tag = site(item).ok_or_else(invalid)?;
-    if !matches_formula(
-        item,
-        &format!(
-            "* REPLACE (CAST(sqlbabel.variant_json_text_v2('{tag}', \"{key}\") AS JSON) AS \"{key}\")"
-        ),
-    )? {
+    let mut keys: Vec<String> = Vec::new();
+    for key in column_names(item) {
+        if !keys.contains(&key) {
+            keys.push(key);
+        }
+    }
+    let replaced = keys
+        .iter()
+        .map(|key| {
+            format!("CAST(sqlbabel.variant_json_text_v2('{tag}', \"{key}\") AS JSON) AS \"{key}\"")
+        })
+        .collect::<Vec<_>>();
+    if keys.is_empty() || !matches_formula(item, &format!("* REPLACE ({})", replaced.join(", ")))? {
         return Err(invalid());
     }
-    Ok(inner)
+    Ok((inner, keys))
+}
+
+/// Whether every rewritten column already holds the text the wrapper would write.
+fn canonical_outputs(inner: &Value, keys: &[String]) -> Result<bool, Refusal> {
+    let mut found = 0;
+    let items = inner["select"]["expressions"].as_array().map(Vec::as_slice);
+    for item in items.unwrap_or_default() {
+        let Ok(alias) = name(&item["alias"]["alias"]) else {
+            continue;
+        };
+        if keys.contains(&alias) {
+            if !canonical_json(&item["alias"]["this"])? {
+                return Ok(false);
+            }
+            found += 1;
+        }
+    }
+    Ok(found == keys.len())
 }
 
 fn container(
@@ -158,8 +196,18 @@ pub(crate) fn json_query(
     {
         return Ok(result);
     }
+    if helper == VARIANT_JSON_TEXT_V2
+        && let Ok((inner, keys)) = wrapped_query(node)
+        && canonical_outputs(inner, &keys)?
+    {
+        return query(inner, log);
+    }
     let node = if helper == VARIANT_JSON_TEXT_V2 {
-        wrapped_query(node)?
+        let (inner, keys) = wrapped_query(node)?;
+        if keys != [name(&inner["select"]["expressions"][0]["alias"]["alias"])?] {
+            return Err(invalid());
+        }
+        inner
     } else {
         node
     };

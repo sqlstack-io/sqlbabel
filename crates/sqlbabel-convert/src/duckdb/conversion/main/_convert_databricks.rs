@@ -1,6 +1,6 @@
 //! Convert a self-contained DuckDB query to Databricks SQL.
 
-use sqlbabel_blocks::macros::constants::DECIMAL_QUOTIENT_V2;
+use sqlbabel_blocks::macros::constants::{DECIMAL_QUOTIENT_V2, JSON_CHECKED_V7};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_parse::databricks::parse_strict;
@@ -30,11 +30,18 @@ pub(in crate::duckdb) fn convert_databricks(
     }
     let node =
         serde_json::to_value(tree).map_err(|error| refused("statement", error.to_string()))?;
-    let log = ProvenanceLog::default();
+    let mut log = ProvenanceLog::default();
     let (sql, columns) = if helper == Some(DECIMAL_QUOTIENT_V2) {
         quotient_query(&node, &log)?
     } else if let Some(helper) = helper {
-        json_query(&node, helper, &log)?
+        match json_query(&node, helper, &log) {
+            Ok(result) => result,
+            Err(refusal) if helper == JSON_CHECKED_V7 => {
+                log = ProvenanceLog::default();
+                query(&node, &log).map_err(|_| refusal)?
+            }
+            Err(refusal) => return Err(refusal),
+        }
     } else {
         match session(&node)? {
             Some(sql) => (sql, Vec::new()),

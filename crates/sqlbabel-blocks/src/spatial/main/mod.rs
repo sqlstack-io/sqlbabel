@@ -1,5 +1,4 @@
 //! Spatial index decoding and validation.
-
 pub mod bounds;
 pub mod buffer;
 pub mod cell_index;

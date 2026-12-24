@@ -16,6 +16,9 @@ mod test_databricks;
 #[path = "tests/test_databricks_fixtures.rs"]
 mod test_databricks_fixtures;
 #[cfg(feature = "databricks")]
+#[path = "tests/test_databricks_h3.rs"]
+mod test_databricks_h3;
+#[cfg(feature = "databricks")]
 #[path = "tests/test_databricks_json.rs"]
 mod test_databricks_json;
 #[cfg(feature = "databricks")]
@@ -24,6 +27,9 @@ mod test_databricks_json_containers;
 #[cfg(feature = "databricks")]
 #[path = "tests/test_databricks_json_wrappers.rs"]
 mod test_databricks_json_wrappers;
+#[cfg(feature = "databricks")]
+#[path = "tests/test_databricks_maps.rs"]
+mod test_databricks_maps;
 #[cfg(feature = "databricks")]
 #[path = "tests/test_databricks_mutations.rs"]
 mod test_databricks_mutations;

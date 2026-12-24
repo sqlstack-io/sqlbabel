@@ -228,7 +228,7 @@ OBSERVED: str = "observed"
 CONTRACT: str = "contract"
 METADATA_HASH: str = "metadata_sha256"
 ROUTE_MANIFEST: str = "d5fdc219341c4bb0d744bcd6d1a7e485ad5229ce05b16955c73bf88e34fb193e"
-ROUTE_CONTROLS: str = "5ad326104e9160fe102d71761fe10deb5f08b08a1e463d5e5f04538b32ba4d8c"
+ROUTE_CONTROLS: str = "528993ac4497b26a46ec6dcdbd1120d6c6ac2c0976b1749973a0a4068dae0168"
 ROUTE_EFFECTS: str = "a3b15a162c4f22d3c48a5573eaeec71daf6fa9156d520a1b6c5c384ab60bbd02"
 EFFECT_DONE: str = "done"
 BEFORE: str = "before"
@@ -241,9 +241,9 @@ CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "0acea9e76644ec65097214bb7a2dc51d75694c0b598258154d4cb08e3142ff40"
+ROUTE_REPLAY: str = "ec8168fafe576d6a0e46a303de346af54c15612426ea048bab817d19767ea932"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
-ROUTE_OBSERVATIONS: str = "f4cc8adf2ed9c6dab72692481f73df9ba96f9d3faee0aac8d8cf814d3734522a"
+ROUTE_OBSERVATIONS: str = "20fdeba32b0909a556b697a9269c7b2c20dafb66a2ee70fb9369fad0b1036404"
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"
 FROZEN_PERCENTILE: str = "f28f371438c4ac88435dab591cd461cc9b47957ee669ee1e53538d62616ccba3"
@@ -261,6 +261,13 @@ APPEND_CALL: str = "ARRAY_APPEND("
 TO_ARRAY_USE: str = "fn:TO_ARRAY"
 TO_ARRAY_CHECK: str = "WHEN json_type(q) = 'ARRAY' THEN q ELSE CAST(to_json([q]) AS JSON)"
 MAP_CHECK: str = "map_concat(maps[1], maps[2])"
+MAP_BUILT: str = "ELSE map_from_entries(pairs) END)[1]"
+INTEGER_MAP: str = " AS MAP(VARCHAR, DECIMAL(38,0))"
+RAISED: str = "raised"
+WRAPPED_COLUMN: str = (
+    r"CAST\(sqlbabel\.variant_json_text_v2\('#([a-f0-9]{12})', \"(\w+)\"\) AS JSON\) AS \"\2\""
+)
+FRACTIONAL_TYPE: str = r"DOUBLE|FLOAT|REAL|DECIMAL\(\d+,[1-9]"
 MAP_OUTPUT: str = "VARIANT"
 BOOLEAN: str = "BOOLEAN"
 MAP_TYPES: tuple[str, str, str] = (MAP_OUTPUT, "JSON", "STRING")
@@ -289,6 +296,7 @@ UNIQUE_VALUES: str = "COLLECT_SET("
 SORTED_OUTPUT: str = "TO_JSON(ARRAY_SORT("
 ZIP_INPUT: str = "lambda inputs:"
 ZIP_CALL: str = "ARRAYS_ZIP("
+ENTRY_FIELDS: tuple[str, str] = ("key", "value")
 NORM_CHECK: str = "VECTOR_NORMALIZE requires a nonzero norm"
 VECTOR_LENGTH: str = "json_array_length(a) = 3 AND"
 VECTOR_CHECK: str = "VECTOR requires the declared number"
@@ -300,6 +308,115 @@ VARIANCE_INPUT: str = 'CASE WHEN "INPUT"."X" IS NULL THEN NULL'
 FOLD_GUARD: str = "case_folding#"
 GEOMETRY_GUARD: str = "sqlbabel:100256#"
 WKB_PARSE_CODE: str = "100254"
+SQL_QUOTES: str = "'\""
+SQL_OPENERS: str = "(["
+SQL_CLOSERS: str = ")]"
+SQL_COMMA: str = ","
+SQL_NULL: str = "NULL"
+SQL_SELECT: str = "SELECT"
+CASE_OPEN: str = "CASE"
+CASE_CLOSE: str = "END"
+CASE_ELSE: str = "ELSE"
+CASE_RESULTS: tuple[str, ...] = ("THEN", CASE_ELSE)
+IF_ARITY: int = 3
+LAMBDA_ARITY: int = 2
+FIDELITY_RAISES: int = 2
+RAISED_NULL: str = r"""CAST\(CAST\('[^']*' AS INTEGER\) AS "NULL"\)"""
+H3_CELL_LISTS: tuple[str, ...] = (
+    "h3_polygon_wkt_to_cells",
+    "h3_polygon_wkt_to_cells_experimental",
+    "h3_grid_disk",
+    "h3_compact_cells",
+    "h3_uncompact_cells",
+)
+WEEKDAYS: tuple[str, ...] = ("mo", "tu", "we", "th", "fr", "sa", "su")
+WEEKDAY_SITE: str = (
+    r"w := lower\(left\(ltrim\('([A-Za-z ]*)'\), 2\)\)\)\], lambda (\w+): CASE WHEN \2\['d'\] "
+    r"IS NULL OR \2\['w'\] IS NULL THEN NULL ELSE \2\['d'\] [+-] CAST\(1 \+ \(\(6 [+-] \(coalesce\("
+    r"list_position\(\['mo','tu','we','th','fr','sa','su'\], \2\['w'\]\), CAST\(CAST\("
+    r"'sqlbabel:100059#([a-f0-9]{12}): Weekday is not recognized'"
+)
+RADIUS_SITE: str = (
+    r",(?:[0-9]+|CAST\([0-9]+ AS DECIMAL\([0-9]{1,2},0\)\))\]\],lambda (\w+): CASE WHEN "
+    r"\1\[1\] IS NULL OR \1\[2\] IS NULL THEN NULL WHEN \1\[2\] <0 THEN CAST\(CAST\("
+    r"'sqlbabel:100412#([a-f0-9]{12}): Negative H3 radius'"
+)
+MEMBERSHIP_GUARD: str = (
+    r"\)\], lambda p: \(CASE WHEN p\['a'\] IS NULL OR p\['v'\] IS NULL THEN NULL "
+    r"WHEN json_type\(p\['a'\]\) <> 'ARRAY' THEN CAST\(CAST\(CAST\('json_fidelity#([a-f0-9]{12}): "
+    r"ARRAY_CONTAINS of a value other than an array' AS INTEGER\) AS \"NULL\"\) AS BOOLEAN\) "
+    r"WHEN json_type\(p\['v'\]\) IN \('OBJECT', 'ARRAY', 'DOUBLE'\) OR "
+    r"list_bool_or\(list_transform\(json_extract\(p\['a'\], '\$\[\*\]'\), lambda e: "
+    r"json_type\(e\) = 'DOUBLE' AND NOT regexp_full_match\(CAST\(e AS VARCHAR\), "
+    r"'-\?\[0-9\]\+\\\.\[0-9\]\*\[1-9\]'\)\)\) THEN CAST\(CAST\(CAST\('json_fidelity#\1: "
+    r"ARRAY_CONTAINS comparing decimal or nested values' AS INTEGER\)"
+)
+CHECKED_MEMBER: str = (
+    r"sqlbabel\.json_checked_v7\('#([a-f0-9]{12})', CAST\(CAST\(\"INPUT\"\.\"(\w+)\" AS VARCHAR\) "
+    r"AS VARCHAR\), false, CAST\(\[\] AS VARCHAR\[\]\), \['\$'\]\)"
+)
+JSON_INTEGERS: range = range(-(2**63), 2**64)
+MAP_INSERT_ARGS: int = 3
+LITERAL_KEY: str = r"'([A-Za-z0-9]+)'"
+LITERAL_WHOLE_KEY: str = (
+    r"CAST\((?:CAST\((-?\d+) AS DECIMAL\(\d+,0\)\)|'(-?\d+)') AS DECIMAL\(38,0\)\)"
+)
+EXACT_DOUBLE_LIMIT: int = 2**53
+TEXT_KEYS: str = "VARCHAR"
+SORTED_KEYS_HEAD: str = "list_transform([CAST(list_transform([to_json(MAP_KEYS("
+SORTED_KEYS_END: str = "END)[1] END))[1]"
+CHECKED_MAP_TEXT: str = (
+    r"list_transform\(\[list_filter\(\[(.*)\], lambda pair: pair\[1\] IS NOT NULL\)\], "
+    r"lambda pairs: CASE WHEN list_unique\(list_transform\(pairs, lambda pair: pair\[1\]\)\) "
+    r"< len\(pairs\) THEN CAST\(CAST\(CAST\('sqlbabel:100103#[a-f0-9]{12}: Duplicate field key' "
+    r"AS INTEGER\) AS \"NULL\"\) AS MAP\((VARCHAR|DECIMAL\(38,0\)), "
+    r"(?:VARCHAR|DECIMAL\(38,0\))\)\) ELSE map_from_entries\(pairs\) END\)\[1\]"
+)
+SORTED_KEYS_TAIL: str = (
+    "))], lambda j: (CASE WHEN j IS NULL OR json_type(j) = 'NULL' THEN NULL WHEN "
+    "json_type(j) <> 'ARRAY' THEN CAST(json_array(j) AS JSON) ELSE j END))[1] AS JSON)], "
+    "lambda q: (CASE WHEN q IS NULL THEN NULL WHEN json_type(q) <> 'ARRAY' THEN "
+    "CAST(CAST(CAST('sqlbabel:100098#?: argument is not an array' AS INTEGER) AS \"NULL\") "
+    "AS JSON) ELSE list_transform([list_transform(json_extract(q, '$[*]'), lambda e: "
+    "struct_pack(r := CASE json_type(e) WHEN 'BOOLEAN' THEN 0 WHEN 'UBIGINT' THEN 1 WHEN "
+    "'BIGINT' THEN 1 WHEN 'DOUBLE' THEN 1 WHEN 'VARCHAR' THEN 2 WHEN 'OBJECT' THEN 3 "
+    "WHEN 'ARRAY' THEN 4 WHEN 'NULL' THEN 5 END, b := CASE WHEN json_type(e) = 'BOOLEAN' "
+    "THEN CAST(e AS BOOLEAN) END, n := CASE WHEN json_type(e) IN ('UBIGINT', 'BIGINT', "
+    "'DOUBLE') THEN CAST(e AS DOUBLE) END, s := CASE WHEN json_type(e) = 'VARCHAR' THEN "
+    "json_extract_string(e, '$') END, t := CAST(e AS VARCHAR)))], lambda k: CASE WHEN "
+    "len(list_distinct(list_transform(list_filter(k, lambda x: x['r'] = 3), lambda x: "
+    "x['t']))) > 1 OR len(list_distinct(list_transform(list_filter(k, lambda x: x['r'] = "
+    "4), lambda x: x['t']))) > 1 OR len(list_distinct(list_transform(list_filter(k, "
+    "lambda x: x['n'] IS NOT NULL), lambda x: x['n']))) <> "
+    "len(list_distinct(list_transform(list_filter(k, lambda x: x['n'] IS NOT NULL), "
+    "lambda x: x['t']))) THEN CAST(CAST(CAST('array_sort_order#?: ARRAY_SORT of objects, "
+    'arrays or numbers whose order no recording shows\' AS INTEGER) AS "NULL") AS JSON) '
+    "ELSE CAST(to_json(list_transform(list_sort(k), lambda x: CAST(x['t'] AS JSON))) AS "
+    "JSON) END)[1] END))[1]"
+)
+MAP_ENTRY_FIELDS: int = 2
+LIST_TRANSFORM: str = "list_transform"
+FIRST_ITEM: str = "[1]"
+SET_FLAG: str = "true"
+UNION_ROWS: str = " UNION ALL "
+INSERT_BODY: str = "], lambda entry: CASE WHEN entry[2] IS NULL THEN NULL "
+MAP_INSERT_SITE: str = (
+    r"list_transform\(\[\((?=.*?\)\], lambda entry: CASE WHEN entry\[2\] IS NULL THEN NULL "
+    r"WHEN entry\[3\] IS NULL THEN CAST\(CAST\(CAST\("
+    r"'sqlbabel:220002#([a-f0-9]{12}): NULL value in non-nullable map' AS INTEGER\) "
+    r"AS \"NULL\"\) AS MAP\(VARCHAR, DECIMAL\(38,0\)\)\) WHEN NOT (true|false) AND "
+    r"map_contains\(entry\[1\], entry\[2\]\) THEN CAST\(CAST\(CAST\("
+    r"'sqlbabel:100103#([a-f0-9]{12}): )"
+)
+UNSET_FLAG_SITE: str = (
+    r"WHEN NOT true AND ((?:(?!\bWHEN\b|\bTHEN\b).)*?) THEN CAST\(CAST\(CAST\("
+    r"'sqlbabel:\d+#([a-f0-9]{12}):"
+)
+LITERAL_MAP: str = (
+    r"list_filter\(\[([^\[\]]*)\], lambda pair: pair\[1\] IS NOT NULL\)\], lambda pairs: CASE WHEN "
+    r"list_unique\(list_transform\(pairs, lambda pair: pair\[1\]\)\) < len\(pairs\) THEN "
+    r"CAST\(CAST\(CAST\('sqlbabel:100103#([a-f0-9]{12}): Duplicate field key'"
+)
 BINARY_SHAPE_INPUT: str = 'hex("INPUT"."B")'
 TEXT_SHAPE_INPUT: str = 'upper("INPUT"."V")'
 FOLD_COMPARISON: str = " LIKE "
@@ -308,6 +425,9 @@ VARIANCE_GUARD: str = "float_sum_order#"
 VARIANCE_SQUARES: str = "SUM(CAST(`X` AS DOUBLE) * CAST(`X` AS DOUBLE))"
 CLOSED_TEXT_ELSE: str = "ELSE CAST(RAISE_ERROR('a text outside the closed input') AS "
 PARSE_LAMBDAS: tuple[str, ...] = ("number_trimmed", "float_trimmed")
+PARSE_INPUT: str = r"list_transform\(\[trim\((.*?), \(' ' \|\| chr\(9\)"
+LITERAL_TEXT: str = r"'(?:[^']|'')*'"
+CONSTANT_NUMBER: str = r"SELECT CAST\('-?\d+(?:\.\d+)?' AS DECIMAL\(\d+,\d+\)\) AS `\w+`"
 MAX_ZIP_FIELDS: int = 9
 VECTOR_BOUND: int = 65536
 VECTOR_WIDTH: int = 3

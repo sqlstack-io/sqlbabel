@@ -6,6 +6,9 @@ use crate::snowflake::conversion::_helpers::support::scope::Emitted;
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::integer_literal;
 use serde_json::Value;
+use sqlbabel_blocks::h3::main::h3_cells_json::h3_cells_json;
+use sqlbabel_blocks::h3::main::h3_grid_disk::h3_grid_disk;
+use sqlbabel_blocks::h3::main::h3_ordered_json::h3_ordered_json;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::failures::constants::{H3_COORDINATES, H3_DISK, H3_LEVEL, H3_MIXED};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
@@ -156,19 +159,18 @@ fn grid(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> 
     let (a, text) = cell(a, site)?;
     let try_call = name.starts_with("H3_TRY_");
     let guard = raised("Unproven H3 grid traversal");
-    let (pair, body, ty) = if matches!(name, "H3_GRID_DISK") {
+    if matches!(name, "H3_GRID_DISK") {
         let radius = convert_expression(b, site)?;
         if !matches!(radius.data_type, SnowflakeType::Number { scale: 0, .. }) {
             return Err(unsupported(name));
         }
         let invalid = raised(&tagged_message(H3_DISK, "Negative H3 radius"));
-        let disk = as_cells("h3_grid_disk(p[1]::BIGINT,p[2]::INTEGER)", text);
-        (
-            format!("[{a},{}]", radius.sql),
-            format!("WHEN p[2] <0 THEN {invalid} WHEN p[2] >2 THEN {guard} ELSE {disk}"),
+        return Ok(Emitted::new(
+            h3_grid_disk((&a, &radius.sql), text, (&invalid, &guard)),
             SnowflakeType::SemiStructured,
-        )
-    } else {
+        ));
+    }
+    let (pair, body, ty) = {
         let (b, other_text) = cell(b, site)?;
         if text != other_text {
             return Err(unsupported(name));
@@ -207,11 +209,7 @@ fn grid(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> 
 }
 
 pub(super) fn as_cells(list: &str, text: bool) -> String {
-    if text {
-        format!("to_json(list_transform({list},lambda i: lower(hex(i))))")
-    } else {
-        format!("to_json({list})")
-    }
+    h3_cells_json(list, text)
 }
 
 /// Grid paths have a direction. Disks, compacted cells and polygon covers are sets.
@@ -257,10 +255,7 @@ pub(super) fn read(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<
     };
     if ordered {
         let guard = raised("H3 cell order requires a size or membership reader");
-        result.sql = format!(
-            "list_transform([{}],lambda cells: IF(json_array_length(cells)>1,{guard},cells))[1]",
-            result.sql
-        );
+        result.sql = h3_ordered_json(&result.sql, &guard);
     }
     Ok(Some(result))
 }

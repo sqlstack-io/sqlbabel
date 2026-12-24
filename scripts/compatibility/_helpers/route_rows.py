@@ -33,10 +33,17 @@ from scripts.compatibility.constants import (
     BINARY,
     BINARY_SHAPE_INPUT,
     BOOLEAN,
+    CASE_CLOSE,
+    CASE_ELSE,
+    CASE_OPEN,
+    CASE_RESULTS,
     CATALOGUE_FIELDS,
     CATALOGUE_TYPES,
+    CHECKED_MAP_TEXT,
+    CHECKED_MEMBER,
     CLOSED_SETUP,
     CLOSED_TEXT_ELSE,
+    CONSTANT_NUMBER,
     DATABRICKS,
     DATABRICKS_ARRAY,
     DECIMAL_QUOTIENT,
@@ -45,38 +52,60 @@ from scripts.compatibility.constants import (
     EFFECT,
     EFFECT_DONE,
     EMPTY,
+    ENTRY_FIELDS,
     ERROR,
     ERROR_STATES,
+    EXACT_DOUBLE_LIMIT,
     EXACT_TYPES,
+    FIDELITY_RAISES,
+    FIRST_ITEM,
     FIXED,
     FLOAT_VECTOR,
     FOLD_COMPARISON,
     FOLD_GUARD,
     FOLD_INPUT,
     GEOMETRY_GUARD,
+    H3_CELL_LISTS,
+    IF_ARITY,
+    INSERT_BODY,
     INT_VECTOR,
     JSON_EXPONENT_CALL,
     JSON_INPUT,
+    JSON_INTEGERS,
     JSON_OBJECT_CALL,
     JSON_OBJECT_CAST,
     JSON_ORDER,
     JSON_TEXT_CALL,
     JSON_TYPE_CALL,
+    LAMBDA_ARITY,
+    LIST_TRANSFORM,
+    LITERAL_KEY,
+    LITERAL_MAP,
+    LITERAL_TEXT,
+    LITERAL_WHOLE_KEY,
     LOAD_H3,
+    MAP_BUILT,
     MAP_CHECK,
+    MAP_ENTRY_FIELDS,
+    MAP_INSERT_ARGS,
+    MAP_INSERT_SITE,
     MAP_OUTPUT,
     MAP_TYPES,
     MATCH,
     MATCHING_ERROR,
     MAX_VARIANCE_ROWS,
     MAX_ZIP_FIELDS,
+    MEMBERSHIP_GUARD,
     NORM_CHECK,
     NUMERIC,
     OBJECT_OUTPUT,
     OBJECT_TYPES,
     ORDERED,
+    PARSE_INPUT,
     PARSE_LAMBDAS,
+    RADIUS_SITE,
     RAISED_ERROR,
+    RAISED_NULL,
     REAL,
     REMOVE_AT_CALL,
     REMOVE_AT_FILTER,
@@ -84,18 +113,31 @@ from scripts.compatibility.constants import (
     ROUTE_EFFECTS,
     ROUTE_REPLAY,
     ROWS,
+    SET_FLAG,
     SLICE_CALL,
     SLICE_FILTER,
+    SORTED_KEYS_END,
+    SORTED_KEYS_HEAD,
+    SORTED_KEYS_TAIL,
     SORTED_OUTPUT,
+    SQL_CLOSERS,
+    SQL_COMMA,
+    SQL_NULL,
+    SQL_OPENERS,
+    SQL_QUOTES,
+    SQL_SELECT,
     SQL_SEPARATOR,
     STAGE_ROWS,
     SUPPLEMENT,
+    TEXT_KEYS,
     TEXT_SHAPE_INPUT,
     TO_ARRAY_CHECK,
     TO_ARRAY_USE,
     UNION_CHECK,
+    UNION_ROWS,
     UNION_VALUES,
     UNIQUE_VALUES,
+    UNSET_FLAG_SITE,
     VARIANCE_GUARD,
     VARIANCE_INPUT,
     VARIANCE_SQUARES,
@@ -106,6 +148,8 @@ from scripts.compatibility.constants import (
     VECTOR_LENGTH,
     VECTOR_NORM,
     VECTOR_WIDTH,
+    WEEKDAY_SITE,
+    WEEKDAYS,
     WKB_PARSE_CODE,
     ZIP_CALL,
     ZIP_INPUT,
@@ -152,11 +196,13 @@ def _values(table: pyarrow.Table) -> list[tuple]:
 
 
 def _zip_object(pairs: list[tuple]) -> frozenset:
-    """Only contiguous, already sorted positional fields with scalar values."""
+    """Contiguous, sorted positional fields, or a map entry's key and value, with scalar values."""
+    entry: bool = [key for key, _ in pairs] == list(ENTRY_FIELDS)
     if not 1 <= len(pairs) <= MAX_ZIP_FIELDS:
         raise InputMismatch("unexpected zip width")
     for position, (key, value) in enumerate(pairs, 1):
-        if key != f"${position}" or type(value) not in (bool, int, str, type(None)):
+        positional: bool = entry or key == f"${position}"
+        if not positional or type(value) not in (bool, int, str, type(None)):
             raise InputMismatch("unexpected zip field")
     return frozenset((key, type(value).__name__, value) for key, value in pairs)
 
@@ -169,8 +215,8 @@ def _singleton_object(pairs: list[tuple]) -> frozenset:
 
 def _integer_map(pairs: list[tuple]) -> tuple:
     keys: list[str] = [key for key, _ in pairs]
-    if not keys or keys != sorted(set(keys)) or any(type(v) is not int for _, v in pairs):
-        raise InputMismatch("expected sorted, unique integer fields")
+    if keys != sorted(set(keys)) or any(type(v) not in (int, type(None)) for _, v in pairs):
+        raise InputMismatch("expected sorted, unique integer or NULL fields")
     return tuple(pairs)
 
 
@@ -441,7 +487,7 @@ def _compare(
                 and (
                     (a["type_name"], str(c[1]), b["type_name"]) == DATABRICKS_ARRAY
                     or (a["type_name"], str(c[1]), b["type_name"]) == OBJECT_TYPES
-                    or MAP_CHECK in sql
+                    or (MAP_CHECK in sql or MAP_BUILT in sql)
                     and (a["type_name"], str(c[1]), b["type_name"]) == MAP_TYPES
                     or a["type_name"] == VECTOR
                     and _vector_schema(field=field.type, middle=str(c[1]), target=b["type_name"])
@@ -784,11 +830,15 @@ def _text_variance_sites(sql: str) -> set[str]:
 
 
 def _text_parse_sites(*, sql: str, target: str) -> set[str]:
-    """The writer maps each literal text. The reader replay over that input rules out raises."""
-    if (
-        not sql.startswith(JSON_INPUT)
-        or CLOSED_TEXT_ELSE not in target
-        or not any(f"lambda {name}:" in sql for name in PARSE_LAMBDAS)
+    """Each closed or literal text maps to its result, so the reader replay rules out raises."""
+    inputs: list[str] = re.findall(PARSE_INPUT, sql)
+    literal: bool = (
+        bool(inputs)
+        and all(re.fullmatch(LITERAL_TEXT, text) for text in inputs)
+        and bool(re.fullmatch(CONSTANT_NUMBER, target))
+    )
+    if not any(f"lambda {name}:" in sql for name in PARSE_LAMBDAS) or not (
+        literal or (sql.startswith(JSON_INPUT) and CLOSED_TEXT_ELSE in target)
     ):
         return set()
     return set(
@@ -1239,7 +1289,369 @@ def _array_text_sites(sql: str) -> set[str]:
     return {match[1]}
 
 
+def masked(text: str) -> str:
+    """Blank everything nested in quotes, parentheses or brackets, keeping the delimiters."""
+    out: list[str] = []
+    depth: int = 0
+    quote: str = ""
+    for char in text:
+        if quote:
+            out.append(" ")
+            if char == quote:
+                quote = ""
+            continue
+        if char in SQL_QUOTES:
+            quote = char
+            out.append(" " if depth else char)
+            continue
+        if char in SQL_OPENERS:
+            depth += 1
+            out.append(char if depth == 1 else " ")
+            continue
+        if char in SQL_CLOSERS:
+            depth -= 1
+            out.append(char if not depth else " ")
+            continue
+        out.append(" " if depth else char)
+    return "".join(out) if not depth and not quote else ""
+
+
+def call(*, expr: str, name: str) -> list[str] | None:
+    """The top-level arguments of `name(...)` when the call spans all of `expr`."""
+    if not expr.startswith(name + "(") or closing(text=expr, start=len(name)) != len(expr) - 1:
+        return None
+    inner: str = expr[len(name) + 1 : -1]
+    cuts: list[int] = [i for i, c in enumerate(masked(inner)) if c == SQL_COMMA]
+    return [inner[a + 1 : b].strip() for a, b in zip([-1, *cuts], [*cuts, len(inner)], strict=True)]
+
+
+def closing(*, text: str, start: int) -> int:
+    """The index closing the parenthesis or bracket opened at `start`, or -1."""
+    depth: int = 0
+    quote: str = ""
+    for index in range(start, len(text)):
+        char: str = text[index]
+        if quote:
+            quote = "" if char == quote else quote
+        elif char in SQL_QUOTES:
+            quote = char
+        elif char in SQL_OPENERS:
+            depth += 1
+        elif char in SQL_CLOSERS:
+            depth -= 1
+            if not depth:
+                return index
+    return -1
+
+
+def branches(expr: str) -> list[str] | None:
+    """The result branches of a CASE spanning all of `expr`, with NULL for a missing ELSE."""
+    blanked: str = masked(expr)
+    words: list[re.Match[str]] = list(re.finditer(r"\b(CASE|WHEN|THEN|ELSE|END)\b", blanked))
+    if not words or words[0][0] != CASE_OPEN or words[0].start() or words[-1].end() != len(expr):
+        return None
+    depth: int = 0
+    top: list[re.Match[str]] = []
+    for word in words:
+        depth += word[1] == CASE_OPEN
+        if depth == 1:
+            top.append(word)
+        depth -= word[1] == CASE_CLOSE
+        if not depth and word is not words[-1]:
+            return None
+    values: list[str] = [
+        expr[word.end() : after.start()].strip()
+        for word, after in zip(top, top[1:], strict=False)
+        if word[1] in CASE_RESULTS
+    ]
+    return values if CASE_ELSE in (w[1] for w in top) else [*values, SQL_NULL]
+
+
+def _cell_list(*, expr: str, values: frozenset[str], lists: frozenset[str]) -> bool:
+    """Every value is NULL, a raise, or JSON for a list of H3 cells: never an object or a double."""
+    expr = expr.strip()
+    if (
+        expr == SQL_NULL
+        or expr in values
+        or re.fullmatch(rf"{RAISED_NULL}|CAST\({RAISED_NULL} AS JSON\)", expr)
+    ):
+        return True
+    produced: list[str] | None = call(expr=expr, name="to_json")
+    if produced is not None:
+        return len(produced) == 1 and _cells(expr=produced[0], lists=lists)
+    chosen: list[str] | None = branches(expr)
+    choice: list[str] | None = call(expr=expr, name="IF")
+    if choice is not None and len(choice) == IF_ARITY:
+        chosen = choice[1:]
+    if chosen is not None:
+        return all(_cell_list(expr=value, values=values, lists=lists) for value in chosen)
+    bound: tuple[str, str, str] | None = _singleton_lambda(expr)
+    if bound is None:
+        return False
+    item, name, body = bound
+    kept: bool = _cell_list(expr=item, values=values, lists=lists)
+    listed: bool = bool(re.fullmatch(r"CAST\(\w+::JSON AS (?:BIGINT|VARCHAR)\[\]\)", item))
+    return _cell_list(
+        expr=body,
+        values=(values - {name}) | ({name} if kept else set()),
+        lists=(lists - {name}) | ({name} if listed else set()),
+    )
+
+
+def _singleton_lambda(expr: str) -> tuple[str, str, str] | None:
+    """`list_transform([item], lambda name: body)[1]` applies `body` to `item` alone."""
+    if not expr.endswith("[1]"):
+        return None
+    args: list[str] | None = call(expr=expr.removesuffix("[1]"), name="list_transform")
+    if (
+        not args
+        or len(args) != LAMBDA_ARITY
+        or not args[0].startswith("[")
+        or closing(text=args[0], start=0) != len(args[0]) - 1
+    ):
+        return None
+    lambda_: re.Match[str] | None = re.fullmatch(r"lambda (\w+):\s*(.*)", args[1], re.DOTALL)
+    if SQL_COMMA in masked(args[0][1:-1]) or not lambda_:
+        return None
+    return args[0][1:-1], lambda_[1], lambda_[2]
+
+
+def _cells(*, expr: str, lists: frozenset[str]) -> bool:
+    """A list of integer cell IDs or their lower-case hex spellings."""
+    expr = expr.strip()
+    if expr == SQL_NULL or expr in lists or re.fullmatch(RAISED_NULL, expr):
+        return True
+    for name in H3_CELL_LISTS:
+        if call(expr=expr, name=name) is not None:
+            return True
+    spelled: list[str] | None = call(expr=expr, name="list_transform")
+    if spelled and len(spelled) == LAMBDA_ARITY:
+        spelling: re.Match[str] | None = re.fullmatch(
+            r"lambda (\w+): lower\(hex\(\1\)\)", spelled[1]
+        )
+        return bool(spelling) and _cells(expr=spelled[0], lists=lists)
+    chosen: list[str] | None = branches(expr)
+    return chosen is not None and all(_cells(expr=value, lists=lists) for value in chosen)
+
+
+def _constant_sites(sql: str) -> set[str]:
+    """A raise whose condition is false for the integer, weekday or radius literal it tests."""
+    proved: Counter[str] = Counter()
+    for site in re.finditer(
+        r"WHEN ((?:(?!\bWHEN\b|\bTHEN\b).)*?) THEN CAST\(CAST\('sqlbabel:\d+#([a-f0-9]{12}):",
+        sql,
+        re.DOTALL,
+    ):
+        first: re.Match[str] | None = re.match(r"(\d+)(>=|<=|<>|>|<|=)(\d+)(?: AND |$)", site[1])
+        blanked: str = masked(site[1])
+        if not first or not blanked or re.search(r"\bOR\b", blanked):
+            continue
+        left, right = int(first[1]), int(first[3])
+        holds: bool = {
+            ">=": left >= right,
+            "<=": left <= right,
+            "<>": left != right,
+            ">": left > right,
+            "<": left < right,
+            "=": left == right,
+        }[first[2]]
+        if not holds:
+            proved[site[2]] += 1
+    for site in re.finditer(UNSET_FLAG_SITE, sql, re.DOTALL):
+        blanked = masked(site[1])
+        if blanked and not re.search(r"\bOR\b", blanked):
+            proved[site[2]] += 1
+    for weekday in re.finditer(WEEKDAY_SITE, sql):
+        if weekday[1].lstrip(" ")[:2].lower() in WEEKDAYS:
+            proved[weekday[3]] += 1
+    proved.update(radius[2] for radius in re.finditer(RADIUS_SITE, sql))
+    return {tag for tag, count in proved.items() if sql.count("#" + tag) == count}
+
+
+def _integer_input(*, sql: str, column: str) -> bool:
+    """A one-row input whose column holds an integer that DuckDB's JSON reads as an integer."""
+    fixture: re.Match[str] | None = re.match(
+        r'WITH "INPUT" AS \(SELECT CAST\(\d+ AS DECIMAL\(\d+,0\)\) AS "ORDINAL", (.*?)\) SELECT ',
+        sql,
+    )
+    if not fixture or SQL_SELECT in fixture[1]:
+        return False
+    cells: list[str] = [
+        value
+        for value, name in re.findall(
+            r'CAST\((-?[0-9]+|NULL) AS DECIMAL\([0-9]+,0\)\) AS "(\w+)"', fixture[1]
+        )
+        if name == column
+    ]
+    return len(cells) == 1 and (cells[0] == SQL_NULL or int(cells[0]) in JSON_INTEGERS)
+
+
+def _membership_sites(sql: str) -> set[str]:
+    """ARRAY_CONTAINS of a JSON integer or string in an H3 cell list meets no fidelity raise."""
+    proved: set[str] = set()
+    for site in re.finditer(
+        r"struct_pack\(v := CAST\((?:to_json\((?:-?[0-9]{1,18}|'[^'\\]*')\)|json\(CAST\(CAST\("
+        r"-?[0-9]{1,18} AS DECIMAL\([0-9]{1,2},0\)\) AS VARCHAR\)\)|"
+        + CHECKED_MEMBER
+        + r") AS JSON\), a := (?=CAST\()",
+        sql,
+    ):
+        if site[1] and (
+            sql.count("#" + site[1]) != 1 or not _integer_input(sql=sql, column=site[2])
+        ):
+            continue
+        end: int = closing(text=sql, start=site.end() + len("CAST"))
+        operand: list[str] | None = call(expr=sql[site.end() : end + 1], name="CAST")
+        guard: re.Match[str] | None = re.match(MEMBERSHIP_GUARD, sql[end + 1 :])
+        if (
+            operand
+            and len(operand) == 1
+            and operand[0].endswith(" AS JSON")
+            and guard
+            and sql.count("#" + guard[1]) == FIDELITY_RAISES
+            and _cell_list(
+                expr=operand[0].removesuffix(" AS JSON"), values=frozenset(), lists=frozenset()
+            )
+        ):
+            proved.add(guard[1])
+            if site[1]:
+                proved.add(site[1])
+    return proved
+
+
+def cell_output_site(sql: str) -> str | None:
+    """The key-sort raise in the output writer needs an object, which a cell list never holds."""
+    match: re.Match[str] | None = re.fullmatch(
+        r"SELECT \* REPLACE \(CAST\(sqlbabel\.variant_json_text_v2\('#([a-f0-9]{12})', "
+        r'"(\w+)"\) AS JSON\) AS "\2"\) FROM \(WITH "INPUT" AS \(.*?\) SELECT (.*) AS "\2" '
+        r'FROM "INPUT"\) AS "_sqlbabel_output"',
+        sql,
+        re.DOTALL,
+    )
+    if (
+        not match
+        or sql.count("#" + match[1]) != 1
+        or not _cell_list(expr=match[3], values=frozenset(), lists=frozenset())
+    ):
+        return None
+    return match[1]
+
+
+def _entry_keys(entries: str) -> list[str] | None:
+    """The key text of each `(key, value)` entry."""
+    pairs: list[list[str] | None] = [
+        call(expr=entry, name="") for entry in call(expr=f"({entries})", name="") or []
+    ]
+    if not pairs or any(not pair or len(pair) != MAP_ENTRY_FIELDS for pair in pairs):
+        return None
+    return [pair[0] for pair in pairs if pair]
+
+
+def _whole_key(text: str) -> int | None:
+    key: re.Match[str] | None = re.fullmatch(LITERAL_WHOLE_KEY, text)
+    return int(key[1] or key[2]) if key else None
+
+
+def _distinct_keys(*, entries: str, text_only: bool = False) -> list[str] | None:
+    """Distinct letter-and-digit text keys or, unless `text_only`, distinct whole literal keys."""
+    texts: list[str] = _entry_keys(entries) or []
+    words: list[re.Match[str] | None] = [re.fullmatch(LITERAL_KEY, text) for text in texts]
+    wholes: list[int | None] = [None if text_only else _whole_key(item) for item in texts]
+    keys: list[str] = (
+        [word[1] for word in words if word]
+        if all(words)
+        else [str(whole) for whole in wholes if whole is not None]
+    )
+    return keys if texts and len(keys) == len(texts) == len(set(keys)) else None
+
+
+def _sorted_keys_sites(sql: str) -> set[str]:
+    """ARRAY_SORT of checked map keys: an array, unambiguous for text or near-literal numbers."""
+    sites: Counter[str] = Counter()
+    for head in re.finditer(re.escape(SORTED_KEYS_HEAD), sql):
+        opened: int = head.end() - 1
+        end: int = closing(text=sql, start=opened)
+        built: re.Match[str] | None = re.fullmatch(CHECKED_MAP_TEXT, sql[opened + 1 : end])
+        stop: int = sql.find(SORTED_KEYS_END, end)
+        tail: str = sql[end : stop + len(SORTED_KEYS_END)]
+        tags: list[str] = re.findall(r"#([a-f0-9]{12}):", tail)
+        if not built or stop < 0 or re.sub(r"#[a-f0-9]{12}:", "#?:", tail) != SORTED_KEYS_TAIL:
+            continue
+        sites[tags[0]] += 1
+        keys: list[str] = _entry_keys(built[1]) or []
+        wholes: list[int | None] = [_whole_key(key) for key in keys]
+        computed: int = wholes.count(None)
+        exact: bool = all(abs(w) < EXACT_DOUBLE_LIMIT for w in wholes if w is not None)
+        if keys and (built[2] == TEXT_KEYS or (computed <= 1 and exact)):
+            sites[tags[1]] += 1
+    return {tag for tag, count in sites.items() if sql.count("#" + tag) == count}
+
+
+def _literal_map_sites(sql: str) -> set[str]:
+    """A map built only from distinct literal text keys never reaches its duplicate-key raise."""
+    return {
+        site[2]
+        for site in re.finditer(LITERAL_MAP, sql)
+        if _distinct_keys(entries=site[1]) and sql.count("#" + site[2]) == 1
+    }
+
+
+def _literal_keys(*, expr: str, text_only: bool = False) -> tuple[list[str], str] | None:
+    """The keys and duplicate-key site of a map built from distinct literal keys."""
+    site: re.Match[str] | None = re.match(r"list_transform\(\[" + LITERAL_MAP, expr)
+    if not site or closing(text=expr, start=len(LIST_TRANSFORM)) != len(expr) - len(FIRST_ITEM) - 1:
+        return None
+    keys: list[str] | None = _distinct_keys(entries=site[1], text_only=text_only)
+    return (keys, site[2]) if keys else None
+
+
+def _present_value(*, sql: str, value: str) -> bool:
+    """A literal whole number, or a column whose single input row holds one."""
+    if re.fullmatch(r"CAST\(CAST\(-?\d+ AS DECIMAL\(\d+,0\)\) AS DECIMAL\(38,0\)\)", value):
+        return True
+    column: re.Match[str] | None = re.fullmatch(
+        r'CAST\("INPUT"\."(\w+)" AS DECIMAL\(38,0\)\)', value
+    )
+    head: re.Match[str] | None = re.search(r'WITH "INPUT" AS \(SELECT (.*?)\) SELECT ', sql)
+    if not column or not head or UNION_ROWS in head[1]:
+        return False
+    return bool(re.search(rf'CAST\(-?\d+ AS DECIMAL\(\d+,0\)\) AS "{column[1]}"(?:,|$)', head[1]))
+
+
+def _insert_sites(sql: str) -> set[str]:
+    """MAP_INSERT into a literal map: a held value is not NULL; a new or set key cannot repeat."""
+    proved: Counter[str] = Counter()
+    for site in re.finditer(MAP_INSERT_SITE, sql):
+        start: int = site.start() + len("list_transform([")
+        end: int = closing(text=sql, start=start)
+        args: list[str] | None = call(expr=sql[start : end + 1], name="")
+        if not args or len(args) != MAP_INSERT_ARGS or not sql.startswith(INSERT_BODY, end + 1):
+            continue
+        null_site, flag, duplicate_site = site[1], site[2], site[3]
+        if _present_value(sql=sql, value=args[2]):
+            proved[null_site] += 1
+        built: tuple[list[str], str] | None = _literal_keys(expr=args[0], text_only=True)
+        key: re.Match[str] | None = re.fullmatch(LITERAL_KEY, args[1])
+        unseen: bool = bool(built and key and key[1] not in built[0])
+        if built and built[1] == duplicate_site and (flag == SET_FLAG or unseen):
+            proved[duplicate_site] += 2
+    return {tag for tag, count in proved.items() if sql.count("#" + tag) == count}
+
+
 def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
+    """Sites no input can reach, plus those closed for the formula the registered writer checks."""
+    sql: str = row["conversion"].get("sql", "")
+    return (
+        _constant_sites(sql)
+        | _membership_sites(sql)
+        | _literal_map_sites(sql)
+        | _insert_sites(sql)
+        | _sorted_keys_sites(sql)
+        | _closed_input_sites(row=row, program=program, observed=observed)
+    )
+
+
+def _closed_input_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     """The registered writer checks the full formula. Recheck its closed input domain."""
     source: Row = row["conversion"]
     if (

@@ -34,6 +34,7 @@ use sqlbabel_blocks::times::main::time_add_value::time_add_value;
 use sqlbabel_blocks::times::main::time_diff_value::time_diff_value;
 use sqlbabel_blocks::times::main::timestamp_time::timestamp_time;
 use sqlbabel_blocks::times::models::TimeFormat;
+use sqlbabel_blocks::weekdays::main::weekday_shift::weekday_shift;
 use sqlbabel_blocks::zones::main::text_to_zoned::text_to_zoned;
 use sqlbabel_blocks::zones::main::utc_zoned::utc_zoned;
 use sqlbabel_diagnostics::classification::models::Construct;
@@ -538,13 +539,10 @@ pub(crate) fn weekday(
         INVALID_WEEKDAY,
         "Weekday is not recognized",
     ));
-    let sql = format!(
-        "list_transform([struct_pack(d := {date}, w := lower(left(ltrim({}), 2)))], lambda a: \
-        CASE WHEN a['d'] IS NULL OR a['w'] IS NULL THEN NULL ELSE a['d'] {direction} CAST(1 + \
-        ((6 {direction} (coalesce(list_position(['mo','tu','we','th','fr','sa','su'], a['w']), {invalid}) - isodow(a['d']))) % 7) AS INTEGER) END)[1]",
-        day.sql
-    );
-    Ok(Emitted::new(sql, SnowflakeType::Date))
+    Ok(Emitted::new(
+        weekday_shift(&date, &day.sql, direction, &invalid),
+        SnowflakeType::Date,
+    ))
 }
 
 /// LAST_DAY of a DATE or TIMESTAMP_NTZ in a calendar period.

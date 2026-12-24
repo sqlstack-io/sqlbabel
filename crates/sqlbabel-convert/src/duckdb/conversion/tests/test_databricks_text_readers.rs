@@ -45,6 +45,19 @@ fn given_closed_text_when_converting_strict_readers_then_map_each_text_to_its_re
              UNION ALL SELECT '-nan' UNION ALL SELECT 'x') SELECT {parse} AS r FROM t"
         )
     };
+    let literal = {
+        let target = SnowflakeType::Number {
+            precision: 3,
+            scale: 0,
+        };
+        let parse = text_to_number(
+            "'1.5e1'",
+            NumberText::Typed(target, TextFailure::Text),
+            &ProvenanceLog::default(),
+        )
+        .expect("NUMBER(3,0) is a valid target");
+        format!("SELECT {} AS r", identify_raises(&parse).0)
+    };
     let (strict, strict_float) = (number(TextFailure::Text), float(TextFailure::Text));
     let test_cases = [
         MetricTestCase {
@@ -126,10 +139,28 @@ fn given_closed_text_when_converting_strict_readers_then_map_each_text_to_its_re
             expected_sql: Some("WHEN `v` = 'x' THEN CAST(NULL AS DOUBLE)"),
         },
         MetricTestCase {
-            description: "an exponent changes the digits the reader checks",
+            description: "an exponent shifts the exact digits before they round",
             setup: None,
-            query: strict.replace("'abc'", "'1e1'"),
+            query: strict.replace("'abc'", "'5E-1'"),
+            expected_sql: Some("WHEN `v` = '5E-1' THEN CAST('1' AS DECIMAL(3,0))"),
+        },
+        MetricTestCase {
+            description: "a mantissa wider than the type overflows though its exponent shrinks it",
+            setup: None,
+            query: strict.replace("'abc'", "'1234e-2'"),
+            expected_sql: Some("WHEN `v` = '1234e-2' THEN CAST(RAISE_ERROR('sqlbabel:100039#"),
+        },
+        MetricTestCase {
+            description: "a mantissa longer than DuckDB reads exactly stays unconverted",
+            setup: None,
+            query: strict.replace("'abc'", &format!("'0.{}1e40'", "0".repeat(38))),
             expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a literal text reads as its one result",
+            setup: None,
+            query: literal,
+            expected_sql: Some("SELECT CAST('15' AS DECIMAL(3,0)) AS"),
         },
         MetricTestCase {
             description: "hexadecimal text, which the reader raises for, stays unconverted",

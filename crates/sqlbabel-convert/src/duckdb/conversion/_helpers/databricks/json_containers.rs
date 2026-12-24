@@ -23,6 +23,11 @@ use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::constants::JSON_NULL;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
+/// The reader's cast of a JSON value to one kind, which checked maps also read their keys through.
+pub(super) fn kind_cast(source: &str, kind: &str, log: &ProvenanceLog) -> String {
+    json_kind_cast(source, kind, log)
+}
+
 pub(super) fn checked(tag: &str, source: &str) -> String {
     format!(
         "sqlbabel.json_checked_v7('{tag}', CAST({source} AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$'])"
