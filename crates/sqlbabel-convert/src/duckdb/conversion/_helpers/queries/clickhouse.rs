@@ -20,7 +20,8 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_blobs::{blob_call, 
 use crate::duckdb::conversion::_helpers::queries::clickhouse_casts::{list_cast, text_cast};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     at_time_zone, boundaries, calendar_name, epoch_ms, epoch_ns, extract, finite, formatted,
-    interval_cell, interval_part, last_day, month_days, parsed, shifted, truncated, utc_text,
+    interval_cell, interval_part, interval_sum, last_day, month_days, parsed, shifted, time_bucket,
+    truncated, utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_json::{json_call, json_read};
@@ -231,6 +232,25 @@ fn interval_column(node: &Value, input: &Input) -> Result<Option<[String; 3]>, R
     Ok(Some(
         [1, 2, 3].map(|i| format!("tupleElement({column}, {i})")),
     ))
+}
+
+/// An INTERVAL column's tuple fields, or an INTERVAL literal's months, days and microseconds.
+fn interval_operand(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<[String; 3], Refusal> {
+    if let Some(parts) = interval_column(node, input)? {
+        return Ok(parts);
+    }
+    match literal(node, log)?.constant {
+        Some(Constant::Interval(span)) => Ok([
+            span.months.to_string(),
+            span.days.to_string(),
+            span.micros.to_string(),
+        ]),
+        _ => Err(unsupported("time_bucket width")),
+    }
 }
 
 #[derive(Default)]
@@ -751,8 +771,14 @@ fn binary(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
-    let (left, ty) = scalar(a, input, log)?;
     let shift = matches!(op, Arith::Add | Arith::Sub);
+    if shift
+        && let Some(left) = interval_column(a, input)?
+        && let Some(right) = interval_column(b, input)?
+    {
+        return Ok(interval_sum(left, right, op == Arith::Sub));
+    }
+    let (left, ty) = scalar(a, input, log)?;
     let ops = Operands {
         kind,
         op,
@@ -767,6 +793,13 @@ fn binary(
         && let Some(parts) = interval_column(b, input)?
     {
         return time_shift(&ops.left, &parts, op == Arith::Sub);
+    }
+    if ty == DuckdbType::TimestampTz
+        && shift
+        && let Some(parts) = interval_column(b, input)?
+    {
+        let (sql, _) = shifted(&ops.left, parts, &ops.pairs()?, op == Arith::Sub)?;
+        return Ok((sql, DuckdbType::TimestampTz));
     }
     if matches!(ty, DuckdbType::Date | DuckdbType::Timestamp) && shift {
         if let Some(parts) = interval_column(b, input)? {
@@ -998,6 +1031,21 @@ fn call(
     }
     if list(call, "args").first().is_some_and(is_map) {
         return map_call(&name, list(call, "args"), input, log);
+    }
+    if let ("time_bucket", [width, stamp]) = (name.as_str(), list(call, "args")) {
+        let (sql, ty) = scalar(stamp, input, log)?;
+        if !matches!(
+            ty,
+            DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz
+        ) {
+            return Err(unsupported("time_bucket"));
+        }
+        let pairs: Vec<(Constant, Constant)> = input
+            .values(width, log)?
+            .into_iter()
+            .zip(input.values(stamp, log)?)
+            .collect();
+        return time_bucket(interval_operand(width, input, log)?, (&sql, ty), &pairs);
     }
     if let [.., last] = list(call, "args")
         && let Some(parts) = interval_column(last, input)?

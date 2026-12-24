@@ -21,6 +21,16 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "positiveModulo(toUnixTimestamp64Micro(`src`.`x`), toInt64(86400000000))",
         },
         ConvertTestCase {
+            description: "adding interval columns adds months, days and microseconds apart, raising past DuckDB's field ranges",
+            query: "WITH t(i,a,b) AS (VALUES (1,INTERVAL '1 day',INTERVAL '2 hours')) SELECT a + b AS r FROM t ORDER BY i",
+            expected_sql: "accurateCast(tupleElement(`src`.`a`, 2) + tupleElement(`src`.`b`, 2), 'Nullable(Int32)')",
+        },
+        ConvertTestCase {
+            description: "a NULL time_bucket width is a NULL bucket, where ClickHouse's greatest would skip it and keep the stamp",
+            query: "WITH t(i,w,x) AS (VALUES (1,INTERVAL '1 day',TIMESTAMP '2020-01-01 10:00:00'),(2,NULL,TIMESTAMP '2020-01-01 10:00:00')) SELECT time_bucket(w, x) AS r FROM t ORDER BY i",
+            expected_sql: "if(isNull(tupleElement(`src`.`w`, 1)), NULL, addMicroseconds(",
+        },
+        ConvertTestCase {
             description: "a negative list index counts from the end and an index past either end reads NULL",
             query: "WITH t(i,x,n) AS (VALUES (1,[1,2,3],-1),(2,[NULL,5],4)) SELECT x[n] AS r FROM t ORDER BY i",
             expected_sql: "CAST(if(abs(`src`.`n`) <= length(`src`.`x`), arrayElement(`src`.`x`, `src`.`n`), NULL) AS Nullable(Int32))",

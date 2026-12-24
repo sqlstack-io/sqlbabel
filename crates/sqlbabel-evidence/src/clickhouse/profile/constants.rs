@@ -23,6 +23,15 @@ pub const NOTHING_TYPE: &str = "NOTHING";
 pub const INT128_TYPE: &str = "INT128";
 /// The canonical name of `UInt128`, decoded as `Int128` is.
 pub const UINT128_TYPE: &str = "UINT128";
+/// The canonical name of the tuple the DuckDB writer holds an INTERVAL in.
+pub const INTERVAL_TUPLE_TYPE: &str =
+    "TUPLE(MONTHSNULLABLE(INT64),DAYSNULLABLE(INT64),MICROSNULLABLE(INT64))";
+/// The type a column of interval tuples is recorded as, a name the policy's type patterns can spell.
+pub const INTERVAL_RECORDED_TYPE: &str = "TUPLE<MONTHS INT64, DAYS INT64, MICROS INT64>";
+/// The interval tuple's fields, in order.
+pub const INTERVAL_FIELDS: [&str; 3] = ["months", "days", "micros"];
+/// The nanoseconds in a microsecond.
+pub const NANOS_PER_MICRO: i64 = 1_000;
 /// The canonical `DateTime`, whole seconds.
 pub const DATETIME_TYPE: &str = "DATETIME";
 /// How a canonical `DateTime64` starts before its precision.
@@ -131,6 +140,8 @@ pub const CODE_KINDS: &[(i64, ErrorKind)] = &[
     (12, ErrorKind::InvalidArgument),
     (349, ErrorKind::InvalidArgument),
     (36, ErrorKind::InvalidArgument),
+    // FUNCTION_THROW_IF_VALUE_IS_NON_ZERO: the DuckDB writer's throwIf guards raise where DuckDB rejects an argument.
+    (395, ErrorKind::InvalidArgument),
     (43, ErrorKind::Compilation),
     (42, ErrorKind::Compilation),
     (46, ErrorKind::Compilation),

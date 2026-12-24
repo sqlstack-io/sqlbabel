@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use arrow::datatypes::{DataType, Field, TimeUnit};
+use arrow::datatypes::{DataType, Field, IntervalUnit, TimeUnit};
 use sqlbabel_compare::values::models::CanonicalValue;
 
 use crate::clickhouse::profile::main::clickhouse_evidence::clickhouse_evidence;
@@ -505,6 +505,26 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
                 "TUPLE(UINT8,STRING)",
                 DataType::Utf8,
                 vec![text("[1, \"a\"]")],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "the writer's interval tuple decodes field by field from quoted integers, and all NULL is a NULL interval",
+            type_name: "Tuple(months Nullable(Int64), days Nullable(Int64), micros Nullable(Int64))",
+            cells: &[
+                Some("{\"months\": \"-1\", \"days\": \"2\", \"micros\": \"10799999999\"}"),
+                Some("{\"months\": null, \"days\": null, \"micros\": null}"),
+            ],
+            expected_decoded: decoded(
+                "TUPLE<MONTHS INT64, DAYS INT64, MICROS INT64>",
+                DataType::Interval(IntervalUnit::MonthDayNano),
+                vec![
+                    CanonicalValue::Interval {
+                        months: -1,
+                        days: 2,
+                        micros: 10_799_999_999,
+                    },
+                    CanonicalValue::Null,
+                ],
             ),
         },
         RecordedCellsTestCase {
