@@ -210,7 +210,7 @@ pub(super) fn call(
         return call(&ordinary, columns, log);
     }
     let (name, raw) = scalar(payload)?;
-    if let Some(result) = checked_maps::map_size(payload, columns, log)? {
+    if let Some(result) = checked_maps::map_read(payload, columns, log)? {
         return Ok(result);
     }
     if matches!(name.as_str(), "equi_width_bins")

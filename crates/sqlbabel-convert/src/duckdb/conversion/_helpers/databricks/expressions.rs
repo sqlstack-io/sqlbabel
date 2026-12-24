@@ -785,6 +785,15 @@ fn cast(
         let spelling = cast_type(target, target)?;
         return Ok((format!("CAST({sql} AS {spelling})"), target));
     }
+    if let DuckdbType::Decimal {
+        precision,
+        scale: 0,
+    } = target
+        && checked_maps::value_precision(&value["function"])?.is_some_and(|p| p <= precision)
+    {
+        let (sql, _) = expression(value, columns, log)?;
+        return Ok((format!("CAST({sql} AS DECIMAL({precision},0))"), target));
+    }
     if target == DuckdbType::list_of(DuckdbType::Double)
         && let Ok((op, [_, pattern])) = scalar(&value["function"])
         && op == REGEXP_EXTRACT_ALL

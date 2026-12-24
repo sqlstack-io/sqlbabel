@@ -40,6 +40,13 @@ fn given_checked_maps_when_converting_then_databricks_keeps_the_readers_guards()
         ))
         .0
     };
+    let lookup = |map: &str| {
+        identify_raises(&format!(
+            r#"{} SELECT CAST(map_extract_value({map}, "INPUT"."K") AS DECIMAL(1,0)) AS "R" FROM "INPUT""#,
+            input(row)
+        ))
+        .0
+    };
     let setup = Some(format!(
         "{};\n",
         helper_statements(&[
@@ -206,6 +213,27 @@ fn given_checked_maps_when_converting_then_databricks_keeps_the_readers_guards()
                 row,
             ),
             expected_sql: Some("TO_JSON(ARRAY_SORT(MAP_KEYS(MAP(CAST(2 AS DECIMAL(38,0)), 'v0', "),
+        },
+        MetricTestCase {
+            description: "a text key reads the value, so a missing key gives NULL",
+            setup: None,
+            query: lookup(&literal(&["a", "b"])),
+            expected_sql: Some("AS DECIMAL(38,0)))[`INPUT`.`K`] AS DECIMAL(1,0))"),
+        },
+        MetricTestCase {
+            description: "a value wider than the read's cast is refused",
+            setup: None,
+            query: lookup(&checked_map(
+                "('a', CAST(CAST(10 AS DECIMAL(2,0)) AS DECIMAL(38,0)))",
+                types,
+            )),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a whole-number map read by a text key is refused",
+            setup: None,
+            query: lookup(&numbers(&[two])),
+            expected_sql: None,
         },
         MetricTestCase {
             description: "two computed whole-number keys could share a DOUBLE, so they are refused",

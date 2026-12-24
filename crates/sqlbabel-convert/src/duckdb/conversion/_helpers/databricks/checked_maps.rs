@@ -538,16 +538,43 @@ pub(super) fn map_json(
     Ok(Some((sql, DuckdbType::Json)))
 }
 
-/// MAP_SIZE of a checked map `call`, an INT count as Databricks SIZE gives it.
-pub(super) fn map_size(
+/// The widest DECIMAL(p,0) a built text-keyed map `call` reads its values from, when every value is one.
+pub(super) fn value_precision(call: &Value) -> Result<Option<u8>, Refusal> {
+    let Ok((name, [arg, _])) = scalar(call) else {
+        return Ok(None);
+    };
+    let (true, Some(Step::Built(pairs, _, false))) = (name == "map_extract_value", parse(arg)?)
+    else {
+        return Ok(None);
+    };
+    let mut widest = 0;
+    for (_, value) in pairs {
+        let inner = &value["cast"]["this"]["cast"]["to"];
+        let Ok(DuckdbType::Decimal {
+            precision,
+            scale: 0,
+        }) = target_type(inner)
+        else {
+            return Ok(None);
+        };
+        widest = widest.max(precision);
+    }
+    Ok(Some(widest))
+}
+
+/// MAP_SIZE of a checked map `call` as an INT count, or a text-keyed map's value at a text key.
+pub(super) fn map_read(
     call: &Value,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
-    let Ok((name, [arg])) = scalar(call) else {
+    let Ok((name, [arg, rest @ ..])) = scalar(call) else {
         return Ok(None);
     };
-    if !matches!(name.as_str(), "cardinality") {
+    if !matches!(
+        (name.as_str(), rest),
+        ("cardinality", []) | ("map_extract_value", [_])
+    ) {
         return Ok(None);
     }
     let Some(map) = parse(arg)? else {
@@ -555,6 +582,19 @@ pub(super) fn map_size(
     };
     let _rule = log.rule(LIST_RULE);
     let m = render(&map, input, log)?;
+    if let [key] = rest {
+        if numeric(&map) {
+            return Err(invalid());
+        }
+        let k = text_key(key, input, log)?;
+        return Ok(Some((
+            format!("{m}[{k}]"),
+            DuckdbType::Decimal {
+                precision: 38,
+                scale: 0,
+            },
+        )));
+    }
     Ok(Some((
         format!("CASE WHEN {m} IS NOT NULL THEN SIZE({m}) END"),
         DuckdbType::INTEGER,
