@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.144.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.143.0...v0.144.0) (2026-12-24)
+
+
+### Features
+
+* **duckdb:** convert DuckDB numeric and list functions to ClickHouse ([#996](https://github.com/sqlstack-io/sqlbabel/issues/996)) ([e1369c7](https://github.com/sqlstack-io/sqlbabel/commit/e1369c7767d05a59f5c0387ad84a443736c31c7b))
+
+
+### Bug Fixes
+
+* keep the quoted mark and qualified name on aggregate calls ([#995](https://github.com/sqlstack-io/sqlbabel/issues/995)) ([e7f3b21](https://github.com/sqlstack-io/sqlbabel/commit/e7f3b2169a2975e1ff60ce30eb139feb6445d69b))
+
 ## [0.143.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.142.0...v0.143.0) (2026-12-23)
 
 
