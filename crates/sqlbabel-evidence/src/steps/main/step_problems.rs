@@ -51,7 +51,9 @@ fn step_problem(
 ) -> Option<String> {
     match (is_refused, has_proof) {
         (true, true) => Some(format!("{writer}: {step} is both proven and refused")),
-        (true, false) => None,
+        (true, false) => {
+            current.map(|_| format!("{writer}: {step} is refused, but the writer lowers it"))
+        }
         (false, true) => match (proven(&dir.join(step), (step, writer)), current) {
             (Err(error), _) => Some(format!("{writer}: {step}: {error}")),
             (Ok(_), None) => Some(format!(
