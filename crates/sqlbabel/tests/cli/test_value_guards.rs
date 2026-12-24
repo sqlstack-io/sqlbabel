@@ -124,6 +124,25 @@ fn given_paired_not_in_when_converting_then_only_proven_conditions_pass() {
 }
 
 #[test]
+fn given_a_helper_whose_error_message_holds_a_semicolon_when_converting_then_databricks_reads_it() {
+    let test_cases = [ConvertTestCase {
+        description: "Snowflake reaches Databricks through a helper whose error message holds a semicolon",
+        sql: "WITH input AS (SELECT 1 AS ordinal, CAST('[0,2,0]' AS VARCHAR) AS a) SELECT ROUND(GET(VECTOR_NORMALIZE(CAST(PARSE_JSON(a)::ARRAY AS VECTOR(INT, 3)))::ARRAY, 1)::FLOAT, 3) AS e1 FROM input",
+        flags: &["--dialect", "snowflake", "--target", "databricks"],
+        mention: "sqlbabel convert: done, converted",
+        expected_outcome: convert_outcome(0, true),
+    }];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_tuple_in_calling_a_volatile_function_when_converting_then_it_is_refused() {
     let test_cases = [ConvertTestCase {
         description: "a tuple IN whose values call a volatile function refuses: each item would call it again",

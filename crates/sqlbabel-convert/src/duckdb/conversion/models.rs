@@ -34,6 +34,8 @@ pub(crate) struct DatabricksInput {
     pub(crate) singleton_groups: bool,
     /// Complete sets of non-null text literals for columns with no computed inputs.
     pub(crate) text_values: Vec<(String, Vec<String>)>,
+    /// Binary literal columns decoded from checked hex text, as their uppercase hex.
+    pub(crate) hex_values: Vec<(String, Vec<String>)>,
     /// Numeric literal columns in row order, including nulls so binary calls stay aligned.
     pub(crate) numeric_values: Vec<(String, Vec<Option<f64>>)>,
     /// Decimal inputs and lambda bindings for checked DOUBLE casts only.

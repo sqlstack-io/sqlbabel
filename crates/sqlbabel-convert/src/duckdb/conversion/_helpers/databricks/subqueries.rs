@@ -317,6 +317,36 @@ pub(super) fn derived_query(
             },
         ));
     }
+    if derived["subquery"]["alias"].is_object()
+        && derived["subquery"]["this"]["select"]["from"]["expressions"][0]["function"]["name"]
+            .as_str()
+            .is_some_and(|op| op.eq_ignore_ascii_case("range"))
+    {
+        let sub = understood(&derived["subquery"], "subquery", &["this", "alias"])?;
+        let alias = name(field(sub, "alias"))?;
+        let nested = understood(
+            &field(sub, "this")["select"],
+            "select",
+            &["from", "expressions"],
+        )?;
+        let (from, source) = relation(nested, None, log)?;
+        let (sql, output) = project(list(nested, "expressions"), Some(&source), log)?;
+        if !output.columns.iter().all(|(_, ty)| set_key(*ty)) || log.divergence_mark() > 0 {
+            return Err(outside(
+                "subquery",
+                "expected exact scalar projections".to_owned(),
+            ));
+        }
+        return Ok((
+            format!(" FROM (SELECT {sql}{from}) AS `{alias}`"),
+            DatabricksInput {
+                columns: output.columns,
+                relation: Some((alias.clone(), alias)),
+                integer_series: source.integer_series,
+                ..DatabricksInput::default()
+            },
+        ));
+    }
     if derived["subquery"]["this"]["select"]["where_clause"].is_object()
         && derived["subquery"]["alias"].is_object()
     {

@@ -1,5 +1,6 @@
 //! Convert a self-contained DuckDB query to Databricks SQL.
 
+use sqlbabel_blocks::checking::constants::LOAD_H3;
 use sqlbabel_blocks::macros::constants::{
     DECIMAL_QUOTIENT_V2, JSON_CHECKED_V7, JSON_EXPONENT_V1, VARIANT_FLOAT_V1, VARIANT_FLOAT_V2,
     VARIANT_JSON_TEXT_V2, VARIANT_TEXT_V2,
@@ -17,6 +18,11 @@ pub(super) fn databricks_query(
     sql: &str,
     tables: Option<&serde_json::Map<String, serde_json::Value>>,
 ) -> Result<Converted, Refusal> {
+    let sql = sql
+        .trim_start()
+        .strip_prefix(LOAD_H3)
+        .and_then(|rest| rest.trim_start().strip_prefix(';'))
+        .unwrap_or(sql);
     let (query, helper) =
         helper_program(sql).map_or((sql, None), |(query, helper)| (query, Some(helper)));
     analyze_with(query, |statement| {
@@ -24,7 +30,7 @@ pub(super) fn databricks_query(
     })
 }
 
-/// Check the full dependency chain before handing a query to its dedicated translator.
+/// Check the helper chain; each definition ends at the first `;` after a prefix matching it.
 fn helper_program(sql: &str) -> Option<(&str, &'static str)> {
     if !sql.trim_start().starts_with("CREATE SCHEMA") {
         return None;
@@ -61,11 +67,11 @@ fn helper_program(sql: &str) -> Option<(&str, &'static str)> {
         return None;
     }
     for registered in helpers {
-        let (definition, query) = rest.split_once(';')?;
-        if !matches_definition(definition, registered) {
-            return None;
-        }
-        rest = query;
+        let end = rest
+            .match_indices(';')
+            .map(|(at, _)| at)
+            .find(|&at| matches_definition(&rest[..at], registered))?;
+        rest = &rest[end + 1..];
     }
     Some((rest, helper))
 }

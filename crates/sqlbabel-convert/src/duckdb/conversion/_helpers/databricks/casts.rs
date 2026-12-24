@@ -1,6 +1,8 @@
 //! Cast text from a closed set of inline rows. A computed row invalidates the proof.
 
 use serde_json::Value;
+use sqlbabel_blocks::blocks::constants::CONVERSION_WHITESPACE_CHARS;
+use sqlbabel_blocks::blocks::main::text_to_float::text_to_float;
 use sqlbabel_blocks::blocks::main::text_to_number::text_to_number;
 use sqlbabel_blocks::blocks::models::{NumberText, TextFailure};
 use sqlbabel_blocks::raises::main::raised::raised;
@@ -19,7 +21,9 @@ use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::enum_projection;
 use crate::duckdb::conversion::_helpers::databricks::json::{json_call, numeric_path};
 use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
-use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
+use crate::duckdb::conversion::_helpers::databricks::moments::{
+    formula as formula_tree, matches_formula, qualified, same,
+};
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::databricks::variants::variant_projection;
@@ -238,10 +242,33 @@ pub(super) fn parsed_decimal(
         let Some((_, values)) = input.text_values.iter().find(|(k, _)| *k == key) else {
             return Ok(None);
         };
-        if !values.iter().all(|s| shared_decimal(s, precision, scale)) {
-            return Ok(None);
+        for failure in [TextFailure::Null, TextFailure::Text, TextFailure::Variant] {
+            let target = NumberText::Typed(SnowflakeType::Number { precision, scale }, failure);
+            let expected = text_to_number(&source, target, &ProvenanceLog::default())
+                .map_err(|reason| outside("cast", reason))?;
+            if !matches_unidentified(node, &expected)? {
+                continue;
+            }
+            let sql_type = format!("DECIMAL({precision},{scale})");
+            if matches!(failure, TextFailure::Null)
+                && values.iter().all(|s| shared_decimal(s, precision, scale))
+            {
+                return Ok(Some((format!("TRY_CAST(`{key}` AS {sql_type})"), ty)));
+            }
+            let (overflow, unread) = failure_messages(node);
+            let mut rows: Vec<(&str, String)> = Vec::new();
+            for text in values {
+                let result = match read_number(trimmed(text), precision, scale) {
+                    None => return Ok(None),
+                    Some(Parsed::Value(digits)) => format!("CAST('{digits}' AS {sql_type})"),
+                    Some(Parsed::Overflow) => failed(overflow.as_deref(), &sql_type),
+                    Some(Parsed::Unread) => failed(unread.as_deref(), &sql_type),
+                };
+                rows.push((text.as_str(), result));
+            }
+            return Ok(Some((closed_table(&key, &rows, &sql_type), ty)));
         }
-        (source, format!("`{key}`"))
+        return Ok(None);
     };
     let target = NumberText::Typed(
         SnowflakeType::Number { precision, scale },
@@ -255,6 +282,237 @@ pub(super) fn parsed_decimal(
             ty,
         )
     }))
+}
+
+/// Recognize the whole text-to-FLOAT reader over a closed text column and give each text its result.
+pub(super) fn parsed_float(
+    node: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Some(column) =
+        node["paren"]["this"]["case"]["whens"][0][0]["is_null"]["this"].get("column")
+    else {
+        return Ok(None);
+    };
+    let (key, DuckdbType::Varchar) = bound_column(column, input)? else {
+        return Ok(None);
+    };
+    let Some((_, values)) = input.text_values.iter().find(|(k, _)| *k == key) else {
+        return Ok(None);
+    };
+    let source = qualified(column)?;
+    for failure in [TextFailure::Null, TextFailure::Text] {
+        let expected = text_to_float(&source, (failure, false), &ProvenanceLog::default());
+        if !matches_unidentified(node, &expected)? {
+            continue;
+        }
+        let (_, unread) = failure_messages(node);
+        let mut rows: Vec<(&str, String)> = Vec::new();
+        for text in values {
+            let result = match read_float(trimmed(text)) {
+                Some(value) if value.is_infinite() && is_decimal_text(trimmed(text)) => {
+                    match failure {
+                        TextFailure::Null => "CAST(NULL AS DOUBLE)".to_owned(),
+                        _ => return Ok(None),
+                    }
+                }
+                Some(value) => double_literal(value),
+                None if is_hexadecimal(trimmed(text)) => return Ok(None),
+                None => failed(unread.as_deref(), "DOUBLE"),
+            };
+            rows.push((text.as_str(), result));
+        }
+        let _rule = log.rule(CAST_RULE);
+        return Ok(Some((
+            closed_table(&key, &rows, "DOUBLE"),
+            DuckdbType::Double,
+        )));
+    }
+    Ok(None)
+}
+
+enum Parsed {
+    Value(String),
+    Overflow,
+    Unread,
+}
+
+fn trimmed(text: &str) -> &str {
+    text.trim_matches(CONVERSION_WHITESPACE_CHARS)
+}
+
+/// `[+-]?([0-9]+[.]?[0-9]*|[.][0-9]+)`, the mantissa of DECIMAL_TEXT_PATTERN.
+fn is_mantissa(text: &str) -> bool {
+    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
+    let (whole, fraction) = match unsigned.split_once('.') {
+        Some((whole, fraction)) => (whole, Some(fraction)),
+        None => (unsigned, None),
+    };
+    let digits = |part: &str| part.bytes().all(|b| b.is_ascii_digit());
+    digits(whole)
+        && fraction.is_none_or(digits)
+        && (!whole.is_empty() || fraction.is_some_and(|f| !f.is_empty()))
+}
+
+fn is_exponent(text: &str) -> bool {
+    let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
+    !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// DIGITLESS_NUMBER_PATTERN, matched in full: a point or exponent marker without a digit before it.
+fn is_digitless(text: &str) -> bool {
+    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
+    let exponent = |rest: &str| {
+        let digits = rest.strip_prefix(['+', '-']).unwrap_or(rest);
+        digits.bytes().all(|b| b.is_ascii_digit())
+    };
+    match unsigned.strip_prefix('.') {
+        Some(rest) => rest.is_empty() || rest.strip_prefix(['e', 'E']).is_some_and(exponent),
+        None => unsigned.strip_prefix(['e', 'E']).is_some_and(exponent),
+    }
+}
+
+/// DECIMAL_TEXT_PATTERN, matched in full.
+fn is_decimal_text(text: &str) -> bool {
+    match text.split_once(['e', 'E']) {
+        Some((mantissa, exponent)) => is_mantissa(mantissa) && is_exponent(exponent),
+        None => is_mantissa(text),
+    }
+}
+
+/// The NUMBER reader's result for trimmed text, or None for spellings this rule does not prove.
+fn read_number(text: &str, precision: u8, scale: u8) -> Option<Parsed> {
+    let mantissa = text.strip_suffix(['e', 'E']).filter(|m| is_mantissa(m));
+    if is_digitless(text) {
+        return Some(Parsed::Value(decimal_digits(0, scale)));
+    }
+    let plain = mantissa.or_else(|| is_mantissa(text).then_some(text));
+    let Some(plain) = plain else {
+        return (!is_decimal_text(text)).then_some(Parsed::Unread);
+    };
+    let value = decimal_text_value(plain, scale)?;
+    if value.unsigned_abs() >= 10_u128.pow(u32::from(precision)) {
+        return Some(Parsed::Overflow);
+    }
+    Some(Parsed::Value(decimal_digits(value, scale)))
+}
+
+fn decimal_digits(value: i128, scale: u8) -> String {
+    let digits = format!(
+        "{:0>width$}",
+        value.unsigned_abs(),
+        width = usize::from(scale) + 1
+    );
+    let (whole, fraction) = digits.split_at(digits.len() - usize::from(scale));
+    let sign = if value < 0 { "-" } else { "" };
+    match fraction {
+        "" => format!("{sign}{whole}"),
+        _ => format!("{sign}{whole}.{fraction}"),
+    }
+}
+
+/// Snowflake reads signed `0x` text as a number, which the reader refuses to read.
+fn is_hexadecimal(text: &str) -> bool {
+    text.trim_start_matches(['+', '-'])
+        .get(..2)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("0x"))
+}
+
+/// The FLOAT reader's value for trimmed text, or None where it reports unreadable text.
+fn read_float(text: &str) -> Option<f64> {
+    if is_decimal_text(text) {
+        let Ok(value) = text.parse::<f64>() else {
+            return None;
+        };
+        return Some(value);
+    }
+    let lower = text.to_ascii_lowercase();
+    match lower.as_str() {
+        "inf" | "+inf" | "infinity" => Some(f64::INFINITY),
+        "-inf" | "-infinity" => Some(f64::NEG_INFINITY),
+        "nan" | "-nan" => Some(f64::NAN),
+        _ => None,
+    }
+}
+
+fn double_literal(value: f64) -> String {
+    let text = match value {
+        v if v.is_nan() => "NaN".to_owned(),
+        f64::INFINITY => "Infinity".to_owned(),
+        f64::NEG_INFINITY => "-Infinity".to_owned(),
+        v => format!("{v:?}"),
+    };
+    format!("CAST('{text}' AS DOUBLE)")
+}
+
+/// Raise tags hash the enclosing statement, so an embedded reader compares without them.
+fn matches_unidentified(node: &Value, formula: &str) -> Result<bool, Refusal> {
+    let mut bare = node.clone();
+    strip_raise_ids(&mut bare);
+    let mut expected = formula_tree(formula)?;
+    strip_raise_ids(&mut expected);
+    Ok(!expected.is_null() && same(&bare, &expected))
+}
+
+fn strip_raise_ids(value: &mut Value) {
+    match value {
+        Value::String(text) if text.starts_with("sqlbabel:") => {
+            if let Some((tag, rest)) = text.split_once('#')
+                && let Some((_, message)) = rest.split_once(':')
+            {
+                *text = format!("{tag}:{message}");
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(strip_raise_ids),
+        Value::Object(fields) => fields.values_mut().for_each(strip_raise_ids),
+        _ => {}
+    }
+}
+
+fn raise_texts(value: &Value) -> Vec<&str> {
+    match value {
+        Value::String(text) if text.starts_with("sqlbabel:") => vec![text.as_str()],
+        Value::Array(items) => items.iter().flat_map(raise_texts).collect(),
+        Value::Object(fields) => fields.values().flat_map(raise_texts).collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The node's own out-of-range and unrecognised-text raise messages; None where it yields NULL.
+fn failure_messages(node: &Value) -> (Option<String>, Option<String>) {
+    let found: Vec<&str> = raise_texts(node);
+    let overflow = found.iter().find(|m| m.contains("out of range"));
+    let unread = found.iter().find(|m| !m.contains("out of range"));
+    (
+        overflow.map(|m| (*m).to_owned()),
+        unread.map(|m| (*m).to_owned()),
+    )
+}
+
+fn failed(message: Option<&str>, sql_type: &str) -> String {
+    match message {
+        Some(message) => format!(
+            "CAST(RAISE_ERROR({}) AS {sql_type})",
+            string_literal(message)
+        ),
+        None => format!("CAST(NULL AS {sql_type})"),
+    }
+}
+
+/// Each distinct text of a closed input column maps to its own proven result.
+fn closed_table(key: &str, rows: &[(&str, String)], sql_type: &str) -> String {
+    let mut sql = format!("CASE WHEN `{key}` IS NULL THEN CAST(NULL AS {sql_type})");
+    for (text, result) in rows {
+        sql.push_str(&format!(
+            " WHEN `{key}` = {} THEN {result}",
+            string_literal(text)
+        ));
+    }
+    sql.push_str(&format!(
+        " ELSE CAST(RAISE_ERROR('a text outside the closed input') AS {sql_type}) END"
+    ));
+    sql
 }
 
 /// Only a final result can change representation. Never feed the new type to another operation.

@@ -226,7 +226,7 @@ OBSERVED: str = "observed"
 CONTRACT: str = "contract"
 METADATA_HASH: str = "metadata_sha256"
 ROUTE_MANIFEST: str = "d5fdc219341c4bb0d744bcd6d1a7e485ad5229ce05b16955c73bf88e34fb193e"
-ROUTE_CONTROLS: str = "62e43d1b7853982a3eb3404cdb000e6efc68f171cc801efdbb00115eeb1f4f39"
+ROUTE_CONTROLS: str = "5ad326104e9160fe102d71761fe10deb5f08b08a1e463d5e5f04538b32ba4d8c"
 ROUTE_EFFECTS: str = "a3b15a162c4f22d3c48a5573eaeec71daf6fa9156d520a1b6c5c384ab60bbd02"
 EFFECT_DONE: str = "done"
 BEFORE: str = "before"
@@ -239,10 +239,11 @@ CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "bef0962beb8c8171a20888b963c49078c30d1650a768c60200fbeb17ebe54625"
+ROUTE_REPLAY: str = "0acea9e76644ec65097214bb7a2dc51d75694c0b598258154d4cb08e3142ff40"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
-ROUTE_OBSERVATIONS: str = "906e264e9f518b31bc28597fdfa3ccb8666bb209225fb44217d0c8ae065f670c"
+ROUTE_OBSERVATIONS: str = "f4cc8adf2ed9c6dab72692481f73df9ba96f9d3faee0aac8d8cf814d3734522a"
 CLOSED_SETUP: str = "closed_setup"
+LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"
 FROZEN_PERCENTILE: str = "f28f371438c4ac88435dab591cd461cc9b47957ee669ee1e53538d62616ccba3"
 REVIEWED_PERCENTILE: str = "f4c1d15b3802f94d3a2095589ccb74dfda0e7e98c886f9b117ecbea20c58943c"
 FROZEN_JSON: str = "977ced605f361ae9fd7a768bbb0b446693388bc21edfe786a2ec808f901821e0"
@@ -296,10 +297,15 @@ VARIANCE_SUMS: int = 2
 VARIANCE_INPUT: str = 'CASE WHEN "INPUT"."X" IS NULL THEN NULL'
 FOLD_GUARD: str = "case_folding#"
 GEOMETRY_GUARD: str = "sqlbabel:100256#"
+WKB_PARSE_CODE: str = "100254"
+BINARY_SHAPE_INPUT: str = 'hex("INPUT"."B")'
+TEXT_SHAPE_INPUT: str = 'upper("INPUT"."V")'
 FOLD_COMPARISON: str = " LIKE "
 FOLD_INPUT: str = r"(?:'[\x20-\x26\x28-\x7e\n\xc0-\xde\xe0-\xff]*'|CAST\(NULL AS VARCHAR\))"
 VARIANCE_GUARD: str = "float_sum_order#"
 VARIANCE_SQUARES: str = "SUM(CAST(`X` AS DOUBLE) * CAST(`X` AS DOUBLE))"
+CLOSED_TEXT_ELSE: str = "ELSE CAST(RAISE_ERROR('a text outside the closed input') AS "
+PARSE_LAMBDAS: tuple[str, ...] = ("number_trimmed", "float_trimmed")
 MAX_ZIP_FIELDS: int = 9
 VECTOR_BOUND: int = 65536
 VECTOR_WIDTH: int = 3
@@ -328,6 +334,15 @@ BIGQUERY_ERRORS: tuple[tuple[str, str], ...] = (
     (r"double overflow: ", "22003"),
     (r"Floating point overflow in function: ", "22003"),
     (r"Bad (?:int64|double|numeric|bignumeric) value: ", "22018"),
+)
+DUCKDB_RAISED: str = (
+    r"Conversion Error: Could not convert string '(sqlbabel:[0-9]+#[a-f0-9]{12}: [^\n]*?)' to "
+)
+DUCKDB_ERRORS: tuple[tuple[str, str], ...] = (
+    (r"Invalid Input Error: Division by zero in expression ", "22012"),
+    (r"Conversion Error: Casting value .* failed: value is out of range", "22003"),
+    (r"Out of Range Error: Overflow in ", "22003"),
+    (r"Conversion Error: Could not convert string '.*' to ", "22018"),
 )
 ALLOW: str = "allow"
 LOUD: str = "loud"

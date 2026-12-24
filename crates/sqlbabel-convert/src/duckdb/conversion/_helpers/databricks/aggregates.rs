@@ -342,7 +342,11 @@ pub(super) fn grouping(
         .join(", "))
 }
 
-fn distinct_aggregate(call: &Value, input: &Input) -> Result<(String, DuckdbType), Refusal> {
+fn distinct_aggregate(
+    call: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
     let fields = understood(
         call,
         "aggregate_function",
@@ -354,6 +358,18 @@ fn distinct_aggregate(call: &Value, input: &Input) -> Result<(String, DuckdbType
             .is_some_and(|name| name.eq_ignore_ascii_case("median"))
         {
             return group_median(arg, true, input);
+        }
+        if arg.get("column").is_none() {
+            let (sql, ty) = expression(arg, input, log)?;
+            if matches!(
+                ty,
+                DuckdbType::Signed { .. }
+                    | DuckdbType::Varchar
+                    | DuckdbType::Decimal { .. }
+                    | DuckdbType::Boolean
+            ) {
+                return Ok((format!("COUNT(DISTINCT {sql})"), DuckdbType::BIGINT));
+            }
         }
         let (item, ty) = bound_column(&arg["column"], input)?;
         if matches!(
@@ -646,7 +662,7 @@ fn aggregate_projection(
         if (op.eq_ignore_ascii_case("count") || op.eq_ignore_ascii_case("median"))
             && matches!(call["set_quantifier"].as_str(), Some("distinct"))
         {
-            return distinct_aggregate(call, input);
+            return distinct_aggregate(call, input, log);
         }
         return ordered_list(call, input);
     }

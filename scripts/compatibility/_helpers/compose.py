@@ -29,6 +29,7 @@ from scripts.compatibility._helpers.route_rows import (
     effect_key,
     effect_receipts,
     raised_message,
+    replay_connection,
     replay_effect,
     reviewed_warning,
 )
@@ -74,7 +75,6 @@ from scripts.compatibility.constants import (
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
-from scripts.duckshop_measure.constants import REPLAY_SESSION
 from sqlbabel import _native
 
 
@@ -234,7 +234,8 @@ def _observed_trigger(*, link: Row, observed: str, receipt: Row) -> Row:
     )
     if raised is None:
         return link
-    return {**link, "controls": {**link.get("controls", {}), raised: link["key"]}}
+    key: str = link.get("key") or digest(link["program"]["sql"].encode())
+    return {**link, "controls": {**link.get("controls", {}), raised: key}}
 
 
 def _policies(*, root: Path, target: str, suffix: str) -> tuple[Row, Row]:
@@ -431,10 +432,9 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
     effects: dict[str, Row] = effect_receipts() if target == DATABRICKS else {}
     rows: Iterator[Row] = reader_rows(contracts=directory / "reader-contracts.jsonl", links=links)
     with (
-        duckdb.connect(config={"enable_external_access": False}) as connection,
+        replay_connection() as connection,
         (directory / f"writer-{target}.jsonl").open() as stream,
     ):
-        connection.execute(REPLAY_SESSION)
         for row, line in zip(rows, stream, strict=True):
             link: Row = json.loads(line)
             expected: Row = writer_link(row=row, writer=writer, receipts=hashes)

@@ -33,6 +33,9 @@ mod test_databricks_opt_ins;
 #[cfg(feature = "databricks")]
 #[path = "tests/test_databricks_snapshots.rs"]
 mod test_databricks_snapshots;
+#[cfg(feature = "databricks")]
+#[path = "tests/test_databricks_text_readers.rs"]
+mod test_databricks_text_readers;
 #[path = "tests/test_effects.rs"]
 mod test_effects;
 #[path = "tests/test_lists.rs"]
