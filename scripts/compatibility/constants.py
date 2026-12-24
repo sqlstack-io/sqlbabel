@@ -346,6 +346,20 @@ CHECKED_MEMBER: str = (
     r"AS VARCHAR\), false, CAST\(\[\] AS VARCHAR\[\]\), \['\$'\]\)"
 )
 JSON_INTEGERS: range = range(-(2**63), 2**64)
+MAP_INSERT_ARGS: int = 3
+INSERT_BODY: str = "], lambda entry: CASE WHEN entry[2] IS NULL THEN NULL "
+MAP_INSERT_SITE: str = (
+    r"list_transform\(\[\((?=.*?\)\], lambda entry: CASE WHEN entry\[2\] IS NULL THEN NULL "
+    r"WHEN entry\[3\] IS NULL THEN CAST\(CAST\(CAST\("
+    r"'sqlbabel:220002#([a-f0-9]{12}): NULL value in non-nullable map' AS INTEGER\) "
+    r"AS \"NULL\"\) AS MAP\(VARCHAR, DECIMAL\(38,0\)\)\) WHEN NOT (true|false) AND "
+    r"map_contains\(entry\[1\], entry\[2\]\) THEN CAST\(CAST\(CAST\("
+    r"'sqlbabel:100103#([a-f0-9]{12}): )"
+)
+UNSET_FLAG_SITE: str = (
+    r"WHEN NOT true AND ((?:(?!\bWHEN\b|\bTHEN\b).)*?) THEN CAST\(CAST\(CAST\("
+    r"'sqlbabel:\d+#([a-f0-9]{12}):"
+)
 LITERAL_MAP: str = (
     r"list_filter\(\[([^\[\]]*)\], lambda pair: pair\[1\] IS NOT NULL\)\], lambda pairs: CASE WHEN "
     r"list_unique\(list_transform\(pairs, lambda pair: pair\[1\]\)\) < len\(pairs\) THEN "

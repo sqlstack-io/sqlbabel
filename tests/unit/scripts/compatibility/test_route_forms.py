@@ -441,6 +441,76 @@ def test_given_a_radius_literal_when_closing_sites_then_require_a_nonnegative_va
 @pytest.mark.parametrize(
     "test_case",
     (
+        RouteVectorTestCase(
+            "a true update flag", "NOT true AND map_contains(m, k)", ("0123456789ab",)
+        ),
+        RouteVectorTestCase("a false update flag", "NOT false AND map_contains(m, k)", ()),
+        RouteVectorTestCase("a later alternative", "NOT true AND a OR b", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_update_flag_when_closing_sites_then_only_a_set_flag_closes(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        f"SELECT CASE WHEN k IS NULL THEN NULL WHEN {test_case.value} THEN CAST(CAST(CAST("
+        "'sqlbabel:100103#0123456789ab: Duplicate field key' AS INTEGER) AS \"NULL\") "
+        "AS MAP(VARCHAR, DECIMAL(38,0))) ELSE m END"
+    )
+    row: Row = {"conversion": {"setup": [], "sql": sql}}
+    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == set(
+        test_case.expected_sites
+    )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("a new literal key and literal value", "'c'|3|false", ("1", "2")),
+        RouteVectorTestCase("a present key, updated", "'a'|3|true", ("1", "2")),
+        RouteVectorTestCase("a present key, not updated", "'a'|3|false", ("1",)),
+        RouteVectorTestCase("a column key", '"INPUT"."K"|3|false', ("1",)),
+        RouteVectorTestCase("a column value held in the row", "'c'|X|false", ("1", "2")),
+        RouteVectorTestCase("a column value missing from the row", "'c'|Y|false", ("2",)),
+        RouteVectorTestCase("a column value NULL in a later row", "'c'|X|false|rows", ("2",)),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_map_insert_when_closing_sites_then_require_a_value_and_an_unseen_or_set_key(
+    test_case: RouteVectorTestCase,
+) -> None:
+    key, value, flag, *rows = test_case.value.split("|")
+    later = " UNION ALL SELECT 2, CAST(NULL AS DECIMAL(38,0))" if rows else ""
+    value = (
+        f'CAST("INPUT"."{value}" AS DECIMAL(38,0))'
+        if value.isalpha()
+        else f"CAST(CAST({value} AS DECIMAL(1,0)) AS DECIMAL(38,0))"
+    )
+    raised = "CAST(CAST(CAST('sqlbabel:{}#{}: {}' AS INTEGER) AS \"NULL\") AS MAP(VARCHAR, DECIMAL(38,0)))"
+    duplicate = raised.format("100103", "222222222222", "Duplicate field key")
+    built = (
+        "list_transform([list_filter([('a', CAST(CAST(1 AS DECIMAL(1,0)) AS DECIMAL(38,0))), "
+        "('b', CAST(CAST(2 AS DECIMAL(1,0)) AS DECIMAL(38,0)))], lambda pair: pair[1] IS NOT NULL)], "
+        "lambda pairs: CASE WHEN list_unique(list_transform(pairs, lambda pair: pair[1])) < len(pairs) "
+        f"THEN {duplicate} ELSE map_from_entries(pairs) END)[1]"
+    )
+    sql: str = (
+        'SELECT * REPLACE (x) FROM (WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
+        f'CAST(9 AS DECIMAL(38,0)) AS "X", \'k\' AS "K"{later}) SELECT to_json(list_transform([('
+        f"{built}, {key}, {value})], lambda entry: CASE WHEN entry[2] IS NULL THEN NULL "
+        f"WHEN entry[3] IS NULL THEN {raised.format('220002', '111111111111', 'NULL value in non-nullable map')} "
+        f"WHEN NOT {flag} AND map_contains(entry[1], entry[2]) THEN {duplicate} "
+        'ELSE map_concat(entry[1], map([entry[2]], [entry[3]])) END)[1]) AS "R" FROM "INPUT")'
+    )
+    row: Row = {"conversion": {"setup": [], "sql": sql}}
+    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == {
+        site * 12 for site in test_case.expected_sites
+    }
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         RouteVectorTestCase("distinct literal keys", "('a', 1), ('b', 2)", ("0123456789ab",)),
         RouteVectorTestCase("a repeated literal key", "('a', 1), ('a', 2)", ()),
         RouteVectorTestCase("a column key", '(\'a\', 1), ("INPUT"."K", 2)', ()),

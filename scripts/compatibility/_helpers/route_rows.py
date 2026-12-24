@@ -59,6 +59,7 @@ from scripts.compatibility.constants import (
     GEOMETRY_GUARD,
     H3_CELL_LISTS,
     IF_ARITY,
+    INSERT_BODY,
     INT_VECTOR,
     JSON_EXPONENT_CALL,
     JSON_INPUT,
@@ -72,6 +73,8 @@ from scripts.compatibility.constants import (
     LITERAL_MAP,
     LOAD_H3,
     MAP_CHECK,
+    MAP_INSERT_ARGS,
+    MAP_INSERT_SITE,
     MAP_OUTPUT,
     MAP_TYPES,
     MATCH,
@@ -110,6 +113,7 @@ from scripts.compatibility.constants import (
     UNION_CHECK,
     UNION_VALUES,
     UNIQUE_VALUES,
+    UNSET_FLAG_SITE,
     VARIANCE_GUARD,
     VARIANCE_INPUT,
     VARIANCE_SQUARES,
@@ -1345,6 +1349,10 @@ def _constant_sites(sql: str) -> set[str]:
         }[first[2]]
         if not holds:
             proved[site[2]] += 1
+    for site in re.finditer(UNSET_FLAG_SITE, sql, re.DOTALL):
+        blanked = masked(site[1])
+        if blanked and not re.search(r"\bOR\b", blanked):
+            proved[site[2]] += 1
     for weekday in re.finditer(WEEKDAY_SITE, sql):
         if weekday[1].lstrip(" ")[:2].lower() in WEEKDAYS:
             proved[weekday[3]] += 1
@@ -1439,6 +1447,54 @@ def _literal_map_sites(sql: str) -> set[str]:
     return proved
 
 
+def _literal_keys(expr: str) -> tuple[list[str], str] | None:
+    """The keys and duplicate-key site of a map built only from distinct literal text keys."""
+    site: re.Match[str] | None = re.match(r"list_transform\(\[" + LITERAL_MAP, expr)
+    if not site or closing(text=expr, start=len("list_transform")) != len(expr) - len("[1]") - 1:
+        return None
+    keys: list[str] = []
+    for entry in call(expr=f"({site[1]})", name="") or []:
+        pair: list[str] | None = call(expr=entry, name="")
+        key: re.Match[str] | None = re.fullmatch(r"'([A-Za-z0-9]+)'", pair[0]) if pair else None
+        if not pair or len(pair) != 2 or not key:
+            return None
+        keys.append(key[1])
+    return (keys, site[2]) if keys and len(set(keys)) == len(keys) else None
+
+
+def _present_value(*, sql: str, value: str) -> bool:
+    """A literal whole number, or a column whose single input row holds one."""
+    if re.fullmatch(r"CAST\(CAST\(-?\d+ AS DECIMAL\(\d+,0\)\) AS DECIMAL\(38,0\)\)", value):
+        return True
+    column: re.Match[str] | None = re.fullmatch(
+        r'CAST\("INPUT"\."(\w+)" AS DECIMAL\(38,0\)\)', value
+    )
+    head: re.Match[str] | None = re.search(r'WITH "INPUT" AS \(SELECT (.*?)\) SELECT ', sql)
+    if not column or not head or " UNION ALL " in head[1]:
+        return False
+    return bool(re.search(rf'CAST\(-?\d+ AS DECIMAL\(\d+,0\)\) AS "{column[1]}"(?:,|$)', head[1]))
+
+
+def _insert_sites(sql: str) -> set[str]:
+    """MAP_INSERT into a literal map: a held value is not NULL; a new or set key cannot repeat."""
+    proved: Counter[str] = Counter()
+    for site in re.finditer(MAP_INSERT_SITE, sql):
+        start: int = site.start() + len("list_transform([")
+        end: int = closing(text=sql, start=start)
+        args: list[str] | None = call(expr=sql[start : end + 1], name="")
+        if not args or len(args) != MAP_INSERT_ARGS or not sql.startswith(INSERT_BODY, end + 1):
+            continue
+        null_site, flag, duplicate_site = site[1], site[2], site[3]
+        if _present_value(sql=sql, value=args[2]):
+            proved[null_site] += 1
+        built: tuple[list[str], str] | None = _literal_keys(args[0])
+        key: re.Match[str] | None = re.fullmatch(r"'([A-Za-z0-9]+)'", args[1])
+        unseen: bool = bool(built and key and key[1] not in built[0])
+        if built and built[1] == duplicate_site and (flag == "true" or unseen):
+            proved[duplicate_site] += 2
+    return {tag for tag, count in proved.items() if sql.count("#" + tag) == count}
+
+
 def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     """Sites no input can reach, plus those closed for the formula the registered writer checks."""
     sql: str = row["conversion"].get("sql", "")
@@ -1446,6 +1502,7 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
         _constant_sites(sql)
         | _membership_sites(sql)
         | _literal_map_sites(sql)
+        | _insert_sites(sql)
         | _closed_input_sites(row=row, program=program, observed=observed)
     )
 
