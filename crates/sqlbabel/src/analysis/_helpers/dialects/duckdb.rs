@@ -77,16 +77,16 @@ pub(crate) fn duckdb_binary_columns(case: &LoadedCase, target: DuckdbTarget) -> 
     if target != DuckdbTarget::ClickHouse || !case.setup.is_empty() {
         return Vec::new();
     }
-    analyze_clickhouse(&case.source_sql)
-        .map(|converted| {
-            converted
-                .columns
-                .into_iter()
-                .filter(|(_, data_type)| *data_type == DuckdbType::Blob)
-                .map(|(name, _)| name)
-                .collect()
-        })
-        .unwrap_or_default()
+    let Ok(converted) = analyze_clickhouse(&case.source_sql) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = Vec::new();
+    for (name, data_type) in converted.columns {
+        if data_type == DuckdbType::Blob {
+            names.push(name);
+        }
+    }
+    names
 }
 
 /// An effect case's setup, statements and table probes in the selected target dialect.

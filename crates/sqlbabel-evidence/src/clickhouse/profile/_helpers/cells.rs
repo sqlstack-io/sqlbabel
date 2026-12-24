@@ -4,12 +4,12 @@ use std::sync::Arc;
 
 use arrow::array::{
     Array, ArrayRef, AsArray, BinaryArray, BooleanArray, Date32Array, Decimal128Array,
-    Float32Array, Float64Array, ListArray, StringArray, Time64MicrosecondArray,
+    Decimal256Array, Float32Array, Float64Array, ListArray, StringArray, Time64MicrosecondArray,
     TimestampMicrosecondArray,
 };
 use arrow::buffer::OffsetBuffer;
 use arrow::compute::kernels::cast::{CastOptions, cast_with_options};
-use arrow::datatypes::{DataType, Field, Schema, TimeUnit};
+use arrow::datatypes::{DataType, Field, Schema, TimeUnit, i256};
 use arrow::record_batch::RecordBatch;
 use sqlbabel_compare::comparison::models::{RecordedColumn, RecordedResult};
 use sqlbabel_compare::values::models::ResultSet;
@@ -21,7 +21,7 @@ use crate::clickhouse::profile::constants::{
     FALSE_TEXT, FEBRUARY, FIXED_STRING_START, FLOAT_MARKS, HOURS_PER_DAY, INT128_TYPE,
     ISO_TIME_START, ISO_UTC_END, MAX_DECIMAL_DIGITS, MICROS_PER_DAY, MICROS_PER_SECOND,
     MICROSECOND_DIGITS, MINUTES_PER_HOUR, NOTHING_TYPE, NULLABLE_ELEMENT_START, SECONDS_PER_MINUTE,
-    SPECIAL_FLOATS, TEXT_TYPES, TIME64_START, TRUE_TEXT, UINT128_TYPE,
+    SPECIAL_FLOATS, TEXT_TYPES, TIME64_START, TRUE_TEXT, UINT128_DIGITS, UINT128_TYPE,
 };
 use crate::errors::EvidenceError;
 use crate::results::models::ResultMetadata;
@@ -31,8 +31,10 @@ use crate::results::models::ResultMetadata;
 enum Cells {
     /// Arrow's strict cast from text: the integers up to 64 bits.
     Cast(DataType),
-    /// `Int128` and `UInt128`, as a 38-digit decimal, which every value must fit.
+    /// `Int128`, as a 38-digit decimal, which every value must fit.
     Int128,
+    /// `UInt128`, as the 39-digit decimal DuckDB's UHUGEINT replays as, which holds every value.
+    UInt128,
     /// `Float32`, digits as written or `inf`, `-inf` and `nan`.
     Float32,
     /// `Float64`, written the same way.
@@ -214,7 +216,11 @@ fn element(canonical: &str) -> Option<&str> {
 fn cells(canonical: &str) -> Cells {
     if let Some(inner) = element(canonical) {
         return match cells(inner) {
-            Cells::List(_) | Cells::Nothing | Cells::Decimal(..) | Cells::Int128 => Cells::Text,
+            Cells::List(_)
+            | Cells::Nothing
+            | Cells::Decimal(..)
+            | Cells::Int128
+            | Cells::UInt128 => Cells::Text,
             kind => Cells::List(Box::new(kind)),
         };
     }
@@ -233,7 +239,8 @@ fn cells(canonical: &str) -> Cells {
         return Cells::Cast(cast);
     }
     match canonical {
-        INT128_TYPE | UINT128_TYPE => return Cells::Int128,
+        INT128_TYPE => return Cells::Int128,
+        UINT128_TYPE => return Cells::UInt128,
         "FLOAT32" => return Cells::Float32,
         "FLOAT64" => return Cells::Float64,
         "BOOL" => return Cells::Boolean,
@@ -299,6 +306,7 @@ fn data_type(kind: &Cells) -> DataType {
     match kind {
         Cells::Cast(data_type) => data_type.clone(),
         Cells::Int128 => DataType::Decimal128(MAX_DECIMAL_DIGITS, 0),
+        Cells::UInt128 => DataType::Decimal256(UINT128_DIGITS, 0),
         Cells::Float32 => DataType::Float32,
         Cells::Float64 => DataType::Float64,
         Cells::Decimal(precision, scale) => DataType::Decimal128(*precision, *scale),
@@ -319,6 +327,14 @@ fn decoded(array: &dyn Array, kind: &Cells) -> Result<ArrayRef, String> {
     Ok(match kind {
         Cells::Cast(data_type) => strict_cast(texts, data_type)?,
         Cells::Int128 => decimal_array(each(texts, int128)?, MAX_DECIMAL_DIGITS, 0)?,
+        Cells::UInt128 => Arc::new(
+            each(texts, uint128)?
+                .into_iter()
+                .map(|value| value.map(|n| i256::from_parts(n, 0)))
+                .collect::<Decimal256Array>()
+                .with_precision_and_scale(UINT128_DIGITS, 0)
+                .map_err(|error| error.to_string())?,
+        ),
         Cells::Float32 => Arc::new(Float32Array::from(each(texts, float32)?)),
         Cells::Float64 => Arc::new(Float64Array::from(each(texts, float64)?)),
         Cells::Decimal(precision, scale) => decimal_array(
@@ -425,6 +441,15 @@ fn int128(text: &str) -> Result<i128, String> {
         true => Ok(value),
         false => Err(beyond()),
     }
+}
+
+/// A `UInt128` value's digits.
+fn uint128(text: &str) -> Result<u128, String> {
+    let unreadable = || format!("`{text}` is no UInt128");
+    if !text.bytes().all(|b| b.is_ascii_digit()) || text.is_empty() {
+        return Err(unreadable());
+    }
+    text.parse().map_err(|_| unreadable())
 }
 
 /// The special float `text` names, if it names one.
@@ -545,7 +570,6 @@ fn date_days(text: &str) -> Result<i32, String> {
     i32::try_from(era * 146_097 + day_of_era - 719_468).map_err(|_| unreadable())
 }
 
-/// A `YYYY-MM-DDThh:mm:ssZ` instant in UTC with exactly `digits` fraction digits before the `Z`, as microseconds since 1970-01-01 00:00 UTC.
 /// A `Time64` cell's microseconds since midnight; DuckDB's TIME reaches `24:00:00`, the day's end, and nothing past it.
 fn time_micros(text: &str, digits: usize) -> Result<i64, String> {
     let unreadable =
@@ -575,6 +599,7 @@ fn time_micros(text: &str, digits: usize) -> Result<i64, String> {
     Ok(micros)
 }
 
+/// A `YYYY-MM-DDThh:mm:ssZ` instant in UTC with exactly `digits` fraction digits before the `Z`, as microseconds since 1970-01-01 00:00 UTC.
 fn timestamp_micros(text: &str, digits: usize) -> Result<i64, String> {
     let unreadable =
         || format!("`{text}` is not a timestamp ClickHouse writes with {digits} fraction digits");

@@ -601,6 +601,16 @@ pub const URL_DECODE_ERROR_END: &str = "\" using URL decoding - decoded value is
 pub const TRY_CAST_KIND: &str = "try_cast";
 /// The most digits a DuckDB DECIMAL holds.
 pub const MAX_DECIMAL_PRECISION: u8 = 38;
+/// The most exponent digits a DOUBLE spelling the ClickHouse writer casts may have.
+pub const MAX_EXPONENT_DIGITS: usize = 3;
+/// The length of a `YYYY-MM-DD` date's text.
+pub const DATE_TEXT_LENGTH: usize = 10;
+/// The length of a `hh:mm:ss` clock's text.
+pub const CLOCK_TEXT_LENGTH: usize = 8;
+/// The largest UTC offset, in hours, both engines read in a TIMESTAMPTZ's text.
+pub const MAX_OFFSET_HOURS: u32 = 15;
+/// The operator that negates a case-insensitive regular-expression match.
+pub const NOT_IMATCH_OPERATOR: &str = "!~*";
 /// Minimum scale retained when Databricks reduces an over-wide decimal result.
 pub const MIN_ADJUSTED_SCALE: u8 = 6;
 /// The largest list bound or size the ClickHouse writer converts from a literal.

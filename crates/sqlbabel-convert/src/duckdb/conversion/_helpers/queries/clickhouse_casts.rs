@@ -1,12 +1,14 @@
-//! DuckDB casts of VARCHAR input to typed values over a ClickHouse input.
-//!
-//! ClickHouse reads a malformed or out-of-range string as NULL where DuckDB raises an error, so every known value must take a spelling that both engines parse to the same value.
+//! DuckDB casts of VARCHAR input over a ClickHouse input, each known value spelled so both engines parse it alike.
 
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{typed, unsupported};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_times::clock_text;
-use crate::duckdb::conversion::constants::CLICKHOUSE_TEXT_DOUBLE;
+use crate::duckdb::conversion::constants::{
+    CLICKHOUSE_TEXT_DOUBLE, CLOCK_FIELD_DIGITS, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, HOURS_PER_DAY,
+    MAX_DECIMAL_PRECISION, MAX_EXPONENT_DIGITS, MAX_OFFSET_HOURS, MINUTES_PER_HOUR,
+    SECONDS_PER_MINUTE,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
 /// The first and last years ClickHouse's `Date32` and `DateTime64` hold.
@@ -58,14 +60,17 @@ pub(crate) fn text_cast(
             }
             DuckdbType::Hugeint => {
                 let magnitude = text.strip_prefix('-').unwrap_or(text);
-                digits(magnitude).then(|| magnitude.trim_start_matches('0').len() <= 38)
+                digits(magnitude).then(|| {
+                    magnitude.trim_start_matches('0').len() <= usize::from(MAX_DECIMAL_PRECISION)
+                })
             }
             DuckdbType::Double => Some(exact_double(text)),
             DuckdbType::Decimal { precision, scale } => decimal(text).map(|(whole, places)| {
                 fraction = fraction.max(places);
-                // Rounding away digits past the scale may carry into a new whole digit.
-                let kept = whole + usize::from(scale) + usize::from(places > usize::from(scale));
-                kept <= usize::from(precision) && whole + places <= 38
+                let carried = usize::from(places > usize::from(scale));
+                let kept = whole + usize::from(scale) + carried;
+                kept <= usize::from(precision)
+                    && whole + places <= usize::from(MAX_DECIMAL_PRECISION)
             }),
             DuckdbType::Boolean => Some(matches!(
                 text.to_ascii_lowercase().as_str(),
@@ -76,7 +81,6 @@ pub(crate) fn text_cast(
             DuckdbType::TimestampTz => Some(timestamp(text, 6).is_some_and(offset)),
             DuckdbType::Uuid => Some(uuid(text)),
             DuckdbType::Time => Some(clock_text(text)),
-            // DuckDB reads `\xHH` escapes and rejects other non-ASCII bytes, where ClickHouse keeps the text's bytes.
             DuckdbType::Blob if !text.bytes().all(|b| b.is_ascii() && b != b'\\') => {
                 return Err(unsupported("BLOB cast of escaped or non-ASCII text"));
             }
@@ -125,7 +129,7 @@ fn decimal(text: &str) -> Option<(usize, usize)> {
 fn exact_double(text: &str) -> bool {
     let (mantissa, power) = text.split_once(['e', 'E']).unwrap_or((text, "0"));
     let unsigned = power.strip_prefix('-').unwrap_or(power);
-    if decimal(mantissa).is_none() || !digits(unsigned) || unsigned.len() > 3 {
+    if decimal(mantissa).is_none() || !digits(unsigned) || unsigned.len() > MAX_EXPONENT_DIGITS {
         return false;
     }
     let all: String = mantissa.chars().filter(char::is_ascii_digit).collect();
@@ -148,7 +152,7 @@ fn exact_double(text: &str) -> bool {
 /// Whether `text` is a `YYYY-MM-DD` calendar date in ClickHouse's range.
 fn date(text: &str) -> bool {
     let b = text.as_bytes();
-    if !text.is_ascii() || b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
+    if !text.is_ascii() || b.len() != DATE_TEXT_LENGTH || b[4] != b'-' || b[7] != b'-' {
         return false;
     }
     let (Some(year), Some(month), Some(day)) =
@@ -167,15 +171,15 @@ fn date(text: &str) -> bool {
     YEARS.contains(&year) && (1..=last).contains(&day)
 }
 
-/// The text after a `YYYY-MM-DD HH:MM:SS` timestamp with at most `places` fractional digits, or `None` when `text` does not start with one.
+/// The text after a `YYYY-MM-DD HH:MM:SS` timestamp with at most `places` fractional digits, or `None` when `text` does not start with one; a zoned instant moves at most a day, so it must fall a year inside the range.
 fn timestamp(text: &str, places: usize) -> Option<&str> {
     if !text.is_ascii() {
         return None;
     }
-    let (day, rest) = (text.get(..10)?, text.get(10..)?);
+    let (day, rest) = (text.get(..DATE_TEXT_LENGTH)?, text.get(DATE_TEXT_LENGTH..)?);
     let clock = rest.strip_prefix(' ')?;
     let b = clock.as_bytes();
-    if !date(day) || b.len() < 8 || b[2] != b':' || b[5] != b':' {
+    if !date(day) || b.len() < CLOCK_TEXT_LENGTH || b[2] != b':' || b[5] != b':' {
         return None;
     }
     let (h, m, s) = (
@@ -183,7 +187,7 @@ fn timestamp(text: &str, places: usize) -> Option<&str> {
         number(&clock[3..5])?,
         number(&clock[6..8])?,
     );
-    if h > 23 || m > 59 || s > 59 {
+    if !clock_fields(h, m, s) {
         return None;
     }
     let mut tail = &clock[8..];
@@ -194,7 +198,6 @@ fn timestamp(text: &str, places: usize) -> Option<&str> {
         }
         tail = &after[n..];
     }
-    // The instant moves by at most a day under an offset, so a day's margin keeps it in range.
     let year = number(&text[..4])?;
     (year > *YEARS.start() && year < *YEARS.end() || tail.is_empty()).then_some(tail)
 }
@@ -205,24 +208,38 @@ fn offset(tail: &str) -> bool {
         return tail.is_empty();
     };
     let (hours, minutes) = rest.split_once(':').unwrap_or((rest, "00"));
-    hours.len() == 2
-        && minutes.len() == 2
-        && number(hours).is_some_and(|h| h <= 15)
-        && number(minutes).is_some_and(|m| m <= 59)
+    hours.len() == CLOCK_FIELD_DIGITS
+        && minutes.len() == CLOCK_FIELD_DIGITS
+        && number(hours).is_some_and(|h| h <= MAX_OFFSET_HOURS)
+        && number(minutes).is_some_and(|m| i64::from(m) < MINUTES_PER_HOUR)
 }
 
 /// Whether `text` is a hyphenated `8-4-4-4-12` hexadecimal UUID.
 fn uuid(text: &str) -> bool {
     let groups: Vec<&str> = text.split('-').collect();
-    groups.iter().map(|g| g.len()).eq([8, 4, 4, 4, 12])
-        && groups
-            .iter()
-            .all(|g| g.bytes().all(|b| b.is_ascii_hexdigit()))
+    groups.iter().map(|g| g.len()).eq([8, 4, 4, 4, 12]) && groups.iter().all(|g| hex_digits(g))
 }
 
-/// The value of an all-digit field.
-fn number(text: &str) -> Option<u32> {
-    digits(text).then(|| text.parse().ok()).flatten()
+/// Whether every character of `text` is a hexadecimal digit.
+fn hex_digits(text: &str) -> bool {
+    text.as_bytes().iter().all(u8::is_ascii_hexdigit)
+}
+
+/// Whether hours, minutes and seconds name a clock time before midnight.
+pub(crate) fn clock_fields(h: u32, m: u32, s: u32) -> bool {
+    i64::from(h) < HOURS_PER_DAY
+        && i64::from(m) < MINUTES_PER_HOUR
+        && i64::from(s) < SECONDS_PER_MINUTE
+}
+
+/// The value of an all-digit field, `None` past `u32`.
+pub(crate) fn number(text: &str) -> Option<u32> {
+    if !digits(text) {
+        return None;
+    }
+    text.bytes().try_fold(0_u32, |n, b| {
+        n.checked_mul(10)?.checked_add(u32::from(b - b'0'))
+    })
 }
 
 /// A cast of a list column to a list or fixed-size array type, or `None` when `from` is no list. DuckDB raises where a list's length differs from the array's size or an element leaves a narrower integer type, both of which ClickHouse lets through, so every known list is checked.

@@ -17,6 +17,8 @@ pub(crate) mod clickhouse_lambdas;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_lists;
 #[cfg(feature = "clickhouse")]
+pub(crate) mod clickhouse_maps;
+#[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_numeric;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_series;

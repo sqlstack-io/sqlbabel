@@ -1182,7 +1182,7 @@ fn column_type(ty: DuckdbType) -> Result<String, Refusal> {
         .ok_or_else(|| unsupported("column type"))
 }
 
-/// Each statement as ClickHouse SQL, over the tables the ones before it left, and the tables after the last.
+/// Each statement as ClickHouse SQL, over the tables the ones before it left, and the tables after the last; a statement that changes data takes no query settings, so it refuses text read as DOUBLE, which the default parser rounds.
 pub(crate) fn converted(
     items: &[Expression],
     mut tables: Tables,
@@ -1191,7 +1191,6 @@ pub(crate) fn converted(
     let mut sql: Vec<String> = Vec::with_capacity(items.len());
     for item in items {
         let (one, after) = statement(item, tables, log)?;
-        // A statement that changes data takes no query settings, so text read as DOUBLE would round with the default parser.
         if one.contains(CLICKHOUSE_TEXT_DOUBLE) {
             return Err(unsupported("cast"));
         }

@@ -139,3 +139,6 @@ pub const CODE_KINDS: &[(i64, ErrorKind)] = &[
     (62, ErrorKind::Compilation),
     (386, ErrorKind::Compilation),
 ];
+
+/// The digits of the decimal a `UInt128` reads as: DuckDB replays a UHUGEINT as `DECIMAL(39, 0)`.
+pub const UINT128_DIGITS: u8 = 39;

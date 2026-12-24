@@ -53,6 +53,11 @@ duckdb = "UTINYINT"
 reason = "Both are unsigned 8-bit integers."
 
 [[comparator.type_equality]]
+snowflake = "UINT128"
+duckdb = "UHUGEINT"
+reason = "Both are unsigned 128-bit integers, read exactly from ClickHouse's text as the 39-digit decimal DuckDB replays."
+
+[[comparator.type_equality]]
 snowflake = "INT128"
 duckdb = "DECIMAL(38,0)"
 reason = "DuckDB exports HUGEINT sums as DECIMAL(38,0). The closed inputs keep every sum within the recorder's 38-digit range."

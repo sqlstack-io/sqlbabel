@@ -1,12 +1,13 @@
-//! DuckDB's TIME, a time of day from midnight through `24:00:00`, held as ClickHouse's `Time64(6)`.
-//!
-//! ClickHouse's date functions take no `Time64`, so every part, difference and shift reads the time's microseconds since midnight from its exact `Decimal64(6)` seconds.
+//! DuckDB's TIME, through `24:00:00`, as ClickHouse's `Time64(6)`, read as microseconds since midnight for every part, difference and shift.
 
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{typed, unsupported};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_casts::{clock_fields, number};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::unit_micros;
-use crate::duckdb::conversion::constants::MICROS_PER_DAY;
+use crate::duckdb::conversion::constants::{
+    CLOCK_TEXT_LENGTH, HOURS_PER_DAY, MAX_FRACTION_DIGITS, MICROS_PER_DAY,
+};
 use crate::duckdb::conversion::models::DuckdbType;
 
 /// Microseconds in a minute, the span DuckDB's second, millisecond and microsecond parts count within.
@@ -64,14 +65,13 @@ pub(crate) fn time_diff(
     ))
 }
 
-/// A TIME plus or minus an interval whose months, days and microseconds read as `parts`: DuckDB drops the months and days and wraps the clock around midnight, so `24:00:00` plus nothing is `00:00:00`.
+/// A TIME plus or minus an interval whose months, days and microseconds read as `parts`: DuckDB drops the months and days and wraps the clock around midnight, so `24:00:00` plus nothing is `00:00:00`; the day's microseconds divide as Int64, since ClickHouse's UInt64 would wrap a negative clock.
 pub(crate) fn time_shift(
     sql: &str,
     parts: &[String; 3],
     subtract: bool,
 ) -> Result<(String, DuckdbType), Refusal> {
     let sign = if subtract { "-" } else { "+" };
-    // ClickHouse types a day's microseconds as UInt64, which would wrap a negative clock.
     let shifted = format!(
         "positiveModulo({} {sign} {}, toInt64({MICROS_PER_DAY}))",
         micros(sql),
@@ -85,13 +85,12 @@ pub(crate) fn time_shift(
 pub(crate) fn clock_text(text: &str) -> bool {
     let (clock, fraction) = text.split_once('.').unwrap_or((text, ""));
     let b = clock.as_bytes();
-    let field = |range: std::ops::Range<usize>| {
-        clock
-            .get(range)
-            .filter(|f| f.bytes().all(|b| b.is_ascii_digit()))
-            .and_then(|f| f.parse::<u32>().ok())
-    };
-    if b.len() != 8 || b[2] != b':' || b[5] != b':' || fraction.len() > 6 {
+    let field = |range: std::ops::Range<usize>| clock.get(range).and_then(number);
+    if b.len() != CLOCK_TEXT_LENGTH
+        || b[2] != b':'
+        || b[5] != b':'
+        || fraction.len() > MAX_FRACTION_DIGITS
+    {
         return false;
     }
     if text.contains('.') && (fraction.is_empty() || !fraction.bytes().all(|b| b.is_ascii_digit()))
@@ -99,8 +98,10 @@ pub(crate) fn clock_text(text: &str) -> bool {
         return false;
     }
     match (field(0..2), field(3..5), field(6..8)) {
-        (Some(24), Some(0), Some(0)) => fraction.bytes().all(|b| b == b'0'),
-        (Some(h), Some(m), Some(s)) => h < 24 && m < 60 && s < 60,
+        (Some(h), Some(0), Some(0)) if i64::from(h) == HOURS_PER_DAY => {
+            fraction.bytes().all(|b| b == b'0')
+        }
+        (Some(h), Some(m), Some(s)) => clock_fields(h, m, s),
         _ => false,
     }
 }

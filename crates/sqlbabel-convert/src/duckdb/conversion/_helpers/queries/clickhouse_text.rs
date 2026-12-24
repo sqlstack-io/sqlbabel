@@ -564,11 +564,11 @@ fn coded_text(
             }
             (encoded(n), text)
         }
+        ("hex" | "to_hex", [(s, DuckdbType::Blob)]) => (format!("hex({s})"), text),
         ("hex" | "to_hex" | "bin" | "to_binary", [(s, ty)]) => {
             let func = if name.contains("hex") { "hex" } else { "bin" };
             match ty {
                 DuckdbType::Varchar => (format!("{func}({s})"), text),
-                DuckdbType::Blob if func == "hex" => (format!("hex({s})"), text),
                 DuckdbType::Signed { .. } => (
                     format!("if({s} = 0, '0', trimLeft({func}(toInt64({s})), '0'))"),
                     text,

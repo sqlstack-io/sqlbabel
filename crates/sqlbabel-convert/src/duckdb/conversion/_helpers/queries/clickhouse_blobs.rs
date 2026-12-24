@@ -1,6 +1,4 @@
-//! DuckDB's BLOB functions over ClickHouse's `String`, which holds any bytes as a BLOB does.
-//!
-//! Hashes, hex, base64 and lengths read bytes alike on both engines. DuckDB raises on malformed hex, binary or base64 text and on a BLOB that is not UTF-8 where ClickHouse returns a value, so those calls convert only while every known argument is well formed.
+//! DuckDB's BLOB and MD5 functions over ClickHouse's `String`; calls DuckDB raises on for malformed input convert only while every known argument is well formed.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -28,16 +26,25 @@ pub(crate) fn blob_call(
             };
             (format!("lower(hex({func}({s})))"), text)
         }
+        ("md5_number", [(s, ty)]) if bytes_like(ty) => (
+            format!("reinterpretAsUInt128(MD5({s}))"),
+            DuckdbType::Uhugeint,
+        ),
+        ("md5_number_lower", [(s, ty)]) if bytes_like(ty) => (
+            format!("reinterpretAsUInt64(substring(MD5({s}), 9, 8))"),
+            DuckdbType::Unsigned { bits: 64 },
+        ),
+        ("md5_number_upper", [(s, ty)]) if bytes_like(ty) => (
+            format!("reinterpretAsUInt64(substring(MD5({s}), 1, 8))"),
+            DuckdbType::Unsigned { bits: 64 },
+        ),
         ("to_base64" | "base64", [(s, ty)]) if *ty == blob => (format!("base64Encode({s})"), text),
         ("octet_length", [(s, ty)]) if *ty == blob => {
             (format!("toInt64(length({s}))"), DuckdbType::BIGINT)
         }
         ("encode", [(s, ty)]) if *ty == text => (s.clone(), blob),
         ("decode", [(s, ty)]) if *ty == blob => {
-            if !known(&nodes[0], input, log)?
-                .iter()
-                .all(|b| std::str::from_utf8(b).is_ok())
-            {
+            if !known(&nodes[0], input, log)?.iter().all(|b| utf8(b)) {
                 return Err(unsupported("decode of non-UTF-8 bytes"));
             }
             (s.clone(), text)
@@ -54,7 +61,7 @@ pub(crate) fn blob_call(
         ("unbin" | "from_binary", [(s, ty)]) if *ty == text => {
             if !known(&nodes[0], input, log)?
                 .iter()
-                .all(|b| b.iter().all(|c| matches!(c, b'0' | b'1')))
+                .all(|b| b.iter().all(binary_digit))
             {
                 return Err(unsupported("unbin of non-binary text"));
             }
@@ -72,7 +79,7 @@ pub(crate) fn blob_call(
 
 /// Every non-NULL value a column or literal argument holds, as bytes.
 fn known(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<Vec<Vec<u8>>, Refusal> {
-    let mut out = Vec::new();
+    let mut out: Vec<Vec<u8>> = Vec::new();
     for value in input.values(node, log)? {
         match value {
             Constant::Null => {}
@@ -82,6 +89,16 @@ fn known(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<Vec<Vec<u8>
         }
     }
     Ok(out)
+}
+
+/// Whether `bytes` are UTF-8, which DuckDB's decode requires.
+fn utf8(bytes: &[u8]) -> bool {
+    bytes.utf8_chunks().all(|chunk| chunk.invalid().is_empty())
+}
+
+/// Whether `c` is a binary digit, as unbin reads.
+fn binary_digit(c: &u8) -> bool {
+    matches!(c, b'0' | b'1')
 }
 
 /// Whether `text` is canonical base64, which both engines decode alike: padded groups of four from the standard alphabet, `=` only at the end, and zero bits under the padding.

@@ -66,6 +66,8 @@ pub enum DuckdbType {
     },
     /// `HUGEINT`, a signed 128-bit integer.
     Hugeint,
+    /// `UHUGEINT`, an unsigned 128-bit integer.
+    Uhugeint,
     /// `DECIMAL(precision, scale)`.
     Decimal {
         /// Digits in all.
@@ -140,7 +142,8 @@ impl Element {
             DuckdbType::Null => (14, 0, 0),
             DuckdbType::Uuid => (15, 0, 0),
             DuckdbType::Float => (16, 0, 0),
-            DuckdbType::List(_)
+            DuckdbType::Uhugeint
+            | DuckdbType::List(_)
             | DuckdbType::Pairs(..)
             | DuckdbType::Array { .. }
             | DuckdbType::Struct => return None,
@@ -206,6 +209,7 @@ impl DuckdbType {
             Self::Unsigned { bits: 32 } => "UINTEGER".to_owned(),
             Self::Unsigned { .. } => "UBIGINT".to_owned(),
             Self::Hugeint => "HUGEINT".to_owned(),
+            Self::Uhugeint => "UHUGEINT".to_owned(),
             Self::Decimal { precision, scale } => format!("DECIMAL({precision},{scale})"),
             Self::Float => "FLOAT".to_owned(),
             Self::Double => "DOUBLE".to_owned(),
@@ -240,7 +244,11 @@ impl DuckdbType {
     pub fn bigquery_name(self) -> &'static str {
         match self {
             Self::Boolean => "BOOL",
-            Self::Signed { .. } | Self::Unsigned { .. } | Self::Hugeint | Self::Null => "INT64",
+            Self::Signed { .. }
+            | Self::Unsigned { .. }
+            | Self::Hugeint
+            | Self::Uhugeint
+            | Self::Null => "INT64",
             Self::Decimal { .. } => "NUMERIC",
             Self::Float | Self::Double => "FLOAT64",
             Self::Varchar | Self::Json | Self::Uuid => "STRING",

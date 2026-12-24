@@ -37,7 +37,7 @@ pub(crate) fn constant_rows(item: &Value, log: &ProvenanceLog) -> Result<Option<
     };
     let elements = match call.name.as_str() {
         "unnest" => match call.args {
-            [array] if node_kind(array).is_some_and(|(kind, _)| kind == "array") => list(
+            [array] if matches!(node_kind(array), Some(("array", _))) => list(
                 understood(&array["array"], "array", &["expressions"])?,
                 "expressions",
             )
@@ -234,7 +234,7 @@ fn steps((start, stop, step): (i128, i128, i128), inclusive: bool) -> Result<Vec
     if step == 0 {
         return Err(unsupported("series step"));
     }
-    let mut values = Vec::new();
+    let mut values: Vec<i128> = Vec::new();
     let mut value = start;
     while (step > 0 && (value < stop || inclusive && value == stop))
         || (step < 0 && (value > stop || inclusive && value == stop))

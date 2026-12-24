@@ -110,6 +110,32 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             expected_decoded: None,
         },
         RecordedCellsTestCase {
+            description: "a UInt128 reads to its largest value, past the signed range, as DuckDB's 39-digit UHUGEINT",
+            type_name: "Nullable(UInt128)",
+            cells: &[
+                Some("340282366920938463463374607431768211455"),
+                Some("7"),
+                None,
+            ],
+            expected_decoded: decoded(
+                "UINT128",
+                DataType::Decimal256(39, 0),
+                vec![
+                    CanonicalValue::WideInteger(
+                        "340282366920938463463374607431768211455".to_owned(),
+                    ),
+                    number(7, 0),
+                    CanonicalValue::Null,
+                ],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a signed UInt128 cell fails",
+            type_name: "UInt128",
+            cells: &[Some("-1")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
             description: "a Float32 reads json.dumps's digits and the special values",
             type_name: "Float32",
             cells: &[
