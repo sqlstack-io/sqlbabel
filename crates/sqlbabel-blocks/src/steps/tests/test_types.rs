@@ -1,0 +1,17 @@
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+
+/// A site's step id, the text of each lowering and of each operand's occurrences.
+pub(crate) type SpannedSite = (String, Vec<String>, Vec<Vec<String>>);
+
+pub(crate) struct SitesTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) marked: fn(&ProvenanceLog) -> String,
+    pub(crate) expected_sql: String,
+    pub(crate) expected_sites: Vec<SpannedSite>,
+}
+
+pub(crate) struct RefusalTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) marked: fn(&ProvenanceLog) -> String,
+    pub(crate) expected_reason: &'static str,
+}

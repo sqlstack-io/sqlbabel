@@ -3,6 +3,7 @@
 use crate::snowflake::conversion::constants::{
     DEFAULT_BUDGET_MILLISECONDS, DEFAULT_BUDGET_MINIMUM_BYTES, DEFAULT_BUDGET_SIZE_RATIO,
 };
+use sqlbabel_blocks::steps::models::StepSite;
 use std::collections::BTreeMap;
 
 use serde::Serialize;
@@ -127,6 +128,9 @@ pub struct Converted {
     /// Each reliance on a known divergence, placed in the source where the expression is known.
     #[serde(skip)]
     pub divergence_uses: Vec<DivergenceUse>,
+    /// Where the SQL computes a named step, for writers that lower steps rather than read DuckDB SQL.
+    #[serde(skip)]
+    pub step_sites: Vec<StepSite>,
 }
 
 impl Converted {

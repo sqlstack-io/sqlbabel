@@ -1,0 +1,108 @@
+//! A named step, its operands and guards, and a site where converted SQL computes one.
+
+use std::ops::Range;
+
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+
+/// The type of a step's operand: one value of a type family, or a list of them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OperandType {
+    /// One value of the family, such as `number` or `text`.
+    Scalar(&'static str),
+    /// A list of values of the family, such as a map's keys.
+    List(&'static str),
+}
+
+impl OperandType {
+    /// The family a site records for the operand: the family, or `list<family>`.
+    pub fn family(self) -> String {
+        match self {
+            Self::Scalar(family) => family.to_owned(),
+            Self::List(family) => format!("list<{family}>"),
+        }
+    }
+}
+
+/// One operand of a step: its name in the step's meaning and its type.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Operand {
+    /// The name the meaning uses, such as `dividend`.
+    pub name: &'static str,
+    /// Its type.
+    pub ty: OperandType,
+}
+
+/// When a guard cannot fire, decided from the program alone.
+#[derive(Clone, Copy, Debug)]
+pub enum Discharge {
+    /// Nothing in the program rules it out; only a control that makes it fire discharges it.
+    Never,
+    /// Unreachable when operand `operand` is a literal for which `holds` is true; `rule` names the rule.
+    Literal {
+        /// The operand's position.
+        operand: usize,
+        /// The rule, such as `literal distinct keys`.
+        rule: &'static str,
+        /// Whether the literal's source text satisfies the rule.
+        holds: fn(&str) -> bool,
+    },
+}
+
+/// A check a step's lowering makes, which raises where the source dialect raises.
+#[derive(Clone, Copy, Debug)]
+pub struct Guard {
+    /// The guard, such as `zero divisor`.
+    pub name: &'static str,
+    /// The tagged error site it raises with, the same in every writer.
+    pub raises: &'static str,
+    /// When the program alone shows it cannot fire.
+    pub discharge: Discharge,
+}
+
+/// What every lowering of a step guarantees about its result.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Property {
+    /// A NULL operand gives a NULL result.
+    NullPropagating,
+    /// The result depends on the operands alone: no session setting, clock or randomness.
+    Deterministic,
+}
+
+/// A step: a source dialect's meaning with typed operands, which the DuckDB reader lowers through its block and each writer through its own lowering.
+#[derive(Clone, Copy, Debug)]
+pub struct Step {
+    /// The step id, the source dialect and the meaning, such as `snowflake.divide`.
+    pub id: &'static str,
+    /// What it computes in the source dialect, for `sqlbabel explain` and for review.
+    pub meaning: &'static str,
+    /// Its operands, in order.
+    pub operands: &'static [Operand],
+    /// The DuckDB building block that lowers it, whose output stays as it is.
+    pub block: &'static str,
+    /// Its result type from its operands' types, or why those operands are outside the step.
+    pub result: fn(&[SnowflakeType]) -> Result<SnowflakeType, String>,
+    /// The checks its lowering makes.
+    pub guards: &'static [Guard],
+    /// What every lowering guarantees.
+    pub properties: &'static [Property],
+}
+
+/// One operand of a site: its type family and where the site's SQL holds it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SiteOperand {
+    /// The family, as [`OperandType::family`] writes it.
+    pub family: String,
+    /// Each byte range of the SQL holding the operand, in order; empty when the lowering does not use it.
+    pub spans: Vec<Range<usize>>,
+}
+
+/// A place where converted SQL computes a step, found by the spans its markers left.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct StepSite {
+    /// The step id.
+    pub step: String,
+    /// Each byte range of the SQL holding the step's lowering, in order.
+    pub spans: Vec<Range<usize>>,
+    /// Its operands, in the step's order.
+    pub operands: Vec<SiteOperand>,
+}

@@ -16,6 +16,7 @@ pub mod raises;
 pub mod semi_structured;
 pub mod spatial;
 pub mod spatial_relations;
+pub mod steps;
 pub mod temporal;
 pub mod text;
 pub mod times;

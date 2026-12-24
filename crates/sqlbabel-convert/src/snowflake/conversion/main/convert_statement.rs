@@ -1,17 +1,21 @@
 //! `convert_statement`: DuckDB SQL for one canonical Snowflake query, or the first refusal.
 
+use std::collections::BTreeMap;
+
 use crate::snowflake::conversion::_helpers::support::typed_leaves::checked;
 use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
 use sqlbabel_blocks::checking::main::check_printed::check_printed;
 use sqlbabel_blocks::checking::main::check_unbound::check_unbound;
 use sqlbabel_blocks::held::main::variant_written::variant_written;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
+use sqlbabel_blocks::steps::main::sites::sites;
+use sqlbabel_blocks::steps::models::StepSite;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use sqlbabel_syntax::Expression;
-use sqlbabel_syntax::tokens::models::SourceLines;
+use sqlbabel_syntax::tokens::models::{SourceLines, SourceLocation};
 
 use crate::snowflake::conversion::_helpers::queries::function_body::{
     column_types, function_stub, override_stub,
@@ -69,7 +73,7 @@ pub fn convert_statement(
         sql = format!("SELECT * RENAME ({private} AS {public}) FROM ({sql}) AS {OUTPUT_ALIAS}");
         columns[index].name = name;
     }
-    let (sql, raises) = locator.finished(&sql, &tree);
+    let (sql, raises, step_sites) = finished(&sql, (&locator, &tree), &log)?;
     for column in &mut columns {
         if column.data_type == SnowflakeType::Null {
             column.data_type = SnowflakeType::Varchar;
@@ -105,8 +109,25 @@ pub fn convert_statement(
         python_table_functions,
         columns,
         divergence_uses: log.divergence_uses(),
+        step_sites,
         provenance: log.finish(),
     })
+}
+
+/// The SQL with its raise IDs placed and its step markers stripped, where each raise comes from, and the step sites.
+fn finished(
+    sql: &str,
+    (locator, tree): (&Locator<'_>, &serde_json::Value),
+    log: &ProvenanceLog,
+) -> Result<(String, BTreeMap<String, Vec<SourceLocation>>, Vec<StepSite>), Refusal> {
+    let (sql, raises) = locator.finished(sql, tree);
+    let (sql, step_sites) = sites(&sql, log).map_err(|reason| {
+        locator.placed(
+            outside_conditions(node_construct("statement"), reason),
+            tree,
+        )
+    })?;
+    Ok((sql, raises, step_sites))
 }
 
 /// The query with VARIANT result columns written as Snowflake returns them, NULL-only ones VARCHAR.
