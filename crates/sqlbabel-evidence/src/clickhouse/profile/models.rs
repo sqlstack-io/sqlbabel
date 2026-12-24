@@ -4,7 +4,7 @@ use sqlbabel_compare::comparison::models::RecordedResult;
 use sqlbabel_compare::values::models::ResultSet;
 
 use crate::cases::models::{CaseDefinition, Spelling};
-use crate::clickhouse::profile::_helpers::cells::text_result;
+use crate::clickhouse::profile::_helpers::cells::{hex_bytes, text_result};
 use crate::clickhouse::profile::_helpers::failures::clickhouse_kind;
 use crate::clickhouse::profile::_helpers::source_sql::values_source_sql;
 use crate::clickhouse::profile::_helpers::type_names::canonical_type;
@@ -27,6 +27,35 @@ impl ReverseTarget for ClickHouseEvidence {
 
     fn key_format(&self) -> &'static str {
         "sqlbabel-reverse/clickhouse/1"
+    }
+
+    /// ClickHouse's JSON output writes a String's bytes as text, so the `binary` columns are recorded as their uppercase hex, the sorted projection kept in order around it.
+    fn script(&self, setup: &[String], sql: String, binary: &[String]) -> Option<String> {
+        if !setup.is_empty() {
+            return None;
+        }
+        if binary.is_empty() {
+            return Some(sql);
+        }
+        let replaced: Vec<String> = binary
+            .iter()
+            .map(|name| {
+                let quoted = format!("`{}`", name.replace('`', "``"));
+                format!("hex({quoted}) AS {quoted}")
+            })
+            .collect();
+        Some(format!(
+            "SELECT * REPLACE ({}) FROM ({sql}) AS `recorded`",
+            replaced.join(", ")
+        ))
+    }
+
+    fn decode_rows(
+        &self,
+        result: RecordedResult,
+        binary: &[String],
+    ) -> Result<RecordedResult, String> {
+        hex_bytes(result, binary)
     }
 }
 

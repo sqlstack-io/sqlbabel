@@ -2,11 +2,15 @@
 
 use std::sync::Arc;
 
-use arrow::datatypes::{DataType, Field, TimeUnit};
+use arrow::datatypes::{DataType, Field, IntervalUnit, TimeUnit};
 use sqlbabel_compare::values::models::CanonicalValue;
 
-use crate::clickhouse::profile::tests::helpers::{decoded, naive, number, read, utc};
+use crate::clickhouse::profile::main::clickhouse_evidence::clickhouse_evidence;
+use crate::clickhouse::profile::tests::helpers::{
+    decoded, naive, number, read, read_recorded, utc,
+};
 use crate::clickhouse::profile::tests::test_types::RecordedCellsTestCase;
+use crate::reverse::types::ReverseTarget;
 
 #[test]
 fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
@@ -103,6 +107,32 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             description: "an Int128 beyond 38 digits fails",
             type_name: "Int128",
             cells: &[Some("-170141183460469231731687303715884105728")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a UInt128 reads to its largest value, past the signed range, as DuckDB's 39-digit UHUGEINT",
+            type_name: "Nullable(UInt128)",
+            cells: &[
+                Some("340282366920938463463374607431768211455"),
+                Some("7"),
+                None,
+            ],
+            expected_decoded: decoded(
+                "UINT128",
+                DataType::Decimal256(39, 0),
+                vec![
+                    CanonicalValue::WideInteger(
+                        "340282366920938463463374607431768211455".to_owned(),
+                    ),
+                    number(7, 0),
+                    CanonicalValue::Null,
+                ],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a signed UInt128 cell fails",
+            type_name: "UInt128",
+            cells: &[Some("-1")],
             expected_decoded: None,
         },
         RecordedCellsTestCase {
@@ -362,6 +392,26 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             ),
         },
         RecordedCellsTestCase {
+            description: "a Time64(6) is the time of day through 24:00:00, DuckDB's TIME",
+            type_name: "Nullable(Time64(6))",
+            cells: &[Some("12:34:56.789000"), Some("24:00:00.000000"), None],
+            expected_decoded: decoded(
+                "TIME64(6)",
+                DataType::Time64(TimeUnit::Microsecond),
+                vec![
+                    CanonicalValue::Time(45_296_789_000_000),
+                    CanonicalValue::Time(86_400_000_000_000),
+                    CanonicalValue::Null,
+                ],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a Time64(6) past the day's end fails",
+            type_name: "Time64(6)",
+            cells: &[Some("24:00:00.000001")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
             description: "a DateTime64(3) written with fewer fraction digits than its precision fails",
             type_name: "DateTime64(3)",
             cells: &[Some("2024-01-02T03:04:05.1Z")],
@@ -448,13 +498,52 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             ),
         },
         RecordedCellsTestCase {
-            description: "a Tuple is kept as text under its own name",
-            type_name: "Tuple(UInt8, String)",
-            cells: &[Some("[1, \"a\"]")],
+            description: "an unnamed Tuple decodes as DuckDB's unnamed struct, its fields named by position, and a NULL tuple is a NULL struct",
+            type_name: "Tuple(UInt8, Nullable(String))",
+            cells: &[Some("[1, null]"), None],
             expected_decoded: decoded(
-                "TUPLE(UINT8,STRING)",
+                "STRUCT<_field_1 UINT8, _field_2 STRING>",
+                DataType::Struct(
+                    vec![
+                        Field::new("_field_1", DataType::UInt8, true),
+                        Field::new("_field_2", DataType::Utf8, true),
+                    ]
+                    .into(),
+                ),
+                vec![
+                    CanonicalValue::Struct(vec![number(1, 0), CanonicalValue::Null]),
+                    CanonicalValue::Null,
+                ],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a named Tuple is kept as text under its own name",
+            type_name: "Tuple(a UInt8, b String)",
+            cells: &[Some("{\"a\": 1, \"b\": \"x\"}")],
+            expected_decoded: decoded(
+                "TUPLE(AUINT8,BSTRING)",
                 DataType::Utf8,
-                vec![text("[1, \"a\"]")],
+                vec![text("{\"a\": 1, \"b\": \"x\"}")],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "the writer's interval tuple decodes field by field from quoted integers, and all NULL is a NULL interval",
+            type_name: "Tuple(months Nullable(Int64), days Nullable(Int64), micros Nullable(Int64))",
+            cells: &[
+                Some("{\"months\": \"-1\", \"days\": \"2\", \"micros\": \"10799999999\"}"),
+                Some("{\"months\": null, \"days\": null, \"micros\": null}"),
+            ],
+            expected_decoded: decoded(
+                "TUPLE<MONTHS INT64, DAYS INT64, MICROS INT64>",
+                DataType::Interval(IntervalUnit::MonthDayNano),
+                vec![
+                    CanonicalValue::Interval {
+                        months: -1,
+                        days: 2,
+                        micros: 10_799_999_999,
+                    },
+                    CanonicalValue::Null,
+                ],
             ),
         },
         RecordedCellsTestCase {
@@ -483,6 +572,50 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
     for test_case in test_cases {
         assert_eq!(
             read(test_case.type_name, test_case.cells),
+            test_case.expected_decoded,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_blob_result_columns_when_recorded_then_the_script_hexes_them_and_reading_restores_the_bytes()
+ {
+    let binary = ["r".to_owned()];
+    assert_eq!(
+        clickhouse_evidence().script(&[], "SELECT x AS `r`, y AS `s` ORDER BY 1".to_owned(), &binary),
+        Some("SELECT * REPLACE (hex(`r`) AS `r`) FROM (SELECT x AS `r`, y AS `s` ORDER BY 1) AS `recorded`".to_owned()),
+        "only the BLOB column is hexed, around the whole ordered query"
+    );
+    let bytes = |value: &[u8]| CanonicalValue::Binary(value.to_vec());
+    let test_cases = [
+        RecordedCellsTestCase {
+            description: "uppercase hex reads back as its bytes, NULL and empty kept",
+            type_name: "Nullable(String)",
+            cells: &[Some("FF00"), None, Some("")],
+            expected_decoded: decoded(
+                "STRING",
+                DataType::Binary,
+                vec![bytes(&[0xFF, 0x00]), CanonicalValue::Null, bytes(&[])],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "lowercase digits are not what ClickHouse's hex writes, so reading fails",
+            type_name: "String",
+            cells: &[Some("ff00")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "an odd number of digits fails",
+            type_name: "String",
+            cells: &[Some("F")],
+            expected_decoded: None,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            read_recorded(test_case.type_name, test_case.cells, &binary),
             test_case.expected_decoded,
             "{}",
             test_case.description

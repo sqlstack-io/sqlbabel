@@ -13,6 +13,7 @@ use crate::clickhouse::profile::main::clickhouse_evidence::clickhouse_evidence;
 use crate::clickhouse::profile::tests::test_types::Decoded;
 use crate::dialects::types::EvidenceProfile;
 use crate::results::models::{RecordedFailure, RecordedOutcome, ResultMetadata, WarehouseColumn};
+use crate::reverse::types::ReverseTarget;
 
 /// The SQL ClickHouse runs for the case written as the TOML table `case`.
 pub(crate) fn source_sql(case: &str) -> String {
@@ -34,6 +35,15 @@ pub(crate) fn failure_kind(code: i64, message: &str) -> Option<Option<ErrorKind>
 
 /// The column ClickHouse wrote as `cells` of `type_name`, read as evidence; `None` when it cannot be.
 pub(crate) fn read(type_name: &str, cells: &[Option<&str>]) -> Option<Decoded> {
+    read_recorded(type_name, cells, &[])
+}
+
+/// The column `r` ClickHouse wrote as `cells` of `type_name`, read as evidence with the `binary` columns its script recorded in hex.
+pub(crate) fn read_recorded(
+    type_name: &str,
+    cells: &[Option<&str>],
+    binary: &[String],
+) -> Option<Decoded> {
     let column = WarehouseColumn {
         name: "r".to_owned(),
         type_code: None,
@@ -79,6 +89,7 @@ pub(crate) fn read(type_name: &str, cells: &[Option<&str>]) -> Option<Decoded> {
         .recorded_result(&metadata, &rows)
         .expect("ClickHouse stores text")
         .ok()?;
+    let result = clickhouse_evidence().decode_rows(result, binary).ok()?;
     let values = canonical_rows(&result.rows)
         .expect("decoded cells are canonical")
         .into_iter()
