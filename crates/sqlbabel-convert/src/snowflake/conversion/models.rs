@@ -15,6 +15,19 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use sqlbabel_semantics::snowflake::typing::types::ColumnSpec;
 use sqlbabel_syntax::tokens::models::SourceLocation;
 
+/// A conversion's final SQL with its raise IDs placed and step markers stripped.
+#[derive(Debug)]
+pub(crate) struct Finished {
+    /// The SQL.
+    pub(crate) sql: String,
+    /// Where each raise ID in the SQL comes from.
+    pub(crate) raises: BTreeMap<String, Vec<SourceLocation>>,
+    /// Where the SQL computes a named step.
+    pub(crate) step_sites: Vec<StepSite>,
+    /// Each step the SQL computes, once and sorted.
+    pub(crate) steps: Vec<String>,
+}
+
 /// A known divergence the policy allows in the current mode.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct AllowedDivergence {
