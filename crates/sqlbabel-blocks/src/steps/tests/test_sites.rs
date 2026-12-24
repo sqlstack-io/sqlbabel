@@ -1,7 +1,7 @@
 use crate::steps::_helpers::marking::opened;
 use crate::steps::constants::{MARKER_CLOSE, MARKER_OPEN};
 use crate::steps::main::sites::sites;
-use crate::steps::tests::helpers::{PAIR, lowered, marked_pair, spanned};
+use crate::steps::tests::helpers::{PAIR, forged, lowered, marked_pair, spanned};
 use crate::steps::tests::test_types::{RefusalTestCase, SitesTestCase, SpannedSite};
 
 #[test]
@@ -40,6 +40,32 @@ fn given_marked_step_sites_when_stripping_then_the_sql_is_unmarked_and_spans_hol
             ],
         },
         SitesTestCase {
+            description: "a query's text spelling a marker without the conversion's nonce stays text beside a real site",
+            marked: |log| {
+                format!(
+                    "SELECT {} AS a, '{MARKER_OPEN}s0{MARKER_CLOSE}x{MARKER_OPEN}/s0{MARKER_CLOSE}' AS t",
+                    marked_pair(log, "x.n", "l")
+                )
+            },
+            expected_sql: format!(
+                "SELECT {} AS a, '{MARKER_OPEN}s0{MARKER_CLOSE}x{MARKER_OPEN}/s0{MARKER_CLOSE}' AS t",
+                lowered("x.n", "l")
+            ),
+            expected_sites: vec![(
+                "test.pair".to_owned(),
+                vec![lowered("x.n", "l")],
+                vec![vec!["x.n".into(), "x.n".into()], vec!["l".into()]],
+            )],
+        },
+        SitesTestCase {
+            description: "delimiters in a query's text with no site registered stay text",
+            marked: |_| format!("SELECT '{MARKER_OPEN}ab' = '{MARKER_OPEN}ab', 'x{MARKER_CLOSE}'"),
+            expected_sql: format!(
+                "SELECT '{MARKER_OPEN}ab' = '{MARKER_OPEN}ab', 'x{MARKER_CLOSE}'"
+            ),
+            expected_sites: Vec::new(),
+        },
+        SitesTestCase {
             description: "a registered site whose lowering was dropped is not a site",
             marked: |log| {
                 let _ = marked_pair(log, "a", "b");
@@ -73,15 +99,23 @@ fn given_malformed_step_markers_when_stripping_then_the_statement_refuses() {
             expected_reason: "out of order",
             marked: |log| {
                 let (site, _) = opened(&PAIR, &["a", "b"], log).expect("two operands");
-                format!(
-                    "{MARKER_OPEN}s{site}{MARKER_CLOSE}{MARKER_OPEN}o{site}.0{MARKER_CLOSE}a{MARKER_OPEN}/s{site}{MARKER_CLOSE}{MARKER_OPEN}/o{site}.0{MARKER_CLOSE}"
-                )
+                [
+                    forged(log, &format!("s{site}")),
+                    forged(log, &format!("o{site}.0")),
+                    "a".to_owned(),
+                    forged(log, &format!("/s{site}")),
+                    forged(log, &format!("/o{site}.0")),
+                ]
+                .concat()
             },
         },
         RefusalTestCase {
             description: "a site the log never registered",
             expected_reason: "unregistered site",
-            marked: |_| format!("{MARKER_OPEN}s9{MARKER_CLOSE}x{MARKER_OPEN}/s9{MARKER_CLOSE}"),
+            marked: |log| {
+                let _ = marked_pair(log, "a", "b");
+                format!("{}x{}", forged(log, "s9"), forged(log, "/s9"))
+            },
         },
         RefusalTestCase {
             description: "an operand past the step's operands",
@@ -89,27 +123,27 @@ fn given_malformed_step_markers_when_stripping_then_the_statement_refuses() {
             marked: |log| {
                 let (site, _) = opened(&PAIR, &["a", "b"], log).expect("two operands");
                 format!(
-                    "{MARKER_OPEN}o{site}.5{MARKER_CLOSE}x{MARKER_OPEN}/o{site}.5{MARKER_CLOSE}"
+                    "{}x{}",
+                    forged(log, &format!("o{site}.5")),
+                    forged(log, &format!("/o{site}.5"))
                 )
             },
         },
         RefusalTestCase {
             description: "a marker without its closing delimiter",
             expected_reason: "unclosed step marker",
-            marked: |_| format!("{MARKER_OPEN}s0x"),
+            marked: |log| {
+                let _ = marked_pair(log, "a", "b");
+                forged(log, "s0x").trim_end_matches(MARKER_CLOSE).to_owned()
+            },
         },
         RefusalTestCase {
             description: "a site never closed",
             expected_reason: "unbalanced",
             marked: |log| {
                 let (site, marked) = opened(&PAIR, &["a", "b"], log).expect("two operands");
-                format!("{MARKER_OPEN}s{site}{MARKER_CLOSE}{}", marked[0])
+                format!("{}{}", forged(log, &format!("s{site}")), marked[0])
             },
-        },
-        RefusalTestCase {
-            description: "a stray closing delimiter, as text holding one would leave",
-            expected_reason: "unbalanced",
-            marked: |_| format!("'x{MARKER_CLOSE}'"),
         },
     ];
     for test_case in test_cases {

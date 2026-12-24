@@ -11,6 +11,7 @@ use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::{JSON_FIDELITY, VARIANT_TYPED_VALUES};
 use sqlbabel_blocks::semi_structured::main::json_array_to_string::json_array_to_string;
 use sqlbabel_blocks::semi_structured::models::PickedKeys;
+use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::text::main::json_parse_url::json_parse_url;
 use sqlbabel_blocks::times::main::time_text::time_text;
 use sqlbabel_blocks::variants::main::json_array_cat::json_array_cat;
@@ -20,7 +21,6 @@ use sqlbabel_blocks::variants::main::json_array_construct_compact::json_array_co
 use sqlbabel_blocks::variants::main::json_array_contains::json_array_contains;
 use sqlbabel_blocks::variants::main::json_array_except::json_array_except;
 use sqlbabel_blocks::variants::main::json_array_position::json_array_position;
-use sqlbabel_blocks::variants::main::json_array_size::json_array_size;
 use sqlbabel_blocks::variants::main::json_is_kind::json_is_kind;
 use sqlbabel_blocks::variants::main::json_is_typed::json_is_typed;
 use sqlbabel_blocks::variants::main::json_object_keys::json_object_keys;
@@ -29,6 +29,7 @@ use sqlbabel_blocks::variants::main::json_split::json_split;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::failures::constants::NUMBER_OUT_OF_RANGE;
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
+use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::schemas::models::LeafKind;
 use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
@@ -1097,7 +1098,9 @@ fn array_size(node: &Value, construct: &Construct, site: Site<'_>) -> Result<Str
             THEN greatest(args[1], 0) * json_array_length(args[2]) END AS DECIMAL(9,0)))[1]"
         ));
     }
-    Ok(json_array_size(&counted_array(node, construct, site)?, log))
+    let array = counted_array(node, construct, site)?;
+    marked("snowflake.array_size", &[&array], log)
+        .map_err(|reason| missing(construct.clone(), reason))
 }
 
 /// Only a direct constructor can distinguish undefined elements from JSON nulls.

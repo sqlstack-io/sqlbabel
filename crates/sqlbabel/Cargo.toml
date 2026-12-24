@@ -42,6 +42,7 @@ sqlbabel-semantics = { workspace = true, features = ["postgres", "snowflake", "s
 sqlbabel-syntax.workspace = true
 sqlbabel-tokenize.workspace = true
 sqlbabel-syntax-snowflake.workspace = true
+toml.workspace = true
 walkdir.workspace = true
 
 [dev-dependencies]
@@ -49,7 +50,6 @@ arrow.workspace = true
 duckdb.workspace = true
 libm.workspace = true
 tempfile.workspace = true
-toml.workspace = true
 
 [lints]
 workspace = true

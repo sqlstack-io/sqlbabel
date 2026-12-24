@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::num::FpCategory;
 
 use serde_json::Value;
+use sqlbabel_blocks::steps::constants::STEP_CALL;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -36,6 +37,9 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
     float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_steps::{
+    clickhouse_step_settings, step_call,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_structs::{
     is_row, member, row_field, row_results, row_tuple, struct_cell, struct_extract, struct_read,
     struct_search,
@@ -979,6 +983,9 @@ fn call(
     if field(call, "set_quantifier").as_str() != Some("none") {
         return Err(unsupported(&name));
     }
+    if name == STEP_CALL && log.step_calls() {
+        return step_call(list(call, "args"), input, log);
+    }
     let name = ungraphemed(name, list(call, "args").first(), input, log)?;
     if let Some(converted) = struct_search(&name, list(call, "args"), input, log) {
         return converted;
@@ -1575,9 +1582,22 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     if joined {
         sql.push_str(CLICKHOUSE_JOIN_SETTINGS);
     }
+    let mut set = joined;
     if sql.contains(CLICKHOUSE_TEXT_DOUBLE) {
-        sql.push_str(if joined { ", " } else { " SETTINGS " });
+        sql.push_str(if set { ", " } else { " SETTINGS " });
         sql.push_str(CLICKHOUSE_PRECISE_FLOATS);
+        set = true;
+    }
+    let steps: BTreeSet<(&str, &str)> = log
+        .step_sites()
+        .iter()
+        .flat_map(|(id, _)| clickhouse_step_settings(id))
+        .copied()
+        .collect();
+    for (name, value) in steps {
+        sql.push_str(if set { ", " } else { " SETTINGS " });
+        sql.push_str(&format!("{name} = {value}"));
+        set = true;
     }
     Ok((sql, columns))
 }

@@ -12,3 +12,5 @@ pub const OPERAND_TAG: char = 'o';
 pub const CLOSING: char = '/';
 /// The writers that lower steps, each with its own proofs under `steps/<writer>/` in the evidence.
 pub const STEP_WRITERS: &[&str] = &["bigquery", "clickhouse", "databricks"];
+/// The function a writer's input calls in place of a site it lowers: the step id as a string, then the operands in the step's order.
+pub const STEP_CALL: &str = "sqlbabel_step";

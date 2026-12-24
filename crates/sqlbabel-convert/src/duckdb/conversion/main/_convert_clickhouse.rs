@@ -10,8 +10,11 @@ use crate::duckdb::conversion::_helpers::support::tree::refused;
 use crate::duckdb::conversion::constants::MAX_TREE_DEPTH;
 use crate::duckdb::conversion::models::Converted;
 
-/// Convert a self-contained query for the UTC ClickHouse writer profile.
-pub(in crate::duckdb) fn convert_clickhouse(tree: &Expression) -> Result<Converted, Refusal> {
+/// Convert a self-contained query for the UTC ClickHouse writer profile, lowering step calls only when `steps` says a reader's site table placed them.
+pub(in crate::duckdb) fn convert_clickhouse(
+    tree: &Expression,
+    steps: bool,
+) -> Result<Converted, Refusal> {
     if tree.tree_depth() > MAX_TREE_DEPTH {
         return Err(refused(
             "statement",
@@ -20,6 +23,9 @@ pub(in crate::duckdb) fn convert_clickhouse(tree: &Expression) -> Result<Convert
     }
     let node = serde_json::to_value(tree).map_err(|e| refused("statement", e.to_string()))?;
     let log = ProvenanceLog::default();
+    if steps {
+        log.allow_step_calls();
+    }
     let (sql, columns) = query(&node, &log)?;
     if !parse(&sql).is_ok_and(|p| p.gaps.is_empty() && p.statements.len() == 1) {
         return Err(refused(

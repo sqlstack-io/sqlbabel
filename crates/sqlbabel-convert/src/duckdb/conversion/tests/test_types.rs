@@ -76,6 +76,14 @@ pub(crate) struct ReasonTestCase {
     pub(crate) expected_reason: &'static str,
 }
 
+/// A query with a step call, whether a reader's site table placed it, and what the conversion or its refusal mentions.
+pub(crate) struct StepCallTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) placed: bool,
+    pub(crate) expected_mention: &'static str,
+}
+
 pub(crate) struct RefuseTestCase {
     pub(crate) description: &'static str,
     pub(crate) query: &'static str,

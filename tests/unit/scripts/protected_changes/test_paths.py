@@ -58,6 +58,20 @@ PATTERNS: tuple[str, ...] = tuple(
             ),
         ),
         ProtectedTestCase(
+            "the step prover and proof checker, not a writer's lowerings",
+            (
+                "crates/sqlbabel-evidence/src/steps/main/sealed.rs",
+                "scripts/step_proofs/main/run.py",
+                "crates/sqlbabel/src/cli/_helpers/step_command.rs",
+                "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_steps.rs",
+            ),
+            (
+                "crates/sqlbabel-evidence/src/steps/main/sealed.rs",
+                "crates/sqlbabel/src/cli/_helpers/step_command.rs",
+                "scripts/step_proofs/main/run.py",
+            ),
+        ),
+        ProtectedTestCase(
             "results baselines and the policy crate's manifest are not protected",
             (
                 "coverage/translation-duckdb/results-baseline.json",

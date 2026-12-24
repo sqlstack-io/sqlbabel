@@ -5,17 +5,21 @@ use std::collections::BTreeMap;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::steps::_helpers::markers::{next_marker, place};
-use crate::steps::constants::MARKER_CLOSE;
+use crate::steps::_helpers::marking::opening;
 use crate::steps::models::StepSite;
 
-/// `sql` without its step markers, and each site `log` registered that the markers place in it, in registration order. Refuses a marker that is malformed, unclosed, crossed by another or names a site or operand never registered.
+/// `sql` without its step markers, and each site `log` registered that the markers place in it, in registration order. Only text opening with the log's nonce is a marker, so delimiters in a query's own text stay text. Refuses a marker that is malformed, unclosed, crossed by another or names a site or operand never registered.
 pub fn sites(sql: &str, log: &ProvenanceLog) -> Result<(String, Vec<StepSite>), String> {
     let registered: Vec<(String, Vec<String>)> = log.step_sites();
+    if registered.is_empty() {
+        return Ok((sql.to_owned(), Vec::new()));
+    }
+    let opening = opening(log);
     let mut stripped = String::with_capacity(sql.len());
     let mut open: Vec<((usize, Option<usize>), usize)> = Vec::new();
     let mut found: BTreeMap<usize, StepSite> = BTreeMap::new();
     let mut rest = sql;
-    while let Some((before, (closing, site, operand), after)) = next_marker(rest)? {
+    while let Some((before, (closing, site, operand), after)) = next_marker(rest, &opening)? {
         stripped.push_str(before);
         rest = after;
         let known = registered
@@ -38,7 +42,7 @@ pub fn sites(sql: &str, log: &ProvenanceLog) -> Result<(String, Vec<StepSite>), 
         }
     }
     stripped.push_str(rest);
-    if !open.is_empty() || stripped.contains(MARKER_CLOSE) {
+    if !open.is_empty() {
         return Err("unbalanced step markers".to_owned());
     }
     let placed: Vec<StepSite> = found

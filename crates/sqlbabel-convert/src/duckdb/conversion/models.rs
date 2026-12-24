@@ -368,6 +368,8 @@ pub struct DuckdbOptions {
     pub json_number_text: bool,
     /// The SQL defines a view, which cannot call the temporary functions some conversions define: refuse those.
     pub view: bool,
+    /// The SQL is a reader's output with each site the writer lowers replaced by a step call: lower those calls.
+    pub steps: bool,
 }
 
 /// BigQuery SQL for one DuckDB statement, and what the conversion relied on.
@@ -489,4 +491,13 @@ pub struct ConvertedEffect {
     pub probes: Vec<String>,
     /// The rules used.
     pub provenance: Provenance,
+}
+
+/// A step proof's inputs as a writer's runner takes them.
+#[derive(Clone, Copy, Debug)]
+pub struct StepInputs<'a> {
+    /// Each operand's name and family, in the step's order.
+    pub operands: &'a [(&'a str, &'a str)],
+    /// Each input row: one value's text per operand, or `None` for NULL.
+    pub rows: &'a [Vec<Option<String>>],
 }

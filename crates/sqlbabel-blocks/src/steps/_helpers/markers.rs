@@ -3,18 +3,21 @@
 use std::collections::BTreeMap;
 use std::ops::Range;
 
-use crate::steps::constants::{CLOSING, MARKER_CLOSE, MARKER_OPEN, OPERAND_TAG, SITE_TAG};
+use crate::steps::constants::{CLOSING, MARKER_CLOSE, OPERAND_TAG, SITE_TAG};
 use crate::steps::models::{SiteOperand, StepSite};
 
 /// A marker: whether it closes, the site it names and the operand position, if an operand's.
 pub(crate) type Marker = (bool, usize, Option<usize>);
 
-/// `rest` split at its first marker: the text before it, the marker and the text after; `None` without one.
-pub(crate) fn next_marker(rest: &str) -> Result<Option<(&str, Marker, &str)>, String> {
-    let Some(start) = rest.find(MARKER_OPEN) else {
+/// `rest` split at its first marker, one starting with `opening`: the text before it, the marker and the text after; `None` without one. Delimiters without the opening are text.
+pub(crate) fn next_marker<'a>(
+    rest: &'a str,
+    opening: &str,
+) -> Result<Option<(&'a str, Marker, &'a str)>, String> {
+    let Some(start) = rest.find(opening) else {
         return Ok(None);
     };
-    let after = &rest[start + MARKER_OPEN.len_utf8()..];
+    let after = &rest[start + opening.len()..];
     let end = after
         .find(MARKER_CLOSE)
         .ok_or_else(|| "unclosed step marker".to_owned())?;
