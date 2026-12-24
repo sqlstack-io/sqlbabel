@@ -15,3 +15,10 @@ pub(crate) struct RefusalTestCase {
     pub(crate) marked: fn(&ProvenanceLog) -> String,
     pub(crate) expected_reason: &'static str,
 }
+
+pub(crate) struct RewrittenTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) marked: fn(&ProvenanceLog) -> String,
+    pub(crate) lowers: bool,
+    pub(crate) expected_sql: String,
+}

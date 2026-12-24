@@ -2,15 +2,16 @@
 
 use sqlbabel_blocks::steps::constants::STEP_WRITERS;
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
+use sqlbabel_blocks::steps::main::block_lowering::block_lowering;
 use sqlbabel_blocks::steps::models::{OperandType, Step};
 use sqlbabel_convert::duckdb::analysis::main::step_lowering::step_lowering;
 use sqlbabel_convert::duckdb::analysis::main::step_script::step_script;
 use sqlbabel_convert::duckdb::conversion::models::StepInputs;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
-use sqlbabel_evidence::steps::constants::{INPUTS_FILE, LOWERING_FILE};
+use sqlbabel_evidence::steps::constants::{DUCKDB_LOWERING_FILE, INPUTS_FILE, LOWERING_FILE};
 use sqlbabel_evidence::steps::main::sealed::sealed;
 use sqlbabel_evidence::steps::main::step_problems::step_problems;
-use sqlbabel_evidence::steps::models::ProofRun;
+use sqlbabel_evidence::steps::models::{ProofRun, StepLowering};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::path::Path;
@@ -811,7 +812,7 @@ pub(crate) fn step_proofs_command(
 fn checked_steps(evidence: Option<&Path>) -> Result<String, Vec<String>> {
     let evidence = evidence.ok_or_else(|| vec!["name --evidence".to_owned()])?;
     let ids: Vec<&str> = all_steps().iter().map(|step| step.id).collect();
-    let problems: Vec<String> = step_problems(evidence, (&ids, STEP_WRITERS), step_lowering);
+    let problems: Vec<String> = step_problems(evidence, (&ids, STEP_WRITERS), current_lowering);
     if !problems.is_empty() {
         return Err(problems);
     }
@@ -822,13 +823,23 @@ fn checked_steps(evidence: Option<&Path>) -> Result<String, Vec<String>> {
     ))
 }
 
+/// What a proof of step `id` for `writer` must have proven now: the writer's lowering and settings and the step's DuckDB lowering; `None` when the writer has no lowering of it.
+fn current_lowering(writer: &str, id: &str) -> Option<StepLowering> {
+    let (lowering, settings) = step_lowering(writer, id)?;
+    Some(StepLowering {
+        writer: lowering,
+        settings,
+        duckdb: block_lowering(id)?,
+    })
+}
+
 /// Writes the proof directory and returns the DuckDB version that ran the step.
 fn prepared(arguments: &StepProveArguments) -> Result<String, String> {
     let step: &Step = all_steps()
         .iter()
         .find(|step| step.id == arguments.step)
         .ok_or_else(|| format!("no step {} is registered", arguments.step))?;
-    let lowering = step_lowering(&arguments.writer, step.id)
+    let (lowering, settings) = step_lowering(&arguments.writer, step.id)
         .ok_or_else(|| format!("{} has no lowering of {}", arguments.writer, step.id))?;
     let inputs_text = read_text(&arguments.inputs)?;
     let rows = input_rows(&inputs_text, step.operands.len())?;
@@ -846,10 +857,15 @@ fn prepared(arguments: &StepProveArguments) -> Result<String, String> {
     write_text(out, LOWERING_FILE, &lowering)?;
     write_text(
         out,
+        DUCKDB_LOWERING_FILE,
+        &block_lowering(step.id).ok_or_else(|| format!("no step {} is registered", step.id))?,
+    )?;
+    write_text(
+        out,
         STEP_WRITER_QUERY_FILE,
         &step_script(
             &arguments.writer,
-            &lowering,
+            (&lowering, &settings),
             &StepInputs {
                 operands: &named,
                 rows: &rows,
@@ -860,7 +876,7 @@ fn prepared(arguments: &StepProveArguments) -> Result<String, String> {
         write_text(out, &format!("mutation-{k}.sql"), &mutation.lowering)?;
         let query = step_script(
             &arguments.writer,
-            &mutation.lowering,
+            (&mutation.lowering, &settings),
             &StepInputs {
                 operands: &named,
                 rows: &rows,
@@ -876,7 +892,7 @@ fn prepared(arguments: &StepProveArguments) -> Result<String, String> {
         duckdb: vec![version.clone()],
         mutations: mutations.mutation.into_iter().map(|m| m.name).collect(),
         engine: String::new(),
-        settings: Default::default(),
+        settings,
     };
     let text = serde_json::to_string_pretty(&run).map_err(|error| error.to_string())?;
     write_text(out, STEP_RUN_FILE, &(text + "\n"))?;
@@ -887,7 +903,7 @@ fn prepared(arguments: &StepProveArguments) -> Result<String, String> {
 fn sealed_run(arguments: &StepSealArguments) -> Result<String, String> {
     let run: ProofRun = serde_json::from_str(&read_text(&arguments.dir.join(STEP_RUN_FILE))?)
         .map_err(|error| format!("{STEP_RUN_FILE}: {error}"))?;
-    let mut settings: BTreeMap<String, String> = BTreeMap::new();
+    let mut settings: BTreeMap<String, String> = run.settings.clone();
     for setting in &arguments.settings {
         let (name, value) = setting
             .split_once('=')

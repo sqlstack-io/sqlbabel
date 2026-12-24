@@ -36,6 +36,8 @@ pub struct StepReceipt {
     pub inputs_sha256: String,
     /// The SHA-256 of the writer's lowering.
     pub lowering_sha256: String,
+    /// The SHA-256 of the step's DuckDB lowering, as its block wrote it over the operands' names.
+    pub duckdb_lowering_sha256: String,
     /// For each pinned DuckDB version, the SHA-256 of its results file `duckdb-<version>.jsonl`.
     pub duckdb: BTreeMap<String, String>,
     /// The SHA-256 of the writer's results.
@@ -84,4 +86,15 @@ pub struct ProofRun {
     /// The session settings they ran under.
     #[serde(default)]
     pub settings: BTreeMap<String, String>,
+}
+
+/// What a writer's proof of a step must have proven to count now.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StepLowering {
+    /// The writer's lowering of the step.
+    pub writer: String,
+    /// The settings the writer's lowering runs under.
+    pub settings: BTreeMap<String, String>,
+    /// The step's DuckDB lowering, as its block writes it over the operands' names.
+    pub duckdb: String,
 }

@@ -11,6 +11,7 @@ const MUTATIONS: &[&str] = &["unsigned divisor", "dropped guard", "wrong roundin
 const RUN_FILES: &[(&str, &str)] = &[
     ("inputs.jsonl", "[2, 2]\n[null, 1]\n"),
     ("lowering.sql", "a / b"),
+    ("duckdb.sql", "CASE WHEN b = 0 THEN NULL ELSE a / b END"),
     ("writer.jsonl", "[\"1\"]\n[null]\n"),
     ("duckdb-2.0.0.jsonl", "[\"1\"]\n[null]\n"),
     ("duckdb-2.0.1.jsonl", "[\"1\"]\n[null]\n"),
@@ -32,6 +33,13 @@ fn given_a_prover_run_when_sealing_then_only_a_run_of_every_duckdb_version_the_w
             engine: "ClickHouse 26.1.12.23",
             mutations: MUTATIONS,
             expected_reason: None,
+        },
+        SealedTestCase {
+            description: "a run that never wrote the step's DuckDB lowering",
+            skipped: &["duckdb.sql"],
+            engine: "ClickHouse 26.1.12.23",
+            mutations: MUTATIONS,
+            expected_reason: Some("duckdb.sql: No such file or directory (os error 2)"),
         },
         SealedTestCase {
             description: "a pinned DuckDB version that never ran",

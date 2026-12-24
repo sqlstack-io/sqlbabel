@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 use crate::steps::_helpers::hashes::receipt_sha256;
 use crate::steps::_helpers::proven::proven;
 use crate::steps::constants::RECEIPT_FORMAT;
-use crate::steps::models::{Mutation, StepReceipt};
+use crate::steps::models::{Mutation, StepLowering, StepReceipt};
 
 /// The step and writer every test proof is for.
 const PROVEN: (&str, &str) = ("test.pair", "clickhouse");
@@ -51,6 +51,7 @@ fn valid_proof(dir: &Path) -> StepReceipt {
         settings: BTreeMap::new(),
         inputs_sha256: wrote(dir, "inputs.jsonl", "[2, 2]\n[null, 1]\n"),
         lowering_sha256: wrote(dir, "lowering.sql", "a / b"),
+        duckdb_lowering_sha256: wrote(dir, "duckdb.sql", DUCKDB_PAIR),
         duckdb,
         writer_results_sha256: results,
         mutations,
@@ -93,17 +94,45 @@ pub(crate) fn checked_reason(
     proven(dir.path(), PROVEN).err()
 }
 
+/// The DuckDB lowering the valid proof ran.
+const DUCKDB_PAIR: &str = "CASE WHEN b = 0 THEN NULL ELSE a / b END";
+
+/// What the valid proof proved, with `writer` as the writer's lowering.
+fn lowered(writer: &str) -> StepLowering {
+    StepLowering {
+        writer: writer.to_owned(),
+        settings: BTreeMap::new(),
+        duckdb: DUCKDB_PAIR.to_owned(),
+    }
+}
+
 /// A writer with no lowering of any step.
-pub(crate) fn no_lowering(_writer: &str, _step: &str) -> Option<String> {
+pub(crate) fn no_lowering(_writer: &str, _step: &str) -> Option<StepLowering> {
     None
 }
 
 /// A writer lowering every step as the valid proof proved it.
-pub(crate) fn proven_lowering(_writer: &str, _step: &str) -> Option<String> {
-    Some("a / b".to_owned())
+pub(crate) fn proven_lowering(_writer: &str, _step: &str) -> Option<StepLowering> {
+    Some(lowered("a / b"))
 }
 
 /// A writer lowering every step other than the valid proof proved it.
-pub(crate) fn changed_lowering(_writer: &str, _step: &str) -> Option<String> {
-    Some("a / nullIf(b, 0)".to_owned())
+pub(crate) fn changed_lowering(_writer: &str, _step: &str) -> Option<StepLowering> {
+    Some(lowered("a / nullIf(b, 0)"))
+}
+
+/// A writer that now lowers the step under a setting the proof did not run under.
+pub(crate) fn changed_settings(_writer: &str, _step: &str) -> Option<StepLowering> {
+    Some(StepLowering {
+        settings: BTreeMap::from([("allow_simdjson".to_owned(), "0".to_owned())]),
+        ..lowered("a / b")
+    })
+}
+
+/// A step whose DuckDB block now writes another lowering than the proof ran.
+pub(crate) fn changed_duckdb(_writer: &str, _step: &str) -> Option<StepLowering> {
+    Some(StepLowering {
+        duckdb: "a / nullif(b, 0)".to_owned(),
+        ..lowered("a / b")
+    })
 }

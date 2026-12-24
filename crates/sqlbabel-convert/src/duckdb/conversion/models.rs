@@ -368,6 +368,8 @@ pub struct DuckdbOptions {
     pub json_number_text: bool,
     /// The SQL defines a view, which cannot call the temporary functions some conversions define: refuse those.
     pub view: bool,
+    /// The SQL is a reader's output with each site the writer lowers replaced by a step call: lower those calls.
+    pub steps: bool,
 }
 
 /// BigQuery SQL for one DuckDB statement, and what the conversion relied on.

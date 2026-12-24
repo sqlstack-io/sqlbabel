@@ -116,6 +116,7 @@ pub struct ProvenanceLog {
     uses: RefCell<Vec<DivergenceUse>>,
     calls: RefCell<BTreeSet<(String, Vec<String>)>>,
     step_sites: RefCell<Vec<(String, Vec<String>)>>,
+    step_calls: Cell<bool>,
 }
 
 /// Keeps rules, building blocks, typing functions and equivalences unrecorded until dropped.
@@ -259,6 +260,16 @@ impl ProvenanceLog {
     /// The step sites registered so far, by index: each step id and its operands' type families.
     pub fn step_sites(&self) -> Vec<(String, Vec<String>)> {
         self.step_sites.borrow().clone()
+    }
+
+    /// Lets the writer lower the step calls a reader's site table placed in its input; a writer never lowers one otherwise.
+    pub fn allow_step_calls(&self) {
+        self.step_calls.set(true);
+    }
+
+    /// Whether the writer may lower step calls.
+    pub fn step_calls(&self) -> bool {
+        self.step_calls.get()
     }
 
     /// Records a DuckDB building block, used by the active rule.

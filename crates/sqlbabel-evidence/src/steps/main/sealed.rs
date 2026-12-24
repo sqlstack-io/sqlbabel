@@ -5,7 +5,8 @@ use std::path::Path;
 use crate::steps::_helpers::hashes::{file_sha256, receipt_sha256};
 use crate::steps::_helpers::rules::proof_holds;
 use crate::steps::constants::{
-    INPUTS_FILE, LOWERING_FILE, RECEIPT_FILE, RECEIPT_FORMAT, WRITER_RESULTS_FILE,
+    DUCKDB_LOWERING_FILE, INPUTS_FILE, LOWERING_FILE, RECEIPT_FILE, RECEIPT_FORMAT,
+    WRITER_RESULTS_FILE,
 };
 use crate::steps::models::{Mutation, ProofRun, StepReceipt};
 
@@ -47,6 +48,7 @@ pub fn sealed(dir: &Path, run: &ProofRun) -> Result<StepReceipt, String> {
         settings: run.settings.clone(),
         inputs_sha256: file_sha256(dir, INPUTS_FILE)?,
         lowering_sha256: file_sha256(dir, LOWERING_FILE)?,
+        duckdb_lowering_sha256: file_sha256(dir, DUCKDB_LOWERING_FILE)?,
         duckdb,
         writer_results_sha256: file_sha256(dir, WRITER_RESULTS_FILE)?,
         mutations,

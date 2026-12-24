@@ -1,6 +1,6 @@
 use std::process::Command;
 
-use crate::test_types::StepProofsTestCase;
+use crate::test_types::{StepProofsTestCase, ThroughDuckdbTestCase};
 
 /// ARRAY_SIZE inputs: an array, SQL NULL, JSON null, an empty array, an object and text that looks like an array.
 const INPUTS: &str =
@@ -101,6 +101,48 @@ fn given_step_proofs_arguments_when_running_then_each_mode_reports_its_outcome()
             ),
             (test_case.expected_exit, true, test_case.expected_duckdb),
             "{}: {text}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_step_site_when_converting_through_duckdb_then_only_the_writer_sees_the_step_call() {
+    let test_cases = [
+        ThroughDuckdbTestCase {
+            description: "the DuckDB output is the block's SQL, byte for byte, with no marker or step call",
+            target: "duckdb",
+            expected_stdout: "SELECT list_transform([json('[1,2,3]')], lambda a: (CASE WHEN json_type(a) = 'ARRAY' THEN CAST(json_array_length(a) AS DECIMAL(9,0)) END))[1] AS \"N\"",
+            expected_mention: "converted",
+        },
+        ThroughDuckdbTestCase {
+            description: "ClickHouse lowers the step over its operand instead of converting the block's lambda, then stops at the JSON literal",
+            target: "clickhouse",
+            expected_stdout: "",
+            expected_mention: "duckdb -> clickhouse: SQLBabel can't convert JSON yet",
+        },
+    ];
+    for test_case in test_cases {
+        let dir = tempfile::tempdir().expect("temporary directory");
+        std::fs::write(
+            dir.path().join("q.sql"),
+            "SELECT ARRAY_SIZE(PARSE_JSON('[1,2,3]')) AS n",
+        )
+        .expect("query");
+        let output = Command::new(env!("CARGO_BIN_EXE_sqlbabel"))
+            .args(["convert", "--dialect", "snowflake", "--target"])
+            .args([test_case.target, "--compact", "q.sql"])
+            .current_dir(dir.path())
+            .output()
+            .expect("sqlbabel runs");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(
+            (
+                String::from_utf8_lossy(&output.stdout).trim(),
+                stderr.contains(test_case.expected_mention),
+            ),
+            (test_case.expected_stdout, true),
+            "{}: {stderr}",
             test_case.description
         );
     }

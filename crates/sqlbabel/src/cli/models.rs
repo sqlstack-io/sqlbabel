@@ -9,6 +9,7 @@ use clap::{Args, ColorChoice, Parser, Subcommand, ValueEnum};
 
 use crate::analysis::models::RuleDialect;
 use serde::{Deserialize, Serialize};
+use sqlbabel_blocks::steps::models::StepSite;
 use sqlbabel_diagnostics::diagnostics::models::Diagnostic;
 
 use sqlbabel_convert::snowflake::analysis::models::ConversionChoices;
@@ -762,6 +763,9 @@ pub struct ConvertReport {
     pub setup: Vec<String>,
     /// Every user override loaded: its name, the function it replaces and its body's hash.
     pub overrides: Vec<OverrideListing>,
+    /// Each converted statement's unformatted SQL and the step sites in it, for the writer of a conversion through DuckDB.
+    #[serde(skip)]
+    pub reader_sites: Vec<(String, Vec<StepSite>)>,
 }
 
 /// One use of a known difference, as `convert --json` reports it.

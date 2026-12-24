@@ -1,3 +1,4 @@
+use crate::steps::models::StepLowering;
 use crate::steps::models::StepReceipt;
 
 pub(crate) struct ProvenTestCase {
@@ -15,7 +16,7 @@ pub(crate) struct StepProblemsTestCase {
 
 pub(crate) struct BoundLoweringTestCase {
     pub(crate) description: &'static str,
-    pub(crate) lowering: fn(&str, &str) -> Option<String>,
+    pub(crate) lowering: fn(&str, &str) -> Option<StepLowering>,
     pub(crate) expected_problems: Vec<&'static str>,
 }
 

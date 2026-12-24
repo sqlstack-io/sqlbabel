@@ -1,6 +1,8 @@
-//! A writer's current lowering of a named step, which a step proof must have proven.
+//! A writer's current lowering of a named step and the settings it runs under, which a step proof must have proven.
 
-/// `writer`'s lowering of step `id` as it converts it now, or `None` when the writer has none.
-pub fn step_lowering(writer: &str, id: &str) -> Option<String> {
+use std::collections::BTreeMap;
+
+/// `writer`'s lowering of step `id` as it converts it now, with the settings it needs by name, or `None` when the writer has none.
+pub fn step_lowering(writer: &str, id: &str) -> Option<(String, BTreeMap<String, String>)> {
     crate::duckdb::conversion::main::_step_lowering::step_lowering(writer, id)
 }

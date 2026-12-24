@@ -7,6 +7,8 @@ use sqlbabel_syntax::tokens::models::Dialect;
 use crate::duckdb::analysis::main::_analyze_with::analyze_with;
 #[cfg(feature = "databricks")]
 use crate::duckdb::analysis::main::_databricks_query::databricks_query;
+#[cfg(feature = "clickhouse")]
+use crate::duckdb::conversion::main::_convert_clickhouse::convert_clickhouse;
 use crate::duckdb::conversion::main::_convert_snowflake::convert_snowflake;
 use crate::duckdb::conversion::main::_convert_statement::convert_statement;
 use crate::duckdb::conversion::models::{Converted, DuckdbOptions};
@@ -21,7 +23,7 @@ pub fn analyze_project(
 ) -> Result<Converted, Refusal> {
     #[cfg(feature = "clickhouse")]
     if target == Dialect::ClickHouse {
-        return super::analyze_clickhouse::analyze_clickhouse(sql);
+        return analyze_with(sql, |tree| convert_clickhouse(tree, options.steps));
     }
     #[cfg(feature = "databricks")]
     if target == Dialect::Databricks {

@@ -4,7 +4,9 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use crate::steps::_helpers::hashes::file_sha256;
-use crate::steps::constants::{INPUTS_FILE, LOWERING_FILE, MIN_MUTATIONS, WRITER_RESULTS_FILE};
+use crate::steps::constants::{
+    DUCKDB_LOWERING_FILE, INPUTS_FILE, LOWERING_FILE, MIN_MUTATIONS, WRITER_RESULTS_FILE,
+};
 use crate::steps::models::StepReceipt;
 
 /// Whether every file the receipt names in `dir` has the hash it records.
@@ -22,6 +24,10 @@ pub(crate) fn files_hold(dir: &Path, receipt: &StepReceipt) -> Result<(), String
     let named = [
         (INPUTS_FILE.to_owned(), receipt.inputs_sha256.as_str()),
         (LOWERING_FILE.to_owned(), receipt.lowering_sha256.as_str()),
+        (
+            DUCKDB_LOWERING_FILE.to_owned(),
+            receipt.duckdb_lowering_sha256.as_str(),
+        ),
         (
             WRITER_RESULTS_FILE.to_owned(),
             receipt.writer_results_sha256.as_str(),
