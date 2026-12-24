@@ -1,12 +1,16 @@
 //! Relations between two detected literal shapes, read back per pair of literals.
 
 use serde_json::Value;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::spatial_relations::main::relation::relation as reader_relation;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::{bound_column, string_literal};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    bound_column, expression, string_literal,
+};
 use crate::duckdb::conversion::_helpers::databricks::moments::{
-    formula, matches_formula, qualified,
+    formula, matches_formula, qualified, same,
 };
 use crate::duckdb::conversion::_helpers::databricks::spatial::normalized;
 use crate::duckdb::conversion::_helpers::databricks::spatial_text::{
@@ -22,6 +26,15 @@ const CONTAINS: &str = "ST_CONTAINS";
 const DISJOINT: &str = "ST_DISJOINT";
 const CORNERS: usize = 4;
 const SIDES: usize = 2;
+const AZIMUTH: &str = "ST_AZIMUTH";
+const DISTANCE: &str = "ST_DISTANCE";
+const TWO_POINTS: &str = ": Expected two points";
+/// The measure a wrapping expression reads, bound as a Databricks lambda parameter.
+const MEASURE: &str = "relation_value";
+/// The reader raises within 1e-6 of the radius; a wider band covers libm differences.
+const RADIUS_BAND: f64 = 1e-3;
+/// Twice the reader's earth radius in metres.
+const DIAMETER: f64 = 12_742_020.0;
 
 /// How a side was decoded: on the sphere, by format detection, and tolerantly.
 struct Kind {
@@ -180,10 +193,12 @@ fn answer(name: &str, on_sphere: bool, a: &Shape, b: &Shape) -> Result<Answer, R
     }
 }
 
-/// Reads ST_CONTAINS, ST_COVERS, ST_INTERSECTS and ST_DISJOINT, or their null test, per literal pair.
+/// Reads ST_CONTAINS, ST_COVERS, ST_INTERSECTS and ST_DISJOINT, or their null test, per literal pair,
+/// then the measures.
 pub(super) fn relation(
     node: &Value,
     input: &DatabricksInput,
+    log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
     let mut tree = normalized(node);
     let found = sites(&tree, "");
@@ -242,5 +257,206 @@ pub(super) fn relation(
         );
         return Ok(Some((sql, DuckdbType::Boolean)));
     }
-    Ok(None)
+    measured(&tree, node, (input, log), on_sphere, (&left, &right))
+}
+
+/// A JSON pointer to the first node of `tree` equal to `expected`.
+fn find(tree: &Value, expected: &Value, path: &str) -> Option<String> {
+    if same(tree, expected) {
+        return Some(path.to_owned());
+    }
+    match tree {
+        Value::Array(items) => items
+            .iter()
+            .enumerate()
+            .find_map(|(i, item)| find(item, expected, &format!("{path}/{i}"))),
+        Value::Object(fields) => fields
+            .iter()
+            .find_map(|(key, value)| find(value, expected, &format!("{path}/{key}"))),
+        _ => None,
+    }
+}
+
+/// Every integer literal in `tree`, the candidates for a distance threshold.
+fn integers(tree: &Value, found: &mut Vec<i64>) {
+    match tree {
+        Value::Array(items) => items.iter().for_each(|item| integers(item, found)),
+        Value::Object(fields) => {
+            if let Some(value) = fields
+                .get("literal")
+                .and_then(|l| l["value"].as_str())
+                .and_then(|v| v.parse().ok())
+            {
+                found.push(value);
+            }
+            fields.values().for_each(|value| integers(value, found));
+        }
+        _ => {}
+    }
+}
+
+/// The reader's ST_DWITHIN over its great-circle distance.
+fn within_read(distance: &str, radius: i64) -> String {
+    let guard = raised("Distance too close to the requested threshold");
+    format!(
+        "list_transform([{distance}],lambda d: CASE WHEN d = 0 THEN TRUE WHEN abs(d - {radius}) < 1e-6 THEN {guard} ELSE d < {radius} END)[1]"
+    )
+}
+
+/// A pair's measure as Databricks computes the reader's formula over the literal coordinates.
+fn measure(
+    name: &str,
+    on_sphere: bool,
+    (a, b): (&Shape, &Shape),
+    node: &Value,
+) -> Result<String, Refusal> {
+    let raise = |suffix: &str| -> Result<String, Refusal> {
+        let message = tagged(node, suffix).ok_or_else(literal_only)?;
+        Ok(format!(
+            "CAST(RAISE_ERROR({}) AS DOUBLE)",
+            string_literal(&message)
+        ))
+    };
+    let ((sa, ka, pa), (sb, kb, pb)) = (a, b);
+    if on_sphere {
+        if name == AZIMUTH && (pa.len() != 1 || pb.len() != 1) {
+            return raise(TWO_POINTS);
+        }
+        let ([(ax, ay)], [(bx, by)]) = (pa.as_slice(), pb.as_slice()) else {
+            return Err(literal_only());
+        };
+        let dx = bx - ax;
+        if name == DISTANCE {
+            let dy = by - ay;
+            return Ok(format!(
+                "12742020 * ASIN(SQRT(LEAST(1.0, POW(SIN(RADIANS({dy}) / 2), 2) + COS(RADIANS({ay})) * COS(RADIANS({by})) * POW(SIN(RADIANS({dx}) / 2), 2))))"
+            ));
+        }
+        if (ax, ay) == (bx, by) {
+            return Err(literal_only());
+        }
+        let turn = if bx < ax { "2 * PI()" } else { "0" };
+        return Ok(format!(
+            "ATAN2(SIN(RADIANS({dx})) * COS(RADIANS({by})), COS(RADIANS({ay})) * SIN(RADIANS({by})) - SIN(RADIANS({ay})) * COS(RADIANS({by})) * COS(RADIANS({dx}))) + {turn}"
+        ));
+    }
+    if sa != sb {
+        return raise(MISMATCH);
+    }
+    let (Some(x), Some(y)) = (bounds(ka, pa), bounds(kb, pb)) else {
+        return Err(literal_only());
+    };
+    if name == DISTANCE {
+        let dx = 0.max(x[0] - y[2]).max(y[0] - x[2]);
+        let dy = 0.max(x[1] - y[3]).max(y[1] - x[3]);
+        return Ok(format!("SQRT(POW({dx}, 2) + POW({dy}, 2))"));
+    }
+    if x[0] != x[2] || y[0] != y[2] || x == y {
+        return Err(literal_only());
+    }
+    let turn = if y[0] < x[0] { "2 * PI()" } else { "0" };
+    Ok(format!("ATAN2({}, {}) + {turn}", y[0] - x[0], y[1] - x[1]))
+}
+
+/// Whether two points lie within `radius` metres; a distance near the radius is not provable here.
+fn within((a, b): (&Shape, &Shape), radius: i64) -> Result<String, Refusal> {
+    let ([(ax, ay)], [(bx, by)]) = (a.2.as_slice(), b.2.as_slice()) else {
+        return Err(literal_only());
+    };
+    let rad = |v: i64| {
+        i32::try_from(v)
+            .map(|v| f64::from(v).to_radians())
+            .map_err(|_| literal_only())
+    };
+    let h = (rad(by - ay)? / 2.0).sin().powi(2)
+        + rad(*ay)?.cos() * rad(*by)?.cos() * (rad(bx - ax)? / 2.0).sin().powi(2);
+    let d = DIAMETER * h.min(1.0).sqrt().asin();
+    let r = i32::try_from(radius)
+        .map(f64::from)
+        .map_err(|_| literal_only())?;
+    if (ax, ay) == (bx, by) {
+        return Ok("TRUE".to_owned());
+    }
+    if (d - r).abs() < RADIUS_BAND {
+        return Err(literal_only());
+    }
+    Ok(if d < r { "TRUE" } else { "FALSE" }.to_owned())
+}
+
+/// Reads ST_AZIMUTH, ST_DISTANCE or ST_DWITHIN per literal pair, inside whatever reads the result.
+fn measured(
+    tree: &Value,
+    node: &Value,
+    (input, log): (&DatabricksInput, &ProvenanceLog),
+    on_sphere: bool,
+    (left, right): (&Side, &Side),
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let [lhs, rhs] = OPERANDS;
+    let distance = reader_relation(DISTANCE, lhs, rhs, on_sphere);
+    let mut radii = Vec::new();
+    integers(tree, &mut radii);
+    let mut reads: Vec<(Value, Option<i64>, &str)> = Vec::new();
+    if on_sphere {
+        for radius in radii {
+            reads.push((
+                formula(&within_read(&distance, radius))?,
+                Some(radius),
+                DISTANCE,
+            ));
+        }
+    }
+    for name in [AZIMUTH, DISTANCE] {
+        reads.push((
+            formula(&reader_relation(name, lhs, rhs, on_sphere))?,
+            None,
+            name,
+        ));
+    }
+    let Some((path, radius, name)) = reads
+        .iter()
+        .find_map(|(read, radius, name)| Some((find(tree, read, "")?, *radius, *name)))
+    else {
+        return Ok(None);
+    };
+    let (ty, sql_type) = match radius {
+        Some(_) => (DuckdbType::Boolean, "BOOLEAN"),
+        None => (DuckdbType::Double, "DOUBLE"),
+    };
+    let mut pairs = String::new();
+    for (l, a) in &left.shapes {
+        let mut row = String::new();
+        for (r, b) in &right.shapes {
+            let value = match radius {
+                Some(radius) => within((a, b), radius)?,
+                None => measure(name, on_sphere, (a, b), node)?,
+            };
+            row.push_str(&format!(" WHEN {} THEN {value}", string_literal(r)));
+        }
+        pairs.push_str(&format!(
+            " WHEN {} THEN CASE {}{row} END",
+            string_literal(l),
+            right.column
+        ));
+    }
+    let present = if left.shapes.is_empty() || right.shapes.is_empty() {
+        format!("CAST(NULL AS {sql_type})")
+    } else {
+        format!("CASE {}{pairs} END", left.column)
+    };
+    let value = format!(
+        "CASE WHEN {} IS NULL OR {} IS NULL THEN CAST(NULL AS {sql_type}) ELSE {present} END",
+        left.column, right.column
+    );
+    if path.is_empty() {
+        return Ok(Some((value, ty)));
+    }
+    let mut outer = tree.clone();
+    *outer.pointer_mut(&path).ok_or_else(literal_only)? = formula(MEASURE)?;
+    let mut local = input.clone();
+    local.columns.push((MEASURE.to_owned(), ty));
+    let (sql, read) = expression(&outer, &local, log)?;
+    Ok(Some((
+        format!("TRANSFORM(ARRAY({value}), {MEASURE} -> {sql})[0]"),
+        read,
+    )))
 }
