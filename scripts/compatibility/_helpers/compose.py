@@ -24,11 +24,15 @@ from scripts.compatibility._helpers.receipts import (
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
 from scripts.compatibility._helpers.route_rows import (
+    branches,
+    call,
     cell_output_site,
     closed_sites,
+    closing,
     compare_rows,
     effect_key,
     effect_receipts,
+    masked,
     raised_message,
     replay_connection,
     replay_effect,
@@ -43,6 +47,19 @@ from scripts.compatibility._helpers.writers import (
     writer_link,
 )
 from scripts.compatibility.constants import (
+    ADDRESS_ARMS,
+    ADDRESS_BINDING,
+    ADDRESS_CASE,
+    ADDRESS_GROUPS,
+    ADDRESS_HEAD,
+    ADDRESS_ITEM,
+    ADDRESS_PREFIX,
+    ADDRESS_PRINTABLE,
+    ADDRESS_RAISE,
+    ADDRESS_ROW,
+    ADDRESS_ROWS,
+    ADDRESS_SIX,
+    ADDRESS_TEXT,
     ALLOW,
     ALLOW_OPTION,
     ALLOWED,
@@ -54,12 +71,18 @@ from scripts.compatibility.constants import (
     CURRENT_TIME,
     DATABRICKS,
     DIRECT_ONLY,
+    FIRST_ITEM,
     FRACTIONAL_TYPE,
     FROZEN_JSON,
     FROZEN_NUMERIC_RANGE,
     FROZEN_PERCENTILE,
     FROZEN_SORT,
     INTEGER_MAP,
+    IPV4,
+    IPV6,
+    JSON_INPUT,
+    LAMBDA_ARITY,
+    LIST_TRANSFORM,
     LOUD,
     MAP_BUILT,
     MAP_OUTPUT,
@@ -73,6 +96,8 @@ from scripts.compatibility.constants import (
     ROWS,
     SHAPE_ONLY,
     SNOWFLAKE,
+    SQL_NULL,
+    SQL_SELECT,
     SUPPLEMENT,
     UNPROVED,
     UTC,
@@ -258,6 +283,132 @@ def _wrapped_site(row: Row) -> str | None:
     return shared[0]
 
 
+def address_sites(sql: str) -> set[str]:
+    """IP prefix and address raises whose conditions are false for every row the formula reads."""
+    proved: Counter[str] = Counter()
+    rows: list[dict[str, str | int | None]] | None = _fixture(sql)
+    for head in re.finditer(re.escape(ADDRESS_HEAD), sql):
+        end: int = closing(text=sql, start=head.start() + len(LIST_TRANSFORM))
+        proved.update(_formula_sites(expr=sql[head.start() : end + 1], rows=rows))
+    return {tag for tag, count in proved.items() if sql.count("#" + tag) == count}
+
+
+def _formula_sites(*, expr: str, rows: list[dict[str, str | int | None]] | None) -> list[str]:
+    outer: list[str] | None = call(expr=expr, name=LIST_TRANSFORM)
+    if not outer or len(outer) != LAMBDA_ARITY or expr.count(ADDRESS_BINDING) != 1:
+        return []
+    bound: re.Match[str] | None = re.fullmatch(ADDRESS_ROW, outer[0])
+    inner: str = outer[1].removeprefix(ADDRESS_BINDING)
+    each: list[str] | None = call(expr=inner.removesuffix(FIRST_ITEM), name=LIST_TRANSFORM)
+    if not bound or not inner.endswith(FIRST_ITEM) or not each or each[0] != ADDRESS_ITEM:
+        return []
+    case: str = each[1].removeprefix(ADDRESS_TEXT)
+    head: re.Match[str] | None = re.match(ADDRESS_CASE, case)
+    chosen: list[str] | None = branches(case)
+    if not head or not chosen or len(chosen) != ADDRESS_ARMS or chosen[0] != SQL_NULL:
+        return []
+    six: re.Match[str] | None = re.fullmatch(ADDRESS_SIX, chosen[2], re.DOTALL)
+    decided: list[str] | None = branches(six["case"]) if six else None
+    families: list[tuple[int, int]] | None = (
+        _families(bound=bound, rows=rows, patterns=(head[1], six[1], six[3], six[4]))
+        if six
+        else None
+    )
+    if not decided or len(decided) != LAMBDA_ARITY or families is None:
+        return []
+    proved: list[str] = _prefix_sites(text=chosen[1], family=IPV4, families=families)
+    proved.extend(_prefix_sites(text=decided[0], family=IPV6, families=families))
+    raised: re.Match[str] | None = re.fullmatch(ADDRESS_RAISE, decided[1])
+    if raised and all(family for family, _ in families):
+        proved.append(raised[1])
+    return proved
+
+
+def _prefix_sites(*, text: str, family: int, families: list[tuple[int, int]]) -> list[str]:
+    """Prefix raises in one family's branch whose bound holds every prefix that reaches it."""
+    widest: int = max([prefix for kind, prefix in families if kind == family], default=0)
+    lowest: int = min([prefix for kind, prefix in families if kind == family], default=0)
+    return [
+        site[2]
+        for site in re.finditer(ADDRESS_PREFIX, text)
+        if lowest >= 0 and widest <= int(site[1])
+    ]
+
+
+def _families(
+    *,
+    bound: re.Match[str],
+    rows: list[dict[str, str | int | None]] | None,
+    patterns: tuple[str, ...],
+) -> list[tuple[int, int]] | None:
+    """The family and prefix of each row that passes the NULL check; 0 for invalid text."""
+    literal, text_column, number, number_column = bound.groups()
+    if rows is None and (text_column or number_column):
+        return None
+    out: list[tuple[int, int]] = []
+    for row in rows if rows is not None else [{}]:
+        if (text_column and text_column not in row) or (number_column and number_column not in row):
+            return None
+        text: str | int | None = row[text_column] if text_column else literal.replace("''", "'")
+        prefix: str | int | None = row[number_column] if number_column else int(number)
+        if text is None or prefix is None:
+            continue
+        if not isinstance(text, str) or not isinstance(prefix, int):
+            return None
+        if not re.fullmatch(ADDRESS_PRINTABLE, text):
+            return None
+        out.append((_family(text=text.lower(), patterns=patterns), prefix))
+    return out
+
+
+def _family(*, text: str, patterns: tuple[str, ...]) -> int:
+    four, mapped, full, short = patterns
+    if re.fullmatch(four, text):
+        return IPV4
+    spelled: str = re.sub(":" + mapped + r"\Z", ":0:0", text, count=1)
+    if re.fullmatch(full, spelled) or (
+        re.fullmatch(short, spelled) and len(re.findall("[0-9a-f]+", spelled)) < ADDRESS_GROUPS
+    ):
+        return IPV6
+    return 0
+
+
+def _fixture(sql: str) -> list[dict[str, str | int | None]] | None:
+    """The literal cells of each `INPUT` row by column, or None when any cell is computed."""
+    if not sql.startswith(JSON_INPUT):
+        return None
+    body: str = sql[len(JSON_INPUT) : closing(text=sql, start=len(JSON_INPUT) - 1)]
+    blanked: str = masked(body)
+    cuts: list[int] = [m.start() for m in re.finditer(ADDRESS_ROWS, blanked)]
+    parts: list[str] = [
+        body[a:b].removeprefix(ADDRESS_ROWS).removeprefix(SQL_SELECT + " ")
+        for a, b in zip([0, *cuts], [*cuts, len(body)], strict=True)
+    ]
+    cells: list[list[str]] = [call(expr=f"({part})", name="") or [] for part in parts]
+    named: list[re.Match[str] | None] = [re.fullmatch(r'(.*) AS "(\w+)"', c) for c in cells[0]]
+    if not blanked or not all(named) or any(len(row) != len(named) for row in cells):
+        return None
+    names: list[str] = [name[2] for name in named if name]
+    cells[0] = [name[1] for name in named if name]
+    rows: list[dict[str, str | int | None]] = []
+    for row in cells:
+        values: list[tuple[bool, str | int | None]] = [_cell(cell) for cell in row]
+        if not all(read for read, _ in values):
+            return None
+        rows.append(dict(zip(names, [value for _, value in values], strict=True)))
+    return rows
+
+
+def _cell(text: str) -> tuple[bool, str | int | None]:
+    quoted: re.Match[str] | None = re.fullmatch(r"'((?:[^']|'')*)'", text)
+    whole: re.Match[str] | None = re.fullmatch(r"CAST\((-?[0-9]+) AS DECIMAL\([0-9]+,0\)\)", text)
+    if quoted:
+        return True, quoted[1].replace("''", "'")
+    if whole:
+        return True, int(whole[1])
+    return bool(re.fullmatch(r"CAST\(NULL AS (?:VARCHAR|DECIMAL\([0-9]+,0\))\)", text)), None
+
+
 def _guard_gap(
     *,
     conversion: Row,
@@ -325,7 +476,8 @@ def _policy_gap(
         output_site=_array_output_site(
             row=row, program=program, observed=observed, raised=link.get(RAISED)
         ),
-        closed=closed_sites(row=row, program=program, observed=observed),
+        closed=closed_sites(row=row, program=program, observed=observed)
+        | address_sites(conversion.get("sql", "")),
     )
     if guard:
         return guard

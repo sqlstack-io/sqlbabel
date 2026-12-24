@@ -414,6 +414,42 @@ BASE64_LITERAL_SITE: str = (
     r"regexp_full_match\(base64_text, '([^']*)'\) THEN hex\(from_base64\(base64_text\)\) END\)"
     r"\[1\], CAST\(CAST\(CAST\('sqlbabel:100114#([a-f0-9]{12}): "
 )
+ADDRESS_HEAD: str = "list_transform([row(lower("
+ADDRESS_ROW: str = (
+    r"""\[row\(lower\((?:'((?:[^'\\]|'')*)'|"INPUT"\."(\w+)")\), """
+    r"""(?:([0-9]+)|"INPUT"\."(\w+)")\)\]"""
+)
+ADDRESS_PATTERN: str = r"((?:[^'\\]|\\\.)*)"
+ADDRESS_CASE: str = (
+    r"CASE WHEN s IS NULL OR p\[2\] IS NULL THEN NULL WHEN regexp_full_match\(s, '"
+    + ADDRESS_PATTERN
+    + r"'\) THEN "
+)
+ADDRESS_SIX: str = (
+    r"list_transform\(\[regexp_replace\(s, ':"
+    + ADDRESS_PATTERN
+    + r"\$', ':0:0'\)\], lambda h: (?P<case>CASE WHEN regexp_full_match\(h, '"
+    + ADDRESS_PATTERN
+    + r"'\) OR \(regexp_full_match\(h,'"
+    + ADDRESS_PATTERN
+    + r"'\) AND len\(regexp_extract_all\(h,'\[0-9a-f\]\+'\)\) < 8\) THEN .*)\)\[1\]"
+)
+ADDRESS_PREFIX: str = (
+    r"WHEN p\[2\] NOT BETWEEN 0 AND ([0-9]+) THEN CAST\(CAST\("
+    r"""'sqlbabel:937#([a-f0-9]{12}): Invalid IPADDRESS_TRUNC prefix' AS INTEGER\) AS "NULL"\)"""
+)
+ADDRESS_RAISE: str = (
+    r"""CAST\(CAST\('sqlbabel:260026#([a-f0-9]{12}): Invalid IPADDRESS' AS INTEGER\) AS "NULL"\)"""
+)
+ADDRESS_GROUPS: int = 8
+ADDRESS_ARMS: int = 3
+ADDRESS_BINDING: str = "lambda p: "
+ADDRESS_TEXT: str = "lambda s: "
+ADDRESS_ITEM: str = "[p[1]]"
+ADDRESS_PRINTABLE: str = r"[ -~]*"
+ADDRESS_ROWS: str = " UNION ALL SELECT "
+IPV4: int = 4
+IPV6: int = 6
 UNSET_FLAG_SITE: str = (
     r"WHEN NOT true AND ((?:(?!\bWHEN\b|\bTHEN\b).)*?) THEN CAST\(CAST\(CAST\("
     r"'sqlbabel:\d+#([a-f0-9]{12}):"
