@@ -7,6 +7,8 @@ pub(crate) mod clickhouse_dates;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_effects;
 #[cfg(feature = "clickhouse")]
+pub(crate) mod clickhouse_json;
+#[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_lists;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_numeric;

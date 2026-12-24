@@ -18,6 +18,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     last_day, parsed, shifted, truncated, utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_json::{json_call, json_read};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_lists::list_call;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
     float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
@@ -33,7 +34,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION, CLICKHOUSE_JOIN_SETTINGS,
-    JSON_INDEX_DIGITS, MICROS_PER_DAY, QUERY_RULE, TRY_STRPTIME_FUNCTION,
+    MICROS_PER_DAY, QUERY_RULE, TRY_STRPTIME_FUNCTION,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -654,6 +655,21 @@ fn arithmetic(
         let pair = understood(payload, kind, &["this", "operator", "expression"])?;
         let var = understood(&field(pair, "operator")["var"], "var", &["this"])?;
         op = match field(var, "this").as_str() {
+            Some(arrow @ ("->" | "->>")) => {
+                let nodes = [
+                    field(pair, "this").clone(),
+                    field(pair, "expression").clone(),
+                ];
+                let (j, ty) = scalar(&nodes[0], input, log)?;
+                if ty != DuckdbType::Json {
+                    return Err(unsupported("JSON operand"));
+                }
+                let name = match arrow {
+                    "->" => "json_extract",
+                    _ => "json_extract_string",
+                };
+                return json_read(name, (&j, &nodes), input, log);
+            }
             Some("//") => Arith::IntDiv,
             Some("**" | "^") => Arith::Pow,
             _ => return Err(unsupported(kind)),
@@ -935,9 +951,16 @@ fn call(
             ))
         }
         (
-            "json_extract" | "json_extract_string",
+            "json_extract" | "json_extract_string" | "json_extract_path" | "json_extract_path_text",
             [(j, DuckdbType::Json), (_, DuckdbType::Varchar)],
-        ) => json_read(&name, (j, list(call, "args")), input, log),
+        ) => {
+            let read = if name.ends_with("string") || name.ends_with("text") {
+                "json_extract_string"
+            } else {
+                "json_extract"
+            };
+            json_read(read, (j, list(call, "args")), input, log)
+        }
         ("coalesce" | "ifnull", [(a, x), (b, y)]) if x == y => {
             Ok((format!("coalesce({a}, {b})"), *x))
         }
@@ -963,6 +986,9 @@ fn call(
                 _ => format!("position({s}, {p}) > 0"),
             };
             Ok((format!("toBool({test})"), DuckdbType::Boolean))
+        }
+        _ if let Some(converted) = json_call(&name, (&args, list(call, "args")), input, log)? => {
+            Ok(converted)
         }
         _ => match numeric_call(&name, (&args, list(call, "args")), input, log)?.map_or_else(
             || list_call(&name, (&args, list(call, "args")), input, log),
@@ -1064,6 +1090,18 @@ pub(crate) fn scalar(
         }
         Some((kind @ ("like" | "i_like"), payload)) => {
             return like_operator(kind, payload, input, log);
+        }
+        Some(("j_s_o_n_extract", payload)) => {
+            let node = understood(payload, "j_s_o_n_extract", &["this", "expression"])?;
+            let nodes = [
+                field(node, "this").clone(),
+                field(node, "expression").clone(),
+            ];
+            let (j, ty) = scalar(&nodes[0], input, log)?;
+            if ty != DuckdbType::Json {
+                return Err(unsupported("JSON operand"));
+            }
+            return json_read("json_extract", (&j, &nodes), input, log);
         }
         Some(("paren", payload)) => {
             let inner = understood(payload, "paren", &["this"])?;
@@ -1172,117 +1210,6 @@ fn member(input: &Input, column: &str, name: &str) -> Result<(String, DuckdbType
     }
     let read = format!("tupleElement({}, '{field}')", input.column_sql(column)?);
     Ok((typed(&read, *ty)?, *ty))
-}
-
-/// Refuse JSON unless standard with whole integers only: the numbers DuckDB and ClickHouse print alike.
-fn plain_json(text: &str) -> Result<(), Refusal> {
-    if let Err(_error) = serde_json::from_str::<Value>(text) {
-        return Err(unsupported("JSON text"));
-    }
-    let mut in_string = false;
-    let mut escaped = false;
-    let mut number = String::new();
-    for c in text.chars().chain([' ']) {
-        if in_string {
-            escaped = !escaped && c == '\\';
-            in_string = escaped || c != '"';
-            continue;
-        }
-        if c == '-' || c.is_ascii_digit() {
-            number.push(c);
-            continue;
-        }
-        if matches!(c, '.' | 'e' | 'E') && !number.is_empty() {
-            return Err(unsupported("JSON number"));
-        }
-        if !number.is_empty() {
-            json_integer(&number)?;
-            number.clear();
-        }
-        in_string = c == '"';
-    }
-    Ok(())
-}
-
-/// Refuse a JSON integer outside Int64 when negative or outside UInt64 otherwise, which ClickHouse cannot parse.
-fn json_integer(token: &str) -> Result<(), Refusal> {
-    let fits = if token.starts_with('-') {
-        token.parse::<i64>().map(|_| ())
-    } else {
-        token.parse::<u64>().map(|_| ())
-    };
-    fits.map_err(|_| unsupported("JSON number"))
-}
-
-/// A `$.key` or `$.key[n]` path as ClickHouse JSON accessor arguments, whose indexes count from one.
-fn json_path(path: &str) -> Result<(String, Option<u32>), Refusal> {
-    let rest = path
-        .strip_prefix("$.")
-        .ok_or_else(|| unsupported("JSON path"))?;
-    let (key, index) = match rest.split_once('[') {
-        Some((key, tail)) => {
-            let n = tail
-                .strip_suffix(']')
-                .ok_or_else(|| unsupported("JSON path"))?;
-            if n.is_empty()
-                || n.len() >= JSON_INDEX_DIGITS
-                || !n.bytes().all(|b| b.is_ascii_digit())
-            {
-                return Err(unsupported("JSON path"));
-            }
-            let n: u32 = n.parse().map_err(|_| unsupported("JSON path"))?;
-            (key, Some(n + 1))
-        }
-        None => (rest, None),
-    };
-    if key.is_empty()
-        || key.starts_with(|c: char| c.is_ascii_digit())
-        || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-    {
-        return Err(unsupported("JSON path"));
-    }
-    Ok((format!("'{key}'"), index))
-}
-
-/// json_extract and json_extract_string at a simple path: a missing path reads NULL, a null value `null`.
-fn json_read(
-    name: &str,
-    args: (&str, &[Value]),
-    input: &Input,
-    log: &ProvenanceLog,
-) -> Result<(String, DuckdbType), Refusal> {
-    let (j, nodes) = args;
-    let [document, path] = nodes else {
-        return Err(unsupported(name));
-    };
-    let Some(Constant::Text(path)) = literal(path, log)?.constant else {
-        return Err(unsupported("JSON path"));
-    };
-    let (key, index) = json_path(&path)?;
-    let at = match index {
-        Some(n) => format!("{key}, {n}"),
-        None => key.clone(),
-    };
-    for value in input.values(document, log)? {
-        match value {
-            Constant::Null => {}
-            Constant::Text(text) => plain_json(&text)?,
-            _ => return Err(unsupported("JSON text")),
-        }
-    }
-    let has = match index {
-        Some(_) => format!("(JSONType({j}, {key}) = 'Array' AND JSONHas({j}, {at}))"),
-        None => format!("JSONHas({j}, {at})"),
-    };
-    if matches!(name, "json_extract") {
-        let raw = format!("if({has}, JSONExtractRaw({j}, {at}), NULL)");
-        return Ok((typed(&raw, DuckdbType::Json)?, DuckdbType::Json));
-    }
-    let kind = format!("JSONType({j}, {at})");
-    let text = format!(
-        "if({has} AND {kind} != 'Null', if({kind} = 'String', JSONExtractString({j}, {at}), JSONExtractRaw({j}, {at})), NULL)"
-    );
-    Ok((typed(&text, DuckdbType::Varchar)?, DuckdbType::Varchar))
 }
 
 /// Whether a node builds a DuckDB map, possibly in parentheses.
