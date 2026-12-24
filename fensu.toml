@@ -100,6 +100,12 @@ rule = "FPRSL105"
 path = "crates/sqlbabel-syntax/src/guard/main/enforce_lexed_tokens.rs"
 reason = "imported by SQLClean's lint engine (crates/sqlclean-lint/src/lint/_helpers/parsing.rs), outside this repository"
 
+# SQLBuild reads function signature and cast types through this entry, from its own repository.
+[[targets.rust.rule_exceptions]]
+rule = "FPRSL105"
+path = "crates/sqlbabel-parse/src/parsing/main/parse_type.rs"
+reason = "the standalone type reader for SQLBuild's type checks, which import it from outside this repository"
+
 # The evidence policy sits at the crate root, where `cargo package` keeps it and the evidence commands
 # read it, so the constant that compiles it in reaches outside src/policy/.
 [[targets.rust.rule_exceptions]]

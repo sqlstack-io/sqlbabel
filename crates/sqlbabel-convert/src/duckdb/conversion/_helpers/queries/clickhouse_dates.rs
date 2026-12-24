@@ -5,7 +5,13 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
     civil_from_days, days_from_civil, days_in_month, instant_literal, naive_instant,
 };
-use crate::duckdb::conversion::_helpers::queries::clickhouse::{temporal_text, unsupported};
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+
+use crate::duckdb::conversion::_helpers::queries::clickhouse::{
+    Input, literal, scalar, temporal_text, typed, unsupported,
+};
+use crate::duckdb::conversion::_helpers::support::tree::{field, understood};
 use crate::duckdb::conversion::constants::{
     CLICKHOUSE_FIRST_DAY, CLICKHOUSE_INTERVAL_TUPLE, CLICKHOUSE_LAST_DAY, HOURS_PER_DAY,
     MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MILLISECOND, MICROS_PER_MINUTE, MICROS_PER_SECOND,
@@ -567,4 +573,26 @@ pub(crate) fn extract(
         }
     };
     Ok((format!("toInt64({func}({sql}))"), DuckdbType::BIGINT))
+}
+
+/// `x AT TIME ZONE 'UTC'`: a TIMESTAMPTZ's wall-clock time in UTC and a TIMESTAMP read as UTC. Any other zone is refused: DuckDB's and ClickHouse's zone data differ for many zones before 1971 and after 2026, ClickHouse takes zone names only in their exact case, and a wall-clock time a clock change skips or repeats names no single instant.
+pub(crate) fn at_time_zone(
+    payload: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let at = understood(payload, "at_time_zone", &["this", "zone"])?;
+    let Some(Constant::Text(zone)) = literal(field(at, "zone"), log)?.constant else {
+        return Err(unsupported("time zone"));
+    };
+    if !zone.eq_ignore_ascii_case("UTC") {
+        return Err(unsupported("time zone"));
+    }
+    let (x, ty) = scalar(field(at, "this"), input, log)?;
+    let ty = match ty {
+        DuckdbType::TimestampTz => DuckdbType::Timestamp,
+        DuckdbType::Timestamp => DuckdbType::TimestampTz,
+        _ => return Err(unsupported("time zone")),
+    };
+    Ok((typed(&x, ty)?, ty))
 }

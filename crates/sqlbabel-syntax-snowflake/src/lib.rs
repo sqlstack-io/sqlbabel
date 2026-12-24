@@ -14,4 +14,5 @@ pub use crate::parser::main::dialect_tokens::dialect_tokens;
 pub use crate::parser::main::parse_expressions::parse_expressions;
 pub use crate::parser::main::parse_statements::parse_statements;
 pub use crate::parser::main::parse_statements_with::parse_statements_with;
+pub use crate::parser::main::parse_type::parse_type;
 pub use crate::parser::main::tokenize::tokenize;

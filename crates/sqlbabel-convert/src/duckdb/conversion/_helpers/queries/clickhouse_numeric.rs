@@ -25,6 +25,20 @@ pub(crate) fn wider(a: DuckdbType, b: DuckdbType) -> Option<DuckdbType> {
     }
 }
 
+/// Whether `x` is NaN, an infinity or negative zero, each of which DuckDB's math functions and their ClickHouse counterparts carry through alike; NaN's spelling differs, but the readers take both as NaN.
+fn special(x: f64) -> bool {
+    !x.is_finite() || (x == DOUBLE_ZERO && x.is_sign_negative())
+}
+
+/// Whether some known input cell is NaN or infinite, the only source of a NaN that a function computes, whose sign the engines set differently; the finite domains refuse the rest.
+fn holds_non_finite(input: &Input) -> bool {
+    input
+        .rows
+        .iter()
+        .flatten()
+        .any(|cell| matches!(cell.constant, Some(Constant::Double(x)) if !x.is_finite()))
+}
+
 /// Whether a known DOUBLE argument is in a function's finite domain.
 type Domain = fn(f64) -> bool;
 
@@ -101,16 +115,20 @@ fn math_call(
     }
     let rows = |test: &dyn Fn(&[f64]) -> bool| complete.iter().flatten().all(|row| test(row));
     let (sql, domain) = match (name, reals.as_slice()) {
-        (_, [x]) if let Some((func, test)) = math(name) => {
-            (format!("{func}({x})"), rows(&|r: &[f64]| test(r[0])))
-        }
+        (_, [x]) if let Some((func, test)) = math(name) => (
+            format!("{func}({x})"),
+            rows(&|r: &[f64]| {
+                test(r[0])
+                    || (special(r[0]) && !(matches!(name, "lgamma") && r[0] == f64::NEG_INFINITY))
+            }),
+        ),
         ("atan2", [y, x]) => (
             format!("atan2({y}, {x})"),
-            rows(&|r: &[f64]| r.iter().all(|v| v.is_finite())),
+            rows(&|r: &[f64]| !r.iter().all(|v| special(*v))),
         ),
         ("cot", [x]) => (
             format!("divide(1, tan({x}))"),
-            rows(&|r: &[f64]| (DOUBLE_ONE / r[0].tan()).is_finite()),
+            rows(&|r: &[f64]| (DOUBLE_ONE / r[0].tan()).is_finite() || special(r[0])),
         ),
         ("log", [b, x]) => (
             format!("divide(log10({x}), log10({b}))"),
@@ -122,12 +140,15 @@ fn math_call(
         ),
         ("fdiv", [x, y]) => (
             format!("floor(divide({x}, {y}))"),
-            rows(&|r: &[f64]| (r[0] / r[1]).is_finite()),
+            rows(&|r: &[f64]| {
+                (r[0] / r[1]).is_finite()
+                    || (special(r[0]) && r[1].is_finite() && r[1] != DOUBLE_ZERO)
+            }),
         ),
         ("even", [x]) => (
             format!("if({x} < 0, -(ceil(-{x}) + (ceil(-{x}) % 2)), ceil({x}) + (ceil({x}) % 2))"),
             rows(&|r: &[f64]| {
-                r[0].is_finite() && !(r[0] == DOUBLE_ZERO && r[0].is_sign_negative())
+                !r[0].is_infinite() && !(r[0] == DOUBLE_ZERO && r[0].is_sign_negative())
             }),
         ),
         _ => return Ok(None),
@@ -511,6 +532,13 @@ pub(crate) fn numeric_call(
             };
             let items: Vec<&str> = args.iter().map(|(sql, _)| sql.as_str()).collect();
             (typed(&format!("{name}({})", items.join(", ")), ty)?, ty)
+        }
+        ("signbit", [(_, DuckdbType::Double)])
+            if nodes[0].get("column").is_none()
+                && literal(&nodes[0], log).is_err()
+                && holds_non_finite(input) =>
+        {
+            return Err(unsupported("sign of a computed NaN"));
         }
         ("signbit", [(x, DuckdbType::Double)]) => (
             format!("toBool(bitShiftRight(reinterpretAsUInt64({x}), 63))"),

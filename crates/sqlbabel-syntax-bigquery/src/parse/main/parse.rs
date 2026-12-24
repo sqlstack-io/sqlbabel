@@ -1,12 +1,11 @@
 //! `parse`: every statement of a GoogleSQL input, or the error its parser reports.
 
 use sqlbabel_syntax::Expression;
-use sqlbabel_syntax::ExpressionWalk;
 use sqlbabel_syntax::Parsed;
 
 use crate::parse::_helpers::tree::cursor::Parser;
+use crate::parse::_helpers::tree::depth::within_tree_depth;
 use crate::parse::_helpers::tree::nodes::command;
-use crate::parse::constants::{MAX_TREE_DEPTH, TOO_DEEP_MESSAGE, TREE_DROP_FRAME};
 use crate::parse::errors::ParseError;
 use crate::scan::main::scan::scan;
 
@@ -48,24 +47,5 @@ pub fn parse(sql: &str) -> Result<Parsed, ParseError> {
             true => command(&sql[start..end]),
             false => statement,
         });
-    }
-}
-
-/// `statement`, or the depth refusal at `start` when its tree nests past the bound.
-fn within_tree_depth(statement: Expression, start: usize) -> Result<Expression, ParseError> {
-    let depth: usize = statement.tree_depth();
-    match depth > MAX_TREE_DEPTH {
-        false => Ok(statement),
-        true => {
-            stacker::grow(depth.saturating_mul(TREE_DROP_FRAME), move || {
-                drop(statement)
-            });
-            Err(ParseError {
-                message: TOO_DEEP_MESSAGE.to_owned(),
-                position: start,
-                syntax: false,
-                guard: true,
-            })
-        }
     }
 }

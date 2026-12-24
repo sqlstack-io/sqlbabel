@@ -136,7 +136,7 @@ fn known_count(node: &Value, log: &ProvenanceLog) -> Result<i128, Refusal> {
     }
 }
 
-/// DuckDB's functions from lists to a list of the same element type: concatenation, appending and prepending an element, reversal, removal of the last or first element, slices with known positive bounds, resizing with NULL or a known fill, and sorts of integers and text, which both engines order alike with NULLs last; `None` for any other call.
+/// DuckDB's functions from lists to a list of the same element type: concatenation, appending and prepending an element, reversal, removal of the last or first element, slices with known positive bounds, resizing with NULL or a known fill to a known size or to sizes read per row that are each known, not NULL and within DuckDB's limit, and sorts of integers and text, which both engines order alike with NULLs last; `None` for any other call.
 fn list_to_list(
     name: &str,
     (args, nodes): (&[(String, DuckdbType)], &[Value]),
@@ -182,6 +182,24 @@ fn list_to_list(
                 return Err(unsupported("list bound"));
             }
             format!("arraySlice({a}, {begin}, {})", end - begin + 1)
+        }
+        (
+            "list_resize" | "array_resize",
+            [(a, _), (size, DuckdbType::Signed { .. }), rest @ ..],
+        ) if literal(&nodes[1], log).is_err() => {
+            let sizes = input.values(&nodes[1], log)?;
+            if !sizes
+                .iter()
+                .all(|n| matches!(n, Constant::Int(n) if (0..=LIST_LENGTH_LIMIT).contains(n)))
+            {
+                return Err(unsupported("list bound"));
+            }
+            let size = format!("toUInt64(assumeNotNull({size}))");
+            match rest {
+                [] => format!("arrayResize({a}, {size}, NULL)"),
+                [(fill, q)] if *q == item => format!("arrayResize({a}, {size}, {fill})"),
+                _ => return Err(unsupported(name)),
+            }
         }
         ("list_resize" | "array_resize", [(a, _), _, rest @ ..]) => {
             let size = known_count(&nodes[1], log)?;
@@ -262,4 +280,45 @@ fn list_scalar(
         _ => return Ok(None),
     };
     Ok(Some((typed(&sql, result)?, result)))
+}
+
+/// `list[start:end:step]` and `array_slice` of a list: 1-based inclusive bounds, a negative one counted from the end and an absent end the last element, every step-th element from the start kept. Bounds must be known integers; an end below -1, a NULL bound and a step below 1 are refused.
+pub(crate) fn list_slice(
+    (list, ty): (&str, DuckdbType),
+    (start, end, step): (Option<&Value>, Option<&Value>, Option<&Value>),
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    if !matches!(ty, DuckdbType::List(_)) {
+        return Err(unsupported("slice"));
+    }
+    let known = |bound: Option<&Value>| -> Result<Option<i128>, Refusal> {
+        match bound.map(|node| literal(node, log)).transpose()? {
+            None => Ok(None),
+            Some(value) => match value.constant {
+                Some(Constant::Int(n)) if n.abs() <= LIST_LENGTH_LIMIT => Ok(Some(n)),
+                _ => Err(unsupported("list bound")),
+            },
+        }
+    };
+    let n = format!("length({list})");
+    let low = match known(start)? {
+        Some(s) if s > 0 => s.to_string(),
+        Some(s) if s < 0 => format!("greatest(1, {n} + {})", s + 1),
+        _ => "1".to_owned(),
+    };
+    let high = match known(end)? {
+        Some(e) if e > 0 => e.to_string(),
+        Some(0) => "0".to_owned(),
+        Some(-1) | None => n,
+        Some(_) => return Err(unsupported("list bound")),
+    };
+    let step = match known(step)? {
+        Some(step) if step >= 1 => step,
+        None => 1,
+        Some(_) => return Err(unsupported("slice step")),
+    };
+    let sql = format!(
+        "arrayFilter((e, i) -> i >= {low} AND i <= {high} AND (i - {low}) % {step} = 0, {list}, arrayEnumerate({list}))"
+    );
+    Ok((typed(&sql, ty)?, ty))
 }
