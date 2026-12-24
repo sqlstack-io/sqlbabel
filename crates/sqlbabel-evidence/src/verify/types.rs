@@ -18,6 +18,11 @@ pub trait CaseConverter: std::fmt::Debug + Sync {
         None
     }
 
+    /// The result columns of `case` converted that hold bytes, which a target recording only text records in hex.
+    fn binary_columns(&self, _case: &LoadedCase) -> Vec<String> {
+        Vec::new()
+    }
+
     /// The conversion of an effect case: its setup, statements and probes; a converter without effect rules refuses.
     fn convert_effect(&self, _case: &LoadedCase) -> EffectConversion {
         EffectConversion::Refused {

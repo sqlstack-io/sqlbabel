@@ -20,7 +20,7 @@ use crate::cli::_helpers::pending_command::{
     import_postgres_command, import_sqlite_command, pending_command,
 };
 use crate::cli::_helpers::review_command::review_command;
-use crate::cli::_helpers::verify_command::{compare_command, verify_command};
+use crate::cli::_helpers::verify_command::{compare_command, step_proofs_command, verify_command};
 use crate::cli::models::{Cli, Command};
 use crate::terminal::main::colored_stream::colored_stream;
 
@@ -69,6 +69,7 @@ fn run_command(
         Command::Check(arguments) => check_command(arguments, stdout, stderr, palette),
         Command::Compare(arguments) => compare_command(arguments, stdout, stderr),
         Command::Explain(arguments) => explain_command(arguments, stdout, stderr),
+        Command::StepProofs(arguments) => step_proofs_command(arguments, stdout, stderr),
         Command::Audit(arguments) => match (&arguments.sample, arguments.errors) {
             (Some(sample), _) => audit_sample_command(arguments, sample, stderr),
             (None, true) => audit_errors_command(arguments, stderr),

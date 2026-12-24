@@ -18,7 +18,9 @@ from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 
 
-def route_forms(*, index: Row, cases: dict[str, Row]) -> dict[str, Row]:
+def route_forms(
+    *, index: Row, cases: dict[str, Row], proven: frozenset[str] = frozenset()
+) -> dict[str, Row]:
     required: dict[str, list[Row]] = defaultdict(list)
     refs: dict[str, set[str]] = defaultdict(set)
     effects: set[str] = set()
@@ -53,12 +55,14 @@ def route_forms(*, index: Row, cases: dict[str, Row]) -> dict[str, Row]:
             ref for ref in linked if cases[ref]["reason"] not in (ROWS, EMPTY, MATCHING_ERROR)
         )
         witnesses: int = sum(cases[ref]["reason"] == ROWS for ref in linked)
+        unproven: list[str] = unproven_steps(linked=linked, cases=cases, proven=proven)
         state: str = "partial" if linked else UNMEASURED
         if (
             witnesses
             and not gaps
             and required[key]
             and not missing
+            and not unproven
             and entry["state"].startswith(MATCH)
         ):
             state = CANDIDATE
@@ -69,5 +73,14 @@ def route_forms(*, index: Row, cases: dict[str, Row]) -> dict[str, Row]:
             "missing_obligations": missing,
             "unmet_cases": gaps,
             "obligations": len(required[key]),
+            **({"unproven_steps": unproven} if unproven else {}),
         }
     return result
+
+
+def unproven_steps(*, linked: set[str], cases: dict[str, Row], proven: frozenset[str]) -> list[str]:
+    """Return the steps the linked cases' conversions use that the writer has not proven."""
+    used: set[str] = set()
+    for ref in linked:
+        used.update(cases[ref].get("steps", ()))
+    return sorted(used - proven)

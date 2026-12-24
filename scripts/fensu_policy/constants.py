@@ -182,3 +182,32 @@ DIALECT_REGISTRIES: RuleOption[tuple[str, ...]] = RuleOption.string_list(
         'when a #[cfg(feature = "<dialect>")] attribute gates the line or sits directly above it.'
     ),
 )
+
+BLOCKS_CRATE: str = "sqlbabel_blocks"
+BLOCKS_CRATE_PATH: str = "crates/sqlbabel-blocks/src"
+MAIN_MODULE_PARTS: int = 2
+BLOCKS_MAIN_FOLDER: str = "main"
+BUILDING_BLOCK_CALL: str = "building_block("
+
+DEFAULT_WRITER_ROOTS: tuple[str, ...] = (
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries",
+)
+
+WRITER_ROOTS: RuleOption[tuple[str, ...]] = RuleOption.string_list(
+    name="writer_roots",
+    default=DEFAULT_WRITER_ROOTS,
+    description=(
+        "Folders of writer code, which lowers named steps and DuckDB nodes and never expands a "
+        "reader's building block itself."
+    ),
+)
+
+STEP_SHIMS: RuleOption[tuple[str, ...]] = RuleOption.string_list(
+    name="step_shims",
+    default=(),
+    description=(
+        "Writer files still allowed to import building-block expansions until their family's "
+        "reader emits step nodes. The list only shrinks: a file that no longer imports one fails."
+    ),
+)

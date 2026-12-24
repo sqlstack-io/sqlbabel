@@ -74,6 +74,8 @@ pub enum Command {
     Compare(CompareArguments),
     /// Explain a diagnostic code such as `SBL0203`, a known difference such as `hash`, or a helper macro.
     Explain(ExplainArguments),
+    /// Check that every registered step is proven or refused by name for every writer, from a pinned evidence checkout.
+    StepProofs(StepProofsArguments),
 }
 
 /// Arguments of `sqlbabel explain`.
@@ -88,6 +90,14 @@ pub struct ExplainArguments {
     /// List every diagnostic code with its name and title.
     #[arg(long, conflicts_with = "code")]
     pub codes: bool,
+}
+
+/// Arguments of `sqlbabel step-proofs`.
+#[derive(Debug, Args)]
+pub struct StepProofsArguments {
+    /// The evidence checkout holding `steps/<writer>/<step>/` proofs and each writer's `refusals.toml`.
+    #[arg(long)]
+    pub evidence: PathBuf,
 }
 
 /// Arguments of `sqlbabel compare`.

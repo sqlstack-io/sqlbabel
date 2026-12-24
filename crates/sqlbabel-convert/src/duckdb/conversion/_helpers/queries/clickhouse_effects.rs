@@ -14,7 +14,9 @@ use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope};
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, refused, understood,
 };
-use crate::duckdb::conversion::constants::{CLICKHOUSE_TABLE_ENGINE, MAX_TREE_DEPTH};
+use crate::duckdb::conversion::constants::{
+    CLICKHOUSE_TABLE_ENGINE, CLICKHOUSE_TEXT_DOUBLE, MAX_TREE_DEPTH,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
 
 /// Why the writer refuses a table constraint.
@@ -1180,7 +1182,7 @@ fn column_type(ty: DuckdbType) -> Result<String, Refusal> {
         .ok_or_else(|| unsupported("column type"))
 }
 
-/// Each statement as ClickHouse SQL, over the tables the ones before it left, and the tables after the last.
+/// Each statement as ClickHouse SQL, over the tables the ones before it left, and the tables after the last; a statement that changes data takes no query settings, so it refuses text read as DOUBLE, which the default parser rounds.
 pub(crate) fn converted(
     items: &[Expression],
     mut tables: Tables,
@@ -1189,6 +1191,9 @@ pub(crate) fn converted(
     let mut sql: Vec<String> = Vec::with_capacity(items.len());
     for item in items {
         let (one, after) = statement(item, tables, log)?;
+        if one.contains(CLICKHOUSE_TEXT_DOUBLE) {
+            return Err(unsupported("cast"));
+        }
         sql.push(one);
         tables = after;
     }

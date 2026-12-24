@@ -1,11 +1,14 @@
 //! `convert_statement`: DuckDB SQL for one canonical Snowflake query, or the first refusal.
 
+use std::collections::BTreeSet;
+
 use crate::snowflake::conversion::_helpers::support::typed_leaves::checked;
 use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
 use sqlbabel_blocks::checking::main::check_printed::check_printed;
 use sqlbabel_blocks::checking::main::check_unbound::check_unbound;
 use sqlbabel_blocks::held::main::variant_written::variant_written;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
+use sqlbabel_blocks::steps::main::sites::sites;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -23,7 +26,7 @@ use crate::snowflake::conversion::_helpers::support::locations::Locator;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, StatementTracks};
 use crate::snowflake::conversion::_helpers::support::tree::{node_construct, session_tree};
 use crate::snowflake::conversion::constants::{NULL_BRANCHES, OUTPUT_ALIAS, XML_TEXT};
-use crate::snowflake::conversion::models::{ConversionOptions, Converted};
+use crate::snowflake::conversion::models::{ConversionOptions, Converted, Finished};
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_semantics::schemas::models::Holding;
 use sqlbabel_semantics::snowflake::types::models::TypedLeaves;
@@ -69,7 +72,12 @@ pub fn convert_statement(
         sql = format!("SELECT * RENAME ({private} AS {public}) FROM ({sql}) AS {OUTPUT_ALIAS}");
         columns[index].name = name;
     }
-    let (sql, raises) = locator.finished(&sql, &tree);
+    let Finished {
+        sql,
+        raises,
+        step_sites,
+        steps,
+    } = finished(&sql, (&locator, &tree), &log)?;
     for column in &mut columns {
         if column.data_type == SnowflakeType::Null {
             column.data_type = SnowflakeType::Varchar;
@@ -105,7 +113,31 @@ pub fn convert_statement(
         python_table_functions,
         columns,
         divergence_uses: log.divergence_uses(),
+        steps,
+        step_sites,
         provenance: log.finish(),
+    })
+}
+
+/// The SQL with its raise IDs placed and its step markers stripped, where each raise comes from, and its step sites and steps.
+fn finished(
+    sql: &str,
+    (locator, tree): (&Locator<'_>, &serde_json::Value),
+    log: &ProvenanceLog,
+) -> Result<Finished, Refusal> {
+    let (sql, raises) = locator.finished(sql, tree);
+    let (sql, step_sites) = sites(&sql, log).map_err(|reason| {
+        locator.placed(
+            outside_conditions(node_construct("statement"), reason),
+            tree,
+        )
+    })?;
+    let steps: BTreeSet<String> = step_sites.iter().map(|site| site.step.clone()).collect();
+    Ok(Finished {
+        sql,
+        raises,
+        step_sites,
+        steps: steps.into_iter().collect(),
     })
 }
 

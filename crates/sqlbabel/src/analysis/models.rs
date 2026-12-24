@@ -41,7 +41,9 @@ use crate::analysis::_helpers::dialects::clickhouse::{
 use crate::analysis::_helpers::dialects::databricks::{
     databricks_conversion, databricks_effect_conversion, databricks_source_types,
 };
-use crate::analysis::_helpers::dialects::duckdb::{duckdb_conversion, duckdb_effect_conversion};
+use crate::analysis::_helpers::dialects::duckdb::{
+    duckdb_binary_columns, duckdb_conversion, duckdb_effect_conversion,
+};
 use crate::analysis::_helpers::dialects::postgres::{
     postgres_conversion, postgres_effect_conversion, postgres_source_types,
 };
@@ -394,6 +396,13 @@ impl CaseConverter for PipelineConverter {
                 reasons: reasons.into_iter().collect(),
                 constructs: constructs.into_iter().collect(),
             },
+        }
+    }
+
+    fn binary_columns(&self, case: &LoadedCase) -> Vec<String> {
+        match case.source_dialect {
+            EvidenceDialect::Duckdb => duckdb_binary_columns(case, self.duckdb_target),
+            _ => Vec::new(),
         }
     }
 

@@ -16,6 +16,41 @@ const EFFECT_SETUP: [&str; 2] = [
 fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
     let test_cases = [
         ConvertTestCase {
+            description: "a Julian day before 1970 keeps its day's fraction, where an unsigned divisor would wrap the negative microseconds",
+            query: "WITH t(i,x) AS (VALUES (1,TIMESTAMP '1969-12-31 23:59:59.5')) SELECT julian(x) AS r FROM t ORDER BY i",
+            expected_sql: "positiveModulo(toUnixTimestamp64Micro(`src`.`x`), toInt64(86400000000))",
+        },
+        ConvertTestCase {
+            description: "adding interval columns adds months, days and microseconds apart, raising past DuckDB's field ranges",
+            query: "WITH t(i,a,b) AS (VALUES (1,INTERVAL '1 day',INTERVAL '2 hours')) SELECT a + b AS r FROM t ORDER BY i",
+            expected_sql: "accurateCast(tupleElement(`src`.`a`, 2) + tupleElement(`src`.`b`, 2), 'Nullable(Int32)')",
+        },
+        ConvertTestCase {
+            description: "a NULL time_bucket width is a NULL bucket, where ClickHouse's greatest would skip it and keep the stamp",
+            query: "WITH t(i,w,x) AS (VALUES (1,INTERVAL '1 day',TIMESTAMP '2020-01-01 10:00:00'),(2,NULL,TIMESTAMP '2020-01-01 10:00:00')) SELECT time_bucket(w, x) AS r FROM t ORDER BY i",
+            expected_sql: "if(isNull(tupleElement(`src`.`w`, 1)), NULL, addMicroseconds(",
+        },
+        ConvertTestCase {
+            description: "string_split raises a named error on a NULL input, where DuckDB returns a NULL list ClickHouse cannot hold",
+            query: "WITH t(i,s) AS (VALUES (1,'a,b')) SELECT string_split(s, ',') AS r FROM t ORDER BY i",
+            expected_sql: "splitByString(',', ifNull(`src`.`s`, toString(throwIf(isNull(`src`.`s`), 'DuckDB returns a NULL list for this NULL input",
+        },
+        ConvertTestCase {
+            description: "json_keys raises a named error for a document without the path, where DuckDB returns a NULL list",
+            query: "WITH t(i,j) AS (VALUES (1,'{\"b\": {\"x\": 1}}'::JSON)) SELECT json_keys(j, '$.b') AS r FROM t ORDER BY i",
+            expected_sql: "throwIf(NOT ifNull(JSONHas(`src`.`j`, 'b'), 0), 'DuckDB returns a NULL list for a JSON document without this path",
+        },
+        ConvertTestCase {
+            description: "row builds an unnamed tuple of its typed members",
+            query: "WITH t(i,x,y) AS (VALUES (1,7::BIGINT,'x')) SELECT row(x, y) AS r FROM t ORDER BY i",
+            expected_sql: "SELECT tuple(CAST(`src`.`x` AS Nullable(Int64)), CAST(`src`.`y` AS Nullable(String))) AS `r`",
+        },
+        ConvertTestCase {
+            description: "struct_position of a text needle tests the VARCHAR members alone and finds none as NULL",
+            query: "WITH t(i,x,y) AS (VALUES (1,7::BIGINT,'x')) SELECT struct_position(row(x, y), 'x') AS r FROM t ORDER BY i",
+            expected_sql: "multiIf(ifNull(CAST(`src`.`y` AS Nullable(String)) = 'x', 0), 2, NULL)",
+        },
+        ConvertTestCase {
             description: "a negative list index counts from the end and an index past either end reads NULL",
             query: "WITH t(i,x,n) AS (VALUES (1,[1,2,3],-1),(2,[NULL,5],4)) SELECT x[n] AS r FROM t ORDER BY i",
             expected_sql: "CAST(if(abs(`src`.`n`) <= length(`src`.`x`), arrayElement(`src`.`x`, `src`.`n`), NULL) AS Nullable(Int32))",
@@ -118,7 +153,7 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
         ConvertTestCase {
             description: "a regular-expression extraction wraps the pattern in a group, since ClickHouse's extractAll returns a pattern's first group",
             query: "WITH t(i,s) AS (VALUES (1,'a1b22')) SELECT regexp_extract_all(s, '[a-z]([0-9]+)') AS r FROM t ORDER BY i",
-            expected_sql: r"extractAllGroupsHorizontal(assumeNotNull(`src`.`s`), '(?-s)([a-z]([0-9]+))')[1]",
+            expected_sql: r"'DuckDB returns a NULL list for this NULL input, and ClickHouse has no NULL array'))), '(?-s)([a-z]([0-9]+))')[1]",
         },
         ConvertTestCase {
             description: "DuckDB divides integers as DOUBLEs with `/`",
@@ -180,6 +215,36 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             query: "WITH t(x) AS (VALUES (1), (NULL)) SELECT CASE WHEN x > 0 THEN x ELSE 0 END AS r FROM t",
             expected_sql: "if((`src`.`x` > ",
         },
+        ConvertTestCase {
+            description: "ClickHouse's default parser reads '1.68' an ulp away, so text read as DOUBLE parses precisely",
+            query: "WITH t(i,s) AS (VALUES (1,'1.68')) SELECT CAST(s AS DOUBLE) AS r FROM t ORDER BY i",
+            expected_sql: "toFloat64OrNull(`src`.`s`) AS Nullable(Float64)) AS `r` FROM (SELECT CAST(1 AS Nullable(Int32)) AS `i`, CAST('1.68' AS Nullable(String)) AS `s`) AS `src` ORDER BY `src`.`i` ASC NULLS LAST SETTINGS precise_float_parsing = 1",
+        },
+        ConvertTestCase {
+            description: "DuckDB rounds text past a DECIMAL's scale half away from zero, where ClickHouse truncates",
+            query: "WITH t(i,s) AS (VALUES (1,'-0.125'),(2,'1.005')) SELECT CAST(s AS DECIMAL(10,2)) AS r FROM t ORDER BY i",
+            expected_sql: "CAST(round(toDecimal128(`src`.`s`, 3), 2) AS Nullable(Decimal(10, 2)))",
+        },
+        ConvertTestCase {
+            description: "a computed UBIGINT narrows to BIGINT through accurateCast, which raises on overflow as DuckDB does",
+            query: "WITH t(i,x) AS (VALUES (1,2)) SELECT CAST(cardinality(MAP {'b': x, 'a': 4}) AS BIGINT) AS r FROM t ORDER BY i",
+            expected_sql: "accurateCast(",
+        },
+        ConvertTestCase {
+            description: "a list containment operator converts as the list function it stands for",
+            query: "WITH t(i,a,b) AS (VALUES (1,[1,2],[2])) SELECT a <@ b AS r FROM t ORDER BY i",
+            expected_sql: "toBool(hasAll(`src`.`b`, `src`.`a`))",
+        },
+        ConvertTestCase {
+            description: "a TIME minus an interval wraps around midnight, with a day's microseconds kept signed",
+            query: "WITH t(i,x,v) AS (VALUES (1,TIME '01:00:00',INTERVAL 2 HOUR)) SELECT x - v AS r FROM t ORDER BY i",
+            expected_sql: "positiveModulo(toInt64(CAST(`src`.`x` AS Decimal64(6)) * 1000000) - ",
+        },
+        ConvertTestCase {
+            description: "a constant range reads as its BIGINT rows, the stop left out",
+            query: "SELECT * FROM range(5, 0, -2) ORDER BY ALL",
+            expected_sql: "(SELECT CAST(5 AS Nullable(Int64)) AS `range` UNION ALL SELECT CAST(3 AS Nullable(Int64)) AS `range` UNION ALL SELECT CAST(1 AS Nullable(Int64)) AS `range`) AS `src`",
+        },
     ];
     for test_case in test_cases {
         let result = analyze_clickhouse(test_case.query);
@@ -195,6 +260,31 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
 fn given_unproven_inputs_when_converting_then_refuse() {
     let test_cases = [
         RefuseTestCase {
+            description: "age reads the current time, which a recorded result cannot repeat",
+            query: "WITH t(i,x) AS (VALUES (1,TIMESTAMP '2020-01-01 10:00:00')) SELECT age(x) AS r FROM t ORDER BY i",
+            expected_reason: "age, which reads the current time",
+        },
+        RefuseTestCase {
+            description: "a cast of a row that changes a member's type has no tuple conversion yet",
+            query: "WITH t(i,x,y) AS (VALUES (1,7::BIGINT,'x')) SELECT CAST(ROW(x, y) AS TUPLE(INTEGER, VARCHAR)) AS r FROM t ORDER BY i",
+            expected_reason: "struct cast",
+        },
+        RefuseTestCase {
+            description: "DuckDB compares a numeric needle with numeric members by its own promotions",
+            query: "WITH t(i,x,y) AS (VALUES (1,7::BIGINT,'x')) SELECT struct_contains(row(x, y), 7) AS r FROM t ORDER BY i",
+            expected_reason: "struct search needle",
+        },
+        RefuseTestCase {
+            description: "a named struct's tuple does not read back as DuckDB's struct",
+            query: "WITH t(i,s) AS (VALUES (1,{'a': 1})) SELECT s AS r FROM t ORDER BY i",
+            expected_reason: "struct result",
+        },
+        RefuseTestCase {
+            description: "ClickHouse has no nullable tuple",
+            query: "WITH t(i,s) AS (VALUES (1,{'a': 1}),(2,NULL)) SELECT s.a AS r FROM t ORDER BY i",
+            expected_reason: "NULL struct",
+        },
+        RefuseTestCase {
             description: "DuckDB rejects a row field past the last one",
             query: "WITH t(i,x,y) AS (VALUES (1,2,'a')) SELECT row(x,y)[3] AS r FROM t ORDER BY i",
             expected_reason: "row field",
@@ -203,6 +293,26 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "ClickHouse has no nullable array",
             query: "WITH t(i,x) AS (VALUES (1,[1]),(2,NULL)) SELECT length(x) AS r FROM t ORDER BY i",
             expected_reason: "NULL list",
+        },
+        RefuseTestCase {
+            description: "DuckDB raises on bit strings of different lengths, which ClickHouse would pair by position",
+            query: "WITH t(i,s) AS (VALUES (1,'01011')) SELECT CAST((CAST(s AS BIT) & CAST('110' AS BIT)) AS VARCHAR) AS r FROM t ORDER BY i",
+            expected_reason: "bit lengths",
+        },
+        RefuseTestCase {
+            description: "DuckDB reads empty text as the bit 0, which ClickHouse's text keeps empty",
+            query: "WITH t(i,s) AS (VALUES (1,'')) SELECT CAST(CAST(s AS BIT) AS VARCHAR) AS r FROM t ORDER BY i",
+            expected_reason: "bit text",
+        },
+        RefuseTestCase {
+            description: "a bare BIT result has no ClickHouse type that compares with DuckDB's BIT",
+            query: "WITH t(i,s) AS (VALUES (1,'01')) SELECT CAST(s AS BIT) AS r FROM t ORDER BY i",
+            expected_reason: "BIT result",
+        },
+        RefuseTestCase {
+            description: "DuckDB's decode raises on bytes that are not UTF-8, which ClickHouse returns",
+            query: "WITH t(i,b) AS (VALUES (1,'\\xFF'::BLOB)) SELECT decode(b) AS r FROM t ORDER BY i",
+            expected_reason: "decode of non-UTF-8 bytes",
         },
         RefuseTestCase {
             description: "DuckDB accepts a trailing comma as valid JSON, which ClickHouse rejects",
@@ -443,6 +553,31 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "ClickHouse clamps a month added past 2299 even when the days bring it back",
             query: "WITH t(i,x,y) AS (VALUES (1,DATE '2299-12-15',INTERVAL '1 month -30 days')) SELECT x + y AS r FROM t ORDER BY i",
             expected_reason: "calendar range",
+        },
+        RefuseTestCase {
+            description: "ClickHouse reads 'on' as true, where DuckDB rejects it",
+            query: "WITH t(i,s) AS (VALUES (1,'on')) SELECT CAST(s AS BOOLEAN) AS r FROM t ORDER BY i",
+            expected_reason: "DuckDB cast range",
+        },
+        RefuseTestCase {
+            description: "ClickHouse clamps a date before 1900 to its first day, where DuckDB keeps it",
+            query: "WITH t(i,s) AS (VALUES (1,'1899-12-31')) SELECT CAST(s AS DATE) AS r FROM t ORDER BY i",
+            expected_reason: "DuckDB cast range",
+        },
+        RefuseTestCase {
+            description: "DuckDB's TRY_CAST reads '-0' as an unsigned zero, which ClickHouse reads as NULL",
+            query: "WITH t(i,s) AS (VALUES (1,'-0')) SELECT TRY_CAST(s AS UTINYINT) AS r FROM t ORDER BY i",
+            expected_reason: "DuckDB try_cast",
+        },
+        RefuseTestCase {
+            description: "DuckDB's catalog functions read DuckDB's own state",
+            query: "SELECT table_name AS r FROM duckdb_tables()",
+            expected_reason: "DuckDB's own catalog",
+        },
+        RefuseTestCase {
+            description: "a range whose step is a month, which varies in length, refuses",
+            query: "SELECT * FROM range(TIMESTAMP '2016-01-31 00:00:00', TIMESTAMP '2016-06-01 00:00:00', INTERVAL 1 MONTH)",
+            expected_reason: "series step",
         },
     ];
     for test_case in test_cases {

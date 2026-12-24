@@ -409,6 +409,32 @@ pub const CLICKHOUSE_DECIMAL_PRECISION: u8 = 19;
 pub const CLICKHOUSE_DECIMAL_OPERAND_PRECISION: u8 = 18;
 /// Query settings a ClickHouse join needs: unmatched outer-join columns read NULL, not a default.
 pub const CLICKHOUSE_JOIN_SETTINGS: &str = " SETTINGS join_use_nulls = 1";
+/// DuckDB table functions, besides its `duckdb_`, `pragma_`, `parquet_` and `read_` families, that read DuckDB's own catalog, settings, logs, files or SQL text.
+pub const DUCKDB_STATE_FUNCTIONS: &[&str] = &[
+    "check_peg_parser",
+    "checkpoint",
+    "disable_logging",
+    "enable_logging",
+    "force_checkpoint",
+    "glob",
+    "icu_calendar_names",
+    "json_execute_serialized_sql",
+    "pg_timezone_names",
+    "query",
+    "query_table",
+    "sniff_csv",
+    "sql_tokenize",
+    "truncate_duckdb_logs",
+    "which_secret",
+];
+/// Why the ClickHouse writer refuses those table functions.
+pub const DUCKDB_STATE_REASON: &str = "the table function reads DuckDB's own catalog, settings, logs, files or SQL text, which have no ClickHouse counterpart";
+/// The most rows the ClickHouse writer spells out for a constant range, generate_series or unnest.
+pub const CLICKHOUSE_SERIES_LIMIT: usize = 1_000;
+/// The function the writer parses VARCHAR as DOUBLE with, used nowhere else, so a statement that holds it is known to need precise parsing.
+pub const CLICKHOUSE_TEXT_DOUBLE: &str = "toFloat64OrNull(";
+/// The setting under which ClickHouse parses text as the nearest DOUBLE; its default parser can land an ulp away even for `1.68`.
+pub const CLICKHOUSE_PRECISE_FLOATS: &str = "precise_float_parsing = 1";
 /// The engine of a table an effect case creates: Memory applies an `ALTER TABLE` mutation before the statement returns.
 pub const CLICKHOUSE_TABLE_ENGINE: &str = "ENGINE = Memory";
 /// The ClickHouse type an INTERVAL input column is stored as: DuckDB's months, days and microseconds kept apart.
@@ -424,6 +450,19 @@ pub const SECONDS_PER_YEAR: i64 = 31_557_600;
 pub const SECONDS_PER_MONTH: i64 = 2_592_000;
 /// The seconds in a day.
 pub const SECONDS_PER_DAY: i64 = 86_400;
+/// The Julian day number of 1970-01-01, which DuckDB's julian adds to a date's day count.
+pub const JULIAN_DAY_OF_UNIX_EPOCH: i64 = 2_440_588;
+/// The error a converted list function raises on a NULL input, for which DuckDB returns a NULL list and ClickHouse has no NULL array.
+pub const CLICKHOUSE_NULL_LIST_ERROR: &str =
+    "DuckDB returns a NULL list for this NULL input, and ClickHouse has no NULL array";
+/// The error json_keys raises on ClickHouse where DuckDB returns a NULL list for a document without the path.
+pub const CLICKHOUSE_NULL_KEYS_ERROR: &str = "DuckDB returns a NULL list for a JSON document without this path, and ClickHouse has no NULL array";
+/// The year DuckDB's time_bucket counts month widths from, its default origin 2000-01-01.
+pub const BUCKET_ORIGIN_YEAR: i64 = 2_000;
+/// The day DuckDB's time_bucket counts day and time widths from, Monday 2000-01-03, in days after 1970-01-01.
+pub const BUCKET_ORIGIN_DAY: i64 = 10_959;
+/// The nanoseconds in a microsecond, which DuckDB's epoch_ns multiplies a timestamp's microseconds by.
+pub const NANOS_PER_MICRO: i64 = 1_000;
 /// One more than the digits a JSON path index may have.
 pub const JSON_INDEX_DIGITS: usize = 10;
 /// The statement API saturates Databricks day-time intervals outside signed nanoseconds.
@@ -610,6 +649,22 @@ pub const URL_DECODE_ERROR_END: &str = "\" using URL decoding - decoded value is
 pub const TRY_CAST_KIND: &str = "try_cast";
 /// The most digits a DuckDB DECIMAL holds.
 pub const MAX_DECIMAL_PRECISION: u8 = 38;
+/// The most exponent digits a DOUBLE spelling the ClickHouse writer casts may have.
+pub const MAX_EXPONENT_DIGITS: usize = 3;
+/// The length of a `YYYY-MM-DD` date's text.
+pub const DATE_TEXT_LENGTH: usize = 10;
+/// The length of a `hh:mm:ss` clock's text.
+pub const CLOCK_TEXT_LENGTH: usize = 8;
+/// The largest UTC offset, in hours, both engines read in a TIMESTAMPTZ's text.
+pub const MAX_OFFSET_HOURS: u32 = 15;
+/// The node kinds of the bitwise operators start with this.
+pub const BITWISE_PREFIX: &str = "bitwise_";
+/// The type name a cast to DuckDB's BIT carries.
+pub const BIT_TYPE_NAME: &str = "bit";
+/// The most bits a ClickHouse writer's BIT aggregate holds, one 64-bit word.
+pub const MAX_BIT_WORD: usize = 64;
+/// The operator that negates a case-insensitive regular-expression match.
+pub const NOT_IMATCH_OPERATOR: &str = "!~*";
 /// Minimum scale retained when Databricks reduces an over-wide decimal result.
 pub const MIN_ADJUSTED_SCALE: u8 = 6;
 /// The largest list bound or size the ClickHouse writer converts from a literal.

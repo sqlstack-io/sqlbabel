@@ -17,8 +17,9 @@ rule_modules = [
   "scripts.fensu_policy.rules.dialect_folders",
   "scripts.fensu_policy.rules.dialect_names",
   "scripts.fensu_policy.rules.conversion_fields",
+  "scripts.fensu_policy.rules.step_imports",
 ]
-select = ["FPRS", "XSQ001", "XSQ002", "XSQ003", "XSQ004", "XSQ007", "XSQ008", "XSQ009"]
+select = ["FPRS", "XSQ001", "XSQ002", "XSQ003", "XSQ004", "XSQ007", "XSQ008", "XSQ009", "XSQ010"]
 
 [[targets.rust.rule_exceptions]]
 rule = "FPRSL307"
@@ -145,6 +146,28 @@ reason = "compiles in crates/sqlbabel-policy/policy-sqlite.toml, which sits at t
 
 # Format, lint, fingerprint and evidence take a dialect at run time, so each keeps one registry that maps
 # a dialect value to its src/<dialect>/ profile, with every line behind that dialect's feature.
+# Writer files that still import building-block expansions; each leaves when its family moves to
+# named steps, and the list never grows.
+[targets.rust.rule_options.XSQ010]
+step_shims = [
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/arithmetic.rs",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/array_aggregates.rs",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/casts.rs",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/centered.rs",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/decimal_ratios.rs",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/inline_text.rs",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/json_arrays.rs",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/json_containers.rs",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/json_kinds.rs",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/moments.rs",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/ordering.rs",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/patterns.rs",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/text.rs",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/variant_arrays.rs",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/variant_objects.rs",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/vectors.rs",
+]
+
 [targets.rust.rule_options.XSQ007]
 dialect_registries = [
     "crates/sqlbabel-semantics/src/dialects",

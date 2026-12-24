@@ -1,0 +1,16 @@
+//! The step proof receipt's format and the files beside it.
+
+/// The format a step proof receipt declares.
+pub const RECEIPT_FORMAT: &str = "sqlbabel-step-proof/1";
+/// The receipt in a step proof's directory, `steps/<writer>/<step>/`.
+pub const RECEIPT_FILE: &str = "receipt.json";
+/// The generated inputs, one JSON row a line.
+pub const INPUTS_FILE: &str = "inputs.jsonl";
+/// The writer's lowering, as it ran.
+pub const LOWERING_FILE: &str = "lowering.sql";
+/// The writer's results on the warehouse, one JSON row a line, in input order.
+pub const WRITER_RESULTS_FILE: &str = "writer.jsonl";
+/// How many mutations of its own lowering a proof must show failing.
+pub const MIN_MUTATIONS: usize = 3;
+/// The steps a writer refuses by name, in `steps/<writer>/`.
+pub const REFUSALS_FILE: &str = "refusals.toml";

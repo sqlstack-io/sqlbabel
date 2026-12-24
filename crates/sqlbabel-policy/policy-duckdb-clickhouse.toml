@@ -43,6 +43,21 @@ duckdb = "UINTEGER"
 reason = "Both are unsigned 32-bit integers."
 
 [[comparator.type_equality]]
+snowflake = "UINT16"
+duckdb = "USMALLINT"
+reason = "Both are unsigned 16-bit integers."
+
+[[comparator.type_equality]]
+snowflake = "UINT8"
+duckdb = "UTINYINT"
+reason = "Both are unsigned 8-bit integers."
+
+[[comparator.type_equality]]
+snowflake = "UINT128"
+duckdb = "UHUGEINT"
+reason = "Both are unsigned 128-bit integers, read exactly from ClickHouse's text as the 39-digit decimal DuckDB replays."
+
+[[comparator.type_equality]]
 snowflake = "INT128"
 duckdb = "DECIMAL(38,0)"
 reason = "DuckDB exports HUGEINT sums as DECIMAL(38,0). The closed inputs keep every sum within the recorder's 38-digit range."
@@ -64,8 +79,18 @@ reason = "Compare UTF-8 text byte for byte."
 
 [[comparator.type_equality]]
 snowflake = "STRING"
+duckdb = "BLOB"
+reason = "A String holds a BLOB's bytes; the recording writes them in hex, read back as bytes and compared byte for byte."
+
+[[comparator.type_equality]]
+snowflake = "STRING"
 duckdb = "JSON"
 reason = "Compare JSON text byte for byte; the writer reads only documents both engines print alike."
+
+[[comparator.type_equality]]
+snowflake = "UUID"
+duckdb = "VARCHAR"
+reason = "DuckDB records a UUID as its lowercase hyphenated text, which is how ClickHouse prints a UUID."
 
 [[comparator.type_equality]]
 snowflake = "DECIMAL(p,s)"
@@ -81,6 +106,16 @@ reason = "Compare calendar days within the Date32 range."
 snowflake = "DATETIME64(6)"
 duckdb = "TIMESTAMP"
 reason = "The UTC session preserves all six digits of the local timestamp."
+
+[[comparator.type_equality]]
+snowflake = "TIME64(6)"
+duckdb = "TIME"
+reason = "Both hold a time of day in microseconds, through 24:00:00."
+
+[[comparator.type_equality]]
+snowflake = "TUPLE<MONTHS INT64, DAYS INT64, MICROS INT64>"
+duckdb = "INTERVAL"
+reason = "The writer holds an interval as its months, days and microseconds, compared field by field as DuckDB holds them."
 
 [[comparator.type_equality]]
 snowflake = "DATETIME64(6,'ETC/UTC')"

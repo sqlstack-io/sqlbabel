@@ -1,4 +1,10 @@
 [[signoff]]
+subject = "not-translatable:duckdb-catalog-and-file-readers"
+sha256 = "8678a73720fcfbb97dc2bc12a5b884ba127ae316cc2281af11d0cba8667bbec3"
+scope = "full"
+reviewed_utc = "2026-12-24T06:42:38Z"
+
+[[signoff]]
 subject = "not-translatable:duckdb-extensions"
 sha256 = "3332113eb80a781b88946e710cd3a8686feaf00650f4768a9a588e7c192b215b"
 scope = "full"
@@ -39,6 +45,18 @@ subject = "declared-convert-refusal:calendar-range"
 sha256 = "9bb58a38f8efbe2c66d2c50a5a2d09b34980830d098bfd4272313342d57bcdb5"
 scope = "full"
 reviewed_utc = "2026-12-23T05:53:58Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:null-list"
+sha256 = "6d51563f9fed2898203ee23dbb4e677548a022291bd680a05f145513f9304b3c"
+scope = "full"
+reviewed_utc = "2026-12-24T08:44:18Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:null-struct"
+sha256 = "b4c9b612125e0e6c466aff79632c0a9b428012981bbcc99f3df39c454234ce45"
+scope = "full"
+reviewed_utc = "2026-12-24T08:41:25Z"
 
 [limits."dd.ddl.alter-table.add-constraint.t001"]
 hash = "e95c20869a19c0e223ac1f44464e913f72ffd45b6bbd4513be628bd546bf2e4d"

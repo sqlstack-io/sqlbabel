@@ -272,6 +272,20 @@ check-postgres-hand-receipts: gate-build python-module
 	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) uv run python -m scripts.check_postgres_hand_receipts \
 	  --dialect sqlite check --evidence $(call syntax_evidence_dir,sqlite) --binary $(GATE_DIR)/sqlbabel
 
+# Fails when a registered named step is neither proven nor refused by name for every writer, or when a
+# proof's hashes or mutations do not check. Proofs come from the [pins.steps] evidence; without that
+# pin every registered step is unproven, so the check passes only while none is registered.
+step-proofs: gate-build python-module
+	@if grep -q '^\[pins\.steps\]' evidence.toml; then evidence=$$(scripts/evidence.sh path steps) || exit 1; \
+	  else evidence=$$(mktemp -d); fi; \
+	  LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel step-proofs --evidence "$$evidence"
+
+# Lists the files coverage/protected-paths.toml protects that this branch changes since BASE. Pull
+# Request Metadata also requires a reviewer's approval of the head when there are any.
+protected-changes: BASE ?= $(EVIDENCE_BASE)
+protected-changes:
+	uv run python -m scripts.check_protected_changes --base $(BASE)
+
 # Where the generated referee cases live: Snowflake's pinned evidence. The environments stay in
 # referee/environments/.
 REFEREE_CASE_ARGS = --cases $(call evidence_root,snowflake)/referee/snowflake/cases
@@ -291,7 +305,7 @@ referee-pending:
 	uv run python -m scripts.write_referee_pending $(REFEREE_ARGS)
 
 # The static gate, the first step of `gate`, and the Python API's tests.
-check-ci: rust-lint python-check python-runtime-copy fensu syntax-coverage website-figures website-examples depth-probe instruction-counts corpus-verdicts evidence-pin-check clutter-guard engine-free bundled-extensions crate-pins dialect-builds generated-cases dialect-rule-codes-check syntax-obligations syntax-cases dialect-cases dialect-validate check-postgres-hand-receipts referee-cases translation-files python-api distribution-notices replay-scope ## The static gate CI runs.
+check-ci: rust-lint python-check python-runtime-copy fensu syntax-coverage website-figures website-examples depth-probe instruction-counts corpus-verdicts evidence-pin-check clutter-guard engine-free bundled-extensions crate-pins dialect-builds generated-cases dialect-rule-codes-check syntax-obligations syntax-cases dialect-cases dialect-validate check-postgres-hand-receipts step-proofs referee-cases translation-files python-api distribution-notices replay-scope ## The static gate CI runs.
 
 # The evidence crate compiles in a copy of the package's Python runtime, so the crate's packages and the
 # sqlbabel-cli source distribution carry it; replays must run exactly what the package ships.

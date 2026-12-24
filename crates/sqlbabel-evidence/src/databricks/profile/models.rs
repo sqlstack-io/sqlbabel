@@ -44,7 +44,11 @@ impl ReverseTarget for DatabricksEvidence {
         full_readback(sql, receipt, index, replayed)
     }
 
-    fn decode_rows(&self, result: RecordedResult) -> Result<RecordedResult, String> {
+    fn decode_rows(
+        &self,
+        result: RecordedResult,
+        _binary: &[String],
+    ) -> Result<RecordedResult, String> {
         decode_nested(result)
     }
 

@@ -115,14 +115,26 @@ fn given_a_clickhouse_journal_line_when_imported_then_only_case_outcomes_are_rec
             },
         },
         ImportTestCase {
-            description: "a UInt128 is read as a 38-digit decimal, as an Int128 is",
+            description: "a UInt128 is read whole, up to its largest value",
             fields: json!({
                 "state": "SUCCEEDED",
                 "columns": [{"name": "r", "type_name": "UInt128"}],
                 "rows": [["340282366920938463463374607431768211455"]],
                 "row_count": 1,
             }),
-            expected_import: pending("is no Int128 a 38-digit decimal holds"),
+            expected_import: Import {
+                rows: 1,
+                errors: 0,
+                errno: None,
+                read_back: Some((
+                    vec!["UINT128".to_owned()],
+                    vec![vec![CanonicalValue::WideInteger(
+                        "340282366920938463463374607431768211455".to_owned(),
+                    )]],
+                )),
+                pending_reason: None,
+                already_recorded: 1,
+            },
         },
     ];
     for test_case in test_cases {

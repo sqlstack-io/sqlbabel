@@ -49,6 +49,8 @@ from scripts.compatibility.constants import (
     STAGE_OBSERVATIONS,
     STAGE_RECEIPT,
     STAGE_REFUSALS,
+    STEP_PROOF_RECEIPT,
+    STEPS,
     TEMPLATE_DIGEST,
     TEMPLATE_RECEIPT,
     UNMEASURED,
@@ -413,3 +415,15 @@ def versions(*, syntax: Path, root: Path, policy: Path, pin: Row) -> Row:
             ["git", "rev-parse", f"HEAD:{root}"], text=True
         ).strip(),
     }
+
+
+def proven_steps(*, pins: Row, target: str) -> frozenset[str]:
+    """Return each step with a receipt for `target` in the pinned step evidence; none unpinned."""
+    if STEPS not in pins:
+        return frozenset()
+    writer: Path = pinned_snapshot(dialect=STEPS, pin=pins[STEPS]) / STEPS / target
+    if not writer.is_dir():
+        return frozenset()
+    return frozenset(
+        proof.name for proof in writer.iterdir() if (proof / STEP_PROOF_RECEIPT).is_file()
+    )

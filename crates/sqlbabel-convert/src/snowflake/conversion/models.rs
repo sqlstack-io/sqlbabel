@@ -3,6 +3,7 @@
 use crate::snowflake::conversion::constants::{
     DEFAULT_BUDGET_MILLISECONDS, DEFAULT_BUDGET_MINIMUM_BYTES, DEFAULT_BUDGET_SIZE_RATIO,
 };
+use sqlbabel_blocks::steps::models::StepSite;
 use std::collections::BTreeMap;
 
 use serde::Serialize;
@@ -13,6 +14,19 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use sqlbabel_semantics::snowflake::typing::types::ColumnSpec;
 use sqlbabel_syntax::tokens::models::SourceLocation;
+
+/// A conversion's final SQL with its raise IDs placed and step markers stripped.
+#[derive(Debug)]
+pub(crate) struct Finished {
+    /// The SQL.
+    pub(crate) sql: String,
+    /// Where each raise ID in the SQL comes from.
+    pub(crate) raises: BTreeMap<String, Vec<SourceLocation>>,
+    /// Where the SQL computes a named step.
+    pub(crate) step_sites: Vec<StepSite>,
+    /// Each step the SQL computes, once and sorted.
+    pub(crate) steps: Vec<String>,
+}
 
 /// A known divergence the policy allows in the current mode.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -127,6 +141,12 @@ pub struct Converted {
     /// Each reliance on a known divergence, placed in the source where the expression is known.
     #[serde(skip)]
     pub divergence_uses: Vec<DivergenceUse>,
+    /// Where the SQL computes a named step, for writers that lower steps rather than read DuckDB SQL.
+    #[serde(skip)]
+    pub step_sites: Vec<StepSite>,
+    /// Each step the SQL computes, once and sorted: a route credits the statement only where its writer has proven them all.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub steps: Vec<String>,
 }
 
 impl Converted {

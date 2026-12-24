@@ -23,10 +23,21 @@ pub const NOTHING_TYPE: &str = "NOTHING";
 pub const INT128_TYPE: &str = "INT128";
 /// The canonical name of `UInt128`, decoded as `Int128` is.
 pub const UINT128_TYPE: &str = "UINT128";
+/// The canonical name of the tuple the DuckDB writer holds an INTERVAL in.
+pub const INTERVAL_TUPLE_TYPE: &str =
+    "TUPLE(MONTHSNULLABLE(INT64),DAYSNULLABLE(INT64),MICROSNULLABLE(INT64))";
+/// The type a column of interval tuples is recorded as, a name the policy's type patterns can spell.
+pub const INTERVAL_RECORDED_TYPE: &str = "TUPLE<MONTHS INT64, DAYS INT64, MICROS INT64>";
+/// The interval tuple's fields, in order.
+pub const INTERVAL_FIELDS: [&str; 3] = ["months", "days", "micros"];
+/// The nanoseconds in a microsecond.
+pub const NANOS_PER_MICRO: i64 = 1_000;
 /// The canonical `DateTime`, whole seconds.
 pub const DATETIME_TYPE: &str = "DATETIME";
 /// How a canonical `DateTime64` starts before its precision.
 pub const DATETIME64_START: &str = "DATETIME64(";
+/// How a canonical `Time64` starts before its precision.
+pub const TIME64_START: &str = "TIME64(";
 /// How a canonical `Decimal` starts before its precision and scale.
 pub const DECIMAL_START: &str = "DECIMAL(";
 /// How a canonical `FixedString` starts before its length.
@@ -35,6 +46,10 @@ pub const FIXED_STRING_START: &str = "FIXEDSTRING(";
 pub const ARRAY_START: &str = "ARRAY(";
 /// How a canonical array's nullable element type starts, a wrapper that changes no element's text.
 pub const NULLABLE_ELEMENT_START: &str = "NULLABLE(";
+/// How a canonical tuple type starts.
+pub const TUPLE_START: &str = "TUPLE(";
+/// The name the comparator gives a recorded struct's unnamed field, before its position.
+pub const UNNAMED_FIELD: &str = "_field_";
 /// The canonical types kept as ClickHouse's text.
 pub const TEXT_TYPES: &[&str] = &["STRING", "UUID", "IPV4", "IPV6"];
 /// The canonical date types, written `YYYY-MM-DD`.
@@ -115,7 +130,7 @@ pub const NUMBER_TYPES: &[&str] = &[
 pub const TIMESTAMP_TYPES: &[&str] = &["DATETIME", "DATETIME64"];
 /// The canonical `Bool`, whose unreadable text is boolean text.
 pub const BOOL_TYPE: &str = "BOOL";
-/// The kinds of the error codes a conversion may meet, other than [`PARSE_TEXT_CODE`].
+/// The kinds of the error codes a conversion may meet, other than [`PARSE_TEXT_CODE`]. Code 395 (FUNCTION_THROW_IF_VALUE_IS_NON_ZERO) is the DuckDB writer's throwIf guards, which raise where DuckDB rejects an argument.
 pub const CODE_KINDS: &[(i64, ErrorKind)] = &[
     (153, ErrorKind::DivisionByZero),
     (72, ErrorKind::NumberText),
@@ -129,6 +144,7 @@ pub const CODE_KINDS: &[(i64, ErrorKind)] = &[
     (12, ErrorKind::InvalidArgument),
     (349, ErrorKind::InvalidArgument),
     (36, ErrorKind::InvalidArgument),
+    (395, ErrorKind::InvalidArgument),
     (43, ErrorKind::Compilation),
     (42, ErrorKind::Compilation),
     (46, ErrorKind::Compilation),
@@ -137,3 +153,6 @@ pub const CODE_KINDS: &[(i64, ErrorKind)] = &[
     (62, ErrorKind::Compilation),
     (386, ErrorKind::Compilation),
 ];
+
+/// The digits of the decimal a `UInt128` reads as: DuckDB replays a UHUGEINT as `DECIMAL(39, 0)`.
+pub const UINT128_DIGITS: u8 = 39;

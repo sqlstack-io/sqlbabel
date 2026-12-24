@@ -27,4 +27,5 @@ pub mod reverse;
 pub mod snowflake;
 #[cfg(feature = "sqlite")]
 pub mod sqlite;
+pub mod steps;
 pub mod verify;

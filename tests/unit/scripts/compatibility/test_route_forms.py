@@ -48,6 +48,7 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteShapeTestCase,
     RouteSortedKeysTestCase,
     RouteSourceTestCase,
+    RouteStepTestCase,
     RouteTriggerTestCase,
     RouteVectorTestCase,
 )
@@ -1711,4 +1712,63 @@ def test_given_a_literal_number_parse_when_closing_sites_then_require_a_constant
     target: str = CONSTANT_TARGET.replace("SELECT ", "SELECT " + extra)
     assert _text_parse_sites(sql=LITERAL_PARSE.format(text=text), target=target) == set(
         test_case.expected_sites
+    )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteStepTestCase("no steps", (), (), frozenset(), "candidate", ()),
+        RouteStepTestCase(
+            "every step proven",
+            ("s.divide",),
+            ("s.add",),
+            frozenset({"s.add", "s.divide"}),
+            "candidate",
+            (),
+        ),
+        RouteStepTestCase(
+            "a step unproven on a linked case without rows",
+            (),
+            ("s.divide", "s.add"),
+            frozenset({"s.add"}),
+            "partial",
+            ("s.divide",),
+        ),
+        RouteStepTestCase(
+            "no proofs at all",
+            ("s.b",),
+            ("s.a", "s.b"),
+            frozenset(),
+            "partial",
+            ("s.a", "s.b"),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_step_sites_when_composing_then_only_forms_using_proven_steps_are_credited(
+    test_case: RouteStepTestCase,
+) -> None:
+    obligation: Row = {
+        "id": "o",
+        "form": "f",
+        "required": True,
+        "kind": "type",
+        "expects": "rows",
+        "cases": ["cases/a"],
+    }
+    index: Row = {
+        "catalogue": [{"id": "f", "state": "matching", "statements": 2}],
+        "states": {"o": "met"},
+        "forms": {"a": ["f"], "b": ["f"]},
+        "obligations": [obligation],
+    }
+    cases: dict[str, Row] = {
+        "a": {"reason": "rows", "steps": list(test_case.first_steps)},
+        "b": {"reason": "empty", "steps": list(test_case.second_steps)},
+    }
+    form: Row = route_forms(index=index, cases=cases, proven=test_case.proven)["f"]
+    assert form["state"] == test_case.expected_state, test_case.description
+    assert tuple(form.get("unproven_steps", ())) == test_case.expected_unproven, (
+        test_case.description
     )

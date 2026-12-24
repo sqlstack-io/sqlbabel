@@ -156,7 +156,7 @@ pub(crate) fn reverse_effect_judge(
     };
     for (before, after) in &mut loaded.probes {
         for reading in [before, after] {
-            *reading = match target.decode_rows(reading.clone()) {
+            *reading = match target.decode_rows(reading.clone(), &[]) {
                 Ok(decoded) => decoded,
                 Err(reason) => return failed(reason),
             };
@@ -246,7 +246,7 @@ pub(crate) fn reverse_effect_judge(
                     index + 1
                 ));
             };
-            let rows = match target.decode_rows(rows.clone()) {
+            let rows = match target.decode_rows(rows.clone(), &[]) {
                 Ok(decoded) => decoded,
                 Err(reason) => return failed(reason),
             };

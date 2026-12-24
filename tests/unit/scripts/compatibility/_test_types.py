@@ -274,3 +274,21 @@ class CountTestCase:
     before: str
     after: str
     expected_operation: str = "NUMBER(12,2).negative"
+
+
+@dataclass(frozen=True)
+class RouteStepTestCase:
+    description: str
+    first_steps: tuple[str, ...]
+    second_steps: tuple[str, ...]
+    proven: frozenset[str]
+    expected_state: str
+    expected_unproven: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ProvenStepsTestCase:
+    description: str
+    pins: dict[str, dict[str, str]]
+    proofs: tuple[str, ...]
+    expected_steps: frozenset[str]

@@ -115,6 +115,7 @@ pub struct ProvenanceLog {
     muted: Cell<usize>,
     uses: RefCell<Vec<DivergenceUse>>,
     calls: RefCell<BTreeSet<(String, Vec<String>)>>,
+    step_sites: RefCell<Vec<(String, Vec<String>)>>,
 }
 
 /// Keeps rules, building blocks, typing functions and equivalences unrecorded until dropped.
@@ -246,6 +247,18 @@ impl ProvenanceLog {
             }
         }
         distinct
+    }
+
+    /// Registers a step site with its operands' type families and returns its index, which its markers carry; recorded even when muted, since every marker is stripped.
+    pub fn step_site(&self, step: &str, operands: Vec<String>) -> usize {
+        let mut sites = self.step_sites.borrow_mut();
+        sites.push((step.to_owned(), operands));
+        sites.len() - 1
+    }
+
+    /// The step sites registered so far, by index: each step id and its operands' type families.
+    pub fn step_sites(&self) -> Vec<(String, Vec<String>)> {
+        self.step_sites.borrow().clone()
     }
 
     /// Records a DuckDB building block, used by the active rule.

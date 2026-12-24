@@ -56,13 +56,14 @@ pub(crate) fn reverse_judge(
             vec![STATEMENT_CONSTRUCT.to_owned()],
         );
     }
+    let binary = converter.binary_columns(case);
     let (sql, provenance) = match converter.convert(case) {
         Conversion::Converted {
             sql,
             setup,
             provenance,
             ..
-        } => (target.script(&setup, sql), *provenance),
+        } => (target.script(&setup, sql, &binary), *provenance),
         Conversion::Refused {
             reasons,
             constructs,
@@ -109,7 +110,7 @@ pub(crate) fn reverse_judge(
     if stored.metadata.source_dialect == target.dialect()
         && let Some(rows) = stored.rows.take()
     {
-        stored.rows = match target.decode_rows(rows) {
+        stored.rows = match target.decode_rows(rows, &binary) {
             Ok(decoded) => Some(decoded),
             Err(reason) => return judged(Verdict::Failed { reason }, None, unproven),
         };

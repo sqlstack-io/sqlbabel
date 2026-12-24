@@ -11,11 +11,17 @@ use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, unit_type};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
-    AGGREGATES, aggregate, window, within_group,
+    aggregate, cast_aggregate, is_aggregate, window, within_group,
 };
+use crate::duckdb::conversion::_helpers::queries::clickhouse_bits::{
+    bit_call, bit_cast, bit_operator, is_bit,
+};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_blobs::{blob_call, bytes_literal};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_casts::{list_cast, text_cast};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
-    at_time_zone, boundaries, calendar_name, epoch_ms, extract, formatted, interval_cell,
-    interval_part, last_day, parsed, shifted, truncated, utc_text,
+    at_time_zone, boundaries, bucketed, calendar_name, epoch_ms, epoch_ns, extract, finite,
+    formatted, interval_cell, interval_part, interval_sum, last_day, month_days, parsed, shifted,
+    truncated, utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_json::{json_call, json_read};
@@ -23,11 +29,22 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_lambdas::{
     comprehension, lambda_call,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_lists::{list_call, list_slice};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_maps::{
+    is_map, map_call, map_value, text_key,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
     float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
 };
+use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_structs::{
+    is_row, member, row_field, row_results, row_tuple, struct_cell, struct_extract, struct_read,
+    struct_search,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
     like_operator, nocase, text_call, text_operator, text_subscript, ungraphemed,
+};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_times::{
+    clock_text, time_diff, time_part, time_shift,
 };
 use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
@@ -37,7 +54,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION, CLICKHOUSE_JOIN_SETTINGS,
-    MICROS_PER_DAY, QUERY_RULE, TRY_STRPTIME_FUNCTION,
+    CLICKHOUSE_PRECISE_FLOATS, CLICKHOUSE_TEXT_DOUBLE, CUSTOM_FIELD, DUCKDB_STATE_FUNCTIONS,
+    DUCKDB_STATE_REASON, MICROS_PER_DAY, NOT_IMATCH_OPERATOR, QUERY_RULE, TRY_STRPTIME_FUNCTION,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -76,11 +94,18 @@ pub(crate) fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
                 "CAST({value} AS Nullable(Decimal({precision}, {scale})))"
             ));
         }
+        DuckdbType::Unsigned { bits } => {
+            return Ok(format!("CAST({value} AS Nullable(UInt{bits}))"));
+        }
+        DuckdbType::Hugeint => "Int128",
+        DuckdbType::Uhugeint => "UInt128",
+        DuckdbType::Uuid => "UUID",
+        DuckdbType::Time => "Time64(6)",
         DuckdbType::Boolean => "Bool",
         DuckdbType::Date => "Date32",
         DuckdbType::Timestamp => "DateTime64(6, 'UTC')",
         DuckdbType::TimestampTz => "DateTime64(6, 'Etc/UTC')",
-        DuckdbType::Varchar | DuckdbType::Json => "String",
+        DuckdbType::Varchar | DuckdbType::Json | DuckdbType::Blob => "String",
         _ => return Err(unsupported("type")),
     };
     Ok(format!("CAST({value} AS Nullable({name}))"))
@@ -157,6 +182,14 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
         (Some(Constant::Bool(b)), DuckdbType::Boolean) => b.to_string(),
         (Some(span @ Constant::Interval(_)), DuckdbType::Interval) => interval_cell(span)?,
         (Some(Constant::Temporal(sql)), DuckdbType::TimestampTz) => format!("'{}'", utc_text(sql)?),
+        (Some(Constant::Temporal(sql)), DuckdbType::Time) => {
+            let text = sql
+                .strip_prefix("TIME '")
+                .and_then(|s| s.strip_suffix('\''))
+                .filter(|s| clock_text(s))
+                .ok_or_else(|| unsupported("time"))?;
+            format!("'{text}'")
+        }
         (Some(Constant::Temporal(sql)), DuckdbType::Date | DuckdbType::Timestamp) => {
             let text = temporal_text(sql)?;
             format!("'{text}'")
@@ -164,6 +197,7 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
         (Some(Constant::Text(s)), DuckdbType::Varchar | DuckdbType::Json) if !s.contains('\0') => {
             format!("'{}'", s.replace('\\', "\\\\").replace('\'', "\\'"))
         }
+        (Some(Constant::Bytes(bytes)), DuckdbType::Blob) => bytes_literal(bytes),
         _ => return Err(unsupported("literal")),
     })
 }
@@ -202,6 +236,25 @@ fn interval_column(node: &Value, input: &Input) -> Result<Option<[String; 3]>, R
     Ok(Some(
         [1, 2, 3].map(|i| format!("tupleElement({column}, {i})")),
     ))
+}
+
+/// An INTERVAL column's tuple fields, or an INTERVAL literal's months, days and microseconds.
+pub(crate) fn interval_operand(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<[String; 3], Refusal> {
+    if let Some(parts) = interval_column(node, input)? {
+        return Ok(parts);
+    }
+    match literal(node, log)?.constant {
+        Some(Constant::Interval(span)) => Ok([
+            span.months.to_string(),
+            span.days.to_string(),
+            span.micros.to_string(),
+        ]),
+        _ => Err(unsupported("time_bucket width")),
+    }
 }
 
 #[derive(Default)]
@@ -342,33 +395,6 @@ fn tuple(known: &[(String, DuckdbType, Constant)]) -> Result<String, Refusal> {
     ))
 }
 
-/// Whether a qualified column reads a field of a STRUCT input rather than naming a relation.
-fn struct_read(node: &Value, input: &Input) -> bool {
-    let qualifier = &node["column"]["table"];
-    if qualifier.is_null() {
-        return false;
-    }
-    match identifier(qualifier) {
-        Ok(record) => input
-            .records
-            .iter()
-            .any(|(c, _)| c.eq_ignore_ascii_case(&record)),
-        Err(_) => false,
-    }
-}
-
-/// A STRUCT input cell and its schema; ClickHouse has no nullable tuple, so NULL refuses.
-fn struct_cell(
-    value: &Emitted,
-    column: &str,
-) -> Result<(String, Vec<(String, DuckdbType)>), Refusal> {
-    let Some(Constant::Struct(known)) = &value.constant else {
-        return Err(unsupported("NULL struct"));
-    };
-    let fields: Vec<(String, DuckdbType)> = known.iter().map(|(n, t, _)| (n.clone(), *t)).collect();
-    Ok((format!("{} AS {}", value.sql, quoted(column)?), fields))
-}
-
 fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, String), Refusal> {
     if with.is_null() && from.is_null() {
         return Ok((Input::default(), String::new()));
@@ -377,15 +403,26 @@ fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, Str
     let [table] = list(from, "expressions") else {
         return Err(unsupported("from"));
     };
+    let series;
+    let table = match constant_rows(table, log)? {
+        Some(rows) => {
+            series = rows;
+            &series
+        }
+        None => table,
+    };
+    if let Some(name) = from_function(table) {
+        return Err(table_function_limit(name));
+    }
     let derived;
-    let (with, alias) = if with.is_null() {
+    let (with, alias) = if with.is_null() || table.get("subquery").is_some() {
         let Some(subquery) = table.get("subquery") else {
             return Err(unsupported("from"));
         };
         let sub = understood(subquery, "subquery", &["this", "alias", "column_aliases"])?;
+        let (relation, columns) = values_names(sub);
         derived = serde_json::json!({"ctes":[{
-            "alias": field(sub, "alias"), "columns": list(sub, "column_aliases"),
-            "this": field(sub, "this")
+            "alias": relation, "columns": columns, "this": field(sub, "this")
         }]});
         (&derived, None)
     } else {
@@ -686,6 +723,14 @@ fn arithmetic(
             }
             Some("//") => Arith::IntDiv,
             Some("**" | "^") => Arith::Pow,
+            Some(name @ ("@>" | "<@" | "&&" | "~*" | "!~*")) => {
+                return named_operator(
+                    name,
+                    (field(pair, "this"), field(pair, "expression")),
+                    input,
+                    log,
+                );
+            }
             _ => return Err(unsupported(kind)),
         };
         (field(pair, "this"), field(pair, "expression"))
@@ -703,8 +748,14 @@ fn binary(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
-    let (left, ty) = scalar(a, input, log)?;
     let shift = matches!(op, Arith::Add | Arith::Sub);
+    if shift
+        && let Some(left) = interval_column(a, input)?
+        && let Some(right) = interval_column(b, input)?
+    {
+        return Ok(interval_sum(left, right, op == Arith::Sub));
+    }
+    let (left, ty) = scalar(a, input, log)?;
     let ops = Operands {
         kind,
         op,
@@ -714,6 +765,19 @@ fn binary(
         input,
         log,
     };
+    if ty == DuckdbType::Time
+        && shift
+        && let Some(parts) = interval_column(b, input)?
+    {
+        return time_shift(&ops.left, &parts, op == Arith::Sub);
+    }
+    if ty == DuckdbType::TimestampTz
+        && shift
+        && let Some(parts) = interval_column(b, input)?
+    {
+        let (sql, _) = shifted(&ops.left, parts, &ops.pairs()?, op == Arith::Sub)?;
+        return Ok((sql, DuckdbType::TimestampTz));
+    }
     if matches!(ty, DuckdbType::Date | DuckdbType::Timestamp) && shift {
         if let Some(parts) = interval_column(b, input)? {
             let stamp = typed(&ops.left, DuckdbType::Timestamp)?;
@@ -750,6 +814,96 @@ fn binary(
     integer(&ops, &right, ty)
 }
 
+/// DuckDB's list containment and case-insensitive match operators, as the functions they stand for: `~*` matches part of the text ignoring case.
+fn named_operator(
+    name: &str,
+    (a, b): (&Value, &Value),
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let insensitive = serde_json::json!({"literal": {"literal_type": "string", "value": "i"}});
+    let (function, args) = match name {
+        "@>" => ("list_has_all", vec![a, b]),
+        "<@" => ("list_has_all", vec![b, a]),
+        "&&" => ("list_has_any", vec![a, b]),
+        _ => ("regexp_matches", vec![a, b, &insensitive]),
+    };
+    let node =
+        serde_json::json!({"function": {"name": function, "args": args, "set_quantifier": "none"}});
+    let (sql, ty) = scalar(&node, input, log)?;
+    if name == NOT_IMATCH_OPERATOR {
+        return Ok((typed(&format!("not({sql})"), ty)?, ty));
+    }
+    Ok((sql, ty))
+}
+
+/// The relation and column names of a FROM subquery: those it is given, or for a bare VALUES list DuckDB's `valueslist` and `col0`, `col1` and on.
+fn values_names(sub: &Payload) -> (Value, Value) {
+    let alias = field(sub, "alias").clone();
+    let columns = Value::Array(list(sub, "column_aliases").to_vec());
+    let width = field(sub, "this")["values"]["expressions"][0]["expressions"]
+        .as_array()
+        .map_or(0, Vec::len);
+    let name = |text: String| serde_json::json!({"name": text, "quoted": false});
+    match (
+        alias.is_null(),
+        list(sub, "column_aliases").is_empty(),
+        width,
+    ) {
+        (true, true, 1..) => (
+            name("valueslist".to_owned()),
+            Value::Array((0..width).map(|i| name(format!("col{i}"))).collect()),
+        ),
+        _ => (alias, columns),
+    }
+}
+
+/// The name of a table function read in `FROM`, bare or under an alias.
+fn from_function(item: &Value) -> Option<&str> {
+    match node_kind(item)? {
+        ("function", call) => call["name"].as_str(),
+        ("alias" | "lateral", aliased) => from_function(&aliased["this"]),
+        _ => None,
+    }
+}
+
+/// Why the writer refuses table function `name`: DuckDB's catalog, settings, logs and file readers read DuckDB's own state, which ClickHouse has no counterpart for.
+fn table_function_limit(name: &str) -> Refusal {
+    let name = name.to_ascii_lowercase();
+    let catalog = ["duckdb_", "pragma_", "parquet_", "read_"]
+        .iter()
+        .any(|prefix| name.starts_with(prefix))
+        || DUCKDB_STATE_FUNCTIONS.contains(&name.as_str());
+    match catalog {
+        true => refused("table_function", DUCKDB_STATE_REASON.to_owned()),
+        false => unsupported("table function"),
+    }
+}
+
+/// A cast of a computed value, whose values are unknown, so only a cast that keeps every value or raises where DuckDB raises converts: an integer narrowed by ClickHouse's raising `accurateCast`, and a UUID's lowercase text.
+fn computed_cast(
+    payload: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let node = understood(payload, "cast", &["this", "to"])?;
+    if unit_type(field(node, "to")).is_some() {
+        return Err(unsupported("timestamp precision"));
+    }
+    let (sql, ty) = scalar(field(node, "this"), input, log)?;
+    let dest = target_type(field(node, "to"))?;
+    let sql = match (ty, dest) {
+        _ if ty == dest => sql,
+        (DuckdbType::Signed { .. } | DuckdbType::Unsigned { .. }, DuckdbType::Signed { bits }) => {
+            format!("accurateCast({sql}, 'Nullable(Int{bits})')")
+        }
+        (DuckdbType::Uuid, DuckdbType::Varchar) => format!("toString({sql})"),
+        (DuckdbType::Bit, DuckdbType::Varchar) => sql,
+        _ => return Err(unsupported("cast")),
+    };
+    Ok((typed(&sql, dest)?, dest))
+}
+
 /// A cast of an input column, with every input value checked against the target range.
 fn cast(
     kind: &str,
@@ -769,6 +923,17 @@ fn cast(
         return Ok((typed(&sql, dest)?, dest));
     }
     if let Some(converted) = numeric_cast((&sql, ty), dest, &input.values(arg, log)?)? {
+        return Ok(converted);
+    }
+    if let Some(converted) = list_cast(&sql, (ty, dest), &input.values(arg, log)?)? {
+        return Ok(converted);
+    }
+    if ty == DuckdbType::Blob && dest == DuckdbType::Varchar {
+        return Err(unsupported("BLOB to text cast"));
+    }
+    if ty == DuckdbType::Varchar
+        && let Some(converted) = text_cast(&sql, dest, &input.values(arg, log)?, lenient)?
+    {
         return Ok(converted);
     }
     let DuckdbType::Signed { bits } = dest else {
@@ -815,22 +980,14 @@ fn call(
         return Err(unsupported(&name));
     }
     let name = ungraphemed(name, list(call, "args").first(), input, log)?;
-    if matches!(name.as_str(), "struct_extract")
-        && let [record, index] = list(call, "args")
-        && let Some(read) = row_field(record, index, input, log)?
-    {
+    if let Some(converted) = struct_search(&name, list(call, "args"), input, log) {
+        return converted;
+    }
+    if let Some(read) = struct_extract(&name, list(call, "args"), input, log)? {
         return Ok(read);
     }
-    if matches!(name.as_str(), "struct_extract")
-        && let [record, key] = list(call, "args")
-        && record.get("column").is_some()
-        && let Some(Constant::Text(key)) = literal(key, log)?.constant
-    {
-        let (column, ty) = column_of(record, &input.scope, unsupported)?;
-        if *ty != DuckdbType::Struct {
-            return Err(unsupported("struct_extract"));
-        }
-        return member(input, column, &key);
+    if let Some(converted) = bit_call(&name, list(call, "args"), input, log)? {
+        return Ok(converted);
     }
     if let (Some(op), [a, b]) = (Arith::function(&name), list(call, "args")) {
         return binary((&name, op), (a, b), input, log);
@@ -840,6 +997,9 @@ fn call(
     }
     if list(call, "args").first().is_some_and(is_map) {
         return map_call(&name, list(call, "args"), input, log);
+    }
+    if let ("time_bucket", [width, stamp]) = (name.as_str(), list(call, "args")) {
+        return bucketed(width, stamp, input, log);
     }
     if let [.., last] = list(call, "args")
         && let Some(parts) = interval_column(last, input)?
@@ -897,6 +1057,22 @@ fn call(
                 .collect::<Result<Vec<_>, _>>()?;
             parsed(s, &formats, &values, name == TRY_STRPTIME_FUNCTION)
         }
+        (
+            "datepart" | "date_part" | "date_diff" | "datediff" | "date_sub" | "datesub",
+            [_, (a, DuckdbType::Time), rest @ ..],
+        ) => {
+            let Some(Constant::Text(part)) = literal(&list(call, "args")[0], log)?.constant else {
+                return Err(unsupported("date part"));
+            };
+            match (name.as_str(), rest) {
+                ("datepart" | "date_part", []) => time_part(&part, a),
+                ("date_diff" | "datediff", [(b, DuckdbType::Time)]) => {
+                    time_diff(&part, (a, b), false)
+                }
+                ("date_sub" | "datesub", [(b, DuckdbType::Time)]) => time_diff(&part, (a, b), true),
+                _ => Err(unsupported(&name)),
+            }
+        }
         ("datepart" | "date_part", [_, (s, ty)]) => {
             let Some(Constant::Text(part)) = literal(&list(call, "args")[0], log)?.constant else {
                 return Err(unsupported("date part"));
@@ -934,6 +1110,19 @@ fn call(
             Ok((format!("toUnixTimestamp64Micro({s})"), DuckdbType::BIGINT))
         }
         ("epoch_ms", [(s, DuckdbType::Timestamp | DuckdbType::TimestampTz)]) => Ok(epoch_ms(s)),
+        (
+            "epoch_ns",
+            [(s, ty @ (DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz))],
+        ) => Ok(epoch_ns(s, *ty)),
+        (
+            "days_in_month",
+            [(s, DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz)],
+        ) => Ok(month_days(s)),
+        (
+            "isfinite" | "isinf",
+            [(s, DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz)],
+        ) => Ok(finite(&name, s)),
+        ("age", _) => Err(unsupported("age, which reads the current time")),
         (_, [(s, ty @ (DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz))])
             if !matches!(name.as_str(), "dow" | "doy") =>
         {
@@ -1012,8 +1201,11 @@ fn call(
             |c| Ok(Some(c)),
         )? {
             Some(converted) => Ok(converted),
-            None => text_call(&name, (&args, list(call, "args")), input, log)?
-                .ok_or_else(|| unsupported(&name)),
+            None => match blob_call(&name, (&args, list(call, "args")), input, log)? {
+                Some(converted) => Ok(converted),
+                None => text_call(&name, (&args, list(call, "args")), input, log)?
+                    .ok_or_else(|| unsupported(&name)),
+            },
         },
     }
 }
@@ -1095,6 +1287,9 @@ pub(crate) fn scalar(
         return Ok((input.column_sql(name)?, *ty));
     }
     match node_kind(node) {
+        Some(("cast", payload)) if is_bit(&payload["to"]) => {
+            return bit_cast(payload, input, log);
+        }
         Some((kind @ ("add" | "sub" | "mul" | "operator" | "mod" | "div"), payload)) => {
             return arithmetic(kind, payload, input, log);
         }
@@ -1106,7 +1301,12 @@ pub(crate) fn scalar(
             | "bitwise_left_shift"
             | "bitwise_right_shift"),
             payload,
-        )) => return numeric_operator(kind, payload, input, log),
+        )) => {
+            if let Some(converted) = bit_operator(kind, payload, input, log)? {
+                return Ok(converted);
+            }
+            return numeric_operator(kind, payload, input, log);
+        }
         Some(("neg", payload)) if literal(node, log).is_err() => {
             return numeric_operator("neg", payload, input, log);
         }
@@ -1154,19 +1354,27 @@ pub(crate) fn scalar(
         }
         Some(("extract", payload)) => {
             let node = understood(payload, "extract", &["field", "this"])?;
-            let part = field(node, "field")
+            let key = field(node, "field");
+            let part = key
                 .as_str()
+                .or_else(|| key[CUSTOM_FIELD].as_str())
                 .ok_or_else(|| unsupported("extract"))?;
             if let Some(parts) = interval_column(field(node, "this"), input)? {
                 return interval_part(part, &parts);
             }
             let (sql, ty) = scalar(field(node, "this"), input, log)?;
+            if ty == DuckdbType::Time {
+                return time_part(part, &sql);
+            }
             return extract(part, &sql, ty);
         }
         Some((kind @ ("cast" | "try_cast"), payload))
             if payload["this"].get("column").is_some() =>
         {
             return cast(kind, payload, input, log);
+        }
+        Some(("cast", payload)) if literal(&payload["this"], log).is_err() => {
+            return computed_cast(payload, input, log);
         }
         Some(("function", payload)) => return call(payload, input, log),
         Some(("at_time_zone", payload)) => return at_time_zone(payload, input, log),
@@ -1201,250 +1409,6 @@ pub(crate) fn scalar(
     }
     let value = literal(node, log)?;
     Ok((typed(&value.sql, value.data_type)?, value.data_type))
-}
-
-/// Field `index` (from 1) of `row(...)` over bare columns is that column; DuckDB binds the index, so it must be a literal in range.
-fn row_field(
-    record: &Value,
-    index: &Value,
-    input: &Input,
-    log: &ProvenanceLog,
-) -> Result<Option<(String, DuckdbType)>, Refusal> {
-    let Some(("function", call)) = node_kind(record) else {
-        return Ok(None);
-    };
-    if !call["name"]
-        .as_str()
-        .is_some_and(|n| n.eq_ignore_ascii_case("row"))
-    {
-        return Ok(None);
-    }
-    let call = understood(call, "function", &["name", "args", "set_quantifier"])?;
-    let args = list(call, "args");
-    if field(call, "set_quantifier").as_str() != Some("none")
-        || args.iter().any(|arg| arg.get("column").is_none())
-    {
-        return Err(unsupported("row"));
-    }
-    let Some(Constant::Int(n)) = literal(index, log)?.constant else {
-        return Err(unsupported("row field"));
-    };
-    let position = usize::try_from(n).map_err(|_| unsupported("row field"))?;
-    let arg = position
-        .checked_sub(1)
-        .and_then(|i| args.get(i))
-        .ok_or_else(|| unsupported("row field"))?;
-    let (sql, ty) = scalar(arg, input, log)?;
-    if matches!(ty, DuckdbType::List(_) | DuckdbType::Struct) {
-        return Err(unsupported("row field"));
-    }
-    Ok(Some((sql, ty)))
-}
-
-/// A STRUCT column's field, named as DuckDB matches names: ignoring case.
-fn member(input: &Input, column: &str, name: &str) -> Result<(String, DuckdbType), Refusal> {
-    let (_, fields) = input
-        .records
-        .iter()
-        .find(|(c, _)| c == column)
-        .ok_or_else(|| unsupported("struct"))?;
-    let (field, ty) = fields
-        .iter()
-        .find(|(n, _)| n.eq_ignore_ascii_case(name))
-        .ok_or_else(|| unsupported("struct field"))?;
-    if field.contains(['\\', '\'']) {
-        return Err(unsupported("struct field"));
-    }
-    let read = format!("tupleElement({}, '{field}')", input.column_sql(column)?);
-    Ok((typed(&read, *ty)?, *ty))
-}
-
-/// Whether a node builds a DuckDB map, possibly in parentheses.
-fn is_map(node: &Value) -> bool {
-    match node_kind(node) {
-        Some(("paren", payload)) => is_map(&payload["this"]),
-        Some(("map", _)) => true,
-        Some(("function", payload)) => matches!(
-            payload["name"]
-                .as_str()
-                .map(str::to_ascii_lowercase)
-                .as_deref(),
-            Some("map" | "map_from_entries" | "map_concat")
-        ),
-        _ => false,
-    }
-}
-
-/// A non-NULL text literal, as a ClickHouse string literal.
-fn text_key(node: &Value, log: &ProvenanceLog) -> Result<String, Refusal> {
-    let value = literal(node, log)?;
-    if !matches!(value.constant, Some(Constant::Text(_))) {
-        return Err(unsupported("map key"));
-    }
-    Ok(value.sql)
-}
-
-/// The key and value nodes of a map literal, `map(keys, values)` or `map_from_entries(rows)`.
-fn map_pairs<'a>(node: &'a Value, name: &str) -> Result<Vec<(&'a Value, &'a Value)>, Refusal> {
-    let items = |node: &'a Value| -> Result<&'a [Value], Refusal> {
-        Ok(list(
-            understood(&node["array"], "array", &["expressions"])?,
-            "expressions",
-        ))
-    };
-    if let Some(map) = node.get("map") {
-        let fields = understood(map, "map", &["keys", "values"])?;
-        if list(fields, "keys").len() != list(fields, "values").len() {
-            return Err(unsupported("map"));
-        }
-        return Ok(list(fields, "keys")
-            .iter()
-            .zip(list(fields, "values"))
-            .collect());
-    }
-    let call = understood(
-        &node["function"],
-        "function",
-        &["name", "args", "set_quantifier"],
-    )?;
-    match (name, list(call, "args")) {
-        ("map", [keys, values]) if items(keys)?.len() == items(values)?.len() => {
-            Ok(items(keys)?.iter().zip(items(values)?).collect())
-        }
-        ("map_from_entries", [rows]) => {
-            let mut pairs: Vec<(&Value, &Value)> = Vec::new();
-            for row in items(rows)? {
-                let tuple = understood(&row["tuple"], "tuple", &["expressions"])?;
-                let [key, value] = list(tuple, "expressions") else {
-                    return Err(unsupported("map entry"));
-                };
-                pairs.push((key, value));
-            }
-            Ok(pairs)
-        }
-        _ => Err(unsupported("map")),
-    }
-}
-
-/// A DuckDB map of unique text keys over one scalar value type, as a ClickHouse Map of Nullable values.
-fn map_value(
-    node: &Value,
-    input: &Input,
-    log: &ProvenanceLog,
-) -> Result<(String, DuckdbType), Refusal> {
-    if let Some(("paren", payload)) = node_kind(node) {
-        return map_value(&payload["this"], input, log);
-    }
-    let name = node["function"]["name"]
-        .as_str()
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    if matches!(name.as_str(), "map_concat") {
-        let call = understood(
-            &node["function"],
-            "function",
-            &["name", "args", "set_quantifier"],
-        )?;
-        let [a, b] = list(call, "args") else {
-            return Err(unsupported("map_concat"));
-        };
-        let (left, x) = map_value(a, input, log)?;
-        let (right, y) = map_value(b, input, log)?;
-        if x != y {
-            return Err(unsupported("map_concat"));
-        }
-        return Ok((format!("mapUpdate({left}, {right})"), x));
-    }
-    let pairs = map_pairs(node, &name)?;
-    let mut keys: Vec<String> = Vec::new();
-    let mut cells: Vec<String> = Vec::new();
-    let mut value_type: Option<DuckdbType> = None;
-    for (key, value) in pairs {
-        let key = text_key(key, log)?;
-        let (sql, ty) = scalar(value, input, log)?;
-        if keys.contains(&key)
-            || matches!(ty, DuckdbType::List(_) | DuckdbType::Struct)
-            || value_type.is_some_and(|t| t != ty)
-        {
-            return Err(unsupported("map"));
-        }
-        value_type = Some(ty);
-        cells.push(format!("{key}, {}", typed(&sql, ty)?));
-        keys.push(key);
-    }
-    let ty = value_type.ok_or_else(|| unsupported("empty map"))?;
-    let cast = typed("x", ty)?;
-    let inner = cast
-        .strip_prefix("CAST(x AS ")
-        .and_then(|s| s.strip_suffix(')'))
-        .ok_or_else(|| unsupported("map"))?;
-    Ok((
-        format!("CAST(map({}) AS Map(String, {inner}))", cells.join(", ")),
-        ty,
-    ))
-}
-
-/// A probe value for a map: a non-NULL literal of the map's value type.
-fn map_probe(
-    node: &Value,
-    ty: DuckdbType,
-    input: &Input,
-    log: &ProvenanceLog,
-) -> Result<String, Refusal> {
-    if matches!(literal(node, log)?.constant, Some(Constant::Null) | None) {
-        return Err(unsupported("map probe"));
-    }
-    let (sql, probe) = scalar(node, input, log)?;
-    if probe != ty {
-        return Err(unsupported("map probe"));
-    }
-    Ok(sql)
-}
-
-/// A function reading a DuckDB map; NULL keys and probes refuse, as DuckDB answers them with NULL.
-fn map_call(
-    name: &str,
-    args: &[Value],
-    input: &Input,
-    log: &ProvenanceLog,
-) -> Result<(String, DuckdbType), Refusal> {
-    let [map, rest @ ..] = args else {
-        return Err(unsupported(name));
-    };
-    let (m, ty) = map_value(map, input, log)?;
-    match (name, rest) {
-        ("map_extract_value", [key]) => {
-            let key = text_key(key, log)?;
-            Ok((typed(&format!("{m}[{key}]"), ty)?, ty))
-        }
-        ("map_contains", [key]) => {
-            let key = text_key(key, log)?;
-            Ok((
-                format!("toBool(mapContains({m}, {key}))"),
-                DuckdbType::Boolean,
-            ))
-        }
-        ("map_contains_value", [probe]) => {
-            let probe = map_probe(probe, ty, input, log)?;
-            Ok((
-                format!("toBool(has(mapValues({m}), {probe}))"),
-                DuckdbType::Boolean,
-            ))
-        }
-        ("map_contains_entry", [key, probe]) => {
-            let key = text_key(key, log)?;
-            let probe = map_probe(probe, ty, input, log)?;
-            Ok((
-                format!("toBool(mapContains({m}, {key}) AND ifNull({m}[{key}] = {probe}, false))"),
-                DuckdbType::Boolean,
-            ))
-        }
-        ("cardinality", []) => Ok((
-            format!("CAST(length({m}) AS Nullable(UInt64))"),
-            DuckdbType::Unsigned { bits: 64 },
-        )),
-        _ => Err(unsupported(name)),
-    }
 }
 
 /// DuckDB's 1-based element, from the end when negative, and NULL past either end, where ClickHouse reads the element type's default; zero and NULL indexes read none, so refuse.
@@ -1604,11 +1568,16 @@ fn joins(node: &Value) -> bool {
 /// A closed query; a list result holds no NULL list, since ClickHouse has no NULL array and every list the writer builds refuses one.
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let (mut sql, columns) = statement(node, log)?;
-    if columns.iter().any(|(_, ty)| *ty == DuckdbType::Struct) {
+    if columns.iter().any(|(_, ty)| *ty == DuckdbType::Struct) && !row_results(node, &columns) {
         return Err(unsupported("struct result"));
     }
-    if joins(node) {
+    let joined = joins(node);
+    if joined {
         sql.push_str(CLICKHOUSE_JOIN_SETTINGS);
+    }
+    if sql.contains(CLICKHOUSE_TEXT_DOUBLE) {
+        sql.push_str(if joined { ", " } else { " SETTINGS " });
+        sql.push_str(CLICKHOUSE_PRECISE_FLOATS);
     }
     Ok((sql, columns))
 }
@@ -1803,6 +1772,20 @@ fn projection(
     let mut shadowed: Vec<String> = Vec::new();
     let mut aggregates: usize = 0;
     for item in list(select, "expressions") {
+        if let Some(star) = item.get("star") {
+            understood(star, "star", &[])?;
+            if key.is_some() || !items.is_empty() || list(select, "expressions").len() != 1 {
+                return Err(unsupported("star"));
+            }
+            for (name, ty) in &input.scope.columns {
+                if matches!(ty, DuckdbType::Interval | DuckdbType::Struct) {
+                    return Err(unsupported("star"));
+                }
+                items.push(format!("{} AS {}", input.column_sql(name)?, quoted(name)?));
+                columns.push((name.clone(), *ty));
+            }
+            continue;
+        }
         let (value, name) = if let Some(alias) = item.get("alias") {
             let alias = understood(alias, "alias", &["this", "alias"])?;
             (field(alias, "this"), identifier(field(alias, "alias"))?)
@@ -1820,11 +1803,12 @@ fn projection(
         {
             shadowed.push(name.clone());
         }
-        let (sql, ty) = if matches!(node_kind(value), Some(("function" | "aggregate_function", payload))
-            if payload["name"].as_str().is_some_and(|n| AGGREGATES.contains(&n.to_ascii_lowercase().as_str())))
-        {
+        let (sql, ty) = if is_aggregate(value) {
             aggregates += 1;
             aggregate(value, input, log, "")?
+        } else if let Some(cast) = cast_aggregate(value, input, log)? {
+            aggregates += 1;
+            cast
         } else if value.get("within_group").is_some() {
             aggregates += 1;
             within_group(value, input, log)?
@@ -1833,6 +1817,8 @@ fn projection(
                 return Err(unsupported("grouped window"));
             }
             window(payload, input, log)?
+        } else if key.is_none() && is_row(value) {
+            row_tuple(value, input, log)?
         } else {
             if let Some(key) = key
                 && &column_of(value, &input.scope, unsupported)?.0 != key
@@ -1841,6 +1827,9 @@ fn projection(
             }
             scalar(value, input, log)?
         };
+        if ty == DuckdbType::Bit {
+            return Err(unsupported("BIT result"));
+        }
         items.push(format!("{sql} AS {}", quoted(&name)?));
         columns.push((name, ty));
     }

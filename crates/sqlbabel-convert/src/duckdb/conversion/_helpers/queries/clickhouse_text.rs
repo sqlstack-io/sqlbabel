@@ -387,12 +387,14 @@ fn plain_text(
         ("replace", [(s, _), (from, _), (to, _)]) if all_text => {
             (format!("replaceAll({s}, {from}, {to})"), text)
         }
-        ("repeat", [(s, a), (n, DuckdbType::Signed { .. })]) if *a == text => {
+        ("repeat", [(s, a), (n, DuckdbType::Signed { .. })])
+            if matches!(a, DuckdbType::Varchar | DuckdbType::Blob) =>
+        {
             let counts = known_ints(&nodes[1], input, log)?;
             if counts.iter().flatten().any(|n| *n > LENGTH_LIMIT) {
                 return Err(unsupported("repeat count"));
             }
-            (format!("repeat({s}, toUInt64(if({n} < 0, 0, {n})))"), text)
+            (format!("repeat({s}, toUInt64(if({n} < 0, 0, {n})))"), *a)
         }
         ("lpad" | "rpad", [(s, a), (n, DuckdbType::Signed { .. }), (_, b)])
             if *a == text && *b == text =>
@@ -562,6 +564,7 @@ fn coded_text(
             }
             (encoded(n), text)
         }
+        ("hex" | "to_hex", [(s, DuckdbType::Blob)]) => (format!("hex({s})"), text),
         ("hex" | "to_hex" | "bin" | "to_binary", [(s, ty)]) => {
             let func = if name.contains("hex") { "hex" } else { "bin" };
             match ty {
@@ -738,6 +741,9 @@ pub(crate) fn text_operator(
     let node = understood(payload, "concat", &["left", "right"])?;
     let (l, a) = scalar(field(node, "left"), input, log)?;
     let (r, b) = scalar(field(node, "right"), input, log)?;
+    if a == DuckdbType::Blob && b == DuckdbType::Blob {
+        return Ok((format!("concat({l}, {r})"), DuckdbType::Blob));
+    }
     let joinable = |ty: DuckdbType| matches!(ty, DuckdbType::Varchar | DuckdbType::Signed { .. });
     if !joinable(a) || !joinable(b) || (a != DuckdbType::Varchar && b != DuckdbType::Varchar) {
         return Err(unsupported("concat"));

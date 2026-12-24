@@ -1,0 +1,88 @@
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use sha2::{Digest, Sha256};
+
+use crate::steps::_helpers::hashes::receipt_sha256;
+use crate::steps::_helpers::proven::proven;
+use crate::steps::constants::RECEIPT_FORMAT;
+use crate::steps::models::{Mutation, StepReceipt};
+
+/// The step and writer every test proof is for.
+const PROVEN: (&str, &str) = ("test.pair", "clickhouse");
+
+fn sha(text: &str) -> String {
+    format!("{:x}", Sha256::digest(text.as_bytes()))
+}
+
+fn wrote(dir: &Path, name: &str, text: &str) -> String {
+    std::fs::write(dir.join(name), text).expect("the proof file is written");
+    sha(text)
+}
+
+/// A valid proof in `dir`: two DuckDB versions and the writer agree, and three mutations differ.
+fn valid_proof(dir: &Path) -> StepReceipt {
+    let results = wrote(dir, "writer.jsonl", "[1]\n[null]\n");
+    let duckdb: BTreeMap<String, String> = ["2.0.0", "2.0.1"]
+        .into_iter()
+        .map(|v| {
+            (
+                v.to_owned(),
+                wrote(dir, &format!("duckdb-{v}.jsonl"), "[1]\n[null]\n"),
+            )
+        })
+        .collect();
+    let mutations: Vec<Mutation> = ["unsigned divisor", "dropped guard", "wrong rounding"]
+        .into_iter()
+        .enumerate()
+        .map(|(k, name)| Mutation {
+            name: name.to_owned(),
+            lowering: format!("mutation-{k}.sql"),
+            lowering_sha256: wrote(dir, &format!("mutation-{k}.sql"), &format!("a / b + {k}")),
+            results: format!("mutation-{k}.jsonl"),
+            results_sha256: wrote(dir, &format!("mutation-{k}.jsonl"), &format!("[{k}]\n")),
+        })
+        .collect();
+    StepReceipt {
+        format: RECEIPT_FORMAT.to_owned(),
+        step: PROVEN.0.to_owned(),
+        writer: PROVEN.1.to_owned(),
+        engine: "ClickHouse 26.1.12.23".to_owned(),
+        settings: BTreeMap::new(),
+        inputs_sha256: wrote(dir, "inputs.jsonl", "[2, 2]\n[null, 1]\n"),
+        lowering_sha256: wrote(dir, "lowering.sql", "a / b"),
+        duckdb,
+        writer_results_sha256: results,
+        mutations,
+        receipt_sha256: String::new(),
+    }
+}
+
+/// `receipt` with its own hash recorded.
+pub(crate) fn hashed(receipt: StepReceipt) -> StepReceipt {
+    let receipt_sha256 = receipt_sha256(&receipt).expect("the receipt serializes");
+    StepReceipt {
+        receipt_sha256,
+        ..receipt
+    }
+}
+
+/// Writes `receipt` as the proof's receipt.
+fn write_receipt(dir: &Path, receipt: &StepReceipt) {
+    let text = serde_json::to_string_pretty(receipt).expect("the receipt serializes");
+    std::fs::write(dir.join("receipt.json"), text).expect("the receipt is written");
+}
+
+/// Why checking a valid proof fails once `edited` changes its hashed receipt and `overwritten` files are rewritten; `None` when it proves the step.
+pub(crate) fn checked_reason(
+    edited: fn(StepReceipt) -> StepReceipt,
+    overwritten: &[(&str, &str)],
+) -> Option<String> {
+    let dir = tempfile::tempdir().expect("temporary directory");
+    let receipt = edited(hashed(valid_proof(dir.path())));
+    write_receipt(dir.path(), &receipt);
+    overwritten.iter().for_each(|(name, text)| {
+        std::fs::write(dir.path().join(name), text).expect("the file is overwritten");
+    });
+    proven(dir.path(), PROVEN).err()
+}
