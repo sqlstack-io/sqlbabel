@@ -4,10 +4,12 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::temporal::naive_instant;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, column_of, literal, order_key, predicate, quoted, temporal_text, typed, unsupported,
 };
+use crate::duckdb::conversion::_helpers::queries::clickhouse_bits::bit_aggregate;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, list, node_kind, understood,
 };
@@ -24,7 +26,7 @@ const HALF: f64 = 0.5;
 const EXACT_WEIGHT_LEVELS: [f64; 3] = [0.0, HALF, 1.0];
 
 /// The DuckDB aggregate names the writer converts.
-pub(crate) const AGGREGATES: [&str; 31] = [
+pub(crate) const AGGREGATES: [&str; 32] = [
     "count",
     "sum",
     "min",
@@ -56,7 +58,34 @@ pub(crate) const AGGREGATES: [&str; 31] = [
     "regr_count",
     "list",
     "array_agg",
+    "bitstring_agg",
 ];
+
+/// Whether `node` calls one of the aggregates the writer converts.
+pub(crate) fn is_aggregate(node: &Value) -> bool {
+    matches!(node_kind(node), Some(("function" | "aggregate_function", payload))
+        if payload["name"].as_str().is_some_and(|n| AGGREGATES.contains(&n.to_ascii_lowercase().as_str())))
+}
+
+/// A VARCHAR cast of an aggregate's BIT, the text it already holds; `None` when `node` casts no aggregate.
+pub(crate) fn cast_aggregate(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Some(("cast", payload)) = node_kind(node) else {
+        return Ok(None);
+    };
+    if !is_aggregate(&payload["this"]) {
+        return Ok(None);
+    }
+    let (sql, ty) = aggregate(&payload["this"], input, log, "")?;
+    let dest = target_type(&payload["to"])?;
+    if (ty, dest) != (DuckdbType::Bit, DuckdbType::Varchar) {
+        return Err(unsupported("cast of an aggregate"));
+    }
+    Ok(Some((typed(&sql, dest)?, dest)))
+}
 
 pub(crate) fn aggregate(
     node: &Value,
@@ -104,6 +133,12 @@ pub(crate) fn aggregate(
             return Err(unsupported(name));
         }
         return order_statistic((name, false), list(call, "args"), input, log);
+    }
+    if let Some(converted) = bit_aggregate(name, list(call, "args"), input, log)? {
+        if !over.is_empty() || filter.is_some() || distinct {
+            return Err(unsupported(name));
+        }
+        return Ok(converted);
     }
     if let [arg, val] = list(call, "args") {
         let extreme = arg_extreme(name, (arg, val), input, log)?;

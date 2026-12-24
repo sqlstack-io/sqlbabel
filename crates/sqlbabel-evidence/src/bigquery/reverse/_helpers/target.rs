@@ -20,7 +20,7 @@ impl ReverseTarget for BigqueryEvidence {
         REVERSE_KEY_FORMAT
     }
 
-    fn script(&self, setup: &[String], sql: String) -> Option<String> {
+    fn script(&self, setup: &[String], sql: String, _binary: &[String]) -> Option<String> {
         Some(recorded_script(setup, &sql))
     }
 
