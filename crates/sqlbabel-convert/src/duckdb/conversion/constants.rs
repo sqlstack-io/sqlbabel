@@ -415,6 +415,10 @@ pub const SECONDS_PER_YEAR: i64 = 31_557_600;
 pub const SECONDS_PER_MONTH: i64 = 2_592_000;
 /// The seconds in a day.
 pub const SECONDS_PER_DAY: i64 = 86_400;
+/// The Julian day number of 1970-01-01, which DuckDB's julian adds to a date's day count.
+pub const JULIAN_DAY_OF_UNIX_EPOCH: i64 = 2_440_588;
+/// The nanoseconds in a microsecond, which DuckDB's epoch_ns multiplies a timestamp's microseconds by.
+pub const NANOS_PER_MICRO: i64 = 1_000;
 /// One more than the digits a JSON path index may have.
 pub const JSON_INDEX_DIGITS: usize = 10;
 /// The statement API saturates Databricks day-time intervals outside signed nanoseconds.

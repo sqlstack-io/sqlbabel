@@ -19,8 +19,8 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_bits::{
 use crate::duckdb::conversion::_helpers::queries::clickhouse_blobs::{blob_call, bytes_literal};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_casts::{list_cast, text_cast};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
-    at_time_zone, boundaries, calendar_name, epoch_ms, extract, formatted, interval_cell,
-    interval_part, last_day, parsed, shifted, truncated, utc_text,
+    at_time_zone, boundaries, calendar_name, epoch_ms, epoch_ns, extract, finite, formatted,
+    interval_cell, interval_part, last_day, month_days, parsed, shifted, truncated, utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_json::{json_call, json_read};
@@ -1108,6 +1108,19 @@ fn call(
             Ok((format!("toUnixTimestamp64Micro({s})"), DuckdbType::BIGINT))
         }
         ("epoch_ms", [(s, DuckdbType::Timestamp | DuckdbType::TimestampTz)]) => Ok(epoch_ms(s)),
+        (
+            "epoch_ns",
+            [(s, ty @ (DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz))],
+        ) => Ok(epoch_ns(s, *ty)),
+        (
+            "days_in_month",
+            [(s, DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz)],
+        ) => Ok(month_days(s)),
+        (
+            "isfinite" | "isinf",
+            [(s, DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz)],
+        ) => Ok(finite(&name, s)),
+        ("age", _) => Err(unsupported("age, which reads the current time")),
         (_, [(s, ty @ (DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz))])
             if !matches!(name.as_str(), "dow" | "doy") =>
         {

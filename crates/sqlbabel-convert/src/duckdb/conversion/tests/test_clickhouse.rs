@@ -16,6 +16,11 @@ const EFFECT_SETUP: [&str; 2] = [
 fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
     let test_cases = [
         ConvertTestCase {
+            description: "a Julian day before 1970 keeps its day's fraction, where an unsigned divisor would wrap the negative microseconds",
+            query: "WITH t(i,x) AS (VALUES (1,TIMESTAMP '1969-12-31 23:59:59.5')) SELECT julian(x) AS r FROM t ORDER BY i",
+            expected_sql: "positiveModulo(toUnixTimestamp64Micro(`src`.`x`), toInt64(86400000000))",
+        },
+        ConvertTestCase {
             description: "a negative list index counts from the end and an index past either end reads NULL",
             query: "WITH t(i,x,n) AS (VALUES (1,[1,2,3],-1),(2,[NULL,5],4)) SELECT x[n] AS r FROM t ORDER BY i",
             expected_sql: "CAST(if(abs(`src`.`n`) <= length(`src`.`x`), arrayElement(`src`.`x`, `src`.`n`), NULL) AS Nullable(Int32))",
@@ -224,6 +229,11 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
 #[test]
 fn given_unproven_inputs_when_converting_then_refuse() {
     let test_cases = [
+        RefuseTestCase {
+            description: "age reads the current time, which a recorded result cannot repeat",
+            query: "WITH t(i,x) AS (VALUES (1,TIMESTAMP '2020-01-01 10:00:00')) SELECT age(x) AS r FROM t ORDER BY i",
+            expected_reason: "age, which reads the current time",
+        },
         RefuseTestCase {
             description: "DuckDB rejects a row field past the last one",
             query: "WITH t(i,x,y) AS (VALUES (1,2,'a')) SELECT row(x,y)[3] AS r FROM t ORDER BY i",

@@ -14,9 +14,9 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
 use crate::duckdb::conversion::_helpers::support::tree::{field, understood};
 use crate::duckdb::conversion::constants::{
     CLICKHOUSE_FIRST_DAY, CLICKHOUSE_INTERVAL_TUPLE, CLICKHOUSE_LAST_DAY, HOURS_PER_DAY,
-    MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MILLISECOND, MICROS_PER_MINUTE, MICROS_PER_SECOND,
-    MINUTES_PER_HOUR, MONTHS_PER_YEAR, SECONDS_PER_DAY, SECONDS_PER_MINUTE, SECONDS_PER_MONTH,
-    SECONDS_PER_YEAR, STRFTIME_NO_PAD,
+    JULIAN_DAY_OF_UNIX_EPOCH, MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MILLISECOND,
+    MICROS_PER_MINUTE, MICROS_PER_SECOND, MINUTES_PER_HOUR, MONTHS_PER_YEAR, NANOS_PER_MICRO,
+    SECONDS_PER_DAY, SECONDS_PER_MINUTE, SECONDS_PER_MONTH, SECONDS_PER_YEAR, STRFTIME_NO_PAD,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Span};
 
@@ -27,7 +27,11 @@ pub(crate) fn calendar_part(
     ty: DuckdbType,
 ) -> Result<(String, DuckdbType), Refusal> {
     let micros = format!("positiveModulo(toUnixTimestamp64Micro({sql}), 60000000)");
-    let bigint = match part.to_ascii_lowercase().as_str() {
+    let part = part.to_ascii_lowercase();
+    if let Some(double) = epoch_part(&part, sql, ty) {
+        return Ok((double, DuckdbType::Double));
+    }
+    let bigint = match part.as_str() {
         "century" => format!("intDiv(toYear({sql}) - 1, 100) + 1"),
         "decade" => format!("intDiv(toYear({sql}), 10)"),
         "millennium" => format!("intDiv(toYear({sql}) - 1, 1000) + 1"),
@@ -35,9 +39,65 @@ pub(crate) fn calendar_part(
         "yearweek" => format!("toISOYear({sql}) * 100 + toISOWeek({sql})"),
         "microsecond" if ty != DuckdbType::Date => micros,
         "millisecond" if ty != DuckdbType::Date => format!("intDiv({micros}, 1000)"),
+        "timezone" | "timezone_hour" | "timezone_minute" if ty != DuckdbType::Date => {
+            format!("toYear({sql}) * 0")
+        }
         _ => return Err(unsupported("extract")),
     };
     Ok((format!("toInt64({bigint})"), DuckdbType::BIGINT))
+}
+
+/// DuckDB's epoch seconds and Julian day, DOUBLEs that keep the fraction of a timestamp's day.
+fn epoch_part(part: &str, sql: &str, ty: DuckdbType) -> Option<String> {
+    let julian_epoch = JULIAN_DAY_OF_UNIX_EPOCH;
+    Some(match (part, ty) {
+        ("epoch", DuckdbType::Date) => {
+            format!("toFloat64(toInt64(toInt32({sql})) * {SECONDS_PER_DAY})")
+        }
+        ("epoch", _) => format!("toUnixTimestamp64Micro({sql}) / {MICROS_PER_SECOND}"),
+        ("julian", DuckdbType::Date) => format!("toFloat64(toInt32({sql}) + {julian_epoch})"),
+        ("julian", _) => {
+            let micros = format!("toUnixTimestamp64Micro({sql})");
+            // An unsigned divisor would wrap a negative dividend, so the day is an Int64.
+            let within = format!("positiveModulo({micros}, toInt64({MICROS_PER_DAY}))");
+            format!(
+                "toFloat64({within}) / {MICROS_PER_DAY} \
+                 + toFloat64(intDiv({micros} - {within}, {MICROS_PER_DAY}) + {julian_epoch})"
+            )
+        }
+        _ => return None,
+    })
+}
+
+/// DuckDB's epoch_ns, which raises past 2262-04-11 where nanoseconds overflow a BIGINT, as accurateCast does.
+pub(crate) fn epoch_ns(sql: &str, ty: DuckdbType) -> (String, DuckdbType) {
+    let nanos = if ty == DuckdbType::Date {
+        format!(
+            "toInt128(toInt32({sql})) * {}",
+            SECONDS_PER_DAY * MICROS_PER_SECOND * NANOS_PER_MICRO
+        )
+    } else {
+        format!("toInt128(toUnixTimestamp64Micro({sql})) * {NANOS_PER_MICRO}")
+    };
+    (
+        format!("accurateCast({nanos}, 'Nullable(Int64)')"),
+        DuckdbType::BIGINT,
+    )
+}
+
+/// DuckDB's days_in_month, read from last_day so December 2299 stays inside Date32.
+pub(crate) fn month_days(sql: &str) -> (String, DuckdbType) {
+    let (last, _) = last_day(sql);
+    (format!("toInt64(toDayOfMonth({last}))"), DuckdbType::BIGINT)
+}
+
+/// DuckDB's isfinite and isinf over a date or timestamp, which ClickHouse holds only finite: NULL stays NULL.
+pub(crate) fn finite(name: &str, sql: &str) -> (String, DuckdbType) {
+    let value = u8::from(name == "isfinite");
+    (
+        format!("toBool(toYear({sql}) * 0 + {value})"),
+        DuckdbType::Boolean,
+    )
 }
 
 /// Microseconds in each sub-day unit DuckDB truncates and counts timestamps by.
