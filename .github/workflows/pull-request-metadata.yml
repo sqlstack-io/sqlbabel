@@ -62,7 +62,7 @@ jobs:
         run: python -m scripts.validate_pr_metadata --metadata-file "${PR_METADATA_PATH}"
 
       # A pull request that changes a file coverage/protected-paths.toml lists, under its new or old
-      # name, needs a comment from an owner, member or collaborator opening with
+      # name, needs a comment from an account with write access opening with
       # "Approved at <head SHA>" (docs/coverage.md, Protected changes).
       - name: Require a reviewer's approval of protected changes
         if: github.event_name != 'merge_group'
@@ -74,9 +74,20 @@ jobs:
           head="$(jq -r '(.pull_request // .).head.sha' "${PR_METADATA_PATH}")"
           gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${number}/files" \
             --jq '.[] | .filename, (.previous_filename // empty)' > "${RUNNER_TEMP}/changed.txt"
+          # author_association hides private organisation members from this token, so each approval's
+          # author is checked for write access to the repository instead.
+          : > "${RUNNER_TEMP}/comments.jsonl"
           gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${number}/comments" \
-            --jq '.[] | select(.author_association == "OWNER" or .author_association == "MEMBER"
-              or .author_association == "COLLABORATOR") | .body | @json' > "${RUNNER_TEMP}/comments.jsonl"
+            --jq '.[] | select(.body | startswith("Approved at ")) | [.user.login, .body] | @json' |
+            while read -r approval; do
+              login="$(jq -r '.[0]' <<< "${approval}")"
+              permission="$(gh api "repos/${GITHUB_REPOSITORY}/collaborators/${login}/permission" \
+                --jq .permission 2> /dev/null || echo none)"
+              echo "approval by ${login}, who has ${permission} access" >&2
+              case "${permission}" in
+                admin | maintain | write) jq -c '.[1]' <<< "${approval}" >> "${RUNNER_TEMP}/comments.jsonl" ;;
+              esac
+            done
           python -m scripts.check_protected_changes --changed-files "${RUNNER_TEMP}/changed.txt" \
             --comments "${RUNNER_TEMP}/comments.jsonl" --head "${head}"
 

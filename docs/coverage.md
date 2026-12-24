@@ -247,10 +247,10 @@ records new ratios, on an otherwise idle machine. The gate runs it alone, last.
 Some files decide what SQLBabel credits or refuses: declared refusals, sign-offs, hand-receipt
 reviews, SQL size allowances, the policy pairs, `fensu.toml`, `evidence.toml` and the list itself,
 `coverage/protected-paths.toml`, along with the workflow and scripts that run this check. A pull
-request that changes one, or renames one, passes Pull Request Metadata only once a comment from a
-repository owner, member or collaborator opens with `Approved at <head SHA>`, the full SHA of its
+request that changes one, or renames one, passes Pull Request Metadata only once a comment from an
+account with write access to the repository opens with `Approved at <head SHA>`, the full SHA of its
 current head, so every new head needs a new approval. Such a comment reruns the check on the pull
 request's branch. `make protected-changes` lists the protected files a branch changes since `BASE`.
 
-The check reads the comment's text and accepts any owner, member or collaborator, so any of them can
+The check reads the comment's text and accepts any account with write access, so any of them can
 approve.
