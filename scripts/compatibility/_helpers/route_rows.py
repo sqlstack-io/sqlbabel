@@ -69,6 +69,7 @@ from scripts.compatibility.constants import (
     JSON_TEXT_CALL,
     JSON_TYPE_CALL,
     LAMBDA_ARITY,
+    LITERAL_MAP,
     LOAD_H3,
     MAP_CHECK,
     MAP_OUTPUT,
@@ -1420,12 +1421,31 @@ def cell_output_site(sql: str) -> str | None:
     return match[1]
 
 
+def _literal_map_sites(sql: str) -> set[str]:
+    """A map built only from distinct literal text keys never reaches its duplicate-key raise."""
+    proved: set[str] = set()
+    for site in re.finditer(LITERAL_MAP, sql):
+        tuples: list[str] | None = call(expr=f"({site[1]})", name="")
+        keys: list[str] = []
+        for entry in tuples or []:
+            pair: list[str] | None = call(expr=entry, name="")
+            key: re.Match[str] | None = re.fullmatch(r"'([A-Za-z0-9]+)'", pair[0]) if pair else None
+            if not pair or len(pair) != 2 or not key:
+                break
+            keys.append(key[1])
+        else:
+            if keys and len(set(keys)) == len(keys) and sql.count("#" + site[2]) == 1:
+                proved.add(site[2])
+    return proved
+
+
 def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     """Sites no input can reach, plus those closed for the formula the registered writer checks."""
     sql: str = row["conversion"].get("sql", "")
     return (
         _constant_sites(sql)
         | _membership_sites(sql)
+        | _literal_map_sites(sql)
         | _closed_input_sites(row=row, program=program, observed=observed)
     )
 

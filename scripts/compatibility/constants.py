@@ -346,6 +346,11 @@ CHECKED_MEMBER: str = (
     r"AS VARCHAR\), false, CAST\(\[\] AS VARCHAR\[\]\), \['\$'\]\)"
 )
 JSON_INTEGERS: range = range(-(2**63), 2**64)
+LITERAL_MAP: str = (
+    r"list_filter\(\[([^\[\]]*)\], lambda pair: pair\[1\] IS NOT NULL\)\], lambda pairs: CASE WHEN "
+    r"list_unique\(list_transform\(pairs, lambda pair: pair\[1\]\)\) < len\(pairs\) THEN "
+    r"CAST\(CAST\(CAST\('sqlbabel:100103#([a-f0-9]{12}): Duplicate field key'"
+)
 BINARY_SHAPE_INPUT: str = 'hex("INPUT"."B")'
 TEXT_SHAPE_INPUT: str = 'upper("INPUT"."V")'
 FOLD_COMPARISON: str = " LIKE "

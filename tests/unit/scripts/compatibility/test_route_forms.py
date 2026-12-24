@@ -441,6 +441,37 @@ def test_given_a_radius_literal_when_closing_sites_then_require_a_nonnegative_va
 @pytest.mark.parametrize(
     "test_case",
     (
+        RouteVectorTestCase("distinct literal keys", "('a', 1), ('b', 2)", ("0123456789ab",)),
+        RouteVectorTestCase("a repeated literal key", "('a', 1), ('a', 2)", ()),
+        RouteVectorTestCase("a column key", '(\'a\', 1), ("INPUT"."K", 2)', ()),
+        RouteVectorTestCase("a key needing quotes", "('a b', 1)", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_constructed_map_when_closing_sites_then_require_distinct_literal_keys(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        f"SELECT list_transform([list_filter([{test_case.value}], lambda pair: pair[1] IS NOT NULL)], "
+        "lambda pairs: CASE WHEN list_unique(list_transform(pairs, lambda pair: pair[1])) < len(pairs) "
+        "THEN CAST(CAST(CAST('sqlbabel:100103#0123456789ab: Duplicate field key' AS INTEGER) "
+        'AS "NULL") AS MAP(VARCHAR, DECIMAL(38,0))) ELSE map_from_entries(pairs) END)[1]'
+    )
+    row: Row = {"conversion": {"setup": [], "sql": sql}}
+    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == set(
+        test_case.expected_sites
+    )
+    shared: str = (
+        sql
+        + ", CAST(CAST('sqlbabel:100103#0123456789ab: Duplicate field key' AS INTEGER) AS \"NULL\")"
+    )
+    row["conversion"]["sql"] = shared
+    assert not closed_sites(row=row, program={"sql": ""}, observed="rows")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         RouteVectorTestCase("cell spellings", f"CAST({CELLS} AS JSON)", ("0123456789ab",)),
         RouteVectorTestCase("listed numbers", "CAST(to_json([1.5, 2]) AS JSON)", ()),
         RouteVectorTestCase(
