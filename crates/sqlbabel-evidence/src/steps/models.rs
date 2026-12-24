@@ -65,3 +65,23 @@ pub struct StepRefusals {
     #[serde(default)]
     pub refusal: Vec<StepRefusal>,
 }
+
+/// What a prover ran for one step and writer, from which [`sealed`](crate::steps::main::sealed::sealed) writes the receipt.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProofRun {
+    /// The step id.
+    pub step: String,
+    /// The writer.
+    pub writer: String,
+    /// Each pinned DuckDB version, which must each have run the step's DuckDB lowering.
+    pub duckdb: Vec<String>,
+    /// The name of each mutation, in order: mutation `k` is `mutation-<k>.sql` with results `mutation-<k>.jsonl`.
+    pub mutations: Vec<String>,
+    /// The warehouse engine and version the writer's lowering and mutations ran on; empty until they run.
+    #[serde(default)]
+    pub engine: String,
+    /// The session settings they ran under.
+    #[serde(default)]
+    pub settings: BTreeMap<String, String>,
+}

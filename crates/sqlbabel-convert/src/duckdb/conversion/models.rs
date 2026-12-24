@@ -478,3 +478,12 @@ pub struct ConvertedEffect {
     /// The rules used.
     pub provenance: Provenance,
 }
+
+/// A step proof's inputs as a writer's runner takes them.
+#[derive(Clone, Copy, Debug)]
+pub struct StepInputs<'a> {
+    /// Each operand's name and family, in the step's order.
+    pub operands: &'a [(&'a str, &'a str)],
+    /// Each input row: one value's text per operand, or `None` for NULL.
+    pub rows: &'a [Vec<Option<String>>],
+}

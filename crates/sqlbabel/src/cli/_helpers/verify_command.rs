@@ -2,8 +2,15 @@
 
 use sqlbabel_blocks::steps::constants::STEP_WRITERS;
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
+use sqlbabel_blocks::steps::models::{OperandType, Step};
 use sqlbabel_convert::duckdb::analysis::main::step_lowering::step_lowering;
+use sqlbabel_convert::duckdb::analysis::main::step_script::step_script;
+use sqlbabel_convert::duckdb::conversion::models::StepInputs;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_evidence::steps::constants::{INPUTS_FILE, LOWERING_FILE};
+use sqlbabel_evidence::steps::main::sealed::sealed;
 use sqlbabel_evidence::steps::main::step_problems::step_problems;
+use sqlbabel_evidence::steps::models::ProofRun;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::path::Path;
@@ -45,9 +52,10 @@ use crate::analysis::main::builtin_failure_modes::builtin_failure_modes;
 use crate::analysis::main::check_equivalence_cases::check_equivalence_cases;
 use crate::analysis::models::PipelineConverter;
 use crate::cli::_helpers::evidence::{Evidence, load_evidence, reverse_target};
+use crate::cli::constants::{STEP_RUN_FILE, STEP_WRITER_QUERY_FILE};
 use crate::cli::models::{
-    CompareArguments, Comparison, CoverageArguments, EvidencePaths, StepProofsArguments,
-    VerifyArguments,
+    CompareArguments, Comparison, CoverageArguments, EvidencePaths, MutationsFile, StepProofAction,
+    StepProofsArguments, StepProveArguments, StepSealArguments, VerifyArguments,
 };
 use crate::statements::main::write_sql_sizes::write_sql_sizes;
 use crate::statements::main::write_translation_statements::write_translation_statements;
@@ -767,26 +775,213 @@ fn judged(
     }
 }
 
-/// `sqlbabel step-proofs`: exit 0 when every registered step is proven or refused for every writer, 1 with the problems.
+/// `sqlbabel step-proofs`: checks the evidence, exiting 0 when every registered step is proven or refused for every writer and 1 with the problems; or runs one stage of proving a step, exiting 1 with why it could not.
 pub(crate) fn step_proofs_command(
     arguments: &StepProofsArguments,
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
 ) -> ExitCode {
+    let outcome: Result<String, Vec<String>> = match (&arguments.action, &arguments.evidence) {
+        (Some(StepProofAction::Prove(prove)), _) => prepared(prove).map(|version| {
+            format!(
+                "DuckDB {version} ran {}; run {STEP_WRITER_QUERY_FILE} and each mutation-<k>.run.sql on {}, then sqlbabel step-proofs seal",
+                prove.step, prove.writer
+            )
+        }).map_err(|error| vec![error]),
+        (Some(StepProofAction::Seal(seal)), _) => sealed_run(seal)
+            .map(|hash| format!("sealed receipt {hash}"))
+            .map_err(|error| vec![error]),
+        (None, evidence) => checked_steps(evidence.as_deref()),
+    };
+    match outcome {
+        Ok(done) => {
+            let _ = writeln!(stdout, "sqlbabel step-proofs: {done}");
+            ExitCode::SUCCESS
+        }
+        Err(problems) => {
+            for problem in &problems {
+                let _ = writeln!(stderr, "sqlbabel step-proofs: {problem}");
+            }
+            ExitCode::from(1)
+        }
+    }
+}
+
+/// Whether every registered step is proven or refused for every writer in the evidence checkout `evidence`.
+fn checked_steps(evidence: Option<&Path>) -> Result<String, Vec<String>> {
+    let evidence = evidence.ok_or_else(|| vec!["name --evidence".to_owned()])?;
     let ids: Vec<&str> = all_steps().iter().map(|step| step.id).collect();
-    let problems: Vec<String> =
-        step_problems(&arguments.evidence, (&ids, STEP_WRITERS), step_lowering);
-    for problem in &problems {
-        let _ = writeln!(stderr, "sqlbabel step-proofs: {problem}");
-    }
+    let problems: Vec<String> = step_problems(evidence, (&ids, STEP_WRITERS), step_lowering);
     if !problems.is_empty() {
-        return ExitCode::from(1);
+        return Err(problems);
     }
-    let _ = writeln!(
-        stdout,
-        "sqlbabel step-proofs: {} steps proven or refused for {} writers",
+    Ok(format!(
+        "{} steps proven or refused for {} writers",
         ids.len(),
         STEP_WRITERS.len()
+    ))
+}
+
+/// Writes the proof directory and returns the DuckDB version that ran the step.
+fn prepared(arguments: &StepProveArguments) -> Result<String, String> {
+    let step: &Step = all_steps()
+        .iter()
+        .find(|step| step.id == arguments.step)
+        .ok_or_else(|| format!("no step {} is registered", arguments.step))?;
+    let lowering = step_lowering(&arguments.writer, step.id)
+        .ok_or_else(|| format!("{} has no lowering of {}", arguments.writer, step.id))?;
+    let inputs_text = read_text(&arguments.inputs)?;
+    let rows = input_rows(&inputs_text, step.operands.len())?;
+    let mutations: MutationsFile =
+        toml::from_str(&read_text(&arguments.mutations)?).map_err(|error| error.to_string())?;
+    let operands: Vec<(&str, String)> = step
+        .operands
+        .iter()
+        .map(|operand| Ok((operand.name, family(operand.ty)?)))
+        .collect::<Result<_, String>>()?;
+    let named: Vec<(&str, &str)> = operands.iter().map(|(n, f)| (*n, f.as_str())).collect();
+    let out = &arguments.out;
+    std::fs::create_dir_all(out).map_err(|error| error.to_string())?;
+    write_text(out, INPUTS_FILE, &inputs_text)?;
+    write_text(out, LOWERING_FILE, &lowering)?;
+    write_text(
+        out,
+        STEP_WRITER_QUERY_FILE,
+        &step_script(
+            &arguments.writer,
+            &lowering,
+            &StepInputs {
+                operands: &named,
+                rows: &rows,
+            },
+        )?,
+    )?;
+    for (k, mutation) in mutations.mutation.iter().enumerate() {
+        write_text(out, &format!("mutation-{k}.sql"), &mutation.lowering)?;
+        let query = step_script(
+            &arguments.writer,
+            &mutation.lowering,
+            &StepInputs {
+                operands: &named,
+                rows: &rows,
+            },
+        )?;
+        write_text(out, &format!("mutation-{k}.run.sql"), &query)?;
+    }
+    let (version, results) = duckdb_results(step, &named, &rows)?;
+    write_text(out, &format!("duckdb-{version}.jsonl"), &results)?;
+    let run = ProofRun {
+        step: step.id.to_owned(),
+        writer: arguments.writer.clone(),
+        duckdb: vec![version.clone()],
+        mutations: mutations.mutation.into_iter().map(|m| m.name).collect(),
+        engine: String::new(),
+        settings: Default::default(),
+    };
+    let text = serde_json::to_string_pretty(&run).map_err(|error| error.to_string())?;
+    write_text(out, STEP_RUN_FILE, &(text + "\n"))?;
+    Ok(version)
+}
+
+/// Seals the run in the proof directory and returns the receipt's hash.
+fn sealed_run(arguments: &StepSealArguments) -> Result<String, String> {
+    let run: ProofRun = serde_json::from_str(&read_text(&arguments.dir.join(STEP_RUN_FILE))?)
+        .map_err(|error| format!("{STEP_RUN_FILE}: {error}"))?;
+    let mut settings: BTreeMap<String, String> = BTreeMap::new();
+    for setting in &arguments.settings {
+        let (name, value) = setting
+            .split_once('=')
+            .ok_or_else(|| format!("setting `{setting}` is not name=value"))?;
+        settings.insert(name.to_owned(), value.to_owned());
+    }
+    let run = ProofRun {
+        engine: arguments.engine.clone(),
+        settings,
+        ..run
+    };
+    Ok(sealed(&arguments.dir, &run)?.receipt_sha256)
+}
+
+/// The family an operand's inputs hold; list operands take no inputs yet.
+fn family(ty: OperandType) -> Result<String, String> {
+    match ty {
+        OperandType::Scalar(family) => Ok(family.to_owned()),
+        OperandType::List(family) => Err(format!("no prover takes list<{family}> inputs yet")),
+    }
+}
+
+/// Each input row's values, `operands` per row, each a value's text or `None` for NULL.
+fn input_rows(text: &str, operands: usize) -> Result<Vec<Vec<Option<String>>>, String> {
+    let rows: Vec<Vec<Option<String>>> = text
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .map(|line| serde_json::from_str(line).map_err(|error| format!("{INPUTS_FILE}: {error}")))
+        .collect::<Result<_, String>>()?;
+    if rows.is_empty() || rows.iter().any(|row| row.len() != operands) {
+        return Err(format!(
+            "{INPUTS_FILE} needs at least one row of {operands} values"
+        ));
+    }
+    Ok(rows)
+}
+
+/// A DuckDB literal of an operand value of `family` as the reader holds it.
+fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
+    let Some(value) = value else {
+        return Ok("NULL".to_owned());
+    };
+    let quoted = format!("'{}'", value.replace('\'', "''"));
+    match family {
+        "variant" => Ok(format!("CAST({quoted} AS JSON)")),
+        other => Err(format!(
+            "DuckDB takes no step operand of family {other} yet"
+        )),
+    }
+}
+
+/// The linked DuckDB's version and its results of the step's DuckDB lowering over `rows`, as text, one JSON array a line in row order.
+fn duckdb_results(
+    step: &Step,
+    operands: &[(&str, &str)],
+    rows: &[Vec<Option<String>>],
+) -> Result<(String, String), String> {
+    let columns: Vec<String> = (0..operands.len()).map(|k| format!("c{k}")).collect();
+    let lowered = (step.lowering)(&columns, &ProvenanceLog::default());
+    let mut values: Vec<String> = Vec::with_capacity(rows.len());
+    for (ordinal, row) in rows.iter().enumerate() {
+        let mut cells: Vec<String> = vec![ordinal.to_string()];
+        for (value, (_, family)) in row.iter().zip(operands) {
+            cells.push(duckdb_literal(family, value.as_deref())?);
+        }
+        values.push(format!("({})", cells.join(", ")));
+    }
+    let query = format!(
+        "SELECT CAST({lowered} AS VARCHAR) FROM (VALUES {}) AS t(ordinal, {}) ORDER BY ordinal",
+        values.join(", "),
+        columns.join(", ")
     );
-    ExitCode::SUCCESS
+    let db = duckdb::Connection::open_in_memory().map_err(|error| error.to_string())?;
+    let version: String = db
+        .query_row("SELECT version()", [], |row| row.get(0))
+        .map_err(|error| error.to_string())?;
+    let mut statement = db.prepare(&query).map_err(|error| error.to_string())?;
+    let results: Vec<Option<String>> = statement
+        .query_map([], |row| row.get(0))
+        .map_err(|error| error.to_string())?
+        .collect::<Result<_, _>>()
+        .map_err(|error| error.to_string())?;
+    let mut lines = String::new();
+    for value in &results {
+        lines += &serde_json::to_string(&[value]).map_err(|error| error.to_string())?;
+        lines.push('\n');
+    }
+    Ok((version.trim_start_matches('v').to_owned(), lines))
+}
+
+fn read_text(path: &Path) -> Result<String, String> {
+    std::fs::read_to_string(path).map_err(|error| format!("{}: {error}", path.display()))
+}
+
+fn write_text(dir: &Path, name: &str, text: &str) -> Result<(), String> {
+    std::fs::write(dir.join(name), text).map_err(|error| format!("{name}: {error}"))
 }

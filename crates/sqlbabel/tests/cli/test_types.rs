@@ -670,3 +670,11 @@ pub(crate) struct MathsUlpsOutcome {
     pub(crate) within_ulps: bool,
     pub(crate) specials_exact: bool,
 }
+
+pub(crate) struct StepProofsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) arguments: &'static [&'static str],
+    pub(crate) expected_exit: Option<i32>,
+    pub(crate) expected_mention: &'static str,
+    pub(crate) expected_duckdb: Vec<String>,
+}

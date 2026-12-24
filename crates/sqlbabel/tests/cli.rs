@@ -86,6 +86,8 @@ mod test_run;
 mod test_set_chains;
 #[path = "cli/test_set_quantifier.rs"]
 mod test_set_quantifier;
+#[path = "cli/test_step_proofs.rs"]
+mod test_step_proofs;
 #[path = "cli/test_struct_arrays.rs"]
 mod test_struct_arrays;
 #[path = "cli/test_text_float.rs"]

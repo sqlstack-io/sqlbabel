@@ -95,9 +95,73 @@ pub struct ExplainArguments {
 /// Arguments of `sqlbabel step-proofs`.
 #[derive(Debug, Args)]
 pub struct StepProofsArguments {
-    /// The evidence checkout holding `steps/<writer>/<step>/` proofs and each writer's `refusals.toml`.
+    /// The evidence checkout holding `steps/<writer>/<step>/` proofs and each writer's `refusals.toml`, to check them.
     #[arg(long)]
-    pub evidence: PathBuf,
+    pub evidence: Option<PathBuf>,
+    /// Instead of checking, prove a step for one writer: `prove` prepares the run, `seal` writes its receipt once the warehouse ran.
+    #[command(subcommand)]
+    pub action: Option<StepProofAction>,
+}
+
+/// The stages of proving a step with `sqlbabel step-proofs`.
+#[derive(Debug, Subcommand)]
+pub enum StepProofAction {
+    /// Prepare a step's proof for one writer: its inputs, the writer's lowering and mutations, DuckDB's results and the warehouse queries to run.
+    Prove(StepProveArguments),
+    /// Write a step proof's receipt once the warehouse ran its queries; refuses a run that skipped DuckDB, the warehouse or a mutation.
+    Seal(StepSealArguments),
+}
+
+/// Arguments of `sqlbabel step-proofs prove`.
+#[derive(Debug, Args)]
+pub struct StepProveArguments {
+    /// The registered step id, such as `snowflake.array_size`.
+    #[arg(long)]
+    pub step: String,
+    /// The writer to prove it for, such as `clickhouse`.
+    #[arg(long)]
+    pub writer: String,
+    /// The inputs, one JSON array a line holding each operand's value as text, or null.
+    #[arg(long)]
+    pub inputs: PathBuf,
+    /// The mutations, a TOML file of `[[mutation]]` tables, each with a `name` and the mutated `lowering`.
+    #[arg(long)]
+    pub mutations: PathBuf,
+    /// The proof directory to write, `steps/<writer>/<step>/` in the evidence.
+    #[arg(long)]
+    pub out: PathBuf,
+}
+
+/// One mutation of a writer's lowering, from `sqlbabel step-proofs prove --mutations`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MutationEntry {
+    /// What it changes, unique among the mutations.
+    pub name: String,
+    /// The mutated lowering, `{name}` standing for each operand as in the writer's own.
+    pub lowering: String,
+}
+
+/// The `sqlbabel step-proofs prove --mutations` file.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MutationsFile {
+    /// Each mutation, in order.
+    pub mutation: Vec<MutationEntry>,
+}
+
+/// Arguments of `sqlbabel step-proofs seal`.
+#[derive(Debug, Args)]
+pub struct StepSealArguments {
+    /// The proof directory `sqlbabel step-proofs prove` wrote, with the warehouse's results beside its queries.
+    #[arg(long)]
+    pub dir: PathBuf,
+    /// The warehouse engine and version the queries ran on, such as `ClickHouse 26.1.12.23`.
+    #[arg(long)]
+    pub engine: String,
+    /// Each session setting they ran under, as `name=value`.
+    #[arg(long = "setting")]
+    pub settings: Vec<String>,
 }
 
 /// Arguments of `sqlbabel compare`.

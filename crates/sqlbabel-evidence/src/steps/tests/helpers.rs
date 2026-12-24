@@ -92,3 +92,18 @@ pub(crate) fn checked_reason(
     });
     proven(dir.path(), PROVEN).err()
 }
+
+/// A writer with no lowering of any step.
+pub(crate) fn no_lowering(_writer: &str, _step: &str) -> Option<String> {
+    None
+}
+
+/// A writer lowering every step as the valid proof proved it.
+pub(crate) fn proven_lowering(_writer: &str, _step: &str) -> Option<String> {
+    Some("a / b".to_owned())
+}
+
+/// A writer lowering every step other than the valid proof proved it.
+pub(crate) fn changed_lowering(_writer: &str, _step: &str) -> Option<String> {
+    Some("a / nullIf(b, 0)".to_owned())
+}

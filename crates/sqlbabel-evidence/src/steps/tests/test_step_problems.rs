@@ -1,21 +1,11 @@
 use crate::steps::main::step_problems::step_problems;
-use crate::steps::tests::helpers::wrote_valid_proof;
+use crate::steps::tests::helpers::{
+    changed_lowering, no_lowering, proven_lowering, wrote_valid_proof,
+};
 use crate::steps::tests::test_types::{BoundLoweringTestCase, StepProblemsTestCase};
 
 const REFUSED: &str = "[[refusal]]\nstep = \"test.double\"\nreason = \"no lowering yet\"\n";
 const WRITERS: &[&str] = &["bigquery", "clickhouse", "databricks"];
-
-fn no_lowering(_writer: &str, _step: &str) -> Option<String> {
-    None
-}
-
-fn proven_lowering(_writer: &str, _step: &str) -> Option<String> {
-    Some("a / b".to_owned())
-}
-
-fn changed_lowering(_writer: &str, _step: &str) -> Option<String> {
-    Some("a / nullIf(b, 0)".to_owned())
-}
 
 #[test]
 fn given_step_evidence_when_checking_step_proofs_then_every_registered_step_needs_a_proof_or_refusal_per_writer()

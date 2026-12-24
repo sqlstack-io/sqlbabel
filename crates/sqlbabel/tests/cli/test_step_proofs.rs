@@ -1,0 +1,107 @@
+use std::process::Command;
+
+use crate::test_types::StepProofsTestCase;
+
+/// ARRAY_SIZE inputs: an array, SQL NULL, JSON null, an empty array, an object and text that looks like an array.
+const INPUTS: &str =
+    "[\"[1,2,3]\"]\n[null]\n[\"null\"]\n[\"[]\"]\n[\"{\\\"a\\\":[1]}\"]\n[\"\\\"[1]\\\"\"]\n";
+const MUTATIONS: &str = "[[mutation]]\nname = \"any length\"\nlowering = \"JSONLength({array})\"\n";
+const PROVE: &[&str] = &[
+    "prove",
+    "--step",
+    "snowflake.array_size",
+    "--writer",
+    "clickhouse",
+    "--inputs",
+    "inputs.jsonl",
+    "--mutations",
+    "mutations.toml",
+    "--out",
+    "proof",
+];
+
+#[test]
+fn given_step_proofs_arguments_when_running_then_each_mode_reports_its_outcome() {
+    let test_cases = [
+        StepProofsTestCase {
+            description: "checking evidence with no proof of the registered step",
+            arguments: &["--evidence", "."],
+            expected_exit: Some(1),
+            expected_mention: "clickhouse: snowflake.array_size is neither proven nor refused",
+            expected_duckdb: vec![],
+        },
+        StepProofsTestCase {
+            description: "checking without evidence",
+            arguments: &[],
+            expected_exit: Some(1),
+            expected_mention: "name --evidence",
+            expected_duckdb: vec![],
+        },
+        StepProofsTestCase {
+            description: "sealing a directory no prover prepared",
+            arguments: &["seal", "--dir", ".", "--engine", "ClickHouse 26.1.12.23"],
+            expected_exit: Some(1),
+            expected_mention: "run.json",
+            expected_duckdb: vec![],
+        },
+        StepProofsTestCase {
+            description: "proving for a writer without a lowering of the step",
+            arguments: &[
+                "prove",
+                "--step",
+                "snowflake.array_size",
+                "--writer",
+                "bigquery",
+                "--inputs",
+                "inputs.jsonl",
+                "--mutations",
+                "mutations.toml",
+                "--out",
+                "proof",
+            ],
+            expected_exit: Some(1),
+            expected_mention: "bigquery has no lowering of snowflake.array_size",
+            expected_duckdb: vec![],
+        },
+        StepProofsTestCase {
+            description: "proving ARRAY_SIZE for ClickHouse runs one DuckDB version: NULL for SQL NULL, JSON null, objects and text",
+            arguments: PROVE,
+            expected_exit: Some(0),
+            expected_mention: "then sqlbabel step-proofs seal",
+            expected_duckdb: vec!["[\"3\"]\n[null]\n[null]\n[\"0\"]\n[null]\n[null]\n".to_owned()],
+        },
+    ];
+    for test_case in test_cases {
+        let dir = tempfile::tempdir().expect("temporary directory");
+        std::fs::write(dir.path().join("inputs.jsonl"), INPUTS).expect("inputs");
+        std::fs::write(dir.path().join("mutations.toml"), MUTATIONS).expect("mutations");
+        let output = Command::new(env!("CARGO_BIN_EXE_sqlbabel"))
+            .arg("step-proofs")
+            .args(test_case.arguments)
+            .current_dir(dir.path())
+            .output()
+            .expect("sqlbabel runs");
+        let text = format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let duckdb: Vec<String> = std::fs::read_dir(dir.path().join("proof"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(|entry| entry.file_name().to_string_lossy().starts_with("duckdb-"))
+            .map(|entry| std::fs::read_to_string(entry.path()).expect("DuckDB's results"))
+            .collect();
+        assert_eq!(
+            (
+                output.status.code(),
+                text.contains(test_case.expected_mention),
+                duckdb
+            ),
+            (test_case.expected_exit, true, test_case.expected_duckdb),
+            "{}: {text}",
+            test_case.description
+        );
+    }
+}
