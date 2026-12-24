@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.148.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.147.0...v0.148.0) (2026-12-24)
+
+
+### Features
+
+* **steps:** prove named steps per writer, starting with ARRAY_SIZE on ClickHouse ([#1012](https://github.com/sqlstack-io/sqlbabel/issues/1012)) ([98da90d](https://github.com/sqlstack-io/sqlbabel/commit/98da90dae3e9b36999308935944c7c418e335765))
+* translate named reader steps, checked maps and NUMBER text to Databricks ([#1003](https://github.com/sqlstack-io/sqlbabel/issues/1003)) ([f4d8aad](https://github.com/sqlstack-io/sqlbabel/commit/f4d8aada73162ec923b2b551a90c39f224feebcc))
+
+
+### Bug Fixes
+
+* **ci:** rerun the head's failed metadata check after an approval ([#1013](https://github.com/sqlstack-io/sqlbabel/issues/1013)) ([4939608](https://github.com/sqlstack-io/sqlbabel/commit/4939608ae6a68532c3c113b4fd9fd7a542ab6d0f))
+
 ## [0.147.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.146.0...v0.147.0) (2026-12-24)
 
 
