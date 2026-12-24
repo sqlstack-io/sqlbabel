@@ -1,13 +1,13 @@
 //! Validate H3 and geohash encodings before reading cell properties.
 
 use serde_json::Value;
+use sqlbabel_blocks::h3::main::h3_ancestor::h3_ancestor;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::spatial::constants::{GEOHASH_DIGITS, LEVEL, PENTAGON_BASE};
 use sqlbabel_blocks::spatial::main::cell_index::cell_index;
 use sqlbabel_blocks::spatial::main::decoded::decoded;
 use sqlbabel_blocks::spatial::main::geohash::geohash;
 use sqlbabel_blocks::spatial::main::geohash_axis::geohash_axis;
-use sqlbabel_blocks::spatial::main::h3_ancestor::h3_ancestor;
 use sqlbabel_blocks::spatial::main::valid::valid;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -20,8 +20,9 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     bound_column, guard_failure, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
+use crate::duckdb::conversion::_helpers::databricks::steps::{RESOLUTION_GUARD, site_message};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
-use crate::duckdb::conversion::constants::{LIST_RULE, QUOTIENT_SITE_DIGITS};
+use crate::duckdb::conversion::constants::LIST_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 const HASH_DIGITS: u64 = 20;
@@ -285,7 +286,7 @@ pub(super) fn cell_reader(
             )));
         }
     }
-    let Some(message) = resolution_message(node) else {
+    let Some(message) = site_message(node, RESOLUTION_GUARD) else {
         return Ok(None);
     };
     for target in 0..=MAX_PARENT_TARGET {
@@ -323,21 +324,4 @@ pub(super) fn cell_reader(
         }
     }
     Ok(None)
-}
-
-/// The site-tagged target-resolution raise of the reader's H3 hierarchy read in `node`.
-pub(super) fn resolution_message(node: &Value) -> Option<&str> {
-    match node {
-        Value::Array(items) => items.iter().find_map(resolution_message),
-        Value::Object(fields) => fields.values().find_map(resolution_message),
-        Value::String(text) => text
-            .strip_prefix("sqlbabel:100415#")
-            .and_then(|rest| rest.split_at_checked(QUOTIENT_SITE_DIGITS))
-            .is_some_and(|(id, rest)| {
-                id.bytes().all(|b| b.is_ascii_hexdigit())
-                    && rest == ": Invalid H3 target resolution"
-            })
-            .then_some(text.as_str()),
-        _ => None,
-    }
 }

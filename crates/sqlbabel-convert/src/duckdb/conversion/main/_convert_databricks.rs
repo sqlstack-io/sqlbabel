@@ -36,7 +36,6 @@ pub(in crate::duckdb) fn convert_databricks(
     } else if let Some(helper) = helper {
         match json_query(&node, helper, &log) {
             Ok(result) => result,
-            // A named reader step can read a checked value outside the JSON query shapes.
             Err(refusal) if helper == JSON_CHECKED_V7 => {
                 log = ProvenanceLog::default();
                 query(&node, &log).map_err(|_| refusal)?

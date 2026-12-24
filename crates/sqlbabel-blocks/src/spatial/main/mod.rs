@@ -10,7 +10,6 @@ pub mod detects_format;
 pub mod distance;
 pub mod geohash;
 pub mod geohash_axis;
-pub mod h3_ancestor;
 pub mod make_point;
 pub mod members;
 pub mod outside_shape_domain;

@@ -321,24 +321,25 @@ fn literal_clock_row(node: &Value) -> bool {
     })
 }
 
-/// Mixed comparisons can overflow when DuckDB promotes a regular timestamp to nanoseconds.
-///
-/// A weekday shift reads its clock only through its date operand, so it is checked as that operand.
-pub(super) fn exact_clock_inputs(node: &Value) -> Option<Payload> {
+/// Mixed clock comparisons can overflow; a weekday shift is checked as its date operand.
+pub(super) fn exact_clock_inputs(node: &Value) -> Result<Option<Payload>, Refusal> {
     let mut shifted = node.clone();
     let mut dated = false;
-    for item in shifted["expressions"].as_array_mut()? {
-        if let Some(date) = weekday_date(&item["alias"]["this"]) {
-            item["alias"]["this"] = date.clone();
-            dated = true;
+    if let Some(items) = shifted["expressions"].as_array_mut() {
+        for item in items {
+            if let Some(date) = weekday_date(&item["alias"]["this"])? {
+                item["alias"]["this"] = date.clone();
+                dated = true;
+            }
         }
     }
     if !dated {
-        return narrowed(node);
+        return Ok(narrowed(node));
     }
-    let mut result = narrowed(&shifted)?;
-    result.insert("expressions".to_owned(), node["expressions"].clone());
-    Some(result)
+    Ok(narrowed(&shifted).map(|mut result| {
+        result.insert("expressions".to_owned(), node["expressions"].clone());
+        result
+    }))
 }
 
 fn narrowed(node: &Value) -> Option<Payload> {

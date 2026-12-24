@@ -1,6 +1,7 @@
 //! Named reader steps: a reader block's own formula, matched with its operands left open.
 
 use serde_json::Value;
+use sqlbabel_blocks::h3::main::h3_ancestor::h3_ancestor;
 use sqlbabel_blocks::h3::main::h3_cell_list::h3_cell_list;
 use sqlbabel_blocks::h3::main::h3_compact_action::h3_compact_action;
 use sqlbabel_blocks::h3::main::h3_grid_disk::h3_grid_disk;
@@ -11,7 +12,6 @@ use sqlbabel_blocks::h3::main::h3_uncompact_action::h3_uncompact_action;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::spatial::constants::{H3_COMPACT_CELLS, H3_WKT_COORD, LEVEL, PENTAGON_BASE};
 use sqlbabel_blocks::spatial::main::decoded::decoded;
-use sqlbabel_blocks::spatial::main::h3_ancestor::h3_ancestor;
 use sqlbabel_blocks::spatial::main::valid::valid;
 use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
 use sqlbabel_blocks::variants::main::json_array_contains::json_array_contains;
@@ -20,7 +20,7 @@ use sqlbabel_blocks::weekdays::main::weekday_shift::weekday_shift;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::cells::{cell_decoder, resolution_message};
+use crate::duckdb::conversion::_helpers::databricks::cells::cell_decoder;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     expression, guard_failure, name, string_literal,
 };
@@ -37,8 +37,8 @@ type Bound<'a> = [Option<&'a Value>; STEP_HOLES.len()];
 
 const CELL_GUARD: &str = "Expected a valid H3 cell";
 const CHILD_LEVELS_GUARD: &str = "Expected at most two H3 child levels";
-const RESOLUTION_GUARD: &str = "sqlbabel:100415#?: Invalid H3 target resolution";
-const CONTAINS_GUARD: &str = "ARRAY_CONTAINS comparing decimal or nested values";
+pub(super) const RESOLUTION_GUARD: &str = "sqlbabel:100415#?: Invalid H3 target resolution";
+const CONTAINS_GUARD: &str = "json_fidelity#?: ARRAY_CONTAINS comparing decimal or nested values";
 const DISK_GUARD: &str = "Unproven H3 grid traversal";
 const POLYGON_GUARD: &str = "Expected a small triangular or rectangular H3 polygon";
 
@@ -125,13 +125,14 @@ fn date_operand(
 }
 
 /// The date operand of the reader's weekday shift `node`, when it is one.
-pub(super) fn weekday_date(node: &Value) -> Option<&Value> {
-    [FOLLOWING_DIRECTION, PRECEDING_DIRECTION]
-        .into_iter()
-        .find_map(|direction| {
-            let template = weekday_shift(STEP_HOLES[0], STEP_HOLES[1], direction, STEP_HOLES[2]);
-            operands(node, &template).ok().flatten()?[0]
-        })
+pub(super) fn weekday_date(node: &Value) -> Result<Option<&Value>, Refusal> {
+    for direction in [FOLLOWING_DIRECTION, PRECEDING_DIRECTION] {
+        let template = weekday_shift(STEP_HOLES[0], STEP_HOLES[1], direction, STEP_HOLES[2]);
+        if let Some([date @ Some(_), ..]) = operands(node, &template)? {
+            return Ok(date);
+        }
+    }
+    Ok(None)
 }
 
 /// NEXT_DAY and PREVIOUS_DAY as the reader's weekday shift, on Databricks' NEXT_DAY.
@@ -258,7 +259,7 @@ pub(super) fn h3_children(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<Option<Scalar>, Refusal> {
-    let Some(message) = resolution_message(node) else {
+    let Some(message) = site_message(node, RESOLUTION_GUARD) else {
         return Ok(None);
     };
     let cell = &node["subscript"]["this"]["function"]["args"][0]["array"]["expressions"][0];
@@ -304,10 +305,10 @@ pub(super) fn h3_children(
         let Some([Some(level), id, ..]) = operands(node, &template)? else {
             continue;
         };
-        let Some(level) = level["literal"]["value"]
-            .as_str()
-            .filter(|n| n.parse::<u8>().is_ok())
-        else {
+        let Some(text) = level["literal"]["value"].as_str() else {
+            return Ok(None);
+        };
+        let Ok(level) = text.parse::<u8>() else {
             return Ok(None);
         };
         let children = format!("H3_TOCHILDREN(c, {level})");
@@ -532,10 +533,7 @@ pub(super) fn h3_contains(
     )))
 }
 
-/// An integer the reader checks as a VARIANT, searched in an integer cell list.
-///
-/// The reader reads integers from -2^63 through 2^64-1 as JSON integers and raises its
-/// nested-value guard on wider ones, which read as doubles.
+/// A checked integer VARIANT in a cell list; integers outside -2^63..2^64-1 raise as doubles.
 fn checked_contains(
     node: &Value,
     (value, array): (&Value, &Value),
@@ -556,7 +554,7 @@ fn checked_contains(
     {
         return Ok(None);
     }
-    let Some(message) = fidelity_message(node, CONTAINS_GUARD) else {
+    let Some(message) = site_message(node, CONTAINS_GUARD) else {
         return Ok(None);
     };
     let (integer, DuckdbType::Decimal { scale: 0, .. } | DuckdbType::BIGINT) =
@@ -581,16 +579,14 @@ fn checked_contains(
     )))
 }
 
-/// The site-tagged `json_fidelity` message in `node` that ends with `reason`.
-fn fidelity_message<'a>(node: &'a Value, reason: &str) -> Option<&'a str> {
+/// The message in `node` that is the `<tag>#?: <message>` raise `template` with its site identified.
+pub(super) fn site_message<'a>(node: &'a Value, template: &str) -> Option<&'a str> {
     match node {
-        Value::Array(items) => items.iter().find_map(|item| fidelity_message(item, reason)),
+        Value::Array(items) => items.iter().find_map(|item| site_message(item, template)),
         Value::Object(fields) => fields
             .values()
-            .find_map(|item| fidelity_message(item, reason)),
-        Value::String(text) => {
-            identified(text, &format!("json_fidelity#?: {reason}")).then_some(text)
-        }
+            .find_map(|item| site_message(item, template)),
+        Value::String(text) => identified(text, template).then_some(text),
         _ => None,
     }
 }

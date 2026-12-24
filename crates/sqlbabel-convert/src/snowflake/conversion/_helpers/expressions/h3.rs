@@ -1,11 +1,11 @@
 //! Read H3 indexes directly. Only spatial and grid operations need the extension.
 
 use serde_json::Value;
+use sqlbabel_blocks::h3::main::h3_ancestor::h3_ancestor;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::spatial::constants::{LEVEL, PENTAGON_BASE};
 use sqlbabel_blocks::spatial::main::cell_index::cell_index;
 use sqlbabel_blocks::spatial::main::decoded::decoded;
-use sqlbabel_blocks::spatial::main::h3_ancestor::h3_ancestor;
 use sqlbabel_blocks::spatial::main::valid::valid;
 use sqlbabel_diagnostics::failures::constants::{INVALID_H3_RESOLUTION, NUMBER_OUT_OF_RANGE};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;

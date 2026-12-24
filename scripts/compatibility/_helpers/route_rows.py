@@ -105,6 +105,7 @@ from scripts.compatibility.constants import (
     SQL_NULL,
     SQL_OPENERS,
     SQL_QUOTES,
+    SQL_SELECT,
     SQL_SEPARATOR,
     STAGE_ROWS,
     SUPPLEMENT,
@@ -1440,7 +1441,7 @@ def _integer_input(*, sql: str, column: str) -> bool:
         r'WITH "INPUT" AS \(SELECT CAST\(\d+ AS DECIMAL\(\d+,0\)\) AS "ORDINAL", (.*?)\) SELECT ',
         sql,
     )
-    if not fixture or "SELECT" in fixture[1]:
+    if not fixture or SQL_SELECT in fixture[1]:
         return False
     cells: list[str] = [
         value
