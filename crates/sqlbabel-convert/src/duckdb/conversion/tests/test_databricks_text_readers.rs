@@ -225,16 +225,21 @@ fn given_literal_wkt_or_wkb_when_converting_constructors_then_read_back_each_lit
     let wkt = |shape: &str, values: &str| {
         format!("WITH t AS ({values}) SELECT ({shape})['wkt'] AS r FROM t")
     };
-    let validity = format!(
-        "WITH t AS (SELECT 'POLYGON((0 0,10 10,10 0,0 10,0 0))' AS v UNION ALL \
-         SELECT 'POLYGON((0 0,10 0,10 10,0 10,0 0))') \
-         SELECT list_bool_and(list_transform({}, lambda w: {})) AS r FROM t",
+    let checked = format!(
+        "list_bool_and(list_transform({}, lambda w: {}))",
         members(&format!(
             "({})['wkt']",
             decoded("ST_GEOMFROMWKT", "coalesce(g[2],0)", false, true)
         )),
         valid_member()
     );
+    let validity = |read: &str| {
+        format!(
+            "WITH t AS (SELECT 'POLYGON((0 0,10 10,10 0,0 10,0 0))' AS v UNION ALL \
+             SELECT 'POLYGON((0 0,10 0,10 10,0 10,0 0))' UNION ALL SELECT CAST(NULL AS VARCHAR)) \
+             SELECT {read} AS r FROM t"
+        )
+    };
     let test_cases = [
         MetricTestCase {
             description: "hex text keeps its point and a truncated point fails to parse",
@@ -310,11 +315,17 @@ fn given_literal_wkt_or_wkb_when_converting_constructors_then_read_back_each_lit
         MetricTestCase {
             description: "a crossing ring is invalid and a rectangle is valid",
             setup: None,
-            query: validity,
+            query: validity(&checked),
             expected_sql: Some(
                 "WHEN 'POLYGON((0 0,10 10,10 0,0 10,0 0))' THEN FALSE \
                  WHEN 'POLYGON((0 0,10 0,10 10,0 10,0 0))' THEN TRUE",
             ),
+        },
+        MetricTestCase {
+            description: "a null test of validity is true only for a missing shape",
+            setup: None,
+            query: validity(&format!("({checked} IS NULL)")),
+            expected_sql: Some("WHEN 'POLYGON((0 0,10 0,10 10,0 10,0 0))' THEN TRUE END IS NULL)"),
         },
     ];
     for test_case in test_cases {

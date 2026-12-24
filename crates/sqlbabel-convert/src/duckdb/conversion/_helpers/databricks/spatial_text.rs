@@ -732,15 +732,21 @@ fn literal_read(
         members("(NULL)['wkt']"),
         valid_member()
     );
+    let valid = |o: &Outcome| match o {
+        Outcome::Shape { kind, points, .. } => {
+            Ok(validity(kind, points)?.to_string().to_ascii_uppercase())
+        }
+        Outcome::Malformed => Ok("CAST(NULL AS BOOLEAN)".to_owned()),
+    };
     if matches_formula(&tree, &checked)? {
-        let valid = |o: &Outcome| match o {
-            Outcome::Shape { kind, points, .. } => {
-                Ok(validity(kind, points)?.to_string().to_ascii_uppercase())
-            }
-            Outcome::Malformed => Ok("CAST(NULL AS BOOLEAN)".to_owned()),
-        };
         return Ok(Some((
             lookup(&site, "BOOLEAN", valid)?,
+            DuckdbType::Boolean,
+        )));
+    }
+    if matches_formula(&tree, &format!("({checked} IS NULL)"))? {
+        return Ok(Some((
+            format!("({} IS NULL)", lookup(&site, "BOOLEAN", valid)?),
             DuckdbType::Boolean,
         )));
     }
