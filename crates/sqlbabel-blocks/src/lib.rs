@@ -12,6 +12,7 @@ pub mod hashing;
 pub mod held;
 pub mod layout;
 pub mod macros;
+pub mod maps;
 pub mod merges;
 pub mod raises;
 pub mod semi_structured;

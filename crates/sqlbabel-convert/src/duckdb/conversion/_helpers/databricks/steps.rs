@@ -21,6 +21,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::cells::cell_decoder;
+use crate::duckdb::conversion::_helpers::databricks::checked_maps;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     expression, guard_failure, name, string_literal,
 };
@@ -96,7 +97,7 @@ fn identified(text: &str, template: &str) -> bool {
 }
 
 /// The operands `node` gives a reader block whose formula over `STEP_HOLES` is `template`.
-fn operands<'a>(node: &'a Value, template: &str) -> Result<Option<Bound<'a>>, Refusal> {
+pub(super) fn operands<'a>(node: &'a Value, template: &str) -> Result<Option<Bound<'a>>, Refusal> {
     let expected = formula(template)?;
     if expected.is_null() {
         return Ok(None);
@@ -207,7 +208,10 @@ fn h3_templates() -> Vec<(bool, usize, String)> {
 
 /// Whether the reader step yields JSON holding only integer or hex cell strings, kept verbatim.
 pub(super) fn canonical_json(node: &Value) -> Result<bool, Refusal> {
-    if cell_strings(node)?.is_some() || operands(node, &beyond_levels(STEP_HOLES[0]))?.is_some() {
+    if cell_strings(node)?.is_some()
+        || operands(node, &beyond_levels(STEP_HOLES[0]))?.is_some()
+        || checked_maps::canonical(node)?
+    {
         return Ok(true);
     }
     let ordered = h3_ordered_json(STEP_HOLES[0], STEP_HOLES[1]);

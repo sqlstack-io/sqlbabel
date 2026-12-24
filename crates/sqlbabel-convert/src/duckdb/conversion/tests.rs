@@ -28,6 +28,9 @@ mod test_databricks_json_containers;
 #[path = "tests/test_databricks_json_wrappers.rs"]
 mod test_databricks_json_wrappers;
 #[cfg(feature = "databricks")]
+#[path = "tests/test_databricks_maps.rs"]
+mod test_databricks_maps;
+#[cfg(feature = "databricks")]
 #[path = "tests/test_databricks_mutations.rs"]
 mod test_databricks_mutations;
 #[cfg(feature = "databricks")]

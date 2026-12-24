@@ -10,6 +10,7 @@ pub(crate) mod calendar_quotient;
 pub(crate) mod casts;
 pub(crate) mod cells;
 pub(crate) mod centered;
+pub(crate) mod checked_maps;
 pub(crate) mod checks;
 pub(crate) mod clock_precision;
 pub(crate) mod clocks;

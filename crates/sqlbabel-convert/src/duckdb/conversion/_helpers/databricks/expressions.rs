@@ -776,6 +776,14 @@ fn cast(
         let spelling = cast_type(target, target)?;
         return Ok((format!("CAST({sql} AS {spelling})"), target));
     }
+    if let DuckdbType::Decimal { scale: 0, .. } = target
+        && let Ok((op, _)) = scalar(&value["function"])
+        && op == "cardinality"
+        && let (sql, DuckdbType::INTEGER) = expression(value, columns, log)?
+    {
+        let spelling = cast_type(target, target)?;
+        return Ok((format!("CAST({sql} AS {spelling})"), target));
+    }
     if target == DuckdbType::list_of(DuckdbType::Double)
         && let Ok((op, [_, pattern])) = scalar(&value["function"])
         && op == REGEXP_EXTRACT_ALL
