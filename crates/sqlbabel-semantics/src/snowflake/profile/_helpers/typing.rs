@@ -265,6 +265,19 @@ pub(crate) fn snowflake_cast_spelling(data_type: &DataType) -> Option<String> {
             timezone: false,
             ..
         } => Some(format!("TIME({precision})")),
+        DataType::TinyInt { .. } => Some("TINYINT".to_owned()),
+        DataType::SmallInt { .. } => Some("SMALLINT".to_owned()),
+        DataType::Char { length, .. } => Some(sized("CHAR", *length)),
+        DataType::Binary { length } => Some(sized("BINARY", *length)),
+        DataType::VarBinary { length } => Some(sized("VARBINARY", *length)),
         other => rendered_type(other),
+    }
+}
+
+/// `name` with its length in parentheses when one is written.
+fn sized(name: &str, length: Option<u32>) -> String {
+    match length {
+        Some(length) => format!("{name}({length})"),
+        None => name.to_owned(),
     }
 }

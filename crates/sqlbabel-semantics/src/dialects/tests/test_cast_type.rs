@@ -209,6 +209,84 @@ fn given_a_cast_target_when_typed_by_its_dialect_then_the_engine_spelling_names_
             text: "FLOAT",
             expected_type: Some("FLOAT"),
         },
+        CastTypeTestCase {
+            description: "SQLite gives CHAR(10) text affinity",
+            profile: &SQLITE,
+            text: "CHAR(10)",
+            expected_type: Some("TEXT"),
+        },
+        CastTypeTestCase {
+            description: "SQLite gives a bare CHARACTER text affinity",
+            profile: &SQLITE,
+            text: "CHARACTER",
+            expected_type: Some("TEXT"),
+        },
+        CastTypeTestCase {
+            description: "SQLite keeps BLOB as a blob",
+            profile: &SQLITE,
+            text: "BLOB",
+            expected_type: Some("BLOB"),
+        },
+        CastTypeTestCase {
+            description: "SQLite gives TINYINT integer affinity",
+            profile: &SQLITE,
+            text: "TINYINT",
+            expected_type: Some("INTEGER"),
+        },
+        CastTypeTestCase {
+            description: "SQLite gives SMALLINT integer affinity",
+            profile: &SQLITE,
+            text: "SMALLINT",
+            expected_type: Some("INTEGER"),
+        },
+        CastTypeTestCase {
+            description: "SQL Server SMALLINT",
+            profile: &SQL_SERVER,
+            text: "SMALLINT",
+            expected_type: Some("SMALLINT"),
+        },
+        CastTypeTestCase {
+            description: "SQL Server TINYINT",
+            profile: &SQL_SERVER,
+            text: "TINYINT",
+            expected_type: Some("TINYINT"),
+        },
+        CastTypeTestCase {
+            description: "SQL Server gives a BINARY cast without a length 30 bytes",
+            profile: &SQL_SERVER,
+            text: "BINARY",
+            expected_type: Some("BINARY(30)"),
+        },
+        CastTypeTestCase {
+            description: "SQL Server VARBINARY(10)",
+            profile: &SQL_SERVER,
+            text: "VARBINARY(10)",
+            expected_type: Some("VARBINARY(10)"),
+        },
+        CastTypeTestCase {
+            description: "Snowflake SMALLINT",
+            profile: &SNOWFLAKE,
+            text: "SMALLINT",
+            expected_type: Some("SMALLINT"),
+        },
+        CastTypeTestCase {
+            description: "Snowflake TINYINT",
+            profile: &SNOWFLAKE,
+            text: "TINYINT",
+            expected_type: Some("TINYINT"),
+        },
+        CastTypeTestCase {
+            description: "Snowflake CHAR(10)",
+            profile: &SNOWFLAKE,
+            text: "CHAR(10)",
+            expected_type: Some("CHAR(10)"),
+        },
+        CastTypeTestCase {
+            description: "Snowflake BINARY",
+            profile: &SNOWFLAKE,
+            text: "BINARY",
+            expected_type: Some("BINARY"),
+        },
     ];
     for test_case in test_cases {
         let spelled: Option<String> = parse_type(test_case.text, test_case.profile.dialect())

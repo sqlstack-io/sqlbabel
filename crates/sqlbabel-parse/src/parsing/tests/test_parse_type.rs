@@ -144,6 +144,13 @@ fn given_a_type_written_in_a_dialect_when_parsed_alone_then_it_reads_as_that_dia
             text: "INTEGER;",
             expected_type: Err("syntax error"),
         },
+        #[cfg(feature = "sqlite")]
+        ParseTypeTestCase {
+            description: "SQLite text after a NUL character",
+            dialect: Dialect::SQLite,
+            text: "INT\0garbage",
+            expected_type: Err("a NUL character ends the type text"),
+        },
         #[cfg(feature = "sqlserver")]
         ParseTypeTestCase {
             description: "a SQL Server XML schema collection a statement keeps only as text",

@@ -29,7 +29,13 @@ pub(crate) fn sqlite_literal_type(literal: &Literal) -> Option<&'static str> {
 
 /// A cast's storage class by affinity; none for NUMERIC affinity, INTEGER or REAL by value.
 pub(crate) fn sqlite_cast_spelling(data_type: &DataType) -> Option<String> {
-    affinity(&rendered_type(data_type)?).map(str::to_owned)
+    let written: String = match data_type {
+        DataType::TinyInt { .. } | DataType::SmallInt { .. } => INTEGER.to_owned(),
+        DataType::Char { .. } => TEXT.to_owned(),
+        DataType::Blob | DataType::Binary { .. } | DataType::VarBinary { .. } => BLOB.to_owned(),
+        other => rendered_type(other)?,
+    };
+    affinity(&written).map(str::to_owned)
 }
 
 /// Whether a compound whose leftmost column is declared `to` changes a value declared `from`.

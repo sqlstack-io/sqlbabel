@@ -10,6 +10,8 @@ use crate::lineage::models::Lineage;
 const NVARCHAR: &str = "NVARCHAR";
 const VARCHAR: &str = "VARCHAR";
 const INT: &str = "INT";
+const SMALLINT: &str = "SMALLINT";
+const TINYINT: &str = "TINYINT";
 const BIGINT: &str = "BIGINT";
 const FLOAT: &str = "FLOAT";
 const MONEY: &str = "MONEY";
@@ -26,6 +28,8 @@ const UNICODE_TYPES: [&str; 3] = ["NCHAR", "NTEXT", "NVARCHAR"];
 const INT_DIGITS: usize = 10;
 /// The length of a CAST target CHAR written without one.
 const CAST_CHAR_LENGTH: u32 = 30;
+/// The length SQL Server gives a BINARY or VARBINARY cast written without one.
+const CAST_BINARY_LENGTH: u32 = 30;
 /// String functions whose result is nvarchar when any argument is a Unicode string.
 const UNICODE_STRING_FUNCTIONS: [&str; 7] = [
     "CONCAT",
@@ -93,6 +97,16 @@ pub(crate) fn sqlserver_cast_spelling(data_type: &DataType) -> Option<Option<Str
             ..
         } => Some(Some(format!("CHAR({length})"))),
         DataType::Char { length: None, .. } => Some(Some(format!("CHAR({CAST_CHAR_LENGTH})"))),
+        DataType::TinyInt { .. } => Some(Some(TINYINT.to_owned())),
+        DataType::SmallInt { .. } => Some(Some(SMALLINT.to_owned())),
+        DataType::Binary { length } => Some(Some(format!(
+            "BINARY({})",
+            length.unwrap_or(CAST_BINARY_LENGTH)
+        ))),
+        DataType::VarBinary { length } => Some(Some(format!(
+            "VARBINARY({})",
+            length.unwrap_or(CAST_BINARY_LENGTH)
+        ))),
         _ => None,
     }
 }
