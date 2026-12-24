@@ -1,5 +1,8 @@
 //! `sqlbabel verify` and `sqlbabel compare`.
 
+use sqlbabel_blocks::steps::constants::STEP_WRITERS;
+use sqlbabel_blocks::steps::main::all_steps::all_steps;
+use sqlbabel_evidence::steps::main::step_problems::step_problems;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::path::Path;
@@ -42,7 +45,8 @@ use crate::analysis::main::check_equivalence_cases::check_equivalence_cases;
 use crate::analysis::models::PipelineConverter;
 use crate::cli::_helpers::evidence::{Evidence, load_evidence, reverse_target};
 use crate::cli::models::{
-    CompareArguments, Comparison, CoverageArguments, EvidencePaths, VerifyArguments,
+    CompareArguments, Comparison, CoverageArguments, EvidencePaths, StepProofsArguments,
+    VerifyArguments,
 };
 use crate::statements::main::write_sql_sizes::write_sql_sizes;
 use crate::statements::main::write_translation_statements::write_translation_statements;
@@ -760,4 +764,27 @@ fn judged(
         }
         Err(error) => ("differs", error),
     }
+}
+
+/// `sqlbabel step-proofs`: exit 0 when every registered step is proven or refused for every writer, 1 with the problems.
+pub(crate) fn step_proofs_command(
+    arguments: &StepProofsArguments,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> ExitCode {
+    let ids: Vec<&str> = all_steps().iter().map(|step| step.id).collect();
+    let problems: Vec<String> = step_problems(&arguments.evidence, (&ids, STEP_WRITERS));
+    for problem in &problems {
+        let _ = writeln!(stderr, "sqlbabel step-proofs: {problem}");
+    }
+    if !problems.is_empty() {
+        return ExitCode::from(1);
+    }
+    let _ = writeln!(
+        stdout,
+        "sqlbabel step-proofs: {} steps proven or refused for {} writers",
+        ids.len(),
+        STEP_WRITERS.len()
+    );
+    ExitCode::SUCCESS
 }

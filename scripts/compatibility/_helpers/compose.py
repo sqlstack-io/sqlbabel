@@ -9,7 +9,7 @@ from pathlib import Path
 
 import duckdb
 
-from scripts.compatibility._helpers.inputs import pinned_snapshot
+from scripts.compatibility._helpers.inputs import pinned_snapshot, proven_steps
 from scripts.compatibility._helpers.receipts import (
     backfill,
     control_receipt,
@@ -522,6 +522,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                 "reader_sha256": link["reader_sha256"],
                 "metadata_sha256": link.get("metadata_sha256"),
                 "refusals": link.get("program", {}).get("refusals", []),
+                **({"steps": sorted(steps)} if (steps := row["conversion"].get("steps")) else {}),
             }
     report: Row = {
         "method": "composed",
@@ -549,10 +550,12 @@ def _mode_reports(
     programs: dict[tuple[str, str], Row],
 ) -> Row:
     report: Row = {}
+    pins: Row = tomllib.loads(Path("evidence.toml").read_text())["pins"]
+    proven: frozenset[str] = proven_steps(pins=pins, target=target)
     candidates: dict[str, set[str]] = {}
     for mode in ("default", ALLOWED):
         current: dict[str, Row] = {ref: r for (m, ref), r in cases.items() if m == mode}
-        forms: dict[str, Row] = route_forms(index=index, cases=current)
+        forms: dict[str, Row] = route_forms(index=index, cases=current, proven=proven)
         candidates[mode] = {f for f, item in forms.items() if item["state"] == CANDIDATE}
         report[mode] = {
             "counts": Counter(r["reason"] for r in current.values()),

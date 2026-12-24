@@ -1,0 +1,55 @@
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+
+use crate::steps::_helpers::marking::closed;
+use crate::steps::_helpers::marking::opened;
+use crate::steps::models::{Operand, OperandType, Step, StepSite};
+
+/// A step over a number and a list of text, whose lowering uses the number twice.
+pub(crate) const PAIR: Step = Step {
+    id: "test.pair",
+    meaning: "the list's length plus the number, NULL when the number is",
+    operands: &[
+        Operand {
+            name: "a",
+            ty: OperandType::Scalar("number"),
+        },
+        Operand {
+            name: "b",
+            ty: OperandType::List("text"),
+        },
+    ],
+    block: "duckdb.test_pair",
+    result: outside,
+    guards: &[],
+    properties: &[],
+};
+
+fn outside(_: &[SnowflakeType]) -> Result<SnowflakeType, String> {
+    Err("a test step".to_owned())
+}
+
+/// The lowering the pair's block would give: `a` twice, as a guard and a value, and `b` once.
+pub(crate) fn lowered(a: &str, b: &str) -> String {
+    format!("CASE WHEN {a} IS NULL THEN NULL ELSE len({b}) + {a} END")
+}
+
+/// A marked site of the pair over `a` and `b`.
+pub(crate) fn marked_pair(log: &ProvenanceLog, a: &str, b: &str) -> String {
+    let (site, marked) = opened(&PAIR, &[a, b], log).expect("the pair takes two operands");
+    closed(site, &lowered(&marked[0], &marked[1]))
+}
+
+/// The text each span of `site` holds in `sql`: its lowerings, then each operand's occurrences.
+pub(crate) fn spanned(sql: &str, site: &StepSite) -> (Vec<String>, Vec<Vec<String>>) {
+    let text = |spans: &[std::ops::Range<usize>]| -> Vec<String> {
+        spans
+            .iter()
+            .map(|span| sql[span.clone()].to_owned())
+            .collect()
+    };
+    (
+        text(&site.spans),
+        site.operands.iter().map(|o| text(&o.spans)).collect(),
+    )
+}
