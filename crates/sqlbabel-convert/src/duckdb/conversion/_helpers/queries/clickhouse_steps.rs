@@ -1,5 +1,6 @@
 //! How ClickHouse lowers each named step it proves, over the reader's VARIANT values held as canonical JSON text; `{name}` stands for the operand of that name.
 
+use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
@@ -73,7 +74,7 @@ pub(crate) fn step_call(
     let (Some(lowering), Some(result)) = (clickhouse_step(&id), result_type(&id)) else {
         return Err(unsupported("step call"));
     };
-    let mut sql = lowering.to_owned();
+    let mut values: Vec<(String, String)> = Vec::with_capacity(operands.len());
     let mut families: Vec<String> = Vec::with_capacity(operands.len());
     for (operand, node) in step.operands.iter().zip(operands) {
         let family = operand.ty.family();
@@ -81,17 +82,17 @@ pub(crate) fn step_call(
         if operand_type(&family) != Some(ty) {
             return Err(unsupported("step operand"));
         }
-        sql = sql.replace(&format!("{{{}}}", operand.name), &format!("({value})"));
+        values.push((operand.name.to_owned(), format!("({value})")));
         families.push(family);
     }
     for (k, node) in operands[step.operands.len()..].iter().enumerate() {
         let Some(Constant::Text(message)) = literal(node, log)?.constant else {
             return Err(unsupported("step call"));
         };
-        sql = sql.replace(&format!("{{guard.{k}}}"), &quoted(&message));
+        values.push((format!("guard.{k}"), quoted(&message)));
     }
     log.step_site(&id, families);
-    Ok((typed(&sql, result)?, result))
+    Ok((typed(&filled(lowering, &values), result)?, result))
 }
 
 /// The ClickHouse column type holding an operand of `family`, or why ClickHouse cannot take one yet.

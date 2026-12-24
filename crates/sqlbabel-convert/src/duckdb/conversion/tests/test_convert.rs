@@ -20,6 +20,9 @@ const TRY_FIXTURE: &str = r#"WITH input AS (SELECT 1 AS ordinal, CAST('nope' AS 
 const BIGQUERY_TRY_FIXTURE: &str =
     r#"WITH input AS (SELECT 1 AS ordinal, 'nope' AS t, '{"a": "x"}' AS j, NUMERIC '1' AS d) "#;
 
+/// A placed ARRAY_CONTAINS call whose needle's text spells the array's placeholder, with two guard messages.
+const CONTAINS_QUERY: &str = "WITH t AS (SELECT CAST('[1]' AS JSON) AS a) SELECT sqlbabel_step('snowflake.array_contains', CAST('\"{array}\"' AS JSON), a, 'g#?: a', 'g#?: b') AS r FROM t";
+
 #[test]
 fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
     let test_cases = [
@@ -1803,6 +1806,27 @@ fn given_step_calls_when_converting_for_bigquery_or_databricks_then_only_placed_
             query,
             placed: false,
             expected_mention: "sqlbabel_step",
+        },
+        StepCallTestCase {
+            description: "Databricks fills ARRAY_CONTAINS once: a needle spelling a placeholder keeps its text",
+            writer: Dialect::Databricks,
+            query: CONTAINS_QUERY,
+            placed: true,
+            expected_mention: "e -> TO_JSON(e)), TO_JSON(PARSE_JSON(('\"{array}\"')))) END",
+        },
+        StepCallTestCase {
+            description: "Databricks raises each ARRAY_CONTAINS guard with the message its call carries",
+            writer: Dialect::Databricks,
+            query: CONTAINS_QUERY,
+            placed: true,
+            expected_mention: "THEN CAST(RAISE_ERROR('g#?: b') AS BOOLEAN) ELSE",
+        },
+        StepCallTestCase {
+            description: "BigQuery fills ARRAY_CONTAINS once: a needle spelling a placeholder keeps its text",
+            writer: Dialect::BigQuery,
+            query: CONTAINS_QUERY,
+            placed: true,
+            expected_mention: "ELSE ('\"{array}\"') IN UNNEST(JSON_QUERY_ARRAY((a))) END",
         },
         StepCallTestCase {
             description: "a placed call over an operand of another type",
