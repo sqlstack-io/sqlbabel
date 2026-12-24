@@ -26,8 +26,6 @@ pub mod analyze_databricks_setup;
 pub mod analyze_effect;
 pub mod analyze_project;
 pub mod analyze_snowflake;
-#[cfg(feature = "clickhouse")]
 pub mod step_lowering;
-#[cfg(feature = "clickhouse")]
 pub mod step_script;
 pub mod typed_calls;

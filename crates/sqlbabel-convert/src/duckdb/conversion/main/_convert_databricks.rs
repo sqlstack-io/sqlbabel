@@ -16,11 +16,11 @@ use crate::duckdb::conversion::constants::MAX_TREE_DEPTH;
 use crate::duckdb::conversion::models::Converted;
 use sqlbabel_syntax::tokens::models::Dialect;
 
-/// Read exactly one query in each dialect, refusing any unconverted clause.
+/// Read exactly one query in each dialect, refusing any unconverted clause; step calls lower only when `steps` says a reader's site table placed them.
 pub(in crate::duckdb) fn convert_databricks(
     tree: &Expression,
     tables: Option<&serde_json::Map<String, serde_json::Value>>,
-    helper: Option<&str>,
+    (helper, steps): (Option<&str>, bool),
 ) -> Result<Converted, Refusal> {
     if tree.tree_depth() > MAX_TREE_DEPTH {
         return Err(refused(
@@ -31,6 +31,9 @@ pub(in crate::duckdb) fn convert_databricks(
     let node =
         serde_json::to_value(tree).map_err(|error| refused("statement", error.to_string()))?;
     let mut log = ProvenanceLog::default();
+    if steps {
+        log.allow_step_calls();
+    }
     let (sql, columns) = if helper == Some(DECIMAL_QUOTIENT_V2) {
         quotient_query(&node, &log)?
     } else if let Some(helper) = helper {
@@ -38,6 +41,9 @@ pub(in crate::duckdb) fn convert_databricks(
             Ok(result) => result,
             Err(refusal) if helper == JSON_CHECKED_V7 => {
                 log = ProvenanceLog::default();
+                if steps {
+                    log.allow_step_calls();
+                }
                 query(&node, &log).map_err(|_| refusal)?
             }
             Err(refusal) => return Err(refusal),

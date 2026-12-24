@@ -1,6 +1,7 @@
 //! Function calls: DuckDB's numeric and utility functions written as BigQuery computes them alike.
 
 use serde_json::Value;
+use sqlbabel_blocks::steps::constants::STEP_CALL;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::aggregates::{
@@ -22,6 +23,7 @@ use crate::duckdb::conversion::_helpers::expressions::lists::equi_width_bins;
 use crate::duckdb::conversion::_helpers::expressions::operators::{
     Arithmetic, apply, bitwise_pair, compare, computed, integer_type,
 };
+use crate::duckdb::conversion::_helpers::expressions::step_calls::step_call;
 use crate::duckdb::conversion::_helpers::expressions::structs::{
     NAMED_ARGUMENT_FUNCTIONS, named_call, struct_function,
 };
@@ -115,6 +117,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             &name,
             "no rule converts a qualified function name".to_owned(),
         ));
+    }
+    if args.is_empty() && name == STEP_CALL && site.options.steps {
+        return step_call(list(node, "args"), site);
     }
     if matches!(
         name.as_str(),

@@ -778,30 +778,35 @@ fn given_rows_an_effect_may_hold_when_guarding_values_then_refuse_what_any_could
 fn given_step_calls_when_converting_then_only_those_a_site_table_placed_are_lowered() {
     let test_cases = [
         StepCallTestCase {
+            writer: Dialect::ClickHouse,
             description: "a placed ARRAY_SIZE call lowers over its VARIANT operand under the setting its proof ran with",
             query: "WITH t(i,j) AS (VALUES (1,'[1,2]'::JSON),(2,NULL)) SELECT sqlbabel_step('snowflake.array_size', j) AS r FROM t ORDER BY i",
             placed: true,
             expected_mention: "CAST(if(JSONType((`src`.`j`)) = 'Array', toDecimal32(JSONLength((`src`.`j`)), 0), NULL) AS Nullable(Decimal(9, 0))) AS `r` FROM",
         },
         StepCallTestCase {
+            writer: Dialect::ClickHouse,
             description: "the lowered query sets the RapidJSON parser, which reads integers past 64 bits",
             query: "WITH t(i,j) AS (VALUES (1,'[1,2]'::JSON)) SELECT sqlbabel_step('snowflake.array_size', j) AS r FROM t ORDER BY i",
             placed: true,
             expected_mention: "SETTINGS allow_simdjson = 0",
         },
         StepCallTestCase {
+            writer: Dialect::ClickHouse,
             description: "a query's own call is an unknown function, never a step",
             query: "WITH t(i,j) AS (VALUES (1,'[1,2]'::JSON)) SELECT sqlbabel_step('snowflake.array_size', j) AS r FROM t ORDER BY i",
             placed: false,
             expected_mention: "no typed ClickHouse conversion for this DuckDB sqlbabel_step",
         },
         StepCallTestCase {
+            writer: Dialect::ClickHouse,
             description: "a placed call of a step no registry entry names",
             query: "WITH t(i,j) AS (VALUES (1,'[1,2]'::JSON)) SELECT sqlbabel_step('snowflake.unknown', j) AS r FROM t ORDER BY i",
             placed: true,
             expected_mention: "DuckDB step call",
         },
         StepCallTestCase {
+            writer: Dialect::ClickHouse,
             description: "a placed call over an operand of another type",
             query: "WITH t(i,s) AS (VALUES (1,'[1,2]')) SELECT sqlbabel_step('snowflake.array_size', s) AS r FROM t ORDER BY i",
             placed: true,
@@ -813,7 +818,7 @@ fn given_step_calls_when_converting_then_only_those_a_site_table_placed_are_lowe
             steps: test_case.placed,
             ..DuckdbOptions::default()
         };
-        let outcome = analyze_project(test_case.query, &Map::new(), (Dialect::ClickHouse, options))
+        let outcome = analyze_project(test_case.query, &Map::new(), (test_case.writer, options))
             .map_or_else(|refusal| refusal.reason, |converted| converted.sql);
         assert!(
             outcome.contains(test_case.expected_mention),

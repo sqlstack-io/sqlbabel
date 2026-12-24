@@ -27,7 +27,7 @@ pub fn analyze_project(
     }
     #[cfg(feature = "databricks")]
     if target == Dialect::Databricks {
-        return databricks_query(sql, Some(tables));
+        return databricks_query(sql, (Some(tables), options.steps));
     }
     analyze_with(sql, |statement| match target {
         Dialect::BigQuery => convert_statement(statement, options, Some(tables)),

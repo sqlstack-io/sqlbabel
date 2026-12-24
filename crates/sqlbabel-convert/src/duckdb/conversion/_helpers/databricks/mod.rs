@@ -71,6 +71,7 @@ pub(crate) mod spatial_relations;
 pub(crate) mod spatial_text;
 pub(crate) mod spatial_transforms;
 pub(crate) mod statistics;
+pub(crate) mod step_calls;
 pub(crate) mod steps;
 pub(crate) mod subqueries;
 pub(crate) mod temporal;

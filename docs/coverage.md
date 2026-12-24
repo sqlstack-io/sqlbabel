@@ -250,7 +250,8 @@ reviews, SQL size allowances, the policy pairs, `fensu.toml`, `evidence.toml` an
 request that changes one, or renames one, passes Pull Request Metadata only once a comment from an
 account with write access to the repository opens with `Approved at <head SHA>`, the full SHA of its
 current head, so every new head needs a new approval. Such a comment reruns the head's failed check,
-which then reads the comment. `make protected-changes` lists the protected files a branch changes
+which then reads the comment. A comment posted while the head's check is still running finds no failed
+run to rerun, so that run can fail without reading it; editing the comment reruns the check again. `make protected-changes` lists the protected files a branch changes
 since `BASE`.
 
 The check reads the comment's text and accepts any account with write access, so any of them can

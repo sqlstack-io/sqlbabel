@@ -2,6 +2,10 @@
 
 use std::collections::BTreeMap;
 
+#[cfg(feature = "databricks")]
+use crate::duckdb::conversion::_helpers::databricks::step_calls::databricks_step_script;
+use crate::duckdb::conversion::_helpers::expressions::step_calls::bigquery_step_script;
+#[cfg(feature = "clickhouse")]
 use crate::duckdb::conversion::_helpers::queries::clickhouse_steps::clickhouse_step_script;
 use crate::duckdb::conversion::models::StepInputs;
 
@@ -12,7 +16,11 @@ pub(in crate::duckdb) fn step_script(
     inputs: &StepInputs<'_>,
 ) -> Result<String, String> {
     match writer {
+        "bigquery" => bigquery_step_script(lowering, inputs),
+        #[cfg(feature = "clickhouse")]
         "clickhouse" => clickhouse_step_script(lowering, inputs),
+        #[cfg(feature = "databricks")]
+        "databricks" => databricks_step_script(lowering, inputs),
         other => Err(format!("{other} has no step runner yet")),
     }
 }

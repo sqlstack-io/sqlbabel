@@ -1,3 +1,5 @@
+use sqlbabel_syntax::tokens::models::Dialect;
+
 pub(crate) struct CatalogueTestCase {
     pub(crate) description: &'static str,
     pub(crate) statements: &'static [&'static str],
@@ -76,9 +78,10 @@ pub(crate) struct ReasonTestCase {
     pub(crate) expected_reason: &'static str,
 }
 
-/// A query with a step call, whether a reader's site table placed it, and what the conversion or its refusal mentions.
+/// A query with a step call, the writer converting it, whether a reader's site table placed it, and what the conversion or its refusal mentions.
 pub(crate) struct StepCallTestCase {
     pub(crate) description: &'static str,
+    pub(crate) writer: Dialect,
     pub(crate) query: &'static str,
     pub(crate) placed: bool,
     pub(crate) expected_mention: &'static str,
