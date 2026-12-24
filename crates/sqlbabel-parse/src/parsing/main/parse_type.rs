@@ -6,7 +6,7 @@ use sqlbabel_syntax::{DataType, Dialect};
 use crate::parsing::_helpers::guarded::{failure, guarded_options};
 use crate::parsing::constants::MAX_FUNCTION_CALL_DEPTH;
 
-/// The data type `text` names in `dialect`, such as `NUMBER(38, 0)` or `STRUCT<a INT64>`, read by the parser that reads the dialect's statements: its own crate when its feature is on, PostgreSQL's included, and the shared parser for Snowflake, DuckDB and SQLite; a dialect needing a crate whose feature is off is refused. Text after the type is an error, except one semicolon the shared parser allows.
+/// The data type `text` names in `dialect`, such as `NUMBER(38, 0)` or `STRUCT<a INT64>`, read by the parser that reads the dialect's statements: its own crate when its feature is on, PostgreSQL's included, and the shared parser for Snowflake, DuckDB, SQLite and PostgreSQL without its feature; BigQuery, ClickHouse, Databricks and SQL Server without theirs are refused. Text after the type is an error, except one semicolon the shared parser allows.
 pub fn parse_type(text: &str, dialect: Dialect) -> Result<DataType, ParseFailure> {
     match dialect {
         #[cfg(feature = "bigquery")]
