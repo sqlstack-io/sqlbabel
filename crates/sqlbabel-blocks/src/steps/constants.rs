@@ -10,5 +10,5 @@ pub const SITE_TAG: char = 's';
 pub const OPERAND_TAG: char = 'o';
 /// What precedes the tag of a closing marker.
 pub const CLOSING: char = '/';
-/// How many mutations of its own lowering every writer's proof of a step must show failing.
-pub const MIN_MUTATIONS: usize = 3;
+/// The writers that lower steps, each with its own proofs under `steps/<writer>/` in the evidence.
+pub const STEP_WRITERS: &[&str] = &["bigquery", "clickhouse", "databricks"];

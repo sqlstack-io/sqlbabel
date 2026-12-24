@@ -1,0 +1,67 @@
+//! A step proof receipt and its mutations.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+/// A mutation of the writer's lowering, which must give results other than DuckDB's.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Mutation {
+    /// What it changes, such as `unsigned divisor`; unique within the receipt.
+    pub name: String,
+    /// The mutated lowering's file beside the receipt.
+    pub lowering: String,
+    /// Its SHA-256.
+    pub lowering_sha256: String,
+    /// Its results' file beside the receipt, one JSON row a line.
+    pub results: String,
+    /// Their SHA-256.
+    pub results_sha256: String,
+}
+
+/// What one run of a step's proof showed: the step and writer, where it ran, and the hash of every file it wrote.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StepReceipt {
+    /// [`RECEIPT_FORMAT`](crate::steps::constants::RECEIPT_FORMAT).
+    pub format: String,
+    /// The step id, such as `snowflake.divide`.
+    pub step: String,
+    /// The writer, such as `clickhouse`.
+    pub writer: String,
+    /// The warehouse engine and version the writer's lowering ran on.
+    pub engine: String,
+    /// The session settings it ran under.
+    pub settings: BTreeMap<String, String>,
+    /// The SHA-256 of the inputs file.
+    pub inputs_sha256: String,
+    /// The SHA-256 of the writer's lowering.
+    pub lowering_sha256: String,
+    /// For each pinned DuckDB version, the SHA-256 of its results file `duckdb-<version>.jsonl`.
+    pub duckdb: BTreeMap<String, String>,
+    /// The SHA-256 of the writer's results.
+    pub writer_results_sha256: String,
+    /// The mutations of the writer's lowering.
+    pub mutations: Vec<Mutation>,
+    /// The SHA-256 of this receipt written without this field, as [`serde_json::to_string`] writes it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub receipt_sha256: String,
+}
+
+/// A step a writer refuses by name instead of proving it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StepRefusal {
+    /// The step id.
+    pub step: String,
+    /// Why the writer cannot lower it, as its refusal names it.
+    pub reason: String,
+}
+
+/// A writer's `refusals.toml`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StepRefusals {
+    /// Each refused step, once.
+    #[serde(default)]
+    pub refusal: Vec<StepRefusal>,
+}
