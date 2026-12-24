@@ -35,6 +35,7 @@ pub(crate) fn text_cast(
             | DuckdbType::TimestampTz
             | DuckdbType::Uuid
             | DuckdbType::Time
+            | DuckdbType::Blob
     ) {
         return Ok(None);
     }
@@ -75,6 +76,11 @@ pub(crate) fn text_cast(
             DuckdbType::TimestampTz => Some(timestamp(text, 6).is_some_and(offset)),
             DuckdbType::Uuid => Some(uuid(text)),
             DuckdbType::Time => Some(clock_text(text)),
+            // DuckDB reads `\xHH` escapes and rejects other non-ASCII bytes, where ClickHouse keeps the text's bytes.
+            DuckdbType::Blob if !text.bytes().all(|b| b.is_ascii() && b != b'\\') => {
+                return Err(unsupported("BLOB cast of escaped or non-ASCII text"));
+            }
+            DuckdbType::Blob => Some(true),
             _ => None,
         };
         match fits {

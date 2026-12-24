@@ -13,6 +13,7 @@ use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, 
 use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
     AGGREGATES, aggregate, window, within_group,
 };
+use crate::duckdb::conversion::_helpers::queries::clickhouse_blobs::blob_call;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_casts::{list_cast, text_cast};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     at_time_zone, boundaries, calendar_name, epoch_ms, extract, formatted, interval_cell,
@@ -29,6 +30,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
+    quoted_text,
     like_operator, nocase, text_call, text_operator, text_subscript, ungraphemed,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_times::{
@@ -92,7 +94,7 @@ pub(crate) fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
         DuckdbType::Date => "Date32",
         DuckdbType::Timestamp => "DateTime64(6, 'UTC')",
         DuckdbType::TimestampTz => "DateTime64(6, 'Etc/UTC')",
-        DuckdbType::Varchar | DuckdbType::Json => "String",
+        DuckdbType::Varchar | DuckdbType::Json | DuckdbType::Blob => "String",
         _ => return Err(unsupported("type")),
     };
     Ok(format!("CAST({value} AS Nullable({name}))"))
@@ -184,8 +186,20 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
         (Some(Constant::Text(s)), DuckdbType::Varchar | DuckdbType::Json) if !s.contains('\0') => {
             format!("'{}'", s.replace('\\', "\\\\").replace('\'', "\\'"))
         }
+        (Some(Constant::Bytes(bytes)), DuckdbType::Blob) => bytes_literal(bytes),
         _ => return Err(unsupported("literal")),
     })
+}
+
+/// A BLOB as ClickHouse SQL: printable ASCII as a string literal, other bytes through `unhex`, since a ClickHouse literal must read as UTF-8.
+fn bytes_literal(bytes: &[u8]) -> String {
+    match std::str::from_utf8(bytes) {
+        Ok(text) if bytes.iter().all(|b| (b' '..=b'~').contains(b)) => quoted_text(text),
+        _ => {
+            let digits: String = bytes.iter().map(|b| format!("{b:02X}")).collect();
+            format!("unhex('{digits}')")
+        }
+    }
 }
 
 pub(crate) fn temporal_text(sql: &str) -> Result<&str, Refusal> {
@@ -909,6 +923,9 @@ fn cast(
     if let Some(converted) = list_cast(&sql, (ty, dest), &input.values(arg, log)?)? {
         return Ok(converted);
     }
+    if ty == DuckdbType::Blob && dest == DuckdbType::Varchar {
+        return Err(unsupported("BLOB to text cast"));
+    }
     if ty == DuckdbType::Varchar
         && let Some(converted) = text_cast(&sql, dest, &input.values(arg, log)?, lenient)?
     {
@@ -1171,8 +1188,11 @@ fn call(
             |c| Ok(Some(c)),
         )? {
             Some(converted) => Ok(converted),
-            None => text_call(&name, (&args, list(call, "args")), input, log)?
-                .ok_or_else(|| unsupported(&name)),
+            None => match blob_call(&name, (&args, list(call, "args")), input, log)? {
+                Some(converted) => Ok(converted),
+                None => text_call(&name, (&args, list(call, "args")), input, log)?
+                    .ok_or_else(|| unsupported(&name)),
+            },
         },
     }
 }
