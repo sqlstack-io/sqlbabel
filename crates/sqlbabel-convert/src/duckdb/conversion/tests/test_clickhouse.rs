@@ -16,9 +16,14 @@ const EFFECT_SETUP: [&str; 2] = [
 fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
     let test_cases = [
         ConvertTestCase {
-            description: "a negative list index counts from the end",
+            description: "a negative list index counts from the end and an index past either end reads NULL",
             query: "WITH t(i,x,n) AS (VALUES (1,[1,2,3],-1),(2,[NULL,5],4)) SELECT x[n] AS r FROM t ORDER BY i",
-            expected_sql: "CAST(arrayElement(`src`.`x`, `src`.`n`) AS Nullable(Int32))",
+            expected_sql: "CAST(if(abs(`src`.`n`) <= length(`src`.`x`), arrayElement(`src`.`x`, `src`.`n`), NULL) AS Nullable(Int32))",
+        },
+        ConvertTestCase {
+            description: "a NULL needle has no list position",
+            query: "WITH t(i,s,n) AS (VALUES (1,'',NULL::VARCHAR)) SELECT list_position(string_split(s, ','), n) AS r FROM t",
+            expected_sql: "if(`src`.`n` IS NULL, NULL, nullIf(toInt32(indexOf(",
         },
         ConvertTestCase {
             description: "a DOUBLE input is a numeric literal, since ClickHouse's default text cast misrounds some, such as 8.41e21",
@@ -84,6 +89,31 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             description: "a LIKE pattern without ESCAPE reads a backslash literally, which ClickHouse would read as an escape",
             query: "WITH t(i,s) AS (VALUES (1,'a\\b')) SELECT s LIKE '%\\b' AS r FROM t ORDER BY i",
             expected_sql: "toBool(like(`src`.`s`, '%\\\\\\\\b'))",
+        },
+        ConvertTestCase {
+            description: "a DOUBLE's sign compares with zero, since ClickHouse's sign reads some fractions as 0",
+            query: "WITH t(i,x) AS (VALUES (1,CAST(-0.4 AS DOUBLE))) SELECT sign(x) AS r FROM t ORDER BY i",
+            expected_sql: "toInt8((`src`.`x` > 0) - (`src`.`x` < 0))",
+        },
+        ConvertTestCase {
+            description: "a regular-expression extraction wraps the pattern in a group, since ClickHouse's extractAll returns a pattern's first group",
+            query: "WITH t(i,s) AS (VALUES (1,'a1b22')) SELECT regexp_extract_all(s, '[a-z]([0-9]+)') AS r FROM t ORDER BY i",
+            expected_sql: r"extractAllGroupsHorizontal(assumeNotNull(`src`.`s`), '(?-s)([a-z]([0-9]+))')[1]",
+        },
+        ConvertTestCase {
+            description: "DuckDB divides integers as DOUBLEs with `/`",
+            query: "WITH t(i,x,y) AS (VALUES (1,CAST(-7 AS BIGINT),CAST(2 AS BIGINT))) SELECT x / y AS r FROM t ORDER BY i",
+            expected_sql: "divide(toFloat64(`src`.`x`), toFloat64(`src`.`y`))",
+        },
+        ConvertTestCase {
+            description: "a DOUBLE cast to an integer rounds half to even, where ClickHouse's cast truncates",
+            query: "WITH t(i,x) AS (VALUES (1,CAST(3.5 AS DOUBLE))) SELECT CAST(x AS BIGINT) AS r FROM t ORDER BY i",
+            expected_sql: "CAST(roundBankers(`src`.`x`, 0) AS Nullable(Int64))",
+        },
+        ConvertTestCase {
+            description: "an integer compared with a DOUBLE reads as a DOUBLE, where ClickHouse compares exactly",
+            query: "WITH t(i,x,y) AS (VALUES (1,CAST(9007199254740993 AS BIGINT),CAST(9.007199254740992e15 AS DOUBLE))) SELECT x = y AS r FROM t ORDER BY i",
+            expected_sql: "(toFloat64(`src`.`x`) = `src`.`y`)",
         },
         ConvertTestCase {
             description: "a moving sum widens before computing the frame",
@@ -155,14 +185,19 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             expected_reason: "NULL list",
         },
         RefuseTestCase {
+            description: "DuckDB's even keeps the sign of negative zero, where the converted ceiling arithmetic gives zero",
+            query: "WITH t(i,x) AS (VALUES (1,CAST('-0.0' AS DOUBLE))) SELECT even(x) AS r FROM t ORDER BY i",
+            expected_reason: "math domain",
+        },
+        RefuseTestCase {
             description: "a zero index reads no element",
             query: "WITH t(i,x,n) AS (VALUES (1,[1],0)) SELECT x[n] AS r FROM t ORDER BY i",
             expected_reason: "list index",
         },
         RefuseTestCase {
-            description: "a list result has no typed comparison",
-            query: "WITH t(i,x) AS (VALUES (1,[1])) SELECT x AS r FROM t ORDER BY i",
-            expected_reason: "list result",
+            description: "a split of NULL text, a NULL list in DuckDB that no ClickHouse array holds",
+            query: "WITH t(i,s) AS (VALUES (1,'a,b'),(2,NULL)) SELECT string_split(s, ',') AS r FROM t ORDER BY i",
+            expected_reason: "NULL list",
         },
         RefuseTestCase {
             description: "a row number can distinguish tied rows",
@@ -293,6 +328,31 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "a combining accent joins two characters into one grapheme, which ClickHouse cannot count",
             query: "WITH t(i,s) AS (VALUES (1,'e\u{301}x')) SELECT left_grapheme(s, 1) AS r FROM t ORDER BY i",
             expected_reason: "left_grapheme",
+        },
+        RefuseTestCase {
+            description: "DuckDB rounds a DOUBLE to decimal places through a wider intermediate ClickHouse lacks",
+            query: "WITH t(i,x) AS (VALUES (1,CAST(2.005 AS DOUBLE))) SELECT round(x, 2) AS r FROM t ORDER BY i",
+            expected_reason: "round",
+        },
+        RefuseTestCase {
+            description: "a DOUBLE remainder, which ClickHouse rounds differently in the last digits",
+            query: "WITH t(i,x,y) AS (VALUES (1,CAST(5.903871311313933e3 AS DOUBLE),CAST(-6.503831267851981e2 AS DOUBLE))) SELECT x % y AS r FROM t ORDER BY i",
+            expected_reason: "modulo",
+        },
+        RefuseTestCase {
+            description: "a DECIMAL quotient, whose DOUBLE ClickHouse rounds differently",
+            query: "WITH t(i,x,y) AS (VALUES (1,CAST(-56544835601033.189 AS DECIMAL(18,3)),CAST(3 AS DECIMAL(18,3)))) SELECT x / y AS r FROM t ORDER BY i",
+            expected_reason: "divide",
+        },
+        RefuseTestCase {
+            description: "an integer power past 2^53, which ClickHouse can round to the other neighbour",
+            query: "WITH t(i,x) AS (VALUES (1,-41)) SELECT x ** 10 AS r FROM t ORDER BY i",
+            expected_reason: "inexact power",
+        },
+        RefuseTestCase {
+            description: "a left shift past BIGINT, which DuckDB raises for and ClickHouse wraps",
+            query: "WITH t(i,x) AS (VALUES (1,CAST(4611686018427387904 AS BIGINT))) SELECT x << 1 AS r FROM t ORDER BY i",
+            expected_reason: "shift range",
         },
         RefuseTestCase {
             description: "either engine may pick either of two rows tied on the value",

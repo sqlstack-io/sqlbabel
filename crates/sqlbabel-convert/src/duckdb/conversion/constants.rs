@@ -577,8 +577,18 @@ pub const TRY_CAST_KIND: &str = "try_cast";
 pub const MAX_DECIMAL_PRECISION: u8 = 38;
 /// Minimum scale retained when Databricks reduces an over-wide decimal result.
 pub const MIN_ADJUSTED_SCALE: u8 = 6;
+/// The largest list bound or size the ClickHouse writer converts from a literal.
+pub const LIST_LENGTH_LIMIT: i128 = 10_000;
 /// Zero as a DOUBLE, which equals -0.
 pub const DOUBLE_ZERO: f64 = 0.0;
+/// One as a DOUBLE, the bound of the inverse sine, cosine and hyperbolic functions' domains.
+pub const DOUBLE_ONE: f64 = 1.0;
+/// Past 171.6, DuckDB's gamma overflows DOUBLE; ClickHouse's tgamma is compared only below this.
+pub const GAMMA_LIMIT: f64 = 171.0;
+/// 2^53: from here a DOUBLE skips integers, so ClickHouse's pow and DECIMAL reads can round to the other neighbour.
+pub const EXACT_DOUBLE_LIMIT: f64 = 9_007_199_254_740_992.0;
+/// Why DuckDB math functions ClickHouse rounds differently stay refused.
+pub const INEXACT_MATH: &str = "ClickHouse computes this function with its own math library, whose results differ from DuckDB's in the last digits for some inputs";
 /// The fewest CASE or IF branches that may be zero whose zeros BigQuery can merge.
 pub const MERGING_BRANCHES: usize = 2;
 /// Why CASE and IF refuse DOUBLE or STRUCT branches that may be zeros of both signs.

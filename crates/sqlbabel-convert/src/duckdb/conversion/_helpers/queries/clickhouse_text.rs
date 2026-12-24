@@ -39,7 +39,7 @@ const BYTE_UNITS: [(&str, u32); 5] = [
 ];
 
 /// A known text literal, refused when it is not text or holds NUL.
-fn known_text(node: &Value, log: &ProvenanceLog) -> Result<String, Refusal> {
+pub(crate) fn known_text(node: &Value, log: &ProvenanceLog) -> Result<String, Refusal> {
     match literal(node, log)?.constant {
         Some(Constant::Text(text)) if !text.contains('\0') => Ok(text),
         _ => Err(unsupported("text argument")),
@@ -47,12 +47,16 @@ fn known_text(node: &Value, log: &ProvenanceLog) -> Result<String, Refusal> {
 }
 
 /// `text` as a ClickHouse string literal, whose backslashes escape.
-fn quoted_text(text: &str) -> String {
+pub(crate) fn quoted_text(text: &str) -> String {
     format!("'{}'", text.replace('\\', "\\\\").replace('\'', "\\'"))
 }
 
 /// A known RE2 pattern as ClickHouse must read it: DuckDB's dot stops at a newline where ClickHouse's crosses it, and `i` ignores case; checked by the regex crate without the class set operators RE2 reads as literals or counts past RE2's limit.
-fn pattern(node: &Value, options: Option<&str>, log: &ProvenanceLog) -> Result<String, Refusal> {
+pub(crate) fn pattern(
+    node: &Value,
+    options: Option<&str>,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
     let pattern = known_text(node, log)?;
     let rust_only = ["&&", "--", "~~"].iter().any(|set| pattern.contains(set))
         || pattern
