@@ -46,6 +46,18 @@ PATTERNS: tuple[str, ...] = tuple(
             ),
         ),
         ProtectedTestCase(
+            "the gate's own workflow and checker",
+            (
+                ".github/workflows/pull-request-metadata.yml",
+                "scripts/protected_changes/_helpers/approval.py",
+                ".github/workflows/ci.yml",
+            ),
+            (
+                ".github/workflows/pull-request-metadata.yml",
+                "scripts/protected_changes/_helpers/approval.py",
+            ),
+        ),
+        ProtectedTestCase(
             "results baselines and the policy crate's manifest are not protected",
             (
                 "coverage/translation-duckdb/results-baseline.json",

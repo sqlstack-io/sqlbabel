@@ -61,8 +61,9 @@ jobs:
           PR_METADATA_PATH: ${{ runner.temp }}/pull-request.json
         run: python -m scripts.validate_pr_metadata --metadata-file "${PR_METADATA_PATH}"
 
-      # A pull request that changes a file coverage/protected-paths.toml lists needs a comment opening
-      # with "Approved at <head SHA>" (docs/coverage.md, Protected changes).
+      # A pull request that changes a file coverage/protected-paths.toml lists, under its new or old
+      # name, needs a comment from an owner, member or collaborator opening with
+      # "Approved at <head SHA>" (docs/coverage.md, Protected changes).
       - name: Require a reviewer's approval of protected changes
         if: github.event_name != 'merge_group'
         env:
@@ -72,9 +73,10 @@ jobs:
           number="$(jq -r '(.pull_request // .).number' "${PR_METADATA_PATH}")"
           head="$(jq -r '(.pull_request // .).head.sha' "${PR_METADATA_PATH}")"
           gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${number}/files" \
-            --jq '.[].filename' > "${RUNNER_TEMP}/changed.txt"
+            --jq '.[] | .filename, (.previous_filename // empty)' > "${RUNNER_TEMP}/changed.txt"
           gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${number}/comments" \
-            --jq '.[].body | @json' > "${RUNNER_TEMP}/comments.jsonl"
+            --jq '.[] | select(.author_association == "OWNER" or .author_association == "MEMBER"
+              or .author_association == "COLLABORATOR") | .body | @json' > "${RUNNER_TEMP}/comments.jsonl"
           python -m scripts.check_protected_changes --changed-files "${RUNNER_TEMP}/changed.txt" \
             --comments "${RUNNER_TEMP}/comments.jsonl" --head "${head}"
 

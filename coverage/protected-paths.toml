@@ -12,4 +12,7 @@ paths = [
   "crates/sqlbabel-policy/policy*.toml",
   "fensu.toml",
   "evidence.toml",
+  ".github/workflows/pull-request-metadata.yml",
+  "scripts/check_protected_changes.py",
+  "scripts/protected_changes/*",
 ]
