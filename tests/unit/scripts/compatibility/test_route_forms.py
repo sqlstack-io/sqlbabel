@@ -504,19 +504,25 @@ LATER_ROW: str = " UNION ALL SELECT 2, CAST(NULL AS DECIMAL(38,0)), 'k'"
             f"'c'|{HELD_VALUE}|false|{LATER_ROW}",
             ("2" * 12,),
         ),
+        RouteVectorTestCase(
+            "a text key into whole-number keys",
+            f"'c'|{LITERAL_VALUE}|false||whole",
+            ("1" * 12,),
+        ),
     ),
     ids=lambda case: case.description,
 )
 def test_given_a_map_insert_when_closing_sites_then_require_a_value_and_an_unseen_or_set_key(
     test_case: RouteVectorTestCase,
 ) -> None:
-    key, value, flag, later = test_case.value.split("|")
+    key, value, flag, later, *keys = test_case.value.split("|")
     raised: str = "CAST(CAST(CAST('sqlbabel:{}#{}: {}' AS INTEGER) AS \"NULL\") AS MAP(VARCHAR, DECIMAL(38,0)))"
     duplicate: str = raised.format("100103", "2" * 12, "Duplicate field key")
     null_value: str = raised.format("220002", "1" * 12, "NULL value in non-nullable map")
+    a, b = (WHOLE.format(5), WHOLE.format(6)) if keys else ("'a'", "'b'")
     built: str = (
-        "list_transform([list_filter([('a', CAST(CAST(1 AS DECIMAL(1,0)) AS DECIMAL(38,0))), "
-        "('b', CAST(CAST(2 AS DECIMAL(1,0)) AS DECIMAL(38,0)))], lambda pair: pair[1] IS NOT NULL)], "
+        f"list_transform([list_filter([({a}, {WHOLE.format(1)}), "
+        f"({b}, {WHOLE.format(2)})], lambda pair: pair[1] IS NOT NULL)], "
         "lambda pairs: CASE WHEN list_unique(list_transform(pairs, lambda pair: pair[1])) < len(pairs) "
         f"THEN {duplicate} ELSE map_from_entries(pairs) END)[1]"
     )

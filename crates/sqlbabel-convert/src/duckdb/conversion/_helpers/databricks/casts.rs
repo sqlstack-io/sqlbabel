@@ -33,8 +33,8 @@ use crate::duckdb::conversion::_helpers::expressions::casts::{
 use crate::duckdb::conversion::_helpers::expressions::json_numbers::printed_double;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, understood};
 use crate::duckdb::conversion::constants::{
-    BYTE_DECIMAL_DIGITS, BYTE_HEX_DIGITS, CAST_RULE, MAX_FRACTION_DIGITS, TEXT_RULE,
-    UINT64_DECIMAL_DIGITS,
+    BYTE_DECIMAL_DIGITS, BYTE_HEX_DIGITS, CAST_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS,
+    TEXT_RULE, UINT64_DECIMAL_DIGITS,
 };
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
@@ -219,6 +219,12 @@ pub(super) fn parsed_decimal(
     } else {
         &case["whens"][0][0]["is_null"]["this"]
     };
+    if !grouped
+        && let Some(text) = arg["literal"]["value"].as_str()
+        && arg["literal"]["literal_type"] == "string"
+    {
+        return parsed_literal(node, text, ty, log);
+    }
     let Some(column) = arg.get("column") else {
         return Ok(None);
     };
@@ -255,14 +261,10 @@ pub(super) fn parsed_decimal(
             {
                 return Ok(Some((format!("TRY_CAST(`{key}` AS {sql_type})"), ty)));
             }
-            let (overflow, unread) = failure_messages(node);
             let mut rows: Vec<(&str, String)> = Vec::new();
             for text in values {
-                let result = match read_number(trimmed(text), precision, scale) {
-                    None => return Ok(None),
-                    Some(Parsed::Value(digits)) => format!("CAST('{digits}' AS {sql_type})"),
-                    Some(Parsed::Overflow) => failed(overflow.as_deref(), &sql_type),
-                    Some(Parsed::Unread) => failed(unread.as_deref(), &sql_type),
+                let Some(result) = number_cell(node, text, (precision, scale)) else {
+                    return Ok(None);
                 };
                 rows.push((text.as_str(), result));
             }
@@ -282,6 +284,40 @@ pub(super) fn parsed_decimal(
             ty,
         )
     }))
+}
+
+/// One text's NUMBER reader result as Databricks SQL, raising the reader's own messages.
+fn number_cell(node: &Value, text: &str, (precision, scale): (u8, u8)) -> Option<String> {
+    let sql_type = format!("DECIMAL({precision},{scale})");
+    let (overflow, unread) = failure_messages(node);
+    Some(match read_number(trimmed(text), precision, scale)? {
+        Parsed::Value(digits) => format!("CAST('{digits}' AS {sql_type})"),
+        Parsed::Overflow => failed(overflow.as_deref(), &sql_type),
+        Parsed::Unread => failed(unread.as_deref(), &sql_type),
+    })
+}
+
+/// The NUMBER reader over one text literal reduces to that literal's result.
+fn parsed_literal(
+    node: &Value,
+    text: &str,
+    ty: DuckdbType,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let DuckdbType::Decimal { precision, scale } = ty else {
+        return Ok(None);
+    };
+    let source = format!("'{}'", text.replace('\'', "''"));
+    for failure in [TextFailure::Null, TextFailure::Text, TextFailure::Variant] {
+        let target = NumberText::Typed(SnowflakeType::Number { precision, scale }, failure);
+        let expected = text_to_number(&source, target, &ProvenanceLog::default())
+            .map_err(|reason| outside("cast", reason))?;
+        if matches_unidentified(node, &expected)? {
+            let _rule = log.rule(CAST_RULE);
+            return Ok(number_cell(node, text, (precision, scale)).map(|sql| (sql, ty)));
+        }
+    }
+    Ok(None)
 }
 
 /// Recognize the whole text-to-FLOAT reader over a closed text column and give each text its result.
@@ -381,21 +417,69 @@ fn is_decimal_text(text: &str) -> bool {
     }
 }
 
-/// The NUMBER reader's result for trimmed text, or None for spellings this rule does not prove.
+/// The NUMBER reader's result for trimmed text: DuckDB rounds exact digits half away from zero.
 fn read_number(text: &str, precision: u8, scale: u8) -> Option<Parsed> {
-    let mantissa = text.strip_suffix(['e', 'E']).filter(|m| is_mantissa(m));
     if is_digitless(text) {
         return Some(Parsed::Value(decimal_digits(0, scale)));
     }
-    let plain = mantissa.or_else(|| is_mantissa(text).then_some(text));
-    let Some(plain) = plain else {
-        return (!is_decimal_text(text)).then_some(Parsed::Unread);
+    let plain = text.strip_suffix(['e', 'E']).filter(|m| is_mantissa(m));
+    let plain = plain.unwrap_or(text);
+    if !is_decimal_text(plain) {
+        return Some(Parsed::Unread);
+    }
+    let (negative, unsigned) = match plain.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, plain.strip_prefix('+').unwrap_or(plain)),
     };
-    let value = decimal_text_value(plain, scale)?;
-    if value.unsigned_abs() >= 10_u128.pow(u32::from(precision)) {
+    let (mantissa, exponent) = unsigned.split_once(['e', 'E']).unwrap_or((unsigned, "0"));
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let longest = usize::from(MAX_DECIMAL_PRECISION);
+    if fraction.len() > longest
+        || unsigned.len() != mantissa.len() && whole.len() + fraction.len() > longest
+    {
+        return None;
+    }
+    // DuckDB reads the mantissa into the target type before applying the exponent.
+    if whole.trim_start_matches('0').len() > usize::from(precision - scale) {
         return Some(Parsed::Overflow);
     }
-    Some(Parsed::Value(decimal_digits(value, scale)))
+    let digits = format!("{whole}{fraction}");
+    let digits = digits.trim_start_matches('0');
+    let shift = exponent
+        .parse::<i64>()
+        .ok()?
+        .checked_sub(i64::try_from(fraction.len()).ok()?)?
+        .checked_add(i64::from(scale))?;
+    let limit = usize::from(precision);
+    let value = if digits.is_empty() {
+        0
+    } else if let Ok(up) = u32::try_from(shift) {
+        if digits.len() + usize::try_from(up).ok()? > limit {
+            return Some(Parsed::Overflow);
+        }
+        digits.parse::<i128>().ok()? * 10_i128.pow(up)
+    } else {
+        let dropped = usize::try_from(shift.unsigned_abs()).ok()?;
+        match digits.len().checked_sub(dropped) {
+            None => 0,
+            Some(kept) if kept > limit => return Some(Parsed::Overflow),
+            Some(kept) => {
+                let whole = if kept == 0 {
+                    0
+                } else {
+                    digits[..kept].parse::<i128>().ok()?
+                };
+                whole + i128::from(digits.as_bytes()[kept] >= b'5')
+            }
+        }
+    };
+    if value >= 10_i128.pow(u32::from(precision)) {
+        return Some(Parsed::Overflow);
+    }
+    Some(Parsed::Value(decimal_digits(
+        if negative { -value } else { value },
+        scale,
+    )))
 }
 
 fn decimal_digits(value: i128, scale: u8) -> String {

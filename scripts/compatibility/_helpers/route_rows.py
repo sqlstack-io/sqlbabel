@@ -1545,11 +1545,11 @@ def _whole_key(text: str) -> int | None:
     return int(key[1] or key[2]) if key else None
 
 
-def _distinct_keys(entries: str) -> list[str] | None:
-    """Entry keys when all are distinct letter-and-digit text or all distinct whole literals."""
+def _distinct_keys(entries: str, *, text_only: bool = False) -> list[str] | None:
+    """Distinct letter-and-digit text keys or, unless `text_only`, distinct whole literal keys."""
     texts: list[str] = _entry_keys(entries) or []
     words: list[re.Match[str] | None] = [re.fullmatch(LITERAL_KEY, text) for text in texts]
-    wholes: list[int | None] = [_whole_key(text) for text in texts]
+    wholes: list[int | None] = [None if text_only else _whole_key(item) for item in texts]
     keys: list[str] = (
         [word[1] for word in words if word]
         if all(words)
@@ -1589,12 +1589,12 @@ def _literal_map_sites(sql: str) -> set[str]:
     }
 
 
-def _literal_keys(expr: str) -> tuple[list[str], str] | None:
-    """The keys and duplicate-key site of a map built only from distinct literal text keys."""
+def _literal_keys(expr: str, *, text_only: bool = False) -> tuple[list[str], str] | None:
+    """The keys and duplicate-key site of a map built from distinct literal keys."""
     site: re.Match[str] | None = re.match(r"list_transform\(\[" + LITERAL_MAP, expr)
     if not site or closing(text=expr, start=len(LIST_TRANSFORM)) != len(expr) - len(FIRST_ITEM) - 1:
         return None
-    keys: list[str] | None = _distinct_keys(site[1])
+    keys: list[str] | None = _distinct_keys(site[1], text_only=text_only)
     return (keys, site[2]) if keys else None
 
 
@@ -1623,7 +1623,7 @@ def _insert_sites(sql: str) -> set[str]:
         null_site, flag, duplicate_site = site[1], site[2], site[3]
         if _present_value(sql=sql, value=args[2]):
             proved[null_site] += 1
-        built: tuple[list[str], str] | None = _literal_keys(args[0])
+        built: tuple[list[str], str] | None = _literal_keys(args[0], text_only=True)
         key: re.Match[str] | None = re.fullmatch(LITERAL_KEY, args[1])
         unseen: bool = bool(built and key and key[1] not in built[0])
         if built and built[1] == duplicate_site and (flag == SET_FLAG or unseen):
