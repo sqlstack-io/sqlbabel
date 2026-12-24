@@ -181,6 +181,23 @@ class RouteTriggerTestCase:
 
 
 @dataclass(frozen=True)
+class RouteOutputSiteTestCase:
+    description: str
+    types: tuple[str, ...]
+    projection: str
+    observed: str
+    expected_site: str | None
+    second_site: str = "0123456789ab"
+
+
+@dataclass(frozen=True)
+class RouteMapSchemaTestCase:
+    description: str
+    sql: str
+    expected_observation: str
+
+
+@dataclass(frozen=True)
 class RouteArrayTestCase:
     description: str
     target: str

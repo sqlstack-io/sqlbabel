@@ -10,143 +10,170 @@ use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
-
-const TYPES: &str = "VARCHAR, DECIMAL(38,0)";
-
-fn literal(keys: &[&str]) -> String {
-    let entries = keys
-        .iter()
-        .enumerate()
-        .map(|(i, k)| format!("('{k}', CAST(CAST({} AS DECIMAL(1,0)) AS DECIMAL(38,0)))", i + 1))
-        .collect::<Vec<_>>();
-    checked_map(&entries.join(", "), TYPES)
-}
-
-fn input(columns: &str) -> String {
-    format!(r#"WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", {columns})"#)
-}
-
-fn size(map: &str, columns: &str) -> String {
-    identify_raises(&format!(
-        r#"{} SELECT CAST(cardinality({map}) AS DECIMAL(9,0)) AS "N" FROM "INPUT""#,
-        input(columns)
-    ))
-    .0
-}
-
-fn variant(maps: &[(&str, String)], columns: &str) -> String {
-    let setup = helper_statements(&["sqlbabel.json_checked_v7(", "sqlbabel.variant_json_text_v2("]).join(";\n");
-    let replaced = maps
-        .iter()
-        .map(|(name, _)| {
-            format!(r#"CAST(sqlbabel.variant_json_text_v2('#0123456789ab', "{name}") AS JSON) AS "{name}""#)
-        })
-        .collect::<Vec<_>>();
-    let projections = maps
-        .iter()
-        .map(|(name, sql)| format!(r#"{sql} AS "{name}""#))
-        .collect::<Vec<_>>();
-    let query = identify_raises(&format!(
-        r#"SELECT * REPLACE ({}) FROM ({} SELECT {} FROM "INPUT") AS "_sqlbabel_output""#,
-        replaced.join(", "),
-        input(columns),
-        projections.join(", ")
-    ))
-    .0;
-    format!("{setup};\n{query}")
-}
-
-fn converted(program: &str) -> Option<String> {
-    analyze_databricks(program).ok().map(|result| result.sql)
-}
+use crate::duckdb::conversion::tests::test_types::MetricTestCase;
 
 #[test]
 fn given_checked_maps_when_converting_then_databricks_keeps_the_readers_guards() {
-    let k = r#"'z' AS "K", CAST(7 AS DECIMAL(38,0)) AS "X""#;
+    let types = "VARCHAR, DECIMAL(38,0)";
+    let literal = |keys: &[&str]| {
+        let entries = keys
+            .iter()
+            .enumerate()
+            .map(|(i, k)| {
+                format!(
+                    "('{k}', CAST(CAST({} AS DECIMAL(1,0)) AS DECIMAL(38,0)))",
+                    i + 1
+                )
+            })
+            .collect::<Vec<_>>();
+        checked_map(&entries.join(", "), types)
+    };
+    let input = |columns: &str| {
+        format!(r#"WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", {columns})"#)
+    };
+    let row = r#"'z' AS "K", CAST(7 AS DECIMAL(38,0)) AS "X""#;
+    let size = |map: &str| {
+        identify_raises(&format!(
+            r#"{} SELECT CAST(cardinality({map}) AS DECIMAL(9,0)) AS "N" FROM "INPUT""#,
+            input(row)
+        ))
+        .0
+    };
+    let setup = Some(format!(
+        "{};\n",
+        helper_statements(&[
+            "sqlbabel.json_checked_v7(",
+            "sqlbabel.variant_json_text_v2("
+        ])
+        .join(";\n")
+    ));
+    let variant = |maps: &[(&str, String)], columns: &str| {
+        let replaced = maps
+            .iter()
+            .map(|(name, _)| {
+                format!(r#"CAST(sqlbabel.variant_json_text_v2('#0123456789ab', "{name}") AS JSON) AS "{name}""#)
+            })
+            .collect::<Vec<_>>();
+        let projections = maps
+            .iter()
+            .map(|(name, sql)| format!(r#"{sql} AS "{name}""#))
+            .collect::<Vec<_>>();
+        identify_raises(&format!(
+            r#"SELECT * REPLACE ({}) FROM ({} SELECT {} FROM "INPUT") AS "_sqlbabel_output""#,
+            replaced.join(", "),
+            input(columns),
+            projections.join(", ")
+        ))
+        .0
+    };
     let column = r#""INPUT"."K""#;
     let value = r#"CAST("INPUT"."X" AS DECIMAL(38,0))"#;
-    let cases: [(&str, String, Option<&str>); 9] = [
-        (
-            "distinct literal keys build a plain map",
-            size(&literal(&["a", "b"]), k),
-            Some("SIZE(MAP('a', CAST(CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS DECIMAL(38,0)), 'b', "),
-        ),
-        (
-            "a repeated literal key keeps the duplicate-key raise",
-            size(&literal(&["a", "a"]), k),
-            Some("THEN CAST(RAISE_ERROR('sqlbabel:100103#"),
-        ),
-        (
-            "a deleted NULL key matches no entry, as DuckDB's list_contains does",
-            size(&map_keep(&literal(&["a", "b"]), &format!("'a', {column}"), false), k),
-            Some("-> NOT COALESCE(ARRAY_CONTAINS(ARRAY('a', `INPUT`.`K`), babel_key), FALSE))"),
-        ),
-        (
-            "an update keeps the key where it was",
-            size(&map_insert(&literal(&["a", "b"]), "'a'", value, "true"), k),
-            Some("TRANSFORM_VALUES(MAP("),
-        ),
-        (
-            "an insert without the flag raises on a present key",
-            size(&map_insert(&literal(&["a", "b"]), "'a'", value, "false"), k),
-            Some("THEN CAST(RAISE_ERROR('sqlbabel:100103#"),
-        ),
-        (
-            "the VARIANT wrapper's key order is written by sorting the entries",
-            variant(&[("R", format!("to_json({})", literal(&["b", "a"])))], k),
-            Some("TO_JSON(MAP_FROM_ENTRIES(ARRAY_SORT(MAP_ENTRIES(MAP('b', "),
-        ),
-        (
-            "entries keep NULL values, which Databricks would otherwise drop",
-            variant(
+    let checked = json_kind_cast(
+        r#"sqlbabel.json_checked_v7('#0123456789ac', CAST("INPUT"."A" AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$'])"#,
+        "ARRAY",
+        &ProvenanceLog::default(),
+    );
+    let test_cases = [
+        MetricTestCase {
+            description: "distinct literal keys build a plain map",
+            setup: None,
+            query: size(&literal(&["a", "b"])),
+            expected_sql: Some(
+                "SIZE(MAP('a', CAST(CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS DECIMAL(38,0)), 'b', ",
+            ),
+        },
+        MetricTestCase {
+            description: "a repeated literal key keeps the duplicate-key raise",
+            setup: None,
+            query: size(&literal(&["a", "a"])),
+            expected_sql: Some("THEN CAST(RAISE_ERROR('sqlbabel:100103#"),
+        },
+        MetricTestCase {
+            description: "a deleted NULL key matches no entry, as DuckDB's list_contains does",
+            setup: None,
+            query: size(&map_keep(
+                &literal(&["a", "b"]),
+                &format!("'a', {column}"),
+                false,
+            )),
+            expected_sql: Some(
+                "-> NOT COALESCE(ARRAY_CONTAINS(ARRAY('a', `INPUT`.`K`), babel_key), FALSE))",
+            ),
+        },
+        MetricTestCase {
+            description: "an update keeps the key where it was",
+            setup: None,
+            query: size(&map_insert(&literal(&["a", "b"]), "'a'", value, "true")),
+            expected_sql: Some("TRANSFORM_VALUES(MAP("),
+        },
+        MetricTestCase {
+            description: "an insert without the flag raises on a present key",
+            setup: None,
+            query: size(&map_insert(&literal(&["a", "b"]), "'a'", value, "false")),
+            expected_sql: Some("THEN CAST(RAISE_ERROR('sqlbabel:100103#"),
+        },
+        MetricTestCase {
+            description: "the VARIANT wrapper's key order is written by sorting the entries",
+            setup: setup.clone(),
+            query: variant(&[("R", format!("to_json({})", literal(&["b", "a"])))], row),
+            expected_sql: Some("TO_JSON(MAP_FROM_ENTRIES(ARRAY_SORT(MAP_ENTRIES(MAP('b', "),
+        },
+        MetricTestCase {
+            description: "entries keep NULL values, which Databricks would otherwise drop",
+            setup: setup.clone(),
+            query: variant(
                 &[
                     ("E", format!("to_json(MAP_ENTRIES({}))", literal(&["a"]))),
                     ("M", format!("to_json({})", literal(&["c"]))),
                 ],
-                k,
+                row,
             ),
-            Some("'ignoreNullFields', 'false')"),
-        ),
-        (
-            "a key whose text could need escapes is not written",
-            variant(
-                &[(
-                    "R",
-                    format!("to_json({})", checked_map(&format!("({column}, {value})"), TYPES)),
-                )],
-                r#"'a b' AS "K", CAST(7 AS DECIMAL(38,0)) AS "X""#,
-            ),
-            None,
-        ),
-        (
-            "a JSON key array with a number raises as the reader does",
-            variant(
+            expected_sql: Some("'ignoreNullFields', 'false')"),
+        },
+        MetricTestCase {
+            description: "a key whose text could need escapes is not written",
+            setup: setup.clone(),
+            query: variant(
                 &[(
                     "R",
                     format!(
                         "to_json({})",
-                        map_pick_array(
-                            &literal(&["a", "b"]),
-                            &json_kind_cast(
-                                r#"sqlbabel.json_checked_v7('#0123456789ac', CAST("INPUT"."A" AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$'])"#,
-                                "ARRAY",
-                                &ProvenanceLog::default(),
-                            ),
-                        )
+                        checked_map(&format!("({column}, {value})"), types)
+                    ),
+                )],
+                r#"'a b' AS "K", CAST(7 AS DECIMAL(38,0)) AS "X""#,
+            ),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a JSON key array with a number raises as the reader does",
+            setup: setup.clone(),
+            query: variant(
+                &[(
+                    "R",
+                    format!(
+                        "to_json({})",
+                        map_pick_array(&literal(&["a", "b"]), &checked)
                     ),
                 )],
                 r#"'["a",1]' AS "A""#,
             ),
-            Some(r#"CASE `INPUT`.`A` WHEN '["a",1]' THEN CAST(RAISE_ERROR('MAP_PICK requires an array of text keys')"#),
-        ),
+            expected_sql: Some(
+                r#"CASE `INPUT`.`A` WHEN '["a",1]' THEN CAST(RAISE_ERROR('MAP_PICK requires an array of text keys')"#,
+            ),
+        },
     ];
-    let failures = cases
-        .into_iter()
-        .filter_map(|(description, program, expected)| {
-            let actual = converted(&program);
-            let found = actual.as_deref().map(|sql| expected.is_some_and(|e| sql.contains(e)));
-            (found != expected.map(|_| true)).then(|| format!("{description}: {actual:?}"))
-        })
-        .collect::<Vec<_>>();
-    assert!(failures.is_empty(), "{failures:#?}");
+    for test_case in test_cases {
+        let program = format!("{}{}", test_case.setup.unwrap_or_default(), test_case.query);
+        let actual = analyze_databricks(&program).ok().map(|result| result.sql);
+        assert_eq!(
+            actual.as_deref().map(|sql| test_case
+                .expected_sql
+                .is_some_and(|expected| sql.contains(expected))),
+            test_case.expected_sql.map(|_| true),
+            "{}: {:?}",
+            test_case.description,
+            actual
+        );
+    }
 }

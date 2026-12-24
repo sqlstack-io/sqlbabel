@@ -146,7 +146,7 @@ fn map_sql(node: &Value, site: Site<'_>) -> Result<String, Refusal> {
                 .map(|k| key(k, &construct, site))
                 .collect::<Result<Vec<_>, _>>()?
                 .join(", ");
-            Ok(map_keep(&map, &keys, name == "MAP_PICK"))
+            Ok(map_keep(&map, &keys, matches!(name.as_str(), "MAP_PICK")))
         }
         _ => Err(invalid()),
     }

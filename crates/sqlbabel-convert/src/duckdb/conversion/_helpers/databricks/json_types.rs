@@ -97,21 +97,15 @@ pub(super) fn supported(text: &str, exponent: bool) -> bool {
     }
 }
 
-fn column_names(node: &Value, names: &mut Vec<String>) {
+/// Every column `node` names, in order of first appearance, with repeats.
+fn column_names(node: &Value) -> Vec<String> {
     match node {
-        Value::Object(fields) => {
-            if let Some(column) = fields.get("column")
-                && let Ok(key) = name(&column["name"])
-            {
-                if !names.contains(&key) {
-                    names.push(key);
-                }
-                return;
-            }
-            fields.values().for_each(|v| column_names(v, names));
-        }
-        Value::Array(items) => items.iter().for_each(|v| column_names(v, names)),
-        _ => {}
+        Value::Object(fields) => match fields.get("column").map(|c| name(&c["name"])) {
+            Some(Ok(key)) => vec![key],
+            _ => fields.values().flat_map(column_names).collect(),
+        },
+        Value::Array(items) => items.iter().flat_map(column_names).collect(),
+        _ => Vec::new(),
     }
 }
 
@@ -127,13 +121,15 @@ fn wrapped_query(node: &Value) -> Result<(&Value, Vec<String>), Refusal> {
     let inner = field(sub, "this");
     let tag = site(item).ok_or_else(invalid)?;
     let mut keys: Vec<String> = Vec::new();
-    column_names(item, &mut keys);
+    for key in column_names(item) {
+        if !keys.contains(&key) {
+            keys.push(key);
+        }
+    }
     let replaced = keys
         .iter()
         .map(|key| {
-            format!(
-                "CAST(sqlbabel.variant_json_text_v2('{tag}', \"{key}\") AS JSON) AS \"{key}\""
-            )
+            format!("CAST(sqlbabel.variant_json_text_v2('{tag}', \"{key}\") AS JSON) AS \"{key}\"")
         })
         .collect::<Vec<_>>();
     if keys.is_empty() || !matches_formula(item, &format!("* REPLACE ({})", replaced.join(", ")))? {

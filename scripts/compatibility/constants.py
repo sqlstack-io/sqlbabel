@@ -226,7 +226,7 @@ OBSERVED: str = "observed"
 CONTRACT: str = "contract"
 METADATA_HASH: str = "metadata_sha256"
 ROUTE_MANIFEST: str = "d5fdc219341c4bb0d744bcd6d1a7e485ad5229ce05b16955c73bf88e34fb193e"
-ROUTE_CONTROLS: str = "d0fc9982ed68926201ba9ae7420f58f7de2792a51e4816457b4c5afd2bfee667"
+ROUTE_CONTROLS: str = "10215861e2b509780e88c1b40fec0f1df88390be41c696a28804c842ecb3c000"
 ROUTE_EFFECTS: str = "a3b15a162c4f22d3c48a5573eaeec71daf6fa9156d520a1b6c5c384ab60bbd02"
 EFFECT_DONE: str = "done"
 BEFORE: str = "before"
@@ -239,9 +239,9 @@ CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "412f998fc009439a5cf33acb0b04319ca78e439f7accc40bd19ba46ae3a33f40"
+ROUTE_REPLAY: str = "bc1e9b312958719df1fb760f00191a2f3a97cdb896db2a56331fa73c402f33bf"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
-ROUTE_OBSERVATIONS: str = "6a03e4278e64dadd60b89f87c5a495374b0657f7e763846db96e7499259a866a"
+ROUTE_OBSERVATIONS: str = "a441219746868ff193e8b19fdf7fb5199e85fa9dfdb83cfb1cfbc7d0a6621014"
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"
 FROZEN_PERCENTILE: str = "f28f371438c4ac88435dab591cd461cc9b47957ee669ee1e53538d62616ccba3"
@@ -259,6 +259,12 @@ APPEND_CALL: str = "ARRAY_APPEND("
 TO_ARRAY_USE: str = "fn:TO_ARRAY"
 TO_ARRAY_CHECK: str = "WHEN json_type(q) = 'ARRAY' THEN q ELSE CAST(to_json([q]) AS JSON)"
 MAP_CHECK: str = "map_concat(maps[1], maps[2])"
+MAP_BUILT: str = "ELSE map_from_entries(pairs) END)[1]"
+INTEGER_MAP: str = " AS MAP(VARCHAR, DECIMAL(38,0))"
+WRAPPED_COLUMN: str = (
+    r"CAST\(sqlbabel\.variant_json_text_v2\('#([a-f0-9]{12})', \"(\w+)\"\) AS JSON\) AS \"\2\""
+)
+FRACTIONAL_TYPE: str = r"DOUBLE|FLOAT|REAL|DECIMAL\(\d+,[1-9]"
 MAP_OUTPUT: str = "VARIANT"
 BOOLEAN: str = "BOOLEAN"
 MAP_TYPES: tuple[str, str, str] = (MAP_OUTPUT, "JSON", "STRING")
@@ -287,6 +293,7 @@ UNIQUE_VALUES: str = "COLLECT_SET("
 SORTED_OUTPUT: str = "TO_JSON(ARRAY_SORT("
 ZIP_INPUT: str = "lambda inputs:"
 ZIP_CALL: str = "ARRAYS_ZIP("
+ENTRY_FIELDS: tuple[str, str] = ("key", "value")
 NORM_CHECK: str = "VECTOR_NORMALIZE requires a nonzero norm"
 VECTOR_LENGTH: str = "json_array_length(a) = 3 AND"
 VECTOR_CHECK: str = "VECTOR requires the declared number"
@@ -347,6 +354,12 @@ CHECKED_MEMBER: str = (
 )
 JSON_INTEGERS: range = range(-(2**63), 2**64)
 MAP_INSERT_ARGS: int = 3
+LITERAL_KEY: str = r"'([A-Za-z0-9]+)'"
+MAP_ENTRY_FIELDS: int = 2
+LIST_TRANSFORM: str = "list_transform"
+FIRST_ITEM: str = "[1]"
+SET_FLAG: str = "true"
+UNION_ROWS: str = " UNION ALL "
 INSERT_BODY: str = "], lambda entry: CASE WHEN entry[2] IS NULL THEN NULL "
 MAP_INSERT_SITE: str = (
     r"list_transform\(\[\((?=.*?\)\], lambda entry: CASE WHEN entry\[2\] IS NULL THEN NULL "

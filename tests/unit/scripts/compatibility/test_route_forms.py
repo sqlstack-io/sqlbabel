@@ -35,8 +35,10 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteErrorTestCase,
     RouteFormTestCase,
     RouteGuardTestCase,
+    RouteMapSchemaTestCase,
     RouteObservationTestCase,
     RouteOrderTestCase,
+    RouteOutputSiteTestCase,
     RoutePairTestCase,
     RoutePolicyTestCase,
     RouteQuotientTestCase,
@@ -46,6 +48,8 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteTriggerTestCase,
     RouteVectorTestCase,
 )
+
+ENTRIES: str = '[{"key":"a","value":1},{"key":"b","value":null}]'
 
 
 @pytest.mark.parametrize(
@@ -463,32 +467,49 @@ def test_given_an_update_flag_when_closing_sites_then_only_a_set_flag_closes(
     )
 
 
+LITERAL_VALUE: str = "CAST(CAST(3 AS DECIMAL(1,0)) AS DECIMAL(38,0))"
+HELD_VALUE: str = 'CAST("INPUT"."X" AS DECIMAL(38,0))'
+MISSING_VALUE: str = 'CAST("INPUT"."Y" AS DECIMAL(38,0))'
+LATER_ROW: str = " UNION ALL SELECT 2, CAST(NULL AS DECIMAL(38,0)), 'k'"
+
+
 @pytest.mark.parametrize(
     "test_case",
     (
-        RouteVectorTestCase("a new literal key and literal value", "'c'|3|false", ("1", "2")),
-        RouteVectorTestCase("a present key, updated", "'a'|3|true", ("1", "2")),
-        RouteVectorTestCase("a present key, not updated", "'a'|3|false", ("1",)),
-        RouteVectorTestCase("a column key", '"INPUT"."K"|3|false', ("1",)),
-        RouteVectorTestCase("a column value held in the row", "'c'|X|false", ("1", "2")),
-        RouteVectorTestCase("a column value missing from the row", "'c'|Y|false", ("2",)),
-        RouteVectorTestCase("a column value NULL in a later row", "'c'|X|false|rows", ("2",)),
+        RouteVectorTestCase(
+            "a new literal key and literal value",
+            f"'c'|{LITERAL_VALUE}|false|",
+            ("1" * 12, "2" * 12),
+        ),
+        RouteVectorTestCase(
+            "a present key, updated", f"'a'|{LITERAL_VALUE}|true|", ("1" * 12, "2" * 12)
+        ),
+        RouteVectorTestCase(
+            "a present key, not updated", f"'a'|{LITERAL_VALUE}|false|", ("1" * 12,)
+        ),
+        RouteVectorTestCase("a column key", f'"INPUT"."K"|{LITERAL_VALUE}|false|', ("1" * 12,)),
+        RouteVectorTestCase(
+            "a column value held in the row", f"'c'|{HELD_VALUE}|false|", ("1" * 12, "2" * 12)
+        ),
+        RouteVectorTestCase(
+            "a column value missing from the row", f"'c'|{MISSING_VALUE}|false|", ("2" * 12,)
+        ),
+        RouteVectorTestCase(
+            "a column value NULL in a later row",
+            f"'c'|{HELD_VALUE}|false|{LATER_ROW}",
+            ("2" * 12,),
+        ),
     ),
     ids=lambda case: case.description,
 )
 def test_given_a_map_insert_when_closing_sites_then_require_a_value_and_an_unseen_or_set_key(
     test_case: RouteVectorTestCase,
 ) -> None:
-    key, value, flag, *rows = test_case.value.split("|")
-    later = " UNION ALL SELECT 2, CAST(NULL AS DECIMAL(38,0))" if rows else ""
-    value = (
-        f'CAST("INPUT"."{value}" AS DECIMAL(38,0))'
-        if value.isalpha()
-        else f"CAST(CAST({value} AS DECIMAL(1,0)) AS DECIMAL(38,0))"
-    )
-    raised = "CAST(CAST(CAST('sqlbabel:{}#{}: {}' AS INTEGER) AS \"NULL\") AS MAP(VARCHAR, DECIMAL(38,0)))"
-    duplicate = raised.format("100103", "222222222222", "Duplicate field key")
-    built = (
+    key, value, flag, later = test_case.value.split("|")
+    raised: str = "CAST(CAST(CAST('sqlbabel:{}#{}: {}' AS INTEGER) AS \"NULL\") AS MAP(VARCHAR, DECIMAL(38,0)))"
+    duplicate: str = raised.format("100103", "2" * 12, "Duplicate field key")
+    null_value: str = raised.format("220002", "1" * 12, "NULL value in non-nullable map")
+    built: str = (
         "list_transform([list_filter([('a', CAST(CAST(1 AS DECIMAL(1,0)) AS DECIMAL(38,0))), "
         "('b', CAST(CAST(2 AS DECIMAL(1,0)) AS DECIMAL(38,0)))], lambda pair: pair[1] IS NOT NULL)], "
         "lambda pairs: CASE WHEN list_unique(list_transform(pairs, lambda pair: pair[1])) < len(pairs) "
@@ -498,14 +519,14 @@ def test_given_a_map_insert_when_closing_sites_then_require_a_value_and_an_unsee
         'SELECT * REPLACE (x) FROM (WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
         f'CAST(9 AS DECIMAL(38,0)) AS "X", \'k\' AS "K"{later}) SELECT to_json(list_transform([('
         f"{built}, {key}, {value})], lambda entry: CASE WHEN entry[2] IS NULL THEN NULL "
-        f"WHEN entry[3] IS NULL THEN {raised.format('220002', '111111111111', 'NULL value in non-nullable map')} "
+        f"WHEN entry[3] IS NULL THEN {null_value} "
         f"WHEN NOT {flag} AND map_contains(entry[1], entry[2]) THEN {duplicate} "
         'ELSE map_concat(entry[1], map([entry[2]], [entry[3]])) END)[1]) AS "R" FROM "INPUT")'
     )
     row: Row = {"conversion": {"setup": [], "sql": sql}}
-    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == {
-        site * 12 for site in test_case.expected_sites
-    }
+    assert closed_sites(row=row, program={"sql": ""}, observed="rows") == set(
+        test_case.expected_sites
+    )
 
 
 @pytest.mark.parametrize(
@@ -708,9 +729,21 @@ def test_given_singleton_text_when_closing_sites_then_require_the_exact_path(
         RouteCellTestCase("wrapped text", "appended_array", '["[1]"]', "[[1]]", False),
         RouteCellTestCase("map layout", "VARIANT", '{ "a": 2 }', '{"a":2}', True),
         RouteCellTestCase("map precedence", "VARIANT", '{"a":2}', '{"a":1}', False),
+        RouteCellTestCase("empty map", "VARIANT", "{}", "{ }", True),
+        RouteCellTestCase("NULL map value", "VARIANT", '{"a":null}', '{"a": null}', True),
+        RouteCellTestCase("NULL value or none", "VARIANT", '{"a":null}', "{}", False),
         RouteCellTestCase("zip", "ARRAY", '[{ "$1": true }]', '[{"$1":true}]', True),
         RouteCellTestCase("zip boolean", "ARRAY", '[{"$1":true}]', '[{"$1":1}]', False),
         RouteCellTestCase("zip object", "ARRAY", '[{"$1":1}]', '[[["$1","int",1]]]', False),
+        RouteCellTestCase("map entries", "ARRAY", ENTRIES, ENTRIES, True),
+        RouteCellTestCase("entry value", "ARRAY", ENTRIES, ENTRIES.replace("1", "2"), False),
+        RouteCellTestCase(
+            "entries are not positions",
+            "ARRAY",
+            ENTRIES,
+            '[{"$1":"a","$2":1},{"$1":"b","$2":null}]',
+            False,
+        ),
     ),
     ids=lambda case: case.description,
 )
@@ -1187,6 +1220,124 @@ def test_given_closed_arrays_when_replaying_then_require_registered_setup_and_ex
             connection=connection, row=row, receipt=receipt, results=tmp_path
         )
     assert observed == test_case.expected_observation
+
+
+SITE: str = "0123456789ab"
+CHECKED_MAP: str = (
+    "list_transform([list_filter([('a', 1)], lambda pair: pair[1] IS NOT NULL)], "
+    "lambda pairs: CASE WHEN list_unique(list_transform(pairs, lambda pair: pair[1])) < len(pairs) "
+    "THEN CAST(CAST('bad#abc: failed' AS INTEGER) AS MAP(VARCHAR, DECIMAL(38,0))) "
+    "ELSE map_from_entries(pairs) END)[1]"
+)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteMapSchemaTestCase(
+            "checked map", f"SELECT CAST(to_json({CHECKED_MAP}) AS JSON) AS R", "rows"
+        ),
+        RouteMapSchemaTestCase(
+            "other map", "SELECT CAST(to_json(MAP {'a': 1}) AS JSON) AS R", "review_schema"
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_variant_maps_when_replaying_then_admit_only_the_readers_map_constructors(
+    test_case: RouteMapSchemaTestCase, tmp_path: Path
+) -> None:
+    table: pa.Table = pa.table({"R": ['{ "a": 1 }']})
+    with pa.ipc.new_file(str(tmp_path / "case.arrow"), table.schema) as writer:
+        writer.write_table(table)
+    source: Row = {
+        "outcome": "rows",
+        "error": None,
+        "duckdb_version": "v" + duckdb.__version__,
+        "arrow_sha256": digest((tmp_path / "case.arrow").read_bytes()),
+        "row_count": 1,
+        "columns": [{"name": "R", "type_name": "VARIANT"}],
+    }
+    (tmp_path / "case.json").write_text(json.dumps(source))
+    setup: list[str] = ["CREATE SCHEMA sample"]
+    row: Row = {
+        "hash": "case",
+        "order": "Ordered",
+        "expected": source,
+        "conversion": {"sql": test_case.sql, "setup": setup},
+    }
+    target: Row = {"outcome": "rows", "columns": [{"name": "R", "type_name": "STRING"}]}
+    receipt: Row = {
+        "metadata": json.dumps(target),
+        SUPPLEMENT: {"rows": [('{"a":1}',)], "target": "databricks"},
+        "registered_setup": setup,
+    }
+    with duckdb.connect() as connection:
+        observed, _ = compare_rows(
+            connection=connection, row=row, receipt=receipt, results=tmp_path
+        )
+    assert observed == test_case.expected_observation
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteOutputSiteTestCase("array", ("ARRAY",), "'[1]'", "rows", SITE),
+        RouteOutputSiteTestCase("whole-number map", ("VARIANT",), CHECKED_MAP, "rows", SITE),
+        RouteOutputSiteTestCase("two maps", ("VARIANT", "VARIANT"), CHECKED_MAP, "rows", SITE),
+        RouteOutputSiteTestCase("map and object", ("VARIANT", "OBJECT"), CHECKED_MAP, "rows", None),
+        RouteOutputSiteTestCase(
+            "fractional map",
+            ("VARIANT",),
+            CHECKED_MAP.replace("DECIMAL(38,0)", "DOUBLE"),
+            "rows",
+            None,
+        ),
+        RouteOutputSiteTestCase("other object", ("VARIANT",), "MAP {'a': 1}", "rows", None),
+        RouteOutputSiteTestCase(
+            "map of JSON", ("VARIANT",), CHECKED_MAP.replace("DECIMAL(38,0)", "JSON"), "rows", None
+        ),
+        RouteOutputSiteTestCase(
+            "map beside a float",
+            ("VARIANT",),
+            f"{{'m': {CHECKED_MAP}, 'x': CAST(1.5 AS DOUBLE)}}",
+            "rows",
+            None,
+        ),
+        RouteOutputSiteTestCase("array that raised", ("ARRAY",), "'[1]'", "matching_error", None),
+        RouteOutputSiteTestCase(
+            "two sites", ("ARRAY", "ARRAY"), "'[1]'", "rows", None, second_site="0123456789ac"
+        ),
+        RouteOutputSiteTestCase(
+            "site raised inside", ("ARRAY",), f"[CAST('bad#{SITE}: x' AS INTEGER)]", "rows", None
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_wrapped_output_when_composing_then_close_the_key_sort_only_where_no_number_changes(
+    test_case: RouteOutputSiteTestCase,
+) -> None:
+    names: list[str] = ["R", "S"][: len(test_case.types)]
+    sites: list[str] = [SITE, test_case.second_site]
+    wrapped: str = ", ".join(
+        f'CAST(sqlbabel.variant_json_text_v2(\'#{site}\', "{name}") AS JSON) AS "{name}"'
+        for name, site in zip(names, sites, strict=False)
+    )
+    projections: str = ", ".join(f"to_json({test_case.projection}) AS {name}" for name in names)
+    row: Row = {
+        "conversion": {
+            "setup": ["registered"],
+            "sql": f"SELECT * REPLACE ({wrapped}) FROM (SELECT {projections})",
+        },
+        "expected": {
+            "columns": [
+                {"name": name, "type_name": kind}
+                for name, kind in zip(names, test_case.types, strict=True)
+            ]
+        },
+    }
+    program: Row = {"registered_setup": ["registered"], "sql": ""}
+    site: str | None = _array_output_site(row=row, program=program, observed=test_case.observed)
+    assert site == test_case.expected_site
 
 
 @pytest.mark.parametrize(

@@ -59,9 +59,13 @@ fn hole_path(tree: &Value, hole: &Value) -> Option<String> {
         Value::Object(fields) => fields.iter().map(|(k, v)| (k.clone(), v)).collect(),
         _ => return None,
     };
-    children.into_iter().find_map(|(key, child)| {
-        hole_path(child, hole).map(|rest| format!("/{}{rest}", key.replace('~', "~0").replace('/', "~1")))
-    })
+    for (key, child) in children {
+        if let Some(rest) = hole_path(child, hole) {
+            let escaped = key.replace('~', "~0").replace('/', "~1");
+            return Some(format!("/{escaped}{rest}"));
+        }
+    }
+    None
 }
 
 /// The operands `node` gives `template`, a list hole `[hole]` taking a whole list, and `node` with every operand opened to its hole.
@@ -115,7 +119,11 @@ fn parse(node: &Value) -> Result<Option<Step<'_>>, Refusal> {
         let mut pairs: Vec<(&Value, &Value)> = Vec::new();
         for item in found[0].as_array().ok_or_else(invalid)? {
             let fields = understood(&item["tuple"], "tuple", &["expressions"])?;
-            let [key, value] = fields["expressions"].as_array().map(Vec::as_slice).ok_or_else(invalid)? else {
+            let [key, value] = fields["expressions"]
+                .as_array()
+                .map(Vec::as_slice)
+                .ok_or_else(invalid)?
+            else {
                 return Err(invalid());
             };
             pairs.push((key, value));
@@ -162,7 +170,10 @@ fn parse(node: &Value) -> Result<Option<Step<'_>>, Refusal> {
 }
 
 fn raise(message: &str) -> String {
-    format!("CAST(RAISE_ERROR({}) AS {MAP_TYPE})", string_literal(message))
+    format!(
+        "CAST(RAISE_ERROR({}) AS {MAP_TYPE})",
+        string_literal(message)
+    )
 }
 
 fn text_key(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
@@ -230,7 +241,10 @@ fn built(
 }
 
 /// The keys each closed JSON text of the column `array` reads names, or None where the reader raises.
-fn closed_keys(array: &Value, input: &Input) -> Result<(String, Vec<(String, Option<Vec<String>>)>), Refusal> {
+fn closed_keys(
+    array: &Value,
+    input: &Input,
+) -> Result<(String, Vec<(String, Option<Vec<String>>)>), Refusal> {
     let (relation, _) = input.relation.as_ref().ok_or_else(invalid)?;
     let tag = site(array).ok_or_else(invalid)?;
     let log = ProvenanceLog::default();
@@ -271,10 +285,16 @@ fn render(step: &Step<'_>, input: &Input, log: &ProvenanceLog) -> Result<String,
             for (text, names) in cases {
                 let picked = match names {
                     None => raise(PICK_GUARD),
-                    Some(names) if names.is_empty() => format!("MAP_FILTER({m}, (babel_key, babel_value) -> FALSE)"),
+                    Some(names) if names.is_empty() => {
+                        format!("MAP_FILTER({m}, (babel_key, babel_value) -> FALSE)")
+                    }
                     Some(names) => format!(
                         "MAP_FILTER({m}, (babel_key, babel_value) -> babel_key IN ({}))",
-                        names.iter().map(|n| string_literal(n)).collect::<Vec<_>>().join(", ")
+                        names
+                            .iter()
+                            .map(|n| string_literal(n))
+                            .collect::<Vec<_>>()
+                            .join(", ")
                     ),
                 };
                 sql.push_str(&format!(" WHEN {} THEN {picked}", string_literal(&text)));
@@ -308,7 +328,9 @@ fn render(step: &Step<'_>, input: &Input, log: &ProvenanceLog) -> Result<String,
             let k = text_key(key, input, log)?;
             let v = whole(value, input, log)?;
             let present = if *update {
-                format!("TRANSFORM_VALUES({m}, (babel_key, babel_value) -> IF(babel_key = {k}, {v}, babel_value))")
+                format!(
+                    "TRANSFORM_VALUES({m}, (babel_key, babel_value) -> IF(babel_key = {k}, {v}, babel_value))"
+                )
             } else {
                 raise(duplicate)
             };
@@ -344,7 +366,9 @@ fn plain_keys(step: &Step<'_>, input: &Input) -> Result<bool, Refusal> {
             .collect::<Result<Vec<_>, _>>()?
             .into_iter()
             .all(|ok| ok),
-        Step::Guarded(_, map) | Step::Kept(map, ..) | Step::Picked(map, _) => plain_keys(map, input)?,
+        Step::Guarded(_, map) | Step::Kept(map, ..) | Step::Picked(map, _) => {
+            plain_keys(map, input)?
+        }
         Step::Inserted(map, [key, _], ..) => plain_keys(map, input)? && plain(key)?,
     })
 }
@@ -354,7 +378,7 @@ fn reads(call: &Value) -> Result<Option<(&'static str, Step<'_>)>, Refusal> {
     let Ok((name, [arg])) = scalar(call) else {
         return Ok(None);
     };
-    if name != "to_json" {
+    if !matches!(name.as_str(), "to_json") {
         return Ok(None);
     }
     if let Some(map) = parse(arg)? {
@@ -407,7 +431,7 @@ pub(super) fn map_size(
     let Ok((name, [arg])) = scalar(call) else {
         return Ok(None);
     };
-    if name != "cardinality" {
+    if !matches!(name.as_str(), "cardinality") {
         return Ok(None);
     }
     let Some(map) = parse(arg)? else {

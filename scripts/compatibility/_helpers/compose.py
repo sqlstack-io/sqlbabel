@@ -54,11 +54,15 @@ from scripts.compatibility.constants import (
     CURRENT_TIME,
     DATABRICKS,
     DIRECT_ONLY,
+    FRACTIONAL_TYPE,
     FROZEN_JSON,
     FROZEN_NUMERIC_RANGE,
     FROZEN_PERCENTILE,
     FROZEN_SORT,
+    INTEGER_MAP,
     LOUD,
+    MAP_BUILT,
+    MAP_OUTPUT,
     MATCH,
     MATCHING_ERROR,
     REVIEWED_JSON,
@@ -73,6 +77,7 @@ from scripts.compatibility.constants import (
     UTC,
     UTC_ASSUMPTION,
     UTC_PROFILE,
+    WRAPPED_COLUMN,
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
@@ -184,28 +189,46 @@ def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
 
 
 def _array_output_site(*, row: Row, program: Row, observed: str) -> str | None:
-    """Only a fully replayed, object-free output cannot reach the key-sort raise."""
+    """Replayed object-free output, or any whole-number map, never reaches the key-sort raise."""
     source: Row = row["conversion"]
+    sql: str = source.get("sql", "")
     if observed == MATCHING_ERROR:
-        return cell_output_site(source.get("sql", ""))
+        return cell_output_site(sql)
     if (
         observed != ROWS
         or not program.get("registered_setup")
         or program["registered_setup"] != source["setup"]
     ):
         return None
-    sql: str = source["sql"]
-    match: re.Match[str] | None = re.match(
-        r"SELECT \* REPLACE \(CAST\(sqlbabel\.variant_json_text_v2\('#([a-f0-9]{12})', "
-        r'"(\w+)"\) AS JSON\) AS "\2"\) FROM \(',
-        sql,
+    return _wrapped_site(row)
+
+
+def _wrapped_site(row: Row) -> str | None:
+    """The output writer's site, shared by every column it wraps, each an array or integer map."""
+    sql: str = row["conversion"].get("sql", "")
+    head: re.Match[str] | None = re.match(r"SELECT \* REPLACE \((.*?)\) FROM \(", sql)
+    wrapped: list[tuple[str, str]] = re.findall(WRAPPED_COLUMN, head[1]) if head else []
+    rebuilt: str = ", ".join(
+        f'CAST(sqlbabel.variant_json_text_v2(\'#{site}\', "{name}") AS JSON) AS "{name}"'
+        for site, name in wrapped
     )
-    if not match or sql.count("#" + match[1]) != 1:
+    if not head or not wrapped or rebuilt != head[1]:
         return None
-    columns: list[Row] = [c for c in row["expected"]["columns"] if c["name"] == match[2]]
-    if len(columns) == 1 and columns[0]["type_name"] == ARRAY:
-        return match[1]
-    return None
+    site: str = wrapped[0][0]
+    integer_map: bool = (
+        MAP_BUILT in sql
+        and sql.count(" AS MAP(") == sql.count(INTEGER_MAP)
+        and not re.search(FRACTIONAL_TYPE, sql)
+    )
+    for _, name in wrapped:
+        columns: list[str] = [
+            c["type_name"] for c in row["expected"]["columns"] if c["name"] == name
+        ]
+        if len(columns) != 1 or columns[0] not in (ARRAY, MAP_OUTPUT):
+            return None
+        if columns[0] == MAP_OUTPUT and not integer_map:
+            return None
+    return site if sql.count("#" + site) == len(wrapped) else None
 
 
 def _guard_gap(

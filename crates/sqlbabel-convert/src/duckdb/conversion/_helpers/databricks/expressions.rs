@@ -47,9 +47,9 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, outside, refused, understood, unresolved_node,
 };
 use crate::duckdb::conversion::constants::{
-    ARITHMETIC_RULE, BITWISE_RULE, CASE_KIND, CAST_RULE, COMPARISON_RULE, CONDITIONAL_RULE,
-    DATE_DISTANCE_DIGITS, DECIMAL_NUMERAL_PATTERN, DOUBLE_DECIMAL_DIGITS, H3_GRID_DISTANCE,
-    H3_LATLNG_TO_CELL, INT64_DECIMAL_WIDTH, LIST_RULE, LITERAL_RULE, LOGIC_RULE,
+    ARITHMETIC_RULE, BITWISE_RULE, CARDINALITY, CASE_KIND, CAST_RULE, COMPARISON_RULE,
+    CONDITIONAL_RULE, DATE_DISTANCE_DIGITS, DECIMAL_NUMERAL_PATTERN, DOUBLE_DECIMAL_DIGITS,
+    H3_GRID_DISTANCE, H3_LATLNG_TO_CELL, INT64_DECIMAL_WIDTH, LIST_RULE, LITERAL_RULE, LOGIC_RULE,
     MAX_DECIMAL_PRECISION, MEDIAN_BIGINT_DIGITS, NUMERIC_INTEGER_DIGITS, NUMERIC_SCALE,
     REGEXP_EXTRACT_ALL, TEMPORAL_RULE, TEXT_RULE,
 };
@@ -778,7 +778,7 @@ fn cast(
     }
     if let DuckdbType::Decimal { scale: 0, .. } = target
         && let Ok((op, _)) = scalar(&value["function"])
-        && op == "cardinality"
+        && op == CARDINALITY
         && let (sql, DuckdbType::INTEGER) = expression(value, columns, log)?
     {
         let spelling = cast_type(target, target)?;
