@@ -131,6 +131,9 @@ pub struct Converted {
     /// Where the SQL computes a named step, for writers that lower steps rather than read DuckDB SQL.
     #[serde(skip)]
     pub step_sites: Vec<StepSite>,
+    /// Each step the SQL computes, once and sorted: a route credits the statement only where its writer has proven them all.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub steps: Vec<String>,
 }
 
 impl Converted {

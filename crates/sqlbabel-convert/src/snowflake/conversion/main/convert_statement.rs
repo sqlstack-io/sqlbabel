@@ -1,6 +1,6 @@
 //! `convert_statement`: DuckDB SQL for one canonical Snowflake query, or the first refusal.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::snowflake::conversion::_helpers::support::typed_leaves::checked;
 use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
@@ -73,7 +73,7 @@ pub fn convert_statement(
         sql = format!("SELECT * RENAME ({private} AS {public}) FROM ({sql}) AS {OUTPUT_ALIAS}");
         columns[index].name = name;
     }
-    let (sql, raises, step_sites) = finished(&sql, (&locator, &tree), &log)?;
+    let (sql, raises, (step_sites, steps)) = finished(&sql, (&locator, &tree), &log)?;
     for column in &mut columns {
         if column.data_type == SnowflakeType::Null {
             column.data_type = SnowflakeType::Varchar;
@@ -109,6 +109,7 @@ pub fn convert_statement(
         python_table_functions,
         columns,
         divergence_uses: log.divergence_uses(),
+        steps,
         step_sites,
         provenance: log.finish(),
     })
@@ -119,7 +120,14 @@ fn finished(
     sql: &str,
     (locator, tree): (&Locator<'_>, &serde_json::Value),
     log: &ProvenanceLog,
-) -> Result<(String, BTreeMap<String, Vec<SourceLocation>>, Vec<StepSite>), Refusal> {
+) -> Result<
+    (
+        String,
+        BTreeMap<String, Vec<SourceLocation>>,
+        (Vec<StepSite>, Vec<String>),
+    ),
+    Refusal,
+> {
     let (sql, raises) = locator.finished(sql, tree);
     let (sql, step_sites) = sites(&sql, log).map_err(|reason| {
         locator.placed(
@@ -127,7 +135,8 @@ fn finished(
             tree,
         )
     })?;
-    Ok((sql, raises, step_sites))
+    let steps: BTreeSet<String> = step_sites.iter().map(|site| site.step.clone()).collect();
+    Ok((sql, raises, (step_sites, steps.into_iter().collect())))
 }
 
 /// The query with VARIANT result columns written as Snowflake returns them, NULL-only ones VARCHAR.
