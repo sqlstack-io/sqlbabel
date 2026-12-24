@@ -374,6 +374,28 @@ pub const CLICKHOUSE_DECIMAL_PRECISION: u8 = 19;
 pub const CLICKHOUSE_DECIMAL_OPERAND_PRECISION: u8 = 18;
 /// Query settings a ClickHouse join needs: unmatched outer-join columns read NULL, not a default.
 pub const CLICKHOUSE_JOIN_SETTINGS: &str = " SETTINGS join_use_nulls = 1";
+/// DuckDB table functions, besides its `duckdb_`, `pragma_`, `parquet_` and `read_` families, that read DuckDB's own catalog, settings, logs, files or SQL text.
+pub const DUCKDB_STATE_FUNCTIONS: &[&str] = &[
+    "check_peg_parser",
+    "checkpoint",
+    "disable_logging",
+    "enable_logging",
+    "force_checkpoint",
+    "glob",
+    "icu_calendar_names",
+    "json_execute_serialized_sql",
+    "pg_timezone_names",
+    "query",
+    "query_table",
+    "sniff_csv",
+    "sql_tokenize",
+    "truncate_duckdb_logs",
+    "which_secret",
+];
+/// Why the ClickHouse writer refuses those table functions.
+pub const DUCKDB_STATE_REASON: &str = "the table function reads DuckDB's own catalog, settings, logs, files or SQL text, which have no ClickHouse counterpart";
+/// The most rows the ClickHouse writer spells out for a constant range, generate_series or unnest.
+pub const CLICKHOUSE_SERIES_LIMIT: usize = 1_000;
 /// The function the writer parses VARCHAR as DOUBLE with, used nowhere else, so a statement that holds it is known to need precise parsing.
 pub const CLICKHOUSE_TEXT_DOUBLE: &str = "toFloat64OrNull(";
 /// The setting under which ClickHouse parses text as the nearest DOUBLE; its default parser can land an ulp away even for `1.68`.

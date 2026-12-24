@@ -27,6 +27,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_lists::{list_call, 
 use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
     float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
 };
+use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
     like_operator, nocase, text_call, text_operator, text_subscript, ungraphemed,
 };
@@ -41,8 +42,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION, CLICKHOUSE_JOIN_SETTINGS,
-    CLICKHOUSE_PRECISE_FLOATS, CLICKHOUSE_TEXT_DOUBLE, CUSTOM_FIELD, MICROS_PER_DAY, QUERY_RULE,
-    TRY_STRPTIME_FUNCTION,
+    CLICKHOUSE_PRECISE_FLOATS, CLICKHOUSE_TEXT_DOUBLE, CUSTOM_FIELD, DUCKDB_STATE_FUNCTIONS,
+    DUCKDB_STATE_REASON, MICROS_PER_DAY, QUERY_RULE, TRY_STRPTIME_FUNCTION,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -396,15 +397,27 @@ fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, Str
     let [table] = list(from, "expressions") else {
         return Err(unsupported("from"));
     };
+    let series;
+    let table = match constant_rows(table, log)? {
+        Some(rows) => {
+            series = rows;
+            &series
+        }
+        None => table,
+    };
+    if let Some(name) = from_function(table) {
+        return Err(table_function_limit(name));
+    }
     let derived;
-    let (with, alias) = if with.is_null() {
+    // A FROM subquery reads only itself, so an input it leaves unread changes nothing.
+    let (with, alias) = if with.is_null() || table.get("subquery").is_some() {
         let Some(subquery) = table.get("subquery") else {
             return Err(unsupported("from"));
         };
         let sub = understood(subquery, "subquery", &["this", "alias", "column_aliases"])?;
+        let (relation, columns) = values_names(sub);
         derived = serde_json::json!({"ctes":[{
-            "alias": field(sub, "alias"), "columns": list(sub, "column_aliases"),
-            "this": field(sub, "this")
+            "alias": relation, "columns": columns, "this": field(sub, "this")
         }]});
         (&derived, None)
     } else {
@@ -804,6 +817,49 @@ fn named_operator(
         return Ok((typed(&format!("not({sql})"), ty)?, ty));
     }
     Ok((sql, ty))
+}
+
+/// The relation and column names of a FROM subquery: those it is given, or for a bare VALUES list DuckDB's `valueslist` and `col0`, `col1` and on.
+fn values_names(sub: &Payload) -> (Value, Value) {
+    let alias = field(sub, "alias").clone();
+    let columns = Value::Array(list(sub, "column_aliases").to_vec());
+    let width = field(sub, "this")["values"]["expressions"][0]["expressions"]
+        .as_array()
+        .map_or(0, Vec::len);
+    let name = |text: String| serde_json::json!({"name": text, "quoted": false});
+    match (
+        alias.is_null(),
+        list(sub, "column_aliases").is_empty(),
+        width,
+    ) {
+        (true, true, 1..) => (
+            name("valueslist".to_owned()),
+            Value::Array((0..width).map(|i| name(format!("col{i}"))).collect()),
+        ),
+        _ => (alias, columns),
+    }
+}
+
+/// The name of a table function read in `FROM`, bare or under an alias.
+fn from_function(item: &Value) -> Option<&str> {
+    match node_kind(item)? {
+        ("function", call) => call["name"].as_str(),
+        ("alias" | "lateral", aliased) => from_function(&aliased["this"]),
+        _ => None,
+    }
+}
+
+/// Why the writer refuses table function `name`: DuckDB's catalog, settings, logs and file readers read DuckDB's own state, which ClickHouse has no counterpart for.
+fn table_function_limit(name: &str) -> Refusal {
+    let name = name.to_ascii_lowercase();
+    let catalog = ["duckdb_", "pragma_", "parquet_", "read_"]
+        .iter()
+        .any(|prefix| name.starts_with(prefix))
+        || DUCKDB_STATE_FUNCTIONS.contains(&name.as_str());
+    match catalog {
+        true => refused("table_function", DUCKDB_STATE_REASON.to_owned()),
+        false => unsupported("table function"),
+    }
 }
 
 /// A cast of a computed value, whose values are unknown, so only a cast that keeps every value or raises where DuckDB raises converts: an integer narrowed by ClickHouse's raising `accurateCast`, and a UUID's lowercase text.
@@ -1919,6 +1975,20 @@ fn projection(
     let mut shadowed: Vec<String> = Vec::new();
     let mut aggregates: usize = 0;
     for item in list(select, "expressions") {
+        if let Some(star) = item.get("star") {
+            understood(star, "star", &[])?;
+            if key.is_some() || !items.is_empty() || list(select, "expressions").len() != 1 {
+                return Err(unsupported("star"));
+            }
+            for (name, ty) in &input.scope.columns {
+                if matches!(ty, DuckdbType::Interval | DuckdbType::Struct) {
+                    return Err(unsupported("star"));
+                }
+                items.push(format!("{} AS {}", input.column_sql(name)?, quoted(name)?));
+                columns.push((name.clone(), *ty));
+            }
+            continue;
+        }
         let (value, name) = if let Some(alias) = item.get("alias") {
             let alias = understood(alias, "alias", &["this", "alias"])?;
             (field(alias, "this"), identifier(field(alias, "alias"))?)

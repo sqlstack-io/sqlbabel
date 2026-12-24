@@ -205,6 +205,11 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             query: "WITH t(i,x,v) AS (VALUES (1,TIME '01:00:00',INTERVAL 2 HOUR)) SELECT x - v AS r FROM t ORDER BY i",
             expected_sql: "positiveModulo(toInt64(CAST(`src`.`x` AS Decimal64(6)) * 1000000) - ",
         },
+        ConvertTestCase {
+            description: "a constant range reads as its BIGINT rows, the stop left out",
+            query: "SELECT * FROM range(5, 0, -2) ORDER BY ALL",
+            expected_sql: "(SELECT CAST(5 AS Nullable(Int64)) AS `range` UNION ALL SELECT CAST(3 AS Nullable(Int64)) AS `range` UNION ALL SELECT CAST(1 AS Nullable(Int64)) AS `range`) AS `src`",
+        },
     ];
     for test_case in test_cases {
         let result = analyze_clickhouse(test_case.query);
@@ -483,6 +488,16 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "DuckDB's TRY_CAST reads '-0' as an unsigned zero, which ClickHouse reads as NULL",
             query: "WITH t(i,s) AS (VALUES (1,'-0')) SELECT TRY_CAST(s AS UTINYINT) AS r FROM t ORDER BY i",
             expected_reason: "DuckDB try_cast",
+        },
+        RefuseTestCase {
+            description: "DuckDB's catalog functions read DuckDB's own state",
+            query: "SELECT table_name AS r FROM duckdb_tables()",
+            expected_reason: "DuckDB's own catalog",
+        },
+        RefuseTestCase {
+            description: "a range whose step is a month, which varies in length, refuses",
+            query: "SELECT * FROM range(TIMESTAMP '2016-01-31 00:00:00', TIMESTAMP '2016-06-01 00:00:00', INTERVAL 1 MONTH)",
+            expected_reason: "series step",
         },
     ];
     for test_case in test_cases {

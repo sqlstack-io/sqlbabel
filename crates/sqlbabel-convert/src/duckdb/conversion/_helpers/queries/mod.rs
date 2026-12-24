@@ -17,6 +17,8 @@ pub(crate) mod clickhouse_lists;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_numeric;
 #[cfg(feature = "clickhouse")]
+pub(crate) mod clickhouse_series;
+#[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_text;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_times;
