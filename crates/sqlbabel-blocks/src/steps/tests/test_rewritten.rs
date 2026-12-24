@@ -1,31 +1,12 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
-use crate::steps::main::marked::marked;
 use crate::steps::main::rewritten::rewritten;
 use crate::steps::main::sites::sites;
-use crate::steps::tests::helpers::{lowered, marked_pair};
+use crate::steps::tests::helpers::{
+    NON_ARRAY, SPELLED_NEEDLE, contains_site, lowered, marked_pair, reworded,
+};
 use crate::steps::tests::test_types::RewrittenTestCase;
 use crate::variants::main::json_array_contains::json_array_contains;
-
-/// ARRAY_CONTAINS's first guard message, as its block raises it before raise IDs are placed.
-const NON_ARRAY: &str = "json_fidelity#?: ARRAY_CONTAINS of a value other than an array";
-/// A needle whose own text spells the first guard's raise.
-const SPELLED_NEEDLE: &str = "CAST(CAST('json_fidelity#?: ARRAY_CONTAINS of a value other than an array' AS INTEGER) AS \"NULL\")";
-
-/// `sql` with the last raise of [`NON_ARRAY`], the block's own, reworded: only the needle still spells it.
-fn reworded(sql: &str) -> String {
-    let at = sql.rfind(NON_ARRAY).expect("the block raises the guard");
-    format!(
-        "{}json_fidelity#?: reworded{}",
-        &sql[..at],
-        &sql[at + NON_ARRAY.len()..]
-    )
-}
-
-fn contains_site(log: &ProvenanceLog, needle: &str) -> String {
-    let site = marked("snowflake.array_contains", &[needle, "a"], log).expect("registered");
-    format!("SELECT {site} AS r")
-}
 
 #[test]
 fn given_step_sites_when_rewriting_for_a_writer_then_each_site_it_lowers_becomes_a_step_call() {

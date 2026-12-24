@@ -29,16 +29,7 @@ pub(crate) fn occurrences(
 ) -> Vec<Occurrence> {
     let mut found: Vec<Occurrence> = Vec::new();
     for site in sites.iter().filter(|site| lowers(&site.step)) {
-        let guards: &[&str] = &all_steps()
-            .iter()
-            .find(|step| step.id == site.step)
-            .map(|step| {
-                step.guards
-                    .iter()
-                    .map(|guard| guard.raises)
-                    .collect::<Vec<_>>()
-            })
-            .unwrap_or_default();
+        let guards: Vec<&str> = guard_messages(&site.step);
         for span in &site.spans {
             let operands: Option<Vec<Range<usize>>> = site
                 .operands
@@ -51,12 +42,7 @@ pub(crate) fn occurrences(
             let raised: Vec<&str> = own_raises(sql, span, &operands);
             let messages: Option<Vec<String>> = guards
                 .iter()
-                .map(|guard| {
-                    raised
-                        .iter()
-                        .find(|message| unidentified(message) == guard.replace('\'', "''"))
-                        .map(|message| (*message).to_owned())
-                })
+                .map(|guard| raised_message(&raised, guard))
                 .collect();
             if let Some(guards) = messages {
                 found.push(Occurrence {
@@ -70,6 +56,28 @@ pub(crate) fn occurrences(
     }
     found.sort_by_key(|occurrence| (occurrence.span.start, Reverse(occurrence.span.end)));
     found
+}
+
+/// The messages the guards of step `id` raise, in the step's order; none for an unregistered step.
+fn guard_messages(id: &str) -> Vec<&'static str> {
+    let mut messages: Vec<&'static str> = Vec::new();
+    if let Some(step) = all_steps().iter().find(|step| step.id == id) {
+        for guard in step.guards {
+            messages.push(guard.raises);
+        }
+    }
+    messages
+}
+
+/// The literal of `raised` that is the reader's raise of `guard`'s message, if any.
+fn raised_message(raised: &[&str], guard: &str) -> Option<String> {
+    let quoted = guard.replace('\'', "''");
+    for message in raised {
+        if unidentified(message) == quoted {
+            return Some((*message).to_owned());
+        }
+    }
+    None
 }
 
 /// The messages, still quoted for SQL, of the raises `sql[span]` writes outside every operand: the step's block wrote them, so no query text can stand in for one.

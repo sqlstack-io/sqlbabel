@@ -23,22 +23,6 @@ pub(crate) const ARRAY_SIZE: Step = Step {
     properties: &[Property::NullPropagating, Property::Deterministic],
 };
 
-/// The result of ARRAY_SIZE, NUMBER(9,0), for one semi-structured operand.
-fn array_size_type(operands: &[SnowflakeType]) -> Result<SnowflakeType, String> {
-    match operands {
-        [SnowflakeType::SemiStructured | SnowflakeType::Null] => Ok(SnowflakeType::Number {
-            precision: 9,
-            scale: 0,
-        }),
-        _ => Err("ARRAY_SIZE takes one VARIANT, ARRAY or OBJECT".to_owned()),
-    }
-}
-
-/// The json_array_size block over its one operand.
-fn array_size(operands: &[String], log: &ProvenanceLog) -> String {
-    json_array_size(&operands[0], log)
-}
-
 /// `ARRAY_CONTAINS(value, array)`: whether the array holds the value; NULL when either is SQL NULL, and a raise for an operand other than an array or a comparison DuckDB's JSON text cannot decide.
 pub(crate) const ARRAY_CONTAINS: Step = Step {
     id: "snowflake.array_contains",
@@ -70,6 +54,22 @@ pub(crate) const ARRAY_CONTAINS: Step = Step {
     ],
     properties: &[Property::NullPropagating, Property::Deterministic],
 };
+
+/// The result of ARRAY_SIZE, NUMBER(9,0), for one semi-structured operand.
+fn array_size_type(operands: &[SnowflakeType]) -> Result<SnowflakeType, String> {
+    match operands {
+        [SnowflakeType::SemiStructured | SnowflakeType::Null] => Ok(SnowflakeType::Number {
+            precision: 9,
+            scale: 0,
+        }),
+        _ => Err("ARRAY_SIZE takes one VARIANT, ARRAY or OBJECT".to_owned()),
+    }
+}
+
+/// The json_array_size block over its one operand.
+fn array_size(operands: &[String], log: &ProvenanceLog) -> String {
+    json_array_size(&operands[0], log)
+}
 
 /// The result of ARRAY_CONTAINS, BOOLEAN, for two semi-structured operands.
 fn array_contains_type(operands: &[SnowflakeType]) -> Result<SnowflakeType, String> {
