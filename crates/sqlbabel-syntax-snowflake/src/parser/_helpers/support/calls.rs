@@ -71,13 +71,16 @@ impl Parser {
         quoted: bool,
     ) -> Result<Expression> {
         let arguments = self.current;
-        let call = if self.config.calls_as_written
+        let mut call = if self.config.calls_as_written
             || self.config.dialect == Some(sqlbabel_syntax::tokens::models::DialectType::Snowflake)
         {
             self.parse_faithful_call(name, upper_name, quoted)?
         } else {
             self.parse_typed_function_lowered(name, upper_name, quoted)?
         };
+        if let Expression::AggregateFunction(node) = &mut call {
+            node.quoted = quoted;
+        }
         Ok(self.named_call(arguments, name, call))
     }
 

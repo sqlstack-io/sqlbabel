@@ -68,19 +68,40 @@ fn qualified(
     scope: &LineageScope<'_>,
     context: LineageContext<'_>,
 ) -> Option<Lineage> {
-    let source = scope.sources.iter().find(|source| {
-        source
-            .key
-            .as_deref()
-            .is_some_and(|key| context.profile.same_identifier(key, qualifier))
-    })?;
+    let members: Vec<&ScopeSource> = scope
+        .sources
+        .iter()
+        .filter(|source| {
+            source
+                .key
+                .as_deref()
+                .is_some_and(|key| context.profile.same_identifier(key, qualifier))
+        })
+        .collect();
+    let source: &ScopeSource = members.first()?;
     if let Some(position) = positional(written) {
         return Some(positional_column(source, position));
     }
-    Some(
-        offered(source, (column, written), context)
-            .unwrap_or_else(|| missing_column(source, written)),
-    )
+    Some(member_lineage(source, &members, (column, written), context))
+}
+
+/// A column of the FROM items one name gives, an aliased join group's members: the one that offers it, else an open one's, else `first`'s missing column.
+fn member_lineage(
+    first: &ScopeSource,
+    members: &[&ScopeSource],
+    (column, written): (&str, &Identifier),
+    context: LineageContext<'_>,
+) -> Lineage {
+    members
+        .iter()
+        .find_map(|member| known(member, column, context))
+        .or_else(|| {
+            members
+                .iter()
+                .find(|member| member.query.open)
+                .map(|member| opened(member, written, context))
+        })
+        .unwrap_or_else(|| missing_column(first, written))
 }
 
 /// A column its stored relation lacks: still read from that relation, but untraced.
@@ -142,16 +163,6 @@ fn unqualified(
         ([], None) => None,
         _ => Some(unresolved()),
     }
-}
-
-/// The lineage of `column` read from `source`, when the source offers it.
-fn offered(
-    source: &ScopeSource,
-    (column, written): (&str, &Identifier),
-    context: LineageContext<'_>,
-) -> Option<Lineage> {
-    known(source, column, context)
-        .or_else(|| source.query.open.then(|| opened(source, written, context)))
 }
 
 fn known(source: &ScopeSource, column: &str, context: LineageContext<'_>) -> Option<Lineage> {
@@ -262,16 +273,20 @@ fn path_reading(
         .iter()
         .map(|part| key(part, context))
         .collect();
-    let source: &ScopeSource = scope
+    let members: Vec<&ScopeSource> = scope
         .sources
         .iter()
-        .find(|source| match (length, &source.key) {
+        .filter(|source| match (length, &source.key) {
             (1, Some(key)) => context.profile.same_identifier(key, &prefix[last]),
             _ => names_source(source, &prefix, context),
-        })?;
-    let lineage: Lineage = offered(source, (&column, written), context)
-        .unwrap_or_else(|| missing_column(source, written));
-    Some((length, lineage, known(source, &column, context).is_some()))
+        })
+        .collect();
+    let source: &ScopeSource = members.first()?;
+    let lineage: Lineage = member_lineage(source, &members, (&column, written), context);
+    let offered: bool = members
+        .iter()
+        .any(|member| known(member, &column, context).is_some());
+    Some((length, lineage, offered))
 }
 
 /// Whether `prefix` ends with an in-scope relation's name but names that relation nowhere, as `other.shop.products`.

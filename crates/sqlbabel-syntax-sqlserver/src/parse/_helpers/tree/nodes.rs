@@ -224,6 +224,8 @@ pub(crate) fn aggregate(
         filter,
         ignore_nulls,
         span: function.span,
+        qualified_name: function.qualified_name,
+        quoted: function.quoted,
         ..AggregateFunction::default()
     }))
 }
