@@ -498,9 +498,9 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             ),
         },
         RecordedCellsTestCase {
-            description: "an unnamed Tuple decodes as DuckDB's unnamed struct, its fields named by position",
+            description: "an unnamed Tuple decodes as DuckDB's unnamed struct, its fields named by position, and a NULL tuple is a NULL struct",
             type_name: "Tuple(UInt8, Nullable(String))",
-            cells: &[Some("[1, null]")],
+            cells: &[Some("[1, null]"), None],
             expected_decoded: decoded(
                 "STRUCT<_field_1 UINT8, _field_2 STRING>",
                 DataType::Struct(
@@ -510,10 +510,10 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
                     ]
                     .into(),
                 ),
-                vec![CanonicalValue::Struct(vec![
-                    number(1, 0),
+                vec![
+                    CanonicalValue::Struct(vec![number(1, 0), CanonicalValue::Null]),
                     CanonicalValue::Null,
-                ])],
+                ],
             ),
         },
         RecordedCellsTestCase {

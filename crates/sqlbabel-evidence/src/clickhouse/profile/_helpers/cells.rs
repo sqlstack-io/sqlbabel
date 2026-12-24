@@ -447,11 +447,14 @@ fn tuple_fields(kinds: &[Cells]) -> Fields {
         .collect()
 }
 
-/// Each cell's JSON array, its members decoded as `kinds`' cells; a tuple is never NULL.
+/// Each cell's JSON array, its members decoded as `kinds`' cells; a NULL cell, as a Nullable tuple gives, is a NULL row.
 fn tuple(texts: &StringArray, kinds: &[Cells]) -> Result<ArrayRef, String> {
     let mut columns: Vec<Vec<Option<String>>> = vec![Vec::with_capacity(texts.len()); kinds.len()];
     for text in texts.iter() {
-        let text = text.ok_or_else(|| "a tuple cell is NULL".to_owned())?;
+        let Some(text) = text else {
+            columns.iter_mut().for_each(|column| column.push(None));
+            continue;
+        };
         let values: Vec<serde_json::Value> = serde_json::from_str(text)
             .map_err(|error| format!("`{text}` is no JSON array: {error}"))?;
         if values.len() != kinds.len() {
@@ -475,7 +478,7 @@ fn tuple(texts: &StringArray, kinds: &[Cells]) -> Result<ArrayRef, String> {
         .map(|(column, kind)| decoded(&StringArray::from_iter(column), kind))
         .collect::<Result<Vec<ArrayRef>, String>>()?;
     Ok(Arc::new(
-        StructArray::try_new(tuple_fields(kinds), arrays, None)
+        StructArray::try_new(tuple_fields(kinds), arrays, texts.nulls().cloned())
             .map_err(|error| error.to_string())?,
     ))
 }
