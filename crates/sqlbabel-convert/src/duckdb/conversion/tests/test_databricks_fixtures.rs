@@ -179,13 +179,13 @@ fn given_exponent_text_when_converting_then_require_room_for_the_mantissa() {
             description: "the whole mantissa overflows before scaling",
             setup: None,
             query: query(2, "1e-1"),
-            expected_sql: None,
+            expected_sql: Some("WHEN `v` = '1e-1' THEN CAST(NULL AS DECIMAL(2,2))"),
         },
         MetricTestCase {
             description: "negative mantissas need the same space",
             setup: None,
             query: query(2, "-1E-1"),
-            expected_sql: None,
+            expected_sql: Some("WHEN `v` = '-1E-1' THEN CAST(NULL AS DECIMAL(2,2))"),
         },
         MetricTestCase {
             description: "a plain fraction needs no whole digits",

@@ -19,6 +19,11 @@ use crate::duckdb::conversion::_helpers::databricks::variant_documents::invalid;
 use crate::duckdb::conversion::constants::QUOTIENT_SITE_DIGITS;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
+/// The reader's ARRAY_SORT of a JSON array, which checked maps also sort their keys with.
+pub(super) fn sorted_json_array(sql: &str, log: &ProvenanceLog) -> String {
+    json_array_sort(sql, log)
+}
+
 /// Recover parameters only. The rebuilt expression must match in full below.
 fn parameter<'a>(node: &'a Value, kind: &str) -> Option<&'a Value> {
     match node {

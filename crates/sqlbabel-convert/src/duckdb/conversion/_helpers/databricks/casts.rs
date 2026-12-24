@@ -34,7 +34,7 @@ use crate::duckdb::conversion::_helpers::expressions::json_numbers::printed_doub
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, understood};
 use crate::duckdb::conversion::constants::{
     BYTE_DECIMAL_DIGITS, BYTE_HEX_DIGITS, CAST_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS,
-    TEXT_RULE, UINT64_DECIMAL_DIGITS,
+    STRING_LITERAL_TYPE, TEXT_RULE, UINT64_DECIMAL_DIGITS,
 };
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
@@ -221,7 +221,7 @@ pub(super) fn parsed_decimal(
     };
     if !grouped
         && let Some(text) = arg["literal"]["value"].as_str()
-        && arg["literal"]["literal_type"] == "string"
+        && arg["literal"]["literal_type"] == STRING_LITERAL_TYPE
     {
         return parsed_literal(node, text, ty, log);
     }
@@ -417,7 +417,7 @@ fn is_decimal_text(text: &str) -> bool {
     }
 }
 
-/// The NUMBER reader's result for trimmed text: DuckDB rounds exact digits half away from zero.
+/// The NUMBER reader's result for trimmed text, reading the mantissa into the type before its exponent.
 fn read_number(text: &str, precision: u8, scale: u8) -> Option<Parsed> {
     if is_digitless(text) {
         return Some(Parsed::Value(decimal_digits(0, scale)));
@@ -439,35 +439,39 @@ fn read_number(text: &str, precision: u8, scale: u8) -> Option<Parsed> {
     {
         return None;
     }
-    // DuckDB reads the mantissa into the target type before applying the exponent.
     if whole.trim_start_matches('0').len() > usize::from(precision - scale) {
         return Some(Parsed::Overflow);
     }
     let digits = format!("{whole}{fraction}");
     let digits = digits.trim_start_matches('0');
-    let shift = exponent
-        .parse::<i64>()
-        .ok()?
-        .checked_sub(i64::try_from(fraction.len()).ok()?)?
-        .checked_add(i64::from(scale))?;
+    let (Ok(power), Ok(places)) = (exponent.parse::<i64>(), i64::try_from(fraction.len())) else {
+        return None;
+    };
+    let shift = power.checked_sub(places)?.checked_add(i64::from(scale))?;
     let limit = usize::from(precision);
     let value = if digits.is_empty() {
         0
     } else if let Ok(up) = u32::try_from(shift) {
-        if digits.len() + usize::try_from(up).ok()? > limit {
+        let Ok(width) = usize::try_from(up) else {
+            return None;
+        };
+        if digits.len() + width > limit {
             return Some(Parsed::Overflow);
         }
-        digits.parse::<i128>().ok()? * 10_i128.pow(up)
+        let Ok(n) = digits.parse::<i128>() else {
+            return None;
+        };
+        n * 10_i128.pow(up)
     } else {
-        let dropped = usize::try_from(shift.unsigned_abs()).ok()?;
+        let Ok(dropped) = usize::try_from(shift.unsigned_abs()) else {
+            return None;
+        };
         match digits.len().checked_sub(dropped) {
             None => 0,
             Some(kept) if kept > limit => return Some(Parsed::Overflow),
             Some(kept) => {
-                let whole = if kept == 0 {
-                    0
-                } else {
-                    digits[..kept].parse::<i128>().ok()?
+                let Ok(whole) = format!("0{}", &digits[..kept]).parse::<i128>() else {
+                    return None;
                 };
                 whole + i128::from(digits.as_bytes()[kept] >= b'5')
             }

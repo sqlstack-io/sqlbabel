@@ -478,6 +478,8 @@ LITERAL_VALUE: str = "CAST(CAST(3 AS DECIMAL(1,0)) AS DECIMAL(38,0))"
 HELD_VALUE: str = 'CAST("INPUT"."X" AS DECIMAL(38,0))'
 MISSING_VALUE: str = 'CAST("INPUT"."Y" AS DECIMAL(38,0))'
 LATER_ROW: str = " UNION ALL SELECT 2, CAST(NULL AS DECIMAL(38,0)), 'k'"
+TEXT_PAIR: str = "'a';'b'"
+WHOLE_PAIR: str = f"{WHOLE.format(5)};{WHOLE.format(6)}"
 
 
 @pytest.mark.parametrize(
@@ -485,30 +487,36 @@ LATER_ROW: str = " UNION ALL SELECT 2, CAST(NULL AS DECIMAL(38,0)), 'k'"
     (
         RouteVectorTestCase(
             "a new literal key and literal value",
-            f"'c'|{LITERAL_VALUE}|false|",
+            f"'c'|{LITERAL_VALUE}|false||{TEXT_PAIR}",
             ("1" * 12, "2" * 12),
         ),
         RouteVectorTestCase(
-            "a present key, updated", f"'a'|{LITERAL_VALUE}|true|", ("1" * 12, "2" * 12)
+            "a present key, updated", f"'a'|{LITERAL_VALUE}|true||{TEXT_PAIR}", ("1" * 12, "2" * 12)
         ),
         RouteVectorTestCase(
-            "a present key, not updated", f"'a'|{LITERAL_VALUE}|false|", ("1" * 12,)
-        ),
-        RouteVectorTestCase("a column key", f'"INPUT"."K"|{LITERAL_VALUE}|false|', ("1" * 12,)),
-        RouteVectorTestCase(
-            "a column value held in the row", f"'c'|{HELD_VALUE}|false|", ("1" * 12, "2" * 12)
+            "a present key, not updated", f"'a'|{LITERAL_VALUE}|false||{TEXT_PAIR}", ("1" * 12,)
         ),
         RouteVectorTestCase(
-            "a column value missing from the row", f"'c'|{MISSING_VALUE}|false|", ("2" * 12,)
+            "a column key", f'"INPUT"."K"|{LITERAL_VALUE}|false||{TEXT_PAIR}', ("1" * 12,)
+        ),
+        RouteVectorTestCase(
+            "a column value held in the row",
+            f"'c'|{HELD_VALUE}|false||{TEXT_PAIR}",
+            ("1" * 12, "2" * 12),
+        ),
+        RouteVectorTestCase(
+            "a column value missing from the row",
+            f"'c'|{MISSING_VALUE}|false||{TEXT_PAIR}",
+            ("2" * 12,),
         ),
         RouteVectorTestCase(
             "a column value NULL in a later row",
-            f"'c'|{HELD_VALUE}|false|{LATER_ROW}",
+            f"'c'|{HELD_VALUE}|false|{LATER_ROW}|{TEXT_PAIR}",
             ("2" * 12,),
         ),
         RouteVectorTestCase(
             "a text key into whole-number keys",
-            f"'c'|{LITERAL_VALUE}|false||whole",
+            f"'c'|{LITERAL_VALUE}|false||{WHOLE_PAIR}",
             ("1" * 12,),
         ),
     ),
@@ -517,11 +525,11 @@ LATER_ROW: str = " UNION ALL SELECT 2, CAST(NULL AS DECIMAL(38,0)), 'k'"
 def test_given_a_map_insert_when_closing_sites_then_require_a_value_and_an_unseen_or_set_key(
     test_case: RouteVectorTestCase,
 ) -> None:
-    key, value, flag, later, *keys = test_case.value.split("|")
+    key, value, flag, later, keys = test_case.value.split("|")
     raised: str = "CAST(CAST(CAST('sqlbabel:{}#{}: {}' AS INTEGER) AS \"NULL\") AS MAP(VARCHAR, DECIMAL(38,0)))"
     duplicate: str = raised.format("100103", "2" * 12, "Duplicate field key")
     null_value: str = raised.format("220002", "1" * 12, "NULL value in non-nullable map")
-    a, b = (WHOLE.format(5), WHOLE.format(6)) if keys else ("'a'", "'b'")
+    a, b = keys.split(";")
     built: str = (
         f"list_transform([list_filter([({a}, {WHOLE.format(1)}), "
         f"({b}, {WHOLE.format(2)})], lambda pair: pair[1] IS NOT NULL)], "

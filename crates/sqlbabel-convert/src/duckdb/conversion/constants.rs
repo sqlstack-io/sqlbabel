@@ -41,8 +41,6 @@ pub(crate) const STEP_HOLES: [&str; 4] = [
 pub(crate) const FOLLOWING_DIRECTION: &str = "+";
 /// The operator a reader weekday shift uses toward earlier dates.
 pub(crate) const PRECEDING_DIRECTION: &str = "-";
-/// The finest fractional-second digits a reader timestamp may carry.
-pub(crate) const TIMESTAMP_DIGITS: u8 = 9;
 /// DuckDB's list map, whose one-element form applies a lambda to a single value.
 pub(crate) const LIST_TRANSFORM: &str = "list_transform";
 /// DuckDB's longitude of an H3 cell centre; its sibling reads the latitude.

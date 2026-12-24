@@ -66,12 +66,10 @@ fn given_the_readers_h3_setup_when_converting_h3_reads_then_databricks_calls_nat
             expected_sql: None,
         },
         MetricTestCase {
-            description: "a checked integer VARIANT is searched among the cells as an exact decimal",
+            description: "a checked integer VARIANT among the cells waits for named steps",
             setup: Some(format!("{};\n", helper_statements(&["sqlbabel.json_checked_v7("]).join(";\n"))),
             query: r#"WITH "INPUT" AS ( SELECT CAST(1 AS DECIMAL(1, 0)) AS "ORDINAL", CAST(617700169957507071 AS DECIMAL(38, 0)) AS "C" ) SELECT list_transform( [ struct_pack( v := CAST( sqlbabel.json_checked_v7( '#228eb311b2cd', CAST(CAST("INPUT"."C" AS VARCHAR) AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$'] ) AS JSON ), a := CAST( list_transform( [ [ list_transform( [ list_transform( ["INPUT"."C"], lambda n: CASE WHEN n IS NOT NULL AND try_cast(n AS BIGINT) IS NULL THEN CAST( CAST( 'sqlbabel:100046#22a1720313ac: H3 index outside signed 64-bit range' AS INTEGER ) AS "NULL" ) ELSE try_cast(n AS BIGINT) END )[1] ], lambda c: IF( c IS NULL OR h3_is_valid_cell(c), c, CAST(CAST('Expected a valid H3 cell' AS INTEGER) AS "NULL") ) )[1], CAST(2 AS DECIMAL(1, 0)) ] ], lambda p: CASE WHEN p[1] IS NULL OR p[2] IS NULL THEN NULL WHEN p[2] < 0 THEN CAST( CAST( 'sqlbabel:100412#44d0ac0326e7: Negative H3 radius' AS INTEGER ) AS "NULL" ) WHEN p[2] > 2 THEN CAST( CAST('Unproven H3 grid traversal' AS INTEGER) AS "NULL" ) ELSE to_json( h3_grid_disk(p[1]::BIGINT, p[2]::INTEGER) ) END )[1] AS JSON ) ) ], lambda p: ( CASE WHEN p['a'] IS NULL OR p['v'] IS NULL THEN NULL WHEN json_type(p['a']) <> 'ARRAY' THEN CAST( CAST( CAST( 'json_fidelity#612699347e08: ARRAY_CONTAINS of a value other than an array' AS INTEGER ) AS "NULL" ) AS BOOLEAN ) WHEN json_type(p['v']) IN ('OBJECT', 'ARRAY', 'DOUBLE') OR list_bool_or( list_transform( json_extract(p['a'], '$[*]'), lambda e: json_type(e) = 'DOUBLE' AND NOT regexp_full_match(CAST(e AS VARCHAR), '-?[0-9]+\.[0-9]*[1-9]') ) ) THEN CAST( CAST( CAST( 'json_fidelity#612699347e08: ARRAY_CONTAINS comparing decimal or nested values' AS INTEGER ) AS "NULL" ) AS BOOLEAN ) ELSE list_contains( CAST(json_extract(p['a'], '$[*]') AS VARCHAR[]), CAST(p['v'] AS VARCHAR) ) END ) )[1] AS "SELF" FROM "INPUT""#.to_owned(),
-            expected_sql: Some(
-                "WHEN p.v < -9223372036854775808 OR p.v > 18446744073709551615 THEN CAST(RAISE_ERROR('json_fidelity#612699347e08: ARRAY_CONTAINS comparing decimal or nested values') AS BOOLEAN) ELSE ARRAY_CONTAINS(p.a, p.v) END)[0]",
-            ),
+            expected_sql: None,
         },
         MetricTestCase {
             description: "a parent read is Databricks' H3_TOPARENT behind the reader's guards",

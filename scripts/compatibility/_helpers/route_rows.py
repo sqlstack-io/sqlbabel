@@ -1552,7 +1552,7 @@ def _whole_key(text: str) -> int | None:
     return int(key[1] or key[2]) if key else None
 
 
-def _distinct_keys(entries: str, *, text_only: bool = False) -> list[str] | None:
+def _distinct_keys(*, entries: str, text_only: bool = False) -> list[str] | None:
     """Distinct letter-and-digit text keys or, unless `text_only`, distinct whole literal keys."""
     texts: list[str] = _entry_keys(entries) or []
     words: list[re.Match[str] | None] = [re.fullmatch(LITERAL_KEY, text) for text in texts]
@@ -1592,16 +1592,16 @@ def _literal_map_sites(sql: str) -> set[str]:
     return {
         site[2]
         for site in re.finditer(LITERAL_MAP, sql)
-        if _distinct_keys(site[1]) and sql.count("#" + site[2]) == 1
+        if _distinct_keys(entries=site[1]) and sql.count("#" + site[2]) == 1
     }
 
 
-def _literal_keys(expr: str, *, text_only: bool = False) -> tuple[list[str], str] | None:
+def _literal_keys(*, expr: str, text_only: bool = False) -> tuple[list[str], str] | None:
     """The keys and duplicate-key site of a map built from distinct literal keys."""
     site: re.Match[str] | None = re.match(r"list_transform\(\[" + LITERAL_MAP, expr)
     if not site or closing(text=expr, start=len(LIST_TRANSFORM)) != len(expr) - len(FIRST_ITEM) - 1:
         return None
-    keys: list[str] | None = _distinct_keys(site[1], text_only=text_only)
+    keys: list[str] | None = _distinct_keys(entries=site[1], text_only=text_only)
     return (keys, site[2]) if keys else None
 
 
@@ -1630,7 +1630,7 @@ def _insert_sites(sql: str) -> set[str]:
         null_site, flag, duplicate_site = site[1], site[2], site[3]
         if _present_value(sql=sql, value=args[2]):
             proved[null_site] += 1
-        built: tuple[list[str], str] | None = _literal_keys(args[0], text_only=True)
+        built: tuple[list[str], str] | None = _literal_keys(expr=args[0], text_only=True)
         key: re.Match[str] | None = re.fullmatch(LITERAL_KEY, args[1])
         unseen: bool = bool(built and key and key[1] not in built[0])
         if built and built[1] == duplicate_site and (flag == SET_FLAG or unseen):

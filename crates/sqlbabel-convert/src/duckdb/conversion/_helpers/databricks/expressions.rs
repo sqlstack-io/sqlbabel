@@ -1422,8 +1422,6 @@ fn subscript(
         steps::weekday,
         steps::h3_cells,
         steps::h3_ordered,
-        steps::array_size,
-        steps::h3_contains,
         steps::h3_polygon,
         steps::h3_disk,
         steps::h3_children,

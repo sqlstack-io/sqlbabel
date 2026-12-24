@@ -13,9 +13,6 @@ use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::spatial::constants::{H3_COMPACT_CELLS, H3_WKT_COORD, LEVEL, PENTAGON_BASE};
 use sqlbabel_blocks::spatial::main::decoded::decoded;
 use sqlbabel_blocks::spatial::main::valid::valid;
-use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
-use sqlbabel_blocks::variants::main::json_array_contains::json_array_contains;
-use sqlbabel_blocks::variants::main::json_array_size::json_array_size;
 use sqlbabel_blocks::weekdays::main::weekday_shift::weekday_shift;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -25,11 +22,10 @@ use crate::duckdb::conversion::_helpers::databricks::checked_maps;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     expression, guard_failure, name, string_literal,
 };
-use crate::duckdb::conversion::_helpers::databricks::json_types::site;
 use crate::duckdb::conversion::_helpers::databricks::moments::{formula, same};
 use crate::duckdb::conversion::constants::{
     FOLLOWING_DIRECTION, LIST_RULE, PRECEDING_DIRECTION, QUOTIENT_SITE_DIGITS, STEP_HOLES,
-    TEMPORAL_RULE, TIMESTAMP_DIGITS,
+    TEMPORAL_RULE,
 };
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
@@ -39,7 +35,6 @@ type Bound<'a> = [Option<&'a Value>; STEP_HOLES.len()];
 const CELL_GUARD: &str = "Expected a valid H3 cell";
 const CHILD_LEVELS_GUARD: &str = "Expected at most two H3 child levels";
 pub(super) const RESOLUTION_GUARD: &str = "sqlbabel:100415#?: Invalid H3 target resolution";
-const CONTAINS_GUARD: &str = "json_fidelity#?: ARRAY_CONTAINS comparing decimal or nested values";
 const DISK_GUARD: &str = "Unproven H3 grid traversal";
 const POLYGON_GUARD: &str = "Expected a small triangular or rectangular H3 polygon";
 
@@ -105,20 +100,12 @@ pub(super) fn operands<'a>(node: &'a Value, template: &str) -> Result<Option<Bou
     Ok(bind(node, &expected, [None; STEP_HOLES.len()]))
 }
 
-/// A date operand, reading the reader's timestamp truncation as a Databricks DATE cast.
+/// A date operand: an expression the writer types as DATE.
 fn date_operand(
     node: &Value,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<Option<String>, Refusal> {
-    for digits in 0..=TIMESTAMP_DIGITS {
-        let template = truncate_timestamp_to_date(STEP_HOLES[0], digits, &ProvenanceLog::default());
-        if let Some([Some(stamp), ..]) = operands(node, &template)?
-            && let (sql, DuckdbType::Timestamp) = expression(stamp, input, log)?
-        {
-            return Ok(Some(format!("CAST({sql} AS DATE)")));
-        }
-    }
     Ok(match expression(node, input, log)? {
         (sql, DuckdbType::Date) => Some(sql),
         _ => None,
@@ -489,100 +476,6 @@ pub(super) fn h3_polygon(
     Ok(None)
 }
 
-/// ARRAY_CONTAINS over a reader H3 cell list, as native equality on the matching cell type.
-pub(super) fn h3_contains(
-    node: &Value,
-    input: &Input,
-    log: &ProvenanceLog,
-) -> Result<Option<Scalar>, Refusal> {
-    let [value, array, ..] = STEP_HOLES;
-    let template = json_array_contains((value, array), &ProvenanceLog::default());
-    let Some([Some(value), Some(array), ..]) = operands(node, &template)? else {
-        return Ok(None);
-    };
-    let Some(strings) = cell_strings(array)? else {
-        return Ok(None);
-    };
-    if !strings && let Some(contains) = checked_contains(node, (value, array), input, log)? {
-        return Ok(Some(contains));
-    }
-    let wrapper = if strings {
-        format!("to_json({})", STEP_HOLES[0])
-    } else {
-        format!(
-            "json(CAST(CAST({} AS DECIMAL(18,0)) AS VARCHAR))",
-            STEP_HOLES[0]
-        )
-    };
-    let Some([Some(value), ..]) = operands(value, &wrapper)? else {
-        return Ok(None);
-    };
-    let (value, ty) = expression(value, input, log)?;
-    let (element, value) = match (strings, ty) {
-        (true, DuckdbType::Varchar) => ("STRING", value),
-        (false, DuckdbType::BIGINT) => ("BIGINT", value),
-        (false, DuckdbType::Signed { .. } | DuckdbType::Unsigned { bits: 8 | 16 | 32 })
-        | (false, DuckdbType::Decimal { scale: 0, .. }) => {
-            ("BIGINT", format!("CAST({value} AS BIGINT)"))
-        }
-        _ => return Ok(None),
-    };
-    let (array, DuckdbType::Json) = expression(array, input, log)? else {
-        return Ok(None);
-    };
-    let _rule = log.rule(LIST_RULE);
-    Ok(Some((
-        format!("ARRAY_CONTAINS(FROM_JSON({array}, 'ARRAY<{element}>'), {value})"),
-        DuckdbType::Boolean,
-    )))
-}
-
-/// A checked integer VARIANT in a cell list; integers outside -2^63..2^64-1 raise as doubles.
-fn checked_contains(
-    node: &Value,
-    (value, array): (&Value, &Value),
-    input: &Input,
-    log: &ProvenanceLog,
-) -> Result<Option<Scalar>, Refusal> {
-    let [integer, tag, ..] = STEP_HOLES;
-    let wrapper = format!(
-        "sqlbabel.json_checked_v7({tag}, CAST(CAST({integer} AS VARCHAR) AS VARCHAR), false, \
-         CAST([] AS VARCHAR[]), ['$'])"
-    );
-    let Some([Some(integer), Some(tag), ..]) = operands(value, &wrapper)? else {
-        return Ok(None);
-    };
-    if tag["literal"]["value"]
-        .as_str()
-        .is_none_or(|text| site(tag) != Some(text))
-    {
-        return Ok(None);
-    }
-    let Some(message) = site_message(node, CONTAINS_GUARD) else {
-        return Ok(None);
-    };
-    let (integer, DuckdbType::Decimal { scale: 0, .. } | DuckdbType::BIGINT) =
-        expression(integer, input, log)?
-    else {
-        return Ok(None);
-    };
-    let (array, DuckdbType::Json) = expression(array, input, log)? else {
-        return Ok(None);
-    };
-    let _rule = log.rule(LIST_RULE);
-    Ok(Some((
-        format!(
-            "TRANSFORM(ARRAY(NAMED_STRUCT('v', CAST({integer} AS DECIMAL(38,0)), \
-             'a', FROM_JSON({array}, 'ARRAY<DECIMAL(38,0)>'))), p -> \
-             CASE WHEN p.v IS NULL OR p.a IS NULL THEN NULL \
-             WHEN p.v < -9223372036854775808 OR p.v > 18446744073709551615 \
-             THEN CAST(RAISE_ERROR('{message}') AS BOOLEAN) \
-             ELSE ARRAY_CONTAINS(p.a, p.v) END)[0]"
-        ),
-        DuckdbType::Boolean,
-    )))
-}
-
 /// The message in `node` that is the `<tag>#?: <message>` raise `template` with its site identified.
 pub(super) fn site_message<'a>(node: &'a Value, template: &str) -> Option<&'a str> {
     match node {
@@ -690,28 +583,5 @@ pub(super) fn h3_ordered(
             "TRANSFORM(ARRAY({cells}), cells -> IF(JSON_ARRAY_LENGTH(cells) > 1, CAST(RAISE_ERROR({order}) AS STRING), cells))[0]"
         ),
         DuckdbType::Json,
-    )))
-}
-
-/// ARRAY_SIZE of a JSON value: an array's length, and NULL for anything else.
-pub(super) fn array_size(
-    node: &Value,
-    input: &Input,
-    log: &ProvenanceLog,
-) -> Result<Option<Scalar>, Refusal> {
-    let template = json_array_size(STEP_HOLES[0], &ProvenanceLog::default());
-    let Some([Some(value), ..]) = operands(node, &template)? else {
-        return Ok(None);
-    };
-    let (value, DuckdbType::Json) = expression(value, input, log)? else {
-        return Ok(None);
-    };
-    let _rule = log.rule(LIST_RULE);
-    Ok(Some((
-        format!("CAST(JSON_ARRAY_LENGTH({value}) AS DECIMAL(9,0))"),
-        DuckdbType::Decimal {
-            precision: 9,
-            scale: 0,
-        },
     )))
 }

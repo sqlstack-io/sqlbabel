@@ -1,20 +1,19 @@
 //! The reader's checked text-keyed maps, on Databricks maps that keep the reader's guards.
 
 use serde_json::Value;
-use sqlbabel_blocks::arrays::main::json_array_sort::json_array_sort;
 use sqlbabel_blocks::maps::main::checked_map::checked_map;
 use sqlbabel_blocks::maps::main::map_insert::map_insert;
 use sqlbabel_blocks::maps::main::map_keep::map_keep;
 use sqlbabel_blocks::maps::main::map_pick_array::map_pick_array;
-use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::array_aggregates::sorted_json_array;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     bound_column, expression, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
-use crate::duckdb::conversion::_helpers::databricks::json_containers::checked;
+use crate::duckdb::conversion::_helpers::databricks::json_containers::{checked, kind_cast};
 use crate::duckdb::conversion::_helpers::databricks::json_types::{site, supported};
 use crate::duckdb::conversion::_helpers::databricks::moments::{formula, matches_formula, same};
 use crate::duckdb::conversion::_helpers::databricks::steps::{operands, site_message};
@@ -329,7 +328,7 @@ fn closed_keys(array: &Value, input: &Input) -> Result<(String, Vec<KeyCase>), R
     let log = ProvenanceLog::default();
     for (key, values) in &input.text_values {
         let source = checked(tag, &format!("\"{relation}\".\"{key}\""));
-        if !matches_formula(array, &json_kind_cast(&source, "ARRAY", &log))? {
+        if !matches_formula(array, &kind_cast(&source, "ARRAY", &log))? {
             continue;
         }
         let mut cases: Vec<KeyCase> = Vec::new();
@@ -486,7 +485,7 @@ pub(super) fn canonical(node: &Value) -> Result<bool, Refusal> {
 /// The map whose keys `node` sorts as the reader's ARRAY_SORT of MAP_KEYS writes it.
 fn sorted_map(node: &Value) -> Result<Option<Step<'_>>, Refusal> {
     let quiet = ProvenanceLog::default();
-    let template = json_array_sort(&json_kind_cast(STEP_HOLES[0], "ARRAY", &quiet), &quiet);
+    let template = sorted_json_array(&kind_cast(STEP_HOLES[0], "ARRAY", &quiet), &quiet);
     let Some((found, _)) = step(node, &template, &[])? else {
         return Ok(None);
     };
