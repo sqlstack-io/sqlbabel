@@ -30,7 +30,7 @@ pub(super) fn databricks_query(
     })
 }
 
-/// Check the full dependency chain before handing a query to its dedicated translator.
+/// Check the helper chain; each definition ends at the first `;` after a prefix matching it.
 fn helper_program(sql: &str) -> Option<(&str, &'static str)> {
     if !sql.trim_start().starts_with("CREATE SCHEMA") {
         return None;
@@ -66,8 +66,6 @@ fn helper_program(sql: &str) -> Option<(&str, &'static str)> {
     if schema.trim() != create || helpers.is_empty() {
         return None;
     }
-    // A definition may hold a semicolon in a string literal, so it ends at the first semicolon
-    // after a prefix that matches it.
     for registered in helpers {
         let end = rest
             .match_indices(';')
