@@ -3,10 +3,9 @@
 use sqlbabel_diagnostics::failures::constants::RAISE_ID_MARKER;
 
 use crate::raises::_helpers::slots::{content_hash, content_id, raise_slots};
-use crate::steps::constants::{CLOSING, MARKER_CLOSE, MARKER_OPEN, OPERAND_TAG, SITE_TAG};
-
-/// The hex digits of a step marker's nonce.
-const NONCE_DIGITS: usize = 16;
+use crate::steps::constants::{
+    CLOSING, MARKER_CLOSE, MARKER_OPEN, NONCE_DIGITS, OPERAND_TAG, SITE_TAG,
+};
 
 /// `sql` with each unidentified raise given the hash of its tag and the ID-free SQL without step markers, and the IDs.
 pub fn identify_raises(sql: &str) -> (String, Vec<String>) {

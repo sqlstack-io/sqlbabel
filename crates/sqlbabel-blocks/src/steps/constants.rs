@@ -2,6 +2,8 @@
 
 /// What opens a step marker; a private-use character no converted SQL holds once markers are stripped.
 pub const MARKER_OPEN: char = '\u{E000}';
+/// The hex digits of the nonce every step marker carries after its opening delimiter.
+pub const NONCE_DIGITS: usize = 16;
 /// What closes a step marker.
 pub const MARKER_CLOSE: char = '\u{E001}';
 /// The tag of a marker opening a site's lowering, followed by the site's index.
