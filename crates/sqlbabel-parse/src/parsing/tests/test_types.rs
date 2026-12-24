@@ -121,3 +121,11 @@ pub(crate) struct AggregateNameTestCase {
     /// The first aggregate call's quoted mark, and its name's parts joined by dots when qualified.
     pub(crate) expected_name: (bool, &'static str),
 }
+
+pub(crate) struct ParseTypeTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) dialect: sqlbabel_syntax::Dialect,
+    pub(crate) text: &'static str,
+    /// The parsed type's kind, or text the error names.
+    pub(crate) expected_type: Result<&'static str, &'static str>,
+}
