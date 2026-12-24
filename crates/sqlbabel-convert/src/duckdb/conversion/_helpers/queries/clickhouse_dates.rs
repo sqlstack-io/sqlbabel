@@ -13,9 +13,10 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
 };
 use crate::duckdb::conversion::_helpers::support::tree::{field, understood};
 use crate::duckdb::conversion::constants::{
-    CLICKHOUSE_FIRST_DAY, CLICKHOUSE_INTERVAL_TUPLE, CLICKHOUSE_LAST_DAY, HOURS_PER_DAY,
-    MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MILLISECOND, MICROS_PER_MINUTE, MICROS_PER_SECOND,
-    MINUTES_PER_HOUR, MONTHS_PER_YEAR, SECONDS_PER_DAY, SECONDS_PER_MINUTE, SECONDS_PER_MONTH,
+    BUCKET_ORIGIN_DAY, BUCKET_ORIGIN_YEAR, CLICKHOUSE_FIRST_DAY, CLICKHOUSE_INTERVAL_TUPLE,
+    CLICKHOUSE_LAST_DAY, HOURS_PER_DAY, JULIAN_DAY_OF_UNIX_EPOCH, MICROS_PER_DAY, MICROS_PER_HOUR,
+    MICROS_PER_MILLISECOND, MICROS_PER_MINUTE, MICROS_PER_SECOND, MINUTES_PER_HOUR,
+    MONTHS_PER_YEAR, NANOS_PER_MICRO, SECONDS_PER_DAY, SECONDS_PER_MINUTE, SECONDS_PER_MONTH,
     SECONDS_PER_YEAR, STRFTIME_NO_PAD,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Span};
@@ -27,7 +28,11 @@ pub(crate) fn calendar_part(
     ty: DuckdbType,
 ) -> Result<(String, DuckdbType), Refusal> {
     let micros = format!("positiveModulo(toUnixTimestamp64Micro({sql}), 60000000)");
-    let bigint = match part.to_ascii_lowercase().as_str() {
+    let part = part.to_ascii_lowercase();
+    if let Some(double) = epoch_part(&part, sql, ty) {
+        return Ok((double, DuckdbType::Double));
+    }
+    let bigint = match part.as_str() {
         "century" => format!("intDiv(toYear({sql}) - 1, 100) + 1"),
         "decade" => format!("intDiv(toYear({sql}), 10)"),
         "millennium" => format!("intDiv(toYear({sql}) - 1, 1000) + 1"),
@@ -35,9 +40,64 @@ pub(crate) fn calendar_part(
         "yearweek" => format!("toISOYear({sql}) * 100 + toISOWeek({sql})"),
         "microsecond" if ty != DuckdbType::Date => micros,
         "millisecond" if ty != DuckdbType::Date => format!("intDiv({micros}, 1000)"),
+        "timezone" | "timezone_hour" | "timezone_minute" if ty != DuckdbType::Date => {
+            format!("toYear({sql}) * 0")
+        }
         _ => return Err(unsupported("extract")),
     };
     Ok((format!("toInt64({bigint})"), DuckdbType::BIGINT))
+}
+
+/// DuckDB's epoch seconds and Julian day, DOUBLEs that keep the fraction of a timestamp's day.
+fn epoch_part(part: &str, sql: &str, ty: DuckdbType) -> Option<String> {
+    let julian_epoch = JULIAN_DAY_OF_UNIX_EPOCH;
+    Some(match (part, ty) {
+        ("epoch", DuckdbType::Date) => {
+            format!("toFloat64(toInt64(toInt32({sql})) * {SECONDS_PER_DAY})")
+        }
+        ("epoch", _) => format!("toUnixTimestamp64Micro({sql}) / {MICROS_PER_SECOND}"),
+        ("julian", DuckdbType::Date) => format!("toFloat64(toInt32({sql}) + {julian_epoch})"),
+        ("julian", _) => {
+            let micros = format!("toUnixTimestamp64Micro({sql})");
+            let within = format!("positiveModulo({micros}, {MICROS_PER_DAY})");
+            format!(
+                "toFloat64({within}) / {MICROS_PER_DAY} \
+                 + toFloat64(intDiv({micros} - {within}, {MICROS_PER_DAY}) + {julian_epoch})"
+            )
+        }
+        _ => return None,
+    })
+}
+
+/// DuckDB's epoch_ns, which raises past 2262-04-11 where nanoseconds overflow a BIGINT, as accurateCast does.
+pub(crate) fn epoch_ns(sql: &str, ty: DuckdbType) -> (String, DuckdbType) {
+    let nanos = if ty == DuckdbType::Date {
+        format!(
+            "toInt128(toInt32({sql})) * {}",
+            SECONDS_PER_DAY * MICROS_PER_SECOND * NANOS_PER_MICRO
+        )
+    } else {
+        format!("toInt128(toUnixTimestamp64Micro({sql})) * {NANOS_PER_MICRO}")
+    };
+    (
+        format!("accurateCast({nanos}, 'Nullable(Int64)')"),
+        DuckdbType::BIGINT,
+    )
+}
+
+/// DuckDB's days_in_month, read from last_day so December 2299 stays inside Date32.
+pub(crate) fn month_days(sql: &str) -> (String, DuckdbType) {
+    let (last, _) = last_day(sql);
+    (format!("toInt64(toDayOfMonth({last}))"), DuckdbType::BIGINT)
+}
+
+/// DuckDB's isfinite and isinf over a date or timestamp, which ClickHouse holds only finite: NULL stays NULL.
+pub(crate) fn finite(name: &str, sql: &str) -> (String, DuckdbType) {
+    let value = u8::from(name == "isfinite");
+    (
+        format!("toBool(toYear({sql}) * 0 + {value})"),
+        DuckdbType::Boolean,
+    )
 }
 
 /// Microseconds in each sub-day unit DuckDB truncates and counts timestamps by.
@@ -452,7 +512,7 @@ fn shift_held(start: i64, span: Span) -> Option<bool> {
     Some(held(first) && held(second) && held(end.div_euclid(MICROS_PER_DAY)))
 }
 
-/// A date or timestamp `stamp` plus or minus an interval whose months, days and microseconds read as `parts`, refused unless every input stays in range.
+/// A date, timestamp or UTC TIMESTAMPTZ `stamp` plus or minus an interval whose months, days and microseconds read as `parts`, refused unless every input stays in range.
 pub(crate) fn shifted(
     stamp: &str,
     parts: [String; 3],
@@ -463,7 +523,11 @@ pub(crate) fn shifted(
         let (Constant::Temporal(text), Constant::Interval(span)) = pair else {
             continue;
         };
-        let start = naive_instant(temporal_text(text)?).ok_or_else(|| unsupported("timestamp"))?;
+        let start = match temporal_text(text) {
+            Ok(naive) => naive_instant(naive),
+            Err(_) => naive_instant(&utc_text(text)?),
+        }
+        .ok_or_else(|| unsupported("timestamp"))?;
         let span = if subtract {
             Span {
                 months: span
@@ -595,4 +659,96 @@ pub(crate) fn at_time_zone(
         _ => return Err(unsupported("time zone")),
     };
     Ok((typed(&x, ty)?, ty))
+}
+
+/// DuckDB's INTERVAL plus or minus INTERVAL, field by field, raising as DuckDB does when months or days leave 32 bits or microseconds leave 64.
+pub(crate) fn interval_sum(
+    left: [String; 3],
+    right: [String; 3],
+    subtract: bool,
+) -> (String, DuckdbType) {
+    let sign = if subtract { '-' } else { '+' };
+    let [months, days, micros] = left;
+    let [months2, days2, micros2] = right;
+    (
+        format!(
+            "CAST(tuple(accurateCast({months} {sign} {months2}, 'Nullable(Int32)'), \
+             accurateCast({days} {sign} {days2}, 'Nullable(Int32)'), \
+             accurateCast(toInt128({micros}) {sign} {micros2}, 'Nullable(Int64)')) \
+             AS {CLICKHOUSE_INTERVAL_TUPLE})"
+        ),
+        DuckdbType::Interval,
+    )
+}
+
+/// DuckDB's time_bucket(width, stamp) without an origin: month widths count from 2000-01-01 and day and time widths from Monday 2000-01-03, raising where DuckDB does on a width that is not positive or mixes months with days or time, or, for a TIMESTAMPTZ, days with time. Refused unless every row's bucket stays inside Date32.
+pub(crate) fn time_bucket(
+    width: [String; 3],
+    (stamp, ty): (&str, DuckdbType),
+    pairs: &[(Constant, Constant)],
+) -> Result<(String, DuckdbType), Refusal> {
+    for pair in pairs {
+        let (Constant::Interval(span), Constant::Temporal(text)) = pair else {
+            continue;
+        };
+        let start = match temporal_text(text) {
+            Ok(naive) => naive_instant(naive),
+            Err(_) => naive_instant(&utc_text(text)?),
+        }
+        .ok_or_else(|| unsupported("timestamp"))?;
+        if bucket_held(*span, start) == Some(false) {
+            return Err(unsupported("calendar range"));
+        }
+    }
+    let [months, days, micros] = width;
+    let s = typed(stamp, DuckdbType::Timestamp)?;
+    let origin_month = BUCKET_ORIGIN_YEAR * MONTHS_PER_YEAR;
+    let origin = BUCKET_ORIGIN_DAY * MICROS_PER_DAY;
+    let offset = format!("(toYear({s}) * {MONTHS_PER_YEAR} + toMonth({s}) - 1 - {origin_month})");
+    let month =
+        format!("({origin_month} + {offset} - positiveModulo({offset}, greatest({months}, 1)))");
+    let by_month = format!(
+        "toDateTime64(makeDate32(intDiv({month}, {MONTHS_PER_YEAR}), {month} % {MONTHS_PER_YEAR} + 1, 1), 6)"
+    );
+    let span = format!("(toInt128({days}) * {MICROS_PER_DAY} + {micros})");
+    let since = format!("(toUnixTimestamp64Micro({s}) - {origin})");
+    let by_time = format!(
+        "fromUnixTimestamp64Micro(toInt64({origin} + {since} - positiveModulo({since}, greatest({span}, 1))))"
+    );
+    let mixed = if ty == DuckdbType::TimestampTz {
+        format!(" OR ({days} != 0 AND {micros} != 0)")
+    } else {
+        String::new()
+    };
+    let invalid = format!(
+        "ifNull(isNotNull({s}) AND ({months} < 0 OR ({months} != 0 AND ({days} != 0 OR {micros} != 0)) \
+         OR ({months} = 0 AND {span} <= 0){mixed}), 0)"
+    );
+    let bucket = format!(
+        "addMicroseconds(if({months} != 0, {by_month}, {by_time}), \
+         throwIf({invalid}, 'time_bucket width'))"
+    );
+    Ok((typed(&bucket, ty)?, ty))
+}
+
+/// Whether DuckDB's bucket of `start` by the width `span` stays inside Date32; `None` where DuckDB raises.
+fn bucket_held(span: Span, start: i64) -> Option<bool> {
+    if span.months > 0 && span.days == 0 && span.micros == 0 {
+        let (year, month, _) = civil_from_days(start.div_euclid(MICROS_PER_DAY));
+        let offset = year * MONTHS_PER_YEAR + month - 1 - BUCKET_ORIGIN_YEAR * MONTHS_PER_YEAR;
+        let bucket = BUCKET_ORIGIN_YEAR * MONTHS_PER_YEAR + offset - offset.rem_euclid(span.months);
+        let year = i32::try_from(bucket.div_euclid(MONTHS_PER_YEAR)).ok()?;
+        let month = u32::try_from(bucket.rem_euclid(MONTHS_PER_YEAR) + 1).ok()?;
+        return Some(held(i64::from(days_from_civil(year, month, 1))));
+    }
+    let width = i128::from(span.days) * i128::from(MICROS_PER_DAY) + i128::from(span.micros);
+    if span.months != 0 || width <= 0 {
+        return None;
+    }
+    let origin = i128::from(BUCKET_ORIGIN_DAY * MICROS_PER_DAY);
+    let since = i128::from(start) - origin;
+    let bucket = origin + since - since.rem_euclid(width);
+    Some(held(
+        i64::try_from(bucket.div_euclid(i128::from(MICROS_PER_DAY))).ok()?,
+    ))
 }

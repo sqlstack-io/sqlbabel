@@ -4,12 +4,14 @@ use std::sync::Arc;
 
 use arrow::array::{
     Array, ArrayRef, AsArray, BinaryArray, BooleanArray, Date32Array, Decimal128Array,
-    Decimal256Array, Float32Array, Float64Array, ListArray, StringArray, Time64MicrosecondArray,
-    TimestampMicrosecondArray,
+    Decimal256Array, Float32Array, Float64Array, IntervalMonthDayNanoArray, ListArray, StringArray,
+    StructArray, Time64MicrosecondArray, TimestampMicrosecondArray,
 };
 use arrow::buffer::OffsetBuffer;
 use arrow::compute::kernels::cast::{CastOptions, cast_with_options};
-use arrow::datatypes::{DataType, Field, Schema, TimeUnit, i256};
+use arrow::datatypes::{
+    DataType, Field, Fields, IntervalMonthDayNano, IntervalUnit, Schema, TimeUnit, i256,
+};
 use arrow::record_batch::RecordBatch;
 use sqlbabel_compare::comparison::models::{RecordedColumn, RecordedResult};
 use sqlbabel_compare::values::models::ResultSet;
@@ -19,9 +21,10 @@ use crate::clickhouse::profile::constants::{
     ARRAY_START, ARROW_UTC, CLOCK_COLONS, CLOCK_LENGTH, DATE_DASHES, DATE_LENGTH, DATE_TYPES,
     DATETIME_TYPE, DATETIME_ZONED_START, DATETIME64_START, DECIMAL_POINT, DECIMAL_START,
     FALSE_TEXT, FEBRUARY, FIXED_STRING_START, FLOAT_MARKS, HOURS_PER_DAY, INT128_TYPE,
-    ISO_TIME_START, ISO_UTC_END, MAX_DECIMAL_DIGITS, MICROS_PER_DAY, MICROS_PER_SECOND,
-    MICROSECOND_DIGITS, MINUTES_PER_HOUR, NOTHING_TYPE, NULLABLE_ELEMENT_START, SECONDS_PER_MINUTE,
-    SPECIAL_FLOATS, TEXT_TYPES, TIME64_START, TRUE_TEXT, UINT128_DIGITS, UINT128_TYPE,
+    INTERVAL_FIELDS, INTERVAL_RECORDED_TYPE, INTERVAL_TUPLE_TYPE, ISO_TIME_START, ISO_UTC_END,
+    MAX_DECIMAL_DIGITS, MICROS_PER_DAY, MICROS_PER_SECOND, MICROSECOND_DIGITS, MINUTES_PER_HOUR,
+    NANOS_PER_MICRO, NOTHING_TYPE, NULLABLE_ELEMENT_START, SECONDS_PER_MINUTE, SPECIAL_FLOATS,
+    TEXT_TYPES, TIME64_START, TRUE_TEXT, TUPLE_START, UINT128_DIGITS, UINT128_TYPE, UNNAMED_FIELD,
 };
 use crate::errors::EvidenceError;
 use crate::results::models::ResultMetadata;
@@ -64,6 +67,10 @@ enum Cells {
     Text,
     /// `Nothing`: NULLs alone.
     Nothing,
+    /// The `Tuple(months, days, micros)` of nullable `Int64`s the DuckDB writer holds an INTERVAL in, written as a JSON object; all three NULL is a NULL interval.
+    Interval,
+    /// An unnamed `Tuple(T1, T2, ...)` of scalars other kinds read, written as a JSON array; DuckDB's unnamed STRUCT.
+    Tuple(Vec<Cells>),
     /// `Array(T)` of a scalar `T` another kind reads: a JSON array whose elements are written as that kind's cells, strings quoted and other values bare.
     List(Box<Cells>),
 }
@@ -125,6 +132,17 @@ pub(crate) fn text_result(
             name: column.name.clone(),
             snowflake_type: match (kind, element(&canonical)) {
                 (Cells::List(_), Some(element)) => format!("ARRAY<{element}>"),
+                (Cells::Interval, _) => INTERVAL_RECORDED_TYPE.to_owned(),
+                (Cells::Tuple(_), _) => format!(
+                    "STRUCT<{}>",
+                    members(&canonical)
+                        .unwrap_or_default()
+                        .iter()
+                        .enumerate()
+                        .map(|(index, member)| format!("{UNNAMED_FIELD}{} {member}", index + 1))
+                        .collect::<Vec<String>>()
+                        .join(", ")
+                ),
                 _ => canonical,
             },
             sub_microsecond_checked: false,
@@ -212,8 +230,47 @@ fn element(canonical: &str) -> Option<&str> {
     Some(arguments(inner, NULLABLE_ELEMENT_START).unwrap_or(inner))
 }
 
+/// The canonical member types of the unnamed canonical tuple type `canonical`, their `Nullable` wrappers dropped; `None` for another type or a tuple whose members are named.
+fn members(canonical: &str) -> Option<Vec<&str>> {
+    let inner = arguments(canonical, TUPLE_START)?;
+    let mut parts: Vec<&str> = Vec::new();
+    let (mut depth, mut start) = (0_usize, 0_usize);
+    for (index, character) in inner.char_indices() {
+        match character {
+            '(' => depth += 1,
+            ')' => depth = depth.checked_sub(1)?,
+            ',' if depth == 0 => {
+                parts.push(&inner[start..index]);
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    parts.push(&inner[start..]);
+    let parts: Vec<&str> = parts
+        .into_iter()
+        .map(|part| arguments(part, NULLABLE_ELEMENT_START).unwrap_or(part))
+        .collect();
+    let unnamed = parts
+        .iter()
+        .all(|part| TEXT_TYPES.contains(part) || !matches!(cells(part), Cells::Text));
+    unnamed.then_some(parts)
+}
+
 /// How cells of the canonical type `canonical` decode; an array of decimals or 128-bit integers stays text, since its JSON elements would round through a double.
 fn cells(canonical: &str) -> Cells {
+    if let Some(parts) = members(canonical) {
+        let kinds: Vec<Cells> = parts.into_iter().map(cells).collect();
+        return match kinds.iter().any(|kind| {
+            matches!(
+                kind,
+                Cells::List(_) | Cells::Tuple(_) | Cells::Interval | Cells::Nothing
+            )
+        }) {
+            true => Cells::Text,
+            false => Cells::Tuple(kinds),
+        };
+    }
     if let Some(inner) = element(canonical) {
         return match cells(inner) {
             Cells::List(_)
@@ -244,6 +301,7 @@ fn cells(canonical: &str) -> Cells {
         "FLOAT32" => return Cells::Float32,
         "FLOAT64" => return Cells::Float64,
         "BOOL" => return Cells::Boolean,
+        INTERVAL_TUPLE_TYPE => return Cells::Interval,
         DATETIME_TYPE => return Cells::Timestamp { digits: 0 },
         NOTHING_TYPE => return Cells::Nothing,
         _ => {}
@@ -315,8 +373,10 @@ fn data_type(kind: &Cells) -> DataType {
         Cells::Timestamp { .. } => DataType::Timestamp(TimeUnit::Microsecond, None),
         Cells::Instant { .. } => DataType::Timestamp(TimeUnit::Microsecond, Some(ARROW_UTC.into())),
         Cells::Time { .. } => DataType::Time64(TimeUnit::Microsecond),
+        Cells::Interval => DataType::Interval(IntervalUnit::MonthDayNano),
         Cells::Text | Cells::Nothing => DataType::Utf8,
         Cells::List(kind) => DataType::List(Arc::new(Field::new("item", data_type(kind), true))),
+        Cells::Tuple(kinds) => DataType::Struct(tuple_fields(kinds)),
     }
 }
 
@@ -356,13 +416,68 @@ fn decoded(array: &dyn Array, kind: &Cells) -> Result<ArrayRef, String> {
         Cells::Time { digits } => Arc::new(Time64MicrosecondArray::from(each(texts, |text| {
             time_micros(text, *digits)
         })?)),
+        Cells::Interval => Arc::new(IntervalMonthDayNanoArray::from(
+            each(texts, interval)?
+                .into_iter()
+                .map(Option::flatten)
+                .collect::<Vec<_>>(),
+        )),
         Cells::Text => Arc::new(texts.clone()),
         Cells::Nothing => match texts.null_count() == texts.len() {
             true => Arc::new(texts.clone()),
             false => return Err("a Nothing column holds a value".to_owned()),
         },
         Cells::List(kind) => list(texts, kind)?,
+        Cells::Tuple(kinds) => tuple(texts, kinds)?,
     })
+}
+
+/// The Arrow fields of an unnamed tuple's members, each named by its position as the comparator pairs DuckDB's unnamed fields.
+fn tuple_fields(kinds: &[Cells]) -> Fields {
+    kinds
+        .iter()
+        .enumerate()
+        .map(|(index, kind)| {
+            Field::new(
+                format!("{UNNAMED_FIELD}{}", index + 1),
+                data_type(kind),
+                true,
+            )
+        })
+        .collect()
+}
+
+/// Each cell's JSON array, its members decoded as `kinds`' cells; a tuple is never NULL.
+fn tuple(texts: &StringArray, kinds: &[Cells]) -> Result<ArrayRef, String> {
+    let mut columns: Vec<Vec<Option<String>>> = vec![Vec::with_capacity(texts.len()); kinds.len()];
+    for text in texts.iter() {
+        let text = text.ok_or_else(|| "a tuple cell is NULL".to_owned())?;
+        let values: Vec<serde_json::Value> = serde_json::from_str(text)
+            .map_err(|error| format!("`{text}` is no JSON array: {error}"))?;
+        if values.len() != kinds.len() {
+            return Err(format!(
+                "`{text}` has {} members, not {}",
+                values.len(),
+                kinds.len()
+            ));
+        }
+        for (column, value) in columns.iter_mut().zip(values) {
+            column.push(match value {
+                serde_json::Value::Null => None,
+                serde_json::Value::String(text) => Some(text),
+                other => Some(other.to_string()),
+            });
+        }
+    }
+    let arrays = columns
+        .into_iter()
+        .zip(kinds)
+        .map(|(column, kind)| decoded(&StringArray::from_iter(column), kind))
+        .collect::<Result<Vec<ArrayRef>, String>>()?;
+    Ok(Arc::new(
+        StructArray::try_new(tuple_fields(kinds), arrays, None)
+            .map_err(|error| error.to_string())?,
+    ))
 }
 
 /// Each cell's JSON array, its elements decoded as `kind`'s cells: a string element is its text, another its JSON.
@@ -421,6 +536,31 @@ fn each<T>(
         values.push(cell.map(&decode).transpose()?);
     }
     Ok(values)
+}
+
+/// An interval tuple's JSON object: its months and days as 32-bit integers and its microseconds as nanoseconds, or `None` when all three are NULL.
+fn interval(text: &str) -> Result<Option<IntervalMonthDayNano>, String> {
+    let object: serde_json::Map<String, serde_json::Value> = serde_json::from_str(text)
+        .map_err(|error| format!("`{text}` is no JSON object: {error}"))?;
+    if object.len() != INTERVAL_FIELDS.len()
+        || INTERVAL_FIELDS.iter().any(|f| !object.contains_key(*f))
+    {
+        return Err(format!("`{text}` is no interval tuple"));
+    }
+    if object.values().all(serde_json::Value::is_null) {
+        return Ok(None);
+    }
+    let [months, days, micros] = INTERVAL_FIELDS.map(|f| object[f].as_i64());
+    let (Some(months), Some(days), Some(micros)) = (months, days, micros) else {
+        return Err(format!("`{text}` is no whole interval tuple"));
+    };
+    Ok(Some(IntervalMonthDayNano::new(
+        i32::try_from(months).map_err(|error| format!("`{text}`: {error}"))?,
+        i32::try_from(days).map_err(|error| format!("`{text}`: {error}"))?,
+        micros
+            .checked_mul(NANOS_PER_MICRO)
+            .ok_or_else(|| format!("`{text}` has more microseconds than nanoseconds hold"))?,
+    )))
 }
 
 /// Whether `text` is a whole number as ClickHouse writes it: digits, a minus first.

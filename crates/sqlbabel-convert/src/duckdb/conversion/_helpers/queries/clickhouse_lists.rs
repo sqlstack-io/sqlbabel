@@ -1,4 +1,4 @@
-//! DuckDB functions returning a list, over a ClickHouse input. ClickHouse has no NULL array and its splits take no Nullable text, so every text argument must be known and not NULL, and reads through assumeNotNull.
+//! DuckDB functions returning a list, over a ClickHouse input. ClickHouse has no NULL array and its splits take no Nullable text, so every text argument must be known and not NULL, and raises a named error where it is NULL at run time.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -10,7 +10,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
     known_text, pattern, quoted_text,
 };
-use crate::duckdb::conversion::constants::LIST_LENGTH_LIMIT;
+use crate::duckdb::conversion::constants::{CLICKHOUSE_NULL_LIST_ERROR, LIST_LENGTH_LIMIT};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element};
 
 /// Refuse a call any of whose known arguments is NULL, whose list DuckDB returns as NULL where ClickHouse has none, and give each argument's known values.
@@ -28,6 +28,11 @@ fn present(
         known.push(values);
     }
     Ok(known)
+}
+
+/// Text `sql` that raises a named error where it is NULL, for which DuckDB returns a NULL list and ClickHouse has none, instead of reading it as empty text.
+pub(crate) fn not_null(sql: &str) -> String {
+    format!("ifNull({sql}, toString(throwIf(isNull({sql}), '{CLICKHOUSE_NULL_LIST_ERROR}')))")
 }
 
 /// Whether a known pattern can match empty text, where DuckDB and ClickHouse list different empty matches.
@@ -76,8 +81,9 @@ pub(crate) fn list_call(
                 return Err(unsupported("split into characters"));
             }
             format!(
-                "splitByString({}, assumeNotNull({s}))",
-                quoted_text(&separator)
+                "splitByString({}, {})",
+                quoted_text(&separator),
+                not_null(s)
             )
         }
         (
@@ -94,7 +100,7 @@ pub(crate) fn list_call(
             if matches_empty(&regex) {
                 return Err(unsupported("empty match"));
             }
-            format!("splitByRegexp({}, assumeNotNull({s}))", quoted_text(&regex))
+            format!("splitByRegexp({}, {})", quoted_text(&regex), not_null(s))
         }
         ("regexp_extract_all", [(s, _), _, rest @ ..], [_, p, more @ ..])
             if all_text && rest.get(2).is_none() =>
@@ -118,7 +124,8 @@ pub(crate) fn list_call(
                 return Err(unsupported("regexp_extract_all group"));
             }
             format!(
-                "extractAllGroupsHorizontal(assumeNotNull({s}), {})[{}]",
+                "extractAllGroupsHorizontal({}, {})[{}]",
+                not_null(s),
                 quoted_text(&format!("{flags}({body})")),
                 group + 1
             )

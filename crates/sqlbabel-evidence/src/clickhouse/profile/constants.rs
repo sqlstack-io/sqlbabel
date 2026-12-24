@@ -23,6 +23,15 @@ pub const NOTHING_TYPE: &str = "NOTHING";
 pub const INT128_TYPE: &str = "INT128";
 /// The canonical name of `UInt128`, decoded as `Int128` is.
 pub const UINT128_TYPE: &str = "UINT128";
+/// The canonical name of the tuple the DuckDB writer holds an INTERVAL in.
+pub const INTERVAL_TUPLE_TYPE: &str =
+    "TUPLE(MONTHSNULLABLE(INT64),DAYSNULLABLE(INT64),MICROSNULLABLE(INT64))";
+/// The type a column of interval tuples is recorded as, a name the policy's type patterns can spell.
+pub const INTERVAL_RECORDED_TYPE: &str = "TUPLE<MONTHS INT64, DAYS INT64, MICROS INT64>";
+/// The interval tuple's fields, in order.
+pub const INTERVAL_FIELDS: [&str; 3] = ["months", "days", "micros"];
+/// The nanoseconds in a microsecond.
+pub const NANOS_PER_MICRO: i64 = 1_000;
 /// The canonical `DateTime`, whole seconds.
 pub const DATETIME_TYPE: &str = "DATETIME";
 /// How a canonical `DateTime64` starts before its precision.
@@ -37,6 +46,10 @@ pub const FIXED_STRING_START: &str = "FIXEDSTRING(";
 pub const ARRAY_START: &str = "ARRAY(";
 /// How a canonical array's nullable element type starts, a wrapper that changes no element's text.
 pub const NULLABLE_ELEMENT_START: &str = "NULLABLE(";
+/// How a canonical tuple type starts.
+pub const TUPLE_START: &str = "TUPLE(";
+/// The name the comparator gives a recorded struct's unnamed field, before its position.
+pub const UNNAMED_FIELD: &str = "_field_";
 /// The canonical types kept as ClickHouse's text.
 pub const TEXT_TYPES: &[&str] = &["STRING", "UUID", "IPV4", "IPV6"];
 /// The canonical date types, written `YYYY-MM-DD`.

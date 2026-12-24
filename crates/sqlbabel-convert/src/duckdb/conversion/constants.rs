@@ -415,6 +415,17 @@ pub const SECONDS_PER_YEAR: i64 = 31_557_600;
 pub const SECONDS_PER_MONTH: i64 = 2_592_000;
 /// The seconds in a day.
 pub const SECONDS_PER_DAY: i64 = 86_400;
+/// The Julian day number of 1970-01-01, which DuckDB's julian adds to a date's day count.
+pub const JULIAN_DAY_OF_UNIX_EPOCH: i64 = 2_440_588;
+/// The error a converted list function raises on a NULL input, for which DuckDB returns a NULL list and ClickHouse has no NULL array.
+pub const CLICKHOUSE_NULL_LIST_ERROR: &str =
+    "DuckDB returns a NULL list for this NULL input, and ClickHouse has no NULL array";
+/// The year DuckDB's time_bucket counts month widths from, its default origin 2000-01-01.
+pub const BUCKET_ORIGIN_YEAR: i64 = 2_000;
+/// The day DuckDB's time_bucket counts day and time widths from, Monday 2000-01-03, in days after 1970-01-01.
+pub const BUCKET_ORIGIN_DAY: i64 = 10_959;
+/// The nanoseconds in a microsecond, which DuckDB's epoch_ns multiplies a timestamp's microseconds by.
+pub const NANOS_PER_MICRO: i64 = 1_000;
 /// One more than the digits a JSON path index may have.
 pub const JSON_INDEX_DIGITS: usize = 10;
 /// The statement API saturates Databricks day-time intervals outside signed nanoseconds.

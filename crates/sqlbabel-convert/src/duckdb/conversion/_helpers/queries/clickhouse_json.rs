@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, literal, typed, unsupported,
 };
+use crate::duckdb::conversion::_helpers::queries::clickhouse_lists::not_null;
 use crate::duckdb::conversion::constants::JSON_INDEX_DIGITS;
 
 /// The start of a bare word DuckDB's JSON reader takes as NaN.
@@ -339,7 +340,7 @@ pub(crate) fn json_call(
                 .map(DuckdbType::List)
                 .ok_or_else(|| unsupported(name))?;
             return Ok(Some((
-                format!("JSONExtractKeys(assumeNotNull({j}){at})"),
+                format!("JSONExtractKeys({}{at})", not_null(&j)),
                 texts,
             )));
         }
