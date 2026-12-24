@@ -9,6 +9,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, unit_type};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
+    AGGREGATES, aggregate, window,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     boundaries, calendar_name, epoch_ms, extract, formatted, interval_cell, interval_part,
     last_day, parsed, shifted, truncated, utc_text,
@@ -21,11 +24,13 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, refused, understood,
 };
 use crate::duckdb::conversion::constants::{
-    AGGREGATE_RULE, CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION,
-    CLICKHOUSE_JOIN_SETTINGS, JSON_INDEX_DIGITS, MICROS_PER_DAY, QUERY_RULE, TRY_STRPTIME_FUNCTION,
-    WINDOW_RULE,
+    CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION, CLICKHOUSE_JOIN_SETTINGS,
+    JSON_INDEX_DIGITS, MICROS_PER_DAY, QUERY_RULE, TRY_STRPTIME_FUNCTION,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
+
+/// Why a DOUBLE compared with an integer stays refused.
+const MIXED_COMPARISON: &str = "the writer compares same-typed or integer operands only, and a DOUBLE compared with an integer needs DuckDB's rounding of the integer to DOUBLE, which ClickHouse's exact mixed comparison skips";
 
 pub(crate) fn unsupported(kind: &str) -> Refusal {
     refused(
@@ -56,6 +61,7 @@ pub(crate) fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
         DuckdbType::Signed { bits: 16 } => "Int16",
         DuckdbType::INTEGER => "Int32",
         DuckdbType::BIGINT => "Int64",
+        DuckdbType::Double => "Float64",
         DuckdbType::Decimal { precision, scale } if precision <= CLICKHOUSE_DECIMAL_PRECISION => {
             return Ok(format!(
                 "CAST({value} AS Nullable(Decimal({precision}, {scale})))"
@@ -119,6 +125,9 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
         (Some(Constant::Decimal(n)), DuckdbType::Decimal { scale, .. }) => {
             format!("'{}'", decimal_text(*n, scale))
         }
+        (Some(Constant::Double(n)), DuckdbType::Double) if n.is_finite() && !n.is_subnormal() => {
+            format!("{n:?}")
+        }
         (Some(Constant::Bool(b)), DuckdbType::Boolean) => b.to_string(),
         (Some(span @ Constant::Interval(_)), DuckdbType::Interval) => interval_cell(span)?,
         (Some(Constant::Temporal(sql)), DuckdbType::TimestampTz) => format!("'{}'", utc_text(sql)?),
@@ -142,7 +151,7 @@ pub(crate) fn temporal_text(sql: &str) -> Result<&str, Refusal> {
 }
 
 /// A column of `scope`, refused when it is an INTERVAL, which only interval arithmetic and parts read from its tuple.
-fn column_of<'a>(
+pub(crate) fn column_of<'a>(
     node: &Value,
     scope: &'a Scope,
     refuse: fn(&str) -> Refusal,
@@ -190,7 +199,11 @@ impl Input {
         })
     }
 
-    fn values(&self, node: &Value, log: &ProvenanceLog) -> Result<Vec<Constant>, Refusal> {
+    pub(crate) fn values(
+        &self,
+        node: &Value,
+        log: &ProvenanceLog,
+    ) -> Result<Vec<Constant>, Refusal> {
         if node.get("column").is_none() {
             let value = literal(node, log)?
                 .constant
@@ -1426,6 +1439,13 @@ pub(crate) fn predicate(
             let pair = understood(payload, kind, &["left", "right"])?;
             let (left, a) = scalar(field(pair, "left"), input, log)?;
             let (right, b) = scalar(field(pair, "right"), input, log)?;
+            if matches!(
+                (a, b),
+                (DuckdbType::Double, DuckdbType::Signed { .. })
+                    | (DuckdbType::Signed { .. }, DuckdbType::Double)
+            ) {
+                return Err(refused(kind, MIXED_COMPARISON.to_owned()));
+            }
             if a != b
                 && !matches!(
                     (a, b),
@@ -1451,55 +1471,7 @@ pub(crate) fn predicate(
     }
 }
 
-fn aggregate(
-    node: &Value,
-    scope: &Scope,
-    log: &ProvenanceLog,
-    over: &str,
-) -> Result<(String, DuckdbType), Refusal> {
-    let _rule = log.rule(AGGREGATE_RULE);
-    let Some((kind @ ("function" | "aggregate_function"), payload)) = node_kind(node) else {
-        return Err(unsupported("aggregate"));
-    };
-    let call = understood(payload, kind, &["name", "args", "set_quantifier"])?;
-    let name = field(call, "name").as_str().unwrap_or_default();
-    let [arg] = list(call, "args") else {
-        return Err(unsupported(name));
-    };
-    if !matches!(field(call, "set_quantifier").as_str(), Some("none")) {
-        return Err(unsupported(name));
-    }
-    if let Some(star) = arg.get("star")
-        && name.eq_ignore_ascii_case("count")
-    {
-        understood(star, "star", &[])?;
-        return Ok((format!("toInt64(count(*){over})"), DuckdbType::BIGINT));
-    }
-    let (column, ty) = column_of(arg, scope, unsupported)?;
-    let sql = format!("`src`.{}", quoted(column)?);
-    match name.to_ascii_lowercase().as_str() {
-        "count" => Ok((format!("toInt64(count({sql}){over})"), DuckdbType::BIGINT)),
-        "min" => Ok((format!("minOrNull({sql}){over}"), *ty)),
-        "max" => Ok((format!("maxOrNull({sql}){over}"), *ty)),
-        "sum" => match ty {
-            DuckdbType::Signed { .. } => Ok((
-                format!("sumOrNull(toInt128({sql})){over}"),
-                DuckdbType::Hugeint,
-            )),
-            DuckdbType::Decimal { scale, .. } => Ok((
-                format!("sumOrNull(toDecimal128({sql}, {scale})){over}"),
-                DuckdbType::Decimal {
-                    precision: 38,
-                    scale: *scale,
-                },
-            )),
-            _ => Err(unsupported(name)),
-        },
-        _ => Err(unsupported(name)),
-    }
-}
-
-fn order_key(entry: &Value, scope: &Scope) -> Result<(String, String), Refusal> {
+pub(crate) fn order_key(entry: &Value, scope: &Scope) -> Result<(String, String), Refusal> {
     let ordered = understood(entry, "ordered", &["this", "desc", "nulls_first"])?;
     let (name, _) = column_of(field(ordered, "this"), scope, unsupported)?;
     let direction = if flag(ordered, "desc") { "DESC" } else { "ASC" };
@@ -1512,100 +1484,6 @@ fn order_key(entry: &Value, scope: &Scope) -> Result<(String, String), Refusal> 
         name.clone(),
         format!("`src`.{} {direction} NULLS {nulls}", quoted(name)?),
     ))
-}
-
-fn window(
-    payload: &Value,
-    scope: &Scope,
-    log: &ProvenanceLog,
-) -> Result<(String, DuckdbType), Refusal> {
-    let _rule = log.rule(WINDOW_RULE);
-    let node = understood(payload, "window_function", &["this", "over"])?;
-    let spec = understood(
-        field(node, "over"),
-        "over",
-        &["partition_by", "order_by", "frame"],
-    )?;
-    let mut parts: Vec<String> = Vec::new();
-    let mut partition: Vec<String> = Vec::new();
-    for col in list(spec, "partition_by") {
-        let (name, _) = column_of(col, scope, unsupported)?;
-        partition.push(format!("`src`.{}", quoted(name)?));
-    }
-    if !partition.is_empty() {
-        parts.push(format!("PARTITION BY {}", partition.join(", ")));
-    }
-    let order = list(spec, "order_by");
-    let mut unique = false;
-    if !order.is_empty() {
-        let mut keys: Vec<String> = Vec::new();
-        for entry in order {
-            let (name, sql) = order_key(entry, scope)?;
-            unique |= scope.distinct.contains(&name);
-            keys.push(sql);
-        }
-        parts.push(format!("ORDER BY {}", keys.join(", ")));
-    }
-    let this = field(node, "this");
-    let Some((kind @ ("function" | "aggregate_function"), call)) = node_kind(this) else {
-        return Err(unsupported("window"));
-    };
-    let call = understood(call, kind, &["name", "args", "set_quantifier"])?;
-    let name = field(call, "name")
-        .as_str()
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    let frame = field(spec, "frame");
-    if matches!(name.as_str(), "row_number" | "rank" | "dense_rank") {
-        if order.is_empty()
-            || (matches!(name.as_str(), "row_number") && !unique)
-            || !frame.is_null()
-            || !list(call, "args").is_empty()
-            || !matches!(field(call, "set_quantifier").as_str(), Some("none"))
-        {
-            return Err(unsupported("window rank"));
-        }
-        return Ok((
-            format!("toInt64({name}() OVER ({}))", parts.join(" ")),
-            DuckdbType::BIGINT,
-        ));
-    }
-    if !frame.is_null() {
-        let frame = understood(
-            frame,
-            "frame",
-            &[
-                "kind",
-                "start",
-                "end",
-                "kind_text",
-                "start_side_text",
-                "end_side_text",
-            ],
-        )?;
-        if !unique
-            || !matches!(field(frame, "kind").as_str(), Some("Rows"))
-            || !matches!(field(frame, "end").as_str(), Some("CurrentRow"))
-        {
-            return Err(unsupported("window frame"));
-        }
-        let start = field(frame, "start");
-        let start = if matches!(start.as_str(), Some("UnboundedPreceding")) {
-            "UNBOUNDED".to_owned()
-        } else {
-            let Some(Constant::Int(n)) = literal(&start["Preceding"], log)?.constant else {
-                return Err(unsupported("window frame"));
-            };
-            match i32::try_from(n) {
-                Ok(n) if n >= 0 => n.to_string(),
-                _ => return Err(unsupported("window frame")),
-            }
-        };
-        parts.push(format!("ROWS BETWEEN {start} PRECEDING AND CURRENT ROW"));
-    } else if !order.is_empty() && !unique {
-        return Err(unsupported("window order"));
-    }
-    aggregate(this, scope, log, &format!(" OVER ({})", parts.join(" ")))
 }
 
 /// Whether any SELECT in the tree joins, so the statement must set ClickHouse's join_use_nulls itself.
@@ -1778,7 +1656,7 @@ fn joined(node: &Value, input: &Input, source: &str) -> Result<(String, Columns)
 fn having_clause(having: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
     let clause = understood(having, "having", &["this"])?;
     let cmp = understood(&field(clause, "this")["gt"], "gt", &["left", "right"])?;
-    let (sql, ty) = aggregate(field(cmp, "left"), &input.scope, log, "")?;
+    let (sql, ty) = aggregate(field(cmp, "left"), input, log, "")?;
     let Some(Constant::Int(n)) = literal(field(cmp, "right"), log)?.constant else {
         return Err(unsupported("having"));
     };
@@ -1846,15 +1724,15 @@ fn projection(
             shadowed.push(name.clone());
         }
         let (sql, ty) = if matches!(node_kind(value), Some(("function" | "aggregate_function", payload))
-            if payload["name"].as_str().is_some_and(|n| matches!(n.to_ascii_lowercase().as_str(), "count" | "sum" | "min" | "max")))
+            if payload["name"].as_str().is_some_and(|n| AGGREGATES.contains(&n.to_ascii_lowercase().as_str())))
         {
             aggregates += 1;
-            aggregate(value, &input.scope, log, "")?
+            aggregate(value, input, log, "")?
         } else if let Some(payload) = value.get("window_function") {
             if key.is_some() {
                 return Err(unsupported("grouped window"));
             }
-            window(payload, &input.scope, log)?
+            window(payload, input, log)?
         } else {
             if let Some(key) = key
                 && &column_of(value, &input.scope, unsupported)?.0 != key

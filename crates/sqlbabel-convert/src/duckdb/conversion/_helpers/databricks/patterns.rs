@@ -136,13 +136,13 @@ impl Parser {
             && !matches!(c, '|' | ')')
         {
             let (atom, nullable, repeatable) = self.atom()?;
-            let (quantifier, nullable) = self.quantifier(nullable)?;
-            if !quantifier.is_empty() && !repeatable {
+            let (quantifier, quantified_nullable) = self.quantifier(nullable)?;
+            if !quantifier.is_empty() && (!repeatable || nullable) {
                 return None;
             }
             out.push_str(&atom);
             out.push_str(&quantifier);
-            empty &= nullable;
+            empty &= quantified_nullable;
         }
         Some((out, empty))
     }

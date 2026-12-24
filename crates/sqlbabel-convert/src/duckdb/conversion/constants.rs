@@ -253,6 +253,10 @@ pub const CASE_KIND: &str = "case";
 pub const IN_KIND: &str = "in";
 /// The frame bound at the current row, as the parse tree writes it.
 pub const CURRENT_ROW_BOUND: &str = "CurrentRow";
+/// A window frame bound at the partition's first row.
+pub const UNBOUNDED_PRECEDING: &str = "UnboundedPreceding";
+/// A window frame bound at the partition's last row.
+pub const UNBOUNDED_FOLLOWING: &str = "UnboundedFollowing";
 /// The node of an ordered-set aggregate, `percentile_cont(q) WITHIN GROUP (ORDER BY x)`.
 pub const WITHIN_GROUP_KIND: &str = "within_group";
 /// The caller accepts BigQuery's order for unordered collections.

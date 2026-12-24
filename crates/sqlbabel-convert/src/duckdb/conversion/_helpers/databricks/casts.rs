@@ -303,7 +303,7 @@ pub(super) fn parsed_float(
     };
     let source = qualified(column)?;
     for failure in [TextFailure::Null, TextFailure::Text] {
-        let expected = text_to_float(&source, failure, &ProvenanceLog::default());
+        let expected = text_to_float(&source, (failure, false), &ProvenanceLog::default());
         if !matches_unidentified(node, &expected)? {
             continue;
         }
@@ -360,6 +360,19 @@ fn is_exponent(text: &str) -> bool {
     !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
 }
 
+/// DIGITLESS_NUMBER_PATTERN, matched in full: a point or exponent marker without a digit before it.
+fn is_digitless(text: &str) -> bool {
+    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
+    let exponent = |rest: &str| {
+        let digits = rest.strip_prefix(['+', '-']).unwrap_or(rest);
+        digits.bytes().all(|b| b.is_ascii_digit())
+    };
+    match unsigned.strip_prefix('.') {
+        Some(rest) => rest.is_empty() || rest.strip_prefix(['e', 'E']).is_some_and(exponent),
+        None => unsigned.strip_prefix(['e', 'E']).is_some_and(exponent),
+    }
+}
+
 /// DECIMAL_TEXT_PATTERN, matched in full.
 fn is_decimal_text(text: &str) -> bool {
     match text.split_once(['e', 'E']) {
@@ -371,9 +384,7 @@ fn is_decimal_text(text: &str) -> bool {
 /// The NUMBER reader's result for trimmed text, or None for spellings this rule does not prove.
 fn read_number(text: &str, precision: u8, scale: u8) -> Option<Parsed> {
     let mantissa = text.strip_suffix(['e', 'E']).filter(|m| is_mantissa(m));
-    if let Some(exponent) = text.strip_prefix(['e', 'E'])
-        && is_exponent(exponent)
-    {
+    if is_digitless(text) {
         return Some(Parsed::Value(decimal_digits(0, scale)));
     }
     let plain = mantissa.or_else(|| is_mantissa(text).then_some(text));
@@ -401,7 +412,7 @@ fn decimal_digits(value: i128, scale: u8) -> String {
     }
 }
 
-/// Snowflake reads signed `0x` text as a number, while the reader leaves it unread.
+/// Snowflake reads signed `0x` text as a number, which the reader refuses to read.
 fn is_hexadecimal(text: &str) -> bool {
     text.trim_start_matches(['+', '-'])
         .get(..2)

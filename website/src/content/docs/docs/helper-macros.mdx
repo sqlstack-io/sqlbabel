@@ -79,7 +79,8 @@ sqlbabel explain variant_text_v2
 | `variant_written_v1` | A FLOAT held in a VARIANT, or a value built around one, as Snowflake writes it as JSON text. |
 | `variant_order_v1` | A VARIANT sort key for ordering and extremes. Flat arrays compare element by element. Objects with one integer entry compare by descending key, then ascending value. Unsupported comparisons raise `array_sort_order`. |
 | `variant_number_v1` | A VARIANT cast to `NUMBER(p, s)`, with Snowflake's errors. |
-| `variant_float_v1` | A VARIANT cast to `FLOAT`, with Snowflake's errors. |
+| `variant_float_v2` | A VARIANT cast to `FLOAT`, with Snowflake's errors. Hexadecimal text such as `0x10`, which Snowflake reads as a hexadecimal `FLOAT`, raises an error naming it. |
+| `variant_float_v1` | What `variant_float_v2` computes, except that hexadecimal text raises Snowflake's error for text it does not read. Kept for SQL converted by 0.140.0 and earlier. |
 | `variant_boolean_v1` | A VARIANT cast to `BOOLEAN`, with Snowflake's errors. |
 | `variant_date_v1` | A VARIANT cast to `DATE`, with Snowflake's errors. |
 | `variant_timestamp_ntz_v1` | A VARIANT cast to `TIMESTAMP_NTZ`, with Snowflake's errors. |
