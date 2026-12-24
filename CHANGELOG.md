@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.147.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.146.0...v0.147.0) (2026-12-24)
+
+
+### Features
+
+* **duckdb:** convert DuckDB casts, types, calendar parts, intervals and rows to ClickHouse ([#1008](https://github.com/sqlstack-io/sqlbabel/issues/1008)) ([719f5cf](https://github.com/sqlstack-io/sqlbabel/commit/719f5cf19116add155b1c2265a244f0dfa1035b3))
+* **steps:** add named steps, step proofs and the protected-change gate ([#1010](https://github.com/sqlstack-io/sqlbabel/issues/1010)) ([f5bfd0c](https://github.com/sqlstack-io/sqlbabel/commit/f5bfd0cfe85ce0fdcd9cb8faaabc3575a1820286))
+
 ## [0.146.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.145.0...v0.146.0) (2026-12-24)
 
 
