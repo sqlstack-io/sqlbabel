@@ -68,6 +68,10 @@ fn step_problem(
                     Some(format!(
                         "{writer}: {step}'s proof ran under settings other than the writer's current ones"
                     ))
+                } else if receipt.guards != current.guards {
+                    Some(format!(
+                        "{writer}: {step}'s proof ran guards other than the step's current ones"
+                    ))
                 } else if receipt.duckdb_lowering_sha256 != text_sha256(&current.duckdb) {
                     Some(format!(
                         "{writer}: {step}'s proof is of a DuckDB lowering other than the step's current one"

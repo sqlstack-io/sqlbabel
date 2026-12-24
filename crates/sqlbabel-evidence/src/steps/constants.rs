@@ -16,3 +16,7 @@ pub const WRITER_RESULTS_FILE: &str = "writer.jsonl";
 pub const MIN_MUTATIONS: usize = 3;
 /// The steps a writer refuses by name, in `steps/<writer>/`.
 pub const REFUSALS_FILE: &str = "refusals.toml";
+/// The guard rows, one [`GuardRow`](crate::steps::models::GuardRow) a line, each run alone; a proof of a step with guards needs one.
+pub const GUARDS_FILE: &str = "guards.jsonl";
+/// The writer's guard outcomes, one [`GuardOutcome`](crate::steps::models::GuardOutcome) a line, in guard-row order.
+pub const WRITER_GUARDS_FILE: &str = "writer.guards.jsonl";

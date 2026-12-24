@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use crate::steps::_helpers::guards::guards_hold;
 use crate::steps::_helpers::hashes::receipt_sha256;
 use crate::steps::_helpers::rules::{files_hold, proof_holds};
 use crate::steps::constants::{RECEIPT_FILE, RECEIPT_FORMAT};
@@ -23,5 +24,6 @@ pub(crate) fn proven(dir: &Path, (step, writer): (&str, &str)) -> Result<StepRec
     }
     files_hold(dir, &receipt)?;
     proof_holds(&receipt)?;
+    guards_hold(dir, &receipt)?;
     Ok(receipt)
 }
