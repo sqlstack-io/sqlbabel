@@ -130,7 +130,7 @@ pub const NUMBER_TYPES: &[&str] = &[
 pub const TIMESTAMP_TYPES: &[&str] = &["DATETIME", "DATETIME64"];
 /// The canonical `Bool`, whose unreadable text is boolean text.
 pub const BOOL_TYPE: &str = "BOOL";
-/// The kinds of the error codes a conversion may meet, other than [`PARSE_TEXT_CODE`].
+/// The kinds of the error codes a conversion may meet, other than [`PARSE_TEXT_CODE`]. Code 395 (FUNCTION_THROW_IF_VALUE_IS_NON_ZERO) is the DuckDB writer's throwIf guards, which raise where DuckDB rejects an argument.
 pub const CODE_KINDS: &[(i64, ErrorKind)] = &[
     (153, ErrorKind::DivisionByZero),
     (72, ErrorKind::NumberText),
@@ -144,7 +144,6 @@ pub const CODE_KINDS: &[(i64, ErrorKind)] = &[
     (12, ErrorKind::InvalidArgument),
     (349, ErrorKind::InvalidArgument),
     (36, ErrorKind::InvalidArgument),
-    // FUNCTION_THROW_IF_VALUE_IS_NON_ZERO: the DuckDB writer's throwIf guards raise where DuckDB rejects an argument.
     (395, ErrorKind::InvalidArgument),
     (43, ErrorKind::Compilation),
     (42, ErrorKind::Compilation),

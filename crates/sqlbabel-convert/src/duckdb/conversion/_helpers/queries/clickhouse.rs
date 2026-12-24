@@ -19,8 +19,8 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_bits::{
 use crate::duckdb::conversion::_helpers::queries::clickhouse_blobs::{blob_call, bytes_literal};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_casts::{list_cast, text_cast};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
-    at_time_zone, boundaries, calendar_name, epoch_ms, epoch_ns, extract, finite, formatted,
-    interval_cell, interval_part, interval_sum, last_day, month_days, parsed, shifted, time_bucket,
+    at_time_zone, boundaries, bucketed, calendar_name, epoch_ms, epoch_ns, extract, finite,
+    formatted, interval_cell, interval_part, interval_sum, last_day, month_days, parsed, shifted,
     truncated, utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
@@ -37,7 +37,8 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_structs::{
-    is_row, row_tuple, struct_search,
+    is_row, member, row_field, row_results, row_tuple, struct_cell, struct_extract, struct_read,
+    struct_search,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
     like_operator, nocase, text_call, text_operator, text_subscript, ungraphemed,
@@ -238,7 +239,7 @@ fn interval_column(node: &Value, input: &Input) -> Result<Option<[String; 3]>, R
 }
 
 /// An INTERVAL column's tuple fields, or an INTERVAL literal's months, days and microseconds.
-fn interval_operand(
+pub(crate) fn interval_operand(
     node: &Value,
     input: &Input,
     log: &ProvenanceLog,
@@ -392,33 +393,6 @@ fn tuple(known: &[(String, DuckdbType, Constant)]) -> Result<String, Refusal> {
         parts.join(", "),
         schema.join(", ")
     ))
-}
-
-/// Whether a qualified column reads a field of a STRUCT input rather than naming a relation.
-fn struct_read(node: &Value, input: &Input) -> bool {
-    let qualifier = &node["column"]["table"];
-    if qualifier.is_null() {
-        return false;
-    }
-    match identifier(qualifier) {
-        Ok(record) => input
-            .records
-            .iter()
-            .any(|(c, _)| c.eq_ignore_ascii_case(&record)),
-        Err(_) => false,
-    }
-}
-
-/// A STRUCT input cell and its schema; ClickHouse has no nullable tuple, so NULL refuses.
-fn struct_cell(
-    value: &Emitted,
-    column: &str,
-) -> Result<(String, Vec<(String, DuckdbType)>), Refusal> {
-    let Some(Constant::Struct(known)) = &value.constant else {
-        return Err(unsupported("NULL struct"));
-    };
-    let fields: Vec<(String, DuckdbType)> = known.iter().map(|(n, t, _)| (n.clone(), *t)).collect();
-    Ok((format!("{} AS {}", value.sql, quoted(column)?), fields))
 }
 
 fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, String), Refusal> {
@@ -1009,22 +983,8 @@ fn call(
     if let Some(converted) = struct_search(&name, list(call, "args"), input, log) {
         return converted;
     }
-    if matches!(name.as_str(), "struct_extract")
-        && let [record, index] = list(call, "args")
-        && let Some(read) = row_field(record, index, input, log)?
-    {
+    if let Some(read) = struct_extract(&name, list(call, "args"), input, log)? {
         return Ok(read);
-    }
-    if matches!(name.as_str(), "struct_extract")
-        && let [record, key] = list(call, "args")
-        && record.get("column").is_some()
-        && let Some(Constant::Text(key)) = literal(key, log)?.constant
-    {
-        let (column, ty) = column_of(record, &input.scope, unsupported)?;
-        if *ty != DuckdbType::Struct {
-            return Err(unsupported("struct_extract"));
-        }
-        return member(input, column, &key);
     }
     if let Some(converted) = bit_call(&name, list(call, "args"), input, log)? {
         return Ok(converted);
@@ -1039,19 +999,7 @@ fn call(
         return map_call(&name, list(call, "args"), input, log);
     }
     if let ("time_bucket", [width, stamp]) = (name.as_str(), list(call, "args")) {
-        let (sql, ty) = scalar(stamp, input, log)?;
-        if !matches!(
-            ty,
-            DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz
-        ) {
-            return Err(unsupported("time_bucket"));
-        }
-        let pairs: Vec<(Constant, Constant)> = input
-            .values(width, log)?
-            .into_iter()
-            .zip(input.values(stamp, log)?)
-            .collect();
-        return time_bucket(interval_operand(width, input, log)?, (&sql, ty), &pairs);
+        return bucketed(width, stamp, input, log);
     }
     if let [.., last] = list(call, "args")
         && let Some(parts) = interval_column(last, input)?
@@ -1463,62 +1411,6 @@ pub(crate) fn scalar(
     Ok((typed(&value.sql, value.data_type)?, value.data_type))
 }
 
-/// Field `index` (from 1) of `row(...)` over bare columns is that column; DuckDB binds the index, so it must be a literal in range.
-fn row_field(
-    record: &Value,
-    index: &Value,
-    input: &Input,
-    log: &ProvenanceLog,
-) -> Result<Option<(String, DuckdbType)>, Refusal> {
-    let Some(("function", call)) = node_kind(record) else {
-        return Ok(None);
-    };
-    if !call["name"]
-        .as_str()
-        .is_some_and(|n| n.eq_ignore_ascii_case("row"))
-    {
-        return Ok(None);
-    }
-    let call = understood(call, "function", &["name", "args", "set_quantifier"])?;
-    let args = list(call, "args");
-    if field(call, "set_quantifier").as_str() != Some("none")
-        || args.iter().any(|arg| arg.get("column").is_none())
-    {
-        return Err(unsupported("row"));
-    }
-    let Some(Constant::Int(n)) = literal(index, log)?.constant else {
-        return Err(unsupported("row field"));
-    };
-    let position = usize::try_from(n).map_err(|_| unsupported("row field"))?;
-    let arg = position
-        .checked_sub(1)
-        .and_then(|i| args.get(i))
-        .ok_or_else(|| unsupported("row field"))?;
-    let (sql, ty) = scalar(arg, input, log)?;
-    if matches!(ty, DuckdbType::List(_) | DuckdbType::Struct) {
-        return Err(unsupported("row field"));
-    }
-    Ok(Some((sql, ty)))
-}
-
-/// A STRUCT column's field, named as DuckDB matches names: ignoring case.
-fn member(input: &Input, column: &str, name: &str) -> Result<(String, DuckdbType), Refusal> {
-    let (_, fields) = input
-        .records
-        .iter()
-        .find(|(c, _)| c == column)
-        .ok_or_else(|| unsupported("struct"))?;
-    let (field, ty) = fields
-        .iter()
-        .find(|(n, _)| n.eq_ignore_ascii_case(name))
-        .ok_or_else(|| unsupported("struct field"))?;
-    if field.contains(['\\', '\'']) {
-        return Err(unsupported("struct field"));
-    }
-    let read = format!("tupleElement({}, '{field}')", input.column_sql(column)?);
-    Ok((typed(&read, *ty)?, *ty))
-}
-
 /// DuckDB's 1-based element, from the end when negative, and NULL past either end, where ClickHouse reads the element type's default; zero and NULL indexes read none, so refuse.
 fn element_at(
     (list, element): (&str, Element),
@@ -1671,18 +1563,6 @@ fn joins(node: &Value) -> bool {
         Value::Array(items) => items.iter().any(joins),
         _ => false,
     }
-}
-
-/// Whether every struct column of a plain SELECT is built by `row(...)`, an unnamed tuple ClickHouse reads back; a named struct's tuple does not.
-fn row_results(node: &Value, columns: &Columns) -> bool {
-    let items: &[Value] = node["select"]["expressions"]
-        .as_array()
-        .map_or(&[], Vec::as_slice);
-    items.len() == columns.len()
-        && columns.iter().zip(items).all(|((_, ty), item)| {
-            *ty != DuckdbType::Struct
-                || is_row(item.get("alias").map_or(item, |alias| &alias["this"]))
-        })
 }
 
 /// A closed query; a list result holds no NULL list, since ClickHouse has no NULL array and every list the writer builds refuses one.

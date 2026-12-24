@@ -551,12 +551,14 @@ fn interval(text: &str) -> Result<Option<IntervalMonthDayNano>, String> {
         return Ok(None);
     }
     let [months, days, micros] = INTERVAL_FIELDS.map(|f| match &object[f] {
-        serde_json::Value::String(quoted) => quoted.parse::<i64>().ok(),
-        other => other.as_i64(),
+        serde_json::Value::String(quoted) => quoted
+            .parse::<i64>()
+            .map_err(|error| format!("`{text}` is no whole interval tuple: {error}")),
+        other => other
+            .as_i64()
+            .ok_or_else(|| format!("`{text}` is no whole interval tuple")),
     });
-    let (Some(months), Some(days), Some(micros)) = (months, days, micros) else {
-        return Err(format!("`{text}` is no whole interval tuple"));
-    };
+    let (months, days, micros) = (months?, days?, micros?);
     Ok(Some(IntervalMonthDayNano::new(
         i32::try_from(months).map_err(|error| format!("`{text}`: {error}"))?,
         i32::try_from(days).map_err(|error| format!("`{text}`: {error}"))?,

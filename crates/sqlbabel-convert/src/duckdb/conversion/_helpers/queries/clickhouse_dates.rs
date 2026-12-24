@@ -9,7 +9,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
-    Input, literal, scalar, temporal_text, typed, unsupported,
+    Input, interval_operand, literal, scalar, temporal_text, typed, unsupported,
 };
 use crate::duckdb::conversion::_helpers::support::tree::{field, understood};
 use crate::duckdb::conversion::constants::{
@@ -48,7 +48,7 @@ pub(crate) fn calendar_part(
     Ok((format!("toInt64({bigint})"), DuckdbType::BIGINT))
 }
 
-/// DuckDB's epoch seconds and Julian day, DOUBLEs that keep the fraction of a timestamp's day.
+/// DuckDB's epoch seconds and Julian day, DOUBLEs that keep the fraction of a timestamp's day; the Julian day divides by an Int64, since an unsigned divisor would wrap a negative dividend.
 fn epoch_part(part: &str, sql: &str, ty: DuckdbType) -> Option<String> {
     let julian_epoch = JULIAN_DAY_OF_UNIX_EPOCH;
     Some(match (part, ty) {
@@ -59,7 +59,6 @@ fn epoch_part(part: &str, sql: &str, ty: DuckdbType) -> Option<String> {
         ("julian", DuckdbType::Date) => format!("toFloat64(toInt32({sql}) + {julian_epoch})"),
         ("julian", _) => {
             let micros = format!("toUnixTimestamp64Micro({sql})");
-            // An unsigned divisor would wrap a negative dividend, so the day is an Int64.
             let within = format!("positiveModulo({micros}, toInt64({MICROS_PER_DAY}))");
             format!(
                 "toFloat64({within}) / {MICROS_PER_DAY} \
@@ -94,7 +93,7 @@ pub(crate) fn month_days(sql: &str) -> (String, DuckdbType) {
 
 /// DuckDB's isfinite and isinf over a date or timestamp, which ClickHouse holds only finite: NULL stays NULL.
 pub(crate) fn finite(name: &str, sql: &str) -> (String, DuckdbType) {
-    let value = u8::from(name == "isfinite");
+    let value = u8::from(matches!(name, "isfinite"));
     (
         format!("toBool(toYear({sql}) * 0 + {value})"),
         DuckdbType::Boolean,
@@ -682,8 +681,30 @@ pub(crate) fn interval_sum(
     )
 }
 
-/// DuckDB's time_bucket(width, stamp) without an origin: month widths count from 2000-01-01 and day and time widths from Monday 2000-01-03, raising where DuckDB does on a width that is not positive or mixes months with days or time, or, for a TIMESTAMPTZ, days with time. Refused unless every row's bucket stays inside Date32.
-pub(crate) fn time_bucket(
+/// DuckDB's time_bucket(width, stamp) over a DATE, TIMESTAMP or TIMESTAMPTZ stamp, checked row by row where both are known.
+pub(crate) fn bucketed(
+    width: &Value,
+    stamp: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let (sql, ty) = scalar(stamp, input, log)?;
+    if !matches!(
+        ty,
+        DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz
+    ) {
+        return Err(unsupported("time_bucket"));
+    }
+    let pairs: Vec<(Constant, Constant)> = input
+        .values(width, log)?
+        .into_iter()
+        .zip(input.values(stamp, log)?)
+        .collect();
+    time_bucket(interval_operand(width, input, log)?, (&sql, ty), &pairs)
+}
+
+/// DuckDB's time_bucket(width, stamp) without an origin: month widths count from 2000-01-01 and day and time widths from Monday 2000-01-03, raising where DuckDB does on a width that is not positive or mixes months with days or time, or, for a TIMESTAMPTZ, days with time. A NULL width is NULL, where ClickHouse's greatest would skip it and keep the stamp. Refused unless every row's bucket stays inside Date32.
+fn time_bucket(
     width: [String; 3],
     (stamp, ty): (&str, DuckdbType),
     pairs: &[(Constant, Constant)],
@@ -725,7 +746,6 @@ pub(crate) fn time_bucket(
         "ifNull(isNotNull({s}) AND ({months} < 0 OR ({months} != 0 AND ({days} != 0 OR {micros} != 0)) \
          OR ({months} = 0 AND {span} <= 0){mixed}), 0)"
     );
-    // A NULL width is NULL, where ClickHouse's greatest would skip it and keep the stamp.
     let bucket = format!(
         "if(isNull({months}), NULL, addMicroseconds(if({months} != 0, {by_month}, {by_time}), \
          throwIf({invalid}, 'time_bucket width')))"
@@ -733,15 +753,21 @@ pub(crate) fn time_bucket(
     Ok((typed(&bucket, ty)?, ty))
 }
 
-/// Whether DuckDB's bucket of `start` by the width `span` stays inside Date32; `None` where DuckDB raises.
+/// Whether DuckDB's bucket of `start` by the width `span` stays inside Date32, a bucket past 64-bit days being outside it; `None` where DuckDB raises.
 fn bucket_held(span: Span, start: i64) -> Option<bool> {
     if span.months > 0 && span.days == 0 && span.micros == 0 {
         let (year, month, _) = civil_from_days(start.div_euclid(MICROS_PER_DAY));
         let offset = year * MONTHS_PER_YEAR + month - 1 - BUCKET_ORIGIN_YEAR * MONTHS_PER_YEAR;
         let bucket = BUCKET_ORIGIN_YEAR * MONTHS_PER_YEAR + offset - offset.rem_euclid(span.months);
-        let year = i32::try_from(bucket.div_euclid(MONTHS_PER_YEAR)).ok()?;
-        let month = u32::try_from(bucket.rem_euclid(MONTHS_PER_YEAR) + 1).ok()?;
-        return Some(held(i64::from(days_from_civil(year, month, 1))));
+        return Some(
+            match (
+                i32::try_from(bucket.div_euclid(MONTHS_PER_YEAR)),
+                u32::try_from(bucket.rem_euclid(MONTHS_PER_YEAR) + 1),
+            ) {
+                (Ok(year), Ok(month)) => held(i64::from(days_from_civil(year, month, 1))),
+                _ => false,
+            },
+        );
     }
     let width = i128::from(span.days) * i128::from(MICROS_PER_DAY) + i128::from(span.micros);
     if span.months != 0 || width <= 0 {
@@ -750,7 +776,10 @@ fn bucket_held(span: Span, start: i64) -> Option<bool> {
     let origin = i128::from(BUCKET_ORIGIN_DAY * MICROS_PER_DAY);
     let since = i128::from(start) - origin;
     let bucket = origin + since - since.rem_euclid(width);
-    Some(held(
-        i64::try_from(bucket.div_euclid(i128::from(MICROS_PER_DAY))).ok()?,
-    ))
+    Some(
+        match i64::try_from(bucket.div_euclid(i128::from(MICROS_PER_DAY))) {
+            Ok(day) => held(day),
+            Err(_) => false,
+        },
+    )
 }

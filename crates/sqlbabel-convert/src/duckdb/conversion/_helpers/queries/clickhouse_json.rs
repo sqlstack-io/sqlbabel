@@ -265,7 +265,7 @@ fn holds_path(
     }))
 }
 
-/// DuckDB's json_valid, json_type, json_array_length, json_exists and json_keys over documents known ahead; `None` for any other call.
+/// DuckDB's json_valid, json_type, json_array_length, json_exists and json_keys over documents known ahead; `None` for any other call. DuckDB's keys of a document without the path are a NULL list, so json_keys raises there; a path holding no object has [].
 pub(crate) fn json_call(
     name: &str,
     (args, nodes): (&[(String, DuckdbType)], &[Value]),
@@ -339,7 +339,6 @@ pub(crate) fn json_call(
             let texts = Element::of(DuckdbType::Varchar)
                 .map(DuckdbType::List)
                 .ok_or_else(|| unsupported(name))?;
-            // DuckDB's keys of a document without the path are a NULL list, so that raises too; a path holding no object has [].
             let document = match &has {
                 Some(has) => format!(
                     "if(ifNull({has}, 0), assumeNotNull({j}), toString(throwIf(NOT ifNull({has}, 0), '{CLICKHOUSE_NULL_KEYS_ERROR}')))"
