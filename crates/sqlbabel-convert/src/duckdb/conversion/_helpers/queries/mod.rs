@@ -18,6 +18,8 @@ pub(crate) mod clickhouse_lists;
 pub(crate) mod clickhouse_numeric;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_text;
+#[cfg(feature = "clickhouse")]
+pub(crate) mod clickhouse_times;
 pub(crate) mod columns;
 pub(crate) mod declared;
 pub(crate) mod direct;

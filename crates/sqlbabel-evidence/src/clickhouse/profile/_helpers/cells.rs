@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use arrow::array::{
     Array, ArrayRef, AsArray, BooleanArray, Date32Array, Decimal128Array, Float32Array,
-    Float64Array, ListArray, StringArray, TimestampMicrosecondArray,
+    Float64Array, ListArray, StringArray, Time64MicrosecondArray, TimestampMicrosecondArray,
 };
 use arrow::buffer::OffsetBuffer;
 use arrow::compute::kernels::cast::{CastOptions, cast_with_options};
@@ -20,7 +20,7 @@ use crate::clickhouse::profile::constants::{
     FALSE_TEXT, FEBRUARY, FIXED_STRING_START, FLOAT_MARKS, HOURS_PER_DAY, INT128_TYPE,
     ISO_TIME_START, ISO_UTC_END, MAX_DECIMAL_DIGITS, MICROS_PER_DAY, MICROS_PER_SECOND,
     MICROSECOND_DIGITS, MINUTES_PER_HOUR, NOTHING_TYPE, NULLABLE_ELEMENT_START, SECONDS_PER_MINUTE,
-    SPECIAL_FLOATS, TEXT_TYPES, TRUE_TEXT, UINT128_TYPE,
+    SPECIAL_FLOATS, TEXT_TYPES, TIME64_START, TRUE_TEXT, UINT128_TYPE,
 };
 use crate::errors::EvidenceError;
 use crate::results::models::ResultMetadata;
@@ -49,6 +49,11 @@ enum Cells {
     },
     /// `DateTime('Z')` and `DateTime64(p, 'Z')` in another zone `Z`: written the same way as its instant in UTC, which it holds, `Z` only changing how it is shown.
     Instant {
+        /// The fraction digits of a second each cell has.
+        digits: usize,
+    },
+    /// `Time64(p)`, written `hh:mm:ss` then exactly `digits` fraction digits, within a day or at its end.
+    Time {
         /// The fraction digits of a second each cell has.
         digits: usize,
     },
@@ -176,6 +181,11 @@ fn cells(canonical: &str) -> Cells {
     {
         return Cells::Timestamp { digits };
     }
+    if let Some(Ok(digits)) = arguments(canonical, TIME64_START).map(str::parse::<usize>)
+        && digits <= MICROSECOND_DIGITS
+    {
+        return Cells::Time { digits };
+    }
     if arguments(canonical, DATETIME_ZONED_START).is_some_and(zone) {
         return Cells::Instant { digits: 0 };
     }
@@ -225,6 +235,7 @@ fn data_type(kind: &Cells) -> DataType {
         Cells::Date => DataType::Date32,
         Cells::Timestamp { .. } => DataType::Timestamp(TimeUnit::Microsecond, None),
         Cells::Instant { .. } => DataType::Timestamp(TimeUnit::Microsecond, Some(ARROW_UTC.into())),
+        Cells::Time { .. } => DataType::Time64(TimeUnit::Microsecond),
         Cells::Text | Cells::Nothing => DataType::Utf8,
         Cells::List(kind) => DataType::List(Arc::new(Field::new("item", data_type(kind), true))),
     }
@@ -255,6 +266,9 @@ fn decoded(array: &dyn Array, kind: &Cells) -> Result<ArrayRef, String> {
             TimestampMicrosecondArray::from(each(texts, |text| timestamp_micros(text, *digits))?)
                 .with_timezone(ARROW_UTC),
         ),
+        Cells::Time { digits } => Arc::new(Time64MicrosecondArray::from(each(texts, |text| {
+            time_micros(text, *digits)
+        })?)),
         Cells::Text => Arc::new(texts.clone()),
         Cells::Nothing => match texts.null_count() == texts.len() {
             true => Arc::new(texts.clone()),
@@ -461,6 +475,35 @@ fn date_days(text: &str) -> Result<i32, String> {
 }
 
 /// A `YYYY-MM-DDThh:mm:ssZ` instant in UTC with exactly `digits` fraction digits before the `Z`, as microseconds since 1970-01-01 00:00 UTC.
+/// A `Time64` cell's microseconds since midnight; DuckDB's TIME reaches `24:00:00`, the day's end, and nothing past it.
+fn time_micros(text: &str, digits: usize) -> Result<i64, String> {
+    let unreadable =
+        || format!("`{text}` is not a time of day ClickHouse writes with {digits} fraction digits");
+    let (clock, fraction) = match digits {
+        0 => (text, ""),
+        _ => text.split_once(DECIMAL_POINT).ok_or_else(unreadable)?,
+    };
+    if !shaped(clock, CLOCK_LENGTH, (b':', CLOCK_COLONS))
+        || fraction.len() != digits
+        || !fraction.bytes().all(|b| b.is_ascii_digit())
+    {
+        return Err(unreadable());
+    }
+    let field =
+        |range: std::ops::Range<usize>| clock[range].parse::<i64>().map_err(|_| unreadable());
+    let (hour, minute, second) = (field(0..2)?, field(3..5)?, field(6..8)?);
+    let micro: i64 = format!("{fraction:0<MICROSECOND_DIGITS$}")
+        .parse()
+        .map_err(|_| unreadable())?;
+    let micros = ((hour * MINUTES_PER_HOUR + minute) * SECONDS_PER_MINUTE + second)
+        * MICROS_PER_SECOND
+        + micro;
+    if minute >= MINUTES_PER_HOUR || second >= SECONDS_PER_MINUTE || micros > MICROS_PER_DAY {
+        return Err(unreadable());
+    }
+    Ok(micros)
+}
+
 fn timestamp_micros(text: &str, digits: usize) -> Result<i64, String> {
     let unreadable =
         || format!("`{text}` is not a timestamp ClickHouse writes with {digits} fraction digits");

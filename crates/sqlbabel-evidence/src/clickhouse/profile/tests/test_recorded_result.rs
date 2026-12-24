@@ -362,6 +362,26 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             ),
         },
         RecordedCellsTestCase {
+            description: "a Time64(6) is the time of day through 24:00:00, DuckDB's TIME",
+            type_name: "Nullable(Time64(6))",
+            cells: &[Some("12:34:56.789000"), Some("24:00:00.000000"), None],
+            expected_decoded: decoded(
+                "TIME64(6)",
+                DataType::Time64(TimeUnit::Microsecond),
+                vec![
+                    CanonicalValue::Time(45_296_789_000_000),
+                    CanonicalValue::Time(86_400_000_000_000),
+                    CanonicalValue::Null,
+                ],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a Time64(6) past the day's end fails",
+            type_name: "Time64(6)",
+            cells: &[Some("24:00:00.000001")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
             description: "a DateTime64(3) written with fewer fraction digits than its precision fails",
             type_name: "DateTime64(3)",
             cells: &[Some("2024-01-02T03:04:05.1Z")],

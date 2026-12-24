@@ -200,6 +200,11 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             query: "WITH t(i,a,b) AS (VALUES (1,[1,2],[2])) SELECT a <@ b AS r FROM t ORDER BY i",
             expected_sql: "toBool(hasAll(`src`.`b`, `src`.`a`))",
         },
+        ConvertTestCase {
+            description: "a TIME minus an interval wraps around midnight, with a day's microseconds kept signed",
+            query: "WITH t(i,x,v) AS (VALUES (1,TIME '01:00:00',INTERVAL 2 HOUR)) SELECT x - v AS r FROM t ORDER BY i",
+            expected_sql: "positiveModulo(toInt64(CAST(`src`.`x` AS Decimal64(6)) * 1000000) - ",
+        },
     ];
     for test_case in test_cases {
         let result = analyze_clickhouse(test_case.query);

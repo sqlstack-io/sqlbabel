@@ -30,6 +30,9 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
     like_operator, nocase, text_call, text_operator, text_subscript, ungraphemed,
 };
+use crate::duckdb::conversion::_helpers::queries::clickhouse_times::{
+    clock_text, time_diff, time_part, time_shift,
+};
 use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
@@ -38,7 +41,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION, CLICKHOUSE_JOIN_SETTINGS,
-    CLICKHOUSE_PRECISE_FLOATS, CLICKHOUSE_TEXT_DOUBLE, MICROS_PER_DAY, QUERY_RULE,
+    CLICKHOUSE_PRECISE_FLOATS, CLICKHOUSE_TEXT_DOUBLE, CUSTOM_FIELD, MICROS_PER_DAY, QUERY_RULE,
     TRY_STRPTIME_FUNCTION,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
@@ -83,6 +86,7 @@ pub(crate) fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
         }
         DuckdbType::Hugeint => "Int128",
         DuckdbType::Uuid => "UUID",
+        DuckdbType::Time => "Time64(6)",
         DuckdbType::Boolean => "Bool",
         DuckdbType::Date => "Date32",
         DuckdbType::Timestamp => "DateTime64(6, 'UTC')",
@@ -164,6 +168,14 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
         (Some(Constant::Bool(b)), DuckdbType::Boolean) => b.to_string(),
         (Some(span @ Constant::Interval(_)), DuckdbType::Interval) => interval_cell(span)?,
         (Some(Constant::Temporal(sql)), DuckdbType::TimestampTz) => format!("'{}'", utc_text(sql)?),
+        (Some(Constant::Temporal(sql)), DuckdbType::Time) => {
+            let text = sql
+                .strip_prefix("TIME '")
+                .and_then(|s| s.strip_suffix('\''))
+                .filter(|s| clock_text(s))
+                .ok_or_else(|| unsupported("time"))?;
+            format!("'{text}'")
+        }
         (Some(Constant::Temporal(sql)), DuckdbType::Date | DuckdbType::Timestamp) => {
             let text = temporal_text(sql)?;
             format!("'{text}'")
@@ -729,6 +741,12 @@ fn binary(
         input,
         log,
     };
+    if ty == DuckdbType::Time
+        && shift
+        && let Some(parts) = interval_column(b, input)?
+    {
+        return time_shift(&ops.left, &parts, op == Arith::Sub);
+    }
     if matches!(ty, DuckdbType::Date | DuckdbType::Timestamp) && shift {
         if let Some(parts) = interval_column(b, input)? {
             let stamp = typed(&ops.left, DuckdbType::Timestamp)?;
@@ -965,6 +983,22 @@ fn call(
                 })
                 .collect::<Result<Vec<_>, _>>()?;
             parsed(s, &formats, &values, name == TRY_STRPTIME_FUNCTION)
+        }
+        (
+            "datepart" | "date_part" | "date_diff" | "datediff" | "date_sub" | "datesub",
+            [_, (a, DuckdbType::Time), rest @ ..],
+        ) => {
+            let Some(Constant::Text(part)) = literal(&list(call, "args")[0], log)?.constant else {
+                return Err(unsupported("date part"));
+            };
+            match (name.as_str(), rest) {
+                ("datepart" | "date_part", []) => time_part(&part, a),
+                ("date_diff" | "datediff", [(b, DuckdbType::Time)]) => {
+                    time_diff(&part, (a, b), false)
+                }
+                ("date_sub" | "datesub", [(b, DuckdbType::Time)]) => time_diff(&part, (a, b), true),
+                _ => Err(unsupported(&name)),
+            }
         }
         ("datepart" | "date_part", [_, (s, ty)]) => {
             let Some(Constant::Text(part)) = literal(&list(call, "args")[0], log)?.constant else {
@@ -1223,13 +1257,18 @@ pub(crate) fn scalar(
         }
         Some(("extract", payload)) => {
             let node = understood(payload, "extract", &["field", "this"])?;
-            let part = field(node, "field")
+            let key = field(node, "field");
+            let part = key
                 .as_str()
+                .or_else(|| key[CUSTOM_FIELD].as_str())
                 .ok_or_else(|| unsupported("extract"))?;
             if let Some(parts) = interval_column(field(node, "this"), input)? {
                 return interval_part(part, &parts);
             }
             let (sql, ty) = scalar(field(node, "this"), input, log)?;
+            if ty == DuckdbType::Time {
+                return time_part(part, &sql);
+            }
             return extract(part, &sql, ty);
         }
         Some((kind @ ("cast" | "try_cast"), payload))

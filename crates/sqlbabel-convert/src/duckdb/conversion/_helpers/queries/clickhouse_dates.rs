@@ -41,7 +41,7 @@ pub(crate) fn calendar_part(
 }
 
 /// Microseconds in each sub-day unit DuckDB truncates and counts timestamps by.
-fn unit_micros(part: &str) -> Option<i64> {
+pub(crate) fn unit_micros(part: &str) -> Option<i64> {
     Some(match part {
         "hour" | "hours" | "h" | "hr" | "hrs" => 3_600_000_000,
         "minute" | "minutes" | "m" | "min" | "mins" => 60_000_000,

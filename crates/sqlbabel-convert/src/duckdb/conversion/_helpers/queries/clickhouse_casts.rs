@@ -5,6 +5,7 @@
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{typed, unsupported};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_times::clock_text;
 use crate::duckdb::conversion::constants::CLICKHOUSE_TEXT_DOUBLE;
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
@@ -33,6 +34,7 @@ pub(crate) fn text_cast(
             | DuckdbType::Timestamp
             | DuckdbType::TimestampTz
             | DuckdbType::Uuid
+            | DuckdbType::Time
     ) {
         return Ok(None);
     }
@@ -72,6 +74,7 @@ pub(crate) fn text_cast(
             DuckdbType::Timestamp => Some(timestamp(text, 9).is_some_and(str::is_empty)),
             DuckdbType::TimestampTz => Some(timestamp(text, 6).is_some_and(offset)),
             DuckdbType::Uuid => Some(uuid(text)),
+            DuckdbType::Time => Some(clock_text(text)),
             _ => None,
         };
         match fits {

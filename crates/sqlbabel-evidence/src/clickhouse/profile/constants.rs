@@ -27,6 +27,8 @@ pub const UINT128_TYPE: &str = "UINT128";
 pub const DATETIME_TYPE: &str = "DATETIME";
 /// How a canonical `DateTime64` starts before its precision.
 pub const DATETIME64_START: &str = "DATETIME64(";
+/// How a canonical `Time64` starts before its precision.
+pub const TIME64_START: &str = "TIME64(";
 /// How a canonical `Decimal` starts before its precision and scale.
 pub const DECIMAL_START: &str = "DECIMAL(";
 /// How a canonical `FixedString` starts before its length.

@@ -98,6 +98,11 @@ duckdb = "TIMESTAMP"
 reason = "The UTC session preserves all six digits of the local timestamp."
 
 [[comparator.type_equality]]
+snowflake = "TIME64(6)"
+duckdb = "TIME"
+reason = "Both hold a time of day in microseconds, through 24:00:00."
+
+[[comparator.type_equality]]
 snowflake = "DATETIME64(6,'ETC/UTC')"
 duckdb = "TIMESTAMPTZ"
 reason = "Both hold an instant to the microsecond; the Etc/UTC zone marks the DateTime64 as one."
