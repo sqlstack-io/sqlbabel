@@ -188,6 +188,7 @@ class RouteOutputSiteTestCase:
     observed: str
     expected_site: str | None
     second_site: str = "0123456789ab"
+    extra: str = ""
 
 
 @dataclass(frozen=True)

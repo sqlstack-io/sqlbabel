@@ -1308,6 +1308,15 @@ def test_given_variant_maps_when_replaying_then_admit_only_the_readers_map_const
             "two sites", ("ARRAY", "ARRAY"), "'[1]'", "rows", None, second_site="0123456789ac"
         ),
         RouteOutputSiteTestCase(
+            "two sites, the first raised inside",
+            ("ARRAY", "ARRAY"),
+            "'[1]'",
+            "rows",
+            None,
+            second_site="0123456789ac",
+            extra=f", CAST('bad#{SITE}: x' AS INTEGER) AS T",
+        ),
+        RouteOutputSiteTestCase(
             "site raised inside", ("ARRAY",), f"[CAST('bad#{SITE}: x' AS INTEGER)]", "rows", None
         ),
     ),
@@ -1326,7 +1335,7 @@ def test_given_wrapped_output_when_composing_then_close_the_key_sort_only_where_
     row: Row = {
         "conversion": {
             "setup": ["registered"],
-            "sql": f"SELECT * REPLACE ({wrapped}) FROM (SELECT {projections})",
+            "sql": f"SELECT * REPLACE ({wrapped}) FROM (SELECT {projections}{test_case.extra})",
         },
         "expected": {
             "columns": [

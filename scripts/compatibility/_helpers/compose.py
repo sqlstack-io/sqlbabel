@@ -215,6 +215,8 @@ def _wrapped_site(row: Row) -> str | None:
     if not head or not wrapped or rebuilt != head[1]:
         return None
     site: str = wrapped[0][0]
+    if any(other != site for other, _ in wrapped):
+        return None
     integer_map: bool = (
         MAP_BUILT in sql
         and sql.count(" AS MAP(") == sql.count(INTEGER_MAP)

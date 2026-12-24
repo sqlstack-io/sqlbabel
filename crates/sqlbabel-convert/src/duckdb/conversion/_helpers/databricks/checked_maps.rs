@@ -240,11 +240,11 @@ fn built(
     ))
 }
 
+/// A closed JSON text and the keys it names, or None where the reader raises.
+type KeyCase = (String, Option<Vec<String>>);
+
 /// The keys each closed JSON text of the column `array` reads names, or None where the reader raises.
-fn closed_keys(
-    array: &Value,
-    input: &Input,
-) -> Result<(String, Vec<(String, Option<Vec<String>>)>), Refusal> {
+fn closed_keys(array: &Value, input: &Input) -> Result<(String, Vec<KeyCase>), Refusal> {
     let (relation, _) = input.relation.as_ref().ok_or_else(invalid)?;
     let tag = site(array).ok_or_else(invalid)?;
     let log = ProvenanceLog::default();
@@ -253,7 +253,7 @@ fn closed_keys(
         if !matches_formula(array, &json_kind_cast(&source, "ARRAY", &log))? {
             continue;
         }
-        let mut cases: Vec<(String, Option<Vec<String>>)> = Vec::new();
+        let mut cases: Vec<KeyCase> = Vec::new();
         for text in values {
             if !supported(text, false) {
                 return Err(invalid());
