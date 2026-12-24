@@ -13,6 +13,7 @@ use sqlbabel_blocks::steps::main::rewritten::rewritten;
 use sqlbabel_convert::duckdb::analysis::main::step_lowering::step_lowering;
 use sqlbabel_convert::snowflake::analysis::models::ConversionChoices;
 use sqlbabel_convert::snowflake::session::main::configured_options::configured_options;
+use sqlbabel_diagnostics::failures::constants::{RAISE_ID_DIGITS, RAISE_ID_MARKER};
 use sqlbabel_evidence::cases::main::load_cases::load_cases;
 use sqlbabel_evidence::cases::models::{CaseRole, LoadedCase};
 use sqlbabel_evidence::results::main::load_result::load_result;
@@ -72,7 +73,7 @@ fn step_programs(
     sql: &str,
 ) -> Option<(BTreeSet<String>, BTreeMap<&'static str, String>)> {
     let (converted, sites) = reader.step_sites(case)?;
-    if converted != sql {
+    if !raise_ids_only(&converted, sql) {
         return None;
     }
     let steps: BTreeSet<String> = sites.iter().map(|site| site.step.clone()).collect();
@@ -84,6 +85,38 @@ fn step_programs(
         }
     }
     Some((steps, programs))
+}
+
+/// Whether `sites_sql` is `sql` but for the raise IDs: the site analysis gives its raises other IDs, which have a fixed width, so its spans still fit `sql`.
+fn raise_ids_only(sites_sql: &str, sql: &str) -> bool {
+    let (ours, theirs) = (sites_sql.as_bytes(), sql.as_bytes());
+    if ours.len() != theirs.len() {
+        return false;
+    }
+    let mut at = 0;
+    while at < ours.len() {
+        if ours[at] == theirs[at] {
+            at += 1;
+            continue;
+        }
+        let start = ours[..at]
+            .iter()
+            .rposition(|&byte| byte == RAISE_ID_MARKER as u8)
+            .filter(|&marker| at - marker <= RAISE_ID_DIGITS);
+        let Some(marker) = start else {
+            return false;
+        };
+        let id = marker + 1..marker + 1 + RAISE_ID_DIGITS;
+        let hex = |text: &[u8]| {
+            text.get(id.clone())
+                .is_some_and(|d| d.iter().all(u8::is_ascii_hexdigit))
+        };
+        if theirs[marker] != RAISE_ID_MARKER as u8 || !hex(ours) || !hex(theirs) {
+            return false;
+        }
+        at = id.end;
+    }
+    true
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
