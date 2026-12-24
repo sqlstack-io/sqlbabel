@@ -21,12 +21,13 @@ pub(crate) fn opened(
     }
     let families: Vec<String> = step.operands.iter().map(|o| o.ty.family()).collect();
     let site = log.step_site(step.id, families);
+    let open = opening(log);
     let marked: Vec<String> = operands
         .iter()
         .enumerate()
         .map(|(k, sql)| {
             format!(
-                "{MARKER_OPEN}{OPERAND_TAG}{site}.{k}{MARKER_CLOSE}{sql}{MARKER_OPEN}{CLOSING}{OPERAND_TAG}{site}.{k}{MARKER_CLOSE}"
+                "{open}{OPERAND_TAG}{site}.{k}{MARKER_CLOSE}{sql}{open}{CLOSING}{OPERAND_TAG}{site}.{k}{MARKER_CLOSE}"
             )
         })
         .collect();
@@ -34,8 +35,14 @@ pub(crate) fn opened(
 }
 
 /// `sql`, the lowering the step's block gave site `site`, marked as that site.
-pub(crate) fn closed(site: usize, sql: &str) -> String {
+pub(crate) fn closed(site: usize, sql: &str, log: &ProvenanceLog) -> String {
+    let open = opening(log);
     format!(
-        "{MARKER_OPEN}{SITE_TAG}{site}{MARKER_CLOSE}{sql}{MARKER_OPEN}{CLOSING}{SITE_TAG}{site}{MARKER_CLOSE}"
+        "{open}{SITE_TAG}{site}{MARKER_CLOSE}{sql}{open}{CLOSING}{SITE_TAG}{site}{MARKER_CLOSE}"
     )
+}
+
+/// What opens every marker `log`'s conversion writes: the opening delimiter and the log's nonce.
+pub(crate) fn opening(log: &ProvenanceLog) -> String {
+    format!("{MARKER_OPEN}{}", log.step_nonce())
 }

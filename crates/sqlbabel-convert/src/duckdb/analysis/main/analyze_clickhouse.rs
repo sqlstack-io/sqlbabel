@@ -8,5 +8,5 @@ use crate::duckdb::conversion::models::Converted;
 
 /// Convert a self-contained query for the UTC ClickHouse writer profile.
 pub fn analyze_clickhouse(sql: &str) -> Result<Converted, Refusal> {
-    analyze_with(sql, convert_clickhouse)
+    analyze_with(sql, |tree| convert_clickhouse(tree, false))
 }

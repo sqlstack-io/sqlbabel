@@ -8,6 +8,7 @@ use std::process::ExitCode;
 
 use sqlbabel_blocks::layout::main::layout_sql::layout_sql;
 use sqlbabel_blocks::macros::main::explain_helper::explain_helper;
+use sqlbabel_blocks::steps::main::rewritten::rewritten;
 use sqlbabel_convert::snowflake::conversion::models::ConversionOptions;
 use sqlbabel_diagnostics::diagnostics::constants::{
     CODES, DIALECT_FUNCTION_OPERAND_HELP, DIALECT_TYPE_CONDITION_HELP, FUNCTION_OPERAND_HELP,
@@ -93,6 +94,7 @@ use sqlbabel_convert::databricks::zones::main::with_zone_rules::with_zone_rules;
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb;
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect as analyze_duckdb_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_project::analyze_project;
+use sqlbabel_convert::duckdb::analysis::main::step_lowering::step_lowering;
 use sqlbabel_convert::duckdb::conversion::constants::{
     BIT_AS_TEXT, CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
     JSON_NUMBER_TEXT_DIVERGENCE, LIST_ANY_ORDER, LOWER_DIFFERENT_CHARACTERS, MICROSECOND_RESULT,
@@ -833,6 +835,7 @@ fn empty_report() -> ConvertReport {
         macros: Vec::new(),
         setup: Vec::new(),
         overrides: Vec::new(),
+        reader_sites: Vec::new(),
     }
 }
 
@@ -995,6 +998,14 @@ pub(crate) fn analysis_report(
         macros,
         setup: Vec::new(),
         overrides: override_listings(options),
+        reader_sites: match converted {
+            true => analysis
+                .conversions
+                .iter()
+                .map(|done| (done.sql.clone(), done.step_sites.clone()))
+                .collect(),
+            false => Vec::new(),
+        },
         divergences: listed(provenance.divergences),
         assumptions,
         divergence_failures,
@@ -1120,6 +1131,15 @@ pub(crate) fn duckdb_report(
     arguments: &ConvertArguments,
     sql: &str,
 ) -> Result<ConvertReport, String> {
+    writer_report(arguments, sql, false)
+}
+
+/// The report of DuckDB `sql`, whose step calls the writer lowers when `steps` says a reader's site table placed them.
+fn writer_report(
+    arguments: &ConvertArguments,
+    sql: &str,
+    steps: bool,
+) -> Result<ConvertReport, String> {
     let (target, reporting) = match arguments.target {
         TargetDialect::Databricks => (Dialect::Databricks, &DUCKDB_DATABRICKS_REPORTING),
         TargetDialect::Clickhouse => (Dialect::ClickHouse, &DUCKDB_CLICKHOUSE_REPORTING),
@@ -1134,10 +1154,18 @@ pub(crate) fn duckdb_report(
     let (tables, warnings) = duckdb_sources(&arguments.conversion, &choices)?;
     if target != Dialect::BigQuery {
         let mut report = dialect_report(arguments, sql, reporting, || {
-            Ok(
-                analyze_project(sql, &tables, (target, DuckdbOptions::default()))
-                    .map(|converted| (converted.sql, converted.provenance)),
+            Ok(analyze_project(
+                sql,
+                &tables,
+                (
+                    target,
+                    DuckdbOptions {
+                        steps,
+                        ..DuckdbOptions::default()
+                    },
+                ),
             )
+            .map(|converted| (converted.sql, converted.provenance)))
         })?;
         report.warnings.extend(warnings);
         return Ok(report);
@@ -1158,6 +1186,7 @@ pub(crate) fn duckdb_report(
         case_mapping: !choices.refused.contains(CASE_MAPPING_DIVERGENCE),
         json_number_text: !choices.refused.contains(JSON_NUMBER_TEXT_DIVERGENCE),
         view: arguments.view,
+        steps,
     };
     let setup = RefCell::new(Vec::new());
     let result_warning = RefCell::new(None);
@@ -1701,13 +1730,31 @@ fn write_intermediate(
     writer.verified_overrides.clear();
     writer.schema = None;
     writer.conversion.python_runtime = false;
+    let target = dialect_name(arguments.target);
+    let lowered = reader
+        .reader_sites
+        .iter()
+        .map(|(sql, sites)| rewritten(sql, sites, |id| step_lowering(&target, id).is_some()))
+        .collect::<Vec<_>>()
+        .join(";\n");
+    let unchanged = reader
+        .reader_sites
+        .iter()
+        .map(|(sql, _)| sql.as_str())
+        .collect::<Vec<_>>()
+        .join(";\n");
+    let steps = lowered != unchanged;
+    let query = match steps {
+        true => &lowered,
+        false => &reader.sql,
+    };
     let program = reader
         .setup
         .iter()
         .chain(&reader.macros)
-        .chain([&reader.sql])
+        .chain([query])
         .map(String::as_str)
         .collect::<Vec<_>>()
         .join(";\n");
-    duckdb_report(&writer, &program)
+    writer_report(&writer, &program, steps)
 }

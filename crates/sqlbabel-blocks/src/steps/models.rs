@@ -2,6 +2,7 @@
 
 use std::ops::Range;
 
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 /// The type of a step's operand: one value of a type family, or a list of them.
@@ -79,6 +80,8 @@ pub struct Step {
     pub operands: &'static [Operand],
     /// The DuckDB building block that lowers it, whose output stays as it is.
     pub block: &'static str,
+    /// That block over the operands' SQL, in order: the step's DuckDB lowering.
+    pub lowering: fn(&[String], &ProvenanceLog) -> String,
     /// Its result type from its operands' types, or why those operands are outside the step.
     pub result: fn(&[SnowflakeType]) -> Result<SnowflakeType, String>,
     /// The checks its lowering makes.

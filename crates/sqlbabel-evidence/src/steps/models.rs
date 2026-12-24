@@ -36,6 +36,8 @@ pub struct StepReceipt {
     pub inputs_sha256: String,
     /// The SHA-256 of the writer's lowering.
     pub lowering_sha256: String,
+    /// The SHA-256 of the step's DuckDB lowering, as its block wrote it over the operands' names.
+    pub duckdb_lowering_sha256: String,
     /// For each pinned DuckDB version, the SHA-256 of its results file `duckdb-<version>.jsonl`.
     pub duckdb: BTreeMap<String, String>,
     /// The SHA-256 of the writer's results.
@@ -64,4 +66,35 @@ pub struct StepRefusals {
     /// Each refused step, once.
     #[serde(default)]
     pub refusal: Vec<StepRefusal>,
+}
+
+/// What a prover ran for one step and writer, from which [`sealed`](crate::steps::main::sealed::sealed) writes the receipt.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProofRun {
+    /// The step id.
+    pub step: String,
+    /// The writer.
+    pub writer: String,
+    /// Each pinned DuckDB version, which must each have run the step's DuckDB lowering.
+    pub duckdb: Vec<String>,
+    /// The name of each mutation, in order: mutation `k` is `mutation-<k>.sql` with results `mutation-<k>.jsonl`.
+    pub mutations: Vec<String>,
+    /// The warehouse engine and version the writer's lowering and mutations ran on; empty until they run.
+    #[serde(default)]
+    pub engine: String,
+    /// The session settings they ran under.
+    #[serde(default)]
+    pub settings: BTreeMap<String, String>,
+}
+
+/// What a writer's proof of a step must have proven to count now.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StepLowering {
+    /// The writer's lowering of the step.
+    pub writer: String,
+    /// The settings the writer's lowering runs under.
+    pub settings: BTreeMap<String, String>,
+    /// The step's DuckDB lowering, as its block writes it over the operands' names.
+    pub duckdb: String,
 }

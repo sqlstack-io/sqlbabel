@@ -8,6 +8,8 @@ pub const RECEIPT_FILE: &str = "receipt.json";
 pub const INPUTS_FILE: &str = "inputs.jsonl";
 /// The writer's lowering, as it ran.
 pub const LOWERING_FILE: &str = "lowering.sql";
+/// The step's DuckDB lowering over its operands' names, as the DuckDB runs computed it.
+pub const DUCKDB_LOWERING_FILE: &str = "duckdb.sql";
 /// The writer's results on the warehouse, one JSON row a line, in input order.
 pub const WRITER_RESULTS_FILE: &str = "writer.jsonl";
 /// How many mutations of its own lowering a proof must show failing.

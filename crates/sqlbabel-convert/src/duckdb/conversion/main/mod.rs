@@ -24,3 +24,7 @@ pub(in crate::duckdb) mod _convert_statement;
 #[cfg(feature = "databricks")]
 pub(in crate::duckdb) mod _convert_table_comments;
 pub(in crate::duckdb) mod _statement_calls;
+#[cfg(feature = "clickhouse")]
+pub(in crate::duckdb) mod _step_lowering;
+#[cfg(feature = "clickhouse")]
+pub(in crate::duckdb) mod _step_script;

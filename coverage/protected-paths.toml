@@ -15,4 +15,8 @@ paths = [
   ".github/workflows/pull-request-metadata.yml",
   "scripts/check_protected_changes.py",
   "scripts/protected_changes/*",
+  "crates/sqlbabel-evidence/src/steps/*",
+  "crates/sqlbabel/src/cli/_helpers/step_command.rs",
+  "scripts/run_step_proof.py",
+  "scripts/step_proofs/*",
 ]

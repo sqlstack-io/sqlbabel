@@ -1,6 +1,6 @@
 //! Provenance records.
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
@@ -116,6 +116,8 @@ pub struct ProvenanceLog {
     uses: RefCell<Vec<DivergenceUse>>,
     calls: RefCell<BTreeSet<(String, Vec<String>)>>,
     step_sites: RefCell<Vec<(String, Vec<String>)>>,
+    step_calls: Cell<bool>,
+    step_nonce: OnceCell<String>,
 }
 
 /// Keeps rules, building blocks, typing functions and equivalences unrecorded until dropped.
@@ -259,6 +261,28 @@ impl ProvenanceLog {
     /// The step sites registered so far, by index: each step id and its operands' type families.
     pub fn step_sites(&self) -> Vec<(String, Vec<String>)> {
         self.step_sites.borrow().clone()
+    }
+
+    /// The text every step marker of this conversion carries after its opening delimiter: random per log, so text in a query cannot spell a marker.
+    pub fn step_nonce(&self) -> String {
+        self.step_nonce
+            .get_or_init(|| {
+                use std::hash::{BuildHasher, Hasher};
+                let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
+                hasher.write_u8(0);
+                format!("{:016x}", hasher.finish())
+            })
+            .clone()
+    }
+
+    /// Lets the writer lower the step calls a reader's site table placed in its input; a writer never lowers one otherwise.
+    pub fn allow_step_calls(&self) {
+        self.step_calls.set(true);
+    }
+
+    /// Whether the writer may lower step calls.
+    pub fn step_calls(&self) -> bool {
+        self.step_calls.get()
     }
 
     /// Records a DuckDB building block, used by the active rule.

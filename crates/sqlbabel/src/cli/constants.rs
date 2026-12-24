@@ -193,3 +193,8 @@ pub(crate) const SQLITE_REPORTING: DialectReporting = DialectReporting {
     declared: &[],
     entry: |_| None,
 };
+
+/// What `sqlbabel step-proof prove` records for `sqlbabel step-proof seal`: the run so far.
+pub(crate) const STEP_RUN_FILE: &str = "run.json";
+/// The query `sqlbabel step-proof prove` writes to run the writer's lowering on the warehouse.
+pub(crate) const STEP_WRITER_QUERY_FILE: &str = "writer.run.sql";

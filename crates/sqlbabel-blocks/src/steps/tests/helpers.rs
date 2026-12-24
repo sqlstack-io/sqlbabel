@@ -1,8 +1,8 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::steps::_helpers::marking::closed;
-use crate::steps::_helpers::marking::opened;
+use crate::steps::_helpers::marking::{closed, opened, opening};
+use crate::steps::constants::MARKER_CLOSE;
 use crate::steps::models::{Operand, OperandType, Step, StepSite};
 
 /// A step over a number and a list of text, whose lowering uses the number twice.
@@ -20,6 +20,7 @@ pub(crate) const PAIR: Step = Step {
         },
     ],
     block: "duckdb.test_pair",
+    lowering: pair_lowering,
     result: outside,
     guards: &[],
     properties: &[],
@@ -34,10 +35,14 @@ pub(crate) fn lowered(a: &str, b: &str) -> String {
     format!("CASE WHEN {a} IS NULL THEN NULL ELSE len({b}) + {a} END")
 }
 
+fn pair_lowering(operands: &[String], _log: &ProvenanceLog) -> String {
+    lowered(&operands[0], &operands[1])
+}
+
 /// A marked site of the pair over `a` and `b`.
 pub(crate) fn marked_pair(log: &ProvenanceLog, a: &str, b: &str) -> String {
     let (site, marked) = opened(&PAIR, &[a, b], log).expect("the pair takes two operands");
-    closed(site, &lowered(&marked[0], &marked[1]))
+    closed(site, &lowered(&marked[0], &marked[1]), log)
 }
 
 /// The text each span of `site` holds in `sql`: its lowerings, then each operand's occurrences.
@@ -52,4 +57,9 @@ pub(crate) fn spanned(sql: &str, site: &StepSite) -> (Vec<String>, Vec<Vec<Strin
         text(&site.spans),
         site.operands.iter().map(|o| text(&o.spans)).collect(),
     )
+}
+
+/// A marker of `log`'s conversion holding `token`, such as `s0` or `/o0.1`.
+pub(crate) fn forged(log: &ProvenanceLog, token: &str) -> String {
+    format!("{}{token}{MARKER_CLOSE}", opening(log))
 }
