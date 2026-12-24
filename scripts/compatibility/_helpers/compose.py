@@ -170,6 +170,8 @@ def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
                 ["fn:ARRAY_APPEND", "fn:PARSE_JSON"],
                 ["fn:ARRAY_UNION_AGG", "fn:PARSE_JSON"],
                 ["fn:ARRAY_CONSTRUCT", "fn:PARSE_JSON"],
+                ["fn:ARRAY_CONTAINS"],
+                ["fn:ARRAY_CONTAINS", "node:cast"],
             ],
         ),
     ):
