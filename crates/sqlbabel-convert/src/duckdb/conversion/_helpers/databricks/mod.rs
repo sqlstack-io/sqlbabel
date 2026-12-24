@@ -67,6 +67,7 @@ pub(crate) mod spatial_boxes;
 pub(crate) mod spatial_lengths;
 pub(crate) mod spatial_relations;
 pub(crate) mod spatial_text;
+pub(crate) mod spatial_transforms;
 pub(crate) mod statistics;
 pub(crate) mod steps;
 pub(crate) mod subqueries;

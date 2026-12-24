@@ -7,10 +7,11 @@ use sqlbabel_blocks::spatial::main::bounds::bounds;
 use sqlbabel_blocks::spatial::main::coordinates::coordinates;
 use sqlbabel_blocks::spatial::main::geohash::geohash as decode_geohash;
 use sqlbabel_blocks::spatial::main::geohash_axis::geohash_axis;
+use sqlbabel_blocks::spatial::main::mercator::{mercator, target_srid};
 use sqlbabel_blocks::spatial::main::{
     buffer::buffer, centre_or_box::centre_or_box, overlay::overlay,
 };
-use sqlbabel_diagnostics::failures::constants::{INVALID_GEOHASH_PRECISION, UNSUPPORTED_SRID};
+use sqlbabel_diagnostics::failures::constants::INVALID_GEOHASH_PRECISION;
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
@@ -428,20 +429,6 @@ fn polygon(
     Ok(Some(Emitted::new(sql, kind)))
 }
 
-/// Web Mercator on the WGS84 semimajor axis. Keep integer inputs away from the polar cutoff.
-fn mercator(reader: &str, explicit: bool, guard: &str) -> Option<String> {
-    let srid = if explicit { "IN (0,4326)" } else { "= 4326" };
-    let value = match reader {
-        "ST_X" => "6378137 * radians(p[1][1])",
-        "ST_Y" => "6378137 * asinh(tan(radians(p[1][2])))",
-        "ST_SRID" | "IS_NULL" => "3857",
-        _ => return None,
-    };
-    Some(format!(
-        "CASE WHEN g['srid'] {srid} AND starts_with(w,'POINT(') AND abs(p[1][1]) <= 180 AND abs(p[1][2]) <= 85 THEN {value} ELSE {guard} END"
-    ))
-}
-
 /// Alternate longitude and latitude bits, with each bit halving the remaining interval.
 fn geohash(reader: &str, cell: bool) -> Option<String> {
     let offset = match (reader, cell) {
@@ -473,11 +460,8 @@ fn transform_target(
     if !matches!(target.data_type, SnowflakeType::Number { scale: 0, .. }) {
         return Ok(None);
     }
-    let invalid = raised(&tagged_message(UNSUPPORTED_SRID, "Unsupported target SRID"));
-    let sql = format!(
-        "list_transform([row({shape},{})],lambda pair: CASE WHEN pair[1] IS NULL OR pair[2] IS NULL THEN NULL \
-                 WHEN pair[1]['srid']=4326 AND pair[2] BETWEEN 100000 AND 2147483647 THEN CAST({invalid} AS VARCHAR) ELSE CAST({guard} AS VARCHAR) END)[1]",
-        target.sql
-    );
-    Ok(Some(Emitted::new(sql, SnowflakeType::Varchar)))
+    Ok(Some(Emitted::new(
+        target_srid(&shape, &target.sql, guard),
+        SnowflakeType::Varchar,
+    )))
 }

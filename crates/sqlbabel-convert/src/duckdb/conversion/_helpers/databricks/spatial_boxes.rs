@@ -38,7 +38,7 @@ fn rounded(node: &Value, expr: &str, n: f64) -> Result<Option<f64>, Refusal> {
     Ok(None)
 }
 
-fn shape(value: &str, null: &str, ty: &str) -> String {
+pub(super) fn shape(value: &str, null: &str, ty: &str) -> String {
     let points = coordinates("w");
     format!(
         "list_transform([NULL],lambda g: CASE WHEN g IS NULL THEN {null} ELSE list_transform([g['wkt']],lambda w: list_transform([{points}],lambda p: ({value})::{ty})[1])[1] END)[1]"

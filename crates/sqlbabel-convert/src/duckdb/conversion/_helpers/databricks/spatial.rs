@@ -475,6 +475,14 @@ pub(super) fn shape_projection(
     if let Some(result) = super::spatial_boxes::derived(&tree, &key, values, (geo, id))? {
         return Ok(Some(result));
     }
+    if let Some(result) = super::spatial_transforms::transformed(
+        (node, &tree),
+        (input, log),
+        (&key, values),
+        (geo, id),
+    )? {
+        return Ok(Some(result));
+    }
     if values
         .iter()
         .all(|v| vertices(v, geo).is_ok_and(|p| p.len() == 1))

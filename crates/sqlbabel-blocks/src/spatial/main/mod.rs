@@ -12,6 +12,7 @@ pub mod geohash;
 pub mod geohash_axis;
 pub mod make_point;
 pub mod members;
+pub mod mercator;
 pub mod outside_shape_domain;
 pub mod overlay;
 pub mod planar_measure;
