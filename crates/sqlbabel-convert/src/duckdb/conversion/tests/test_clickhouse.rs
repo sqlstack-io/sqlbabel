@@ -235,6 +235,26 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             expected_reason: "NULL list",
         },
         RefuseTestCase {
+            description: "DuckDB raises on bit strings of different lengths, which ClickHouse would pair by position",
+            query: "WITH t(i,s) AS (VALUES (1,'01011')) SELECT CAST((CAST(s AS BIT) & CAST('110' AS BIT)) AS VARCHAR) AS r FROM t ORDER BY i",
+            expected_reason: "bit lengths",
+        },
+        RefuseTestCase {
+            description: "DuckDB reads empty text as the bit 0, which ClickHouse's text keeps empty",
+            query: "WITH t(i,s) AS (VALUES (1,'')) SELECT CAST(CAST(s AS BIT) AS VARCHAR) AS r FROM t ORDER BY i",
+            expected_reason: "bit text",
+        },
+        RefuseTestCase {
+            description: "a bare BIT result has no ClickHouse type that compares with DuckDB's BIT",
+            query: "WITH t(i,s) AS (VALUES (1,'01')) SELECT CAST(s AS BIT) AS r FROM t ORDER BY i",
+            expected_reason: "BIT result",
+        },
+        RefuseTestCase {
+            description: "DuckDB's decode raises on bytes that are not UTF-8, which ClickHouse returns",
+            query: "WITH t(i,b) AS (VALUES (1,'\\xFF'::BLOB)) SELECT decode(b) AS r FROM t ORDER BY i",
+            expected_reason: "decode of non-UTF-8 bytes",
+        },
+        RefuseTestCase {
             description: "DuckDB accepts a trailing comma as valid JSON, which ClickHouse rejects",
             query: "WITH t(i,s) AS (VALUES (1,'[1,]')) SELECT json_valid(s) AS r FROM t ORDER BY i",
             expected_reason: "JSON validity",

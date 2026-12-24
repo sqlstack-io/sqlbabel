@@ -68,6 +68,8 @@ pub enum DuckdbType {
     Hugeint,
     /// `UHUGEINT`, an unsigned 128-bit integer.
     Uhugeint,
+    /// `BIT`, a string of bits, which the ClickHouse writer holds as text of `0` and `1`.
+    Bit,
     /// `DECIMAL(precision, scale)`.
     Decimal {
         /// Digits in all.
@@ -143,6 +145,7 @@ impl Element {
             DuckdbType::Uuid => (15, 0, 0),
             DuckdbType::Float => (16, 0, 0),
             DuckdbType::Uhugeint
+            | DuckdbType::Bit
             | DuckdbType::List(_)
             | DuckdbType::Pairs(..)
             | DuckdbType::Array { .. }
@@ -210,6 +213,7 @@ impl DuckdbType {
             Self::Unsigned { .. } => "UBIGINT".to_owned(),
             Self::Hugeint => "HUGEINT".to_owned(),
             Self::Uhugeint => "UHUGEINT".to_owned(),
+            Self::Bit => "BIT".to_owned(),
             Self::Decimal { precision, scale } => format!("DECIMAL({precision},{scale})"),
             Self::Float => "FLOAT".to_owned(),
             Self::Double => "DOUBLE".to_owned(),
@@ -251,7 +255,7 @@ impl DuckdbType {
             | Self::Null => "INT64",
             Self::Decimal { .. } => "NUMERIC",
             Self::Float | Self::Double => "FLOAT64",
-            Self::Varchar | Self::Json | Self::Uuid => "STRING",
+            Self::Varchar | Self::Json | Self::Uuid | Self::Bit => "STRING",
             Self::Blob => "BYTES",
             Self::Date => "DATE",
             Self::Timestamp => "DATETIME",

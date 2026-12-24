@@ -609,6 +609,12 @@ pub const DATE_TEXT_LENGTH: usize = 10;
 pub const CLOCK_TEXT_LENGTH: usize = 8;
 /// The largest UTC offset, in hours, both engines read in a TIMESTAMPTZ's text.
 pub const MAX_OFFSET_HOURS: u32 = 15;
+/// The node kinds of the bitwise operators start with this.
+pub const BITWISE_PREFIX: &str = "bitwise_";
+/// The type name a cast to DuckDB's BIT carries.
+pub const BIT_TYPE_NAME: &str = "bit";
+/// The most bits a ClickHouse writer's BIT aggregate holds, one 64-bit word.
+pub const MAX_BIT_WORD: usize = 64;
 /// The operator that negates a case-insensitive regular-expression match.
 pub const NOT_IMATCH_OPERATOR: &str = "!~*";
 /// Minimum scale retained when Databricks reduces an over-wide decimal result.

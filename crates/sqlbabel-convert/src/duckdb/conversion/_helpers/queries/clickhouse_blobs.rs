@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{Input, unsupported};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_text::quoted_text;
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
 /// A DuckDB call reading or building a BLOB, or `None` when another rule owns `name`.
@@ -116,10 +117,21 @@ fn base64_text(text: &[u8]) -> bool {
         b'/' => Some(63),
         _ => None,
     };
-    text.len() % 4 == 0
+    text.len().is_multiple_of(4)
         && body.iter().all(|c| digit(c).is_some())
         && body
             .last()
             .and_then(digit)
             .is_none_or(|last| last & ((1 << unused_bits) - 1) == 0)
+}
+
+/// A BLOB as ClickHouse SQL: printable ASCII as a string literal, other bytes through `unhex`, since a ClickHouse literal must read as UTF-8.
+pub(crate) fn bytes_literal(bytes: &[u8]) -> String {
+    match std::str::from_utf8(bytes) {
+        Ok(text) if bytes.iter().all(|b| (b' '..=b'~').contains(b)) => quoted_text(text),
+        _ => {
+            let digits: String = bytes.iter().map(|b| format!("{b:02X}")).collect();
+            format!("unhex('{digits}')")
+        }
+    }
 }

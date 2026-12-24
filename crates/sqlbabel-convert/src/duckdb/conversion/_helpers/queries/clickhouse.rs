@@ -11,9 +11,12 @@ use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, unit_type};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
-    AGGREGATES, aggregate, window, within_group,
+    aggregate, cast_aggregate, is_aggregate, window, within_group,
 };
-use crate::duckdb::conversion::_helpers::queries::clickhouse_blobs::blob_call;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_bits::{
+    bit_call, bit_cast, bit_operator, is_bit,
+};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_blobs::{blob_call, bytes_literal};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_casts::{list_cast, text_cast};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     at_time_zone, boundaries, calendar_name, epoch_ms, extract, formatted, interval_cell,
@@ -33,7 +36,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
-    like_operator, nocase, quoted_text, text_call, text_operator, text_subscript, ungraphemed,
+    like_operator, nocase, text_call, text_operator, text_subscript, ungraphemed,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_times::{
     clock_text, time_diff, time_part, time_shift,
@@ -192,17 +195,6 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
         (Some(Constant::Bytes(bytes)), DuckdbType::Blob) => bytes_literal(bytes),
         _ => return Err(unsupported("literal")),
     })
-}
-
-/// A BLOB as ClickHouse SQL: printable ASCII as a string literal, other bytes through `unhex`, since a ClickHouse literal must read as UTF-8.
-fn bytes_literal(bytes: &[u8]) -> String {
-    match std::str::from_utf8(bytes) {
-        Ok(text) if bytes.iter().all(|b| (b' '..=b'~').contains(b)) => quoted_text(text),
-        _ => {
-            let digits: String = bytes.iter().map(|b| format!("{b:02X}")).collect();
-            format!("unhex('{digits}')")
-        }
-    }
 }
 
 pub(crate) fn temporal_text(sql: &str) -> Result<&str, Refusal> {
@@ -896,6 +888,7 @@ fn computed_cast(
             format!("accurateCast({sql}, 'Nullable(Int{bits})')")
         }
         (DuckdbType::Uuid, DuckdbType::Varchar) => format!("toString({sql})"),
+        (DuckdbType::Bit, DuckdbType::Varchar) => sql,
         _ => return Err(unsupported("cast")),
     };
     Ok((typed(&sql, dest)?, dest))
@@ -993,6 +986,9 @@ fn call(
             return Err(unsupported("struct_extract"));
         }
         return member(input, column, &key);
+    }
+    if let Some(converted) = bit_call(&name, list(call, "args"), input, log)? {
+        return Ok(converted);
     }
     if let (Some(op), [a, b]) = (Arith::function(&name), list(call, "args")) {
         return binary((&name, op), (a, b), input, log);
@@ -1276,6 +1272,9 @@ pub(crate) fn scalar(
         return Ok((input.column_sql(name)?, *ty));
     }
     match node_kind(node) {
+        Some(("cast", payload)) if is_bit(&payload["to"]) => {
+            return bit_cast(payload, input, log);
+        }
         Some((kind @ ("add" | "sub" | "mul" | "operator" | "mod" | "div"), payload)) => {
             return arithmetic(kind, payload, input, log);
         }
@@ -1287,7 +1286,12 @@ pub(crate) fn scalar(
             | "bitwise_left_shift"
             | "bitwise_right_shift"),
             payload,
-        )) => return numeric_operator(kind, payload, input, log),
+        )) => {
+            if let Some(converted) = bit_operator(kind, payload, input, log)? {
+                return Ok(converted);
+            }
+            return numeric_operator(kind, payload, input, log);
+        }
         Some(("neg", payload)) if literal(node, log).is_err() => {
             return numeric_operator("neg", payload, input, log);
         }
@@ -1840,11 +1844,12 @@ fn projection(
         {
             shadowed.push(name.clone());
         }
-        let (sql, ty) = if matches!(node_kind(value), Some(("function" | "aggregate_function", payload))
-            if payload["name"].as_str().is_some_and(|n| AGGREGATES.contains(&n.to_ascii_lowercase().as_str())))
-        {
+        let (sql, ty) = if is_aggregate(value) {
             aggregates += 1;
             aggregate(value, input, log, "")?
+        } else if let Some(cast) = cast_aggregate(value, input, log)? {
+            aggregates += 1;
+            cast
         } else if value.get("within_group").is_some() {
             aggregates += 1;
             within_group(value, input, log)?
@@ -1861,6 +1866,9 @@ fn projection(
             }
             scalar(value, input, log)?
         };
+        if ty == DuckdbType::Bit {
+            return Err(unsupported("BIT result"));
+        }
         items.push(format!("{sql} AS {}", quoted(&name)?));
         columns.push((name, ty));
     }

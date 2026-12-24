@@ -1,4 +1,10 @@
 [[signoff]]
+subject = "not-translatable:duckdb-catalog-and-file-readers"
+sha256 = "8678a73720fcfbb97dc2bc12a5b884ba127ae316cc2281af11d0cba8667bbec3"
+scope = "full"
+reviewed_utc = "2026-12-24T06:42:38Z"
+
+[[signoff]]
 subject = "not-translatable:duckdb-extensions"
 sha256 = "3332113eb80a781b88946e710cd3a8686feaf00650f4768a9a588e7c192b215b"
 scope = "full"

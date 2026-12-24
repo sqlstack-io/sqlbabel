@@ -197,7 +197,7 @@ fn unhexed(text: &str) -> Result<Vec<u8>, String> {
         b'A'..=b'F' => Ok(c - b'A' + 10),
         _ => Err(format!("`{text}` is not uppercase hex")),
     };
-    if text.len() % 2 != 0 {
+    if !text.len().is_multiple_of(2) {
         return Err(format!("`{text}` has an odd number of hex digits"));
     }
     text.as_bytes()
@@ -330,7 +330,7 @@ fn decoded(array: &dyn Array, kind: &Cells) -> Result<ArrayRef, String> {
         Cells::UInt128 => Arc::new(
             each(texts, uint128)?
                 .into_iter()
-                .map(|value| value.map(|n| i256::from_parts(n, 0)))
+                .map(|value| value.map(unsigned_wide))
                 .collect::<Decimal256Array>()
                 .with_precision_and_scale(UINT128_DIGITS, 0)
                 .map_err(|error| error.to_string())?,
@@ -441,6 +441,11 @@ fn int128(text: &str) -> Result<i128, String> {
         true => Ok(value),
         false => Err(beyond()),
     }
+}
+
+/// An unsigned 128-bit value as a 256-bit integer.
+fn unsigned_wide(n: u128) -> i256 {
+    i256::from_parts(n, 0)
 }
 
 /// A `UInt128` value's digits.
