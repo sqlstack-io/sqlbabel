@@ -34,6 +34,27 @@ fn given_guarded_sql_when_identifying_raises_then_ids_follow_the_expression_cont
             expected_same: true,
         },
         SameIdTestCase {
+            description: "operand markers do not change the ID either",
+            left: format!(
+                "\u{E000}fedcba9876543210o3.1\u{E001}{}\u{E000}fedcba9876543210/o3.1\u{E001}",
+                guarded("b")
+            ),
+            right: guarded("b"),
+            expected_same: true,
+        },
+        SameIdTestCase {
+            description: "a stray delimiter in a literal still tells expressions apart",
+            left: guarded("'\u{E000}x'"),
+            right: guarded("'\u{E000}y'"),
+            expected_same: false,
+        },
+        SameIdTestCase {
+            description: "text between delimiters that is not a marker still tells expressions apart",
+            left: guarded("'\u{E000}x\u{E001}'"),
+            right: guarded("'\u{E000}y\u{E001}'"),
+            expected_same: false,
+        },
+        SameIdTestCase {
             description: "an inner raise identified already does not change the outer ID",
             left: format!("COALESCE({}, {})", guarded("b"), raised("numeric_range: x")),
             right: format!(
