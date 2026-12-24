@@ -91,8 +91,9 @@ jobs:
           python -m scripts.check_protected_changes --changed-files "${RUNNER_TEMP}/changed.txt" \
             --comments "${RUNNER_TEMP}/comments.jsonl" --head "${head}"
 
-  # A comment event's checks attach to the default branch, so an approval dispatches this workflow
-  # on the pull request's branch, whose run reports Pull Request Metadata on the head.
+  # A comment event's checks attach to the default branch, and a dispatched run's check is not the
+  # pull request's, so an approval reruns the head's failed pull_request run instead: the rerun reads
+  # the comments again and replaces the check the pull request requires.
   recheck:
     name: Recheck after an approval
     if: >-
@@ -103,11 +104,18 @@ jobs:
       actions: write
       pull-requests: read
     steps:
-      - name: Dispatch Pull Request Metadata on the pull request's branch
+      - name: Rerun the head's failed Pull Request Metadata run
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.issue.number }}
         run: |
-          branch="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq .head.ref)"
-          gh workflow run pull-request-metadata.yml --repo "${GITHUB_REPOSITORY}" \
-            --ref "${branch}" -f pr_number="${PR_NUMBER}"
+          head="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq .head.sha)"
+          run="$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow pull-request-metadata.yml \
+            --event pull_request --commit "${head}" --limit 1 \
+            --json databaseId,status,conclusion \
+            --jq '.[] | select(.status == "completed" and .conclusion != "success") | .databaseId')"
+          if [[ -z "${run}" ]]; then
+            echo "no failed Pull Request Metadata run for ${head}"
+            exit 0
+          fi
+          gh run rerun "${run}" --repo "${GITHUB_REPOSITORY}" --failed
