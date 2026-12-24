@@ -35,6 +35,18 @@ fn given_a_query_when_tracing_lineage_then_values_rows_and_untraced_outputs_are_
             expected_rows_resolved: true,
         },
         LineageDetailTestCase {
+            description: "an aliased join group's columns trace to the member that offers each",
+            sql: "SELECT j.NAME, j.AMOUNT FROM (ORDERS AS o JOIN CUSTOMERS AS c ON o.CUSTOMER_ID = c.ID) AS j",
+            dialect: Dialect::DuckDB,
+            profile: &DUCKDB,
+            expected_outputs: &[
+                ("NAME", TransformKind::Direct, &["CUSTOMERS.NAME"], true),
+                ("AMOUNT", TransformKind::Direct, &["ORDERS.AMOUNT"], true),
+            ],
+            expected_row_sources: &[],
+            expected_rows_resolved: true,
+        },
+        LineageDetailTestCase {
             description: "DuckDB's WINDOW clause adds what the named window reads",
             sql: "SELECT SUM(amount) OVER w AS running FROM orders \
                   WINDOW w AS (PARTITION BY customer_id ORDER BY id)",
