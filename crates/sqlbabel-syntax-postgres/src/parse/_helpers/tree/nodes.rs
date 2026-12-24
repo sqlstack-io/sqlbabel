@@ -266,7 +266,7 @@ pub(crate) fn aggregate(
             quoted: function.quoted,
             ..Identifier::new(function.name)
         }],
-        false => function.qualified_name,
+        false => function.qualified_name.clone(),
     };
     Expression::AggregateFunction(Box::new(AggregateFunction {
         name_span: function.name_span,
@@ -275,6 +275,8 @@ pub(crate) fn aggregate(
         set_quantifier: SetQuantifier::from_distinct(distinct),
         filter,
         order_by,
+        qualified_name: function.qualified_name,
+        quoted: function.quoted,
         ..AggregateFunction::default()
     }))
 }

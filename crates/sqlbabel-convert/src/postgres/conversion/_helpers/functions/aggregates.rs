@@ -637,7 +637,7 @@ pub(crate) fn ordered_set(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
     let call = understood(
         call,
         "aggregate_function",
-        &["name", "args", "set_quantifier", "filter"],
+        &["name", "args", "set_quantifier", "filter", "quoted"],
     )?;
     let name = field(call, "name")
         .as_str()

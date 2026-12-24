@@ -98,8 +98,8 @@ fn given_a_clickhouse_journal_line_when_imported_then_only_case_outcomes_are_rec
             description: "rows of a type no other kind reads are recorded as text under its canonical name, which no DuckDB type equals",
             fields: json!({
                 "state": "SUCCEEDED",
-                "columns": [{"name": "r", "type_name": "Array(UInt8)"}],
-                "rows": [["[1, 2]"]],
+                "columns": [{"name": "r", "type_name": "Array(Array(UInt8))"}],
+                "rows": [["[[1, 2]]"]],
                 "row_count": 1,
             }),
             expected_import: Import {
@@ -107,8 +107,8 @@ fn given_a_clickhouse_journal_line_when_imported_then_only_case_outcomes_are_rec
                 errors: 0,
                 errno: None,
                 read_back: Some((
-                    vec!["ARRAY(UINT8)".to_owned()],
-                    vec![vec![CanonicalValue::Text("[1, 2]".to_owned())]],
+                    vec!["ARRAY(ARRAY(UINT8))".to_owned()],
+                    vec![vec![CanonicalValue::Text("[[1, 2]]".to_owned())]],
                 )),
                 pending_reason: None,
                 already_recorded: 1,

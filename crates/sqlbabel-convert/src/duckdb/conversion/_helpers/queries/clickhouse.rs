@@ -1,6 +1,7 @@
 //! Closed DuckDB queries. Type every input before UNION ALL and prove the order from its rows.
 
 use std::collections::BTreeSet;
+use std::num::FpCategory;
 
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -17,6 +18,10 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     last_day, parsed, shifted, truncated, utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_lists::list_call;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
+    float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
     like_operator, text_call, text_operator, text_subscript, ungraphemed,
 };
@@ -31,9 +36,6 @@ use crate::duckdb::conversion::constants::{
     JSON_INDEX_DIGITS, MICROS_PER_DAY, QUERY_RULE, TRY_STRPTIME_FUNCTION,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
-
-/// Why a DOUBLE compared with an integer stays refused.
-const MIXED_COMPARISON: &str = "the writer compares same-typed or integer operands only, and a DOUBLE compared with an integer needs DuckDB's rounding of the integer to DOUBLE, which ClickHouse's exact mixed comparison skips";
 
 pub(crate) fn unsupported(kind: &str) -> Refusal {
     refused(
@@ -118,6 +120,12 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
         (Some(Constant::Struct(known)), DuckdbType::Struct) => tuple(known)?,
         (Some(Constant::List(items)), DuckdbType::List(element)) => {
             let element = element.get();
+            if items
+                .iter()
+                .any(|item| matches!(item, Constant::Double(x) if x.classify() == FpCategory::Zero && x.is_sign_negative()))
+            {
+                return Err(unsupported("negative zero list"));
+            }
             let cells = items
                 .iter()
                 .map(|item| rendered(Some(item), element).and_then(|sql| typed(&sql, element)))
@@ -440,6 +448,8 @@ enum Arith {
     Mul,
     IntDiv,
     Mod,
+    Div,
+    Pow,
 }
 
 impl Arith {
@@ -450,6 +460,19 @@ impl Arith {
             "mul" => Some(Self::Mul),
             "operator" => Some(Self::IntDiv),
             "mod" => Some(Self::Mod),
+            "div" => Some(Self::Div),
+            _ => None,
+        }
+    }
+
+    /// The operator a DuckDB arithmetic function applies; `divide` is `//`.
+    fn function(name: &str) -> Option<Self> {
+        match name {
+            "add" => Some(Self::Add),
+            "subtract" => Some(Self::Sub),
+            "multiply" => Some(Self::Mul),
+            "divide" => Some(Self::IntDiv),
+            "pow" | "power" => Some(Self::Pow),
             _ => None,
         }
     }
@@ -615,7 +638,7 @@ fn integer(ops: &Operands, right: &str, ty: DuckdbType) -> Result<(String, Duckd
         Arith::Sub => "minus",
         Arith::Mul => "multiply",
         Arith::Mod => "modulo",
-        Arith::IntDiv => "intDiv",
+        Arith::IntDiv | Arith::Div | Arith::Pow => "intDiv",
     };
     Ok((typed(&format!("{func}({}, {right})", ops.left), ty)?, ty))
 }
@@ -626,18 +649,30 @@ fn arithmetic(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
-    let op = Arith::of(kind).ok_or_else(|| unsupported(kind))?;
+    let mut op = Arith::of(kind).ok_or_else(|| unsupported(kind))?;
     let (a, b) = if op == Arith::IntDiv {
         let pair = understood(payload, kind, &["this", "operator", "expression"])?;
         let var = understood(&field(pair, "operator")["var"], "var", &["this"])?;
-        if !matches!(field(var, "this").as_str(), Some("//")) {
-            return Err(unsupported(kind));
-        }
+        op = match field(var, "this").as_str() {
+            Some("//") => Arith::IntDiv,
+            Some("**" | "^") => Arith::Pow,
+            _ => return Err(unsupported(kind)),
+        };
         (field(pair, "this"), field(pair, "expression"))
     } else {
         let pair = understood(payload, kind, &["left", "right"])?;
         (field(pair, "left"), field(pair, "right"))
     };
+    binary((kind, op), (a, b), input, log)
+}
+
+/// DuckDB binary arithmetic of operands `a` and `b`, written as an operator or a function.
+fn binary(
+    (kind, op): (&str, Arith),
+    (a, b): (&Value, &Value),
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
     let (left, ty) = scalar(a, input, log)?;
     let shift = matches!(op, Arith::Add | Arith::Sub);
     let ops = Operands {
@@ -662,12 +697,26 @@ fn arithmetic(
     if ty == DuckdbType::Date && other == DuckdbType::INTEGER && shift {
         return shift_date(&ops, &right);
     }
-    if ty != other {
-        return Err(unsupported(kind));
+    if matches!(op, Arith::Div | Arith::Pow)
+        || ty == DuckdbType::Double
+        || other == DuckdbType::Double
+    {
+        let func = match op {
+            Arith::Add => "plus",
+            Arith::Sub => "minus",
+            Arith::Mul => "multiply",
+            Arith::Div | Arith::IntDiv => "divide",
+            Arith::Mod => "modulo",
+            Arith::Pow => "pow",
+        };
+        return float_arithmetic(func, (&ops.left, ty), (&right, other), &ops.pairs()?);
     }
-    if let DuckdbType::Decimal { precision, scale } = ty {
+    if let DuckdbType::Decimal { precision, scale } = ty
+        && ty == other
+    {
         return decimal(&ops, &right, precision, scale);
     }
+    let ty = wider(ty, other).ok_or_else(|| unsupported(kind))?;
     integer(&ops, &right, ty)
 }
 
@@ -688,6 +737,9 @@ fn cast(
     let dest = target_type(field(node, "to"))?;
     if dest == ty || (dest == DuckdbType::Varchar && matches!(ty, DuckdbType::Signed { .. })) {
         return Ok((typed(&sql, dest)?, dest));
+    }
+    if let Some(converted) = numeric_cast((&sql, ty), dest, &input.values(arg, log)?)? {
+        return Ok(converted);
     }
     let DuckdbType::Signed { bits } = dest else {
         return Err(unsupported(kind));
@@ -749,6 +801,9 @@ fn call(
             return Err(unsupported("struct_extract"));
         }
         return member(input, column, &key);
+    }
+    if let (Some(op), [a, b]) = (Arith::function(&name), list(call, "args")) {
+        return binary((&name, op), (a, b), input, log);
     }
     if list(call, "args").first().is_some_and(is_map) {
         return map_call(&name, list(call, "args"), input, log);
@@ -909,8 +964,14 @@ fn call(
             };
             Ok((format!("toBool({test})"), DuckdbType::Boolean))
         }
-        _ => text_call(&name, (&args, list(call, "args")), input, log)?
-            .ok_or_else(|| unsupported(&name)),
+        _ => match numeric_call(&name, (&args, list(call, "args")), input, log)?.map_or_else(
+            || list_call(&name, (&args, list(call, "args")), input, log),
+            |c| Ok(Some(c)),
+        )? {
+            Some(converted) => Ok(converted),
+            None => text_call(&name, (&args, list(call, "args")), input, log)?
+                .ok_or_else(|| unsupported(&name)),
+        },
     }
 }
 
@@ -944,11 +1005,24 @@ pub(crate) fn scalar(
         return Ok((input.column_sql(name)?, *ty));
     }
     match node_kind(node) {
-        Some((kind @ ("add" | "sub" | "mul" | "operator" | "mod"), payload)) => {
+        Some((kind @ ("add" | "sub" | "mul" | "operator" | "mod" | "div"), payload)) => {
             return arithmetic(kind, payload, input, log);
         }
         Some((
-            "and" | "or" | "not" | "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "between",
+            kind @ ("pos"
+            | "bitwise_not"
+            | "bitwise_and"
+            | "bitwise_or"
+            | "bitwise_left_shift"
+            | "bitwise_right_shift"),
+            payload,
+        )) => return numeric_operator(kind, payload, input, log),
+        Some(("neg", payload)) if literal(node, log).is_err() => {
+            return numeric_operator("neg", payload, input, log);
+        }
+        Some((
+            "and" | "or" | "not" | "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "between"
+            | "null_safe_eq" | "null_safe_neq",
             _,
         )) => {
             let sql = predicate(node, input, log)?;
@@ -1399,7 +1473,7 @@ fn map_call(
     }
 }
 
-/// DuckDB's 1-based element, from the end when negative; zero and NULL indexes read none, so refuse.
+/// DuckDB's 1-based element, from the end when negative, and NULL past either end, where ClickHouse reads the element type's default; zero and NULL indexes read none, so refuse.
 fn element_at(
     (list, element): (&str, Element),
     (index, node): (&str, &Value),
@@ -1414,9 +1488,11 @@ fn element_at(
         return Err(unsupported("list index"));
     }
     let ty = element.get();
-    Ok((typed(&format!("arrayElement({list}, {index})"), ty)?, ty))
+    let sql = format!("if(abs({index}) <= length({list}), arrayElement({list}, {index}), NULL)");
+    Ok((typed(&sql, ty)?, ty))
 }
 
+/// A condition. DuckDB compares an integer with a DOUBLE as the integer's DOUBLE, where ClickHouse compares exactly, so the integer reads as Float64.
 pub(crate) fn predicate(
     node: &Value,
     input: &Input,
@@ -1449,16 +1525,20 @@ pub(crate) fn predicate(
             let high = signed(field(test, "high"))?;
             Ok(format!("({x} BETWEEN {low} AND {high})"))
         }
-        "eq" | "neq" | "lt" | "lte" | "gt" | "gte" => {
+        "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "null_safe_eq" | "null_safe_neq" => {
             let pair = understood(payload, kind, &["left", "right"])?;
-            let (left, a) = scalar(field(pair, "left"), input, log)?;
-            let (right, b) = scalar(field(pair, "right"), input, log)?;
-            if matches!(
-                (a, b),
-                (DuckdbType::Double, DuckdbType::Signed { .. })
-                    | (DuckdbType::Signed { .. }, DuckdbType::Double)
-            ) {
-                return Err(refused(kind, MIXED_COMPARISON.to_owned()));
+            let (mut left, mut a) = scalar(field(pair, "left"), input, log)?;
+            let (mut right, mut b) = scalar(field(pair, "right"), input, log)?;
+            match (a, b) {
+                (DuckdbType::Double, DuckdbType::Signed { .. }) => {
+                    right = format!("toFloat64({right})");
+                    b = DuckdbType::Double;
+                }
+                (DuckdbType::Signed { .. }, DuckdbType::Double) => {
+                    left = format!("toFloat64({left})");
+                    a = DuckdbType::Double;
+                }
+                _ => {}
             }
             if a != b
                 && !matches!(
@@ -1469,6 +1549,8 @@ pub(crate) fn predicate(
                 return Err(unsupported(kind));
             }
             let op = match kind {
+                "null_safe_eq" => return Ok(format!("isNotDistinctFrom({left}, {right})")),
+                "null_safe_neq" => return Ok(format!("(NOT isNotDistinctFrom({left}, {right}))")),
                 "eq" => "=",
                 "neq" => "!=",
                 "lt" => "<",
@@ -1512,15 +1594,9 @@ fn joins(node: &Value) -> bool {
     }
 }
 
-/// ClickHouse arrays come back as text no comparator types, so lists stay inputs only.
+/// A closed query; a list result holds no NULL list, since ClickHouse has no NULL array and every list the writer builds refuses one.
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let (mut sql, columns) = statement(node, log)?;
-    if columns
-        .iter()
-        .any(|(_, ty)| matches!(ty, DuckdbType::List(_)))
-    {
-        return Err(unsupported("list result"));
-    }
     if columns.iter().any(|(_, ty)| *ty == DuckdbType::Struct) {
         return Err(unsupported("struct result"));
     }

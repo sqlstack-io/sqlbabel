@@ -198,3 +198,23 @@ fn lateral_alias(node: &Expression) -> Option<Span> {
     };
     lateral.alias_span.0
 }
+
+/// The first aggregate call's quoted mark, and its name's parts joined by dots when qualified.
+pub(crate) fn first_aggregate_name(statements: &[Expression]) -> Option<(bool, String)> {
+    statements
+        .iter()
+        .flat_map(|statement| statement.dfs())
+        .find_map(aggregate_name)
+}
+
+fn aggregate_name(node: &Expression) -> Option<(bool, String)> {
+    let Expression::AggregateFunction(call) = node else {
+        return None;
+    };
+    let parts: Vec<&str> = call
+        .qualified_name
+        .iter()
+        .map(|part| part.name.as_str())
+        .collect();
+    Some((call.quoted, parts.join(".")))
+}
