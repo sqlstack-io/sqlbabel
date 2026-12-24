@@ -31,6 +31,16 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "if(isNull(tupleElement(`src`.`w`, 1)), NULL, addMicroseconds(",
         },
         ConvertTestCase {
+            description: "string_split raises a named error on a NULL input, where DuckDB returns a NULL list ClickHouse cannot hold",
+            query: "WITH t(i,s) AS (VALUES (1,'a,b')) SELECT string_split(s, ',') AS r FROM t ORDER BY i",
+            expected_sql: "splitByString(',', ifNull(`src`.`s`, toString(throwIf(isNull(`src`.`s`), 'DuckDB returns a NULL list for this NULL input",
+        },
+        ConvertTestCase {
+            description: "json_keys raises a named error for a document without the path, where DuckDB returns a NULL list",
+            query: "WITH t(i,j) AS (VALUES (1,'{\"b\": {\"x\": 1}}'::JSON)) SELECT json_keys(j, '$.b') AS r FROM t ORDER BY i",
+            expected_sql: "throwIf(NOT ifNull(JSONHas(`src`.`j`, 'b'), 0), 'DuckDB returns a NULL list for a JSON document without this path",
+        },
+        ConvertTestCase {
             description: "a negative list index counts from the end and an index past either end reads NULL",
             query: "WITH t(i,x,n) AS (VALUES (1,[1,2,3],-1),(2,[NULL,5],4)) SELECT x[n] AS r FROM t ORDER BY i",
             expected_sql: "CAST(if(abs(`src`.`n`) <= length(`src`.`x`), arrayElement(`src`.`x`, `src`.`n`), NULL) AS Nullable(Int32))",
@@ -133,7 +143,7 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
         ConvertTestCase {
             description: "a regular-expression extraction wraps the pattern in a group, since ClickHouse's extractAll returns a pattern's first group",
             query: "WITH t(i,s) AS (VALUES (1,'a1b22')) SELECT regexp_extract_all(s, '[a-z]([0-9]+)') AS r FROM t ORDER BY i",
-            expected_sql: r"extractAllGroupsHorizontal(assumeNotNull(`src`.`s`), '(?-s)([a-z]([0-9]+))')[1]",
+            expected_sql: r"'DuckDB returns a NULL list for this NULL input, and ClickHouse has no NULL array'))), '(?-s)([a-z]([0-9]+))')[1]",
         },
         ConvertTestCase {
             description: "DuckDB divides integers as DOUBLEs with `/`",

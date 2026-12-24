@@ -7,7 +7,8 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, literal, typed, unsupported,
 };
-use crate::duckdb::conversion::constants::JSON_INDEX_DIGITS;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_lists::not_null;
+use crate::duckdb::conversion::constants::{CLICKHOUSE_NULL_KEYS_ERROR, JSON_INDEX_DIGITS};
 
 /// The start of a bare word DuckDB's JSON reader takes as NaN.
 const NAN_WORD: &str = "nan";
@@ -338,10 +339,14 @@ pub(crate) fn json_call(
             let texts = Element::of(DuckdbType::Varchar)
                 .map(DuckdbType::List)
                 .ok_or_else(|| unsupported(name))?;
-            return Ok(Some((
-                format!("JSONExtractKeys(assumeNotNull({j}){at})"),
-                texts,
-            )));
+            // DuckDB's keys of a document without the path are a NULL list, so that raises too; a path holding no object has [].
+            let document = match &has {
+                Some(has) => format!(
+                    "if(ifNull({has}, 0), assumeNotNull({j}), toString(throwIf(NOT ifNull({has}, 0), '{CLICKHOUSE_NULL_KEYS_ERROR}')))"
+                ),
+                None => not_null(j),
+            };
+            return Ok(Some((format!("JSONExtractKeys({document}{at})"), texts)));
         }
     };
     Ok(Some((typed(&sql, result)?, result)))
