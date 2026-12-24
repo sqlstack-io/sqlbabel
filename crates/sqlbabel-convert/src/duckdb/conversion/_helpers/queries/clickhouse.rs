@@ -36,6 +36,9 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
     float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_structs::{
+    is_row, row_tuple, struct_search,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
     like_operator, nocase, text_call, text_operator, text_subscript, ungraphemed,
 };
@@ -1003,6 +1006,9 @@ fn call(
         return Err(unsupported(&name));
     }
     let name = ungraphemed(name, list(call, "args").first(), input, log)?;
+    if let Some(converted) = struct_search(&name, list(call, "args"), input, log) {
+        return converted;
+    }
     if matches!(name.as_str(), "struct_extract")
         && let [record, index] = list(call, "args")
         && let Some(read) = row_field(record, index, input, log)?
@@ -1667,10 +1673,22 @@ fn joins(node: &Value) -> bool {
     }
 }
 
+/// Whether every struct column of a plain SELECT is built by `row(...)`, an unnamed tuple ClickHouse reads back; a named struct's tuple does not.
+fn row_results(node: &Value, columns: &Columns) -> bool {
+    let items: &[Value] = node["select"]["expressions"]
+        .as_array()
+        .map_or(&[], Vec::as_slice);
+    items.len() == columns.len()
+        && columns.iter().zip(items).all(|((_, ty), item)| {
+            *ty != DuckdbType::Struct
+                || is_row(item.get("alias").map_or(item, |alias| &alias["this"]))
+        })
+}
+
 /// A closed query; a list result holds no NULL list, since ClickHouse has no NULL array and every list the writer builds refuses one.
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let (mut sql, columns) = statement(node, log)?;
-    if columns.iter().any(|(_, ty)| *ty == DuckdbType::Struct) {
+    if columns.iter().any(|(_, ty)| *ty == DuckdbType::Struct) && !row_results(node, &columns) {
         return Err(unsupported("struct result"));
     }
     let joined = joins(node);
@@ -1919,6 +1937,8 @@ fn projection(
                 return Err(unsupported("grouped window"));
             }
             window(payload, input, log)?
+        } else if key.is_none() && is_row(value) {
+            row_tuple(value, input, log)?
         } else {
             if let Some(key) = key
                 && &column_of(value, &input.scope, unsupported)?.0 != key

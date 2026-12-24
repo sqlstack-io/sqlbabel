@@ -804,3 +804,37 @@ statements = [
   "translation/functions/text.string-split.toml#t014_null",
   "translation/functions/text.string-split.toml#t018_null",
 ]
+
+[[refused]]
+id = "null-struct"
+refusal = "SBL0002"
+construct = "node:NULL struct"
+reason = "A NULL struct in an input cell. ClickHouse has no nullable Tuple and rejects one, so convert refuses the input instead of returning a struct of NULL fields."
+receipts = [
+  "translation/expressions/struct.op-dot.toml#t002_null",
+  "translation/expressions/struct.op-dot.toml#t005_null",
+  "translation/expressions/struct.op-subscript.toml#t002_null",
+  "translation/expressions/struct.struct-type.toml#t002_null",
+  "translation/functions/struct.remap-struct.toml#t002_null",
+  "translation/functions/struct.struct-concat.toml#t002_null",
+  "translation/functions/struct.struct-extract-at.toml#t002_null",
+  "translation/functions/struct.struct-extract.toml#t002_null",
+  "translation/functions/struct.struct-insert.toml#t002_null",
+  "translation/functions/struct.struct-keys.toml#t002_null",
+  "translation/functions/struct.struct-update.toml#t002_null",
+  "translation/functions/struct.struct-values.toml#t002_null",
+]
+statements = [
+  "translation/expressions/struct.op-dot.toml#t002_null",
+  "translation/expressions/struct.op-dot.toml#t005_null",
+  "translation/expressions/struct.op-subscript.toml#t002_null",
+  "translation/expressions/struct.struct-type.toml#t002_null",
+  "translation/functions/struct.remap-struct.toml#t002_null",
+  "translation/functions/struct.struct-concat.toml#t002_null",
+  "translation/functions/struct.struct-extract-at.toml#t002_null",
+  "translation/functions/struct.struct-extract.toml#t002_null",
+  "translation/functions/struct.struct-insert.toml#t002_null",
+  "translation/functions/struct.struct-keys.toml#t002_null",
+  "translation/functions/struct.struct-update.toml#t002_null",
+  "translation/functions/struct.struct-values.toml#t002_null",
+]

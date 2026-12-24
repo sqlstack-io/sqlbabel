@@ -46,6 +46,10 @@ pub const FIXED_STRING_START: &str = "FIXEDSTRING(";
 pub const ARRAY_START: &str = "ARRAY(";
 /// How a canonical array's nullable element type starts, a wrapper that changes no element's text.
 pub const NULLABLE_ELEMENT_START: &str = "NULLABLE(";
+/// How a canonical tuple type starts.
+pub const TUPLE_START: &str = "TUPLE(";
+/// The name the comparator gives a recorded struct's unnamed field, before its position.
+pub const UNNAMED_FIELD: &str = "_field_";
 /// The canonical types kept as ClickHouse's text.
 pub const TEXT_TYPES: &[&str] = &["STRING", "UUID", "IPV4", "IPV6"];
 /// The canonical date types, written `YYYY-MM-DD`.

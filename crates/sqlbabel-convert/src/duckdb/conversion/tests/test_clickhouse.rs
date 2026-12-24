@@ -41,6 +41,16 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "throwIf(NOT ifNull(JSONHas(`src`.`j`, 'b'), 0), 'DuckDB returns a NULL list for a JSON document without this path",
         },
         ConvertTestCase {
+            description: "row builds an unnamed tuple of its typed members",
+            query: "WITH t(i,x,y) AS (VALUES (1,7::BIGINT,'x')) SELECT row(x, y) AS r FROM t ORDER BY i",
+            expected_sql: "SELECT tuple(CAST(`src`.`x` AS Nullable(Int64)), CAST(`src`.`y` AS Nullable(String))) AS `r`",
+        },
+        ConvertTestCase {
+            description: "struct_position of a text needle tests the VARCHAR members alone and finds none as NULL",
+            query: "WITH t(i,x,y) AS (VALUES (1,7::BIGINT,'x')) SELECT struct_position(row(x, y), 'x') AS r FROM t ORDER BY i",
+            expected_sql: "multiIf(ifNull(CAST(`src`.`y` AS Nullable(String)) = 'x', 0), 2, NULL)",
+        },
+        ConvertTestCase {
             description: "a negative list index counts from the end and an index past either end reads NULL",
             query: "WITH t(i,x,n) AS (VALUES (1,[1,2,3],-1),(2,[NULL,5],4)) SELECT x[n] AS r FROM t ORDER BY i",
             expected_sql: "CAST(if(abs(`src`.`n`) <= length(`src`.`x`), arrayElement(`src`.`x`, `src`.`n`), NULL) AS Nullable(Int32))",
@@ -253,6 +263,26 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "age reads the current time, which a recorded result cannot repeat",
             query: "WITH t(i,x) AS (VALUES (1,TIMESTAMP '2020-01-01 10:00:00')) SELECT age(x) AS r FROM t ORDER BY i",
             expected_reason: "age, which reads the current time",
+        },
+        RefuseTestCase {
+            description: "a cast of a row that changes a member's type has no tuple conversion yet",
+            query: "WITH t(i,x,y) AS (VALUES (1,7::BIGINT,'x')) SELECT CAST(ROW(x, y) AS TUPLE(INTEGER, VARCHAR)) AS r FROM t ORDER BY i",
+            expected_reason: "struct cast",
+        },
+        RefuseTestCase {
+            description: "DuckDB compares a numeric needle with numeric members by its own promotions",
+            query: "WITH t(i,x,y) AS (VALUES (1,7::BIGINT,'x')) SELECT struct_contains(row(x, y), 7) AS r FROM t ORDER BY i",
+            expected_reason: "struct search needle",
+        },
+        RefuseTestCase {
+            description: "a named struct's tuple does not read back as DuckDB's struct",
+            query: "WITH t(i,s) AS (VALUES (1,{'a': 1})) SELECT s AS r FROM t ORDER BY i",
+            expected_reason: "struct result",
+        },
+        RefuseTestCase {
+            description: "ClickHouse has no nullable tuple",
+            query: "WITH t(i,s) AS (VALUES (1,{'a': 1}),(2,NULL)) SELECT s.a AS r FROM t ORDER BY i",
+            expected_reason: "NULL struct",
         },
         RefuseTestCase {
             description: "DuckDB rejects a row field past the last one",

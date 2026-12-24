@@ -498,13 +498,32 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             ),
         },
         RecordedCellsTestCase {
-            description: "a Tuple is kept as text under its own name",
-            type_name: "Tuple(UInt8, String)",
-            cells: &[Some("[1, \"a\"]")],
+            description: "an unnamed Tuple decodes as DuckDB's unnamed struct, its fields named by position",
+            type_name: "Tuple(UInt8, Nullable(String))",
+            cells: &[Some("[1, null]")],
             expected_decoded: decoded(
-                "TUPLE(UINT8,STRING)",
+                "STRUCT<_field_1 UINT8, _field_2 STRING>",
+                DataType::Struct(
+                    vec![
+                        Field::new("_field_1", DataType::UInt8, true),
+                        Field::new("_field_2", DataType::Utf8, true),
+                    ]
+                    .into(),
+                ),
+                vec![CanonicalValue::Struct(vec![
+                    number(1, 0),
+                    CanonicalValue::Null,
+                ])],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a named Tuple is kept as text under its own name",
+            type_name: "Tuple(a UInt8, b String)",
+            cells: &[Some("{\"a\": 1, \"b\": \"x\"}")],
+            expected_decoded: decoded(
+                "TUPLE(AUINT8,BSTRING)",
                 DataType::Utf8,
-                vec![text("[1, \"a\"]")],
+                vec![text("{\"a\": 1, \"b\": \"x\"}")],
             ),
         },
         RecordedCellsTestCase {

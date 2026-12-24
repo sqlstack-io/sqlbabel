@@ -52,6 +52,12 @@ sha256 = "6d51563f9fed2898203ee23dbb4e677548a022291bd680a05f145513f9304b3c"
 scope = "full"
 reviewed_utc = "2026-12-24T08:44:18Z"
 
+[[signoff]]
+subject = "declared-convert-refusal:null-struct"
+sha256 = "b4c9b612125e0e6c466aff79632c0a9b428012981bbcc99f3df39c454234ce45"
+scope = "full"
+reviewed_utc = "2026-12-24T08:41:25Z"
+
 [limits."dd.ddl.alter-table.add-constraint.t001"]
 hash = "e95c20869a19c0e223ac1f44464e913f72ffd45b6bbd4513be628bd546bf2e4d"
 reason = "translation/ddl/alter-table.add-constraint.toml#e001: missing rule: a Memory table takes no ALTER TABLE ADD CONSTRAINT, and ClickHouse enforces no PRIMARY KEY, UNIQUE or FOREIGN KEY constraint"
