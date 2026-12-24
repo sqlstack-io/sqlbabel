@@ -218,3 +218,23 @@ fn aggregate_name(node: &Expression) -> Option<(bool, String)> {
         .collect();
     Some((call.quoted, parts.join(".")))
 }
+
+/// The variant name a type's debug text starts with.
+pub(crate) fn type_kind(debug: &str) -> String {
+    debug
+        .split(|character: char| !character.is_alphanumeric())
+        .next()
+        .unwrap_or_default()
+        .to_owned()
+}
+
+/// The expected error text when `error` contains it, else the whole error, so a mismatch shows it.
+pub(crate) fn error_names<'a>(
+    error: &'a str,
+    expected: Result<&'static str, &'static str>,
+) -> &'a str {
+    expected
+        .err()
+        .filter(|named| error.contains(named))
+        .unwrap_or(error)
+}
