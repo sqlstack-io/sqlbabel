@@ -438,6 +438,19 @@ fn given_sqlite_outputs_when_typing_then_only_one_storage_class_values_are_typed
             ],
         },
         SqliteOutputsTestCase {
+            description: "BINARY and VARBINARY have numeric affinity, unlike BLOB, SMALLINT and CHAR",
+            sql: "SELECT CAST(status AS BINARY) AS b, CAST(status AS VARBINARY(10)) AS v, \
+                  CAST(status AS BLOB) AS bl, CAST(status AS SMALLINT) AS s, \
+                  CAST(status AS CHAR(3)) AS c FROM orders",
+            expected_outputs: &[
+                ("b", None, Nullability::Unknown),
+                ("v", None, Nullability::Unknown),
+                ("bl", Some("BLOB"), Nullability::Unknown),
+                ("s", Some("INTEGER"), Nullability::Unknown),
+                ("c", Some("TEXT"), Nullability::Unknown),
+            ],
+        },
+        SqliteOutputsTestCase {
             description: "computed values have no one type, and a division can be NULL",
             sql: "SELECT SUM(quantity) AS s, quantity / 0 AS q, UPPER(status) AS u FROM orders",
             expected_outputs: &[

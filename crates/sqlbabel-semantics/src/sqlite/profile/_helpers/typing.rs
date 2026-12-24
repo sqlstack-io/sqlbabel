@@ -32,7 +32,7 @@ pub(crate) fn sqlite_cast_spelling(data_type: &DataType) -> Option<String> {
     let written: String = match data_type {
         DataType::TinyInt { .. } | DataType::SmallInt { .. } => INTEGER.to_owned(),
         DataType::Char { .. } => TEXT.to_owned(),
-        DataType::Blob | DataType::Binary { .. } | DataType::VarBinary { .. } => BLOB.to_owned(),
+        DataType::Blob => BLOB.to_owned(),
         other => rendered_type(other)?,
     };
     affinity(&written).map(str::to_owned)
