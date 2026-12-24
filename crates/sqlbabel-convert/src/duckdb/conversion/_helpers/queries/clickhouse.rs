@@ -788,6 +788,29 @@ fn named_operator(
     Ok((sql, ty))
 }
 
+/// A cast of a computed value, whose values are unknown, so only a cast that keeps every value or raises where DuckDB raises converts: an integer narrowed by ClickHouse's raising `accurateCast`, and a UUID's lowercase text.
+fn computed_cast(
+    payload: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let node = understood(payload, "cast", &["this", "to"])?;
+    if unit_type(field(node, "to")).is_some() {
+        return Err(unsupported("timestamp precision"));
+    }
+    let (sql, ty) = scalar(field(node, "this"), input, log)?;
+    let dest = target_type(field(node, "to"))?;
+    let sql = match (ty, dest) {
+        _ if ty == dest => sql,
+        (DuckdbType::Signed { .. } | DuckdbType::Unsigned { .. }, DuckdbType::Signed { bits }) => {
+            format!("accurateCast({sql}, 'Nullable(Int{bits})')")
+        }
+        (DuckdbType::Uuid, DuckdbType::Varchar) => format!("toString({sql})"),
+        _ => return Err(unsupported("cast")),
+    };
+    Ok((typed(&sql, dest)?, dest))
+}
+
 /// A cast of an input column, with every input value checked against the target range.
 fn cast(
     kind: &str,
@@ -1213,6 +1236,9 @@ pub(crate) fn scalar(
             if payload["this"].get("column").is_some() =>
         {
             return cast(kind, payload, input, log);
+        }
+        Some(("cast", payload)) if literal(&payload["this"], log).is_err() => {
+            return computed_cast(payload, input, log);
         }
         Some(("function", payload)) => return call(payload, input, log),
         Some(("at_time_zone", payload)) => return at_time_zone(payload, input, log),

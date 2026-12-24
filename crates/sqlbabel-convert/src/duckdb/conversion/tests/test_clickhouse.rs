@@ -190,6 +190,16 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             query: "WITH t(i,s) AS (VALUES (1,'-0.125'),(2,'1.005')) SELECT CAST(s AS DECIMAL(10,2)) AS r FROM t ORDER BY i",
             expected_sql: "CAST(round(toDecimal128(`src`.`s`, 3), 2) AS Nullable(Decimal(10, 2)))",
         },
+        ConvertTestCase {
+            description: "a computed UBIGINT narrows to BIGINT through accurateCast, which raises on overflow as DuckDB does",
+            query: "WITH t(i,x) AS (VALUES (1,2)) SELECT CAST(cardinality(MAP {'b': x, 'a': 4}) AS BIGINT) AS r FROM t ORDER BY i",
+            expected_sql: "accurateCast(",
+        },
+        ConvertTestCase {
+            description: "a list containment operator converts as the list function it stands for",
+            query: "WITH t(i,a,b) AS (VALUES (1,[1,2],[2])) SELECT a <@ b AS r FROM t ORDER BY i",
+            expected_sql: "toBool(hasAll(`src`.`b`, `src`.`a`))",
+        },
     ];
     for test_case in test_cases {
         let result = analyze_clickhouse(test_case.query);
