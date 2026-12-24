@@ -6,7 +6,7 @@ use sqlbabel_syntax::{DataType, Dialect};
 use crate::parsing::_helpers::guarded::{failure, guarded_options};
 use crate::parsing::constants::MAX_FUNCTION_CALL_DEPTH;
 
-/// The data type `text` names in `dialect`, such as `NUMBER(38, 0)` or `STRUCT<a INT64>`, read by the parser that reads the dialect's statements: its own crate when its feature is on, PostgreSQL's included, and the shared parser for Snowflake, DuckDB, SQLite and PostgreSQL without its feature; BigQuery, ClickHouse, Databricks and SQL Server without theirs are refused. Text after the type is an error, except one semicolon the shared parser allows.
+/// The data type `text` names in `dialect`, such as `NUMBER(38, 0)` or `STRUCT<a INT64>`, read by the dialect's own crate when its feature is on and by the shared parser for Snowflake and DuckDB; without their features, PostgreSQL and SQLite fall back to the shared parser, and BigQuery, ClickHouse, Databricks and SQL Server are refused. Text after the type is an error, except one semicolon the shared parser allows.
 pub fn parse_type(text: &str, dialect: Dialect) -> Result<DataType, ParseFailure> {
     match dialect {
         #[cfg(feature = "bigquery")]
@@ -20,6 +20,9 @@ pub fn parse_type(text: &str, dialect: Dialect) -> Result<DataType, ParseFailure
             .map_err(|error| located(text, error.message, error.position)),
         #[cfg(feature = "postgres")]
         Dialect::PostgreSQL => sqlbabel_syntax_postgres::parse_type(text)
+            .map_err(|error| located(text, error.message, error.position)),
+        #[cfg(feature = "sqlite")]
+        Dialect::SQLite => sqlbabel_syntax_sqlite::parse_type(text)
             .map_err(|error| located(text, error.message, error.position)),
         #[cfg(feature = "sqlserver")]
         Dialect::SqlServer => sqlbabel_syntax_sqlserver::parse_type(text)
@@ -50,6 +53,7 @@ fn at_least_line_one(text: &str, refusal: ParseFailure) -> ParseFailure {
     feature = "clickhouse",
     feature = "databricks",
     feature = "postgres",
+    feature = "sqlite",
     feature = "sqlserver"
 ))]
 /// A dialect parser's refusal `message` at byte `position` of `text`.

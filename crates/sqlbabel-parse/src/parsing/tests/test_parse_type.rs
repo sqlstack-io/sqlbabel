@@ -70,8 +70,8 @@ fn given_a_type_written_in_a_dialect_when_parsed_alone_then_it_reads_as_that_dia
             expected_type: Ok("Custom"),
         },
         ParseTypeTestCase {
-            description: "SQLite integer, with one trailing semicolon",
-            dialect: Dialect::SQLite,
+            description: "a shared-parser type with one trailing semicolon",
+            dialect: Dialect::DuckDB,
             text: "INTEGER;",
             expected_type: Ok("Int"),
         },
@@ -108,6 +108,48 @@ fn given_a_type_written_in_a_dialect_when_parsed_alone_then_it_reads_as_that_dia
             dialect: Dialect::Snowflake,
             text: "",
             expected_type: Err("line 1, column 1"),
+        },
+        #[cfg(feature = "sqlite")]
+        ParseTypeTestCase {
+            description: "SQLite three words naming one type",
+            dialect: Dialect::SQLite,
+            text: "UNSIGNED BIG INT",
+            expected_type: Ok("Custom"),
+        },
+        #[cfg(feature = "sqlite")]
+        ParseTypeTestCase {
+            description: "SQLite two words with a length",
+            dialect: Dialect::SQLite,
+            text: "VARYING CHARACTER(255)",
+            expected_type: Ok("Custom"),
+        },
+        #[cfg(feature = "sqlite")]
+        ParseTypeTestCase {
+            description: "SQLite two words SQLite reads with real affinity",
+            dialect: Dialect::SQLite,
+            text: "FLOATING POINT",
+            expected_type: Ok("Custom"),
+        },
+        #[cfg(feature = "sqlite")]
+        ParseTypeTestCase {
+            description: "SQLite comment-only text names no type",
+            dialect: Dialect::SQLite,
+            text: "-- none",
+            expected_type: Err("incomplete input"),
+        },
+        #[cfg(feature = "sqlite")]
+        ParseTypeTestCase {
+            description: "SQLite text after the type",
+            dialect: Dialect::SQLite,
+            text: "INTEGER;",
+            expected_type: Err("syntax error"),
+        },
+        #[cfg(feature = "sqlserver")]
+        ParseTypeTestCase {
+            description: "a SQL Server XML schema collection a statement keeps only as text",
+            dialect: Dialect::SqlServer,
+            text: "XML(CONTENT dbo.s)",
+            expected_type: Err("the type uses xml_schema_collection"),
         },
         ParseTypeTestCase {
             description: "a word after the type",
