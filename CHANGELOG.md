@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.146.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.145.0...v0.146.0) (2026-12-24)
+
+
+### Features
+
+* **duckdb:** convert DuckDB special DOUBLE inputs and lambdas to ClickHouse ([#1005](https://github.com/sqlstack-io/sqlbabel/issues/1005)) ([c11efc2](https://github.com/sqlstack-io/sqlbabel/commit/c11efc2ea478791064e0294b25a7f517cc7c9c5e))
+* read a standalone data type in each dialect ([#1007](https://github.com/sqlstack-io/sqlbabel/issues/1007)) ([cf1bde1](https://github.com/sqlstack-io/sqlbabel/commit/cf1bde1eab7b2a1115039a1091f8e6a40f811013))
+
 ## [0.145.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.144.0...v0.145.0) (2026-12-24)
 
 
