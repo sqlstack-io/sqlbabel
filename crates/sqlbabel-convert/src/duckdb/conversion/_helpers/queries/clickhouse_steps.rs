@@ -3,6 +3,9 @@
 /// ClickHouse's lowering of step `id`, or `None` when it has none.
 pub(crate) fn clickhouse_step(id: &str) -> Option<&'static str> {
     match id {
+        "snowflake.array_size" => {
+            Some("if(JSONType({array}) = 'Array', toDecimal32(JSONLength({array}), 0), NULL)")
+        }
         _ => None,
     }
 }
