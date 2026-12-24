@@ -12,5 +12,5 @@ pub fn marked(id: &str, operands: &[&str], log: &ProvenanceLog) -> Result<String
         .find(|step| step.id == id)
         .ok_or_else(|| format!("no step {id} is registered"))?;
     let (site, operands) = opened(step, operands, log)?;
-    Ok(closed(site, &(step.lowering)(&operands, log)))
+    Ok(closed(site, &(step.lowering)(&operands, log), log))
 }

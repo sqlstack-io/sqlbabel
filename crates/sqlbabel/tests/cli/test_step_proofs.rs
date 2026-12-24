@@ -6,6 +6,9 @@ use crate::test_types::{StepProofsTestCase, ThroughDuckdbTestCase};
 const INPUTS: &str =
     "[\"[1,2,3]\"]\n[null]\n[\"null\"]\n[\"[]\"]\n[\"{\\\"a\\\":[1]}\"]\n[\"\\\"[1]\\\"\"]\n";
 const MUTATIONS: &str = "[[mutation]]\nname = \"any length\"\nlowering = \"JSONLength({array})\"\n";
+/// A Snowflake query with one ARRAY_SIZE site.
+const ARRAY_SIZE_QUERY: &str = "SELECT ARRAY_SIZE(PARSE_JSON('[1,2,3]')) AS n";
+
 const PROVE: &[&str] = &[
     "prove",
     "--step",
@@ -111,24 +114,36 @@ fn given_a_step_site_when_converting_through_duckdb_then_only_the_writer_sees_th
     let test_cases = [
         ThroughDuckdbTestCase {
             description: "the DuckDB output is the block's SQL, byte for byte, with no marker or step call",
+            query: ARRAY_SIZE_QUERY,
             target: "duckdb",
             expected_stdout: "SELECT list_transform([json('[1,2,3]')], lambda a: (CASE WHEN json_type(a) = 'ARRAY' THEN CAST(json_array_length(a) AS DECIMAL(9,0)) END))[1] AS \"N\"",
             expected_mention: "converted",
         },
         ThroughDuckdbTestCase {
             description: "ClickHouse lowers the step over its operand instead of converting the block's lambda, then stops at the JSON literal",
+            query: ARRAY_SIZE_QUERY,
             target: "clickhouse",
             expected_stdout: "",
             expected_mention: "duckdb -> clickhouse: SQLBabel can't convert JSON yet",
         },
+        ThroughDuckdbTestCase {
+            description: "a literal spelling step markers beside a real site keeps its text",
+            query: "SELECT ARRAY_SIZE(PARSE_JSON('[1]')) AS a, '\u{E000}s0\u{E001}x\u{E000}/s0\u{E001}' AS t",
+            target: "duckdb",
+            expected_stdout: "SELECT list_transform([json('[1]')], lambda a: (CASE WHEN json_type(a) = 'ARRAY' THEN CAST(json_array_length(a) AS DECIMAL(9,0)) END))[1] AS \"A\", '\u{E000}s0\u{E001}x\u{E000}/s0\u{E001}' AS \"T\"",
+            expected_mention: "converted",
+        },
+        ThroughDuckdbTestCase {
+            description: "a literal holding a marker delimiter with no step converts",
+            query: "SELECT '\u{E000}ab' = '\u{E000}ab' AS r",
+            target: "duckdb",
+            expected_stdout: "SELECT ('\u{E000}ab' = '\u{E000}ab') AS \"R\"",
+            expected_mention: "converted",
+        },
     ];
     for test_case in test_cases {
         let dir = tempfile::tempdir().expect("temporary directory");
-        std::fs::write(
-            dir.path().join("q.sql"),
-            "SELECT ARRAY_SIZE(PARSE_JSON('[1,2,3]')) AS n",
-        )
-        .expect("query");
+        std::fs::write(dir.path().join("q.sql"), test_case.query).expect("query");
         let output = Command::new(env!("CARGO_BIN_EXE_sqlbabel"))
             .args(["convert", "--dialect", "snowflake", "--target"])
             .args([test_case.target, "--compact", "q.sql"])

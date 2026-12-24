@@ -681,6 +681,7 @@ pub(crate) struct StepProofsTestCase {
 
 pub(crate) struct ThroughDuckdbTestCase {
     pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
     pub(crate) target: &'static str,
     pub(crate) expected_stdout: &'static str,
     pub(crate) expected_mention: &'static str,
