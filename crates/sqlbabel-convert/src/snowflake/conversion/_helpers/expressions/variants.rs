@@ -21,7 +21,6 @@ use sqlbabel_blocks::variants::main::json_array_construct_compact::json_array_co
 use sqlbabel_blocks::variants::main::json_array_contains::json_array_contains;
 use sqlbabel_blocks::variants::main::json_array_except::json_array_except;
 use sqlbabel_blocks::variants::main::json_array_position::json_array_position;
-use sqlbabel_blocks::variants::main::json_array_size::json_array_size;
 use sqlbabel_blocks::variants::main::json_is_kind::json_is_kind;
 use sqlbabel_blocks::variants::main::json_is_typed::json_is_typed;
 use sqlbabel_blocks::variants::main::json_object_keys::json_object_keys;
@@ -1100,10 +1099,8 @@ fn array_size(node: &Value, construct: &Construct, site: Site<'_>) -> Result<Str
         ));
     }
     let array = counted_array(node, construct, site)?;
-    marked("snowflake.array_size", &[&array], log, |operands| {
-        json_array_size(&operands[0], log)
-    })
-    .map_err(|reason| missing(construct.clone(), reason))
+    marked("snowflake.array_size", &[&array], log)
+        .map_err(|reason| missing(construct.clone(), reason))
 }
 
 /// Only a direct constructor can distinguish undefined elements from JSON nulls.

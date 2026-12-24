@@ -20,6 +20,7 @@ pub(crate) const PAIR: Step = Step {
         },
     ],
     block: "duckdb.test_pair",
+    lowering: pair_lowering,
     result: outside,
     guards: &[],
     properties: &[],
@@ -32,6 +33,10 @@ fn outside(_: &[SnowflakeType]) -> Result<SnowflakeType, String> {
 /// The lowering the pair's block would give: `a` twice, as a guard and a value, and `b` once.
 pub(crate) fn lowered(a: &str, b: &str) -> String {
     format!("CASE WHEN {a} IS NULL THEN NULL ELSE len({b}) + {a} END")
+}
+
+fn pair_lowering(operands: &[String], _log: &ProvenanceLog) -> String {
+    lowered(&operands[0], &operands[1])
 }
 
 /// A marked site of the pair over `a` and `b`.
