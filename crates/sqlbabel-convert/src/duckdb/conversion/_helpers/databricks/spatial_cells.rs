@@ -2,7 +2,9 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::spatial::constants::GEOHASH_DIGITS;
-use sqlbabel_blocks::spatial::main::geohash_cell::{cell_contains, geohash_cell};
+use sqlbabel_blocks::spatial_reads::main::{
+    cell_contains::cell_contains, geohash_cell::geohash_cell,
+};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -27,30 +29,48 @@ const EDGE_GUARD: &str = "Geohash point near a cell edge or pole";
 const MAX_CELL: usize = 10;
 const MAX_HASH: usize = 20;
 const BITS_PER_DIGIT: u32 = 5;
+/// The latitude of a pole, where the reader refuses a cell.
+const POLE: f64 = 90.0;
+/// Source positions, which matching ignores.
+const SPAN: &str = "span";
 
-/// Whether `tree` is `template` with each slot standing for one consistent subtree.
-fn unify(template: &Value, tree: &Value, slots: &[Value], bound: &mut [Option<Value>]) -> bool {
+/// `bound` extended so `tree` is `template` with each slot standing for one consistent subtree.
+pub(super) fn unify(
+    (template, tree): (&Value, &Value),
+    slots: &[Value],
+    mut bound: Vec<Option<Value>>,
+) -> Option<Vec<Option<Value>>> {
     if let Some(i) = slots.iter().position(|slot| same(template, slot)) {
-        return match &bound[i] {
-            Some(value) => same(value, tree),
-            None => {
-                bound[i] = Some(tree.clone());
-                true
-            }
-        };
+        match &bound[i] {
+            Some(value) if !same(value, tree) => return None,
+            Some(_) => {}
+            None => bound[i] = Some(tree.clone()),
+        }
+        return Some(bound);
     }
     match (template, tree) {
         (Value::Object(x), Value::Object(y)) => {
-            x.len() == y.len()
-                && x.iter().all(|(k, v)| {
-                    y.get(k)
-                        .is_some_and(|w| k == "span" || unify(v, w, slots, bound))
-                })
+            if x.len() != y.len() {
+                return None;
+            }
+            for (key, value) in x {
+                let other = y.get(key)?;
+                if key != SPAN {
+                    bound = unify((value, other), slots, bound)?;
+                }
+            }
+            Some(bound)
         }
         (Value::Array(x), Value::Array(y)) => {
-            x.len() == y.len() && x.iter().zip(y).all(|(v, w)| unify(v, w, slots, bound))
+            if x.len() != y.len() {
+                return None;
+            }
+            for (value, other) in x.iter().zip(y) {
+                bound = unify((value, other), slots, bound)?;
+            }
+            Some(bound)
         }
-        _ => template == tree,
+        _ => (template == tree).then_some(bound),
     }
 }
 
@@ -61,11 +81,10 @@ fn find(
     template: &Value,
     slots: &[Value],
 ) -> Option<(String, Vec<Value>)> {
-    let mut bound = vec![None; slots.len()];
-    if unify(template, tree, slots, &mut bound) {
+    if let Some(bound) = unify((template, tree), slots, vec![None; slots.len()]) {
         return Some((
             path.to_owned(),
-            bound.into_iter().collect::<Option<Vec<_>>>()?,
+            bound.into_iter().collect::<Option<Vec<Value>>>()?,
         ));
     }
     match tree {
@@ -128,7 +147,7 @@ fn contained(hash: &str, precision: usize, (x, y): (&str, &str)) -> String {
         return raise(CELL_GUARD);
     };
     let edge = raise(EDGE_GUARD);
-    if s <= -90.0 || n >= 90.0 {
+    if s <= -POLE || n >= POLE {
         return edge;
     }
     let (w, e, s, n) = (
@@ -172,10 +191,12 @@ pub(super) fn cell_containment(
     let [column, size, x, y] = bound.as_slice() else {
         return Err(invalid());
     };
-    let precision = size["literal"]["value"]
-        .as_str()
-        .and_then(|v| v.parse::<usize>().ok())
-        .ok_or_else(invalid)?;
+    let Some(text) = size["literal"]["value"].as_str() else {
+        return Err(invalid());
+    };
+    let Ok(precision) = text.parse::<usize>() else {
+        return Err(invalid());
+    };
     let column = column.get("column").ok_or_else(invalid)?;
     let (key, DuckdbType::Varchar) = bound_column(column, input)? else {
         return Err(invalid());

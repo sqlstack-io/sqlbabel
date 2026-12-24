@@ -1,16 +1,8 @@
-//! A geography geohash cell and whether it contains a literal point.
+//! `cell_contains`: whether a geohash cell contains a literal point.
 
 use crate::raises::main::raised::raised;
 use crate::spatial::constants::GEOHASH_DIGITS;
 use crate::spatial::main::geohash_axis::geohash_axis;
-
-/// The cell's geohash, cut to `precision` characters; longer or malformed text raises.
-pub fn geohash_cell(hash: &str, precision: &str) -> String {
-    let guard = raised("Expected a lowercase geohash cell of at most ten characters");
-    format!(
-        "list_transform([{hash}],lambda h: CASE WHEN h IS NULL THEN NULL WHEN regexp_full_match(h,'[0-9bcdefghjkmnpqrstuvwxyz]{{1,20}}') AND least(len(h),{precision})<=10 THEN left(h,{precision}) ELSE CAST({guard} AS VARCHAR) END)[1]"
-    )
-}
 
 /// Exclude the strip between each horizontal edge's endpoint latitude and its midpoint extreme.
 pub fn cell_contains(cell: &str, x: &str, y: &str) -> String {

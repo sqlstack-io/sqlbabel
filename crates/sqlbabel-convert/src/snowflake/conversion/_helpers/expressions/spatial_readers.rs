@@ -7,13 +7,12 @@ use sqlbabel_blocks::spatial::main::bounds::bounds;
 use sqlbabel_blocks::spatial::main::coordinates::coordinates;
 use sqlbabel_blocks::spatial::main::geohash::geohash as decode_geohash;
 use sqlbabel_blocks::spatial::main::geohash_axis::geohash_axis;
-use sqlbabel_blocks::spatial::main::geohash_cell::{
-    cell_contains as contains_formula, geohash_cell,
-};
-use sqlbabel_blocks::spatial::main::mercator::{mercator, target_srid};
 use sqlbabel_blocks::spatial::main::{
     buffer::buffer, centre_or_box::centre_or_box, overlay::overlay,
 };
+use sqlbabel_blocks::spatial_reads::main::cell_contains::cell_contains as contains_formula;
+use sqlbabel_blocks::spatial_reads::main::geohash_cell::geohash_cell;
+use sqlbabel_blocks::spatial_reads::main::{mercator::mercator, target_srid::target_srid};
 use sqlbabel_diagnostics::failures::constants::INVALID_GEOHASH_PRECISION;
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::models::Refusal;

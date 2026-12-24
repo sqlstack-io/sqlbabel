@@ -408,7 +408,6 @@ MAP_INSERT_SITE: str = (
     r"map_contains\(entry\[1\], entry\[2\]\) THEN CAST\(CAST\(CAST\("
     r"'sqlbabel:100103#([a-f0-9]{12}): )"
 )
-# A base64 decode of one text literal; the guard fires only when the literal fails the pattern.
 BASE64_LITERAL_SITE: str = (
     r"list_transform\(\['((?:[^'\\]|'')*)'\], lambda src: CASE WHEN src IS NOT NULL THEN coalesce\("
     r"list_transform\(\[replace\(src, chr\(10\), ''\)\], lambda base64_text: CASE WHEN "
@@ -434,17 +433,14 @@ CLOSED_TEXT_ELSE: str = "ELSE CAST(RAISE_ERROR('a text outside the closed input'
 PARSE_LAMBDAS: tuple[str, ...] = ("number_trimmed", "float_trimmed")
 PARSE_INPUT: str = r"list_transform\(\[trim\((.*?), \(' ' \|\| chr\(9\)"
 LITERAL_TEXT: str = r"'(?:[^']|'')*'"
-# The reader's guard on a nonzero literal divisor of 1000, as in a metres-to-kilometres conversion.
 THOUSANDS_DIVISION: str = (
     r"CASE WHEN CAST\(CAST\(1000 AS DECIMAL\(4,0\)\) AS DOUBLE\) = 0 THEN "
     r"CAST\(CAST\('sqlbabel:100051#([a-f0-9]{12}): Division by zero' AS INTEGER\)"
 )
-# The reader's azimuth guard, which fires only when an operand has more than one point.
 TWO_POINTS: str = (
     r"CASE WHEN len\(p\)<>1 OR len\(q\)<>1 THEN "
     r"CAST\(CAST\('sqlbabel:100344#([a-f0-9]{12}): Expected two points' AS INTEGER\)"
 )
-# A trailing all-NULL integer column, such as a target reference, which no shape parse reads.
 NULL_NUMBER_COLUMN: str = r', CAST\(NULL AS DECIMAL\(\d+,0\)\) AS "[A-Z]\w*"$'
 CONSTANT_NUMBER: str = r"SELECT CAST\('-?\d+(?:\.\d+)?' AS DECIMAL\(\d+,\d+\)\) AS `\w+`"
 MAX_ZIP_FIELDS: int = 9

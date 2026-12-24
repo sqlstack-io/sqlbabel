@@ -193,8 +193,7 @@ fn answer(name: &str, on_sphere: bool, a: &Shape, b: &Shape) -> Result<Answer, R
     }
 }
 
-/// Reads ST_CONTAINS, ST_COVERS, ST_INTERSECTS and ST_DISJOINT, or their null test, per literal pair,
-/// then the measures.
+/// Reads ST_CONTAINS, ST_COVERS, ST_INTERSECTS, ST_DISJOINT, their null test, then the measures, per literal pair.
 pub(super) fn relation(
     node: &Value,
     input: &DatabricksInput,
@@ -257,7 +256,7 @@ pub(super) fn relation(
         );
         return Ok(Some((sql, DuckdbType::Boolean)));
     }
-    measured(&tree, node, (input, log), on_sphere, (&left, &right))
+    measured((&tree, node), (input, log), on_sphere, (&left, &right))
 }
 
 /// A JSON pointer to the first node of `tree` equal to `expected`.
@@ -278,21 +277,27 @@ fn find(tree: &Value, expected: &Value, path: &str) -> Option<String> {
 }
 
 /// Every integer literal in `tree`, the candidates for a distance threshold.
-fn integers(tree: &Value, found: &mut Vec<i64>) {
+fn integers(tree: &Value) -> Vec<i64> {
+    let mut found: Vec<i64> = Vec::new();
     match tree {
-        Value::Array(items) => items.iter().for_each(|item| integers(item, found)),
+        Value::Array(items) => {
+            for item in items {
+                found.extend(integers(item));
+            }
+        }
         Value::Object(fields) => {
-            if let Some(value) = fields
-                .get("literal")
-                .and_then(|l| l["value"].as_str())
-                .and_then(|v| v.parse().ok())
+            if let Some(text) = fields.get("literal").and_then(|l| l["value"].as_str())
+                && let Ok(value) = text.parse::<i64>()
             {
                 found.push(value);
             }
-            fields.values().for_each(|value| integers(value, found));
+            for value in fields.values() {
+                found.extend(integers(value));
+            }
         }
         _ => {}
     }
+    found
 }
 
 /// The reader's ST_DWITHIN over its great-circle distance.
@@ -385,16 +390,14 @@ fn within((a, b): (&Shape, &Shape), radius: i64) -> Result<String, Refusal> {
 
 /// Reads ST_AZIMUTH, ST_DISTANCE or ST_DWITHIN per literal pair, inside whatever reads the result.
 fn measured(
-    tree: &Value,
-    node: &Value,
+    (tree, node): (&Value, &Value),
     (input, log): (&DatabricksInput, &ProvenanceLog),
     on_sphere: bool,
     (left, right): (&Side, &Side),
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
     let [lhs, rhs] = OPERANDS;
     let distance = reader_relation(DISTANCE, lhs, rhs, on_sphere);
-    let mut radii = Vec::new();
-    integers(tree, &mut radii);
+    let radii: Vec<i64> = integers(tree);
     let mut reads: Vec<(Value, Option<i64>, &str)> = Vec::new();
     if on_sphere {
         for radius in radii {

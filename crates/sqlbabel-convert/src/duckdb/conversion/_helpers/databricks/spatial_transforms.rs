@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::spatial::main::mercator::{mercator, target_srid};
+use sqlbabel_blocks::spatial_reads::main::{mercator::mercator, target_srid::target_srid};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -23,6 +23,7 @@ const TARGET: &str = "transform_target";
 /// The target reference inside the reader's `row(shape, target)` pair.
 const PAIR_TARGET: &str = "/subscript/this/function/args/0/array/expressions/0/function/args/1";
 const WEB_MERCATOR: i32 = 3857;
+const SRID_READ: &str = "ST_SRID";
 const GEOGRAPHIC: i32 = 4326;
 const MAX_LONGITUDE: u32 = 180;
 const MAX_LATITUDE: u32 = 85;
@@ -70,7 +71,7 @@ fn find(
 }
 
 /// The reader's Mercator value of one literal point, or its domain guard.
-fn projected(reader: &str, explicit: bool, srid: i32, p: &[(i32, i32)], ty: &str) -> String {
+fn projected((reader, explicit): (&str, bool), srid: i32, p: &[(i32, i32)], ty: &str) -> String {
     let in_domain = (srid == GEOGRAPHIC || (explicit && srid == 0))
         && matches!(p, [(x, y)] if x.unsigned_abs() <= MAX_LONGITUDE && y.unsigned_abs() <= MAX_LATITUDE);
     match (in_domain, reader, p) {
@@ -91,10 +92,10 @@ pub(super) fn transformed(
     if geo {
         return Ok(None);
     }
-    let mut reads = Vec::new();
+    let mut reads: Vec<(Value, &str, bool)> = Vec::new();
     for explicit in [false, true] {
         for reader in ["ST_X", "ST_Y", "ST_SRID"] {
-            let ty = if reader == "ST_SRID" {
+            let ty = if reader == SRID_READ {
                 "DECIMAL(38,0)"
             } else {
                 "DOUBLE"
@@ -130,7 +131,9 @@ pub(super) fn transformed(
     for literal in distinct {
         let p = vertices(literal, false)?;
         let value = match (&read, &target) {
-            (Read::Mercator(reader, explicit), _) => projected(reader, *explicit, id, &p, sql_type),
+            (Read::Mercator(reader, explicit), _) => {
+                projected((reader, *explicit), id, &p, sql_type)
+            }
             (Read::Target(_), Some(target)) if id == GEOGRAPHIC => {
                 let message = tagged(node, UNSUPPORTED).ok_or_else(invalid)?;
                 format!(
