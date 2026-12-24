@@ -73,6 +73,12 @@ fn write_receipt(dir: &Path, receipt: &StepReceipt) {
     std::fs::write(dir.join("receipt.json"), text).expect("the receipt is written");
 }
 
+/// Writes a valid proof of `test.pair` for ClickHouse, with lowering `a / b`, into `dir`.
+pub(crate) fn wrote_valid_proof(dir: &Path) {
+    std::fs::create_dir_all(dir).expect("the proof directory");
+    write_receipt(dir, &hashed(valid_proof(dir)));
+}
+
 /// Why checking a valid proof fails once `edited` changes its hashed receipt and `overwritten` files are rewritten; `None` when it proves the step.
 pub(crate) fn checked_reason(
     edited: fn(StepReceipt) -> StepReceipt,

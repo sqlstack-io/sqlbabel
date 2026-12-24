@@ -2,6 +2,7 @@
 
 use sqlbabel_blocks::steps::constants::STEP_WRITERS;
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
+use sqlbabel_convert::duckdb::analysis::main::step_lowering::step_lowering;
 use sqlbabel_evidence::steps::main::step_problems::step_problems;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
@@ -773,7 +774,8 @@ pub(crate) fn step_proofs_command(
     stderr: &mut dyn Write,
 ) -> ExitCode {
     let ids: Vec<&str> = all_steps().iter().map(|step| step.id).collect();
-    let problems: Vec<String> = step_problems(&arguments.evidence, (&ids, STEP_WRITERS));
+    let problems: Vec<String> =
+        step_problems(&arguments.evidence, (&ids, STEP_WRITERS), step_lowering);
     for problem in &problems {
         let _ = writeln!(stderr, "sqlbabel step-proofs: {problem}");
     }

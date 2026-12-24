@@ -1,8 +1,21 @@
 use crate::steps::main::step_problems::step_problems;
-use crate::steps::tests::test_types::StepProblemsTestCase;
+use crate::steps::tests::helpers::wrote_valid_proof;
+use crate::steps::tests::test_types::{BoundLoweringTestCase, StepProblemsTestCase};
 
 const REFUSED: &str = "[[refusal]]\nstep = \"test.double\"\nreason = \"no lowering yet\"\n";
 const WRITERS: &[&str] = &["bigquery", "clickhouse", "databricks"];
+
+fn no_lowering(_writer: &str, _step: &str) -> Option<String> {
+    None
+}
+
+fn proven_lowering(_writer: &str, _step: &str) -> Option<String> {
+    Some("a / b".to_owned())
+}
+
+fn changed_lowering(_writer: &str, _step: &str) -> Option<String> {
+    Some("a / nullIf(b, 0)".to_owned())
+}
 
 #[test]
 fn given_step_evidence_when_checking_step_proofs_then_every_registered_step_needs_a_proof_or_refusal_per_writer()
@@ -61,7 +74,46 @@ fn given_step_evidence_when_checking_step_proofs_then_every_registered_step_need
             std::fs::create_dir_all(path.parent().expect("a parent")).expect("directory");
             std::fs::write(path, text).expect("the file is written");
         }
-        let problems = step_problems(evidence.path(), (&["test.double"], WRITERS));
+        let problems = step_problems(evidence.path(), (&["test.double"], WRITERS), no_lowering);
+        assert_eq!(
+            problems, test_case.expected_problems,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_valid_proof_when_the_writer_lowering_changes_then_the_proof_no_longer_counts() {
+    let test_cases = [
+        BoundLoweringTestCase {
+            description: "the writer still lowers the step as proven",
+            lowering: proven_lowering,
+            expected_problems: vec![],
+        },
+        BoundLoweringTestCase {
+            description: "the writer now lowers the step differently",
+            lowering: changed_lowering,
+            expected_problems: vec![
+                "clickhouse: test.pair's proof is of a lowering other than the writer's current one",
+            ],
+        },
+        BoundLoweringTestCase {
+            description: "the writer no longer lowers the step",
+            lowering: no_lowering,
+            expected_problems: vec![
+                "clickhouse: test.pair is proven, but the writer has no lowering of it",
+            ],
+        },
+    ];
+    for test_case in test_cases {
+        let evidence = tempfile::tempdir().expect("temporary directory");
+        wrote_valid_proof(&evidence.path().join("steps/clickhouse/test.pair"));
+        let problems = step_problems(
+            evidence.path(),
+            (&["test.pair"], &["clickhouse"]),
+            test_case.lowering,
+        );
         assert_eq!(
             problems, test_case.expected_problems,
             "{}",
