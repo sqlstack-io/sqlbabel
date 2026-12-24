@@ -241,9 +241,9 @@ CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "d9be7d68a086fefb87993671e130374c2df113edc0a04782d55eacceae805d90"
+ROUTE_REPLAY: str = "8ae55c22331cbfffdeba7db25835886e01df7bf2119446d26d8602fb122833d8"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
-ROUTE_OBSERVATIONS: str = "a5b5be8c532cb94ca0cd302530733f5531c62f9553956875127c9fc58866c2eb"
+ROUTE_OBSERVATIONS: str = "c83d7000e39a02f2a143523eb6a1a284201ab3b9817e3635ceb3170296087dde"
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"
 FROZEN_PERCENTILE: str = "f28f371438c4ac88435dab591cd461cc9b47957ee669ee1e53538d62616ccba3"
