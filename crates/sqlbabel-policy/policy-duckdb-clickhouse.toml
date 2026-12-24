@@ -43,6 +43,16 @@ duckdb = "UINTEGER"
 reason = "Both are unsigned 32-bit integers."
 
 [[comparator.type_equality]]
+snowflake = "UINT16"
+duckdb = "USMALLINT"
+reason = "Both are unsigned 16-bit integers."
+
+[[comparator.type_equality]]
+snowflake = "UINT8"
+duckdb = "UTINYINT"
+reason = "Both are unsigned 8-bit integers."
+
+[[comparator.type_equality]]
 snowflake = "INT128"
 duckdb = "DECIMAL(38,0)"
 reason = "DuckDB exports HUGEINT sums as DECIMAL(38,0). The closed inputs keep every sum within the recorder's 38-digit range."
@@ -66,6 +76,11 @@ reason = "Compare UTF-8 text byte for byte."
 snowflake = "STRING"
 duckdb = "JSON"
 reason = "Compare JSON text byte for byte; the writer reads only documents both engines print alike."
+
+[[comparator.type_equality]]
+snowflake = "UUID"
+duckdb = "VARCHAR"
+reason = "DuckDB records a UUID as its lowercase hyphenated text, which is how ClickHouse prints a UUID."
 
 [[comparator.type_equality]]
 snowflake = "DECIMAL(p,s)"

@@ -1,0 +1,217 @@
+//! DuckDB casts of VARCHAR input to typed values over a ClickHouse input.
+//!
+//! ClickHouse reads a malformed or out-of-range string as NULL where DuckDB raises an error, so every known value must take a spelling that both engines parse to the same value.
+
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::queries::clickhouse::{typed, unsupported};
+use crate::duckdb::conversion::constants::CLICKHOUSE_TEXT_DOUBLE;
+use crate::duckdb::conversion::models::{Constant, DuckdbType};
+
+/// The first and last years ClickHouse's `Date32` and `DateTime64` hold.
+const YEARS: std::ops::RangeInclusive<u32> = 1900..=2299;
+
+/// The most significant digits and the largest power of ten a DOUBLE spelling may have, within which the spelling is a whole number below 2^53 scaled by an exact power of ten.
+const EXACT_DIGITS: usize = 15;
+const EXACT_POWER: i32 = 22;
+
+/// A cast of the VARCHAR column `sql` to `dest`, or `None` when another rule owns `dest`.
+pub(crate) fn text_cast(
+    sql: &str,
+    dest: DuckdbType,
+    values: &[Constant],
+    lenient: bool,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    if !matches!(
+        dest,
+        DuckdbType::Unsigned { .. }
+            | DuckdbType::Hugeint
+            | DuckdbType::Double
+            | DuckdbType::Decimal { .. }
+            | DuckdbType::Boolean
+            | DuckdbType::Date
+            | DuckdbType::Timestamp
+            | DuckdbType::TimestampTz
+            | DuckdbType::Uuid
+    ) {
+        return Ok(None);
+    }
+    let kind = if lenient { "try_cast" } else { "cast" };
+    let mut fraction = 0;
+    for value in values {
+        let text = match value {
+            Constant::Null => continue,
+            Constant::Text(text) => text.as_str(),
+            _ => return Err(unsupported(kind)),
+        };
+        let integral = matches!(dest, DuckdbType::Unsigned { .. } | DuckdbType::Hugeint);
+        if lenient && integral && text.bytes().all(|b| b.is_ascii_alphabetic()) && !text.is_empty()
+        {
+            continue;
+        }
+        let fits = match dest {
+            DuckdbType::Unsigned { bits } => {
+                digits(text).then(|| text.parse::<u128>().is_ok_and(|n| n < 1_u128 << bits))
+            }
+            DuckdbType::Hugeint => {
+                let magnitude = text.strip_prefix('-').unwrap_or(text);
+                digits(magnitude).then(|| magnitude.trim_start_matches('0').len() <= 38)
+            }
+            DuckdbType::Double => Some(exact_double(text)),
+            DuckdbType::Decimal { precision, scale } => decimal(text).map(|(whole, places)| {
+                fraction = fraction.max(places);
+                // Rounding away digits past the scale may carry into a new whole digit.
+                let kept = whole + usize::from(scale) + usize::from(places > usize::from(scale));
+                kept <= usize::from(precision) && whole + places <= 38
+            }),
+            DuckdbType::Boolean => Some(matches!(
+                text.to_ascii_lowercase().as_str(),
+                "true" | "false" | "t" | "f" | "yes" | "no" | "y" | "n" | "1" | "0"
+            )),
+            DuckdbType::Date => Some(date(text)),
+            DuckdbType::Timestamp => Some(timestamp(text, 9).is_some_and(str::is_empty)),
+            DuckdbType::TimestampTz => Some(timestamp(text, 6).is_some_and(offset)),
+            DuckdbType::Uuid => Some(uuid(text)),
+            _ => None,
+        };
+        match fits {
+            Some(true) => {}
+            Some(false) => return Err(unsupported("cast range")),
+            None => return Err(unsupported(kind)),
+        }
+    }
+    let sql = match dest {
+        DuckdbType::Unsigned { bits } if lenient => format!("toUInt{bits}OrNull({sql})"),
+        DuckdbType::Hugeint if lenient => format!("toInt128OrNull({sql})"),
+        DuckdbType::Double => typed(&format!("{CLICKHOUSE_TEXT_DOUBLE}{sql})"), dest)?,
+        DuckdbType::Decimal { scale, .. } if fraction > usize::from(scale) => typed(
+            &format!("round(toDecimal128({sql}, {fraction}), {scale})"),
+            dest,
+        )?,
+        DuckdbType::TimestampTz => typed(
+            &format!("parseDateTime64BestEffortOrNull({sql}, 6, 'Etc/UTC')"),
+            dest,
+        )?,
+        _ => typed(sql, dest)?,
+    };
+    Ok(Some((sql, dest)))
+}
+
+/// Whether `text` is one or more ASCII digits.
+fn digits(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// The digits before and after the point of `-?D+(.D+)?`.
+fn decimal(text: &str) -> Option<(usize, usize)> {
+    let magnitude = text.strip_prefix('-').unwrap_or(text);
+    let (whole, places) = magnitude.split_once('.').unwrap_or((magnitude, ""));
+    if !digits(whole) || (magnitude.contains('.') && !digits(places)) {
+        return None;
+    }
+    Some((whole.trim_start_matches('0').len(), places.len()))
+}
+
+/// Whether `text` spells `-?D+(.D+)?(e-?D+)?` as at most 15 significant digits times a power of ten within 22, which every parser reads exactly as the nearest DOUBLE.
+fn exact_double(text: &str) -> bool {
+    let (mantissa, power) = text.split_once(['e', 'E']).unwrap_or((text, "0"));
+    let unsigned = power.strip_prefix('-').unwrap_or(power);
+    if decimal(mantissa).is_none() || !digits(unsigned) || unsigned.len() > 3 {
+        return false;
+    }
+    let all: String = mantissa.chars().filter(char::is_ascii_digit).collect();
+    let significant = all.trim_start_matches('0');
+    let kept = significant.trim_end_matches('0');
+    if kept.is_empty() {
+        return true;
+    }
+    let places = mantissa.split_once('.').map_or(0, |(_, p)| p.len());
+    let (Ok(power), Ok(places), Ok(dropped)) = (
+        power.parse::<i32>(),
+        i32::try_from(places),
+        i32::try_from(significant.len() - kept.len()),
+    ) else {
+        return false;
+    };
+    kept.len() <= EXACT_DIGITS && (power - places + dropped).abs() <= EXACT_POWER
+}
+
+/// Whether `text` is a `YYYY-MM-DD` calendar date in ClickHouse's range.
+fn date(text: &str) -> bool {
+    let b = text.as_bytes();
+    if !text.is_ascii() || b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
+        return false;
+    }
+    let (Some(year), Some(month), Some(day)) =
+        (number(&text[..4]), number(&text[5..7]), number(&text[8..]))
+    else {
+        return false;
+    };
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let last = match month {
+        2 if leap => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        1..=12 => 31,
+        _ => return false,
+    };
+    YEARS.contains(&year) && (1..=last).contains(&day)
+}
+
+/// The text after a `YYYY-MM-DD HH:MM:SS` timestamp with at most `places` fractional digits, or `None` when `text` does not start with one.
+fn timestamp(text: &str, places: usize) -> Option<&str> {
+    if !text.is_ascii() {
+        return None;
+    }
+    let (day, rest) = (text.get(..10)?, text.get(10..)?);
+    let clock = rest.strip_prefix(' ')?;
+    let b = clock.as_bytes();
+    if !date(day) || b.len() < 8 || b[2] != b':' || b[5] != b':' {
+        return None;
+    }
+    let (h, m, s) = (
+        number(&clock[..2])?,
+        number(&clock[3..5])?,
+        number(&clock[6..8])?,
+    );
+    if h > 23 || m > 59 || s > 59 {
+        return None;
+    }
+    let mut tail = &clock[8..];
+    if let Some(after) = tail.strip_prefix('.') {
+        let n = after.bytes().take_while(u8::is_ascii_digit).count();
+        if n == 0 || n > places {
+            return None;
+        }
+        tail = &after[n..];
+    }
+    // The instant moves by at most a day under an offset, so a day's margin keeps it in range.
+    let year = number(&text[..4])?;
+    (year > *YEARS.start() && year < *YEARS.end() || tail.is_empty()).then_some(tail)
+}
+
+/// Whether `tail` is empty or a `+HH` or `+HH:MM` offset of at most 15 hours.
+fn offset(tail: &str) -> bool {
+    let Some(rest) = tail.strip_prefix(['+', '-']) else {
+        return tail.is_empty();
+    };
+    let (hours, minutes) = rest.split_once(':').unwrap_or((rest, "00"));
+    hours.len() == 2
+        && minutes.len() == 2
+        && number(hours).is_some_and(|h| h <= 15)
+        && number(minutes).is_some_and(|m| m <= 59)
+}
+
+/// Whether `text` is a hyphenated `8-4-4-4-12` hexadecimal UUID.
+fn uuid(text: &str) -> bool {
+    let groups: Vec<&str> = text.split('-').collect();
+    groups.iter().map(|g| g.len()).eq([8, 4, 4, 4, 12])
+        && groups
+            .iter()
+            .all(|g| g.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+/// The value of an all-digit field.
+fn number(text: &str) -> Option<u32> {
+    digits(text).then(|| text.parse().ok()).flatten()
+}

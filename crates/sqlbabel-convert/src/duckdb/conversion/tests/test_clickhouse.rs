@@ -180,6 +180,16 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             query: "WITH t(x) AS (VALUES (1), (NULL)) SELECT CASE WHEN x > 0 THEN x ELSE 0 END AS r FROM t",
             expected_sql: "if((`src`.`x` > ",
         },
+        ConvertTestCase {
+            description: "ClickHouse's default parser reads '1.68' an ulp away, so text read as DOUBLE parses precisely",
+            query: "WITH t(i,s) AS (VALUES (1,'1.68')) SELECT CAST(s AS DOUBLE) AS r FROM t ORDER BY i",
+            expected_sql: "toFloat64OrNull(`src`.`s`) AS Nullable(Float64)) AS `r` FROM (SELECT CAST(1 AS Nullable(Int32)) AS `i`, CAST('1.68' AS Nullable(String)) AS `s`) AS `src` ORDER BY `src`.`i` ASC NULLS LAST SETTINGS precise_float_parsing = 1",
+        },
+        ConvertTestCase {
+            description: "DuckDB rounds text past a DECIMAL's scale half away from zero, where ClickHouse truncates",
+            query: "WITH t(i,s) AS (VALUES (1,'-0.125'),(2,'1.005')) SELECT CAST(s AS DECIMAL(10,2)) AS r FROM t ORDER BY i",
+            expected_sql: "CAST(round(toDecimal128(`src`.`s`, 3), 2) AS Nullable(Decimal(10, 2)))",
+        },
     ];
     for test_case in test_cases {
         let result = analyze_clickhouse(test_case.query);
@@ -443,6 +453,21 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "ClickHouse clamps a month added past 2299 even when the days bring it back",
             query: "WITH t(i,x,y) AS (VALUES (1,DATE '2299-12-15',INTERVAL '1 month -30 days')) SELECT x + y AS r FROM t ORDER BY i",
             expected_reason: "calendar range",
+        },
+        RefuseTestCase {
+            description: "ClickHouse reads 'on' as true, where DuckDB rejects it",
+            query: "WITH t(i,s) AS (VALUES (1,'on')) SELECT CAST(s AS BOOLEAN) AS r FROM t ORDER BY i",
+            expected_reason: "DuckDB cast range",
+        },
+        RefuseTestCase {
+            description: "ClickHouse clamps a date before 1900 to its first day, where DuckDB keeps it",
+            query: "WITH t(i,s) AS (VALUES (1,'1899-12-31')) SELECT CAST(s AS DATE) AS r FROM t ORDER BY i",
+            expected_reason: "DuckDB cast range",
+        },
+        RefuseTestCase {
+            description: "DuckDB's TRY_CAST reads '-0' as an unsigned zero, which ClickHouse reads as NULL",
+            query: "WITH t(i,s) AS (VALUES (1,'-0')) SELECT TRY_CAST(s AS UTINYINT) AS r FROM t ORDER BY i",
+            expected_reason: "DuckDB try_cast",
         },
     ];
     for test_case in test_cases {

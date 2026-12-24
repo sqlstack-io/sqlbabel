@@ -14,7 +14,9 @@ use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope};
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, refused, understood,
 };
-use crate::duckdb::conversion::constants::{CLICKHOUSE_TABLE_ENGINE, MAX_TREE_DEPTH};
+use crate::duckdb::conversion::constants::{
+    CLICKHOUSE_TABLE_ENGINE, CLICKHOUSE_TEXT_DOUBLE, MAX_TREE_DEPTH,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
 
 /// Why the writer refuses a table constraint.
@@ -1189,6 +1191,10 @@ pub(crate) fn converted(
     let mut sql: Vec<String> = Vec::with_capacity(items.len());
     for item in items {
         let (one, after) = statement(item, tables, log)?;
+        // A statement that changes data takes no query settings, so text read as DOUBLE would round with the default parser.
+        if one.contains(CLICKHOUSE_TEXT_DOUBLE) {
+            return Err(unsupported("cast"));
+        }
         sql.push(one);
         tables = after;
     }

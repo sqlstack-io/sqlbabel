@@ -374,6 +374,10 @@ pub const CLICKHOUSE_DECIMAL_PRECISION: u8 = 19;
 pub const CLICKHOUSE_DECIMAL_OPERAND_PRECISION: u8 = 18;
 /// Query settings a ClickHouse join needs: unmatched outer-join columns read NULL, not a default.
 pub const CLICKHOUSE_JOIN_SETTINGS: &str = " SETTINGS join_use_nulls = 1";
+/// The function the writer parses VARCHAR as DOUBLE with, used nowhere else, so a statement that holds it is known to need precise parsing.
+pub const CLICKHOUSE_TEXT_DOUBLE: &str = "toFloat64OrNull(";
+/// The setting under which ClickHouse parses text as the nearest DOUBLE; its default parser can land an ulp away even for `1.68`.
+pub const CLICKHOUSE_PRECISE_FLOATS: &str = "precise_float_parsing = 1";
 /// The engine of a table an effect case creates: Memory applies an `ALTER TABLE` mutation before the statement returns.
 pub const CLICKHOUSE_TABLE_ENGINE: &str = "ENGINE = Memory";
 /// The ClickHouse type an INTERVAL input column is stored as: DuckDB's months, days and microseconds kept apart.

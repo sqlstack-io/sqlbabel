@@ -13,6 +13,7 @@ use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, 
 use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
     AGGREGATES, aggregate, window, within_group,
 };
+use crate::duckdb::conversion::_helpers::queries::clickhouse_casts::text_cast;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     at_time_zone, boundaries, calendar_name, epoch_ms, extract, formatted, interval_cell,
     interval_part, last_day, parsed, shifted, truncated, utc_text,
@@ -37,7 +38,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION, CLICKHOUSE_JOIN_SETTINGS,
-    MICROS_PER_DAY, QUERY_RULE, TRY_STRPTIME_FUNCTION,
+    CLICKHOUSE_PRECISE_FLOATS, CLICKHOUSE_TEXT_DOUBLE, MICROS_PER_DAY, QUERY_RULE,
+    TRY_STRPTIME_FUNCTION,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -76,6 +78,11 @@ pub(crate) fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
                 "CAST({value} AS Nullable(Decimal({precision}, {scale})))"
             ));
         }
+        DuckdbType::Unsigned { bits } => {
+            return Ok(format!("CAST({value} AS Nullable(UInt{bits}))"));
+        }
+        DuckdbType::Hugeint => "Int128",
+        DuckdbType::Uuid => "UUID",
         DuckdbType::Boolean => "Bool",
         DuckdbType::Date => "Date32",
         DuckdbType::Timestamp => "DateTime64(6, 'UTC')",
@@ -769,6 +776,11 @@ fn cast(
         return Ok((typed(&sql, dest)?, dest));
     }
     if let Some(converted) = numeric_cast((&sql, ty), dest, &input.values(arg, log)?)? {
+        return Ok(converted);
+    }
+    if ty == DuckdbType::Varchar
+        && let Some(converted) = text_cast(&sql, dest, &input.values(arg, log)?, lenient)?
+    {
         return Ok(converted);
     }
     let DuckdbType::Signed { bits } = dest else {
@@ -1607,8 +1619,13 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     if columns.iter().any(|(_, ty)| *ty == DuckdbType::Struct) {
         return Err(unsupported("struct result"));
     }
-    if joins(node) {
+    let joined = joins(node);
+    if joined {
         sql.push_str(CLICKHOUSE_JOIN_SETTINGS);
+    }
+    if sql.contains(CLICKHOUSE_TEXT_DOUBLE) {
+        sql.push_str(if joined { ", " } else { " SETTINGS " });
+        sql.push_str(CLICKHOUSE_PRECISE_FLOATS);
     }
     Ok((sql, columns))
 }
