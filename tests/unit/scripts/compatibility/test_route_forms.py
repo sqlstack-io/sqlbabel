@@ -20,6 +20,7 @@ from scripts.compatibility._helpers.route_rows import (
     _cell,
     _reviews,
     _same_engine_or_replayed,
+    _text_parse_sites,
     closed_sites,
     compare_rows,
     difference_key,
@@ -1682,3 +1683,32 @@ def test_given_a_met_obligation_when_composing_then_every_link_and_a_witness_are
     }
     cases: dict[str, Row] = {"a": {"reason": test_case.first}, "b": {"reason": test_case.second}}
     assert route_forms(index=index, cases=cases)["f"]["state"] == test_case.expected_state
+
+
+LITERAL_PARSE: str = (
+    "SELECT (CASE WHEN {text} IS NULL THEN NULL ELSE list_transform([trim({text}, "
+    "(' ' || chr(9) || chr(10)))], lambda number_trimmed: CASE WHEN regexp_matches(number_trimmed, "
+    "'[eE]') THEN CAST(CAST('sqlbabel:100039#aaaaaaaaaaaa: Numeric value out of range' AS INTEGER) "
+    "AS \"NULL\") ELSE CAST(CAST('sqlbabel:100038#bbbbbbbbbbbb: Numeric value is not recognized' "
+    'AS INTEGER) AS "NULL") END)[1] END) AS "R"'
+)
+CONSTANT_TARGET: str = "SELECT CAST('12.35' AS DECIMAL(12,2)) AS `R`"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("a literal text read as a constant", "'12.345'|", ("a" * 12, "b" * 12)),
+        RouteVectorTestCase("a computed text", '"INPUT"."X"|', ()),
+        RouteVectorTestCase("a target that can still raise", "'12.345'|RAISE_ERROR('x'), ", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_literal_number_parse_when_closing_sites_then_require_a_constant_target(
+    test_case: RouteVectorTestCase,
+) -> None:
+    text, extra = test_case.value.split("|")
+    target: str = CONSTANT_TARGET.replace("SELECT ", "SELECT " + extra)
+    assert _text_parse_sites(sql=LITERAL_PARSE.format(text=text), target=target) == set(
+        test_case.expected_sites
+    )

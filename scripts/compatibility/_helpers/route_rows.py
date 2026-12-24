@@ -43,6 +43,7 @@ from scripts.compatibility.constants import (
     CHECKED_MEMBER,
     CLOSED_SETUP,
     CLOSED_TEXT_ELSE,
+    CONSTANT_NUMBER,
     DATABRICKS,
     DATABRICKS_ARRAY,
     DECIMAL_QUOTIENT,
@@ -80,6 +81,7 @@ from scripts.compatibility.constants import (
     LIST_TRANSFORM,
     LITERAL_KEY,
     LITERAL_MAP,
+    LITERAL_TEXT,
     LITERAL_WHOLE_KEY,
     LOAD_H3,
     MAP_BUILT,
@@ -99,6 +101,7 @@ from scripts.compatibility.constants import (
     OBJECT_OUTPUT,
     OBJECT_TYPES,
     ORDERED,
+    PARSE_INPUT,
     PARSE_LAMBDAS,
     RADIUS_SITE,
     RAISED_ERROR,
@@ -827,11 +830,15 @@ def _text_variance_sites(sql: str) -> set[str]:
 
 
 def _text_parse_sites(*, sql: str, target: str) -> set[str]:
-    """The writer maps each literal text. The reader replay over that input rules out raises."""
-    if (
-        not sql.startswith(JSON_INPUT)
-        or CLOSED_TEXT_ELSE not in target
-        or not any(f"lambda {name}:" in sql for name in PARSE_LAMBDAS)
+    """Each closed or literal text maps to its result, so the reader replay rules out raises."""
+    inputs: list[str] = re.findall(PARSE_INPUT, sql)
+    literal: bool = (
+        bool(inputs)
+        and all(re.fullmatch(LITERAL_TEXT, text) for text in inputs)
+        and bool(re.fullmatch(CONSTANT_NUMBER, target))
+    )
+    if not any(f"lambda {name}:" in sql for name in PARSE_LAMBDAS) or not (
+        literal or (sql.startswith(JSON_INPUT) and CLOSED_TEXT_ELSE in target)
     ):
         return set()
     return set(
