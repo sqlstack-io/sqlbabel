@@ -11,3 +11,8 @@ def normalized(text: str) -> str:
     return "".join(
         json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n" for row in rows
     )
+
+
+def failed(message: str) -> str:
+    """A statement the engine refused, as the one line its results hold: `{"error": message}`."""
+    return json.dumps({"error": message}, ensure_ascii=False) + "\n"

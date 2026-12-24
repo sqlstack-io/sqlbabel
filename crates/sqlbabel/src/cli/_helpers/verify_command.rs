@@ -8,10 +8,13 @@ use sqlbabel_convert::duckdb::analysis::main::step_lowering::step_lowering;
 use sqlbabel_convert::duckdb::analysis::main::step_script::step_script;
 use sqlbabel_convert::duckdb::conversion::models::StepInputs;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
-use sqlbabel_evidence::steps::constants::{DUCKDB_LOWERING_FILE, INPUTS_FILE, LOWERING_FILE};
+use sqlbabel_evidence::steps::constants::{
+    DUCKDB_LOWERING_FILE, GUARDS_FILE, INPUTS_FILE, LOWERING_FILE,
+};
+use sqlbabel_evidence::steps::main::guard_outcome::guard_outcome;
 use sqlbabel_evidence::steps::main::sealed::sealed;
 use sqlbabel_evidence::steps::main::step_problems::step_problems;
-use sqlbabel_evidence::steps::models::{ProofRun, StepLowering};
+use sqlbabel_evidence::steps::models::{GuardRow, ProofRun, StepLowering};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::path::Path;
@@ -826,10 +829,18 @@ fn checked_steps(evidence: Option<&Path>) -> Result<String, Vec<String>> {
 /// What a proof of step `id` for `writer` must have proven now: the writer's lowering and settings and the step's DuckDB lowering; `None` when the writer has no lowering of it.
 fn current_lowering(writer: &str, id: &str) -> Option<StepLowering> {
     let (lowering, settings) = step_lowering(writer, id)?;
+    let guards: BTreeMap<String, String> = all_steps()
+        .iter()
+        .find(|step| step.id == id)?
+        .guards
+        .iter()
+        .map(|guard| (guard.name.to_owned(), guard.raises.to_owned()))
+        .collect();
     Some(StepLowering {
         writer: lowering,
         settings,
         duckdb: block_lowering(id)?,
+        guards,
     })
 }
 
@@ -851,6 +862,19 @@ fn prepared(arguments: &StepProveArguments) -> Result<String, String> {
         .map(|operand| Ok((operand.name, family(operand.ty)?)))
         .collect::<Result<_, String>>()?;
     let named: Vec<(&str, &str)> = operands.iter().map(|(n, f)| (*n, f.as_str())).collect();
+    let messages: Vec<&str> = step.guards.iter().map(|guard| guard.raises).collect();
+    let guard_text = match (&arguments.guards, step.guards.is_empty()) {
+        (Some(path), false) => read_text(path)?,
+        (None, true) => String::new(),
+        (None, false) => {
+            return Err(format!(
+                "{} has guards; name their rows with --guards",
+                step.id
+            ));
+        }
+        (Some(_), true) => return Err(format!("{} has no guards to prove", step.id)),
+    };
+    let guard_rows = guard_rows(&guard_text, step)?;
     let out = &arguments.out;
     std::fs::create_dir_all(out).map_err(|error| error.to_string())?;
     write_text(out, INPUTS_FILE, &inputs_text)?;
@@ -860,32 +884,50 @@ fn prepared(arguments: &StepProveArguments) -> Result<String, String> {
         DUCKDB_LOWERING_FILE,
         &block_lowering(step.id).ok_or_else(|| format!("no step {} is registered", step.id))?,
     )?;
-    write_text(
-        out,
-        STEP_WRITER_QUERY_FILE,
-        &step_script(
-            &arguments.writer,
-            (&lowering, &settings),
-            &StepInputs {
-                operands: &named,
-                rows: &rows,
-            },
-        )?,
-    )?;
+    if !guard_rows.is_empty() {
+        write_text(out, GUARDS_FILE, &guard_text)?;
+    }
+    let mut runs: Vec<(String, &str)> = vec![("writer".to_owned(), lowering.as_str())];
     for (k, mutation) in mutations.mutation.iter().enumerate() {
         write_text(out, &format!("mutation-{k}.sql"), &mutation.lowering)?;
-        let query = step_script(
+        runs.push((format!("mutation-{k}"), mutation.lowering.as_str()));
+    }
+    let script = |lowering: &str, rows: &[Vec<Option<String>>]| {
+        step_script(
             &arguments.writer,
-            (&mutation.lowering, &settings),
+            (lowering, &settings),
             &StepInputs {
                 operands: &named,
-                rows: &rows,
+                rows,
+                guards: &messages,
             },
-        )?;
-        write_text(out, &format!("mutation-{k}.run.sql"), &query)?;
+        )
+    };
+    for (stem, lowering) in &runs {
+        write_text(out, &format!("{stem}.run.sql"), &script(lowering, &rows)?)?;
+        for (i, guard_row) in guard_rows.iter().enumerate() {
+            let query = script(lowering, std::slice::from_ref(&guard_row.row))?;
+            write_text(out, &format!("{stem}.guard-{i}.run.sql"), &query)?;
+        }
     }
     let (version, results) = duckdb_results(step, &named, &rows)?;
     write_text(out, &format!("duckdb-{version}.jsonl"), &results)?;
+    let guards: BTreeMap<String, String> = step
+        .guards
+        .iter()
+        .map(|guard| (guard.name.to_owned(), guard.raises.to_owned()))
+        .collect();
+    if !guard_rows.is_empty() {
+        let mut outcomes = String::new();
+        for guard_row in &guard_rows {
+            let result = duckdb_values(step, &named, std::slice::from_ref(&guard_row.row))
+                .map(|(_, values)| values.into_iter().next().flatten());
+            let outcome = guard_outcome(result.as_ref().map_err(String::as_str).cloned(), &guards);
+            outcomes += &serde_json::to_string(&outcome).map_err(|error| error.to_string())?;
+            outcomes.push('\n');
+        }
+        write_text(out, &format!("duckdb-{version}.guards.jsonl"), &outcomes)?;
+    }
     let run = ProofRun {
         step: step.id.to_owned(),
         writer: arguments.writer.clone(),
@@ -893,10 +935,35 @@ fn prepared(arguments: &StepProveArguments) -> Result<String, String> {
         mutations: mutations.mutation.into_iter().map(|m| m.name).collect(),
         engine: String::new(),
         settings,
+        guards,
     };
     let text = serde_json::to_string_pretty(&run).map_err(|error| error.to_string())?;
     write_text(out, STEP_RUN_FILE, &(text + "\n"))?;
     Ok(version)
+}
+
+/// The guard rows in `text`, each naming one of `step`'s guards or none, with one value per operand.
+fn guard_rows(text: &str, step: &Step) -> Result<Vec<GuardRow>, String> {
+    let rows: Vec<GuardRow> = text
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .map(|line| serde_json::from_str(line).map_err(|error| format!("{GUARDS_FILE}: {error}")))
+        .collect::<Result<_, String>>()?;
+    for row in &rows {
+        if row.row.len() != step.operands.len()
+            || row
+                .guard
+                .as_ref()
+                .is_some_and(|name| !step.guards.iter().any(|guard| guard.name == name))
+        {
+            return Err(format!(
+                "{GUARDS_FILE}: each row needs {} values and a guard of {} or null",
+                step.operands.len(),
+                step.id
+            ));
+        }
+    }
+    Ok(rows)
 }
 
 /// Seals the run in the proof directory and returns the receipt's hash.
@@ -961,6 +1028,21 @@ fn duckdb_results(
     operands: &[(&str, &str)],
     rows: &[Vec<Option<String>>],
 ) -> Result<(String, String), String> {
+    let (version, results) = duckdb_values(step, operands, rows)?;
+    let mut lines = String::new();
+    for value in &results {
+        lines += &serde_json::to_string(&[value]).map_err(|error| error.to_string())?;
+        lines.push('\n');
+    }
+    Ok((version, lines))
+}
+
+/// The linked DuckDB's version and each row's result of the step's DuckDB lowering over `rows`, or the error DuckDB raised.
+fn duckdb_values(
+    step: &Step,
+    operands: &[(&str, &str)],
+    rows: &[Vec<Option<String>>],
+) -> Result<(String, Vec<Option<String>>), String> {
     let columns: Vec<String> = (0..operands.len()).map(|k| format!("c{k}")).collect();
     let lowered = (step.lowering)(&columns, &ProvenanceLog::default());
     let mut values: Vec<String> = Vec::with_capacity(rows.len());
@@ -986,12 +1068,7 @@ fn duckdb_results(
         .map_err(|error| error.to_string())?
         .collect::<Result<_, _>>()
         .map_err(|error| error.to_string())?;
-    let mut lines = String::new();
-    for value in &results {
-        lines += &serde_json::to_string(&[value]).map_err(|error| error.to_string())?;
-        lines.push('\n');
-    }
-    Ok((version.trim_start_matches('v').to_owned(), lines))
+    Ok((version.trim_start_matches('v').to_owned(), results))
 }
 
 fn read_text(path: &Path) -> Result<String, String> {

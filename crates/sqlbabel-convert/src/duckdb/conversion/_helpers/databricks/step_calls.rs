@@ -16,6 +16,9 @@ use crate::duckdb::conversion::models::{DuckdbType, StepInputs};
 pub(crate) fn databricks_step(id: &str) -> Option<&'static str> {
     match id {
         "snowflake.array_size" => Some("CAST(JSON_ARRAY_LENGTH({array}) AS DECIMAL(9,0))"),
+        "snowflake.array_contains" => Some(
+            "CASE WHEN {array} IS NULL OR {value} IS NULL THEN NULL WHEN NOT STARTSWITH({array}, '[') THEN CAST(RAISE_ERROR({guard.0}) AS BOOLEAN) WHEN STARTSWITH({value}, '{') OR STARTSWITH({value}, '[') OR ({value} RLIKE '^-?[0-9]' AND ({value} RLIKE '[.eE]' OR COALESCE(TRY_CAST({value} AS DECIMAL(38,0)) NOT BETWEEN -9223372036854775808 AND 18446744073709551615, TRUE))) OR EXISTS(TRANSFORM(FROM_JSON({array}, 'ARRAY<STRING>'), (r, i) -> COALESCE((SCHEMA_OF_VARIANT(CAST(PARSE_JSON({array}) AS ARRAY<VARIANT>)[i]) <> 'STRING' AND r RLIKE '^-?[0-9]' AND (r RLIKE '[.eE]' OR COALESCE(TRY_CAST(r AS DECIMAL(38,0)) NOT BETWEEN -9223372036854775808 AND 18446744073709551615, TRUE))) AND NOT (TRY_CAST(r AS DOUBLE) % 1 <> 0 AND ABS(TRY_CAST(r AS DOUBLE)) >= 1e-6), FALSE)), b -> b) THEN CAST(RAISE_ERROR({guard.1}) AS BOOLEAN) ELSE ARRAY_CONTAINS(TRANSFORM(CAST(PARSE_JSON({array}) AS ARRAY<VARIANT>), e -> TO_JSON(e)), TO_JSON(PARSE_JSON({value}))) END",
+        ),
         _ => None,
     }
 }
@@ -27,6 +30,7 @@ fn result_type(id: &str) -> Option<DuckdbType> {
             precision: 9,
             scale: 0,
         }),
+        "snowflake.array_contains" => Some(DuckdbType::Boolean),
         _ => None,
     }
 }
@@ -53,7 +57,7 @@ pub(super) fn step_call(
     let step = all_steps()
         .iter()
         .find(|step| step.id == id)
-        .filter(|step| step.operands.len() == operands.len())
+        .filter(|step| step.operands.len() + step.guards.len() == operands.len())
         .ok_or_else(refusal)?;
     let (Some(lowering), Some(result)) = (databricks_step(id), result_type(id)) else {
         return Err(refusal());
@@ -71,6 +75,10 @@ pub(super) fn step_call(
         }
         sql = sql.replace(&format!("{{{}}}", operand.name), &format!("({value})"));
         families.push(family);
+    }
+    for (k, node) in operands[step.operands.len()..].iter().enumerate() {
+        let message = node["literal"]["value"].as_str().ok_or_else(refusal)?;
+        sql = sql.replace(&format!("{{guard.{k}}}"), &string_literal(message));
     }
     log.step_site(id, families);
     Ok((sql, result))
@@ -94,7 +102,11 @@ pub(crate) fn databricks_step_script(
     if !settings.is_empty() {
         return Err("Databricks step lowerings take no settings".to_owned());
     }
-    let StepInputs { operands, rows } = *inputs;
+    let StepInputs {
+        operands,
+        rows,
+        guards,
+    } = *inputs;
     let mut names: Vec<String> = vec!["ordinal".to_owned()];
     let mut typed: Vec<String> = vec!["ordinal".to_owned()];
     let mut bound = lowering.to_owned();
@@ -102,6 +114,9 @@ pub(crate) fn databricks_step_script(
         names.push(format!("c{k}"));
         typed.push(format!("CAST(c{k} AS {}) AS c{k}", column_type(family)?));
         bound = bound.replace(&format!("{{{name}}}"), &format!("c{k}"));
+    }
+    for (k, message) in guards.iter().enumerate() {
+        bound = bound.replace(&format!("{{guard.{k}}}"), &string_literal(message));
     }
     let mut values: Vec<String> = Vec::with_capacity(rows.len());
     for (ordinal, row) in rows.iter().enumerate() {

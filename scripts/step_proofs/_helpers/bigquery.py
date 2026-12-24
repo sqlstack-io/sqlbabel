@@ -8,23 +8,23 @@ import urllib.parse
 from scripts.bigquery_receipts._helpers.jobs import call, execute, said
 from scripts.bigquery_receipts._helpers.values import row_of, rows_of
 from scripts.bigquery_receipts.constants import ENGINE_IDENTITY, LOCATION
-from scripts.bigquery_receipts.exceptions import RefereeError
 from scripts.bigquery_receipts.models import JobResult, RunNames
 from scripts.bigquery_receipts.types import Row, Transport
+from scripts.step_proofs._helpers.results import failed
 
 
 def bigquery_run(
     *, queries: list[str], transport: Transport, names: RunNames
 ) -> tuple[str, list[str]]:
-    """The engine and each query's rows, one JSON array a line, each query one job in order."""
+    """The engine and each query's rows, one JSON array a line, or its error line, one job each."""
     return ENGINE_IDENTITY, [_rows(transport=transport, sql=sql, names=names) for sql in queries]
 
 
 def _rows(*, transport: Transport, sql: str, names: RunNames) -> str:
-    """A finished job's rows, every page, each row's cells as text or null."""
+    """A finished job's rows, every page, cells as text or null; a failed job's error line."""
     job: JobResult = execute(transport=transport, sql=sql, names=names)
     if job.errors:
-        raise RefereeError(f"{sql[:200]!r} failed: {said(errors=list(job.errors), names=names)}")
+        return failed(said(errors=list(job.errors), names=names))
     job_id: str = str(row_of(job.raw["jobReference"])["jobId"])
     lines: list[str] = []
     token: str = ""
