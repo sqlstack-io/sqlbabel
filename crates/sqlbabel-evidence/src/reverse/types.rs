@@ -46,8 +46,12 @@ pub trait ReverseTarget: EvidenceProfile {
         content_sha256(format!("{}\n{reference}\n{sql}", self.key_format()).as_bytes())
     }
 
-    /// Decode target renderings that DuckDB returns as native values in this direction.
-    fn decode_rows(&self, result: RecordedResult) -> Result<RecordedResult, String> {
+    /// Decode target renderings that DuckDB returns as native values in this direction, including the `binary` columns the script recorded in hex.
+    fn decode_rows(
+        &self,
+        result: RecordedResult,
+        _binary: &[String],
+    ) -> Result<RecordedResult, String> {
         Ok(result)
     }
 
@@ -62,8 +66,8 @@ pub trait ReverseTarget: EvidenceProfile {
         false
     }
 
-    /// The exact SQL recorded. A query-only target cannot run a setup script.
-    fn script(&self, setup: &[String], sql: String) -> Option<String> {
+    /// The exact SQL recorded, with its `binary` result columns in whatever text the target reads back. A query-only target cannot run a setup script.
+    fn script(&self, setup: &[String], sql: String, _binary: &[String]) -> Option<String> {
         setup.is_empty().then_some(sql)
     }
 

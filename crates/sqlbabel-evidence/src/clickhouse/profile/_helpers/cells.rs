@@ -3,8 +3,9 @@
 use std::sync::Arc;
 
 use arrow::array::{
-    Array, ArrayRef, AsArray, BooleanArray, Date32Array, Decimal128Array, Float32Array,
-    Float64Array, ListArray, StringArray, Time64MicrosecondArray, TimestampMicrosecondArray,
+    Array, ArrayRef, AsArray, BinaryArray, BooleanArray, Date32Array, Decimal128Array,
+    Float32Array, Float64Array, ListArray, StringArray, Time64MicrosecondArray,
+    TimestampMicrosecondArray,
 };
 use arrow::buffer::OffsetBuffer;
 use arrow::compute::kernels::cast::{CastOptions, cast_with_options};
@@ -131,6 +132,76 @@ pub(crate) fn text_result(
         columns: recorded_columns,
         rows: ResultSet { schema, batches },
     })
+}
+
+/// `result` with each `binary` column's uppercase hex text read back as the bytes it spells.
+pub(crate) fn hex_bytes(
+    result: RecordedResult,
+    binary: &[String],
+) -> Result<RecordedResult, String> {
+    if binary.is_empty() {
+        return Ok(result);
+    }
+    let RecordedResult { columns, rows } = result;
+    let hexed: Vec<bool> = columns
+        .iter()
+        .map(|column| binary.contains(&column.name))
+        .collect();
+    if hexed.iter().filter(|&&h| h).count() != binary.len() {
+        return Err(format!(
+            "expected the hex columns {binary:?} in the recording"
+        ));
+    }
+    let fields: Vec<Field> = rows
+        .schema
+        .fields()
+        .iter()
+        .zip(&hexed)
+        .map(|(field, &hex)| match hex {
+            true => Field::new(field.name(), DataType::Binary, true),
+            false => field.as_ref().clone(),
+        })
+        .collect();
+    let schema = Arc::new(Schema::new(fields));
+    let mut batches = Vec::with_capacity(rows.batches.len());
+    for batch in &rows.batches {
+        let mut arrays: Vec<ArrayRef> = Vec::with_capacity(hexed.len());
+        for (array, &hex) in batch.columns().iter().zip(&hexed) {
+            if !hex {
+                arrays.push(Arc::clone(array));
+                continue;
+            }
+            let texts = array
+                .as_string_opt::<i32>()
+                .ok_or_else(|| "a hex column is not stored as text".to_owned())?;
+            let bytes = texts
+                .iter()
+                .map(|text| text.map(unhexed).transpose())
+                .collect::<Result<BinaryArray, String>>()?;
+            arrays.push(Arc::new(bytes));
+        }
+        batches.push(RecordBatch::try_new(Arc::clone(&schema), arrays).map_err(|e| e.to_string())?);
+    }
+    Ok(RecordedResult {
+        columns,
+        rows: ResultSet { schema, batches },
+    })
+}
+
+/// The bytes an uppercase hex text spells, as ClickHouse's `hex` writes them.
+fn unhexed(text: &str) -> Result<Vec<u8>, String> {
+    let digit = |c: u8| match c {
+        b'0'..=b'9' => Ok(c - b'0'),
+        b'A'..=b'F' => Ok(c - b'A' + 10),
+        _ => Err(format!("`{text}` is not uppercase hex")),
+    };
+    if text.len() % 2 != 0 {
+        return Err(format!("`{text}` has an odd number of hex digits"));
+    }
+    text.as_bytes()
+        .chunks(2)
+        .map(|pair| Ok(digit(pair[0])? << 4 | digit(pair[1])?))
+        .collect()
 }
 
 /// The canonical element type of the canonical array type `canonical`, its `Nullable` wrapper dropped.

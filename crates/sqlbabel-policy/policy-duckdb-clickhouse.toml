@@ -74,6 +74,11 @@ reason = "Compare UTF-8 text byte for byte."
 
 [[comparator.type_equality]]
 snowflake = "STRING"
+duckdb = "BLOB"
+reason = "A String holds a BLOB's bytes; the recording writes them in hex, read back as bytes and compared byte for byte."
+
+[[comparator.type_equality]]
+snowflake = "STRING"
 duckdb = "JSON"
 reason = "Compare JSON text byte for byte; the writer reads only documents both engines print alike."
 

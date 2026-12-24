@@ -29,22 +29,33 @@ pub(crate) fn blob_call(
             (format!("lower(hex({func}({s})))"), text)
         }
         ("to_base64" | "base64", [(s, ty)]) if *ty == blob => (format!("base64Encode({s})"), text),
-        ("octet_length", [(s, ty)]) if *ty == blob => (format!("toInt64(length({s}))"), DuckdbType::BIGINT),
+        ("octet_length", [(s, ty)]) if *ty == blob => {
+            (format!("toInt64(length({s}))"), DuckdbType::BIGINT)
+        }
         ("encode", [(s, ty)]) if *ty == text => (s.clone(), blob),
         ("decode", [(s, ty)]) if *ty == blob => {
-            if !known(&nodes[0], input, log)?.iter().all(|b| std::str::from_utf8(b).is_ok()) {
+            if !known(&nodes[0], input, log)?
+                .iter()
+                .all(|b| std::str::from_utf8(b).is_ok())
+            {
                 return Err(unsupported("decode of non-UTF-8 bytes"));
             }
             (s.clone(), text)
         }
         ("unhex" | "from_hex", [(s, ty)]) if *ty == text => {
-            if !known(&nodes[0], input, log)?.iter().all(|b| b.iter().all(u8::is_ascii_hexdigit)) {
+            if !known(&nodes[0], input, log)?
+                .iter()
+                .all(|b| b.iter().all(u8::is_ascii_hexdigit))
+            {
                 return Err(unsupported("unhex of non-hex text"));
             }
             (format!("unhex({s})"), blob)
         }
         ("unbin" | "from_binary", [(s, ty)]) if *ty == text => {
-            if !known(&nodes[0], input, log)?.iter().all(|b| b.iter().all(|c| matches!(c, b'0' | b'1'))) {
+            if !known(&nodes[0], input, log)?
+                .iter()
+                .all(|b| b.iter().all(|c| matches!(c, b'0' | b'1')))
+            {
                 return Err(unsupported("unbin of non-binary text"));
             }
             (format!("unbin({s})"), blob)

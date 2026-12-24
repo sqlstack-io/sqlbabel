@@ -60,7 +60,7 @@ fn query_pending(
     let Conversion::Converted { sql, setup, .. } = converter.convert(case) else {
         return None;
     };
-    let sql = target.script(&setup, sql)?;
+    let sql = target.script(&setup, sql, &converter.binary_columns(case))?;
     Some(PendingCase {
         format: EVIDENCE_FORMAT,
         case_hash: target.result_key(&case.reference, &sql),

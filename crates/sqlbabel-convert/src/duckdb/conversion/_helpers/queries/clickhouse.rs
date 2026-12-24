@@ -30,8 +30,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
-    quoted_text,
-    like_operator, nocase, text_call, text_operator, text_subscript, ungraphemed,
+    like_operator, nocase, quoted_text, text_call, text_operator, text_subscript, ungraphemed,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_times::{
     clock_text, time_diff, time_part, time_shift,

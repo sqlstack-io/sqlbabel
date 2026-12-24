@@ -14,7 +14,7 @@ use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_returning::anal
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_snowflake::analyze_snowflake;
-use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
+use sqlbabel_convert::duckdb::conversion::models::{DuckdbOptions, DuckdbType};
 use sqlbabel_evidence::cases::models::{CatalogueKind, LoadedCase};
 use sqlbabel_evidence::databricks::profile::constants::{SESSION_PROBE_SQL, TIME_ZONE_SETTING};
 use sqlbabel_evidence::verify::models::{Conversion, EffectConversion};
@@ -70,6 +70,23 @@ pub(crate) fn duckdb_conversion(case: &LoadedCase, target: DuckdbTarget) -> Conv
             constructs: vec![refused_construct(&refusal)],
         },
     }
+}
+
+/// The BLOB result columns of the case's query converted for ClickHouse, whose recording holds them in hex; none for another target or a refusal.
+pub(crate) fn duckdb_binary_columns(case: &LoadedCase, target: DuckdbTarget) -> Vec<String> {
+    if target != DuckdbTarget::ClickHouse || !case.setup.is_empty() {
+        return Vec::new();
+    }
+    analyze_clickhouse(&case.source_sql)
+        .map(|converted| {
+            converted
+                .columns
+                .into_iter()
+                .filter(|(_, data_type)| *data_type == DuckdbType::Blob)
+                .map(|(name, _)| name)
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// An effect case's setup, statements and table probes in the selected target dialect.

@@ -5,8 +5,12 @@ use std::sync::Arc;
 use arrow::datatypes::{DataType, Field, TimeUnit};
 use sqlbabel_compare::values::models::CanonicalValue;
 
-use crate::clickhouse::profile::tests::helpers::{decoded, naive, number, read, utc};
+use crate::clickhouse::profile::main::clickhouse_evidence::clickhouse_evidence;
+use crate::clickhouse::profile::tests::helpers::{
+    decoded, naive, number, read, read_recorded, utc,
+};
 use crate::clickhouse::profile::tests::test_types::RecordedCellsTestCase;
+use crate::reverse::types::ReverseTarget;
 
 #[test]
 fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
@@ -503,6 +507,50 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
     for test_case in test_cases {
         assert_eq!(
             read(test_case.type_name, test_case.cells),
+            test_case.expected_decoded,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_blob_result_columns_when_recorded_then_the_script_hexes_them_and_reading_restores_the_bytes()
+ {
+    let binary = ["r".to_owned()];
+    assert_eq!(
+        clickhouse_evidence().script(&[], "SELECT x AS `r`, y AS `s` ORDER BY 1".to_owned(), &binary),
+        Some("SELECT * REPLACE (hex(`r`) AS `r`) FROM (SELECT x AS `r`, y AS `s` ORDER BY 1) AS `recorded`".to_owned()),
+        "only the BLOB column is hexed, around the whole ordered query"
+    );
+    let bytes = |value: &[u8]| CanonicalValue::Binary(value.to_vec());
+    let test_cases = [
+        RecordedCellsTestCase {
+            description: "uppercase hex reads back as its bytes, NULL and empty kept",
+            type_name: "Nullable(String)",
+            cells: &[Some("FF00"), None, Some("")],
+            expected_decoded: decoded(
+                "STRING",
+                DataType::Binary,
+                vec![bytes(&[0xFF, 0x00]), CanonicalValue::Null, bytes(&[])],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "lowercase digits are not what ClickHouse's hex writes, so reading fails",
+            type_name: "String",
+            cells: &[Some("ff00")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "an odd number of digits fails",
+            type_name: "String",
+            cells: &[Some("F")],
+            expected_decoded: None,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            read_recorded(test_case.type_name, test_case.cells, &binary),
             test_case.expected_decoded,
             "{}",
             test_case.description
