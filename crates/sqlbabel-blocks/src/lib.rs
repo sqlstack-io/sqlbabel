@@ -2,6 +2,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod addresses;
 pub mod aggregates;
 pub mod arrays;
 pub mod blocks;
