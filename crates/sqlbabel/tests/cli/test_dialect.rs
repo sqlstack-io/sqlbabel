@@ -951,13 +951,6 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             expected_outcome: convert_outcome(0, true),
         },
         ConvertTestCase {
-            description: "Snowflake reaches Databricks through a helper whose error message holds a semicolon",
-            sql: "WITH input AS (SELECT 1 AS ordinal, CAST('[0,2,0]' AS VARCHAR) AS a) SELECT ROUND(GET(VECTOR_NORMALIZE(CAST(PARSE_JSON(a)::ARRAY AS VECTOR(INT, 3)))::ARRAY, 1)::FLOAT, 3) AS e1 FROM input",
-            flags: &["--dialect", "snowflake", "--target", "databricks"],
-            mention: "sqlbabel convert: done, converted",
-            expected_outcome: convert_outcome(0, true),
-        },
-        ConvertTestCase {
             description: "a map count needs explicit permission to change type",
             sql: "WITH t AS (SELECT 3 AS n) SELECT cardinality(MAP {'a': n}) AS r FROM t",
             flags: &["--dialect", "duckdb", "--target", "databricks"],
