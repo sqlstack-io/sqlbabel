@@ -1,0 +1,124 @@
+//! How BigQuery lowers each named step it proves, over the reader's VARIANT values held as JSON text; `{name}` stands for the operand of that name.
+
+use std::collections::BTreeMap;
+
+use serde_json::Value;
+use sqlbabel_blocks::steps::main::all_steps::all_steps;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
+use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::support::scope::Site;
+use crate::duckdb::conversion::_helpers::support::text::string_literal;
+use crate::duckdb::conversion::_helpers::support::tree::refused_function;
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, StepInputs};
+
+/// BigQuery's lowering of step `id`, or `None` when it has none. `wide_number_mode => 'round'` reads integers past 64 bits as the writer's other JSON reads do.
+pub(crate) fn bigquery_step(id: &str) -> Option<&'static str> {
+    match id {
+        "snowflake.array_size" => Some(
+            "CAST(ARRAY_LENGTH(JSON_QUERY_ARRAY(PARSE_JSON({array}, wide_number_mode => 'round'))) AS NUMERIC)",
+        ),
+        _ => None,
+    }
+}
+
+/// The DuckDB type of BigQuery's result for step `id`.
+fn result_type(id: &str) -> Option<DuckdbType> {
+    match id {
+        "snowflake.array_size" => Some(DuckdbType::Decimal {
+            precision: 9,
+            scale: 0,
+        }),
+        _ => None,
+    }
+}
+
+/// The DuckDB type of an operand of `family`, as the writer holds it.
+fn operand_type(family: &str) -> Option<DuckdbType> {
+    match family {
+        "variant" => Some(DuckdbType::Json),
+        _ => None,
+    }
+}
+
+/// A call of a step a reader's site table placed in the writer's input: `args` are the quoted step id and its operands. Only reached when the conversion allows step calls, so a call in a query never becomes one.
+pub(super) fn step_call(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let refusal = || refused_function("sqlbabel_step", "no placed step matches".to_owned());
+    let [id, operands @ ..] = args else {
+        return Err(refusal());
+    };
+    let Some(Constant::Text(id)) = expression(id, site)?.constant else {
+        return Err(refusal());
+    };
+    let step = all_steps()
+        .iter()
+        .find(|step| step.id == id)
+        .filter(|step| step.operands.len() == operands.len())
+        .ok_or_else(refusal)?;
+    let (Some(lowering), Some(result)) = (bigquery_step(&id), result_type(&id)) else {
+        return Err(refusal());
+    };
+    let mut sql = lowering.to_owned();
+    let mut families: Vec<String> = Vec::with_capacity(operands.len());
+    for (operand, node) in step.operands.iter().zip(operands) {
+        let family = operand.ty.family();
+        let value = expression(node, site)?;
+        if operand_type(&family) != Some(value.data_type) {
+            return Err(refused_function(
+                "sqlbabel_step",
+                "the step operand has another type".to_owned(),
+            ));
+        }
+        sql = sql.replace(
+            &format!("{{{}}}", operand.name),
+            &format!("({})", value.sql),
+        );
+        families.push(family);
+    }
+    site.log.step_site(&id, families);
+    Ok(computed(sql, result, true))
+}
+
+/// The BigQuery column type holding an operand of `family`, or why BigQuery cannot take one yet.
+fn column_type(family: &str) -> Result<&'static str, String> {
+    match family {
+        "variant" => Ok("STRING"),
+        other => Err(format!(
+            "BigQuery takes no step operand of family {other} yet"
+        )),
+    }
+}
+
+/// A BigQuery query giving `lowering` over each input row as text, in row order; BigQuery takes no settings.
+pub(crate) fn bigquery_step_script(
+    (lowering, settings): (&str, &BTreeMap<String, String>),
+    inputs: &StepInputs<'_>,
+) -> Result<String, String> {
+    if !settings.is_empty() {
+        return Err("BigQuery step lowerings take no settings".to_owned());
+    }
+    let StepInputs { operands, rows } = *inputs;
+    let mut types: Vec<&str> = Vec::with_capacity(operands.len());
+    let mut bound = lowering.to_owned();
+    for (k, (name, family)) in operands.iter().enumerate() {
+        types.push(column_type(family)?);
+        bound = bound.replace(&format!("{{{name}}}"), &format!("c{k}"));
+    }
+    let structs: Vec<String> = rows
+        .iter()
+        .enumerate()
+        .map(|(ordinal, row)| {
+            let mut fields: Vec<String> = vec![format!("{ordinal} AS ordinal")];
+            for (k, (value, ty)) in row.iter().zip(&types).enumerate() {
+                let value = value.as_deref().map_or("NULL".to_owned(), string_literal);
+                fields.push(format!("CAST({value} AS {ty}) AS c{k}"));
+            }
+            format!("STRUCT({})", fields.join(", "))
+        })
+        .collect();
+    Ok(format!(
+        "SELECT CAST({bound} AS STRING) FROM UNNEST([{}]) ORDER BY ordinal",
+        structs.join(", ")
+    ))
+}

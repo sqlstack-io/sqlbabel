@@ -1,10 +1,13 @@
 use crate::duckdb::analysis::main::analyze::analyze;
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
+use crate::duckdb::analysis::main::analyze_project::analyze_project;
 use crate::duckdb::conversion::models::DuckdbOptions;
 use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, DirectTestCase, GammaTestCase, HelperRefusalTestCase, JavascriptTestCase,
-    PrecisionTestCase, RefuseTestCase, SessionZoneTestCase,
+    PrecisionTestCase, RefuseTestCase, SessionZoneTestCase, StepCallTestCase,
 };
+use serde_json::Map;
+use sqlbabel_syntax::tokens::models::Dialect;
 
 /// An INTEGER, a DOUBLE and a BIGINT column that may be NULL, as recorded cases write their input.
 const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(5 AS INTEGER) AS i, CAST(2.5 AS DOUBLE) AS d, CAST(NULL AS BIGINT) AS b) ";
@@ -1766,4 +1769,60 @@ fn given_a_javascript_port_that_cannot_take_the_call_when_converted_then_it_is_r
     let ordinary = analyze(&format!("{FIXTURE}SELECT abs(b) AS r FROM input"), view)
         .expect("a view body calling no helper converts");
     assert!(ordinary.setup.is_empty());
+}
+
+#[test]
+fn given_step_calls_when_converting_for_bigquery_or_databricks_then_only_placed_calls_are_lowered()
+{
+    let query = "WITH t AS (SELECT CAST('[1,2]' AS JSON) AS j) SELECT sqlbabel_step('snowflake.array_size', j) AS r FROM t";
+    let test_cases = [
+        StepCallTestCase {
+            description: "BigQuery lowers a placed ARRAY_SIZE call over its VARIANT operand as its proof ran",
+            writer: Dialect::BigQuery,
+            query,
+            placed: true,
+            expected_mention: "CAST(ARRAY_LENGTH(JSON_QUERY_ARRAY(PARSE_JSON((j), wide_number_mode => 'round'))) AS NUMERIC) AS r FROM t",
+        },
+        StepCallTestCase {
+            description: "a BigQuery query's own call is an unknown function, never a step",
+            writer: Dialect::BigQuery,
+            query,
+            placed: false,
+            expected_mention: "sqlbabel_step",
+        },
+        StepCallTestCase {
+            description: "Databricks lowers a placed ARRAY_SIZE call over its VARIANT operand as its proof ran",
+            writer: Dialect::Databricks,
+            query,
+            placed: true,
+            expected_mention: "CAST(JSON_ARRAY_LENGTH((`j`)) AS DECIMAL(9,0)) AS `r` FROM `t`",
+        },
+        StepCallTestCase {
+            description: "a Databricks query's own call is an unknown function, never a step",
+            writer: Dialect::Databricks,
+            query,
+            placed: false,
+            expected_mention: "sqlbabel_step",
+        },
+        StepCallTestCase {
+            description: "a placed call over an operand of another type",
+            writer: Dialect::Databricks,
+            query: "WITH t AS (SELECT '[1,2]' AS s) SELECT sqlbabel_step('snowflake.array_size', s) AS r FROM t",
+            placed: true,
+            expected_mention: "the step operand has another type",
+        },
+    ];
+    for test_case in test_cases {
+        let options = DuckdbOptions {
+            steps: test_case.placed,
+            ..DuckdbOptions::default()
+        };
+        let outcome = analyze_project(test_case.query, &Map::new(), (test_case.writer, options))
+            .map_or_else(|refusal| refusal.reason, |converted| converted.sql);
+        assert!(
+            outcome.contains(test_case.expected_mention),
+            "{}: {outcome}",
+            test_case.description
+        );
+    }
 }

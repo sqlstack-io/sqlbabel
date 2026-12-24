@@ -14,9 +14,10 @@ use crate::duckdb::analysis::main::_analyze_with::analyze_with;
 use crate::duckdb::conversion::main::_convert_databricks::convert_databricks;
 use crate::duckdb::conversion::models::Converted;
 
+/// Convert `sql` for Databricks, lowering step calls only when `steps` says a reader's site table placed them.
 pub(super) fn databricks_query(
     sql: &str,
-    tables: Option<&serde_json::Map<String, serde_json::Value>>,
+    (tables, steps): (Option<&serde_json::Map<String, serde_json::Value>>, bool),
 ) -> Result<Converted, Refusal> {
     let sql = sql
         .trim_start()
@@ -26,7 +27,7 @@ pub(super) fn databricks_query(
     let (query, helper) =
         helper_program(sql).map_or((sql, None), |(query, helper)| (query, Some(helper)));
     analyze_with(query, |statement| {
-        convert_databricks(statement, tables, helper)
+        convert_databricks(statement, tables, (helper, steps))
     })
 }
 
