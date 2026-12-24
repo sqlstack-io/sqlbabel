@@ -215,3 +215,43 @@ fn uuid(text: &str) -> bool {
 fn number(text: &str) -> Option<u32> {
     digits(text).then(|| text.parse().ok()).flatten()
 }
+
+/// A cast of a list column to a list or fixed-size array type, or `None` when `from` is no list. DuckDB raises where a list's length differs from the array's size or an element leaves a narrower integer type, both of which ClickHouse lets through, so every known list is checked.
+pub(crate) fn list_cast(
+    sql: &str,
+    (from, dest): (DuckdbType, DuckdbType),
+    values: &[Constant],
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let DuckdbType::List(from) = from else {
+        return Ok(None);
+    };
+    let (to, size) = match dest {
+        DuckdbType::List(to) => (to, None),
+        DuckdbType::Array { element, size } => (element, Some(size)),
+        _ => return Ok(None),
+    };
+    let limit = match (from.get(), to.get()) {
+        (a, b) if a == b => None,
+        (DuckdbType::Signed { .. }, DuckdbType::Signed { bits }) => Some(1_i128 << (bits - 1)),
+        _ => return Err(unsupported("cast")),
+    };
+    for value in values {
+        let items = match value {
+            Constant::Null => continue,
+            Constant::List(items) => items,
+            _ => return Err(unsupported("cast")),
+        };
+        if size.is_some_and(|n| items.len() != n as usize) {
+            return Err(unsupported("array size"));
+        }
+        for item in items {
+            match (item, limit) {
+                (_, None) | (Constant::Null, _) => {}
+                (Constant::Int(n), Some(limit)) if (-limit..limit).contains(n) => {}
+                (Constant::Int(_), Some(_)) => return Err(unsupported("cast range")),
+                _ => return Err(unsupported("cast")),
+            }
+        }
+    }
+    Ok(Some((typed(sql, dest)?, dest)))
+}

@@ -13,7 +13,7 @@ use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, 
 use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
     AGGREGATES, aggregate, window, within_group,
 };
-use crate::duckdb::conversion::_helpers::queries::clickhouse_casts::text_cast;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_casts::{list_cast, text_cast};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     at_time_zone, boundaries, calendar_name, epoch_ms, extract, formatted, interval_cell,
     interval_part, last_day, parsed, shifted, truncated, utc_text,
@@ -693,6 +693,14 @@ fn arithmetic(
             }
             Some("//") => Arith::IntDiv,
             Some("**" | "^") => Arith::Pow,
+            Some(name @ ("@>" | "<@" | "&&" | "~*" | "!~*")) => {
+                return named_operator(
+                    name,
+                    (field(pair, "this"), field(pair, "expression")),
+                    input,
+                    log,
+                );
+            }
             _ => return Err(unsupported(kind)),
         };
         (field(pair, "this"), field(pair, "expression"))
@@ -757,6 +765,29 @@ fn binary(
     integer(&ops, &right, ty)
 }
 
+/// DuckDB's list containment and case-insensitive match operators, as the functions they stand for: `~*` matches part of the text ignoring case.
+fn named_operator(
+    name: &str,
+    (a, b): (&Value, &Value),
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let insensitive = serde_json::json!({"literal": {"literal_type": "string", "value": "i"}});
+    let (function, args) = match name {
+        "@>" => ("list_has_all", vec![a, b]),
+        "<@" => ("list_has_all", vec![b, a]),
+        "&&" => ("list_has_any", vec![a, b]),
+        _ => ("regexp_matches", vec![a, b, &insensitive]),
+    };
+    let node =
+        serde_json::json!({"function": {"name": function, "args": args, "set_quantifier": "none"}});
+    let (sql, ty) = scalar(&node, input, log)?;
+    if name == "!~*" {
+        return Ok((typed(&format!("not({sql})"), ty)?, ty));
+    }
+    Ok((sql, ty))
+}
+
 /// A cast of an input column, with every input value checked against the target range.
 fn cast(
     kind: &str,
@@ -776,6 +807,9 @@ fn cast(
         return Ok((typed(&sql, dest)?, dest));
     }
     if let Some(converted) = numeric_cast((&sql, ty), dest, &input.values(arg, log)?)? {
+        return Ok(converted);
+    }
+    if let Some(converted) = list_cast(&sql, (ty, dest), &input.values(arg, log)?)? {
         return Ok(converted);
     }
     if ty == DuckdbType::Varchar
