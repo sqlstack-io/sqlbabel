@@ -113,3 +113,11 @@ pub(crate) struct WrittenPositionsTestCase {
     /// Each recorded position's kind and text, sorted.
     pub(crate) expected_positions: &'static [&'static str],
 }
+
+pub(crate) struct AggregateNameTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) parse: LocatedParser,
+    pub(crate) sql: &'static str,
+    /// The first aggregate call's quoted mark, and its name's parts joined by dots when qualified.
+    pub(crate) expected_name: (bool, &'static str),
+}
