@@ -1,6 +1,8 @@
 //! ClickHouse's text cells read by their canonical type as the values DuckDB holds, or refused.
 
-use arrow::datatypes::{DataType, TimeUnit};
+use std::sync::Arc;
+
+use arrow::datatypes::{DataType, Field, TimeUnit};
 use sqlbabel_compare::values::models::CanonicalValue;
 
 use crate::clickhouse::profile::tests::helpers::{decoded, naive, number, read, utc};
@@ -148,6 +150,34 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
                     CanonicalValue::Float64(f64::NEG_INFINITY.to_bits()),
                 ],
             ),
+        },
+        RecordedCellsTestCase {
+            description: "an Array(Nullable(Int64)) reads its quoted elements, a NULL element, an empty array and a NULL row",
+            type_name: "Array(Nullable(Int64))",
+            cells: &[
+                Some(r#"["9223372036854775807",null,"-2"]"#),
+                Some("[]"),
+                None,
+            ],
+            expected_decoded: decoded(
+                "ARRAY<INT64>",
+                DataType::List(Arc::new(Field::new("item", DataType::Int64, true))),
+                vec![
+                    CanonicalValue::List(vec![
+                        number(9_223_372_036_854_775_807, 0),
+                        CanonicalValue::Null,
+                        number(-2, 0),
+                    ]),
+                    CanonicalValue::List(vec![]),
+                    CanonicalValue::Null,
+                ],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "an array cell that is no JSON array fails",
+            type_name: "Array(String)",
+            cells: &[Some("['a']")],
+            expected_decoded: None,
         },
         RecordedCellsTestCase {
             description: "a float written as a word other than the special values fails",
@@ -402,10 +432,20 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             expected_decoded: None,
         },
         RecordedCellsTestCase {
-            description: "an Array is kept as text under its own name",
-            type_name: "Array(UInt8)",
-            cells: &[Some("[1,2]")],
-            expected_decoded: decoded("ARRAY(UINT8)", DataType::Utf8, vec![text("[1,2]")]),
+            description: "an array of arrays is kept as text under its own name",
+            type_name: "Array(Array(UInt8))",
+            cells: &[Some("[[1,2]]")],
+            expected_decoded: decoded("ARRAY(ARRAY(UINT8))", DataType::Utf8, vec![text("[[1,2]]")]),
+        },
+        RecordedCellsTestCase {
+            description: "an array of decimals is kept as text, so no element rounds through a double",
+            type_name: "Array(Nullable(Decimal(38, 0)))",
+            cells: &[Some("[12345678901234567890123456789,null]")],
+            expected_decoded: decoded(
+                "ARRAY(NULLABLE(DECIMAL(38,0)))",
+                DataType::Utf8,
+                vec![text("[12345678901234567890123456789,null]")],
+            ),
         },
         RecordedCellsTestCase {
             description: "a Tuple is kept as text under its own name",

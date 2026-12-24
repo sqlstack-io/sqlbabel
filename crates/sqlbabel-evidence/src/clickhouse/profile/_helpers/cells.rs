@@ -4,8 +4,9 @@ use std::sync::Arc;
 
 use arrow::array::{
     Array, ArrayRef, AsArray, BooleanArray, Date32Array, Decimal128Array, Float32Array,
-    Float64Array, StringArray, TimestampMicrosecondArray,
+    Float64Array, ListArray, StringArray, TimestampMicrosecondArray,
 };
+use arrow::buffer::OffsetBuffer;
 use arrow::compute::kernels::cast::{CastOptions, cast_with_options};
 use arrow::datatypes::{DataType, Field, Schema, TimeUnit};
 use arrow::record_batch::RecordBatch;
@@ -14,11 +15,12 @@ use sqlbabel_compare::values::models::ResultSet;
 
 use crate::clickhouse::profile::_helpers::type_names::canonical_type;
 use crate::clickhouse::profile::constants::{
-    ARROW_UTC, CLOCK_COLONS, CLOCK_LENGTH, DATE_DASHES, DATE_LENGTH, DATE_TYPES, DATETIME_TYPE,
-    DATETIME_ZONED_START, DATETIME64_START, DECIMAL_POINT, DECIMAL_START, FALSE_TEXT, FEBRUARY,
-    FIXED_STRING_START, FLOAT_MARKS, HOURS_PER_DAY, INT128_TYPE, ISO_TIME_START, ISO_UTC_END,
-    MAX_DECIMAL_DIGITS, MICROS_PER_DAY, MICROS_PER_SECOND, MICROSECOND_DIGITS, MINUTES_PER_HOUR,
-    NOTHING_TYPE, SECONDS_PER_MINUTE, SPECIAL_FLOATS, TEXT_TYPES, TRUE_TEXT, UINT128_TYPE,
+    ARRAY_START, ARROW_UTC, CLOCK_COLONS, CLOCK_LENGTH, DATE_DASHES, DATE_LENGTH, DATE_TYPES,
+    DATETIME_TYPE, DATETIME_ZONED_START, DATETIME64_START, DECIMAL_POINT, DECIMAL_START,
+    FALSE_TEXT, FEBRUARY, FIXED_STRING_START, FLOAT_MARKS, HOURS_PER_DAY, INT128_TYPE,
+    ISO_TIME_START, ISO_UTC_END, MAX_DECIMAL_DIGITS, MICROS_PER_DAY, MICROS_PER_SECOND,
+    MICROSECOND_DIGITS, MINUTES_PER_HOUR, NOTHING_TYPE, NULLABLE_ELEMENT_START, SECONDS_PER_MINUTE,
+    SPECIAL_FLOATS, TEXT_TYPES, TRUE_TEXT, UINT128_TYPE,
 };
 use crate::errors::EvidenceError;
 use crate::results::models::ResultMetadata;
@@ -54,6 +56,8 @@ enum Cells {
     Text,
     /// `Nothing`: NULLs alone.
     Nothing,
+    /// `Array(T)` of a scalar `T` another kind reads: a JSON array whose elements are written as that kind's cells, strings quoted and other values bare.
+    List(Box<Cells>),
 }
 
 /// A ClickHouse result's rows, each text column decoded by its canonical type, which the recorded column names.
@@ -108,9 +112,13 @@ pub(crate) fn text_result(
     let recorded_columns: Vec<RecordedColumn> = columns
         .iter()
         .zip(canonical)
-        .map(|(column, snowflake_type)| RecordedColumn {
+        .zip(&kinds)
+        .map(|((column, canonical), kind)| RecordedColumn {
             name: column.name.clone(),
-            snowflake_type,
+            snowflake_type: match (kind, element(&canonical)) {
+                (Cells::List(_), Some(element)) => format!("ARRAY<{element}>"),
+                _ => canonical,
+            },
             sub_microsecond_checked: false,
         })
         .collect();
@@ -120,8 +128,20 @@ pub(crate) fn text_result(
     })
 }
 
-/// How cells of the canonical type `canonical` decode.
+/// The canonical element type of the canonical array type `canonical`, its `Nullable` wrapper dropped.
+fn element(canonical: &str) -> Option<&str> {
+    let inner = arguments(canonical, ARRAY_START)?;
+    Some(arguments(inner, NULLABLE_ELEMENT_START).unwrap_or(inner))
+}
+
+/// How cells of the canonical type `canonical` decode; an array of decimals or 128-bit integers stays text, since its JSON elements would round through a double.
 fn cells(canonical: &str) -> Cells {
+    if let Some(inner) = element(canonical) {
+        return match cells(inner) {
+            Cells::List(_) | Cells::Nothing | Cells::Decimal(..) | Cells::Int128 => Cells::Text,
+            kind => Cells::List(Box::new(kind)),
+        };
+    }
     let cast = match canonical {
         "UINT8" => Some(DataType::UInt8),
         "UINT16" => Some(DataType::UInt16),
@@ -206,6 +226,7 @@ fn data_type(kind: &Cells) -> DataType {
         Cells::Timestamp { .. } => DataType::Timestamp(TimeUnit::Microsecond, None),
         Cells::Instant { .. } => DataType::Timestamp(TimeUnit::Microsecond, Some(ARROW_UTC.into())),
         Cells::Text | Cells::Nothing => DataType::Utf8,
+        Cells::List(kind) => DataType::List(Arc::new(Field::new("item", data_type(kind), true))),
     }
 }
 
@@ -239,7 +260,37 @@ fn decoded(array: &dyn Array, kind: &Cells) -> Result<ArrayRef, String> {
             true => Arc::new(texts.clone()),
             false => return Err("a Nothing column holds a value".to_owned()),
         },
+        Cells::List(kind) => list(texts, kind)?,
     })
+}
+
+/// Each cell's JSON array, its elements decoded as `kind`'s cells: a string element is its text, another its JSON.
+fn list(texts: &StringArray, kind: &Cells) -> Result<ArrayRef, String> {
+    let mut offsets: Vec<i32> = vec![0];
+    let mut items: Vec<Option<String>> = Vec::new();
+    for text in texts.iter() {
+        if let Some(text) = text {
+            let elements: Vec<serde_json::Value> = serde_json::from_str(text)
+                .map_err(|error| format!("`{text}` is no JSON array: {error}"))?;
+            items.extend(elements.into_iter().map(|value| match value {
+                serde_json::Value::Null => None,
+                serde_json::Value::String(text) => Some(text),
+                other => Some(other.to_string()),
+            }));
+        }
+        offsets.push(i32::try_from(items.len()).map_err(|error| error.to_string())?);
+    }
+    let field = Arc::new(Field::new("item", data_type(kind), true));
+    let values = decoded(&StringArray::from_iter(items), kind)?;
+    Ok(Arc::new(
+        ListArray::try_new(
+            field,
+            OffsetBuffer::new(offsets.into()),
+            values,
+            texts.nulls().cloned(),
+        )
+        .map_err(|error| error.to_string())?,
+    ))
 }
 
 fn decimal_array(values: Vec<Option<i128>>, precision: u8, scale: i8) -> Result<ArrayRef, String> {

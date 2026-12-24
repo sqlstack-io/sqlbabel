@@ -1,6 +1,7 @@
 //! Closed DuckDB queries. Type every input before UNION ALL and prove the order from its rows.
 
 use std::collections::BTreeSet;
+use std::num::FpCategory;
 
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -17,6 +18,14 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     last_day, parsed, shifted, truncated, utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_json::{json_call, json_read};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_lists::list_call;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
+    float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
+};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
+    like_operator, text_call, text_operator, text_subscript, ungraphemed,
+};
 use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
@@ -25,12 +34,9 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION, CLICKHOUSE_JOIN_SETTINGS,
-    JSON_INDEX_DIGITS, MICROS_PER_DAY, QUERY_RULE, TRY_STRPTIME_FUNCTION,
+    MICROS_PER_DAY, QUERY_RULE, TRY_STRPTIME_FUNCTION,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
-
-/// Why a DOUBLE compared with an integer stays refused.
-const MIXED_COMPARISON: &str = "the writer compares same-typed or integer operands only, and a DOUBLE compared with an integer needs DuckDB's rounding of the integer to DOUBLE, which ClickHouse's exact mixed comparison skips";
 
 pub(crate) fn unsupported(kind: &str) -> Refusal {
     refused(
@@ -115,6 +121,12 @@ fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refus
         (Some(Constant::Struct(known)), DuckdbType::Struct) => tuple(known)?,
         (Some(Constant::List(items)), DuckdbType::List(element)) => {
             let element = element.get();
+            if items
+                .iter()
+                .any(|item| matches!(item, Constant::Double(x) if x.classify() == FpCategory::Zero && x.is_sign_negative()))
+            {
+                return Err(unsupported("negative zero list"));
+            }
             let cells = items
                 .iter()
                 .map(|item| rendered(Some(item), element).and_then(|sql| typed(&sql, element)))
@@ -437,6 +449,8 @@ enum Arith {
     Mul,
     IntDiv,
     Mod,
+    Div,
+    Pow,
 }
 
 impl Arith {
@@ -447,6 +461,19 @@ impl Arith {
             "mul" => Some(Self::Mul),
             "operator" => Some(Self::IntDiv),
             "mod" => Some(Self::Mod),
+            "div" => Some(Self::Div),
+            _ => None,
+        }
+    }
+
+    /// The operator a DuckDB arithmetic function applies; `divide` is `//`.
+    fn function(name: &str) -> Option<Self> {
+        match name {
+            "add" => Some(Self::Add),
+            "subtract" => Some(Self::Sub),
+            "multiply" => Some(Self::Mul),
+            "divide" => Some(Self::IntDiv),
+            "pow" | "power" => Some(Self::Pow),
             _ => None,
         }
     }
@@ -612,7 +639,7 @@ fn integer(ops: &Operands, right: &str, ty: DuckdbType) -> Result<(String, Duckd
         Arith::Sub => "minus",
         Arith::Mul => "multiply",
         Arith::Mod => "modulo",
-        Arith::IntDiv => "intDiv",
+        Arith::IntDiv | Arith::Div | Arith::Pow => "intDiv",
     };
     Ok((typed(&format!("{func}({}, {right})", ops.left), ty)?, ty))
 }
@@ -623,18 +650,45 @@ fn arithmetic(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
-    let op = Arith::of(kind).ok_or_else(|| unsupported(kind))?;
+    let mut op = Arith::of(kind).ok_or_else(|| unsupported(kind))?;
     let (a, b) = if op == Arith::IntDiv {
         let pair = understood(payload, kind, &["this", "operator", "expression"])?;
         let var = understood(&field(pair, "operator")["var"], "var", &["this"])?;
-        if !matches!(field(var, "this").as_str(), Some("//")) {
-            return Err(unsupported(kind));
-        }
+        op = match field(var, "this").as_str() {
+            Some(arrow @ ("->" | "->>")) => {
+                let nodes = [
+                    field(pair, "this").clone(),
+                    field(pair, "expression").clone(),
+                ];
+                let (j, ty) = scalar(&nodes[0], input, log)?;
+                if ty != DuckdbType::Json {
+                    return Err(unsupported("JSON operand"));
+                }
+                let name = match arrow {
+                    "->" => "json_extract",
+                    _ => "json_extract_string",
+                };
+                return json_read(name, (&j, &nodes), input, log);
+            }
+            Some("//") => Arith::IntDiv,
+            Some("**" | "^") => Arith::Pow,
+            _ => return Err(unsupported(kind)),
+        };
         (field(pair, "this"), field(pair, "expression"))
     } else {
         let pair = understood(payload, kind, &["left", "right"])?;
         (field(pair, "left"), field(pair, "right"))
     };
+    binary((kind, op), (a, b), input, log)
+}
+
+/// DuckDB binary arithmetic of operands `a` and `b`, written as an operator or a function.
+fn binary(
+    (kind, op): (&str, Arith),
+    (a, b): (&Value, &Value),
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
     let (left, ty) = scalar(a, input, log)?;
     let shift = matches!(op, Arith::Add | Arith::Sub);
     let ops = Operands {
@@ -659,12 +713,26 @@ fn arithmetic(
     if ty == DuckdbType::Date && other == DuckdbType::INTEGER && shift {
         return shift_date(&ops, &right);
     }
-    if ty != other {
-        return Err(unsupported(kind));
+    if matches!(op, Arith::Div | Arith::Pow)
+        || ty == DuckdbType::Double
+        || other == DuckdbType::Double
+    {
+        let func = match op {
+            Arith::Add => "plus",
+            Arith::Sub => "minus",
+            Arith::Mul => "multiply",
+            Arith::Div | Arith::IntDiv => "divide",
+            Arith::Mod => "modulo",
+            Arith::Pow => "pow",
+        };
+        return float_arithmetic(func, (&ops.left, ty), (&right, other), &ops.pairs()?);
     }
-    if let DuckdbType::Decimal { precision, scale } = ty {
+    if let DuckdbType::Decimal { precision, scale } = ty
+        && ty == other
+    {
         return decimal(&ops, &right, precision, scale);
     }
+    let ty = wider(ty, other).ok_or_else(|| unsupported(kind))?;
     integer(&ops, &right, ty)
 }
 
@@ -685,6 +753,9 @@ fn cast(
     let dest = target_type(field(node, "to"))?;
     if dest == ty || (dest == DuckdbType::Varchar && matches!(ty, DuckdbType::Signed { .. })) {
         return Ok((typed(&sql, dest)?, dest));
+    }
+    if let Some(converted) = numeric_cast((&sql, ty), dest, &input.values(arg, log)?)? {
+        return Ok(converted);
     }
     let DuckdbType::Signed { bits } = dest else {
         return Err(unsupported(kind));
@@ -729,6 +800,7 @@ fn call(
     if field(call, "set_quantifier").as_str() != Some("none") {
         return Err(unsupported(&name));
     }
+    let name = ungraphemed(name, list(call, "args").first(), input, log)?;
     if matches!(name.as_str(), "struct_extract")
         && let [record, index] = list(call, "args")
         && let Some(read) = row_field(record, index, input, log)?
@@ -745,6 +817,9 @@ fn call(
             return Err(unsupported("struct_extract"));
         }
         return member(input, column, &key);
+    }
+    if let (Some(op), [a, b]) = (Arith::function(&name), list(call, "args")) {
+        return binary((&name, op), (a, b), input, log);
     }
     if list(call, "args").first().is_some_and(is_map) {
         return map_call(&name, list(call, "args"), input, log);
@@ -876,9 +951,16 @@ fn call(
             ))
         }
         (
-            "json_extract" | "json_extract_string",
+            "json_extract" | "json_extract_string" | "json_extract_path" | "json_extract_path_text",
             [(j, DuckdbType::Json), (_, DuckdbType::Varchar)],
-        ) => json_read(&name, (j, list(call, "args")), input, log),
+        ) => {
+            let read = if name.ends_with("string") || name.ends_with("text") {
+                "json_extract_string"
+            } else {
+                "json_extract"
+            };
+            json_read(read, (j, list(call, "args")), input, log)
+        }
         ("coalesce" | "ifnull", [(a, x), (b, y)]) if x == y => {
             Ok((format!("coalesce({a}, {b})"), *x))
         }
@@ -905,7 +987,17 @@ fn call(
             };
             Ok((format!("toBool({test})"), DuckdbType::Boolean))
         }
-        _ => Err(unsupported(&name)),
+        _ if let Some(converted) = json_call(&name, (&args, list(call, "args")), input, log)? => {
+            Ok(converted)
+        }
+        _ => match numeric_call(&name, (&args, list(call, "args")), input, log)?.map_or_else(
+            || list_call(&name, (&args, list(call, "args")), input, log),
+            |c| Ok(Some(c)),
+        )? {
+            Some(converted) => Ok(converted),
+            None => text_call(&name, (&args, list(call, "args")), input, log)?
+                .ok_or_else(|| unsupported(&name)),
+        },
     }
 }
 
@@ -939,11 +1031,24 @@ pub(crate) fn scalar(
         return Ok((input.column_sql(name)?, *ty));
     }
     match node_kind(node) {
-        Some((kind @ ("add" | "sub" | "mul" | "operator" | "mod"), payload)) => {
+        Some((kind @ ("add" | "sub" | "mul" | "operator" | "mod" | "div"), payload)) => {
             return arithmetic(kind, payload, input, log);
         }
         Some((
-            "and" | "or" | "not" | "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "between",
+            kind @ ("pos"
+            | "bitwise_not"
+            | "bitwise_and"
+            | "bitwise_or"
+            | "bitwise_left_shift"
+            | "bitwise_right_shift"),
+            payload,
+        )) => return numeric_operator(kind, payload, input, log),
+        Some(("neg", payload)) if literal(node, log).is_err() => {
+            return numeric_operator("neg", payload, input, log);
+        }
+        Some((
+            "and" | "or" | "not" | "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "between"
+            | "null_safe_eq" | "null_safe_neq",
             _,
         )) => {
             let sql = predicate(node, input, log)?;
@@ -969,6 +1074,9 @@ pub(crate) fn scalar(
                 return Ok((typed(&format!("{m}[{key}]"), ty)?, ty));
             }
             let (s, ty) = scalar(field(node, "this"), input, log)?;
+            if ty == DuckdbType::Varchar {
+                return text_subscript(&s, field(node, "index"), log);
+            }
             let (i, index) = scalar(field(node, "index"), input, log)?;
             return match (ty, index) {
                 (DuckdbType::List(element), DuckdbType::Signed { .. }) => {
@@ -976,6 +1084,24 @@ pub(crate) fn scalar(
                 }
                 _ => Err(unsupported("subscript")),
             };
+        }
+        Some((kind @ ("concat" | "array_slice" | "similar_to" | "glob"), payload)) => {
+            return text_operator(kind, payload, input, log);
+        }
+        Some((kind @ ("like" | "i_like"), payload)) => {
+            return like_operator(kind, payload, input, log);
+        }
+        Some(("j_s_o_n_extract", payload)) => {
+            let node = understood(payload, "j_s_o_n_extract", &["this", "expression"])?;
+            let nodes = [
+                field(node, "this").clone(),
+                field(node, "expression").clone(),
+            ];
+            let (j, ty) = scalar(&nodes[0], input, log)?;
+            if ty != DuckdbType::Json {
+                return Err(unsupported("JSON operand"));
+            }
+            return json_read("json_extract", (&j, &nodes), input, log);
         }
         Some(("paren", payload)) => {
             let inner = understood(payload, "paren", &["this"])?;
@@ -1084,117 +1210,6 @@ fn member(input: &Input, column: &str, name: &str) -> Result<(String, DuckdbType
     }
     let read = format!("tupleElement({}, '{field}')", input.column_sql(column)?);
     Ok((typed(&read, *ty)?, *ty))
-}
-
-/// Refuse JSON unless standard with whole integers only: the numbers DuckDB and ClickHouse print alike.
-fn plain_json(text: &str) -> Result<(), Refusal> {
-    if let Err(_error) = serde_json::from_str::<Value>(text) {
-        return Err(unsupported("JSON text"));
-    }
-    let mut in_string = false;
-    let mut escaped = false;
-    let mut number = String::new();
-    for c in text.chars().chain([' ']) {
-        if in_string {
-            escaped = !escaped && c == '\\';
-            in_string = escaped || c != '"';
-            continue;
-        }
-        if c == '-' || c.is_ascii_digit() {
-            number.push(c);
-            continue;
-        }
-        if matches!(c, '.' | 'e' | 'E') && !number.is_empty() {
-            return Err(unsupported("JSON number"));
-        }
-        if !number.is_empty() {
-            json_integer(&number)?;
-            number.clear();
-        }
-        in_string = c == '"';
-    }
-    Ok(())
-}
-
-/// Refuse a JSON integer outside Int64 when negative or outside UInt64 otherwise, which ClickHouse cannot parse.
-fn json_integer(token: &str) -> Result<(), Refusal> {
-    let fits = if token.starts_with('-') {
-        token.parse::<i64>().map(|_| ())
-    } else {
-        token.parse::<u64>().map(|_| ())
-    };
-    fits.map_err(|_| unsupported("JSON number"))
-}
-
-/// A `$.key` or `$.key[n]` path as ClickHouse JSON accessor arguments, whose indexes count from one.
-fn json_path(path: &str) -> Result<(String, Option<u32>), Refusal> {
-    let rest = path
-        .strip_prefix("$.")
-        .ok_or_else(|| unsupported("JSON path"))?;
-    let (key, index) = match rest.split_once('[') {
-        Some((key, tail)) => {
-            let n = tail
-                .strip_suffix(']')
-                .ok_or_else(|| unsupported("JSON path"))?;
-            if n.is_empty()
-                || n.len() >= JSON_INDEX_DIGITS
-                || !n.bytes().all(|b| b.is_ascii_digit())
-            {
-                return Err(unsupported("JSON path"));
-            }
-            let n: u32 = n.parse().map_err(|_| unsupported("JSON path"))?;
-            (key, Some(n + 1))
-        }
-        None => (rest, None),
-    };
-    if key.is_empty()
-        || key.starts_with(|c: char| c.is_ascii_digit())
-        || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-    {
-        return Err(unsupported("JSON path"));
-    }
-    Ok((format!("'{key}'"), index))
-}
-
-/// json_extract and json_extract_string at a simple path: a missing path reads NULL, a null value `null`.
-fn json_read(
-    name: &str,
-    args: (&str, &[Value]),
-    input: &Input,
-    log: &ProvenanceLog,
-) -> Result<(String, DuckdbType), Refusal> {
-    let (j, nodes) = args;
-    let [document, path] = nodes else {
-        return Err(unsupported(name));
-    };
-    let Some(Constant::Text(path)) = literal(path, log)?.constant else {
-        return Err(unsupported("JSON path"));
-    };
-    let (key, index) = json_path(&path)?;
-    let at = match index {
-        Some(n) => format!("{key}, {n}"),
-        None => key.clone(),
-    };
-    for value in input.values(document, log)? {
-        match value {
-            Constant::Null => {}
-            Constant::Text(text) => plain_json(&text)?,
-            _ => return Err(unsupported("JSON text")),
-        }
-    }
-    let has = match index {
-        Some(_) => format!("(JSONType({j}, {key}) = 'Array' AND JSONHas({j}, {at}))"),
-        None => format!("JSONHas({j}, {at})"),
-    };
-    if matches!(name, "json_extract") {
-        let raw = format!("if({has}, JSONExtractRaw({j}, {at}), NULL)");
-        return Ok((typed(&raw, DuckdbType::Json)?, DuckdbType::Json));
-    }
-    let kind = format!("JSONType({j}, {at})");
-    let text = format!(
-        "if({has} AND {kind} != 'Null', if({kind} = 'String', JSONExtractString({j}, {at}), JSONExtractRaw({j}, {at})), NULL)"
-    );
-    Ok((typed(&text, DuckdbType::Varchar)?, DuckdbType::Varchar))
 }
 
 /// Whether a node builds a DuckDB map, possibly in parentheses.
@@ -1385,7 +1400,7 @@ fn map_call(
     }
 }
 
-/// DuckDB's 1-based element, from the end when negative; zero and NULL indexes read none, so refuse.
+/// DuckDB's 1-based element, from the end when negative, and NULL past either end, where ClickHouse reads the element type's default; zero and NULL indexes read none, so refuse.
 fn element_at(
     (list, element): (&str, Element),
     (index, node): (&str, &Value),
@@ -1400,9 +1415,11 @@ fn element_at(
         return Err(unsupported("list index"));
     }
     let ty = element.get();
-    Ok((typed(&format!("arrayElement({list}, {index})"), ty)?, ty))
+    let sql = format!("if(abs({index}) <= length({list}), arrayElement({list}, {index}), NULL)");
+    Ok((typed(&sql, ty)?, ty))
 }
 
+/// A condition. DuckDB compares an integer with a DOUBLE as the integer's DOUBLE, where ClickHouse compares exactly, so the integer reads as Float64.
 pub(crate) fn predicate(
     node: &Value,
     input: &Input,
@@ -1435,16 +1452,20 @@ pub(crate) fn predicate(
             let high = signed(field(test, "high"))?;
             Ok(format!("({x} BETWEEN {low} AND {high})"))
         }
-        "eq" | "neq" | "lt" | "lte" | "gt" | "gte" => {
+        "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "null_safe_eq" | "null_safe_neq" => {
             let pair = understood(payload, kind, &["left", "right"])?;
-            let (left, a) = scalar(field(pair, "left"), input, log)?;
-            let (right, b) = scalar(field(pair, "right"), input, log)?;
-            if matches!(
-                (a, b),
-                (DuckdbType::Double, DuckdbType::Signed { .. })
-                    | (DuckdbType::Signed { .. }, DuckdbType::Double)
-            ) {
-                return Err(refused(kind, MIXED_COMPARISON.to_owned()));
+            let (mut left, mut a) = scalar(field(pair, "left"), input, log)?;
+            let (mut right, mut b) = scalar(field(pair, "right"), input, log)?;
+            match (a, b) {
+                (DuckdbType::Double, DuckdbType::Signed { .. }) => {
+                    right = format!("toFloat64({right})");
+                    b = DuckdbType::Double;
+                }
+                (DuckdbType::Signed { .. }, DuckdbType::Double) => {
+                    left = format!("toFloat64({left})");
+                    a = DuckdbType::Double;
+                }
+                _ => {}
             }
             if a != b
                 && !matches!(
@@ -1455,6 +1476,8 @@ pub(crate) fn predicate(
                 return Err(unsupported(kind));
             }
             let op = match kind {
+                "null_safe_eq" => return Ok(format!("isNotDistinctFrom({left}, {right})")),
+                "null_safe_neq" => return Ok(format!("(NOT isNotDistinctFrom({left}, {right}))")),
                 "eq" => "=",
                 "neq" => "!=",
                 "lt" => "<",
@@ -1498,15 +1521,9 @@ fn joins(node: &Value) -> bool {
     }
 }
 
-/// ClickHouse arrays come back as text no comparator types, so lists stay inputs only.
+/// A closed query; a list result holds no NULL list, since ClickHouse has no NULL array and every list the writer builds refuses one.
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let (mut sql, columns) = statement(node, log)?;
-    if columns
-        .iter()
-        .any(|(_, ty)| matches!(ty, DuckdbType::List(_)))
-    {
-        return Err(unsupported("list result"));
-    }
     if columns.iter().any(|(_, ty)| *ty == DuckdbType::Struct) {
         return Err(unsupported("struct result"));
     }

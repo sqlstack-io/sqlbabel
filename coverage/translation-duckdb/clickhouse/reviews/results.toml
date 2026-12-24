@@ -163,10 +163,6 @@ reason = "translation/dml/update.returning.toml#e001: this target and probe cann
 hash = "8b475956bf1c5f4aec9b529879a2f8401ebaeb057a83bc6c26a6cb362b6d01d4"
 reason = "translation/dml/update.returning.toml#e002: this target and probe cannot record returned rows"
 
-[limits."dd.expressions.aggregates.subscript-dot.t006"]
-hash = "2088f00d8021f7684948e99b0044c68f4a388b267aa4dc25303cd2a1fcab4ac8"
-reason = "translation/expressions/aggregates.subscript-dot.toml#t006_types: missing rule: the writer compares same-typed or integer operands only, and a DOUBLE compared with an integer needs DuckDB's rounding of the integer to DOUBLE, which ClickHouse's exact mixed comparison skips"
-
 [limits."dd.expressions.prepared-statements.auto-parameter.t001"]
 hash = "515b235c0c1a9b4219f661f8453ffc3b56dd93a4d41dd225d01e26c2b73354af"
 reason = "translation/expressions/prepared-statements.auto-parameter.hand.toml#h001: missing rule: ClickHouse has no prepared statements; the writer does not yet bind query parameters, their nearest equivalent"

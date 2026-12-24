@@ -223,23 +223,26 @@ fn qualified_finding(
     let alias: String = key(qualifier, context);
     let mut scope: Option<&LineageScope<'_>> = Some(level.scope);
     while let Some(current) = scope {
-        if let Some(source) = source_named(current, &alias, context) {
+        let named: Vec<&ScopeSource> = sources_named(current, &alias, context);
+        if let Some(source) = named.first() {
             let by_alias: bool =
                 dialect_rules(context.profile).messages_name_unstored_items_by_alias();
             let table: String = match by_alias && source.query.stored_relation.is_none() {
                 true => qualifier.name.clone(),
                 false => display_name(source, &alias),
             };
-            return (!unjudged(source)
-                && !source.query.faulted
-                && !offers(source, wanted, context))
-            .then(|| {
-                (
-                    UNKNOWN_COLUMN_CODE,
-                    format!("Unknown column '{written}' in table '{table}'"),
-                    None,
-                )
-            });
+            return named
+                .iter()
+                .all(|member| {
+                    !unjudged(member) && !member.query.faulted && !offers(member, wanted, context)
+                })
+                .then(|| {
+                    (
+                        UNKNOWN_COLUMN_CODE,
+                        format!("Unknown column '{written}' in table '{table}'"),
+                        None,
+                    )
+                });
         }
         scope = current.outer;
     }
@@ -658,21 +661,23 @@ fn unjudged(source: &ScopeSource) -> bool {
             .any(|column| column.name.is_empty())
 }
 
-fn source_named<'s>(
+/// The FROM items `wanted` names in `scope`: one, or each member of an aliased join group.
+fn sources_named<'s>(
     scope: &'s LineageScope<'_>,
     wanted: &str,
     context: LineageContext<'_>,
-) -> Option<&'s ScopeSource> {
+) -> Vec<&'s ScopeSource> {
     scope
         .sources
         .iter()
         .chain(&scope.join_aliases)
-        .find(|source| {
+        .filter(|source| {
             source
                 .key
                 .as_deref()
                 .is_some_and(|key| context.profile.same_identifier(key, wanted))
         })
+        .collect()
 }
 
 /// How a finding names a FROM item: the table it names as written, else its alias, in lower case.

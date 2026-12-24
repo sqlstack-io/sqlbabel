@@ -604,8 +604,8 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Timestamp],
         },
         ConvertTestCase {
-            description: "percentile fractions are doubles, as PostgreSQL computes the row in float8, and percentile_disc takes row ceil(f × n)",
-            query: "SELECT percentile_disc(0.28) WITHIN GROUP (ORDER BY x1) AS r, percentile_cont(0.29) WITHIN GROUP (ORDER BY d) AS c FROM input",
+            description: "percentile fractions are doubles, as PostgreSQL computes the row in float8, percentile_disc takes row ceil(f × n), and a quoted name reads as the bare one",
+            query: "SELECT percentile_disc(0.28) WITHIN GROUP (ORDER BY x1) AS r, \"percentile_cont\"(0.29) WITHIN GROUP (ORDER BY d) AS c FROM input",
             expected_sql: &[
                 "percentile_values[greatest(CAST(ceil(CAST(0.28 AS DOUBLE) * len(percentile_values)) AS BIGINT), 1)]",
                 "CAST(0.29 AS DOUBLE) * (len(percentile_values) - 1)",

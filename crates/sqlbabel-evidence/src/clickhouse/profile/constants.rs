@@ -31,6 +31,10 @@ pub const DATETIME64_START: &str = "DATETIME64(";
 pub const DECIMAL_START: &str = "DECIMAL(";
 /// How a canonical `FixedString` starts before its length.
 pub const FIXED_STRING_START: &str = "FIXEDSTRING(";
+/// How a canonical `Array` starts before its element type.
+pub const ARRAY_START: &str = "ARRAY(";
+/// How a canonical array's nullable element type starts, a wrapper that changes no element's text.
+pub const NULLABLE_ELEMENT_START: &str = "NULLABLE(";
 /// The canonical types kept as ClickHouse's text.
 pub const TEXT_TYPES: &[&str] = &["STRING", "UUID", "IPV4", "IPV6"];
 /// The canonical date types, written `YYYY-MM-DD`.

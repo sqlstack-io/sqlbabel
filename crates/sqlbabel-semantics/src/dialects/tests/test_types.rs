@@ -17,8 +17,8 @@ pub(crate) struct IdentifierTestCase {
     pub(crate) expected_same: bool,
 }
 
-/// A query reading a field after a column, and the findings every dialect but `skipped` reports.
-pub(crate) struct FieldAccessTestCase {
+/// A query and the name findings every dialect but `skipped` reports.
+pub(crate) struct NameFindingsTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,
     pub(crate) expected_findings: &'static [(&'static str, &'static str)],
