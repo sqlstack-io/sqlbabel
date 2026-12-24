@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.143.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.142.0...v0.143.0) (2026-12-23)
+
+
+### Features
+
+* convert DuckDB text functions and operators to ClickHouse ([#994](https://github.com/sqlstack-io/sqlbabel/issues/994)) ([e339c4d](https://github.com/sqlstack-io/sqlbabel/commit/e339c4d65b6b5e6ae58797a3d50ea299313eaea2))
+
+## [0.142.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.141.0...v0.142.0) (2026-12-23)
+
+
+### Features
+
+* convert DuckDB aggregates and window functions to ClickHouse ([#992](https://github.com/sqlstack-io/sqlbabel/issues/992)) ([6d011cc](https://github.com/sqlstack-io/sqlbabel/commit/6d011ccbc0117dde891815bd7c4fe573c9a3786d))
+
+
+### Bug Fixes
+
+* **snowflake:** raise for hexadecimal FLOAT text and read digitless number text as zero ([#990](https://github.com/sqlstack-io/sqlbabel/issues/990)) ([886d1b5](https://github.com/sqlstack-io/sqlbabel/commit/886d1b5af7f8ac0b5586411f29c302974d64f193))
+
 ## [0.141.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.140.0...v0.141.0) (2026-12-23)
 
 
