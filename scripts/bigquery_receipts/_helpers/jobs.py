@@ -190,8 +190,9 @@ def execute(  # noqa: PLR0913
     sleep: Callable[[float], None] = time.sleep,
     timed: bool = False,
     model: bool = False,
+    cache: bool = True,
 ) -> JobResult:
-    """A query job of the text, capped in bytes and time; a `timed` one is cancelled if it lasts."""
+    """A capped query job of the text; `timed` cancels it if it lasts; uncached, it always runs."""
     poll_limit: float = MODEL_POLL_LIMIT_SECONDS if model else POLL_LIMIT_SECONDS
     job_id: str = JOB_PREFIX + uuid.uuid4().hex
     body: Row = {
@@ -200,6 +201,7 @@ def execute(  # noqa: PLR0913
             "query": {
                 "query": sql,
                 "useLegacySql": False,
+                "useQueryCache": cache,
                 "maximumBytesBilled": MODEL_BYTES_BILLED if model else MAXIMUM_BYTES_BILLED,
             },
             "jobTimeoutMs": MODEL_JOB_TIMEOUT_MS

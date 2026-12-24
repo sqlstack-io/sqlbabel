@@ -59,9 +59,24 @@ pub struct StepReceipt {
     /// The SHA-256 of the writer's guard outcomes.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub writer_guards_sha256: String,
+    /// Each query the warehouse ran, in run order, when its engine names its runs; empty for a local engine.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub runs: Vec<WarehouseRun>,
     /// The SHA-256 of this receipt written without this field, as [`serde_json::to_string`] writes it.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub receipt_sha256: String,
+}
+
+/// One query a warehouse ran for a proof, as its runner recorded it in [`RUNS_FILE`](crate::steps::constants::RUNS_FILE).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WarehouseRun {
+    /// The query's file, such as `mutation-0.guard-3.run.sql`.
+    pub query: String,
+    /// The SHA-256 of its BigQuery job ID or Databricks statement ID, which the warehouse's own history lists.
+    pub id_sha256: String,
+    /// Whether the warehouse answered it from a result cache, or `None` when its history did not say.
+    pub cached: Option<bool>,
 }
 
 /// A step a writer refuses by name instead of proving it.

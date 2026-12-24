@@ -10,3 +10,7 @@ CLICKHOUSE_SERVER_NAME: str = "sqlbabel-step-proof"
 BIGQUERY: str = "bigquery"
 DATABRICKS: str = "databricks"
 RUN_ID_PREFIX: str = "step_proof_"
+HISTORY_TRIES: int = 6
+HISTORY_WAIT_SECONDS: float = 5.0
+RESULT_FROM_CACHE: str = "result_from_cache"
+RUNS_FILE: str = "runs.jsonl"

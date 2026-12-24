@@ -5,3 +5,4 @@ pub(crate) mod hashes;
 pub(crate) mod proven;
 pub(crate) mod refused;
 pub(crate) mod rules;
+pub(crate) mod sealing;
