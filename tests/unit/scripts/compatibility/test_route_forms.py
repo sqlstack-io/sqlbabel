@@ -251,6 +251,64 @@ def test_given_point_measures_when_closing_sites_then_require_single_vertices_an
 @pytest.mark.parametrize(
     "test_case",
     (
+        RouteVectorTestCase("padded text", "Sks=", ("0123456789ab",)),
+        RouteVectorTestCase("unpadded text", "Sks", ()),
+        RouteVectorTestCase("text outside the alphabet", "S*s=", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_base64_literal_when_closing_sites_then_require_the_reader_pattern(
+    test_case: RouteVectorTestCase,
+) -> None:
+    def decode(text: str) -> str:
+        return (
+            f"unhex(list_transform(['{text}'], lambda src: CASE WHEN src IS NOT NULL THEN coalesce("
+            "list_transform([replace(src, chr(10), '')], lambda base64_text: CASE WHEN "
+            "regexp_full_match(base64_text, '(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|"
+            "[A-Za-z0-9+/]{3}=)?') THEN hex(from_base64(base64_text)) END)[1], CAST(CAST(CAST("
+            "'sqlbabel:100114#0123456789ab: The following string is not a legal base64-encoded "
+            'value\' AS INTEGER) AS "NULL") AS VARCHAR)) END)[1])'
+        )
+
+    sql: str = f'SELECT {decode(test_case.value)} AS "B64"'
+    row: Row = {"conversion": {"sql": sql, "setup": []}}
+    program: Row = {"sql": "SELECT 1"}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+    row["conversion"]["sql"] = f'SELECT {decode(test_case.value)}, {decode("Sks")} AS "B64"'
+    assert not closed_sites(row=row, program=program, observed="rows")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteVectorTestCase("shape alone", "", ("0123456789ab",)),
+        RouteVectorTestCase(
+            "a null target reference", ', CAST(NULL AS DECIMAL(38,0)) AS "K"', ("0123456789ab",)
+        ),
+        RouteVectorTestCase("a known target reference", ', CAST(5 AS DECIMAL(1,0)) AS "K"', ()),
+        RouteVectorTestCase("a second text column", ", 'POINT(0 1)' AS \"K\"", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_trailing_column_when_closing_shape_sites_then_allow_only_a_null_number(
+    test_case: RouteVectorTestCase,
+) -> None:
+    sql: str = (
+        'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
+        f"'POINT(1 0)' AS \"V\"{test_case.value}) SELECT (list_transform(["
+        'list_transform(["INPUT"."V"], lambda raw: IF(regexp_matches(raw, \'^x\'), raw, '
+        "upper(raw)))[1]],lambda s: CASE WHEN s IS NULL THEN CAST(CAST("
+        "'sqlbabel:100256#0123456789ab: Error parsing geometry input' AS INTEGER) AS \"NULL\") "
+        'END)[1] IS NULL) AS "N" FROM "INPUT"'
+    )
+    program: Row = {"sql": "WITH `INPUT` AS (SELECT 1) SELECT CASE `V` END"}
+    row: Row = {"conversion": {"sql": sql, "setup": []}}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         RouteVectorTestCase("half units", "-999.5", ("0123456789ab", "fedcba987654")),
         RouteVectorTestCase("quarter units", "1.25", ()),
         RouteVectorTestCase("outside bound", "1000", ()),

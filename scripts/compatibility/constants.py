@@ -408,6 +408,13 @@ MAP_INSERT_SITE: str = (
     r"map_contains\(entry\[1\], entry\[2\]\) THEN CAST\(CAST\(CAST\("
     r"'sqlbabel:100103#([a-f0-9]{12}): )"
 )
+# A base64 decode of one text literal; the guard fires only when the literal fails the pattern.
+BASE64_LITERAL_SITE: str = (
+    r"list_transform\(\['((?:[^'\\]|'')*)'\], lambda src: CASE WHEN src IS NOT NULL THEN coalesce\("
+    r"list_transform\(\[replace\(src, chr\(10\), ''\)\], lambda base64_text: CASE WHEN "
+    r"regexp_full_match\(base64_text, '([^']*)'\) THEN hex\(from_base64\(base64_text\)\) END\)"
+    r"\[1\], CAST\(CAST\(CAST\('sqlbabel:100114#([a-f0-9]{12}): "
+)
 UNSET_FLAG_SITE: str = (
     r"WHEN NOT true AND ((?:(?!\bWHEN\b|\bTHEN\b).)*?) THEN CAST\(CAST\(CAST\("
     r"'sqlbabel:\d+#([a-f0-9]{12}):"
@@ -437,6 +444,8 @@ TWO_POINTS: str = (
     r"CASE WHEN len\(p\)<>1 OR len\(q\)<>1 THEN "
     r"CAST\(CAST\('sqlbabel:100344#([a-f0-9]{12}): Expected two points' AS INTEGER\)"
 )
+# A trailing all-NULL integer column, such as a target reference, which no shape parse reads.
+NULL_NUMBER_COLUMN: str = r', CAST\(NULL AS DECIMAL\(\d+,0\)\) AS "[A-Z]\w*"$'
 CONSTANT_NUMBER: str = r"SELECT CAST\('-?\d+(?:\.\d+)?' AS DECIMAL\(\d+,\d+\)\) AS `\w+`"
 MAX_ZIP_FIELDS: int = 9
 VECTOR_BOUND: int = 65536

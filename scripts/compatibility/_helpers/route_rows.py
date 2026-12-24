@@ -26,6 +26,7 @@ from scripts.compatibility.constants import (
     ARRAY_INPUTS,
     ARRAY_TEXT_OUTPUT,
     BAG,
+    BASE64_LITERAL_SITE,
     BEFORE,
     BIGQUERY,
     BIGQUERY_ERRORS,
@@ -97,6 +98,7 @@ from scripts.compatibility.constants import (
     MAX_ZIP_FIELDS,
     MEMBERSHIP_GUARD,
     NORM_CHECK,
+    NULL_NUMBER_COLUMN,
     NUMERIC,
     OBJECT_OUTPUT,
     OBJECT_TYPES,
@@ -1132,7 +1134,10 @@ def _shape_sites(sql: str) -> set[str]:
         rf"POINT\({pair}\)|LINESTRING\({pair}(?:,{pair})+\)"
         rf"|POLYGON\(\(({pair})(?:,{pair}){{2,3}},\1\)\)"
     )
-    for index, branch in enumerate(query.split(" UNION ALL SELECT ")):
+    branches: list[str] = query.split(" UNION ALL SELECT ")
+    if len(branches) == 1:
+        branches[0] = re.sub(NULL_NUMBER_COLUMN, "", branches[0])
+    for index, branch in enumerate(branches):
         cell: str = re.sub(r"^CAST\(\d+ AS DECIMAL\(\d+,0\)\)", "", branch.removeprefix("SELECT "))
         if not index:
             if not cell.startswith(' AS "ORDINAL", ') or not cell.endswith(' AS "V"'):
@@ -1468,6 +1473,9 @@ def _constant_sites(sql: str) -> set[str]:
         if weekday[1].lstrip(" ")[:2].lower() in WEEKDAYS:
             proved[weekday[3]] += 1
     proved.update(radius[2] for radius in re.finditer(RADIUS_SITE, sql))
+    for decode in re.finditer(BASE64_LITERAL_SITE, sql):
+        if re.fullmatch(decode[2], decode[1].replace("''", "'").replace("\n", "")):
+            proved[decode[3]] += 1
     return {tag for tag, count in proved.items() if sql.count("#" + tag) == count}
 
 
