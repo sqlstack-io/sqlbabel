@@ -22,3 +22,9 @@ pub(crate) struct RewrittenTestCase {
     pub(crate) lowers: bool,
     pub(crate) expected_sql: String,
 }
+
+pub(crate) struct ClassTextTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected: &'static str,
+}
