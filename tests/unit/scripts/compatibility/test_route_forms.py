@@ -497,6 +497,24 @@ def test_given_array_membership_when_closing_sites_then_require_cell_lists_and_a
             "integer read as a double", "CAST(18446744073709551616 AS DECIMAL(38,0))", ()
         ),
         RouteVectorTestCase("decimal text", "'1.5'", ()),
+        RouteVectorTestCase(
+            "smallest signed integer",
+            "CAST(-9223372036854775808 AS DECIMAL(38,0))",
+            ("0123456789ab", "ba9876543210"),
+        ),
+        RouteVectorTestCase(
+            "below the smallest signed integer", "CAST(-9223372036854775809 AS DECIMAL(38,0))", ()
+        ),
+        RouteVectorTestCase(
+            "checked site read twice",
+            "'#ba9876543210' AS \"X\", CAST(1 AS DECIMAL(38,0))",
+            (),
+        ),
+        RouteVectorTestCase(
+            "input beside a subquery",
+            '(SELECT CAST(18446744073709551616 AS DECIMAL(38,0))) AS "D", CAST(1 AS DECIMAL(38,0))',
+            (),
+        ),
     ),
     ids=lambda case: case.description,
 )
