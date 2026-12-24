@@ -2,6 +2,10 @@
 
 use std::collections::BTreeMap;
 
+#[cfg(feature = "databricks")]
+use crate::duckdb::conversion::_helpers::databricks::step_calls::databricks_step;
+use crate::duckdb::conversion::_helpers::expressions::step_calls::bigquery_step;
+#[cfg(feature = "clickhouse")]
 use crate::duckdb::conversion::_helpers::queries::clickhouse_steps::{
     clickhouse_step, clickhouse_step_settings,
 };
@@ -11,8 +15,12 @@ pub(in crate::duckdb) fn step_lowering(
     writer: &str,
     id: &str,
 ) -> Option<(String, BTreeMap<String, String>)> {
-    let (lowering, settings) = match writer {
+    let (lowering, settings): (&str, &[(&str, &str)]) = match writer {
+        "bigquery" => (bigquery_step(id)?, &[][..]),
+        #[cfg(feature = "clickhouse")]
         "clickhouse" => (clickhouse_step(id)?, clickhouse_step_settings(id)),
+        #[cfg(feature = "databricks")]
+        "databricks" => (databricks_step(id)?, &[][..]),
         _ => return None,
     };
     let settings: BTreeMap<String, String> = settings

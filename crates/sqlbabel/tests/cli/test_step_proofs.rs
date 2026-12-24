@@ -54,7 +54,7 @@ fn given_step_proofs_arguments_when_running_then_each_mode_reports_its_outcome()
                 "--step",
                 "snowflake.array_size",
                 "--writer",
-                "bigquery",
+                "postgres",
                 "--inputs",
                 "inputs.jsonl",
                 "--mutations",
@@ -63,7 +63,7 @@ fn given_step_proofs_arguments_when_running_then_each_mode_reports_its_outcome()
                 "proof",
             ],
             expected_exit: Some(1),
-            expected_mention: "bigquery has no lowering of snowflake.array_size",
+            expected_mention: "postgres has no lowering of snowflake.array_size",
             expected_duckdb: vec![],
         },
         StepProofsTestCase {
@@ -125,6 +125,13 @@ fn given_a_step_site_when_converting_through_duckdb_then_only_the_writer_sees_th
             target: "clickhouse",
             expected_stdout: "",
             expected_mention: "duckdb -> clickhouse: SQLBabel can't convert JSON yet",
+        },
+        ThroughDuckdbTestCase {
+            description: "BigQuery lowers the step over its operand as its proof ran, instead of converting the block's lambda",
+            query: ARRAY_SIZE_QUERY,
+            target: "bigquery",
+            expected_stdout: "SELECT CAST(ARRAY_LENGTH(JSON_QUERY_ARRAY(PARSE_JSON(('[1,2,3]'), wide_number_mode => 'round'))) AS NUMERIC) AS N",
+            expected_mention: "converted",
         },
         ThroughDuckdbTestCase {
             description: "a literal spelling step markers beside a real site keeps its text",

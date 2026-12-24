@@ -1,6 +1,7 @@
 //! Scalar calls with a known result type and null behavior in both dialects.
 
 use serde_json::Value;
+use sqlbabel_blocks::steps::constants::STEP_CALL;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -23,6 +24,7 @@ use crate::duckdb::conversion::_helpers::databricks::math::{
 };
 use crate::duckdb::conversion::_helpers::databricks::patterns::regex_call;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
+use crate::duckdb::conversion::_helpers::databricks::step_calls::step_call;
 use crate::duckdb::conversion::_helpers::databricks::temporal::temporal_call;
 use crate::duckdb::conversion::_helpers::databricks::text::text_call;
 use crate::duckdb::conversion::_helpers::expressions::lists::integer_bins;
@@ -210,6 +212,9 @@ pub(super) fn call(
         return call(&ordinary, columns, log);
     }
     let (name, raw) = scalar(payload)?;
+    if name == STEP_CALL && log.step_calls() {
+        return step_call(raw, columns, log);
+    }
     if let Some(result) = checked_maps::map_read(payload, columns, log)? {
         return Ok(result);
     }
