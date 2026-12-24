@@ -31,13 +31,17 @@ from scripts.compatibility.constants import (
     BIGQUERY_ERRORS,
     BIGQUERY_NUMERIC,
     BINARY,
+    BINARY_SHAPE_INPUT,
     BOOLEAN,
     CATALOGUE_FIELDS,
     CATALOGUE_TYPES,
     CLOSED_SETUP,
+    CLOSED_TEXT_ELSE,
     DATABRICKS,
     DATABRICKS_ARRAY,
     DECIMAL_QUOTIENT,
+    DUCKDB_ERRORS,
+    DUCKDB_RAISED,
     EFFECT,
     EFFECT_DONE,
     EMPTY,
@@ -58,6 +62,7 @@ from scripts.compatibility.constants import (
     JSON_ORDER,
     JSON_TEXT_CALL,
     JSON_TYPE_CALL,
+    LOAD_H3,
     MAP_CHECK,
     MAP_OUTPUT,
     MAP_TYPES,
@@ -70,6 +75,7 @@ from scripts.compatibility.constants import (
     OBJECT_OUTPUT,
     OBJECT_TYPES,
     ORDERED,
+    PARSE_LAMBDAS,
     RAISED_ERROR,
     REAL,
     REMOVE_AT_CALL,
@@ -84,6 +90,7 @@ from scripts.compatibility.constants import (
     SQL_SEPARATOR,
     STAGE_ROWS,
     SUPPLEMENT,
+    TEXT_SHAPE_INPUT,
     TO_ARRAY_CHECK,
     TO_ARRAY_USE,
     UNION_CHECK,
@@ -99,6 +106,7 @@ from scripts.compatibility.constants import (
     VECTOR_LENGTH,
     VECTOR_NORM,
     VECTOR_WIDTH,
+    WKB_PARSE_CODE,
     ZIP_CALL,
     ZIP_INPUT,
 )
@@ -316,6 +324,27 @@ def raised_message(target: Row) -> str | None:
     return match[1] if match else None
 
 
+def _reader_error(message: str) -> Row:
+    """DuckDB spells a reader's own raise inside a failed cast and names no SQLSTATE."""
+    raised: re.Match[str] | None = re.match(DUCKDB_RAISED, message)
+    if raised:
+        return {ERROR: {"message": raised[1]}}
+    state: str | None = next(
+        (state for prefix, state in DUCKDB_ERRORS if re.match(prefix, message)), None
+    )
+    return {ERROR: {"message": message, "sqlstate": state}}
+
+
+def _replayed_error(*, connection: duckdb.DuckDBPyConnection, row: Row) -> str:
+    """The reader must still fail on replay, and with the source's own class."""
+    try:
+        connection.execute(row["conversion"]["sql"]).fetchall()
+    except duckdb.Error as error:
+        if same_error(source=row["expected"], target=_reader_error(str(error))):
+            return MATCHING_ERROR
+    return "reader_mismatch"
+
+
 def same_error(*, source: Row, target: Row) -> bool:
     """A raised Snowflake code must be the source's own; a native error must share its SQLSTATE."""
     raised: str | None = raised_message(target)
@@ -323,6 +352,15 @@ def same_error(*, source: Row, target: Row) -> bool:
         return raised.startswith(f"sqlbabel:{source[ERROR]['errno']}#")
     state: str | None = _error_state(target)
     return state is not None and state == source[ERROR]["sqlstate"]
+
+
+def replay_connection() -> duckdb.DuckDBPyConnection:
+    """Load the installed H3 extension the reader's setup names, then lock the session."""
+    connection: duckdb.DuckDBPyConnection = duckdb.connect()
+    connection.execute(LOAD_H3)
+    connection.execute("SET enable_external_access = false")
+    connection.execute(REPLAY_SESSION)
+    return connection
 
 
 def compare_rows(
@@ -337,6 +375,9 @@ def compare_rows(
         return "requires_script", None
     if not catalogue and len(setup) > 1 and receipt.get("registered_setup") != setup:
         return "requires_script", None
+    if setup == [LOAD_H3]:
+        with replay_connection() as isolated:
+            return _compare(connection=isolated, row=row, receipt=receipt, results=results)
     with (
         duckdb.connect(config={"enable_external_access": False})
         if catalogue
@@ -370,11 +411,7 @@ def _compare(
         raise InputMismatch(f"stale source metadata: {row['ref']}")
     target: Row = json.loads(receipt["metadata"])
     if source["outcome"] == target["outcome"] == ERROR and same_error(source=source, target=target):
-        try:
-            connection.execute(row["conversion"]["sql"]).fetchall()
-        except duckdb.Error:
-            return MATCHING_ERROR, None
-        return "reader_mismatch", None
+        return _replayed_error(connection=connection, row=row), None
     if source["outcome"] != ROWS or target["outcome"] != ROWS:
         return f"review_{source['outcome']}_vs_{target['outcome']}", None
     original: pyarrow.Table = _table(
@@ -746,6 +783,23 @@ def _text_variance_sites(sql: str) -> set[str]:
     return {casts[0], sums[0]}
 
 
+def _text_parse_sites(*, sql: str, target: str) -> set[str]:
+    """The writer maps each literal text. The reader replay over that input rules out raises."""
+    if (
+        not sql.startswith(JSON_INPUT)
+        or CLOSED_TEXT_ELSE not in target
+        or not any(f"lambda {name}:" in sql for name in PARSE_LAMBDAS)
+    ):
+        return set()
+    return set(
+        re.findall(
+            r"CAST\('sqlbabel:10003[89]#([a-f0-9]{12}): "
+            r"Numeric value (?:out of range|is not recognized)' AS INTEGER\)",
+            sql,
+        )
+    )
+
+
 def _fold_sites(sql: str) -> set[str]:
     """The writer matches the complete fold. Check every input against the safe alphabet."""
     query, _, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
@@ -961,6 +1015,45 @@ def _rectangle_sites(*, query: str, projection: str) -> set[str]:
     return {tag for tag, count in tags.items() if projection.count("#" + tag) == count}
 
 
+def _pair_sites(*, query: str, projection: str) -> set[str]:
+    """Canonical operands parse, and operands without a reference keep one shared reference."""
+    coordinate: str = r"(?:0|-?[1-9][0-9]{0,8})"
+    pair: str = rf"{coordinate} {coordinate}"
+    shape: str = (
+        rf"'(?:POINT\({pair}\)|LINESTRING\({pair}(?:,{pair})+\)"
+        rf"|POLYGON\(\(({pair})(?:,{pair}){{2,3}},\1\)\))'|CAST\(NULL AS VARCHAR\)"
+    )
+    literal: str = r"('[^']*'|CAST\(NULL AS VARCHAR\))"
+    for index, branch in enumerate(query.split(" UNION ALL SELECT ")):
+        cell: str = re.sub(r"^CAST\(\d+ AS DECIMAL\(\d+,0\)\)", "", branch.removeprefix("SELECT "))
+        layout: str = (
+            rf' AS "ORDINAL", {literal} AS "V", {literal} AS "W"'
+            if not index
+            else rf", {literal}, {literal}"
+        )
+        operands: re.Match[str] | None = re.fullmatch(layout, cell)
+        if not operands or not all(re.fullmatch(shape, operand) for operand in operands.groups()):
+            return set()
+    tags: Counter[str] = Counter(
+        re.findall(
+            r"CAST\('sqlbabel:100256#([a-f0-9]{12}): Error parsing geometry input' AS INTEGER\)",
+            projection,
+        )
+    )
+    if len(re.findall(r'list_transform\(\["INPUT"\."[VW]"\], lambda raw:', projection)) != sum(
+        tags.values()
+    ):
+        return set()
+    if len(set(re.findall(r"struct_pack\(wkt := g\[1\], srid := ([^)]+)\)", projection))) == 1:
+        tags.update(
+            re.findall(
+                r"CAST\('sqlbabel:100388#([a-f0-9]{12}): Incompatible SRID' AS INTEGER\)",
+                projection,
+            )
+        )
+    return {tag for tag, count in tags.items() if projection.count("#" + tag) == count}
+
+
 def _shape_sites(sql: str) -> set[str]:
     """A canonical WKT literal parses before the reader checks the shape's domain."""
     query, separator, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
@@ -969,7 +1062,11 @@ def _shape_sites(sql: str) -> set[str]:
     ):
         return set()
     if query.endswith(' AS "W"'):
-        return _rectangle_sites(query=query, projection=projection)
+        return _rectangle_sites(query=query, projection=projection) or _pair_sites(
+            query=query, projection=projection
+        )
+    if query.split(" UNION ALL SELECT ")[0].endswith(' AS "W"'):
+        return _pair_sites(query=query, projection=projection)
     coordinate: str = r"(?:0|-?[1-9][0-9]{0,8})"
     pair: str = rf"{coordinate} {coordinate}"
     shape: str = (
@@ -1012,6 +1109,72 @@ def _shape_sites(sql: str) -> set[str]:
         )
     )
     return {tag for tag, count in tags.items() if sql.count("#" + tag) == count}
+
+
+def _constructor_sites(sql: str) -> set[str]:
+    """Canonical WKT and complete WKB literals always parse, so the constructor never raises."""
+    query, separator, projection = sql.removeprefix(JSON_INPUT).partition(") SELECT ")
+    if not separator or not re.search(
+        r' FROM "INPUT"(?: ORDER BY "INPUT"\."ORDINAL" ASC NULLS LAST)?$', projection
+    ):
+        return set()
+    sites: list[tuple[str, str, str]] = re.findall(
+        r"lambda g: CASE WHEN g\[1\] IS NULL( OR g\[2\] <> 4326)? THEN "
+        r"CAST\(CAST\('sqlbabel:(10025[45])#([a-f0-9]{12}): Error parsing geometry input'",
+        projection,
+    )
+    if not sites or projection.count("lambda g: ") != len(sites):
+        return set()
+    geographic: bool = any(site[0] for site in sites)
+    codes: set[str] = {site[1] for site in sites}
+    wkb: bool = codes == {WKB_PARSE_CODE}
+    binary: bool = BINARY_SHAPE_INPUT in projection
+    if len(codes) != 1 or (binary and not wkb):
+        return set()
+    coordinate: str = r"(?:0|-?[1-9][0-9]{0,8})"
+    pair: str = rf"{coordinate} {coordinate}"
+    srid: str = "SRID=4326;" if geographic else r"SRID=[1-9][0-9]{0,8};"
+    text: str = (
+        rf"(?:{srid})?(?:POINT\({pair}\)|LINESTRING\({pair}(?:,{pair})+\)"
+        rf"|POLYGON\(\(({pair})(?:,{pair}){{2,3}},\1\)\))"
+    )
+    reference: str = "E6100000" if geographic else "[0-9A-F]{6}[0-7][0-9A-F]"
+    shape: str = (
+        rf"0101000000[0-9A-F]{{32}}|0101000020{reference}[0-9A-F]{{32}}"
+        r"|01030000000100000005000000[0-9A-F]{160}"
+        if wkb
+        else text
+    )
+    legal: str = (
+        rf"unhex\(list_transform\(\['(?:{shape})'\], lambda src: CASE WHEN src IS NOT NULL THEN "
+        r"coalesce\(CASE WHEN regexp_full_match\(src, '\(\?:\[0-9A-Fa-f\]\{2\}\)\*'\) THEN "
+        r"upper\(src\) END, CAST\(CAST\(CAST\('sqlbabel:100115#([a-f0-9]{12}): The following "
+        r"string is not a legal hex-encoded value' AS INTEGER\) AS \"NULL\"\) AS VARCHAR\)\) "
+        r"END\)\[1\]\)"
+    )
+    column: str = "B" if binary else "V"
+    call: str = BINARY_SHAPE_INPUT if binary else TEXT_SHAPE_INPUT
+    if projection.count(f'"INPUT"."{column}"') != projection.count(call) or call not in projection:
+        return set()
+    checked: Counter[str] = Counter(site[2] for site in sites)
+    for index, branch in enumerate(query.split(" UNION ALL SELECT ")):
+        cell: str = re.sub(r"^CAST\(\d+ AS DECIMAL\(\d+,0\)\)", "", branch.removeprefix("SELECT "))
+        if not index:
+            if not cell.startswith(' AS "ORDINAL", ') or not cell.endswith(f' AS "{column}"'):
+                return set()
+            cell = cell.removeprefix(' AS "ORDINAL", ').removesuffix(f' AS "{column}"')
+        elif cell.startswith(", "):
+            cell = cell.removeprefix(", ")
+        else:
+            return set()
+        if binary:
+            hexed: re.Match[str] | None = re.fullmatch(legal, cell)
+            if not hexed:
+                return set()
+            checked[hexed[1]] += 1
+        elif not re.fullmatch(rf"CAST\(NULL AS VARCHAR\)|'(?:{shape})'", cell):
+            return set()
+    return {tag for tag, count in checked.items() if sql.count("#" + tag) == count}
 
 
 def _singleton_sites(sql: str) -> set[str]:
@@ -1080,14 +1243,27 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
     """The registered writer checks the full formula. Recheck its closed input domain."""
     source: Row = row["conversion"]
     if (
-        observed == ROWS
+        observed in (ROWS, MATCHING_ERROR)
         and not source.get("setup")
         and not program.get("registered_setup")
         and source.get("sql", "").startswith(JSON_INPUT)
         and (GEOMETRY_GUARD in source["sql"] or re.search(r"sqlbabel:10028[12]#", source["sql"]))
         and program["sql"].startswith("WITH `INPUT` AS (SELECT ")
     ):
+        if observed == MATCHING_ERROR:
+            return _shape_sites(source["sql"])
         return _shape_sites(source["sql"]) | _point_sites(source["sql"])
+    if (
+        observed == ROWS
+        and not source.get("setup")
+        and not program.get("registered_setup")
+        and source.get("sql", "").startswith(JSON_INPUT)
+        and re.search(r"sqlbabel:10025[45]#", source["sql"])
+        and program["sql"].startswith("WITH `INPUT` AS (SELECT ")
+    ):
+        constructed: set[str] = _constructor_sites(source["sql"])
+        if constructed:
+            return constructed
     if (
         observed == ROWS
         and source.get("sql", "").startswith(JSON_INPUT)
@@ -1119,6 +1295,12 @@ def closed_sites(*, row: Row, program: Row, observed: str) -> set[str]:
         and VARIANCE_SQUARES in program["sql"]
     ):
         return _text_variance_sites(source["sql"])
+    if observed == ROWS and not source.get("setup") and not program.get("registered_setup"):
+        parsed: set[str] = _text_parse_sites(
+            sql=source.get("sql", ""), target=program.get("sql", "")
+        )
+        if parsed:
+            return parsed
     if (
         observed == ROWS
         and MAP_CHECK in source.get("sql", "")

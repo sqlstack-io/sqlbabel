@@ -133,10 +133,10 @@ fn given_tolerant_decimals_when_converting_then_keep_rounding_and_failure_policy
             expected_sql: Some("TRY_CAST(`v` AS DECIMAL(6,2))"),
         },
         MetricTestCase {
-            description: "an exponent without a mantissa is not a shared spelling",
+            description: "an exponent without a mantissa reads as zero, not through a tolerant cast",
             setup: None,
             query: query.replace("abc", "e2"),
-            expected_sql: None,
+            expected_sql: Some("WHEN `v` = 'e2' THEN CAST('0.00' AS DECIMAL(6,2))"),
         },
         MetricTestCase {
             description: "a non-null failure branch is not a tolerant cast",
@@ -1412,6 +1412,21 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
             expected_sql: "SELECT TRANSFORM(ARRAY(NAMED_STRUCT('_field_1', 'a', '_field_2', CAST('2' AS INT))), p -> CASE WHEN (`p`.`_field_2` = CAST('2' AS INT)) THEN `p`.`_field_1` ELSE 'x' END) AS `r`",
         },
         ConvertTestCase {
+            description: "an aliased series projection keeps its qualified column and bounded remainders",
+            query: "SELECT min(CAST(((\"G\".\"S$Q\" + 128) % 256 - 128) AS DECIMAL(3,0))) AS lo, CAST(count(DISTINCT CAST((\"G\".\"S$Q\" % 128) AS DECIMAL(3,0))) AS DECIMAL(18,0)) AS n FROM (SELECT CAST(range AS BIGINT) AS \"S$Q\" FROM range(300)) AS \"G\"",
+            expected_sql: "SELECT MIN(CAST((IF((`G`.`S$Q` + CAST('128' AS INT)) = -9223372036854775808 AND CAST('256' AS INT) = -1, (-(`G`.`S$Q` + CAST('128' AS INT))), ((`G`.`S$Q` + CAST('128' AS INT)) % CAST('256' AS INT))) - CAST('128' AS INT)) AS DECIMAL(3,0))) AS `lo`, CAST(COUNT(DISTINCT CAST(IF(`G`.`S$Q` = -9223372036854775808 AND CAST('128' AS INT) = -1, (-`G`.`S$Q`), (`G`.`S$Q` % CAST('128' AS INT))) AS DECIMAL(3,0))) AS DECIMAL(18,0)) AS `n` FROM (SELECT CAST(`range` AS BIGINT) AS `S$Q` FROM (SELECT 0L + id * (1L) AS `range` FROM RANGE(300))) AS `G`",
+        },
+        ConvertTestCase {
+            description: "a typed raise fails wherever it is evaluated",
+            query: "SELECT (CAST(CAST(CAST('sqlbabel:939#e2b4f8bbcd30: Too many arguments' AS INTEGER) AS \"NULL\") AS TIMESTAMPTZ) IS NULL) AS n",
+            expected_sql: "SELECT (CAST(RAISE_ERROR('sqlbabel:939#e2b4f8bbcd30: Too many arguments') AS TIMESTAMP) IS NULL) AS `n`",
+        },
+        ConvertTestCase {
+            description: "a packed binding reads its members by case-insensitive key",
+            query: "SELECT list_transform([struct_pack(t := 'abc', n := 2)], lambda p: CASE WHEN p['N'] = 2 THEN p['t'] ELSE 'x' END)[1] AS r",
+            expected_sql: "SELECT TRY_ELEMENT_AT(TRANSFORM(ARRAY(NAMED_STRUCT('t', 'abc', 'n', CAST('2' AS INT))), p -> CASE WHEN (`p`.`n` = CAST('2' AS INT)) THEN `p`.`t` ELSE 'x' END), CASE WHEN CAST('1' AS INT) BETWEEN -2147483647 AND 2147483647 THEN NULLIF(CAST(CAST('1' AS INT) AS INT), 0) END) AS `r`",
+        },
+        ConvertTestCase {
             description: "a failed integer cast in the guard raises only on the selected branch",
             query: "SELECT list_transform([2::BIGINT], lambda n: CASE WHEN n > 3 THEN CAST(CAST('too many' AS INTEGER) AS \"NULL\") ELSE 'ok' END) AS r",
             expected_sql: "SELECT TRANSFORM(ARRAY(CAST(CAST('2' AS INT) AS BIGINT)), n -> CASE WHEN (`n` > CAST('3' AS INT)) THEN RAISE_ERROR('too many') ELSE 'ok' END) AS `r`",
@@ -1739,6 +1754,11 @@ fn given_incompatible_rows_when_converting_then_refuse_the_union() {
             description: "a column outside the cube has no grouping bit",
             query: "WITH t AS (SELECT 1 AS a, 2 AS b) SELECT CAST(grouping_id(b) AS DECIMAL(1,0)) AS m FROM t GROUP BY CUBE(a)",
             expected_reason: "expected grouping columns",
+        },
+        RefuseTestCase {
+            description: "a remainder wider than the decimal digits cannot narrow",
+            query: "SELECT CAST((\"G\".\"S\" % 1001) AS DECIMAL(3,0)) AS v FROM (SELECT CAST(range AS BIGINT) AS \"S\" FROM range(5)) AS \"G\"",
+            expected_reason: "no Databricks cast from Signed { bits: 64 } to Decimal { precision: 3, scale: 0 }",
         },
         RefuseTestCase {
             description: "a local row cannot supply a field beyond its arity",

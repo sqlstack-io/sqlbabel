@@ -1,7 +1,12 @@
 //! DuckDB query semantics that need explicit Databricks spellings.
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
-use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+use crate::duckdb::conversion::tests::test_types::{
+    ConvertTestCase, MetricTestCase, RefuseTestCase,
+};
+use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+use sqlbabel_blocks::text::main::guarded_pattern::guarded_pattern;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 #[test]
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
@@ -45,6 +50,26 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             description: "inline full-match flags preserve both case folding and newlines",
             query: "SELECT regexp_full_match('A\nb', '(?is)a.b') AS r",
             expected_sql: "SELECT ('A\nb' RLIKE DECODE(UNHEX('5C41283F3A283F6929283F7329283F6429612E62295C7A'), 'UTF-8')) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a singleton transform binds any scalar value its body reads",
+            query: "WITH t AS (SELECT 'ab' AS s) SELECT list_transform([length(s)], lambda n: n + 1)[1] AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT 'ab' AS `s`) SELECT TRY_ELEMENT_AT(TRANSFORM(ARRAY(CAST(LENGTH(`s`) AS BIGINT)), n -> (`n` + CAST('1' AS INT))), CASE WHEN CAST('1' AS INT) BETWEEN -2147483647 AND 2147483647 THEN NULLIF(CAST(CAST('1' AS INT) AS INT), 0) END) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "RE2 whitespace leaves out the vertical tab that Java's class includes",
+            query: r"SELECT regexp_matches('a'||chr(11)||'b', 'a\sb') AS r",
+            expected_sql: "SELECT ((('a' || DECODE(UNHEX('0B'), 'UTF-8')) || 'b') RLIKE DECODE(UNHEX('615B5C745C6E5C665C72205D62'), 'UTF-8')) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a final dollar matches only at the end, not before a trailing newline",
+            query: "SELECT regexp_matches('ab'||chr(10), '(b|c)$') AS r",
+            expected_sql: "SELECT (('ab' || DECODE(UNHEX('0A'), 'UTF-8')) RLIKE DECODE(UNHEX('28627C63295C7A'), 'UTF-8')) AS `r`",
+        },
+        ConvertTestCase {
+            description: "an optional prefix group keeps its capture numbering",
+            query: r"SELECT regexp_extract('SRID=4;POINT', '^\s*(?:SRID=(\d+);)?([^;]*)$', 1) AS r",
+            expected_sql: "SELECT REGEXP_EXTRACT('SRID=4;POINT', DECODE(UNHEX('5E5B5C745C6E5C665C72205D2A283F3A535249443D285C642B293B293F285B5E5C3B5D2A295C7A'), 'UTF-8'), 1) AS `r`",
         },
         ConvertTestCase {
             description: "an open RE2 quote matches the entire remaining text literally",
@@ -835,6 +860,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "the engines advance differently after an empty match",
+            query: "SELECT regexp_extract_all('ab', 'x*') AS r",
+            expected_reason: "shared nonempty literal pattern",
+        },
+        RefuseTestCase {
+            description: "Java word boundaries also see non-ASCII letters",
+            query: r"SELECT regexp_matches('a', '\bx') AS r",
+            expected_reason: "shared nonempty literal pattern",
+        },
         RefuseTestCase {
             description: "the second haystack can produce a two-digit position",
             query: "WITH t AS (SELECT 'x' AS s UNION ALL SELECT '123456789x') SELECT CAST(strpos(s, 'x') AS DECIMAL(1,0)) AS r FROM t",
@@ -1725,6 +1760,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             query: "SELECT amount FROM orders",
             expected_reason: "orders is not defined",
         },
+        RefuseTestCase {
+            description: "Java and RE2 capture differently in a repeated group that can match empty",
+            query: "SELECT regexp_extract('aab', '(a?)*b', 1) AS r",
+            expected_reason: "expected a shared nonempty literal pattern and constant options",
+        },
     ];
     for test_case in test_cases {
         let refused = analyze_databricks(test_case.query).expect_err("query refuses");
@@ -1733,6 +1773,138 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             "{}: {}",
             test_case.description,
             refused.reason
+        );
+    }
+}
+
+#[test]
+fn given_the_readers_h3_setup_when_converting_h3_reads_then_databricks_calls_native_h3() {
+    let load = || Some("SET autoinstall_known_extensions = false; LOAD h3;\n".to_owned());
+    let pair = "list_transform([[CAST(37.5 AS DOUBLE), CAST(-200.0 AS DOUBLE)]], \
+                lambda p: h3_latlng_to_cell(p[1], p[2], 9)::DECIMAL(18,0))[1]";
+    let test_cases = [
+        MetricTestCase {
+            description: "the setup is dropped and the longitude comes first",
+            setup: load(),
+            query: format!("SELECT {pair} AS r"),
+            expected_sql: Some(
+                "H3_LONGLATASH3(CASE WHEN ABS(TRY_ELEMENT_AT(`p`, CASE WHEN CAST('2' AS INT) BETWEEN",
+            ),
+        },
+        MetricTestCase {
+            description: "a longitude outside [-180, 180] is wrapped onto the globe",
+            setup: load(),
+            query: format!("SELECT {pair} AS r"),
+            expected_sql: Some("- 360 * ROUND("),
+        },
+        MetricTestCase {
+            description: "the resolution reads the index bits, which an invalid cell also carries",
+            setup: None,
+            query: "SELECT h3_get_resolution(CAST(1 AS BIGINT)) AS r".to_owned(),
+            expected_sql: Some(
+                "CAST(SHIFTRIGHT(CAST(CAST('1' AS INT) AS BIGINT), 52) & 15 AS INT)",
+            ),
+        },
+        MetricTestCase {
+            description: "a whole decimal reads as BIGINT or NULL",
+            setup: None,
+            query: "SELECT try_cast(CAST(5 AS DECIMAL(38,0)) AS BIGINT) AS r".to_owned(),
+            expected_sql: Some("TRY_CAST(CAST(CAST('5' AS INT) AS DECIMAL(38,0)) AS BIGINT)"),
+        },
+        MetricTestCase {
+            description: "a fractional decimal is not a whole value",
+            setup: None,
+            query: "SELECT try_cast(CAST(5 AS DECIMAL(9,2)) AS BIGINT) AS r".to_owned(),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "grid distances fit eighteen digits",
+            setup: None,
+            query:
+                "SELECT h3_grid_distance(CAST(1 AS BIGINT), CAST(2 AS BIGINT))::DECIMAL(18,0) AS r"
+                    .to_owned(),
+            expected_sql: Some("AS DECIMAL(18,0))"),
+        },
+        MetricTestCase {
+            description: "any other BIGINT may not",
+            setup: None,
+            query: "SELECT CAST(1 AS BIGINT)::DECIMAL(18,0) AS r".to_owned(),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "only plain numerals parse to the same doubles",
+            setup: None,
+            query: "SELECT regexp_extract_all('1 2', '[0-9a-z.]+')::DOUBLE[] AS r".to_owned(),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let program = format!("{}{}", test_case.setup.unwrap_or_default(), test_case.query);
+        let actual = analyze_databricks(&program).ok().map(|result| result.sql);
+        assert_eq!(
+            actual.as_deref().map(|sql| test_case
+                .expected_sql
+                .is_some_and(|expected| sql.contains(expected))),
+            test_case.expected_sql.map(|_| true),
+            "{}: {:?}",
+            test_case.description,
+            actual
+        );
+    }
+}
+
+#[test]
+fn given_a_guarded_pattern_column_when_matching_then_databricks_reads_it_as_re2() {
+    let guarded = |flags: &str| {
+        let pattern = identify_raises(&guarded_pattern(
+            r#""t"."p""#,
+            flags,
+            &ProvenanceLog::default(),
+        ))
+        .0;
+        format!(
+            "WITH t AS (SELECT CAST(NULL AS VARCHAR) AS a, '+x' AS p) \
+             SELECT regexp_full_match(\"t\".\"a\", {pattern}) AS r FROM t"
+        )
+    };
+    let test_cases = [
+        MetricTestCase {
+            description: "the pattern is evaluated even beside a NULL subject",
+            setup: None,
+            query: guarded(""),
+            expected_sql: Some("TRANSFORM(ARRAY(CONCAT("),
+        },
+        MetricTestCase {
+            description: "the match reads the evaluated pattern",
+            setup: None,
+            query: guarded(""),
+            expected_sql: Some("q -> `t`.`a` RLIKE q)[0]"),
+        },
+        MetricTestCase {
+            description: "the reader's syntax guard runs on every pattern",
+            setup: None,
+            query: guarded(""),
+            expected_sql: Some("REPLACE(TRANSFORM(ARRAY(`p`), p -> CASE WHEN p IS NULL OR p RLIKE"),
+        },
+        MetricTestCase {
+            description: "a literal flag prefix is not the reader's parameter column",
+            setup: None,
+            query: guarded("(?i)"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query)
+            .ok()
+            .map(|result| result.sql);
+        assert_eq!(
+            actual.as_deref().map(|sql| test_case
+                .expected_sql
+                .is_some_and(|expected| sql.contains(expected))),
+            test_case.expected_sql.map(|_| true),
+            "{}: {:?}",
+            test_case.description,
+            actual
         );
     }
 }

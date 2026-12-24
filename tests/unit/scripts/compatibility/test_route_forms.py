@@ -37,9 +37,11 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteGuardTestCase,
     RouteObservationTestCase,
     RouteOrderTestCase,
+    RoutePairTestCase,
     RoutePolicyTestCase,
     RouteQuotientTestCase,
     RouteReplayTestCase,
+    RouteShapeTestCase,
     RouteSourceTestCase,
     RouteTriggerTestCase,
     RouteVectorTestCase,
@@ -98,6 +100,98 @@ def test_given_folded_text_when_closing_sites_then_require_safe_literal_rows(
     assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
     row["conversion"]["sql"] = sql.replace(' FROM "INPUT"', ", '#0123456789ab' FROM \"INPUT\"")
     assert not closed_sites(row=row, program=program, observed="rows")
+
+
+TEXT: tuple[str, str] = ("V", 'upper("INPUT"."V")')
+BINARY: tuple[str, str] = ("B", 'hex("INPUT"."B")')
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteShapeTestCase(
+            "canonical text", "'SRID=4326;POINT(10 -20)'", *TEXT, "100255", ("0123456789ab",)
+        ),
+        RouteShapeTestCase("foreign reference", "'SRID=3857;POINT(10 20)'", *TEXT, "100255", ()),
+        RouteShapeTestCase("fractional coordinate", "'POINT(1.5 2)'", *TEXT, "100255", ()),
+        RouteShapeTestCase("lower case", "'point(1 2)'", *TEXT, "100255", ()),
+        RouteShapeTestCase(
+            "checked binary point",
+            "unhex(list_transform(['0101000020E610000000000000000024400000000000003440'], "
+            "lambda src: CASE WHEN src IS NOT NULL THEN coalesce(CASE WHEN "
+            "regexp_full_match(src, '(?:[0-9A-Fa-f]{2})*') THEN upper(src) END, "
+            "CAST(CAST(CAST('sqlbabel:100115#fedcba987654: The following string is not a legal "
+            'hex-encoded value\' AS INTEGER) AS "NULL") AS VARCHAR)) END)[1])',
+            *BINARY,
+            "100254",
+            ("0123456789ab", "fedcba987654"),
+        ),
+        RouteShapeTestCase("truncated point", "'0101000000'", *TEXT, "100254", ()),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_geography_literals_when_closing_sites_then_require_parsable_shapes(
+    test_case: RouteShapeTestCase,
+) -> None:
+    sql: str = (
+        'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
+        f'{test_case.cell} AS "{test_case.column}") SELECT (list_transform([{test_case.call}],'
+        "lambda s: CASE WHEN s IS NULL THEN NULL ELSE list_transform([row(s,NULL)],"
+        "lambda g: CASE WHEN g[1] IS NULL OR g[2] <> 4326 THEN CAST(CAST("
+        f"'sqlbabel:{test_case.code}#0123456789ab: Error parsing geometry input' AS INTEGER) "
+        'AS "NULL") ELSE g END)[1] END)[1]) AS "R" FROM "INPUT"'
+    )
+    program: Row = {"sql": "WITH `INPUT` AS (SELECT 1) SELECT CASE `V` END"}
+    row: Row = {"conversion": {"sql": sql, "setup": []}}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+    assert not closed_sites(row=row, program=program, observed="empty")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RoutePairTestCase(
+            "one shared reference",
+            "'POINT(10 5)'",
+            "coalesce(g[2],0)",
+            ("0123456789ab", "fedcba987654"),
+        ),
+        RoutePairTestCase(
+            "a foreign reference may differ", "'POINT(10 5)'", "3857", ("0123456789ab",)
+        ),
+        RoutePairTestCase(
+            "a fractional coordinate may not parse", "'POINT(1.5 5)'", "coalesce(g[2],0)", ()
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_two_shape_columns_when_closing_sites_then_require_parsable_operands_and_one_reference(
+    test_case: RoutePairTestCase,
+) -> None:
+    def shape(column: str, srid: str) -> str:
+        return (
+            f'list_transform([list_transform(["INPUT"."{column}"], lambda raw: raw)[1]],lambda s: '
+            "list_transform([row(s,NULL)],lambda g: CASE WHEN g[1] IS NULL THEN CAST(CAST("
+            "'sqlbabel:100256#0123456789ab: Error parsing geometry input' AS INTEGER) AS \"NULL\") "
+            f"ELSE struct_pack(wkt := g[1], srid := {srid}) END)[1])[1]"
+        )
+
+    sql: str = (
+        'WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", '
+        "'POLYGON((0 0,10 0,10 10,0 10,0 0))' AS \"V\", 'POINT(5 5)' AS \"W\" UNION ALL "
+        f"SELECT CAST(2 AS DECIMAL(1,0)), 'POLYGON((0 0,10 0,10 10,0 10,0 0))', {test_case.point}) "
+        f"SELECT list_transform([row({shape('V', 'coalesce(g[2],0)')},{shape('W', test_case.reference)})], "
+        "lambda pair: CASE WHEN pair[1]['srid'] <> pair[2]['srid'] THEN CAST(CAST("
+        '\'sqlbabel:100388#fedcba987654: Incompatible SRID\' AS INTEGER) AS "NULL") END)[1] AS "R" '
+        'FROM "INPUT" ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST'
+    )
+    program: Row = {"sql": "WITH `INPUT` AS (SELECT 1) SELECT CASE `V` END"}
+    row: Row = {"conversion": {"sql": sql, "setup": []}}
+    assert closed_sites(row=row, program=program, observed="rows") == set(test_case.expected_sites)
+    assert closed_sites(row=row, program=program, observed="matching_error") == set(
+        test_case.expected_sites
+    )
+    assert not closed_sites(row=row, program=program, observed="empty")
 
 
 @pytest.mark.parametrize(
@@ -384,6 +478,7 @@ def test_given_unpaired_engine_when_rows_differ_then_report_the_mismatch_without
 
 
 RAISED: str = "sqlbabel:100051#0123456789ab: Division by zero"
+RAISED_READER: str = f"SELECT CAST('{RAISED}' AS INTEGER)"
 
 
 @pytest.mark.parametrize(
@@ -394,15 +489,24 @@ RAISED: str = "sqlbabel:100051#0123456789ab: Division by zero"
             "databricks",
             "22012",
             "[DIVIDE_BY_ZERO] Division by zero. SQLSTATE: 22012",
-            "SELECT CAST('x' AS INTEGER)",
+            "SELECT 1 % 0",
             "matching_error",
+        ),
+        RouteErrorTestCase(
+            "native overflow",
+            "databricks",
+            "22003",
+            "[NUMERIC_VALUE_OUT_OF_RANGE] 99999.99 cannot be represented. SQLSTATE: 22003",
+            "SELECT CAST(99999.99 AS DECIMAL(5,2))",
+            "matching_error",
+            "22003",
         ),
         RouteErrorTestCase(
             "a cast failure for a division by zero",
             "databricks",
             "22018",
             "[CAST_INVALID_INPUT] The value 'x' cannot be cast. SQLSTATE: 22018",
-            "SELECT CAST('x' AS INTEGER)",
+            RAISED_READER,
             "review_error_vs_error",
         ),
         RouteErrorTestCase(
@@ -410,16 +514,31 @@ RAISED: str = "sqlbabel:100051#0123456789ab: Division by zero"
             "databricks",
             "P0001",
             f"[USER_RAISED_EXCEPTION] {RAISED} SQLSTATE: P0001",
-            "SELECT CAST('x' AS INTEGER)",
+            RAISED_READER,
             "matching_error",
+        ),
+        RouteErrorTestCase(
+            "the source's own code without the trailing state",
+            "databricks",
+            "P0001",
+            f"[USER_RAISED_EXCEPTION] {RAISED}",
+            RAISED_READER,
+            "matching_error",
+        ),
+        RouteErrorTestCase(
+            "a wrapper after other text",
+            "databricks",
+            "P0001",
+            f"Error: [USER_RAISED_EXCEPTION] {RAISED} SQLSTATE: P0001",
+            RAISED_READER,
+            "review_error_vs_error",
         ),
         RouteErrorTestCase(
             "another Snowflake code",
             "databricks",
             "P0001",
-            "[USER_RAISED_EXCEPTION] sqlbabel:100038#0123456789ab: Numeric value is not"
-            " recognized SQLSTATE: P0001",
-            "SELECT CAST('x' AS INTEGER)",
+            "[USER_RAISED_EXCEPTION] sqlbabel:100038#0123456789ab: Numeric value is not recognized SQLSTATE: P0001",
+            RAISED_READER,
             "review_error_vs_error",
         ),
         RouteErrorTestCase(
@@ -427,7 +546,7 @@ RAISED: str = "sqlbabel:100051#0123456789ab: Division by zero"
             "databricks",
             "P0001",
             "[USER_RAISED_EXCEPTION] a text outside the closed input SQLSTATE: P0001",
-            "SELECT CAST('x' AS INTEGER)",
+            RAISED_READER,
             "review_error_vs_error",
         ),
         RouteErrorTestCase(
@@ -435,17 +554,113 @@ RAISED: str = "sqlbabel:100051#0123456789ab: Division by zero"
             "databricks",
             "42601",
             "[PARSE_SYNTAX_ERROR] Syntax error at or near 'x'. SQLSTATE: 42601",
-            "SELECT CAST('x' AS INTEGER)",
+            RAISED_READER,
             "review_error_vs_error",
             "42601",
         ),
         RouteErrorTestCase(
-            "BigQuery names the class in its message",
+            "BigQuery raises the source's own code",
+            "bigquery",
+            "invalidQuery",
+            RAISED,
+            RAISED_READER,
+            "matching_error",
+        ),
+        RouteErrorTestCase(
+            "BigQuery division by zero",
             "bigquery",
             "invalidQuery",
             "division by zero: MOD(1, 0)",
-            "SELECT CAST('x' AS INTEGER)",
+            RAISED_READER,
             "matching_error",
+        ),
+        RouteErrorTestCase(
+            "BigQuery numeric overflow casting to NUMERIC",
+            "bigquery",
+            "invalidQuery",
+            "numeric overflow casting to NUMERIC: 1e40",
+            RAISED_READER,
+            "matching_error",
+            "22003",
+        ),
+        RouteErrorTestCase(
+            "BigQuery Integer Overflow casting to INT64",
+            "bigquery",
+            "invalidQuery",
+            "Integer Overflow casting to INT64: 1e40",
+            RAISED_READER,
+            "matching_error",
+            "22003",
+        ),
+        RouteErrorTestCase(
+            "BigQuery double overflow",
+            "bigquery",
+            "invalidQuery",
+            "double overflow: 1e308 * 10",
+            RAISED_READER,
+            "matching_error",
+            "22003",
+        ),
+        RouteErrorTestCase(
+            "BigQuery Floating point overflow in function",
+            "bigquery",
+            "invalidQuery",
+            "Floating point overflow in function: POW",
+            RAISED_READER,
+            "matching_error",
+            "22003",
+        ),
+        RouteErrorTestCase(
+            "BigQuery Bad int64 value",
+            "bigquery",
+            "invalidQuery",
+            "Bad int64 value: x",
+            RAISED_READER,
+            "matching_error",
+            "22018",
+        ),
+        RouteErrorTestCase(
+            "BigQuery Bad double value",
+            "bigquery",
+            "invalidQuery",
+            "Bad double value: x",
+            RAISED_READER,
+            "matching_error",
+            "22018",
+        ),
+        RouteErrorTestCase(
+            "BigQuery Bad numeric value",
+            "bigquery",
+            "invalidQuery",
+            "Bad numeric value: x",
+            RAISED_READER,
+            "matching_error",
+            "22018",
+        ),
+        RouteErrorTestCase(
+            "BigQuery Bad bignumeric value",
+            "bigquery",
+            "invalidQuery",
+            "Bad bignumeric value: x",
+            RAISED_READER,
+            "matching_error",
+            "22018",
+        ),
+        RouteErrorTestCase(
+            "BigQuery names another class",
+            "bigquery",
+            "invalidQuery",
+            "Bad int64 value: x",
+            RAISED_READER,
+            "review_error_vs_error",
+        ),
+        RouteErrorTestCase(
+            "BigQuery names its class after other text",
+            "bigquery",
+            "invalidQuery",
+            "Error: division by zero: MOD(1, 0)",
+            RAISED_READER,
+            "review_error_vs_error",
         ),
         RouteErrorTestCase(
             "a reader that no longer raises",
@@ -453,6 +668,30 @@ RAISED: str = "sqlbabel:100051#0123456789ab: Division by zero"
             "22012",
             "[DIVIDE_BY_ZERO] Division by zero. SQLSTATE: 22012",
             "SELECT 1",
+            "reader_mismatch",
+        ),
+        RouteErrorTestCase(
+            "a reader that fails a cast instead",
+            "databricks",
+            "22012",
+            "[DIVIDE_BY_ZERO] Division by zero. SQLSTATE: 22012",
+            "SELECT CAST('x' AS INTEGER)",
+            "reader_mismatch",
+        ),
+        RouteErrorTestCase(
+            "a reader that overflows instead",
+            "databricks",
+            "22012",
+            "[DIVIDE_BY_ZERO] Division by zero. SQLSTATE: 22012",
+            "SELECT 9223372036854775807::BIGINT + 1",
+            "reader_mismatch",
+        ),
+        RouteErrorTestCase(
+            "a reader that raises another Snowflake code",
+            "databricks",
+            "P0001",
+            f"[USER_RAISED_EXCEPTION] {RAISED} SQLSTATE: P0001",
+            "SELECT CAST('sqlbabel:100038#0123456789ab: Numeric value' AS INTEGER)",
             "reader_mismatch",
         ),
     ),

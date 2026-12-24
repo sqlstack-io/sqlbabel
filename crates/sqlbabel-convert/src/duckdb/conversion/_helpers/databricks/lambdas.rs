@@ -12,13 +12,13 @@ use crate::duckdb::conversion::_helpers::databricks::inline_text::texts;
 use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::databricks::math::double_input;
 use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
-use crate::duckdb::conversion::_helpers::databricks::records::row_projection;
+use crate::duckdb::conversion::_helpers::databricks::records::{constructed, row_projection};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, node_kind, outside, understood,
 };
-use crate::duckdb::conversion::constants::LAMBDA_RULE;
+use crate::duckdb::conversion::constants::{LAMBDA_RULE, LIST_TRANSFORM};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 type Scalar = (String, DuckdbType);
@@ -211,50 +211,207 @@ pub(super) fn lambda_call(
             DuckdbType::list_of(ty),
         ));
     }
-    let items = expression(items, input, log)?;
-    match (op, rest) {
-        ("list_transform" | "list_apply" | "array_transform" | "array_apply" | "apply", []) => {
-            mapped(items, &params, (body, false), log)
-        }
-        ("list_filter" | "array_filter" | "filter", []) => {
-            mapped(items, &params, (body, true), log)
-        }
-        ("list_reduce" | "array_reduce" | "reduce", [] | [_]) => {
-            if rest.is_empty()
-                && args[0].get("array").is_some()
-                && items.1 == DuckdbType::list_of(DuckdbType::Boolean)
-                && let [a, b] = params.as_slice()
-                && !a.eq_ignore_ascii_case(b)
-                && let Some((kind @ ("and" | "or"), op)) = node_kind(body)
-            {
-                let _rule = log.rule(LAMBDA_RULE);
-                let fields = understood(op, kind, &["left", "right"])?;
-                if !variable(field(fields, "left"))?.eq_ignore_ascii_case(a)
-                    || !variable(field(fields, "right"))?.eq_ignore_ascii_case(b)
+    let narrow = || -> Result<Scalar, Refusal> {
+        let items = expression(items, input, log)?;
+        match (op, rest) {
+            ("list_transform" | "list_apply" | "array_transform" | "array_apply" | "apply", []) => {
+                mapped(items, &params, (body, false), log)
+            }
+            ("list_filter" | "array_filter" | "filter", []) => {
+                mapped(items, &params, (body, true), log)
+            }
+            ("list_reduce" | "array_reduce" | "reduce", [] | [_]) => {
+                if rest.is_empty()
+                    && args[0].get("array").is_some()
+                    && items.1 == DuckdbType::list_of(DuckdbType::Boolean)
+                    && let [a, b] = params.as_slice()
+                    && !a.eq_ignore_ascii_case(b)
+                    && let Some((kind @ ("and" | "or"), op)) = node_kind(body)
                 {
+                    let _rule = log.rule(LAMBDA_RULE);
+                    let fields = understood(op, kind, &["left", "right"])?;
+                    if !variable(field(fields, "left"))?.eq_ignore_ascii_case(a)
+                        || !variable(field(fields, "right"))?.eq_ignore_ascii_case(b)
+                    {
+                        return Err(invalid());
+                    }
+                    let seed = matches!(kind, "and");
+                    return Ok((
+                        format!(
+                            "AGGREGATE({}, {seed}, (a, b) -> a {} b)",
+                            items.0,
+                            kind.to_ascii_uppercase()
+                        ),
+                        DuckdbType::Boolean,
+                    ));
+                }
+                if rest.is_empty() && args[0].get("column").is_none() {
                     return Err(invalid());
                 }
-                let seed = matches!(kind, "and");
-                return Ok((
-                    format!(
-                        "AGGREGATE({}, {seed}, (a, b) -> a {} b)",
-                        items.0,
-                        kind.to_ascii_uppercase()
-                    ),
-                    DuckdbType::Boolean,
-                ));
+                let seed = rest
+                    .first()
+                    .map(|x| expression(x, input, log))
+                    .transpose()?;
+                reduce(items, &params, (body, seed), log)
             }
-            if rest.is_empty() && args[0].get("column").is_none() {
-                return Err(invalid());
-            }
-            let seed = rest
-                .first()
-                .map(|x| expression(x, input, log))
-                .transpose()?;
-            reduce(items, &params, (body, seed), log)
+            _ => Err(invalid()),
         }
-        _ => Err(invalid()),
+    };
+    narrow().or_else(|refusal| match (op, rest, params.as_slice()) {
+        ("list_transform", [], [parameter]) => {
+            singleton((items, parameter), body, input, log)?.ok_or(refusal)
+        }
+        _ => Err(refusal),
+    })
+}
+
+/// Bind one scalar or record in a lambda; a record's own refusal explains the transform's.
+fn singleton(
+    (items, parameter): (&Value, &str),
+    body: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<Scalar>, Refusal> {
+    if !parameter.starts_with(|c: char| c.is_ascii_alphabetic())
+        || !parameter
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    {
+        return Ok(None);
     }
+    let Some(Ok(array)) = items
+        .get("array")
+        .map(|a| understood(a, "array", &["expressions"]))
+    else {
+        return Ok(None);
+    };
+    let [item] = list(array, "expressions") else {
+        return Ok(None);
+    };
+    let (value, local) = if let Some(record) = constructed(item, input, log)? {
+        let local = Input {
+            records: vec![(parameter.to_owned(), record.fields)],
+            ..Input::default()
+        };
+        (record.sql, lambda_body(body, &local, log)?)
+    } else {
+        let Ok((value, bound)) = expression(item, input, log) else {
+            return Ok(None);
+        };
+        if !plain(&bound)
+            && bound != DuckdbType::list_of(DuckdbType::Double)
+            && bound != DuckdbType::list_of(DuckdbType::BIGINT)
+        {
+            return Ok(None);
+        }
+        let local = Input {
+            columns: vec![(parameter.to_owned(), bound)],
+            ..Input::default()
+        };
+        let Ok(mapped) = lambda_body(body, &local, log) else {
+            return Ok(None);
+        };
+        (value, mapped)
+    };
+    let (mapped, result) = local;
+    if !plain(&result) {
+        return Ok(None);
+    }
+    let _rule = log.rule(LAMBDA_RULE);
+    Ok(Some((
+        format!("TRANSFORM(ARRAY({value}), {parameter} -> {mapped})"),
+        DuckdbType::list_of(result),
+    )))
+}
+
+/// `list_transform([x], lambda p: body)[1]` applies the body once, so it may return a coordinate pair.
+pub(super) fn applied(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<Scalar>, Refusal> {
+    let pair = |ty: &DuckdbType| {
+        plain(ty)
+            || *ty == DuckdbType::list_of(DuckdbType::Double)
+            || *ty == DuckdbType::list_of(DuckdbType::BIGINT)
+    };
+    let Ok((op, [items, lambda])) = scalar(&node["subscript"]["this"]["function"]) else {
+        return Ok(None);
+    };
+    let index = &node["subscript"]["index"]["literal"];
+    if op != LIST_TRANSFORM
+        || index["literal_type"].as_str() != Some("number")
+        || index["value"].as_str() != Some("1")
+    {
+        return Ok(None);
+    }
+    let [item] = items["array"]["expressions"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+    else {
+        return Ok(None);
+    };
+    let [parameter] = lambda["lambda"]["parameters"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+    else {
+        return Ok(None);
+    };
+    let parameter = name(parameter)?;
+    if !parameter.starts_with(|c: char| c.is_ascii_alphabetic())
+        || !parameter
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        || lambda["lambda"]["parameter_types"]
+            .as_array()
+            .is_some_and(|t| t.iter().any(|ty| !ty.is_null()))
+    {
+        return Ok(None);
+    }
+    let Ok((value, bound)) = expression(item, input, log) else {
+        return Ok(None);
+    };
+    if !pair(&bound) {
+        return Ok(None);
+    }
+    let local = Input {
+        columns: vec![(parameter.clone(), bound)],
+        ..Input::default()
+    };
+    let Ok((mapped, result)) = lambda_body(&lambda["lambda"]["body"], &local, log) else {
+        return Ok(None);
+    };
+    if !pair(&result) {
+        return Ok(None);
+    }
+    let _rule = log.rule(LAMBDA_RULE);
+    Ok(Some((
+        format!("TRANSFORM(ARRAY({value}), {parameter} -> {mapped})[0]"),
+        result,
+    )))
+}
+
+/// A conditional body may raise on its selected branch, as Databricks evaluates only that branch.
+fn lambda_body(body: &Value, local: &Input, log: &ProvenanceLog) -> Result<Scalar, Refusal> {
+    match body.get("case") {
+        Some(payload) => case(payload, local, log, true),
+        None => expression(body, local, log),
+    }
+}
+
+/// Scalar values a Databricks lambda binds and returns with the same meaning.
+fn plain(ty: &DuckdbType) -> bool {
+    matches!(
+        *ty,
+        DuckdbType::INTEGER
+            | DuckdbType::BIGINT
+            | DuckdbType::Double
+            | DuckdbType::Varchar
+            | DuckdbType::Boolean
+            | DuckdbType::Decimal { .. }
+    )
 }
 
 fn operands<'a>(body: &'a Value, params: &[String]) -> Result<(&'static str, &'a Value), Refusal> {

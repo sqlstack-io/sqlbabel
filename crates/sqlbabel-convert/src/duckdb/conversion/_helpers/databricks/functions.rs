@@ -7,8 +7,11 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::{
     arithmetic, common_factor, double_call, rounding,
 };
+use crate::duckdb::conversion::_helpers::databricks::cells::{h3_call, h3_vertices};
 use crate::duckdb::conversion::_helpers::databricks::collections::{collection_call, set_consumer};
-use crate::duckdb::conversion::_helpers::databricks::expressions::{cast_type, column, expression};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    cast_type, column, expression, guard_failure,
+};
 use crate::duckdb::conversion::_helpers::databricks::formatting::formatted;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::texts;
 use crate::duckdb::conversion::_helpers::databricks::json::{create_json, json_call};
@@ -146,6 +149,16 @@ fn conditional(
         }
         ("if", [(_, DuckdbType::Boolean), (_, a), (_, b)]) if a == b => {
             Ok((format!("IF({sql})"), *a))
+        }
+        ("if", [(test, DuckdbType::Boolean), (x, a), (y, b)])
+            if (*a == DuckdbType::Null) != (*b == DuckdbType::Null) =>
+        {
+            let ty = if *a == DuckdbType::Null { *b } else { *a };
+            let spelling = cast_type(ty, ty)?;
+            Ok((
+                format!("IF({test}, CAST({x} AS {spelling}), CAST({y} AS {spelling}))"),
+                ty,
+            ))
         }
         ("constant_or_null", [(value, ty), (test, _)]) if raw[0].get("literal").is_some() => {
             Ok((format!("IF({test} IS NULL, NULL, {value})"), *ty))
@@ -374,10 +387,43 @@ fn eager_call(
             ));
         }
     }
+    if let ("if", [test, value, failure]) = (name.as_str(), raw)
+        && let Some(message) = guard_failure(failure)?
+    {
+        let (test, DuckdbType::Boolean) = expression(test, columns, log)? else {
+            return Err(refused_function(
+                &name,
+                "expected a boolean test".to_owned(),
+            ));
+        };
+        let (value, ty) = expression(value, columns, log)?;
+        let (message, _) = expression(message, columns, log)?;
+        let _rule = log.rule(CONDITIONAL_RULE);
+        let spelling = cast_type(ty, ty)?;
+        return Ok((
+            format!("IF({test}, {value}, CAST(RAISE_ERROR({message}) AS {spelling}))"),
+            ty,
+        ));
+    }
+    if let Some(cell) = h3_vertices(&name, raw)
+        && let (cell, DuckdbType::BIGINT) = expression(cell, columns, log)?
+    {
+        let _rule = log.rule(MATH_RULE);
+        return Ok((
+            format!(
+                "CASE WHEN {cell} IS NULL THEN NULL ELSE CAST(SIZE(SPLIT(H3_BOUNDARYASWKT({cell}), ',')) AS BIGINT) END"
+            ),
+            DuckdbType::BIGINT,
+        ));
+    }
     let args = raw
         .iter()
         .map(|arg| expression(arg, columns, log))
         .collect::<Result<Vec<_>, _>>()?;
+    if let Some(result) = h3_call(&name, &args) {
+        let _rule = log.rule(MATH_RULE);
+        return Ok(result);
+    }
     if matches!(name.as_str(), "cast_to_type")
         && let [(value, DuckdbType::Varchar), (_, DuckdbType::INTEGER)] = args.as_slice()
         && let Some(values) = texts(&raw[0], columns)

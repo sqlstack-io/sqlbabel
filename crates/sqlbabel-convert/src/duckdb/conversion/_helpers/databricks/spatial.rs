@@ -274,7 +274,7 @@ fn projection(
     Err(invalid())
 }
 
-fn normalized(node: &Value) -> Value {
+pub(super) fn normalized(node: &Value) -> Value {
     let mut tree = node.clone();
     let mut stack = vec![&mut tree];
     while let Some(value) = stack.pop() {
@@ -412,6 +412,10 @@ pub(super) fn shape_projection(
     input: &DatabricksInput,
     log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    if let Some(result) = super::spatial_text::text_shape(node, input)? {
+        let _rule = log.rule(CAST_RULE);
+        return Ok(Some(result));
+    }
     if input.text_values.is_empty() {
         if let Some(result) = super::spatial_lengths::haversine(node, input)? {
             let _rule = log.rule(CAST_RULE);

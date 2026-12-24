@@ -189,7 +189,19 @@ pub(super) fn position(arg: &Value) -> Result<usize, Refusal> {
         .ok_or_else(unsupported)
 }
 
-fn constructed(
+/// A record member by its 1-based position or, as DuckDB resolves keys, its case-insensitive name.
+pub(super) fn member<'a>(
+    members: &'a Columns,
+    index: &Value,
+) -> Result<Option<&'a (String, DuckdbType)>, Refusal> {
+    if matches!(index["literal"]["literal_type"].as_str(), Some("string")) {
+        let key = index["literal"]["value"].as_str().ok_or_else(unsupported)?;
+        return Ok(members.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)));
+    }
+    Ok(members.get(position(index)?))
+}
+
+pub(super) fn constructed(
     node: &Value,
     input: &DatabricksInput,
     log: &ProvenanceLog,
