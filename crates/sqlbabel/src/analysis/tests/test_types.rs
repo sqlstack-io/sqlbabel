@@ -1,5 +1,6 @@
 use sqlbabel_convert::snowflake::conversion::models::ConversionBudget;
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
+use sqlbabel_semantics::schemas::models::Holding;
 
 pub(crate) struct LocalScriptTestCase {
     pub(crate) description: &'static str,
@@ -172,6 +173,12 @@ pub(crate) struct CollectionIsolationTestCase {
     pub(crate) refused: &'static str,
     /// Converting statements, refusals collected, and whether the SQL stayed byte-identical.
     pub(crate) expected_outcome: (usize, usize, bool),
+}
+
+pub(crate) struct OutputStepsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) holding: Holding,
+    pub(crate) expected_steps: &'static [&'static str],
 }
 
 pub(crate) struct FirstValueTestCase {

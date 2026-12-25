@@ -85,3 +85,26 @@ pub(crate) fn contains_site(log: &ProvenanceLog, needle: &str) -> String {
     let site = marked("snowflake.array_contains", &[needle, "a"], log).expect("registered");
     format!("SELECT {site} AS r")
 }
+
+/// The VARIANT output column's guard message, as its helper macro raises it before raise IDs are placed.
+pub(crate) const RESORTED_NUMBER: &str =
+    "json_fidelity#?: an object whose keys DuckDB could sort only by rewriting a number";
+/// An operand whose own text calls the VARIANT output column's helper macro.
+pub(crate) const HELPER_OPERAND: &str = "sqlbabel.variant_json_text_v2('#?', w)";
+
+/// A query selecting one marked VARIANT output site of `value`.
+pub(crate) fn output_site(log: &ProvenanceLog, value: &str) -> String {
+    let site = marked("snowflake.json_output", &[value], log).expect("registered");
+    format!("SELECT {site} AS r")
+}
+
+/// `sql` with the first call of the VARIANT output column's helper, the block's own around its operand, renamed to a macro raising nothing: only the operand still calls the helper.
+pub(crate) fn renamed_helper(sql: &str) -> String {
+    let call = "sqlbabel.variant_json_text_v2(";
+    let at = sql.find(call).expect("the block calls the helper");
+    format!(
+        "{}sqlbabel.unraised({}",
+        &sql[..at],
+        &sql[at + call.len()..]
+    )
+}

@@ -9,8 +9,8 @@ from scripts.step_proofs.models import Ran
 
 
 def normalized(text: str) -> str:
-    """Each non-empty line of `text`, a JSON array, rewritten compactly with text unescaped."""
-    rows: list[list[object]] = [json.loads(line) for line in text.splitlines() if line.strip()]
+    """Each JSON array or error line of `text`, compact and unescaped; U+2028 ends no line."""
+    rows: list[list[object]] = [json.loads(line) for line in text.split("\n") if line.strip()]
     return "".join(
         json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n" for row in rows
     )
@@ -23,7 +23,7 @@ def failed(message: str) -> str:
 
 def error_of(text: str) -> object:
     """The engine's error when `text` is the one error line of a failed statement, else None."""
-    lines: list[str] = [line for line in text.splitlines() if line.strip()]
+    lines: list[str] = [line for line in text.split("\n") if line.strip()]
     if len(lines) != 1 or not lines[0].lstrip().startswith("{"):
         return None
     row: object = json.loads(lines[0])

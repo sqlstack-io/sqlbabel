@@ -9,7 +9,9 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{name, string_
 use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::json_containers::checked_container;
-use crate::duckdb::conversion::_helpers::databricks::json_types::site;
+use crate::duckdb::conversion::_helpers::databricks::json_types::{
+    output_replacements, output_site, site,
+};
 use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
 use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
@@ -26,7 +28,10 @@ use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{field, list, understood};
 use crate::duckdb::conversion::models::DuckdbType;
 
-fn unwrap_query(node: &Value) -> Result<(&Value, Vec<String>), Refusal> {
+fn unwrap_query<'a>(
+    node: &'a Value,
+    log: &ProvenanceLog,
+) -> Result<(&'a Value, Vec<String>), Refusal> {
     if node["select"]["with"].is_object() {
         return Ok((node, Vec::new()));
     }
@@ -39,16 +44,26 @@ fn unwrap_query(node: &Value) -> Result<(&Value, Vec<String>), Refusal> {
     name(field(sub, "alias"))?;
     let star = understood(&item["star"], "star", &["replace"])?;
     let mut keys: Vec<String> = Vec::new();
-    let mut casts: Vec<String> = Vec::new();
+    let mut forms: Vec<Vec<String>> = Vec::new();
     for replacement in list(star, "replace") {
         let key = name(&replacement["alias"])?;
-        let tag = site(replacement).ok_or_else(invalid)?;
-        casts.push(format!(
-            r#"CAST(sqlbabel.variant_json_text_v2('{tag}', "{key}") AS JSON) AS "{key}""#
-        ));
+        let tag = output_site(replacement).ok_or_else(invalid)?;
+        for (index, form) in output_replacements(&tag, std::slice::from_ref(&key), log)
+            .into_iter()
+            .enumerate()
+        {
+            match forms.get_mut(index) {
+                Some(written) => written.push(form),
+                None => forms.push(vec![form]),
+            }
+        }
         keys.push(key);
     }
-    if keys.is_empty() || !matches_formula(item, &format!("* REPLACE ({})", casts.join(", ")))? {
+    let mut matched = false;
+    for form in forms.iter().filter(|form| form.len() == keys.len()) {
+        matched = matched || matches_formula(item, &format!("* REPLACE ({})", form.join(", ")))?;
+    }
+    if keys.is_empty() || !matched {
         return Err(invalid());
     }
     Ok((field(sub, "this"), keys))
@@ -205,7 +220,7 @@ pub(super) fn writer_query(
     text: bool,
     log: &ProvenanceLog,
 ) -> Result<(String, Columns), Refusal> {
-    let (inner, mut replacements) = unwrap_query(node)?;
+    let (inner, mut replacements) = unwrap_query(node, log)?;
     if let [key] = replacements.as_slice()
         && let Ok(result) =
             top_k(&inner["select"], key, log).or_else(|_| bitmap_arrays(inner, key, false, log))

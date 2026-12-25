@@ -5,6 +5,9 @@ use sqlbabel_blocks::macros::constants::{
     JSON_CHECKED_V7, JSON_EXPONENT_V1, VARIANT_FLOAT_V1, VARIANT_FLOAT_V2, VARIANT_JSON_TEXT_V2,
     VARIANT_TEXT_V2,
 };
+use sqlbabel_blocks::semi_structured::constants::JSON_OUTPUT;
+use sqlbabel_blocks::steps::main::all_steps::all_steps;
+use sqlbabel_blocks::steps::models::Step;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -45,6 +48,65 @@ pub(super) fn site(node: &Value) -> Option<&str> {
         }
         _ => None,
     }
+}
+
+/// The VARIANT output step a reader's wrapper calls in place of its helper macro when step calls are placed.
+fn output_step() -> Option<&'static Step> {
+    all_steps().iter().find(|step| step.block == JSON_OUTPUT)
+}
+
+/// The site of the reader's output wrapper call in `node`: the one its helper macro takes, or the one the output step's guard message carries.
+pub(super) fn output_site(node: &Value) -> Option<String> {
+    if let Some(tag) = site(node) {
+        return Some(tag.to_owned());
+    }
+    let message = output_step()?.guards.first()?.raises.split_once("#?")?;
+    guard_site(node, message)
+}
+
+/// The site a guard message `before#<site>after` in `node` carries.
+fn guard_site(node: &Value, (before, after): (&str, &str)) -> Option<String> {
+    match node {
+        Value::Array(items) => items
+            .iter()
+            .find_map(|item| guard_site(item, (before, after))),
+        Value::Object(fields) => fields
+            .values()
+            .find_map(|item| guard_site(item, (before, after))),
+        Value::String(s) => {
+            let tag = s.strip_prefix(before)?.strip_suffix(after)?;
+            site(&Value::String(tag.to_owned())).map(str::to_owned)
+        }
+        _ => None,
+    }
+}
+
+/// The reader's output wrapper replacements of `keys` at `tag`: through the helper macro, then, when the reader placed step calls, through the output step's.
+pub(super) fn output_replacements(tag: &str, keys: &[String], log: &ProvenanceLog) -> Vec<String> {
+    let macro_form = keys
+        .iter()
+        .map(|key| {
+            format!(
+                "CAST(sqlbabel.{VARIANT_JSON_TEXT_V2}('{tag}', \"{key}\") AS JSON) AS \"{key}\""
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    let step_form = output_step().filter(|_| log.step_calls()).and_then(|step| {
+        let raises = step.guards.first()?.raises.replacen("#?", tag, 1);
+        Some(
+            keys.iter()
+                .map(|key| {
+                    format!(
+                        "sqlbabel_step('{}', \"{key}\", '{raises}') AS \"{key}\"",
+                        step.id
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(", "),
+        )
+    });
+    std::iter::once(macro_form).chain(step_form).collect()
 }
 
 /// Exponents can round-trip verbatim even when the checked reader rejects them.
@@ -110,7 +172,10 @@ fn column_names(node: &Value) -> Vec<String> {
 }
 
 /// The query a VARIANT output wrapper reads, and the columns it rewrites, in order.
-fn wrapped_query(node: &Value) -> Result<(&Value, Vec<String>), Refusal> {
+fn wrapped_query<'a>(
+    node: &'a Value,
+    log: &ProvenanceLog,
+) -> Result<(&'a Value, Vec<String>), Refusal> {
     let outer = understood(&node["select"], "select", &["expressions", "from"])?;
     let from = understood(field(outer, "from"), "from", &["expressions"])?;
     let ([table], [item]) = (list(from, "expressions"), list(outer, "expressions")) else {
@@ -119,20 +184,18 @@ fn wrapped_query(node: &Value) -> Result<(&Value, Vec<String>), Refusal> {
     let sub = understood(&table["subquery"], "subquery", &["this", "alias"])?;
     name(field(sub, "alias"))?;
     let inner = field(sub, "this");
-    let tag = site(item).ok_or_else(invalid)?;
+    let tag = output_site(item).ok_or_else(invalid)?;
     let mut keys: Vec<String> = Vec::new();
     for key in column_names(item) {
         if !keys.contains(&key) {
             keys.push(key);
         }
     }
-    let replaced = keys
-        .iter()
-        .map(|key| {
-            format!("CAST(sqlbabel.variant_json_text_v2('{tag}', \"{key}\") AS JSON) AS \"{key}\"")
-        })
-        .collect::<Vec<_>>();
-    if keys.is_empty() || !matches_formula(item, &format!("* REPLACE ({})", replaced.join(", ")))? {
+    let mut matched = false;
+    for replaced in output_replacements(&tag, &keys, log) {
+        matched = matched || matches_formula(item, &format!("* REPLACE ({replaced})"))?;
+    }
+    if keys.is_empty() || !matched {
         return Err(invalid());
     }
     Ok((inner, keys))
@@ -197,13 +260,13 @@ pub(crate) fn json_query(
         return Ok(result);
     }
     if helper == VARIANT_JSON_TEXT_V2
-        && let Ok((inner, keys)) = wrapped_query(node)
+        && let Ok((inner, keys)) = wrapped_query(node, log)
         && canonical_outputs(inner, &keys)?
     {
         return query(inner, log);
     }
     let node = if helper == VARIANT_JSON_TEXT_V2 {
-        let (inner, keys) = wrapped_query(node)?;
+        let (inner, keys) = wrapped_query(node, log)?;
         if keys != [name(&inner["select"]["expressions"][0]["alias"]["alias"])?] {
             return Err(invalid());
         }

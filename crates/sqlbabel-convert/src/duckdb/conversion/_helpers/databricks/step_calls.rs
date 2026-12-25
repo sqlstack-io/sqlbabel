@@ -20,6 +20,9 @@ pub(crate) fn databricks_step(id: &str) -> Option<&'static str> {
         "snowflake.array_contains" => Some(
             "CASE WHEN {array} IS NULL OR {value} IS NULL THEN NULL WHEN NOT STARTSWITH({array}, '[') THEN CAST(RAISE_ERROR({guard.0}) AS BOOLEAN) WHEN STARTSWITH({value}, '{') OR STARTSWITH({value}, '[') OR ({value} RLIKE '^-?[0-9]' AND ({value} RLIKE '[.eE]' OR COALESCE(TRY_CAST({value} AS DECIMAL(38,0)) NOT BETWEEN -9223372036854775808 AND 18446744073709551615, TRUE))) OR EXISTS(TRANSFORM(FROM_JSON({array}, 'ARRAY<STRING>'), (r, i) -> COALESCE((SCHEMA_OF_VARIANT(CAST(PARSE_JSON({array}) AS ARRAY<VARIANT>)[i]) <> 'STRING' AND r RLIKE '^-?[0-9]' AND (r RLIKE '[.eE]' OR COALESCE(TRY_CAST(r AS DECIMAL(38,0)) NOT BETWEEN -9223372036854775808 AND 18446744073709551615, TRUE))) AND NOT (TRY_CAST(r AS DOUBLE) % 1 <> 0 AND ABS(TRY_CAST(r AS DOUBLE)) >= 1e-6), FALSE)), b -> b) THEN CAST(RAISE_ERROR({guard.1}) AS BOOLEAN) ELSE ARRAY_CONTAINS(TRANSFORM(CAST(PARSE_JSON({array}) AS ARRAY<VARIANT>), e -> TO_JSON(e)), TO_JSON(PARSE_JSON({value}))) END",
         ),
+        "snowflake.json_output" => Some(
+            r#"CASE WHEN {value} IS NULL THEN NULL ELSE transform(array({value}), v -> transform(array(split(regexp_replace(v, r'"(?:[^"\\]|\\.)*"|-?[0-9][-+.0-9eE]*|true|false|null|\{\}', concat(chr(1), '$0', chr(1))), chr(1), -1)), a -> transform(array(CASE WHEN NOT (startswith(v, '{') OR startswith(v, '[')) THEN v ELSE array_join(transform(split(regexp_replace(to_json(parse_json(array_join(transform(a, (x, k) -> CASE WHEN k % 2 = 0 THEN x WHEN startswith(a[k + 1], ':') THEN concat('"K', hex(CAST(parse_json(x) AS STRING)), '!', k, '"') ELSE concat('"V', k, '"') END), ''))), r'"[KV][^"]*"', concat(chr(1), '$0', chr(1))), chr(1), -1), (y, j) -> CASE WHEN j % 2 = 0 THEN y ELSE a[CAST(regexp_extract(y, r'([0-9]+)"$', 1) AS INT)] END), '') END), o -> CASE WHEN o <> v AND size(filter(a, (x, k) -> k % 2 = 1 AND x RLIKE '^-?[0-9]' AND CASE WHEN x RLIKE '^-?[0-9]+$' THEN COALESCE(TRY_CAST(x AS DECIMAL(38,0)) NOT BETWEEN -9223372036854775808 AND 18446744073709551615, TRUE) ELSE COALESCE(ABS(TRY_CAST(x AS DOUBLE)) = double('infinity'), TRUE) END)) > 0 THEN CAST(RAISE_ERROR({guard.0}) AS STRING) ELSE CASE WHEN instr(o, r'\u00') = 0 AND instr(o, chr(127)) = 0 THEN o ELSE replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(o, chr(127), r'\u007f'), r'\\', chr(1)), r'\u000A', r'\u000a'), r'\u000B', r'\u000b'), r'\u000C', r'\u000c'), r'\u000D', r'\u000d'), r'\u000E', r'\u000e'), r'\u000F', r'\u000f'), r'\u001A', r'\u001a'), r'\u001B', r'\u001b'), r'\u001C', r'\u001c'), r'\u001D', r'\u001d'), r'\u001E', r'\u001e'), r'\u001F', r'\u001f'), chr(1), r'\\') END END)[0])[0])[0] END"#,
+        ),
         _ => None,
     }
 }
@@ -32,6 +35,7 @@ fn result_type(id: &str) -> Option<DuckdbType> {
             scale: 0,
         }),
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
+        "snowflake.json_output" => Some(DuckdbType::Json),
         _ => None,
     }
 }
