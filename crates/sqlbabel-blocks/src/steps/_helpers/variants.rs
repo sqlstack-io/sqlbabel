@@ -59,7 +59,7 @@ pub(crate) const ARRAY_CONTAINS: Step = Step {
 /// A VARIANT result column as Snowflake returns it: its JSON text with every object's keys in byte order.
 pub(crate) const VARIANT_OUTPUT: Step = Step {
     id: "snowflake.json_output",
-    meaning: "a VARIANT result column as Snowflake returns it: the value's JSON text with every object's keys in byte order at every depth, each token as written, DEL as \\u007f and \\u escapes in lower case; SQL NULL gives NULL; an object out of key order in a value holding an integer outside -2^63..2^64-1 or a number past the double range raises",
+    meaning: "a VARIANT result column as Snowflake returns it, over VARIANT text as DuckDB's json() writes it: the value's JSON text with every object's keys in byte order at every depth, each token as written, DEL as \\u007f and \\u escapes in lower case; SQL NULL gives NULL; an object out of key order in a value holding an integer outside -2^63..2^64-1 or a number past the double range raises",
     operands: &[Operand {
         name: "value",
         ty: OperandType::Scalar("variant"),

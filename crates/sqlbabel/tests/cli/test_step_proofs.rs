@@ -67,6 +67,25 @@ fn given_step_proofs_arguments_when_running_then_each_mode_reports_its_outcome()
             expected_duckdb: vec![],
         },
         StepProofsTestCase {
+            description: "proving over VARIANT text no reader holds, a number DuckDB reprints",
+            arguments: &[
+                "prove",
+                "--step",
+                "snowflake.array_size",
+                "--writer",
+                "clickhouse",
+                "--inputs",
+                "respelled.jsonl",
+                "--mutations",
+                "mutations.toml",
+                "--out",
+                "proof",
+            ],
+            expected_exit: Some(1),
+            expected_mention: "input row 2: array is not VARIANT text as a reader holds it; DuckDB writes it [100000.0]",
+            expected_duckdb: vec![],
+        },
+        StepProofsTestCase {
             description: "proving ARRAY_SIZE for ClickHouse runs one DuckDB version: NULL for SQL NULL, JSON null, objects and text",
             arguments: PROVE,
             expected_exit: Some(0),
@@ -78,6 +97,11 @@ fn given_step_proofs_arguments_when_running_then_each_mode_reports_its_outcome()
         let dir = tempfile::tempdir().expect("temporary directory");
         std::fs::write(dir.path().join("inputs.jsonl"), INPUTS).expect("inputs");
         std::fs::write(dir.path().join("mutations.toml"), MUTATIONS).expect("mutations");
+        std::fs::write(
+            dir.path().join("respelled.jsonl"),
+            "[\"[1]\"]\n[\"[1E5]\"]\n",
+        )
+        .expect("respelled inputs");
         let output = Command::new(env!("CARGO_BIN_EXE_sqlbabel"))
             .arg("step-proofs")
             .args(test_case.arguments)
