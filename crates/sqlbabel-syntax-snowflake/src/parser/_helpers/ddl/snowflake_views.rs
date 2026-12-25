@@ -74,7 +74,9 @@ impl Parser {
             (false, true) => ViewKind::OrAlter,
             (false, false) => ViewKind::View,
         };
-        let if_not_exists = kind != ViewKind::OrAlter && self.check(TokenType::If);
+        let if_not_exists = kind != ViewKind::OrAlter
+            && self.check(TokenType::If)
+            && self.check_next(TokenType::Not);
         if if_not_exists
             && !self.match_keywords(&[TokenType::If, TokenType::Not, TokenType::Exists])
         {

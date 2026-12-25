@@ -467,8 +467,12 @@ impl Parser {
 
         match self.peek().token_type {
             TokenType::Table => {
-                if self.current + 1 < self.tokens.len()
+                if self.current + 2 < self.tokens.len()
                     && self.tokens[self.current + 1].token_type == TokenType::Function
+                    && matches!(
+                        self.tokens[self.current + 2].token_type,
+                        TokenType::Var | TokenType::Identifier | TokenType::QuotedIdentifier
+                    )
                 {
                     self.skip();
                     return self.parse_create_function(or_replace, or_alter, temporary, true);

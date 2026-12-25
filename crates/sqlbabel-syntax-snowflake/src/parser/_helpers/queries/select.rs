@@ -610,13 +610,13 @@ impl Parser {
 
     #[inline(never)]
     pub(crate) fn parse_table_expression_inner(&mut self) -> Result<Expression> {
-        let has_only = self.match_token(TokenType::Only);
+        let has_only = !self.keyword_names_table() && self.match_token(TokenType::Only);
 
         if self.match_text_seq(&["ROWS", "FROM"]) {
             return self.parse_rows_from();
         }
 
-        if self.match_token(TokenType::Unpivot) {
+        if !self.keyword_names_table() && self.match_token(TokenType::Unpivot) {
             return self.parse_redshift_unpivot_table();
         }
 
@@ -683,6 +683,7 @@ impl Parser {
                 || self.is_mysql_numeric_identifier()
                 || self.check(TokenType::Pivot) && !self.check_next(TokenType::LParen)
                 || self.check(TokenType::Unpivot) && !self.check_next(TokenType::LParen)
+                || self.check(TokenType::Except) && self.keyword_names_table()
             {
                 self.parse_table_named_source()?
             } else if self.check(TokenType::LBrace) {

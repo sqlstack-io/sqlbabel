@@ -19,7 +19,7 @@ use crate::parse::_helpers::tree::nodes::{
     joined, joined_table, lateral, literal, null, subquery, table, table_sample, tuple, values,
 };
 use crate::parse::constants::{
-    COMMA_AFTER_CONSECUTIVE_CONDITIONS, IDENTIFIER_CLAUSE, JOIN_CONDITION_COUNT,
+    COMMA_AFTER_CONSECUTIVE_CONDITIONS, IDENTIFIER_CLAUSE, JOIN_CONDITION_COUNT, JOIN_WORDS,
     MIN_CONSECUTIVE_CONDITIONS, OUTER_JOIN_AFTER_COMMA, SYSTEM_VARIABLE_PREFIX,
 };
 use crate::scan::models::{NumberKind, Token, TokenKind};
@@ -287,12 +287,15 @@ impl Parser<'_> {
 
     /// Whether a `joinRelation` begins at the cursor.
     pub(crate) fn at_join(&self) -> bool {
-        self.kw_in(
-            0,
-            &[
-                "JOIN", "INNER", "CROSS", "LEFT", "RIGHT", "FULL", "SEMI", "ANTI", "NATURAL",
-            ],
-        )
+        self.kw_in(0, &JOIN_WORDS)
+    }
+
+    /// Whether the keyword at the cursor names a table: a name part, the relation's end, a clause or a join follows it.
+    fn keyword_names_table(&self) -> bool {
+        self.char_at(1, '.')
+            || self.terminal_at(1)
+            || self.starts_clause(1)
+            || self.kw_in(1, &JOIN_WORDS)
     }
 
     /// `joinRelation`.
@@ -446,7 +449,7 @@ impl Parser<'_> {
             let item: Expression = aliased(item, alias);
             return self.with_offset(item);
         }
-        if self.kw("VALUES") {
+        if self.kw("VALUES") && !self.keyword_names_table() {
             let keyword: usize = self.at;
             self.at += 1;
             let rows: Vec<Vec<Expression>> = self

@@ -324,6 +324,41 @@ impl Parser {
             && snowflake_reserved_word(&self.peek().text)
     }
 
+    /// Whether the current token is a reserved keyword Snowflake refuses as an object name: every one but WINDOW.
+    pub(crate) fn is_snowflake_reserved_object_name(&self) -> bool {
+        self.is_snowflake_reserved_keyword() && !self.check(TokenType::Window)
+    }
+
+    /// Whether the keyword at the cursor names a table: the statement ends, or a dot, comma, `)`, AS or a clause keyword follows it.
+    pub(crate) fn keyword_names_table(&self) -> bool {
+        self.tokens.get(self.current + 1).is_none_or(|next| {
+            matches!(
+                next.token_type,
+                TokenType::Semicolon
+                    | TokenType::Dot
+                    | TokenType::Comma
+                    | TokenType::RParen
+                    | TokenType::As
+                    | TokenType::Where
+                    | TokenType::Join
+                    | TokenType::Inner
+                    | TokenType::Left
+                    | TokenType::Right
+                    | TokenType::Full
+                    | TokenType::Cross
+                    | TokenType::Natural
+                    | TokenType::GroupBy
+                    | TokenType::OrderBy
+                    | TokenType::Having
+                    | TokenType::Qualify
+                    | TokenType::Union
+                    | TokenType::Intersect
+                    | TokenType::Except
+                    | TokenType::Limit
+            )
+        })
+    }
+
     /// Whether a keyword may be a table alias; LEFT, RIGHT, OUTER and FULL may.
     pub(crate) fn can_be_alias_keyword(&self) -> bool {
         if self.is_at_end() {
@@ -1874,6 +1909,11 @@ impl Parser {
 /// Snowflake's reserved keywords, looked up rather than scanned.
 static SNOWFLAKE_RESERVED: LazyLock<HashSet<&'static str>> =
     LazyLock::new(|| SNOWFLAKE_RESERVED_KEYWORDS.iter().copied().collect());
+
+/// Whether Snowflake refuses `word` unquoted as an object name part: a reserved keyword other than WINDOW, which it takes as a name.
+pub(crate) fn snowflake_reserved_object_name(word: &str) -> bool {
+    snowflake_reserved_word(word) && !word.eq_ignore_ascii_case("WINDOW")
+}
 
 /// Reserved keywords consist entirely of ASCII letters. Skip the hash lookup for numbered names.
 pub(crate) fn snowflake_reserved_word(word: &str) -> bool {

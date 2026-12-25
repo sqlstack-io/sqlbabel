@@ -448,7 +448,8 @@ impl<'sql> Parser<'sql> {
         if word == MATCH_RECOGNIZE {
             return self.char_at(offset + 1, '(');
         }
-        let before_for: bool = word != FOR && self.kw_at(offset + 1, FOR);
+        let before_for: bool =
+            !matches!(word.as_str(), FOR | "FROM") && self.kw_at(offset + 1, FOR);
         if !CLAUSE_WORDS.contains(&word.as_str()) || self.terminal_at(offset + 1) || before_for {
             return false;
         }

@@ -284,6 +284,9 @@ impl DialectImpl for SnowflakeDialect {
         ];
         config.nested_comments = false;
         config.comments.insert("//".to_string(), None);
+        for word in crate::parser::constants::SNOWFLAKE_PLAIN_WORDS {
+            config.keywords.remove(word);
+        }
         config
     }
 }

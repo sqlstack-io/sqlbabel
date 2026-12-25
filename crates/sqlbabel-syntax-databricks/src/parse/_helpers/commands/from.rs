@@ -16,7 +16,7 @@ use crate::parse::_helpers::tree::nodes::{
     JoinConstraint, TableAlias, alias, call, column_from, function, in_list, join, joined_table,
     lateral, literal, null, paren, property_node, string, subquery, table, tuple, values,
 };
-use crate::parse::constants::{AT_TIMESTAMP_DIGITS, IDENTIFIER_CLAUSE};
+use crate::parse::constants::{AT_TIMESTAMP_DIGITS, IDENTIFIER_CLAUSE, JOIN_WORDS};
 use crate::scan::models::{NumberKind, TokenKind};
 
 /// `item` with `joins` after it, as one joined table when there are any.
@@ -116,7 +116,7 @@ impl Parser<'_> {
 
     /// `relation`: `[LATERAL] relationPrimary` and its joins, pivots and unpivots.
     pub(crate) fn relation(&mut self) -> Parsing<(Expression, Vec<Join>)> {
-        let lateral: bool = self.eat_kw("LATERAL");
+        let lateral: bool = self.eat_lateral();
         let mut item: Expression = self.relation_primary(lateral)?;
         let mut joins: Vec<Join> = Vec::new();
         loop {
@@ -142,12 +142,20 @@ impl Parser<'_> {
 
     /// Whether a `joinRelation` begins at the cursor.
     pub(crate) fn at_join(&self) -> bool {
-        self.kw_in(
-            0,
-            &[
-                "JOIN", "INNER", "CROSS", "LEFT", "RIGHT", "FULL", "SEMI", "ANTI", "NATURAL",
-            ],
-        )
+        self.kw_in(0, &JOIN_WORDS)
+    }
+
+    /// Consumes `LATERAL` before a relation, unless the word is itself the table's name.
+    fn eat_lateral(&mut self) -> bool {
+        self.kw("LATERAL") && !self.keyword_names_table() && self.eat_kw("LATERAL")
+    }
+
+    /// Whether the keyword at the cursor names a table: a name part, the relation's end, a clause or a join follows it.
+    fn keyword_names_table(&self) -> bool {
+        self.char_at(1, '.')
+            || self.terminal_at(1)
+            || self.starts_clause(1)
+            || self.kw_in(1, &JOIN_WORDS)
     }
 
     /// `joinRelation`.
@@ -196,7 +204,7 @@ impl Parser<'_> {
             _ => JoinKind::Inner,
         };
         self.expect_kw("JOIN")?;
-        let lateral: bool = self.eat_kw("LATERAL");
+        let lateral: bool = self.eat_lateral();
         let right: Expression = self.relation_primary(lateral)?;
         if natural {
             let kind: JoinKind = match kind {
@@ -340,7 +348,7 @@ impl Parser<'_> {
         if self.is_char('(') {
             return self.parenthesized_relation(start, is_lateral);
         }
-        if self.kw("VALUES") {
+        if self.kw("VALUES") && !self.keyword_names_table() {
             let keyword: usize = self.at;
             self.at += 1;
             let items: Vec<Expression> = self.comma_list(|parser| parser.expression())?;

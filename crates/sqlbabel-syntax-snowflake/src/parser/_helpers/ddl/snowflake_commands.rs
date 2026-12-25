@@ -710,7 +710,7 @@ impl Parser {
     /// Skips one name part or a dotted name, refusing strings and Snowflake reserved words.
     pub(crate) fn skip_snowflake_name(&mut self) -> Result<()> {
         loop {
-            if self.is_snowflake_reserved_keyword()
+            if self.is_snowflake_reserved_object_name()
                 || !(self.is_identifier_token() || self.check_keyword())
             {
                 return Err(self.parse_error("Expected a name"));
