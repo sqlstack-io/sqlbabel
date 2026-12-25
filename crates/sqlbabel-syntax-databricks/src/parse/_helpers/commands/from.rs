@@ -324,6 +324,22 @@ impl Parser<'_> {
         }
     }
 
+    /// `inlineTable`: `VALUES expression, ... [alias]` at the cursor, as rows.
+    pub(crate) fn inline_table_rows(&mut self) -> Parsing<Expression> {
+        let keyword: usize = self.at;
+        self.at += 1;
+        let items: Vec<Expression> = self.comma_list(|parser| parser.expression())?;
+        let bare_rows: Vec<usize> = items
+            .iter()
+            .enumerate()
+            .filter(|(_, item)| !matches!(item, Expression::Tuple(_) | Expression::Paren(_)))
+            .map(|(at, _)| at)
+            .collect();
+        let rows: Vec<Vec<Expression>> = items.into_iter().map(row).collect();
+        let alias: Option<TableAlias> = self.table_alias()?;
+        Ok(self.keyworded(keyword, values(rows, bare_rows, alias)))
+    }
+
     fn relation_primary_inner(&mut self, is_lateral: bool) -> Parsing<Expression> {
         let start: usize = self.offset();
         if self.kw("STREAM")
@@ -365,18 +381,7 @@ impl Parser<'_> {
             return self.parenthesized_relation(start, is_lateral);
         }
         if self.kw("VALUES") && !self.values_names_table() {
-            let keyword: usize = self.at;
-            self.at += 1;
-            let items: Vec<Expression> = self.comma_list(|parser| parser.expression())?;
-            let bare_rows: Vec<usize> = items
-                .iter()
-                .enumerate()
-                .filter(|(_, item)| !matches!(item, Expression::Tuple(_) | Expression::Paren(_)))
-                .map(|(at, _)| at)
-                .collect();
-            let rows: Vec<Vec<Expression>> = items.into_iter().map(row).collect();
-            let alias: Option<TableAlias> = self.table_alias()?;
-            return Ok(self.keyworded(keyword, values(rows, bare_rows, alias)));
+            return self.inline_table_rows();
         }
         if self.kw("IDENTIFIER") && self.char_at(1, '(') {
             self.at += 2;

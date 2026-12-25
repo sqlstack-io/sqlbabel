@@ -405,7 +405,16 @@ impl Parser<'_> {
     /// `relationPrimary`, `LATERAL` when it followed `LATERAL`.
     pub(crate) fn relation_primary(&mut self, is_lateral: bool) -> Parsing<Expression> {
         let first: usize = self.at;
-        let mut node: Expression = self.relation_primary_inner(is_lateral)?;
+        let node: Expression = self.relation_primary_inner(is_lateral)?;
+        self.relation_suffixes(first, node)
+    }
+
+    /// The PIVOT, UNPIVOT, TABLESAMPLE and MATCH_RECOGNIZE clauses after the relation `node`, which began at token `first`.
+    pub(crate) fn relation_suffixes(
+        &mut self,
+        first: usize,
+        mut node: Expression,
+    ) -> Parsing<Expression> {
         let join: bool = match &node {
             Expression::JoinedTable(_) => true,
             Expression::Alias(alias) => matches!(alias.this, Expression::JoinedTable(_)),
@@ -424,6 +433,19 @@ impl Parser<'_> {
             }
         }
         Ok(self.spanned(first, node))
+    }
+
+    /// `VALUES expression, ... [alias]` at the cursor, as rows.
+    pub(crate) fn inline_table_rows(&mut self) -> Parsing<Expression> {
+        let keyword: usize = self.at;
+        self.at += 1;
+        let rows: Vec<Vec<Expression>> = self
+            .comma_list(|parser| parser.expression())?
+            .into_iter()
+            .map(row)
+            .collect();
+        let alias: Option<TableAlias> = self.table_alias()?;
+        Ok(self.keyworded(keyword, values(rows, alias)))
     }
 
     fn relation_primary_inner(&mut self, is_lateral: bool) -> Parsing<Expression> {
@@ -457,15 +479,7 @@ impl Parser<'_> {
             return self.with_offset(item);
         }
         if self.kw("VALUES") && !self.values_names_table() {
-            let keyword: usize = self.at;
-            self.at += 1;
-            let rows: Vec<Vec<Expression>> = self
-                .comma_list(|parser| parser.expression())?
-                .into_iter()
-                .map(row)
-                .collect();
-            let alias: Option<TableAlias> = self.table_alias()?;
-            return Ok(self.keyworded(keyword, values(rows, alias)));
+            return self.inline_table_rows();
         }
         if self.kw("IDENTIFIER") && self.char_at(1, '(') {
             self.at += 2;
