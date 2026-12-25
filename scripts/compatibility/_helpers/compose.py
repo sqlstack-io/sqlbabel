@@ -15,6 +15,7 @@ from scripts.compatibility._helpers.receipts import (
     control_receipt,
     digest,
     fingerprint,
+    frozen_target,
     observations,
     payload,
     replay_controls,
@@ -47,6 +48,7 @@ from scripts.compatibility.constants import (
     ALLOW_OPTION,
     ALLOWED,
     ARRAY,
+    BIGQUERY,
     CANDIDATE,
     CASE_MAPPING,
     CLOCK,
@@ -136,8 +138,8 @@ def _gap(
 
 def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
     """Keep only unaffected uses of reviewed policy edits."""
-    current: Row = tomllib.loads(path.read_text())["divergences"]
-    historical: Row = tomllib.loads(frozen.decode())["divergences"]
+    current: Row = tomllib.loads(path.read_text()).get("divergences", {})
+    historical: Row = tomllib.loads(frozen.decode()).get("divergences", {})
     rules: Row = {k: rule for k, rule in current.items() if historical.get(k) == rule}
     for name, before, after, uses in (
         ("percentile_interpolation", FROZEN_PERCENTILE, REVIEWED_PERCENTILE, [["fn:MEDIAN"]]),
@@ -294,14 +296,18 @@ def _observed_trigger(*, link: Row, observed: str, receipt: Row) -> Row:
 
 
 def _policies(*, root: Path, target: str, suffix: str) -> tuple[Row, Row]:
+    """Each leg's rules beside their frozen versions; a later target's are its current ones."""
+    writer: Path = Path(f"crates/sqlbabel-policy/policy-duckdb{suffix}.toml")
     return (
         _unchanged_rules(
             path=Path("crates/sqlbabel-policy/policy.toml"),
             frozen=payload(root=root, name="reader/policy.toml"),
         ),
         _unchanged_rules(
-            path=Path(f"crates/sqlbabel-policy/policy-duckdb{suffix}.toml"),
-            frozen=payload(root=root, name=f"{target}/policy.toml"),
+            path=writer,
+            frozen=payload(root=root, name=f"{target}/policy.toml")
+            if frozen_target(root=root, target=target)
+            else writer.read_bytes(),
         ),
     )
 
@@ -464,7 +470,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
     if index["policy_sha256"] != digest(Path("crates/sqlbabel-policy/policy.toml").read_bytes()):
         raise InputMismatch("stale reader policy")
     writer: Row = json.loads((directory / f"native-{target}.json").read_bytes())["writer"]
-    suffix: str = "-databricks" if target == DATABRICKS else ""
+    suffix: str = "" if target == BIGQUERY else f"-{target}"
     if (
         writer["target"] != target
         or writer["policy_sha256"]
@@ -475,7 +481,10 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
     rules: tuple[Row, Row] = _policies(root=root, target=target, suffix=suffix)
     receipts: dict[str, Row] = {r["key"]: r for r in observations(root=root, target=target)}
     programs: dict[tuple[str, str], Row] = {}
-    for record in payload(root=root, name=f"{target}/programs.jsonl").splitlines():
+    frozen: bool = frozen_target(root=root, target=target)
+    for record in (
+        payload(root=root, name=f"{target}/programs.jsonl").splitlines() if frozen else []
+    ):
         old: Row = json.loads(record)
         programs[old["mode"], old["ref"]] = old.get("result") or {}
     extra: dict[tuple[str, str, str], list[Row]] = supplements(root=root, target=target)
@@ -585,7 +594,9 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         "method": "composed",
         "engine": duckdb.__version__,
         "reader_links_sha256": digest(links.read_bytes()),
-        "historical_writer_policy_sha256": digest(payload(root=root, name=f"{target}/policy.toml")),
+        "historical_writer_policy_sha256": digest(payload(root=root, name=f"{target}/policy.toml"))
+        if frozen
+        else None,
         "writer": writer,
         "pin": pin,
         "required_obligations": obligation_diff(root=root, index=index),

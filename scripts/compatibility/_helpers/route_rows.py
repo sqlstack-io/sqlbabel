@@ -41,6 +41,7 @@ from scripts.compatibility.constants import (
     CATALOGUE_TYPES,
     CHECKED_MAP_TEXT,
     CHECKED_MEMBER,
+    CLICKHOUSE,
     CLOSED_SETUP,
     CLOSED_TEXT_ELSE,
     CONSTANT_NUMBER,
@@ -554,6 +555,11 @@ def _rules(name: str) -> Row:
     return tomllib.loads((Path("crates/sqlbabel-policy") / name).read_text())["divergences"]
 
 
+def _writer_policy(link: Row) -> str:
+    target: str = link["writer"]["target"]
+    return "policy-duckdb.toml" if target == BIGQUERY else f"policy-duckdb-{target}.toml"
+
+
 def difference_key(*, row: Row, link: Row, receipt: Row, middle: str, observed: str) -> str:
     """Bind the reviewed observations and notices, not unrelated changes to other rules."""
     reader: Row = row["conversion"]["provenance"]["divergences"]
@@ -568,7 +574,7 @@ def difference_key(*, row: Row, link: Row, receipt: Row, middle: str, observed: 
             "engine": duckdb.__version__,
             "middle": middle,
             "writer": link["program"],
-            "writer_policy": {k: _rules("policy-duckdb.toml")[k] for k in writer},
+            "writer_policy": {k: _rules(_writer_policy(link))[k] for k in writer},
             "receipt": receipt.get("sha256") or receipt["metadata_sha256"],
             "observation": observed,
         }
@@ -578,7 +584,11 @@ def difference_key(*, row: Row, link: Row, receipt: Row, middle: str, observed: 
 def reviewed_warning(
     *, row: Row, link: Row, receipt: Row, middle: str | None, observed: str
 ) -> str | None:
-    if middle is None or link["writer"]["target"] != BIGQUERY or row["mode"] != ALLOWED:
+    if middle is None or not (
+        link["writer"]["target"] == BIGQUERY
+        and row["mode"] == ALLOWED
+        or link["writer"]["target"] == CLICKHOUSE
+    ):
         return None
     review: Row | None = _reviews().get(row["ref"])
     if not review or review["sha256"] != difference_key(

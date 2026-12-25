@@ -266,6 +266,15 @@ class RouteDifferenceTestCase:
     middle: str
     receipt: str
     expected_warning: str | None
+    target: str = "bigquery"
+
+
+@dataclass(frozen=True)
+class ClickhouseNanTestCase:
+    description: str
+    type_text: str
+    cell: str
+    expected_cell: str
 
 
 @dataclass(frozen=True)

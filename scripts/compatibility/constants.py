@@ -215,12 +215,21 @@ CASE_REFUSALS: dict[str, str] = {
     "sf.functions.hll-import.hll-import-over": WINDOW_ERROR,
 }
 BIGQUERY: str = "bigquery"
+CLICKHOUSE_FLOAT: str = "Float64"
+SIGNED_NAN: str = "-nan"
+NAN_TEXT: str = "nan"
+ROUTE_PROFILES: dict[str, str] = {
+    "bigquery": "bigquery-default-v1",
+    "clickhouse": "clickhouse-utc-v1",
+    "databricks": "dbx-default-v1",
+}
 PASSED: str = "passed"
 GROUPED_PATH: str = "/grouped/"
 ERROR: str = "error"
 REFUSAL: str = "refusal"
 ALLOWED: str = "allowed"
 DATABRICKS: str = "databricks"
+CLICKHOUSE: str = "clickhouse"
 REFERENCE: str = "reference"
 UNPROVED: str = "unproved"
 DIRECT_ONLY: str = "direct_only"
@@ -243,7 +252,7 @@ STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
 ROUTE_REPLAY: str = "ec8168fafe576d6a0e46a303de346af54c15612426ea048bab817d19767ea932"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
-ROUTE_OBSERVATIONS: str = "7f4297593f06cba27f4c07e42fb0b3cb87d5471e634d5776169ed59c7f38e479"
+ROUTE_OBSERVATIONS: str = "1e08aa4d3a5bae962b30f117d55e955ab5a0cdfb8afdda7fa862714b9ab13c43"
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"
 FROZEN_PERCENTILE: str = "f28f371438c4ac88435dab591cd461cc9b47957ee669ee1e53538d62616ccba3"
@@ -489,6 +498,10 @@ EXACT_TYPES: set[tuple[str, str, str]] = {
     ("BOOLEAN", "BOOLEAN", "BOOLEAN"),
     ("BOOLEAN", "BOOLEAN", "BOOL"),
     ("DATE", "DATE", "DATE"),
+    ("REAL", "DOUBLE", "Float64"),
+    ("TEXT", "VARCHAR", "String"),
+    ("BOOLEAN", "BOOLEAN", "Bool"),
+    ("DATE", "DATE", "Date32"),
 }
 ROUTE_SAMPLE: dict[str, tuple[str, ...]] = {
     "decimal": (

@@ -6,7 +6,7 @@ import tomllib
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from scripts.compatibility._helpers.receipts import frozen_files, payload
+from scripts.compatibility._helpers.receipts import frozen_files, frozen_target, payload
 from scripts.compatibility.constants import CANDIDATE, DATABRICKS, TAG_READ
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
@@ -98,7 +98,11 @@ def _snapshot(*, root: Path, name: str, mode: str) -> dict[str, Row]:
 def form_diff(
     *, root: Path, target: str, mode: str, forms: dict[str, Row], cases: dict[str, Row]
 ) -> Row:
-    before: dict[str, Row] = _snapshot(root=root, name=f"{target}/forms.csv", mode=mode)
+    before: dict[str, Row] = (
+        _snapshot(root=root, name=f"{target}/forms.csv", mode=mode)
+        if frozen_target(root=root, target=target)
+        else {}
+    )
     pilot: dict[str, Row] = (
         _snapshot(root=root, name="databricks/supplements/cells/forms.csv", mode=mode)
         if target == DATABRICKS

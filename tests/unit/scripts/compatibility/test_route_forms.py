@@ -14,7 +14,7 @@ from scripts.compatibility._helpers.compose import (
     _policy_gap,
     _replay_inputs,
 )
-from scripts.compatibility._helpers.receipts import digest
+from scripts.compatibility._helpers.receipts import control_receipt, digest, fingerprint
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_rows import (
     _cell,
@@ -30,6 +30,7 @@ from scripts.compatibility._helpers.route_rows import (
 from scripts.compatibility.constants import SORTED_KEYS_HEAD, SORTED_KEYS_TAIL, SUPPLEMENT
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
+    ClickhouseNanTestCase,
     RouteArrayTestCase,
     RouteCellTestCase,
     RouteDifferenceTestCase,
@@ -852,6 +853,10 @@ def test_given_nested_results_when_comparing_then_preserve_width_order_and_types
         RouteDifferenceTestCase("default", "default", "a", "b", None),
         RouteDifferenceTestCase("changed DuckDB rows", "allowed", "c", "b", None),
         RouteDifferenceTestCase("changed target receipt", "allowed", "a", "c", None),
+        RouteDifferenceTestCase(
+            "ClickHouse default", "default", "a", "b", "rounding", "clickhouse"
+        ),
+        RouteDifferenceTestCase("changed ClickHouse rows", "default", "c", "b", None, "clickhouse"),
     ),
     ids=lambda case: case.description,
 )
@@ -866,7 +871,7 @@ def test_given_reviewed_difference_when_replayed_then_only_exact_opt_in_rows_are
         "order": "Ordered",
         "conversion": {"sql": "SELECT 0.1 + 0.2", "provenance": {"divergences": {}}},
     }
-    link: Row = {"writer": {"target": "bigquery"}, "program": {"divergences": {}}}
+    link: Row = {"writer": {"target": test_case.target}, "program": {"divergences": {}}}
     key: str = difference_key(
         row=row, link=link, receipt={"metadata_sha256": "b"}, middle="a", observed="reader_mismatch"
     )
@@ -879,6 +884,28 @@ def test_given_reviewed_difference_when_replayed_then_only_exact_opt_in_rows_are
         observed="reader_mismatch",
     )
     assert warning == test_case.expected_warning
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ClickhouseNanTestCase("signed NaN", "Nullable(Float64)", "-nan", "nan"),
+        ClickhouseNanTestCase("negative infinity", "Float64", "-inf", "-inf"),
+        ClickhouseNanTestCase("text", "String", "-nan", "-nan"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_clickhouse_nan_when_building_its_receipt_then_compare_it_as_nan(
+    test_case: ClickhouseNanTestCase,
+) -> None:
+    result: Row = {
+        "target": "clickhouse",
+        "columns": [{"name": "R", "type_text": test_case.type_text}],
+        "rows": [[test_case.cell]],
+    }
+    receipt: Row = control_receipt(result=result, source="source")
+    assert receipt[SUPPLEMENT]["rows"] == [[test_case.expected_cell]]
+    assert receipt["sha256"] == fingerprint(result)
 
 
 @pytest.mark.parametrize(
