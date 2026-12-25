@@ -1,6 +1,6 @@
 {
   "aggregate/aggregates_batch2.toml#any_value_null_beside_value": {
-    "sha256": "b68190fe1c9785b3f7e8898cf09f1cca6ea1c8519c8f8c17d5b2bfde02a9c6d2",
+    "sha256": "c70f4ad28c1bfd77e0ab3312bdb37d8966f4c87907ad3724785153ea27a1efd0",
     "warning": "ANY_VALUE of a group holding NULL and 'open' returns NULL in Snowflake and 'open' in DuckDB and ClickHouse; both are values of the group."
   },
   "aggregate/next_swathe_aggregates.toml#sum_float_grouped": {
