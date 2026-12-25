@@ -51,6 +51,7 @@ from scripts.compatibility.constants import (
     BIGQUERY,
     CANDIDATE,
     CASE_MAPPING,
+    CLICKHOUSE,
     CLOCK,
     CLOSED_SETUP,
     CURRENT_TIME,
@@ -491,7 +492,9 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
     hashes: dict[str, str] = {key: r["metadata_sha256"] for key, r in receipts.items()}
     cases: dict[tuple[str, str], Row] = {}
     setups: dict[tuple[str, str], Row] = (
-        setup_programs(directory / "reader-contracts.jsonl") if target == DATABRICKS else {}
+        setup_programs(directory / "reader-contracts.jsonl", target)
+        if target in (DATABRICKS, CLICKHOUSE)
+        else {}
     )
     observations_by_sql: dict[tuple[str, str, str], Row] = backfill(root=root, target=target)
     controls: dict[tuple[str, str, str], list[Row]] = route_controls(target)

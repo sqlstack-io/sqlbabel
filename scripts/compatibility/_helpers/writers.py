@@ -10,6 +10,7 @@ from scripts.compatibility._helpers.receipts import digest, direct_key, fingerpr
 from scripts.compatibility._helpers.route_rows import reader_control
 from scripts.compatibility.constants import (
     ALLOWED,
+    DATABRICKS,
     DIRECT_ONLY,
     OBSERVED,
     REFERENCE,
@@ -135,10 +136,11 @@ def attach_supplements(*, link: Row, extra: dict[tuple[str, str, str], list[Row]
     return {**link, "state": state, "supplements": matches}
 
 
-def setup_programs(contracts: Path) -> dict[tuple[str, str], Row]:
+def setup_programs(contracts: Path, target: str) -> dict[tuple[str, str], Row]:
     binary: Path = Path("target/gate/examples/route_setup")
+    arguments: list[str] = [] if target == DATABRICKS else [target]
     with contracts.open("rb") as stream:
-        data: bytes = subprocess.check_output([binary], stdin=stream)
+        data: bytes = subprocess.check_output([binary, *arguments], stdin=stream)
     identity: str = digest(binary.read_bytes())
     return {
         (r["mode"], r["ref"]): {**r, "binary_sha256": identity}

@@ -1,4 +1,4 @@
-//! Check the same closed temporary inputs as the Databricks evidence writer.
+//! Check the same closed temporary inputs as the Databricks evidence writer, or with `clickhouse`, the ClickHouse programs of cases whose reader placed step calls.
 
 use std::error::Error;
 use std::io::{self, BufRead, Write};
@@ -77,6 +77,39 @@ fn stepped(sql: &str) -> Result<Converted, Refusal> {
     analyze_project(sql, &serde_json::Map::new(), (Dialect::Databricks, options))
 }
 
+/// The ClickHouse program of a case whose reader placed step calls ClickHouse lowers, when its setup is at most the helpers its SQL calls, which the lowered calls replace.
+fn clickhouse_link(row: &Value) -> Option<Value> {
+    let source = &row["conversion"];
+    if !row["effect"].is_null() || !source["python"].is_null() || row["overrides"] != json!([]) {
+        return None;
+    }
+    let sql = source["step_sql"]["clickhouse"].as_str()?;
+    let setup = source["setup"].as_array()?;
+    let registered = setup.iter().any(|s| s == CREATE_HELPER_SCHEMA)
+        && *setup == helper_statements(&[source["sql"].as_str()?]);
+    if !(setup.is_empty() || registered) {
+        return None;
+    }
+    let options = DuckdbOptions {
+        steps: true,
+        ..DuckdbOptions::default()
+    };
+    let program =
+        analyze_project(sql, &serde_json::Map::new(), (Dialect::ClickHouse, options)).ok()?;
+    if !program.setup.is_empty() || program.warning.is_some() {
+        return None;
+    }
+    let mut link = json!({
+        "mode": row["mode"], "ref": row["ref"], "sql": program.sql,
+        "setup": program.setup, "provenance": program.provenance,
+        "profile": "clickhouse-utc-v1",
+    });
+    if registered {
+        link["registered_setup"] = source["setup"].clone();
+    }
+    Some(link)
+}
+
 /// The Databricks program of a case whose reader placed step calls Databricks lowers, when its setup is at most the reader's H3 extension or the helpers its SQL calls.
 fn step_link(row: &Value) -> Option<Value> {
     let source = &row["conversion"];
@@ -114,9 +147,16 @@ fn step_link(row: &Value) -> Option<Value> {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
+    let clickhouse = std::env::args().nth(1).as_deref() == Some("clickhouse");
     let mut out = io::BufWriter::new(io::stdout().lock());
     for line in io::stdin().lock().lines() {
         let row: Value = serde_json::from_str(&line?)?;
+        if clickhouse {
+            if let Some(link) = clickhouse_link(&row) {
+                writeln!(out, "{link}")?;
+            }
+            continue;
+        }
         let source = &row["conversion"];
         if !row["effect"].is_null() {
             if let Some(link) = effect_link(&row) {
