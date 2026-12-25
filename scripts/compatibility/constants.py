@@ -463,6 +463,10 @@ RAISED_ERROR: str = (
     r"(?:\[USER_RAISED_EXCEPTION\] )?(sqlbabel:[0-9]+#[a-f0-9]{12}: [^\n]*?)"
     r"(?: SQLSTATE: P0001)?(?:\n|$)"
 )
+CLICKHOUSE_RAISED: str = (
+    r"Code: 395\. DB::Exception: (sqlbabel:[0-9]+#[a-f0-9]{12}: [^\n:]*): while executing "
+    r"'.*'\. \(FUNCTION_THROW_IF_VALUE_IS_NON_ZERO\) \(version [0-9.]+ \(official build\)\)"
+)
 BIGQUERY_ERRORS: tuple[tuple[str, str], ...] = (
     (r"division by zero: ", "22012"),
     (r"numeric overflow casting to ", "22003"),

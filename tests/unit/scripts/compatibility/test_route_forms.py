@@ -1038,6 +1038,34 @@ RAISED_READER: str = f"SELECT CAST('{RAISED}' AS INTEGER)"
             "42601",
         ),
         RouteErrorTestCase(
+            "ClickHouse raises the source's own code by throwIf",
+            "clickhouse",
+            "",
+            f"Code: 395. DB::Exception: {RAISED}: while executing 'FUNCTION throwIf(x)'. "
+            "(FUNCTION_THROW_IF_VALUE_IS_NON_ZERO) (version 26.1.12.23 (official build))",
+            RAISED_READER,
+            "matching_error",
+        ),
+        RouteErrorTestCase(
+            "ClickHouse raises another Snowflake code by throwIf",
+            "clickhouse",
+            "",
+            "Code: 395. DB::Exception: sqlbabel:100038#0123456789ab: Numeric value is not "
+            "recognized: while executing 'FUNCTION throwIf(x)'. "
+            "(FUNCTION_THROW_IF_VALUE_IS_NON_ZERO) (version 26.1.12.23 (official build))",
+            RAISED_READER,
+            "review_error_vs_error",
+        ),
+        RouteErrorTestCase(
+            "a ClickHouse error that only quotes the code",
+            "clickhouse",
+            "",
+            f"Code: 44. DB::Exception: {RAISED}: while executing 'FUNCTION match(x)'. "
+            "(ILLEGAL_COLUMN) (version 26.1.12.23 (official build))",
+            RAISED_READER,
+            "review_error_vs_error",
+        ),
+        RouteErrorTestCase(
             "BigQuery raises the source's own code",
             "bigquery",
             "invalidQuery",

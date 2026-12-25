@@ -42,6 +42,7 @@ from scripts.compatibility.constants import (
     CHECKED_MAP_TEXT,
     CHECKED_MEMBER,
     CLICKHOUSE,
+    CLICKHOUSE_RAISED,
     CLOSED_SETUP,
     CLOSED_TEXT_ELSE,
     CONSTANT_NUMBER,
@@ -367,7 +368,10 @@ def _error_state(target: Row) -> str | None:
 
 def raised_message(target: Row) -> str | None:
     """The Snowflake error a translation raises itself, as the reader spelled it."""
-    match: re.Match[str] | None = re.match(RAISED_ERROR, target[ERROR]["message"])
+    message: str = target[ERROR]["message"]
+    match: re.Match[str] | None = re.match(RAISED_ERROR, message) or re.fullmatch(
+        CLICKHOUSE_RAISED, message, flags=re.DOTALL
+    )
     return match[1] if match else None
 
 
