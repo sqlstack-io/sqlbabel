@@ -10,6 +10,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, string_literal};
+use crate::duckdb::conversion::_helpers::databricks::json_containers::checked_integer;
 use crate::duckdb::conversion::_helpers::databricks::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::step_operands::{number_result, step_operand};
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
@@ -79,7 +80,10 @@ pub(super) fn step_call(
     let mut types: Vec<SnowflakeType> = Vec::new();
     for (operand, node) in step.operands.iter().zip(operands) {
         let family = operand.ty.family();
-        let (value, ty) = expression(node, columns, log)?;
+        let (value, ty) = match checked_integer(node, columns, log)? {
+            Some(text) => (text, DuckdbType::Json),
+            None => expression(node, columns, log)?,
+        };
         let fixed = operand_type(&family);
         let Some((family, number)) = step_operand(family, ty, fixed) else {
             return Err(refused_function(

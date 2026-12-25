@@ -2,8 +2,9 @@
 
 use std::ops::Range;
 
-use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+
+use crate::steps::types::StepBlock;
 
 /// The type of a step's operand: one value of a type family, or a list of them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -92,7 +93,7 @@ pub struct Step {
     /// Which operand types the step takes: fixed by its operands, or every NUMBER(p,s) its lowering accepts.
     pub types: StepTypes,
     /// That block over the operands' SQL and, for a NUMBER step, their types, in order: the step's DuckDB lowering, or why those types are outside the step.
-    pub lowering: fn(&[String], &[SnowflakeType], &ProvenanceLog) -> Result<String, String>,
+    pub lowering: StepBlock,
     /// Its result type from its operands' types, or why those operands are outside the step.
     pub result: fn(&[SnowflakeType]) -> Result<SnowflakeType, String>,
     /// The checks its lowering makes.

@@ -1,6 +1,5 @@
 use crate::steps::main::step_problems::step_problems;
 use crate::steps::models::CurrentSteps;
-use crate::steps::models::StepLowering;
 use crate::steps::tests::helpers::{
     changed_duckdb, changed_guards, changed_lowering, changed_settings, fixed, no_class,
     no_lowering, one_class, proven_lowering, wrote_valid_proof,

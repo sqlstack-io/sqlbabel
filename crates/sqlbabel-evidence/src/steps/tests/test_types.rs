@@ -1,5 +1,6 @@
 use crate::steps::models::StepLowering;
 use crate::steps::models::StepReceipt;
+use crate::steps::types::CurrentClasses;
 
 pub(crate) struct ProvenTestCase {
     pub(crate) description: &'static str,
@@ -43,8 +44,7 @@ pub(crate) struct GuardOutcomeTestCase {
 
 pub(crate) struct TypedProblemsTestCase {
     pub(crate) description: &'static str,
-    pub(crate) classes:
-        fn(&str, &str) -> Result<Option<Vec<crate::steps::models::StepClass>>, String>,
+    pub(crate) classes: CurrentClasses,
     pub(crate) files: Vec<(&'static str, &'static str)>,
     pub(crate) expected_problems: Vec<&'static str>,
 }

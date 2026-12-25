@@ -4,6 +4,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::steps::types::CurrentClasses;
+
 /// A mutation of the writer's lowering, which must give results other than DuckDB's.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Mutation {
@@ -210,5 +212,5 @@ pub struct CurrentSteps {
     /// A writer's lowering of a step of fixed types, or `None` when it has none.
     pub lowering: fn(&str, &str) -> Option<StepLowering>,
     /// A writer's type classes of a typed step, or `None` for a step of fixed types; empty when the writer lowers no tuple of it.
-    pub classes: fn(&str, &str) -> Result<Option<Vec<StepClass>>, String>,
+    pub classes: CurrentClasses,
 }
