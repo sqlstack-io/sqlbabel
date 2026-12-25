@@ -50,6 +50,7 @@ from scripts.compatibility.constants import (
     STAGE_RECEIPT,
     STAGE_REFUSALS,
     STEP_PROOF_RECEIPT,
+    STEP_REFUSALS,
     STEPS,
     TEMPLATE_DIGEST,
     TEMPLATE_RECEIPT,
@@ -418,12 +419,18 @@ def versions(*, syntax: Path, root: Path, policy: Path, pin: Row) -> Row:
 
 
 def proven_steps(*, pins: Row, target: str) -> frozenset[str]:
-    """Return each step with a receipt for `target` in the pinned step evidence; none unpinned."""
+    """Return each pinned step `target` has a receipt for or refuses by name; none unpinned."""
     if STEPS not in pins:
         return frozenset()
     writer: Path = pinned_snapshot(dialect=STEPS, pin=pins[STEPS]) / STEPS / target
     if not writer.is_dir():
         return frozenset()
-    return frozenset(
+    proven: set[str] = {
         proof.name for proof in writer.iterdir() if (proof / STEP_PROOF_RECEIPT).is_file()
-    )
+    }
+    refusals: Path = writer / STEP_REFUSALS
+    if refusals.is_file():
+        proven.update(
+            item["step"] for item in tomllib.loads(refusals.read_text()).get("refusal", [])
+        )
+    return frozenset(proven)

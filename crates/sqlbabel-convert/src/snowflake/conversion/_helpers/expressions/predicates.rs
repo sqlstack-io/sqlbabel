@@ -1,8 +1,8 @@
 //! IS NULL, IN, BETWEEN and EXISTS.
 
+use crate::snowflake::conversion::_helpers::support::steps::varchar_of_variant;
 use serde_json::Value;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
-use sqlbabel_blocks::semi_structured::main::json_text::json_text;
 use sqlbabel_blocks::text::constants::TEXT_COMPARED_WHOLE_DIGITS;
 use sqlbabel_diagnostics::diagnostics::constants::NOT_IN_NULLABLE_REASON;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
@@ -200,7 +200,7 @@ pub(crate) fn in_predicate(payload: &Value, site: Site<'_>) -> Result<Emitted, R
             let _variant = site.context.log.rule(VARIANT_EQUALITY);
             diverge(site.context, JSON_FIDELITY, &construct)?;
             Emitted::new(
-                json_text(&value.sql, site.context.log),
+                varchar_of_variant(&value.sql, &construct, site.context.log)?,
                 SnowflakeType::Varchar,
             )
         }

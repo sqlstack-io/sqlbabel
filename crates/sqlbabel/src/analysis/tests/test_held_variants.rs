@@ -1,6 +1,6 @@
-use crate::analysis::tests::helpers::{output_steps, shop_first_outcome, shop_result, sorted_rows};
+use crate::analysis::tests::helpers::{placed_steps, shop_first_outcome, shop_result, sorted_rows};
 use crate::analysis::tests::test_types::{
-    FirstValueTestCase, OutputStepsTestCase, SetResultTestCase,
+    FirstValueTestCase, PlacedStepsTestCase, SetResultTestCase,
 };
 use sqlbabel_semantics::schemas::models::Holding;
 
@@ -395,23 +395,42 @@ fn given_typed_builds_holding_a_float_when_converting_then_results_leave_as_snow
 }
 
 #[test]
-fn given_a_variant_result_column_when_converting_then_only_text_a_reader_holds_is_an_output_step_site()
- {
+fn given_a_variant_step_site_when_converting_then_only_text_a_reader_holds_is_placed() {
     let test_cases = [
-        OutputStepsTestCase {
+        PlacedStepsTestCase {
             description: "a base-table VARIANT is JSON text as DuckDB writes it, so its output is a step site",
+            sql: "SELECT payload FROM events",
             holding: Holding::Json,
             expected_steps: &["snowflake.json_output"],
         },
-        OutputStepsTestCase {
+        PlacedStepsTestCase {
             description: "a chained VARIANT keeps the upstream model's spelling, so its output is no step site",
+            sql: "SELECT payload FROM events",
+            holding: Holding::Chained,
+            expected_steps: &[],
+        },
+        PlacedStepsTestCase {
+            description: "::VARCHAR of a base-table VARIANT is a step site",
+            sql: "SELECT payload::VARCHAR AS t FROM events",
+            holding: Holding::Json,
+            expected_steps: &["snowflake.variant_text"],
+        },
+        PlacedStepsTestCase {
+            description: "two equal ::VARCHAR reads are one site written alike, so a DISTINCT aggregate ordered by its own value converts, its array a VARIANT output",
+            sql: "SELECT ARRAY_AGG(DISTINCT payload::VARCHAR) WITHIN GROUP (ORDER BY payload::VARCHAR) AS t FROM events",
+            holding: Holding::Json,
+            expected_steps: &["snowflake.variant_text", "snowflake.json_output"],
+        },
+        PlacedStepsTestCase {
+            description: "::VARCHAR of a chained VARIANT is no step site",
+            sql: "SELECT payload::VARCHAR AS t FROM events",
             holding: Holding::Chained,
             expected_steps: &[],
         },
     ];
     for test_case in test_cases {
         assert_eq!(
-            output_steps(test_case.holding),
+            placed_steps(test_case.sql, test_case.holding),
             Ok(test_case
                 .expected_steps
                 .iter()
