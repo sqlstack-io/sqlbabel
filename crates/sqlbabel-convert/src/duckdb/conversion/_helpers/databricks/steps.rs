@@ -24,6 +24,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::ip_addresses::parsed_object;
 use crate::duckdb::conversion::_helpers::databricks::moments::{formula, same};
+use crate::duckdb::conversion::_helpers::databricks::object_aggregates;
 use crate::duckdb::conversion::constants::{
     FOLLOWING_DIRECTION, LIST_RULE, PRECEDING_DIRECTION, QUOTIENT_SITE_DIGITS, STEP_HOLES,
     TEMPORAL_RULE,
@@ -196,12 +197,13 @@ fn h3_templates() -> Vec<(bool, usize, String)> {
     templates
 }
 
-/// Whether the reader step yields JSON the output wrapper keeps verbatim: integer or hex cell strings, checked maps, PARSE_IP objects or NULL.
+/// Whether the reader step yields JSON the output wrapper keeps verbatim: integer or hex cell strings, checked maps, PARSE_IP objects, OBJECT_AGG windows or NULL.
 pub(super) fn canonical_json(node: &Value) -> Result<bool, Refusal> {
     if cell_strings(node)?.is_some()
         || operands(node, &beyond_levels(STEP_HOLES[0]))?.is_some()
         || checked_maps::canonical(node)?
         || parsed_object(node)?
+        || object_aggregates::canonical(node)?
         || same(node, &formula(NULL_JSON)?)
     {
         return Ok(true);

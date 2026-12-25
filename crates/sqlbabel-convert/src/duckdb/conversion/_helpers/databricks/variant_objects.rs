@@ -5,6 +5,7 @@ use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
 use sqlbabel_blocks::semi_structured::main::json_get_computed::json_get_computed;
 use sqlbabel_blocks::variants::main::json_is_kind::json_is_kind;
 use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
+use sqlbabel_blocks::variants::main::json_object_agg::json_object_agg;
 use sqlbabel_blocks::variants::main::json_object_delete::json_object_delete;
 use sqlbabel_blocks::variants::main::json_object_keys::json_object_keys;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -172,4 +173,9 @@ pub(super) fn object_projection(
         return Ok((object_result(values, x, Some(&delete), id)?, ty));
     }
     Err(invalid())
+}
+
+/// The reader's OBJECT_AGG of `key` and `value` over the window `over`, as the writer matches it.
+pub(super) fn object_agg_formula((key, value): (&str, &str), over: &str) -> String {
+    json_object_agg((key, value), (false, over), &ProvenanceLog::default())
 }

@@ -80,7 +80,7 @@ fn template(form: Form) -> Result<Value, Refusal> {
 }
 
 /// The reader tags each error site after building it; match any tag.
-fn untagged(sql: &str) -> String {
+pub(super) fn untagged(sql: &str) -> String {
     let mut out = String::new();
     let mut rest = sql;
     while let Some(i) = rest.find("sqlbabel:") {
@@ -451,7 +451,7 @@ struct Parse {
 }
 
 /// Tag every site of `tree` with `#?`, as the reader's untagged formula spells them.
-fn wildcard(tree: &Value) -> Value {
+pub(super) fn wildcard(tree: &Value) -> Value {
     let mut tree = normalized(tree);
     let mut stack = vec![&mut tree];
     while let Some(value) = stack.pop() {
@@ -501,7 +501,7 @@ pub(super) fn parsed_object(node: &Value) -> Result<bool, Refusal> {
 }
 
 /// The message of the raise in `node` that ends with `suffix`.
-fn raise_of(node: &Value, suffix: &str) -> Option<String> {
+pub(super) fn raise_of(node: &Value, suffix: &str) -> Option<String> {
     match node {
         Value::Array(items) => items.iter().find_map(|x| raise_of(x, suffix)),
         Value::Object(fields) => fields.values().find_map(|x| raise_of(x, suffix)),
