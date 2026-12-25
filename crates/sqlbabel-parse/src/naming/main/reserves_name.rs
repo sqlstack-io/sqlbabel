@@ -4,7 +4,9 @@ use sqlbabel_syntax::Dialect;
 
 #[cfg(feature = "bigquery")]
 use crate::naming::constants::BIGQUERY_TABLE_OPERATORS;
-use crate::naming::constants::{CLICKHOUSE_INSERT_WORDS, SNOWFLAKE_FROM_KEYWORDS};
+use crate::naming::constants::{
+    CLICKHOUSE_INSERT_WORDS, DATABRICKS_FROM_KEYWORDS, SNOWFLAKE_FROM_KEYWORDS,
+};
 #[cfg(feature = "sqlite")]
 use crate::naming::constants::{SQLITE_IF, SQLITE_NAME_TOKENS};
 
@@ -18,7 +20,7 @@ pub fn reserves_name(word: &str, dialect: Dialect) -> Option<bool> {
                 || sqlbabel_syntax_snowflake::refuses_object_name(upper),
         ),
         Dialect::ClickHouse => Some(CLICKHOUSE_INSERT_WORDS.contains(&upper)),
-        Dialect::Databricks => Some(false),
+        Dialect::Databricks => Some(DATABRICKS_FROM_KEYWORDS.contains(&upper)),
         #[cfg(feature = "duckdb")]
         Dialect::DuckDB => Some(duckdb_reserves(upper)),
         #[cfg(feature = "postgres")]

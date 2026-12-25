@@ -11,6 +11,9 @@ pub const SNOWFLAKE_FROM_KEYWORDS: [&str; 10] = [
     "ASOF", "CROSS", "FULL", "INNER", "JOIN", "LATERAL", "LEFT", "NATURAL", "RIGHT", "USING",
 ];
 
+/// The word Databricks reads as a lateral relation before a bare alias or a join's condition, so refuses as a table name.
+pub const DATABRICKS_FROM_KEYWORDS: [&str; 1] = ["LATERAL"];
+
 /// BigQuery's table operators, which it refuses as a table name beside its reserved keywords.
 pub const BIGQUERY_TABLE_OPERATORS: [&str; 2] = ["GRAPH_TABLE", "MATCH_RECOGNIZE"];
 

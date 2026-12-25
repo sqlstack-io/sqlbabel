@@ -3,14 +3,18 @@ use crate::parser::tests::helpers::decision;
 use crate::parser::tests::helpers::first_token_text;
 use crate::parser::tests::helpers::kind_at;
 use crate::parser::tests::helpers::parse_error;
+use crate::parser::tests::helpers::value_at;
 use crate::parser::tests::test_types::Decision;
 use crate::parser::tests::test_types::DecisionTestCase;
 use crate::parser::tests::test_types::DialectTokenTestCase;
 use crate::parser::tests::test_types::ParseErrorTestCase;
 use crate::parser::tests::test_types::ParseKindTestCase;
+use crate::parser::tests::test_types::ParseValueTestCase;
 use crate::parser::tests::test_types::ReservedWordErrorTestCase;
 use sqlbabel_syntax::tokens::models::DialectType;
 use sqlbabel_syntax::tokens::models::TokenType;
+
+use serde_json::json;
 
 #[test]
 fn given_flow_steps_when_reading_relations_then_only_prior_results_are_available() {
@@ -1189,6 +1193,118 @@ fn given_an_alter_session_set_item_written_with_two_equals_signs_when_parsing_th
         assert_eq!(
             decision(test_case.dialect, test_case.sql),
             test_case.expected_decision,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_keyword_snowflake_takes_as_a_table_name_when_a_bare_alias_or_clause_follows_then_the_keyword_is_the_table(
+) {
+    let dialect = Some(DialectType::Snowflake);
+    let first = "/0/select/from/expressions/0/table";
+    let joined = "/0/select/joins/0/this/table";
+    let test_cases = [
+        ParseValueTestCase {
+            description: "ONLY before a bare alias names the table, not a modifier on the alias",
+            dialect,
+            sql: "SELECT o.x FROM only o",
+            pointer: first,
+            expected_value: Ok(json!(["only", "o", false])),
+        },
+        ParseValueTestCase {
+            description: "UNPIVOT before a bare alias names the table",
+            dialect,
+            sql: "SELECT u.x FROM unpivot u",
+            pointer: first,
+            expected_value: Ok(json!(["unpivot", "u", false])),
+        },
+        ParseValueTestCase {
+            description: "EXCEPT before a bare alias names the table",
+            dialect,
+            sql: "SELECT e.x FROM except e",
+            pointer: first,
+            expected_value: Ok(json!(["except", "e", false])),
+        },
+        ParseValueTestCase {
+            description: "ONLY joined before ON names the joined table",
+            dialect,
+            sql: "SELECT * FROM a JOIN only ON a.x = only.x",
+            pointer: joined,
+            expected_value: Ok(json!(["only", null, false])),
+        },
+        ParseValueTestCase {
+            description: "UNPIVOT joined before USING names the joined table",
+            dialect,
+            sql: "SELECT * FROM a JOIN unpivot USING (x)",
+            pointer: joined,
+            expected_value: Ok(json!(["unpivot", null, false])),
+        },
+        ParseValueTestCase {
+            description: "ONLY before GROUP BY names the table",
+            dialect,
+            sql: "SELECT x FROM only GROUP BY x",
+            pointer: first,
+            expected_value: Ok(json!(["only", null, false])),
+        },
+        ParseValueTestCase {
+            description: "UNPIVOT before ORDER BY names the table",
+            dialect,
+            sql: "SELECT x FROM unpivot ORDER BY x",
+            pointer: first,
+            expected_value: Ok(json!(["unpivot", null, false])),
+        },
+        ParseValueTestCase {
+            description: "PostgreSQL still reads ONLY before a table as the modifier",
+            dialect: Some(DialectType::PostgreSQL),
+            sql: "SELECT * FROM ONLY t",
+            pointer: first,
+            expected_value: Ok(json!(["t", null, true])),
+        },
+    ];
+    for test_case in test_cases {
+        let read = value_at(test_case.dialect, test_case.sql, test_case.pointer).map(|table| {
+            json!([
+                table.pointer("/name/name").cloned().unwrap_or_default(),
+                table.pointer("/alias/name").cloned().unwrap_or_default(),
+                table.pointer("/only").cloned().unwrap_or_default(),
+            ])
+        });
+        assert_eq!(read, test_case.expected_value, "{}", test_case.description);
+    }
+}
+
+#[test]
+fn given_insert_into_a_table_named_function_when_parsing_then_the_rows_are_the_source() {
+    let dialect = Some(DialectType::Snowflake);
+    let test_cases = [
+        ParseValueTestCase {
+            description: "FUNCTION before VALUES is the target table, not INSERT INTO FUNCTION",
+            dialect,
+            sql: "INSERT INTO function VALUES (1)",
+            pointer: "/0/insert/table/name/name",
+            expected_value: Ok(json!("function")),
+        },
+        ParseValueTestCase {
+            description: "VALUES after FUNCTION holds the inserted rows",
+            dialect,
+            sql: "INSERT INTO function VALUES (1)",
+            pointer: "/0/insert/values/0/0/literal/value",
+            expected_value: Ok(json!("1")),
+        },
+        ParseValueTestCase {
+            description: "FUNCTION before a query is the target table",
+            dialect,
+            sql: "INSERT INTO function SELECT (1)",
+            pointer: "/0/insert/table/name/name",
+            expected_value: Ok(json!("function")),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            value_at(test_case.dialect, test_case.sql, test_case.pointer),
+            test_case.expected_value,
             "{}",
             test_case.description
         );

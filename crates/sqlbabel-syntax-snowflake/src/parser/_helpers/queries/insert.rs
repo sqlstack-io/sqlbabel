@@ -412,11 +412,15 @@ impl Parser {
 
     pub(crate) fn parse_insert_function_target(&mut self) -> Result<Option<Box<Expression>>> {
         let mut function_target: Option<Box<Expression>> = None;
-        let function_call = !self.check_next(TokenType::LParen)
-            && self
-                .tokens
-                .get(self.current + 2)
-                .is_some_and(|token| token.token_type == TokenType::LParen);
+        let function_call = self.tokens.get(self.current + 1).is_some_and(|token| {
+            matches!(
+                token.token_type,
+                TokenType::Var | TokenType::Identifier | TokenType::QuotedIdentifier
+            )
+        }) && self
+            .tokens
+            .get(self.current + 2)
+            .is_some_and(|token| token.token_type == TokenType::LParen);
         if function_call && self.match_token(TokenType::Function) {
             let func_name = self.expect_identifier_or_keyword()?;
             self.expect_token(TokenType::LParen)?;

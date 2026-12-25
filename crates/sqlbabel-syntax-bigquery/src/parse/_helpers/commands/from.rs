@@ -290,12 +290,19 @@ impl Parser<'_> {
         self.kw_in(0, &JOIN_WORDS)
     }
 
-    /// Whether the keyword at the cursor names a table: a name part, the relation's end, a clause or a join follows it.
-    fn keyword_names_table(&self) -> bool {
+    /// Whether `VALUES` at the cursor names a table: a name part follows it, or the relation can end after it or after a bare alias.
+    fn values_names_table(&self) -> bool {
         self.char_at(1, '.')
-            || self.terminal_at(1)
-            || self.starts_clause(1)
-            || self.kw_in(1, &JOIN_WORDS)
+            || self.relation_ends_at(1)
+            || self.bare_alias_at(1, true) && self.relation_ends_at(2)
+    }
+
+    /// Whether the relation can end at the token `offset` ahead: the item ends, or a clause, a join, ON or USING begins.
+    fn relation_ends_at(&self, offset: usize) -> bool {
+        self.terminal_at(offset)
+            || self.starts_clause(offset)
+            || self.kw_in(offset, &JOIN_WORDS)
+            || self.kw_in(offset, &["ON", "USING"])
     }
 
     /// `joinRelation`.
@@ -449,7 +456,7 @@ impl Parser<'_> {
             let item: Expression = aliased(item, alias);
             return self.with_offset(item);
         }
-        if self.kw("VALUES") && !self.keyword_names_table() {
+        if self.kw("VALUES") && !self.values_names_table() {
             let keyword: usize = self.at;
             self.at += 1;
             let rows: Vec<Vec<Expression>> = self

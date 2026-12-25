@@ -3,13 +3,21 @@
  "version": "2026.49",
  "bare_statements": [
   "SELECT * FROM {word}",
-  "ALTER TABLE relation_name_probe_absent.relation_name_probe.relation_name_probe_missing RENAME TO {word}"
+  "ALTER TABLE relation_name_probe_absent.relation_name_probe.relation_name_probe_missing RENAME TO {word}",
+  "SELECT * FROM {word} a0",
+  "SELECT * FROM t0 JOIN {word} ON TRUE",
+  "SELECT * FROM t0 JOIN {word} a0 ON TRUE",
+  "SELECT * FROM t0 JOIN {word} USING (x)",
+  "SELECT x FROM {word} GROUP BY x",
+  "SELECT x FROM {word} ORDER BY x"
  ],
  "qualified_statements": [
   "SELECT * FROM default.{word}",
   "SELECT * FROM {word}.t0"
  ],
- "refused": [],
+ "refused": [
+  "LATERAL"
+ ],
  "refused_qualified": [],
  "accepted": [
   "ABORT",
@@ -306,7 +314,6 @@
   "LANGUAGE",
   "LARGE",
   "LAST",
-  "LATERAL",
   "LAZY",
   "LEADING",
   "LEAKPROOF",

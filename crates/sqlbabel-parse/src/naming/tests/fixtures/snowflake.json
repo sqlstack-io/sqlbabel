@@ -6,7 +6,13 @@
   "ALTER TABLE relation_name_probe_missing RENAME TO {word}",
   "CREATE TABLE {word} (x INT)",
   "CREATE VIEW {word} AS SELECT 1 AS x",
-  "INSERT INTO {word} (x) SELECT 1"
+  "INSERT INTO {word} (x) SELECT 1",
+  "SELECT * FROM {word} a0",
+  "SELECT * FROM t0 JOIN {word} ON TRUE",
+  "SELECT * FROM t0 JOIN {word} a0 ON TRUE",
+  "SELECT * FROM t0 JOIN {word} USING (x)",
+  "SELECT x FROM {word} GROUP BY x",
+  "SELECT x FROM {word} ORDER BY x"
  ],
  "qualified_statements": [
   "SELECT * FROM PUBLIC.{word}",

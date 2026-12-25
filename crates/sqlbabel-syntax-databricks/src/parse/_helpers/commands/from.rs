@@ -150,12 +150,28 @@ impl Parser<'_> {
         self.kw("LATERAL") && !self.keyword_names_table() && self.eat_kw("LATERAL")
     }
 
-    /// Whether the keyword at the cursor names a table: a name part, the relation's end, a clause or a join follows it.
+    /// Whether the keyword at the cursor names a table: a name part, the relation's end, a clause, a join or ON follows it.
     fn keyword_names_table(&self) -> bool {
         self.char_at(1, '.')
             || self.terminal_at(1)
             || self.starts_clause(1)
             || self.kw_in(1, &JOIN_WORDS)
+            || self.kw_at(1, "ON")
+    }
+
+    /// Whether `VALUES` at the cursor names a table, which Databricks prefers to rows whenever USING, or a bare alias the relation can end after, follows the name.
+    fn values_names_table(&self) -> bool {
+        self.keyword_names_table()
+            || self.kw_at(1, "USING")
+            || self.bare_alias_at(1, true) && self.relation_ends_at(2)
+    }
+
+    /// Whether the relation can end at the token `offset` ahead: the item ends, or a clause, a join, ON or USING begins.
+    fn relation_ends_at(&self, offset: usize) -> bool {
+        self.terminal_at(offset)
+            || self.starts_clause(offset)
+            || self.kw_in(offset, &JOIN_WORDS)
+            || self.kw_in(offset, &["ON", "USING"])
     }
 
     /// `joinRelation`.
@@ -348,7 +364,7 @@ impl Parser<'_> {
         if self.is_char('(') {
             return self.parenthesized_relation(start, is_lateral);
         }
-        if self.kw("VALUES") && !self.keyword_names_table() {
+        if self.kw("VALUES") && !self.values_names_table() {
             let keyword: usize = self.at;
             self.at += 1;
             let items: Vec<Expression> = self.comma_list(|parser| parser.expression())?;

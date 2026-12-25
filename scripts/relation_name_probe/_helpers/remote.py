@@ -22,7 +22,7 @@ from scripts.relation_name_probe.constants import (
     DATABRICKS_BARE,
     DATABRICKS_CANCELED,
     DATABRICKS_QUALIFIED,
-    DATABRICKS_SYNTAX_ERROR,
+    DATABRICKS_SYNTAX_ERRORS,
     REMOTE_WORKERS,
     SNOWFLAKE_ACCESS_VARIABLE,
     SNOWFLAKE_BARE,
@@ -154,7 +154,8 @@ def probe_databricks() -> Probe:
         status: dict[str, object] = cast("dict[str, object]", reply.get("status", {}))
         if status.get("state") == DATABRICKS_CANCELED:
             raise ProbeError(f"Databricks gave no verdict on: {sql}")
-        return DATABRICKS_SYNTAX_ERROR in json.dumps(status.get("error", {}))
+        error: str = json.dumps(status.get("error", {}))
+        return any(code in error for code in DATABRICKS_SYNTAX_ERRORS)
 
     reply: dict[str, object] = databricks_statement(
         host=host, token=token, sql="SELECT current_version().dbsql_version"

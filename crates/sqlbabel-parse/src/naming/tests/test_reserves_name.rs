@@ -59,10 +59,10 @@ fn given_every_keyword_an_engine_was_asked_about_when_judging_it_as_a_name_then_
             expected_refused: 2,
         },
         EngineFixtureTestCase {
-            description: "Databricks takes every keyword as a name",
+            description: "Databricks takes every keyword as a name but LATERAL",
             dialect: Dialect::Databricks,
             fixture: include_str!("fixtures/databricks.json"),
-            expected_refused: 0,
+            expected_refused: 1,
         },
     ];
     for test_case in test_cases {
