@@ -169,3 +169,9 @@ pub(crate) struct HelperRefusalTestCase {
     pub(crate) view: bool,
     pub(crate) expected_reason: &'static str,
 }
+
+pub(crate) struct IntegerJsonTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) value: &'static str,
+    pub(crate) expected_string_cast: bool,
+}

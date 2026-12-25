@@ -12,7 +12,9 @@ use crate::duckdb::conversion::_helpers::databricks::json_pairs::pair;
 use crate::duckdb::conversion::_helpers::databricks::query::fixture_rows;
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
-use crate::duckdb::conversion::_helpers::expressions::casts::{decimal_text_value, integer_text};
+use crate::duckdb::conversion::_helpers::expressions::casts::{
+    decimal_text_value, integer_text, target_type,
+};
 use crate::duckdb::conversion::_helpers::expressions::json::{Spelling, spelling, standardized};
 use crate::duckdb::conversion::_helpers::expressions::json_literals::{
     Node, document, located, quoted, tokens, written,
@@ -798,4 +800,36 @@ fn edit(name: &str, root: Node, path: &str, replacement: Option<&str>) -> Option
         return Some("'{}'".to_owned());
     }
     Some(format!("CONCAT('{{', {}, '}}')", pieces.join(", ',', ")))
+}
+
+/// `json(CAST(value AS VARCHAR))` of an integer, or a `DECIMAL` without scale, whose values all fit 64 bits: DuckDB reads the integer's digits back as the same JSON text, which Databricks writes by casting the value to STRING.
+pub(super) fn integer_text_json(
+    raw: &[Value],
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let [arg] = raw else {
+        return Ok(None);
+    };
+    let Some(cast) = arg.get("cast") else {
+        return Ok(None);
+    };
+    if !matches!(target_type(&cast["to"]), Ok(DuckdbType::Varchar)) {
+        return Ok(None);
+    }
+    let (sql, ty) = expression(&cast["this"], input, log)?;
+    let range = match ty {
+        DuckdbType::Decimal {
+            precision,
+            scale: 0,
+        } => 10i128
+            .checked_pow(precision.into())
+            .map(|bound| (1 - bound, bound - 1)),
+        other => other.integer_range(),
+    };
+    if !range.is_some_and(|(low, high)| low >= i64::MIN.into() && high <= i64::MAX.into()) {
+        return Ok(None);
+    }
+    let _rule = log.rule(JSON_RULE);
+    Ok(Some((format!("CAST({sql} AS STRING)"), DuckdbType::Json)))
 }
