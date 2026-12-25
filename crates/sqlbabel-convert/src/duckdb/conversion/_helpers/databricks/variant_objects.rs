@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
 use sqlbabel_blocks::semi_structured::main::json_get_computed::json_get_computed;
+use sqlbabel_blocks::variants::main::json_array_size::json_array_size;
 use sqlbabel_blocks::variants::main::json_is_kind::json_is_kind;
 use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
 use sqlbabel_blocks::variants::main::json_object_agg::json_object_agg;
@@ -178,4 +179,10 @@ pub(super) fn object_projection(
 /// The reader's OBJECT_AGG of `key` and `value` over the window `over`, as the writer matches it.
 pub(super) fn object_agg_formula((key, value): (&str, &str), over: &str) -> String {
     json_object_agg((key, value), (false, over), &ProvenanceLog::default())
+}
+
+/// The reader's ARRAY_SIZE of OBJECT_KEYS of `object`, with its raise identified as the writer matches it.
+pub(super) fn key_count_formula(object: &str) -> String {
+    let log = ProvenanceLog::default();
+    json_array_size(&identify_raises(&json_object_keys(object, &log)).0, &log)
 }

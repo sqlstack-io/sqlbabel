@@ -12,6 +12,7 @@ use sqlbabel_blocks::arrays::main::json_array_remove_at::json_array_remove_at;
 use sqlbabel_blocks::arrays::main::json_array_reverse::json_array_reverse;
 use sqlbabel_blocks::arrays::main::json_array_slice::json_array_slice;
 use sqlbabel_blocks::arrays::main::json_array_sort::json_array_sort;
+use sqlbabel_blocks::arrays::main::json_arrays_object::json_arrays_object;
 use sqlbabel_blocks::arrays::main::json_arrays_overlap::json_arrays_overlap;
 use sqlbabel_blocks::arrays::main::json_arrays_zip::json_arrays_zip;
 use sqlbabel_blocks::arrays::main::json_to_array::json_to_array;
@@ -148,7 +149,7 @@ pub(crate) fn array_function(
     })
 }
 
-/// Pair before removing missing keys so subsequent values keep their original positions.
+/// ARRAYS_TO_OBJECT of two counted arrays.
 fn arrays_to_object(
     keys: &Value,
     values: &Value,
@@ -170,12 +171,9 @@ fn arrays_to_object(
         "Key supplied for ARRAYS_TO_OBJECT does not have string type",
     ));
     let unsupported = raised("Expected two arrays");
-    Ok(semi_structured(format!(
-        "list_transform([[{keys},{values}]],lambda a: CASE WHEN list_count(a)<2 THEN NULL \
-        WHEN json_type(a[1])<>'ARRAY' OR json_type(a[2])<>'ARRAY' THEN {unsupported} \
-        WHEN json_array_length(a[1])<>json_array_length(a[2]) THEN {unequal} ELSE \
-        list_transform([list_filter(list_zip(json_extract(a[1],'$[*]'),json_extract(a[2],'$[*]')),lambda p: json_type(p[1])<>'NULL')],lambda pairs: \
-        to_json(map_from_entries(list_transform(pairs,lambda p: (CASE WHEN json_type(p[1])='VARCHAR' THEN json_extract_string(p[1],'$') ELSE {invalid} END,p[2])))))[1] END)[1]"
+    Ok(semi_structured(json_arrays_object(
+        (&keys, &values),
+        (&unequal, &invalid, &unsupported),
     )))
 }
 

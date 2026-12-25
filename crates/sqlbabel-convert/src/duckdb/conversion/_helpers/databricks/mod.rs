@@ -2,6 +2,7 @@ pub(crate) mod aggregates;
 pub(crate) mod alterations;
 pub(crate) mod arithmetic;
 pub(crate) mod array_aggregates;
+pub(crate) mod array_objects;
 pub(crate) mod bitmap_arrays;
 pub(crate) mod bitmap_positions;
 pub(crate) mod bits;

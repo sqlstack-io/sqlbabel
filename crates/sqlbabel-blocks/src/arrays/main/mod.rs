@@ -12,6 +12,7 @@ pub mod json_array_reverse;
 pub mod json_array_slice;
 pub mod json_array_sort;
 pub mod json_array_written;
+pub mod json_arrays_object;
 pub mod json_arrays_overlap;
 pub mod json_arrays_zip;
 pub mod json_order_key;

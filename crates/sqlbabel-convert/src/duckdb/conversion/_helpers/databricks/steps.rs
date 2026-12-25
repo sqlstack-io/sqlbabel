@@ -17,6 +17,7 @@ use sqlbabel_blocks::weekdays::main::weekday_shift::weekday_shift;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::array_objects;
 use crate::duckdb::conversion::_helpers::databricks::cells::cell_decoder;
 use crate::duckdb::conversion::_helpers::databricks::checked_maps;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
@@ -197,13 +198,14 @@ fn h3_templates() -> Vec<(bool, usize, String)> {
     templates
 }
 
-/// Whether the reader step yields JSON the output wrapper keeps verbatim: integer or hex cell strings, checked maps, PARSE_IP objects, OBJECT_AGG windows or NULL.
+/// Whether the reader step yields JSON the output wrapper keeps verbatim: integer or hex cell strings, checked maps, PARSE_IP objects, OBJECT_AGG windows, ARRAYS_TO_OBJECT objects or NULL.
 pub(super) fn canonical_json(node: &Value) -> Result<bool, Refusal> {
     if cell_strings(node)?.is_some()
         || operands(node, &beyond_levels(STEP_HOLES[0]))?.is_some()
         || checked_maps::canonical(node)?
         || parsed_object(node)?
         || object_aggregates::canonical(node)?
+        || array_objects::canonical(node)?
         || same(node, &formula(NULL_JSON)?)
     {
         return Ok(true);
