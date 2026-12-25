@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use crate::steps::constants::{CLOSING, MARKER_CLOSE, MARKER_OPEN, OPERAND_TAG, SITE_TAG};
 use crate::steps::models::Step;
 
-/// Registers a site of `step` over `operands`, giving its index for [`closed`] and each operand marked, to pass to the step's block in place of the operand.
+/// Registers a site of `step` over `operands`, or finds the one already over the same text, giving its index for [`closed`] and each operand marked, to pass to the step's block in place of the operand.
 pub(crate) fn opened(
     step: &Step,
     operands: &[&str],
@@ -20,7 +20,7 @@ pub(crate) fn opened(
         ));
     }
     let families: Vec<String> = step.operands.iter().map(|o| o.ty.family()).collect();
-    let site = log.step_site(step.id, families);
+    let site = log.marked_site(step.id, families, operands);
     let open = opening(log);
     let marked: Vec<String> = operands
         .iter()

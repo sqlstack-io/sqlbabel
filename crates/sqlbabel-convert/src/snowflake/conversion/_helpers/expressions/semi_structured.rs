@@ -1,5 +1,6 @@
 //! VARIANT values held as DuckDB `JSON`: parsing, paths, inspection and casts.
 
+use crate::snowflake::conversion::_helpers::support::steps::varchar_of_variant;
 use crate::snowflake::conversion::constants::CHECK_JSON_NAME;
 use crate::snowflake::conversion::constants::GET_NAME;
 use crate::snowflake::conversion::constants::JSON_PATH_TEXT_NAME;
@@ -24,7 +25,6 @@ use sqlbabel_blocks::semi_structured::main::json_null_value::json_null_value;
 use sqlbabel_blocks::semi_structured::main::json_path::json_path;
 use sqlbabel_blocks::semi_structured::main::json_scalar::json_scalar;
 use sqlbabel_blocks::semi_structured::main::json_serialized::json_serialized;
-use sqlbabel_blocks::semi_structured::main::json_text::json_text;
 use sqlbabel_blocks::semi_structured::main::json_zoned_wall::json_zoned_wall;
 use sqlbabel_blocks::semi_structured::models::{JsonCheck, JsonPath, PathStep, TypedSource};
 use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
@@ -98,7 +98,7 @@ pub(crate) fn parse_json(
         SnowflakeType::Varchar | SnowflakeType::Null => operand.sql,
         SnowflakeType::SemiStructured => {
             let _variant = site.context.log.rule(PARSE_JSON_VARIANT);
-            json_text(&operand.sql, site.context.log)
+            varchar_of_variant(&operand.sql, construct, site.context.log)?
         }
         other => {
             return Err(outside_conditions(
@@ -277,7 +277,7 @@ pub(crate) fn variant_get(
         let extracted = json_path(&base.sql, JsonPath::Computed(&path.sql), log)
             .map_err(|reason| outside_conditions(construct.clone(), reason))?;
         return Ok(Emitted::new(
-            json_text(&extracted, log),
+            varchar_of_variant(&extracted, construct, log)?,
             SnowflakeType::Varchar,
         ));
     }
@@ -589,7 +589,9 @@ pub(crate) fn variant_cast(
             )
         }
         (SnowflakeType::Varchar, max_length) => {
-            let mut text = json_text(&rendered_json(operand, context.log), context.log);
+            let mut text =
+                varchar_of_variant(&rendered_json(operand, context.log), construct, context.log)
+                    .map_err(|refusal| refusal.reason)?;
             if operand.held == Holding::Xml {
                 let name = crate::snowflake::conversion::constants::XML_TEXT;
                 super::xml::xml_handler(name, construct, context).map_err(|e| e.reason)?;

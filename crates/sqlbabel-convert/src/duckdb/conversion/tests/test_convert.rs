@@ -20,6 +20,9 @@ const TRY_FIXTURE: &str = r#"WITH input AS (SELECT 1 AS ordinal, CAST('nope' AS 
 const BIGQUERY_TRY_FIXTURE: &str =
     r#"WITH input AS (SELECT 1 AS ordinal, 'nope' AS t, '{"a": "x"}' AS j, NUMERIC '1' AS d) "#;
 
+/// A placed VARIANT ::VARCHAR call with its guard message.
+const TEXT_QUERY: &str = "WITH t AS (SELECT CAST('\"a\"' AS JSON) AS v) SELECT sqlbabel_step('snowflake.variant_text', v, 'g#?: a') AS r FROM t";
+
 /// A placed VARIANT output call with its guard message.
 const OUTPUT_QUERY: &str = "WITH t AS (SELECT CAST('{\"b\":1}' AS JSON) AS v) SELECT sqlbabel_step('snowflake.json_output', v, 'g#?: a') AS r FROM t";
 
@@ -1823,6 +1826,13 @@ fn given_step_calls_when_converting_for_bigquery_or_databricks_then_only_placed_
             query: CONTAINS_QUERY,
             placed: true,
             expected_mention: "THEN CAST(RAISE_ERROR('g#?: b') AS BOOLEAN) ELSE",
+        },
+        StepCallTestCase {
+            description: "BigQuery reads a VARIANT string root as its decoded text",
+            writer: Dialect::BigQuery,
+            query: TEXT_QUERY,
+            placed: true,
+            expected_mention: "THEN JSON_VALUE((v)) ELSE",
         },
         StepCallTestCase {
             description: "Databricks raises the VARIANT output guard with the message its call carries",

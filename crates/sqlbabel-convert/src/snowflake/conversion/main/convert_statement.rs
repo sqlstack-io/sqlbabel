@@ -2,12 +2,12 @@
 
 use std::collections::BTreeSet;
 
+use crate::snowflake::conversion::_helpers::support::steps::chained_read;
 use crate::snowflake::conversion::_helpers::support::typed_leaves::checked;
 use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
 use sqlbabel_blocks::checking::main::check_printed::check_printed;
 use sqlbabel_blocks::checking::main::check_unbound::check_unbound;
 use sqlbabel_blocks::held::main::variant_written::variant_written;
-use sqlbabel_blocks::semi_structured::constants::VARIANT_CHAIN_TYPE;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::steps::main::sites::sites;
@@ -182,10 +182,7 @@ fn output_variants(
             ));
         }
     }
-    let chained = log
-        .divergence_uses()
-        .iter()
-        .any(|used| used.id == VARIANT_CHAIN_TYPE);
+    let chained = chained_read(log);
     let replaced: Vec<String> = columns
         .iter()
         .map(|column| {

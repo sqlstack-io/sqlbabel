@@ -175,8 +175,9 @@ pub(crate) struct CollectionIsolationTestCase {
     pub(crate) expected_outcome: (usize, usize, bool),
 }
 
-pub(crate) struct OutputStepsTestCase {
+pub(crate) struct PlacedStepsTestCase {
     pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
     pub(crate) holding: Holding,
     pub(crate) expected_steps: &'static [&'static str],
 }
