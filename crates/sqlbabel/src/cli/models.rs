@@ -128,6 +128,9 @@ pub struct StepProveArguments {
     /// The mutations, a TOML file of `[[mutation]]` tables, each with a `name` and the mutated `lowering`.
     #[arg(long)]
     pub mutations: PathBuf,
+    /// For a step with guards, its guard rows: one JSON object a line naming the `guard` the row fires, or null for a near miss that must give a value, and its operands' values as `row`. Each runs alone.
+    #[arg(long)]
+    pub guards: Option<PathBuf>,
     /// The proof directory to write, `steps/<writer>/<step>/` in the evidence.
     #[arg(long)]
     pub out: PathBuf,

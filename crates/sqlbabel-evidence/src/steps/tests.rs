@@ -1,5 +1,7 @@
 #[path = "tests/helpers.rs"]
 mod helpers;
+#[path = "tests/test_guard_outcome.rs"]
+mod test_guard_outcome;
 #[path = "tests/test_proven.rs"]
 mod test_proven;
 #[path = "tests/test_sealed.rs"]

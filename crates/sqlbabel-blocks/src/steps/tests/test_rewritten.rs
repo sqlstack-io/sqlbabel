@@ -1,7 +1,12 @@
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+
 use crate::steps::main::rewritten::rewritten;
 use crate::steps::main::sites::sites;
-use crate::steps::tests::helpers::{lowered, marked_pair};
+use crate::steps::tests::helpers::{
+    NON_ARRAY, SPELLED_NEEDLE, contains_site, lowered, marked_pair, reworded,
+};
 use crate::steps::tests::test_types::RewrittenTestCase;
+use crate::variants::main::json_array_contains::json_array_contains;
 
 #[test]
 fn given_step_sites_when_rewriting_for_a_writer_then_each_site_it_lowers_becomes_a_step_call() {
@@ -38,6 +43,23 @@ fn given_step_sites_when_rewriting_for_a_writer_then_each_site_it_lowers_becomes
             expected_sql:
                 "SELECT sqlbabel_step('test.pair', a, l), sqlbabel_step('test.pair', b, m)"
                     .to_owned(),
+        },
+        RewrittenTestCase {
+            description: "a guarded site carries each guard message its block raises, after its operands",
+            marked: |log| contains_site(log, "v"),
+            lowers: true,
+            expected_sql: format!(
+                "SELECT sqlbabel_step('snowflake.array_contains', v, a, '{NON_ARRAY}', 'json_fidelity#?: ARRAY_CONTAINS comparing decimal or nested values') AS r"
+            ),
+        },
+        RewrittenTestCase {
+            description: "a guard message only an operand's own text spells is no guard, so the site keeps its SQL",
+            marked: |log| reworded(&contains_site(log, SPELLED_NEEDLE)),
+            lowers: true,
+            expected_sql: reworded(&format!(
+                "SELECT {} AS r",
+                json_array_contains((SPELLED_NEEDLE, "a"), &ProvenanceLog::default())
+            )),
         },
     ];
     for test_case in test_cases {

@@ -3,37 +3,117 @@
 use std::cmp::Reverse;
 use std::ops::Range;
 
+use sqlbabel_diagnostics::failures::constants::{
+    RAISE_ID_DIGITS, RAISE_ID_MARKER, UNIDENTIFIED_RAISE,
+};
+
+use crate::blocks::constants::RAISE_MARKER;
+use crate::raises::constants::RAISE_OPENING;
 use crate::steps::constants::STEP_CALL;
+use crate::steps::main::all_steps::all_steps;
 use crate::steps::models::StepSite;
 
-/// One span of a site the writer lowers: its step id, the span, and the first span of each operand inside it.
+/// One span of a site the writer lowers: its step id, the span, the first span of each operand inside it, and each of the step's guard messages as the span's own raise writes it, still quoted for SQL.
 pub(crate) struct Occurrence {
     step: String,
     span: Range<usize>,
     operands: Vec<Range<usize>>,
+    guards: Vec<String>,
 }
 
-/// Each span of each site whose step `lowers` accepts and that holds every operand, outermost first.
-pub(crate) fn occurrences(sites: &[StepSite], lowers: impl Fn(&str) -> bool) -> Vec<Occurrence> {
+/// Each span of each site whose step `lowers` accepts, that holds every operand and raises every guard of its step itself, outermost first.
+pub(crate) fn occurrences(
+    sql: &str,
+    sites: &[StepSite],
+    lowers: impl Fn(&str) -> bool,
+) -> Vec<Occurrence> {
     let mut found: Vec<Occurrence> = Vec::new();
     for site in sites.iter().filter(|site| lowers(&site.step)) {
+        let guards: Vec<&str> = guard_messages(&site.step);
         for span in &site.spans {
             let operands: Option<Vec<Range<usize>>> = site
                 .operands
                 .iter()
                 .map(|operand| inside(&operand.spans, span))
                 .collect();
-            if let Some(operands) = operands {
+            let Some(operands) = operands else {
+                continue;
+            };
+            let raised: Vec<&str> = own_raises(sql, span, &operands);
+            let messages: Option<Vec<String>> = guards
+                .iter()
+                .map(|guard| raised_message(&raised, guard))
+                .collect();
+            if let Some(guards) = messages {
                 found.push(Occurrence {
                     step: site.step.clone(),
                     span: span.clone(),
                     operands,
+                    guards,
                 });
             }
         }
     }
     found.sort_by_key(|occurrence| (occurrence.span.start, Reverse(occurrence.span.end)));
     found
+}
+
+/// The messages the guards of step `id` raise, in the step's order; none for an unregistered step.
+fn guard_messages(id: &str) -> Vec<&'static str> {
+    let mut messages: Vec<&'static str> = Vec::new();
+    if let Some(step) = all_steps().iter().find(|step| step.id == id) {
+        for guard in step.guards {
+            messages.push(guard.raises);
+        }
+    }
+    messages
+}
+
+/// The literal of `raised` that is the reader's raise of `guard`'s message, if any.
+fn raised_message(raised: &[&str], guard: &str) -> Option<String> {
+    let quoted = guard.replace('\'', "''");
+    for message in raised {
+        if unidentified(message) == quoted {
+            return Some((*message).to_owned());
+        }
+    }
+    None
+}
+
+/// The messages, still quoted for SQL, of the raises `sql[span]` writes outside every operand: the step's block wrote them, so no query text can stand in for one.
+fn own_raises<'a>(sql: &'a str, span: &Range<usize>, operands: &[Range<usize>]) -> Vec<&'a str> {
+    let text = &sql[span.clone()];
+    let mut messages: Vec<&str> = Vec::new();
+    for (index, _) in text.match_indices(RAISE_OPENING) {
+        let start = span.start + index + RAISE_OPENING.len();
+        let Some(length) = sql[start..span.end].find(RAISE_MARKER) else {
+            continue;
+        };
+        let end = start + length;
+        if operands
+            .iter()
+            .all(|operand| end <= operand.start || start >= operand.end)
+        {
+            messages.push(&sql[start..end]);
+        }
+    }
+    messages
+}
+
+/// `message` with the raise ID after its tag written as an unidentified raise's, `tag#?: text`.
+fn unidentified(message: &str) -> String {
+    let Some(at) = message.find(RAISE_ID_MARKER) else {
+        return message.to_owned();
+    };
+    let id = &message[at + RAISE_ID_MARKER.len_utf8()..];
+    match id.get(..RAISE_ID_DIGITS) {
+        Some(digits) if digits.bytes().all(|byte| byte.is_ascii_hexdigit()) => format!(
+            "{}{RAISE_ID_MARKER}{UNIDENTIFIED_RAISE}{}",
+            &message[..at],
+            &id[RAISE_ID_DIGITS..]
+        ),
+        _ => message.to_owned(),
+    }
 }
 
 /// The first of `spans` inside `outer`.
@@ -58,6 +138,12 @@ pub(crate) fn rendered(sql: &str, range: Range<usize>, found: &[Occurrence]) -> 
         for operand in &occurrence.operands {
             arguments.push(rendered(sql, operand.clone(), found));
         }
+        arguments.extend(
+            occurrence
+                .guards
+                .iter()
+                .map(|message| format!("'{message}'")),
+        );
         text.push_str(&format!("{STEP_CALL}({})", arguments.join(", ")));
         at = span.end;
     }

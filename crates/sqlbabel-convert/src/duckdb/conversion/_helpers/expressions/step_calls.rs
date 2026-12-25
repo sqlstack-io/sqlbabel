@@ -1,5 +1,6 @@
 //! How BigQuery lowers each named step it proves, over the reader's VARIANT values held as JSON text; `{name}` stands for the operand of that name.
 
+use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
@@ -19,6 +20,9 @@ pub(crate) fn bigquery_step(id: &str) -> Option<&'static str> {
         "snowflake.array_size" => Some(
             "CAST(ARRAY_LENGTH(JSON_QUERY_ARRAY(PARSE_JSON({array}, wide_number_mode => 'round'))) AS NUMERIC)",
         ),
+        "snowflake.array_contains" => Some(
+            "CASE WHEN {array} IS NULL OR {value} IS NULL THEN NULL WHEN NOT STARTS_WITH({array}, '[') THEN ERROR({guard.0}) WHEN STARTS_WITH({value}, '{') OR STARTS_WITH({value}, '[') OR (REGEXP_CONTAINS({value}, r'^-?[0-9]') AND (REGEXP_CONTAINS({value}, r'[.eE]') OR COALESCE(SAFE_CAST({value} AS BIGNUMERIC) NOT BETWEEN BIGNUMERIC '-9223372036854775808' AND BIGNUMERIC '18446744073709551615', TRUE))) OR EXISTS(SELECT 1 FROM UNNEST(JSON_QUERY_ARRAY({array})) AS e WHERE (REGEXP_CONTAINS(e, r'^-?[0-9]') AND (REGEXP_CONTAINS(e, r'[.eE]') OR COALESCE(SAFE_CAST(e AS BIGNUMERIC) NOT BETWEEN BIGNUMERIC '-9223372036854775808' AND BIGNUMERIC '18446744073709551615', TRUE))) AND NOT REGEXP_CONTAINS(e, r'^-?[0-9]+[.][0-9]*[1-9]$')) THEN ERROR({guard.1}) ELSE IF(STARTS_WITH({value}, '\"'), CONCAT('S', JSON_VALUE({value})), CONCAT('R', {value})) IN (SELECT IF(STARTS_WITH(e, '\"'), CONCAT('S', JSON_VALUE(e)), CONCAT('R', e)) FROM UNNEST(JSON_QUERY_ARRAY({array})) AS e) END",
+        ),
         _ => None,
     }
 }
@@ -30,6 +34,7 @@ fn result_type(id: &str) -> Option<DuckdbType> {
             precision: 9,
             scale: 0,
         }),
+        "snowflake.array_contains" => Some(DuckdbType::Boolean),
         _ => None,
     }
 }
@@ -54,12 +59,12 @@ pub(super) fn step_call(args: &[Value], site: Site<'_>) -> Result<Emitted, Refus
     let step = all_steps()
         .iter()
         .find(|step| step.id == id)
-        .filter(|step| step.operands.len() == operands.len())
+        .filter(|step| step.operands.len() + step.guards.len() == operands.len())
         .ok_or_else(refusal)?;
     let (Some(lowering), Some(result)) = (bigquery_step(&id), result_type(&id)) else {
         return Err(refusal());
     };
-    let mut sql = lowering.to_owned();
+    let mut values: Vec<(String, String)> = Vec::with_capacity(operands.len());
     let mut families: Vec<String> = Vec::with_capacity(operands.len());
     for (operand, node) in step.operands.iter().zip(operands) {
         let family = operand.ty.family();
@@ -70,14 +75,17 @@ pub(super) fn step_call(args: &[Value], site: Site<'_>) -> Result<Emitted, Refus
                 "the step operand has another type".to_owned(),
             ));
         }
-        sql = sql.replace(
-            &format!("{{{}}}", operand.name),
-            &format!("({})", value.sql),
-        );
+        values.push((operand.name.to_owned(), format!("({})", value.sql)));
         families.push(family);
     }
+    for (k, node) in operands[step.operands.len()..].iter().enumerate() {
+        let Some(Constant::Text(message)) = expression(node, site)?.constant else {
+            return Err(refusal());
+        };
+        values.push((format!("guard.{k}"), string_literal(&message)));
+    }
     site.log.step_site(&id, families);
-    Ok(computed(sql, result, true))
+    Ok(computed(filled(lowering, &values), result, true))
 }
 
 /// The BigQuery column type holding an operand of `family`, or why BigQuery cannot take one yet.
@@ -98,12 +106,19 @@ pub(crate) fn bigquery_step_script(
     if !settings.is_empty() {
         return Err("BigQuery step lowerings take no settings".to_owned());
     }
-    let StepInputs { operands, rows } = *inputs;
+    let StepInputs {
+        operands,
+        rows,
+        guards,
+    } = *inputs;
     let mut types: Vec<&str> = Vec::with_capacity(operands.len());
     let mut bound = lowering.to_owned();
     for (k, (name, family)) in operands.iter().enumerate() {
         types.push(column_type(family)?);
         bound = bound.replace(&format!("{{{name}}}"), &format!("c{k}"));
+    }
+    for (k, message) in guards.iter().enumerate() {
+        bound = bound.replace(&format!("{{guard.{k}}}"), &string_literal(message));
     }
     let structs: Vec<String> = rows
         .iter()

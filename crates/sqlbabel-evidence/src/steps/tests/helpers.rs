@@ -41,6 +41,7 @@ fn valid_proof(dir: &Path) -> StepReceipt {
             lowering_sha256: wrote(dir, &format!("mutation-{k}.sql"), &format!("a / b + {k}")),
             results: format!("mutation-{k}.jsonl"),
             results_sha256: wrote(dir, &format!("mutation-{k}.jsonl"), &format!("[{k}]\n")),
+            guards_sha256: String::new(),
         })
         .collect();
     StepReceipt {
@@ -55,6 +56,11 @@ fn valid_proof(dir: &Path) -> StepReceipt {
         duckdb,
         writer_results_sha256: results,
         mutations,
+        guards: BTreeMap::new(),
+        guard_rows_sha256: String::new(),
+        duckdb_guards: BTreeMap::new(),
+        writer_guards_sha256: String::new(),
+        runs: Vec::new(),
         receipt_sha256: String::new(),
     }
 }
@@ -103,6 +109,7 @@ fn lowered(writer: &str) -> StepLowering {
         writer: writer.to_owned(),
         settings: BTreeMap::new(),
         duckdb: DUCKDB_PAIR.to_owned(),
+        guards: BTreeMap::new(),
     }
 }
 
@@ -133,6 +140,17 @@ pub(crate) fn changed_settings(_writer: &str, _step: &str) -> Option<StepLowerin
 pub(crate) fn changed_duckdb(_writer: &str, _step: &str) -> Option<StepLowering> {
     Some(StepLowering {
         duckdb: "a / nullif(b, 0)".to_owned(),
+        ..lowered("a / b")
+    })
+}
+
+/// A step that now carries a guard the proof never ran.
+pub(crate) fn changed_guards(_writer: &str, _step: &str) -> Option<StepLowering> {
+    Some(StepLowering {
+        guards: BTreeMap::from([(
+            "zero divisor".to_owned(),
+            "sqlbabel:100#?: Division by zero".to_owned(),
+        )]),
         ..lowered("a / b")
     })
 }

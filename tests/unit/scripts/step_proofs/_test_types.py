@@ -19,7 +19,6 @@ class BigQueryRunTestCase:
     job: dict[str, object]
     expected_text: str
     expected_last_path_end: str
-    expected_error: str
 
 
 @dataclass(frozen=True)
@@ -29,3 +28,11 @@ class DatabricksRunTestCase:
     queries: tuple[str, ...]
     expected_engine: str
     expected_texts: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class RunStepProofTestCase:
+    description: str
+    results: tuple[str, ...]
+    expected_files: dict[str, str]
+    expected_exit: str
