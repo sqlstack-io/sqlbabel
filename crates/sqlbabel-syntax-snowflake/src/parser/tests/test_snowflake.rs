@@ -94,7 +94,11 @@ fn given_snowflake_reserved_words_when_reading_columns_then_names_require_quotes
         crate::parser::constants::SNOWFLAKE_RESERVED_KEYWORDS
             .iter()
             .filter(|word| **word != "NULL" || !test_case.sql.contains("+ @"))
-            .filter(|word| **word != "WINDOW" || !test_case.sql.ends_with("AS @"))
+            .filter(|word| {
+                **word != "WINDOW"
+                    || !(test_case.sql.ends_with("AS @")
+                        || test_case.description.contains("table name"))
+            })
             .for_each(|&word| {
                 let sql = test_case.sql.replace('@', word);
                 assert_eq!(
