@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.153.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.152.0...v0.153.0) (2026-12-25)
+
+
+### Features
+
+* **steps:** lower VARIANT ::VARCHAR as snowflake.variant_text on ClickHouse and BigQuery ([#1025](https://github.com/sqlstack-io/sqlbabel/issues/1025)) ([2c29ff5](https://github.com/sqlstack-io/sqlbabel/commit/2c29ff50224a2e7a813a1e3651d94d81c9127fbc))
+
+
+### Bug Fixes
+
+* **clickhouse:** order NaN above every DOUBLE in min and max ([#1027](https://github.com/sqlstack-io/sqlbabel/issues/1027)) ([d787b44](https://github.com/sqlstack-io/sqlbabel/commit/d787b44b8374ad88744ac55069e9882cb752d7b4))
+
 ## [0.152.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.151.0...v0.152.0) (2026-12-25)
 
 
