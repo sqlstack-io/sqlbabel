@@ -200,6 +200,16 @@ pub(crate) fn aggregate(
     }
     match name {
         "count" => Ok((format!("toInt64(count({sql}){over})"), DuckdbType::BIGINT)),
+        "min" | "max"
+            if *ty == DuckdbType::Double
+                && input.values(arg, log).is_ok_and(|values| {
+                    values
+                        .iter()
+                        .any(|value| matches!(value, Constant::Double(n) if n.is_nan()))
+                }) =>
+        {
+            Ok((nan_greatest(name, &sql, over), *ty))
+        }
         "min" => Ok((format!("minOrNull({sql}){over}"), *ty)),
         "max" => Ok((format!("maxOrNull({sql}){over}"), *ty)),
         "bit_and" | "bit_or" | "bit_xor" if matches!(ty, DuckdbType::Signed { .. }) => {
@@ -241,6 +251,17 @@ fn orderable(ty: &DuckdbType) -> bool {
             | DuckdbType::Date
             | DuckdbType::Timestamp
     )
+}
+
+/// DuckDB's `min` or `max` of a DOUBLE `sql` holding NaN, which DuckDB orders above every other value; ClickHouse keeps whichever NaN it meets first.
+fn nan_greatest(name: &str, sql: &str, over: &str) -> String {
+    let nans = format!("countIf(isNaN({sql})){over}");
+    match name {
+        "max" => format!("if({nans} > 0, nan, maxOrNull({sql}){over})"),
+        _ => format!(
+            "if(countIf(NOT isNaN({sql})){over} = 0 AND {nans} > 0, nan, minOrNull(if(isNaN({sql}), NULL, {sql})){over})"
+        ),
+    }
 }
 
 /// Whether any of `values` is a DOUBLE -0, which ClickHouse hashes and sorts apart from 0 where DuckDB does not.

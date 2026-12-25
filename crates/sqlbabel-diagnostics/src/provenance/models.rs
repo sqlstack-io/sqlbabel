@@ -116,6 +116,7 @@ pub struct ProvenanceLog {
     uses: RefCell<Vec<DivergenceUse>>,
     calls: RefCell<BTreeSet<(String, Vec<String>)>>,
     step_sites: RefCell<Vec<(String, Vec<String>)>>,
+    marked_sites: RefCell<BTreeMap<(String, Vec<String>), usize>>,
     step_calls: Cell<bool>,
     step_nonce: OnceCell<String>,
 }
@@ -256,6 +257,20 @@ impl ProvenanceLog {
         let mut sites = self.step_sites.borrow_mut();
         sites.push((step.to_owned(), operands));
         sites.len() - 1
+    }
+
+    /// The site of `step` over operands written `operands`, registered with their type families only the first time, so that equal expressions are written alike and compare equal as text.
+    pub fn marked_site(&self, step: &str, families: Vec<String>, operands: &[&str]) -> usize {
+        let key = (
+            step.to_owned(),
+            operands.iter().map(|sql| (*sql).to_owned()).collect(),
+        );
+        if let Some(site) = self.marked_sites.borrow().get(&key) {
+            return *site;
+        }
+        let site = self.step_site(step, families);
+        self.marked_sites.borrow_mut().insert(key, site);
+        site
     }
 
     /// The step sites registered so far, by index: each step id and its operands' type families.

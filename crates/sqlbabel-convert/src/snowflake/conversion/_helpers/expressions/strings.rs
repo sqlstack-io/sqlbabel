@@ -1,5 +1,6 @@
 //! UPPER, LOWER, INITCAP, TRIM, CHR, HEX_ENCODE and concatenation.
 
+use crate::snowflake::conversion::_helpers::support::steps::varchar_of_variant;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::full_case_lower::full_case_lower;
 use sqlbabel_blocks::blocks::main::full_case_upper::full_case_upper;
@@ -8,7 +9,6 @@ use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::floats::main::float_to_text::float_to_text;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
-use sqlbabel_blocks::semi_structured::main::json_text::json_text;
 use sqlbabel_blocks::text::constants::TEXT_SIMILARITY;
 use sqlbabel_blocks::text::constants::{
     HEX_LOWER_CASE, HEX_UPPER_CASE, INITCAP_DEFAULT_DELIMITERS, INITCAP_TEXT,
@@ -136,7 +136,7 @@ pub(super) fn sequence_result(sql: String, binary: bool) -> Emitted {
 fn variant_as_text(emitted: &Emitted, site: Site<'_>) -> Result<String, Refusal> {
     let _rule = site.context.log.rule(VARIANT_TO_VARCHAR);
     diverge(site.context, JSON_FIDELITY, &node_construct("cast"))?;
-    Ok(json_text(&emitted.sql, site.context.log))
+    varchar_of_variant(&emitted.sql, &node_construct("cast"), site.context.log)
 }
 
 /// STARTSWITH or ENDSWITH on VARCHAR operands.

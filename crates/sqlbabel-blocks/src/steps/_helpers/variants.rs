@@ -3,8 +3,11 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::semi_structured::constants::{JSON_ARRAY_CONTAINS, JSON_ARRAY_SIZE, JSON_OUTPUT};
+use crate::semi_structured::constants::{
+    JSON_ARRAY_CONTAINS, JSON_ARRAY_SIZE, JSON_OUTPUT, JSON_TEXT,
+};
 use crate::semi_structured::main::json_output::json_output;
+use crate::semi_structured::main::json_text::json_text;
 use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Step, StepTypes};
 use crate::variants::main::json_array_contains::json_array_contains;
 use crate::variants::main::json_array_size::json_array_size;
@@ -78,6 +81,26 @@ pub(crate) const VARIANT_OUTPUT: Step = Step {
     properties: &[Property::NullPropagating, Property::Deterministic],
 };
 
+/// `v::VARCHAR` of a VARIANT: a string unquoted, JSON null as NULL, other values as their JSON text with every object's keys in byte order.
+pub(crate) const VARIANT_TEXT: Step = Step {
+    id: "snowflake.variant_text",
+    meaning: "v::VARCHAR of a VARIANT, over VARIANT text as DuckDB's json() writes it: SQL NULL and JSON null give NULL, a string its decoded text, a number or boolean its JSON text, and an object or array its JSON text with every object's keys in byte order at every depth, each token as written, DEL as \\u007f and \\u escapes in lower case; an object out of key order in a value holding an integer outside -2^63..2^64-1 or a number past the double range raises",
+    operands: &[Operand {
+        name: "value",
+        ty: OperandType::Scalar("variant"),
+    }],
+    block: JSON_TEXT,
+    types: StepTypes::Fixed,
+    lowering: text,
+    result: text_type,
+    guards: &[Guard {
+        name: "object whose keys DuckDB sorts only by rewriting a number",
+        raises: "json_fidelity#?: an object whose keys DuckDB could sort only by rewriting a number",
+        discharge: Discharge::Never,
+    }],
+    properties: &[Property::NullPropagating, Property::Deterministic],
+};
+
 /// The result of ARRAY_SIZE, NUMBER(9,0), for one semi-structured operand.
 fn array_size_type(operands: &[SnowflakeType]) -> Result<SnowflakeType, String> {
     match operands {
@@ -129,4 +152,17 @@ fn output_type(operands: &[SnowflakeType]) -> Result<SnowflakeType, String> {
 /// The json_output block over its one operand.
 fn output(operands: &[String], _: &[SnowflakeType], log: &ProvenanceLog) -> Result<String, String> {
     Ok(json_output(&operands[0], log))
+}
+
+/// The result of `::VARCHAR` of a VARIANT, VARCHAR.
+fn text_type(operands: &[SnowflakeType]) -> Result<SnowflakeType, String> {
+    match operands {
+        [SnowflakeType::SemiStructured | SnowflakeType::Null] => Ok(SnowflakeType::Varchar),
+        _ => Err("::VARCHAR of a VARIANT takes one VARIANT, ARRAY or OBJECT".to_owned()),
+    }
+}
+
+/// The json_text block over its one operand.
+fn text(operands: &[String], _: &[SnowflakeType], log: &ProvenanceLog) -> Result<String, String> {
+    Ok(json_text(&operands[0], log))
 }

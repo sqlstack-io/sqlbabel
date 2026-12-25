@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.152.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.151.0...v0.152.0) (2026-12-25)
+
+
+### Features
+
+* **steps:** prove and lower VARIANT result columns as snowflake.json_output ([#1022](https://github.com/sqlstack-io/sqlbabel/issues/1022)) ([520f0b6](https://github.com/sqlstack-io/sqlbabel/commit/520f0b6f1e78843a9b09622d54dcfb4287e10658))
+
 ## [0.151.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.150.0...v0.151.0) (2026-12-25)
 
 

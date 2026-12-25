@@ -31,10 +31,17 @@ PIN: dict[str, dict[str, str]] = {"steps": {"commit": "c", "content_sha256": "h"
             ),
             frozenset({"s.divide(number(8,2),number(10,0))"}),
         ),
+        ProvenStepsTestCase(
+            "a step the writer refuses by name",
+            PIN,
+            ("s.divide/receipt.json",),
+            frozenset({"s.divide", "s.text"}),
+            '[[refusal]]\nstep = "s.text"\nreason = "written as the reader lowers it"\n',
+        ),
     ),
     ids=lambda case: case.description,
 )
-def test_given_pinned_step_evidence_when_reading_proofs_then_lists_steps_with_a_receipt(
+def test_given_pinned_step_evidence_when_reading_proofs_then_lists_steps_needing_no_proof(
     test_case: ProvenStepsTestCase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     for proof in test_case.proofs:
@@ -42,6 +49,9 @@ def test_given_pinned_step_evidence_when_reading_proofs_then_lists_steps_with_a_
         path: Path = tmp_path / "steps" / "databricks" / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text or "{}")
+    writer: Path = tmp_path / "steps" / "databricks"
+    writer.mkdir(parents=True, exist_ok=True)
+    (writer / "refusals.toml").write_text(test_case.refusals)
     monkeypatch.setattr(inputs, "pinned_snapshot", lambda **_: tmp_path)
     steps: frozenset[str] = inputs.proven_steps(pins=test_case.pins, target="databricks")
     assert steps == test_case.expected_steps, test_case.description
