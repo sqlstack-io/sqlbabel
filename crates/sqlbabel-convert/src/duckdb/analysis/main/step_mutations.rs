@@ -4,6 +4,8 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 /// `writer`'s mutations of its lowering of typed step `id` over operands of `types`, each by name, or none when the writer names none for them.
 pub fn step_mutations(writer: &str, id: &str, types: &[SnowflakeType]) -> Vec<(String, String)> {
+    #[cfg(not(feature = "databricks"))]
+    let _ = (id, types);
     let named: Vec<(&str, String)> = match writer {
         #[cfg(feature = "databricks")]
         "databricks" => {
