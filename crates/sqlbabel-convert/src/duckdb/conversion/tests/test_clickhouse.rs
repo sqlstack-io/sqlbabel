@@ -270,6 +270,16 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: r#"CAST('{"arr":[10,{"c":"x"}]}' AS Nullable(String)) AS `v`"#,
         },
         ConvertTestCase {
+            description: "an integer past 64 bits is a HUGEINT, which ClickHouse's Int128 holds",
+            query: "WITH t(i,x) AS (VALUES (1,170141183460469231731687303715884105727)) SELECT x AS r FROM t ORDER BY i",
+            expected_sql: "CAST('170141183460469231731687303715884105727' AS Nullable(Int128)) AS `x`",
+        },
+        ConvertTestCase {
+            description: "a decimal with more digits after the point than BigQuery's NUMERIC holds is a ClickHouse decimal of its own type",
+            query: "WITH t(i,x) AS (VALUES (1,1.23456789012345678)) SELECT x AS r FROM t ORDER BY i",
+            expected_sql: "CAST('1.23456789012345678' AS Nullable(Decimal(18, 17))) AS `x`",
+        },
+        ConvertTestCase {
             description: "an input whose star casts a column of UNION ALL rows holds each cell cast",
             query: r#"WITH "INPUT" AS (SELECT * REPLACE (CAST("ORDINAL" AS DECIMAL(1,0)) AS "ORDINAL") FROM (SELECT 1 AS "ORDINAL", 'a' AS "G" UNION ALL SELECT 2, NULL)) SELECT "INPUT"."G" AS "G" FROM "INPUT" ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST"#,
             expected_sql: "(SELECT CAST('1' AS Nullable(Decimal(1, 0))) AS `ORDINAL`, CAST('a' AS Nullable(String)) AS `G` UNION ALL SELECT CAST('2' AS Nullable(Decimal(1, 0))) AS `ORDINAL`, CAST(NULL AS Nullable(String)) AS `G`) AS `src` ORDER BY `src`.`ORDINAL` ASC NULLS LAST",

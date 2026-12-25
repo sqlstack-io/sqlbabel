@@ -54,7 +54,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_times::{
     clock_text, time_diff, time_part, time_shift,
 };
 use crate::duckdb::conversion::_helpers::queries::typed_input;
-use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
+use crate::duckdb::conversion::_helpers::support::scope::{Columns, Limits, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, refused, understood,
@@ -146,6 +146,7 @@ pub(crate) fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refu
             options: Default::default(),
             outputs: false,
             aggregates: false,
+            limits: Limits::ClickHouse,
         },
     )?;
     value.sql = rendered(value.constant.as_ref(), value.data_type)?;
@@ -178,6 +179,10 @@ pub(crate) fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<St
             format!("[{}]", cells.join(", "))
         }
         (Some(Constant::Int(n)), DuckdbType::Signed { .. }) => n.to_string(),
+        (
+            Some(Constant::Int(n)),
+            DuckdbType::Hugeint | DuckdbType::Uhugeint | DuckdbType::Unsigned { .. },
+        ) => format!("'{n}'"),
         (Some(Constant::Decimal(n)), DuckdbType::Decimal { scale, .. }) => {
             format!("'{}'", decimal_text(*n, scale))
         }
@@ -543,6 +548,7 @@ fn shift_instant(ops: &Operands) -> Result<(String, DuckdbType), Refusal> {
             options: Default::default(),
             outputs: false,
             aggregates: false,
+            limits: Limits::ClickHouse,
         },
     )?;
     let Some(Constant::Interval(span)) = interval.constant else {

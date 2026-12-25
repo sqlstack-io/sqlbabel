@@ -287,7 +287,7 @@ pub(crate) fn converted(
             return Ok(constant(Constant::Decimal(n), target));
         }
     }
-    numeric_fits(target)?;
+    numeric_fits(target, site.limits)?;
     let source = value.data_type;
     if let Some(Constant::Null) = value.constant {
         return Ok(constant(Constant::Null, target));
@@ -464,7 +464,7 @@ fn to_integer(
         _ => None,
     };
     if let Some(number) = known.filter(|number| fits(*number, target)) {
-        return integer_value(number, target);
+        return integer_value(number, target, site.limits);
     }
     if try_cast && known.is_some() {
         return Ok(constant(Constant::Null, target));
@@ -568,7 +568,7 @@ fn to_decimal(
     };
     if let Some(unscaled) = known {
         return match (unscaled.abs() < limit, try_cast) {
-            (true, _) => decimal(unscaled, target),
+            (true, _) => decimal(unscaled, target, site.limits),
             (false, true) => Ok(constant(Constant::Null, target)),
             (false, false) => Err(refused(
                 "cast",

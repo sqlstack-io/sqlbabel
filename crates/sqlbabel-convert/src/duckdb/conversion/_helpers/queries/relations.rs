@@ -12,7 +12,7 @@ use crate::duckdb::conversion::_helpers::queries::query::{
 };
 use crate::duckdb::conversion::_helpers::queries::set_operations::zero_signs_kept;
 use crate::duckdb::conversion::_helpers::queries::table_functions::table_function;
-use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site, Source};
+use crate::duckdb::conversion::_helpers::support::scope::{Columns, Limits, Scope, Site, Source};
 use crate::duckdb::conversion::_helpers::support::text::quoted;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
@@ -469,6 +469,7 @@ fn nearest(
             scope: &read.scope,
             outputs: false,
             aggregates: false,
+            limits: Limits::default(),
         },
     )?;
     if !matches!(distance.data_type, DuckdbType::INTEGER | DuckdbType::BIGINT) {
@@ -782,6 +783,7 @@ fn on(
         outputs: false,
         options,
         aggregates: false,
+        limits: Limits::default(),
     };
     let condition = expression(field(join, "on"), site)?;
     match condition.data_type {
@@ -810,6 +812,7 @@ pub(crate) fn values(
         outputs: false,
         options,
         aggregates: false,
+        limits: Limits::default(),
     };
     let mut rows: Vec<Vec<Emitted>> = Vec::new();
     for row in list(values, "expressions") {

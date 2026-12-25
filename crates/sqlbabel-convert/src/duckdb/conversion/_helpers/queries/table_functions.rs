@@ -8,7 +8,7 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
     instant_literal, naive_instant, zoned_instant,
 };
-use crate::duckdb::conversion::_helpers::support::scope::{Scope, Site, Source};
+use crate::duckdb::conversion::_helpers::support::scope::{Limits, Scope, Site, Source};
 use crate::duckdb::conversion::_helpers::support::text::{interval_sql, quoted, string_literal};
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, refused, refused_function,
@@ -51,6 +51,7 @@ pub(crate) fn table_function(
         outputs: false,
         options,
         aggregates: false,
+        limits: Limits::default(),
     };
     let qualifier = call.alias.clone().unwrap_or_else(|| call.name.clone());
     if block
