@@ -11,7 +11,8 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
 };
 use crate::duckdb::conversion::_helpers::support::tree::{field, refused, understood};
 use crate::duckdb::conversion::constants::{
-    DOUBLE_ONE, DOUBLE_ZERO, EXACT_DOUBLE_LIMIT, GAMMA_LIMIT, INEXACT_MATH,
+    CLICKHOUSE_DECIMAL_PRECISION, DOUBLE_ONE, DOUBLE_ZERO, EXACT_DOUBLE_LIMIT, EXACT_DOUBLE_SCALE,
+    GAMMA_LIMIT, INEXACT_MATH, MAX_DECIMAL_PRECISION,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
@@ -22,6 +23,23 @@ pub(crate) fn wider(a: DuckdbType, b: DuckdbType) -> Option<DuckdbType> {
             Some(DuckdbType::Signed { bits: x.max(y) })
         }
         _ => None,
+    }
+}
+
+/// Whether DuckDB compares a DECIMAL with an integer or another DECIMAL exactly, as ClickHouse does: the wider integral part and the larger scale fit DuckDB's 38 digits, past which DuckDB compares in DOUBLE.
+pub(crate) fn exact_decimal_comparison(a: DuckdbType, b: DuckdbType) -> bool {
+    let parts = |ty| match ty {
+        DuckdbType::Decimal { precision, scale } => Some((precision - scale, scale)),
+        DuckdbType::Signed { bits } => u8::try_from((1_i128 << (bits - 1)).to_string().len())
+            .ok()
+            .map(|digits| (digits, 0)),
+        _ => None,
+    };
+    let decimal =
+        matches!(a, DuckdbType::Decimal { .. }) || matches!(b, DuckdbType::Decimal { .. });
+    match (parts(a), parts(b)) {
+        (Some((x, s)), Some((y, t))) if decimal => x.max(y) + s.max(t) <= MAX_DECIMAL_PRECISION,
+        _ => false,
     }
 }
 
@@ -173,7 +191,7 @@ fn rescaled(n: i128, from: u8, to: u8) -> Option<i128> {
     })
 }
 
-/// DuckDB's casts between integers, DOUBLEs and DECIMALs that ClickHouse's truncating casts reach after rounding: a DOUBLE rounds half to even and a DECIMAL half away from zero, and every known value must fit the target. A DOUBLE to DECIMAL cast stays refused, since DuckDB rounds the scaled DOUBLE; `None` for any other pair.
+/// DuckDB's casts between integers, DOUBLEs and DECIMALs that ClickHouse's truncating casts reach after rounding: a DOUBLE rounds half to even and a DECIMAL half away from zero, and every known value must fit the target. A DECIMAL to DOUBLE cast reads each known value exactly, as one division of exact operands in both engines. A DOUBLE to DECIMAL cast stays refused, since DuckDB rounds the scaled DOUBLE; `None` for any other pair.
 pub(crate) fn numeric_cast(
     (x, ty): (&str, DuckdbType),
     dest: DuckdbType,
@@ -191,6 +209,12 @@ pub(crate) fn numeric_cast(
     };
     let sql = match (ty, dest) {
         (DuckdbType::Signed { .. }, DuckdbType::Double) => format!("toFloat64({x})"),
+        (DuckdbType::Decimal { .. }, DuckdbType::Double) => {
+            for value in values {
+                real(value, ty)?;
+            }
+            format!("toFloat64({x})")
+        }
         (DuckdbType::Double, DuckdbType::Signed { bits }) => {
             let limit = (1_i128 << (bits - 1)) as f64;
             for value in values {
@@ -245,7 +269,7 @@ fn real(value: &Constant, ty: DuckdbType) -> Result<Option<f64>, Refusal> {
         (Constant::Int(n), _) => Some(*n as f64),
         (Constant::Double(x), _) => Some(*x),
         (Constant::Decimal(n), DuckdbType::Decimal { scale, .. })
-            if (*n as f64).abs() < EXACT_DOUBLE_LIMIT =>
+            if (*n as f64).abs() < EXACT_DOUBLE_LIMIT && scale <= EXACT_DOUBLE_SCALE =>
         {
             Some(*n as f64 / 10_f64.powi(i32::from(scale)))
         }
@@ -499,6 +523,9 @@ pub(crate) fn numeric_call(
             }
             let kept =
                 u8::try_from(digits.min(i128::from(*scale))).map_err(|_| unsupported(name))?;
+            if *precision > CLICKHOUSE_DECIMAL_PRECISION && kept < *scale {
+                return Err(unsupported(name));
+            }
             let ty = DuckdbType::Decimal {
                 precision: *precision,
                 scale: kept,
@@ -581,6 +608,9 @@ pub(crate) fn numeric_call(
             }
             let kept =
                 u8::try_from(digits.min(i128::from(*scale))).map_err(|_| unsupported(name))?;
+            if *precision > CLICKHOUSE_DECIMAL_PRECISION && kept < *scale {
+                return Err(unsupported(name));
+            }
             let ty = DuckdbType::Decimal {
                 precision: *precision,
                 scale: kept,

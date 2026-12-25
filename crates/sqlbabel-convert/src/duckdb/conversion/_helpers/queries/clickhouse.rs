@@ -36,7 +36,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_maps::{
     is_map, map_call, map_value, text_key,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
-    float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
+    exact_decimal_comparison, float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_raises::{case, guarded_read};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
@@ -62,9 +62,9 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, refused, understood,
 };
 use crate::duckdb::conversion::constants::{
-    CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION, CLICKHOUSE_JOIN_SETTINGS,
-    CLICKHOUSE_PRECISE_FLOATS, CLICKHOUSE_TEXT_DOUBLE, CUSTOM_FIELD, DUCKDB_STATE_FUNCTIONS,
-    DUCKDB_STATE_REASON, MICROS_PER_DAY, NOT_IMATCH_OPERATOR, QUERY_RULE, TRY_STRPTIME_FUNCTION,
+    CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_JOIN_SETTINGS, CLICKHOUSE_PRECISE_FLOATS,
+    CLICKHOUSE_TEXT_DOUBLE, CUSTOM_FIELD, DUCKDB_STATE_FUNCTIONS, DUCKDB_STATE_REASON,
+    MAX_DECIMAL_PRECISION, MICROS_PER_DAY, NOT_IMATCH_OPERATOR, QUERY_RULE, TRY_STRPTIME_FUNCTION,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -98,7 +98,7 @@ pub(crate) fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
         DuckdbType::INTEGER => "Int32",
         DuckdbType::BIGINT => "Int64",
         DuckdbType::Double => "Float64",
-        DuckdbType::Decimal { precision, scale } if precision <= CLICKHOUSE_DECIMAL_PRECISION => {
+        DuckdbType::Decimal { precision, scale } if precision <= MAX_DECIMAL_PRECISION => {
             return Ok(format!(
                 "CAST({value} AS Nullable(Decimal({precision}, {scale})))"
             ));
@@ -1471,6 +1471,7 @@ pub(crate) fn predicate(
                     (a, b),
                     (DuckdbType::Signed { .. }, DuckdbType::Signed { .. })
                 )
+                && !exact_decimal_comparison(a, b)
             {
                 return Err(unsupported(kind));
             }
