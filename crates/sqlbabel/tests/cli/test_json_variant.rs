@@ -1,5 +1,5 @@
-use crate::helpers::databricks_column;
-use crate::test_types::{ChainValueTestCase, RunErrorTestCase};
+use crate::helpers::{convert_streams, databricks_column};
+use crate::test_types::{ChainValueTestCase, ConvertedSqlTestCase, RunErrorTestCase};
 
 #[test]
 fn given_databricks_json_text_no_variant_reads_when_running_then_duckdb_raises_as_databricks_does()
@@ -276,6 +276,47 @@ fn given_databricks_variant_get_of_a_value_it_cannot_read_when_running_then_duck
                 .as_deref()
                 .is_some_and(|error| error.contains(test_case.expected_mention)),
             "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_object_agg_over_a_window_when_converting_to_databricks_then_whole_numbers_collect_into_a_sorted_map()
+ {
+    let over = |value: &str| {
+        format!(
+            "WITH input AS (SELECT 'p' AS g, 'b' AS k, {value} AS v UNION ALL SELECT 'p', 'a', {value}) SELECT OBJECT_AGG(k, v::VARIANT) OVER (PARTITION BY g) AS r FROM input"
+        )
+    };
+    let test_cases = [
+        ConvertedSqlTestCase {
+            description: "whole NUMBER values collect per partition into a map sorted by key",
+            sql: "CAST(1 AS NUMBER(38,0))",
+            expected_sql: "OVER (PARTITION BY `G`)), agg_entries -> CASE WHEN size(array_distinct(TRANSFORM(agg_entries, agg_entry -> agg_entry.key))) <> size(agg_entries) THEN CAST(RAISE_ERROR('sqlbabel:100103#",
+        },
+        ConvertedSqlTestCase {
+            description: "fractional NUMBER values, whose text the reader trims with its own formula, are not collected",
+            sql: "CAST(1.50 AS NUMBER(10,2))",
+            expected_sql: "",
+        },
+    ];
+    for test_case in test_cases {
+        let (sql, errors) = convert_streams(
+            &over(test_case.sql),
+            &[
+                "--dialect",
+                "snowflake",
+                "--target",
+                "databricks",
+                "--no-config",
+            ],
+        );
+        let collected = sql.contains("to_json(map_from_entries(array_sort(agg_entries)))");
+        assert_eq!(
+            (collected, sql.contains(test_case.expected_sql)),
+            (!test_case.expected_sql.is_empty(), true),
+            "{}: {sql}{errors}",
             test_case.description
         );
     }
