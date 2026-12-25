@@ -8,13 +8,14 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, literal, typed, unsupported,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_lists::not_null;
+use crate::duckdb::conversion::_helpers::support::tree::{field, list, understood};
 use crate::duckdb::conversion::constants::{CLICKHOUSE_NULL_KEYS_ERROR, JSON_INDEX_DIGITS};
 
 /// The start of a bare word DuckDB's JSON reader takes as NaN.
 const NAN_WORD: &str = "nan";
 /// The start of a bare word DuckDB's JSON reader takes as an infinity.
 const INFINITY_WORD: &str = "inf";
-use crate::duckdb::conversion::models::{Constant, DuckdbType, Element};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
 /// Refuse JSON unless standard with whole integers only: the numbers DuckDB and ClickHouse print alike.
 fn plain_json(text: &str) -> Result<(), Refusal> {
@@ -44,6 +45,54 @@ fn plain_json(text: &str) -> Result<(), Refusal> {
         in_string = c == '"';
     }
     Ok(())
+}
+
+/// `json(text)` of a known text DuckDB prints back as it is written, as that JSON constant: plain JSON with no space between tokens, no escape or control character in a string, and no `-0`; `None` for any other node.
+pub(crate) fn json_constant(node: &Value, log: &ProvenanceLog) -> Result<Option<Emitted>, Refusal> {
+    let Some(call) = node.get("function") else {
+        return Ok(None);
+    };
+    if !call["name"]
+        .as_str()
+        .is_some_and(|name| name.eq_ignore_ascii_case("json"))
+    {
+        return Ok(None);
+    }
+    let call = understood(call, "function", &["name", "args", "set_quantifier"])?;
+    let ([text], Some("none")) = (list(call, "args"), field(call, "set_quantifier").as_str())
+    else {
+        return Err(unsupported("json"));
+    };
+    let mut value = literal(text, log)?;
+    let Some(Constant::Text(text)) = &value.constant else {
+        return Err(unsupported("json"));
+    };
+    plain_json(text)?;
+    if !printed_as_written(text) {
+        return Err(unsupported("JSON spelling"));
+    }
+    value.data_type = DuckdbType::Json;
+    Ok(Some(value))
+}
+
+/// Whether plain JSON `text` has no space between tokens, no escape or control character in a string and no `-0`, the spellings DuckDB's `json` prints otherwise.
+fn printed_as_written(text: &str) -> bool {
+    let mut in_string = false;
+    let mut previous = ' ';
+    for c in text.chars() {
+        if in_string {
+            if c == '\\' || c.is_control() {
+                return false;
+            }
+            in_string = c != '"';
+        } else if c.is_whitespace() || previous == '-' && c == '0' {
+            return false;
+        } else {
+            in_string = c == '"';
+        }
+        previous = c;
+    }
+    true
 }
 
 /// Refuse a JSON integer outside Int64 when negative or outside UInt64 otherwise, which ClickHouse cannot parse.

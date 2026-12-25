@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
-    Input, column_of, literal, quoted, scalar, typed, unsupported,
+    Input, column_of, literal, quoted, rendered, scalar, typed, unsupported,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_maps::text_key;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
@@ -284,4 +284,33 @@ pub(crate) fn struct_extract(
         return Err(unsupported("struct_extract"));
     }
     member(input, column, &key).map(Some)
+}
+
+/// A STRUCT constant as a named, typed tuple; field names must be distinct ignoring case.
+pub(crate) fn tuple(known: &[(String, DuckdbType, Constant)]) -> Result<String, Refusal> {
+    let mut parts: Vec<String> = Vec::new();
+    let mut schema: Vec<String> = Vec::new();
+    for (name, t, c) in known {
+        if name.is_empty()
+            || known
+                .iter()
+                .filter(|(n, _, _)| n.eq_ignore_ascii_case(name))
+                .count()
+                > 1
+        {
+            return Err(unsupported("struct field"));
+        }
+        let cast = typed("x", *t)?;
+        let inner = cast
+            .strip_prefix("CAST(x AS ")
+            .and_then(|s| s.strip_suffix(')'))
+            .ok_or_else(|| unsupported("struct field"))?;
+        parts.push(typed(&rendered(Some(c), *t)?, *t)?);
+        schema.push(format!("{} {inner}", quoted(name)?));
+    }
+    Ok(format!(
+        "CAST(tuple({}) AS Tuple({}))",
+        parts.join(", "),
+        schema.join(", ")
+    ))
 }

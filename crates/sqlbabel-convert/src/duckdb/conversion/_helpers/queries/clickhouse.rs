@@ -25,7 +25,9 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     truncated, utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
-use crate::duckdb::conversion::_helpers::queries::clickhouse_json::{json_call, json_read};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_json::{
+    json_call, json_constant, json_read,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_lambdas::{
     comprehension, lambda_call,
 };
@@ -39,11 +41,11 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
 use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_stars::written_out;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_steps::{
-    clickhouse_step_settings, step_call,
+    OutputStep, clickhouse_step_settings, output_step, output_steps, step_call,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_structs::{
     is_row, member, row_field, row_results, row_tuple, struct_cell, struct_extract, struct_read,
-    struct_search,
+    struct_search, tuple,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::{
     like_operator, nocase, text_call, text_operator, text_subscript, ungraphemed,
@@ -117,6 +119,9 @@ pub(crate) fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
 }
 
 pub(crate) fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
+    if let Some(value) = json_constant(node, log)? {
+        return Ok(value);
+    }
     let mut inner = node;
     while let Some(("cast" | "paren" | "neg", payload)) = node_kind(inner) {
         if unit_type(&payload["to"]).is_some() {
@@ -147,7 +152,7 @@ pub(crate) fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refu
     Ok(value)
 }
 
-fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refusal> {
+pub(crate) fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<String, Refusal> {
     Ok(match (constant, ty) {
         (Some(Constant::Null), DuckdbType::List(_)) => return Err(unsupported("NULL list")),
         (Some(Constant::Null), _) => "NULL".to_owned(),
@@ -369,35 +374,6 @@ fn distinct(columns: &Columns, rows: &[Vec<Emitted>]) -> Result<Vec<String>, Ref
         }
     }
     Ok(distinct)
-}
-
-/// A STRUCT constant as a named, typed tuple; field names must be distinct ignoring case.
-fn tuple(known: &[(String, DuckdbType, Constant)]) -> Result<String, Refusal> {
-    let mut parts: Vec<String> = Vec::new();
-    let mut schema: Vec<String> = Vec::new();
-    for (name, t, c) in known {
-        if name.is_empty()
-            || known
-                .iter()
-                .filter(|(n, _, _)| n.eq_ignore_ascii_case(name))
-                .count()
-                > 1
-        {
-            return Err(unsupported("struct field"));
-        }
-        let cast = typed("x", *t)?;
-        let inner = cast
-            .strip_prefix("CAST(x AS ")
-            .and_then(|s| s.strip_suffix(')'))
-            .ok_or_else(|| unsupported("struct field"))?;
-        parts.push(typed(&rendered(Some(c), *t)?, *t)?);
-        schema.push(format!("{} {inner}", quoted(name)?));
-    }
-    Ok(format!(
-        "CAST(tuple({}) AS Tuple({}))",
-        parts.join(", "),
-        schema.join(", ")
-    ))
 }
 
 fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, String), Refusal> {
@@ -1617,8 +1593,8 @@ fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
             &["left", "right", "all", "distinct", "with", "order_by"],
         )?;
         let with = field(op, "with");
-        let (left, columns) = block(field(op, "left"), with, log)?;
-        let (right, other) = block(field(op, "right"), with, log)?;
+        let (left, columns) = block(field(op, "left"), with, &[], log)?;
+        let (right, other) = block(field(op, "right"), with, &[], log)?;
         if columns.iter().map(|c| c.1).ne(other.iter().map(|c| c.1)) {
             return Err(unsupported("union types"));
         }
@@ -1629,7 +1605,10 @@ fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
         }
         return Ok((sql, columns));
     }
-    block(node, &Value::Null, log)
+    if let Some((query, steps)) = output_steps(node, log)? {
+        return block(query, &Value::Null, &steps, log);
+    }
+    block(node, &Value::Null, &[], log)
 }
 
 fn order_all(order: &Value, columns: &Columns) -> Result<String, Refusal> {
@@ -1785,9 +1764,10 @@ struct Projection {
 fn projection(
     select: &Payload,
     input: &Input,
-    key: Option<&String>,
+    (key, steps): (Option<&String>, &[OutputStep]),
     log: &ProvenanceLog,
 ) -> Result<Projection, Refusal> {
+    let mut stepped: usize = 0;
     let mut columns: Columns = Vec::new();
     let mut items: Vec<String> = Vec::new();
     let mut shadowed: Vec<String> = Vec::new();
@@ -1852,11 +1832,23 @@ fn projection(
         if ty == DuckdbType::Bit {
             return Err(unsupported("BIT result"));
         }
+        let item = (sql, ty);
+        let (sql, ty) = match output_step(steps, &name, &item, log)? {
+            Some(lowered) => {
+                stepped += 1;
+                shadowed.push(name.clone());
+                lowered
+            }
+            None => item,
+        };
         items.push(format!("{sql} AS {}", quoted(&name)?));
         columns.push((name, ty));
     }
     if key.is_none() && aggregates != 0 && aggregates != items.len() {
         return Err(unsupported("mixed aggregate"));
+    }
+    if stepped != steps.len() {
+        return Err(unsupported("step output"));
     }
     Ok(Projection {
         columns,
@@ -1866,9 +1858,11 @@ fn projection(
     })
 }
 
+/// One SELECT, with `steps` applied to the output columns they name.
 fn block(
     node: &Value,
     inherited: &Value,
+    steps: &[OutputStep],
     log: &ProvenanceLog,
 ) -> Result<(String, Columns), Refusal> {
     let select = understood(
@@ -1894,7 +1888,15 @@ fn block(
         _ => return Err(unsupported("nested with")),
     };
     let (input, from) = source(with, field(select, "from"), log)?;
+    if !steps.is_empty()
+        && (flag(select, "distinct") || !field(select, "order_by")["all"].is_null())
+    {
+        return Err(unsupported("step output"));
+    }
     if !list(select, "joins").is_empty() {
+        if !steps.is_empty() {
+            return Err(unsupported("step output"));
+        }
         return joined(&node["select"], &input, &from);
     }
     let mut tail = if from.is_empty() {
@@ -1918,7 +1920,7 @@ fn block(
         items,
         shadowed,
         aggregates,
-    } = projection(select, &input, key, log)?;
+    } = projection(select, &input, (key, steps), log)?;
     let filter = field(select, "where_clause");
     if !filter.is_null() {
         let filter = understood(filter, "where", &["this"])?;

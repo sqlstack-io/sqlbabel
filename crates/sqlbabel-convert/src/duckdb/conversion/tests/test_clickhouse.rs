@@ -264,6 +264,16 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             query: "WITH t(i,X,y) AS (VALUES (1,2,3)) SELECT * EXCLUDE (I) REPLACE (X + 1 AS x) FROM t ORDER BY ALL",
             expected_sql: "SELECT CAST(plus(`src`.`X`, CAST(1 AS Nullable(Int32))) AS Nullable(Int32)) AS `x`, `src`.`y` AS `y` FROM",
         },
+        ConvertTestCase {
+            description: "json of a text DuckDB prints back as written is that JSON constant",
+            query: r#"WITH t(i,v) AS (VALUES (1,json('{"arr":[10,{"c":"x"}]}')),(2,CAST(NULL AS JSON))) SELECT v AS r FROM t ORDER BY i"#,
+            expected_sql: r#"CAST('{"arr":[10,{"c":"x"}]}' AS Nullable(String)) AS `v`"#,
+        },
+        ConvertTestCase {
+            description: "an input whose star casts a column of UNION ALL rows holds each cell cast",
+            query: r#"WITH "INPUT" AS (SELECT * REPLACE (CAST("ORDINAL" AS DECIMAL(1,0)) AS "ORDINAL") FROM (SELECT 1 AS "ORDINAL", 'a' AS "G" UNION ALL SELECT 2, NULL)) SELECT "INPUT"."G" AS "G" FROM "INPUT" ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST"#,
+            expected_sql: "(SELECT CAST('1' AS Nullable(Decimal(1, 0))) AS `ORDINAL`, CAST('a' AS Nullable(String)) AS `G` UNION ALL SELECT CAST('2' AS Nullable(Decimal(1, 0))) AS `ORDINAL`, CAST(NULL AS Nullable(String)) AS `G`) AS `src` ORDER BY `src`.`ORDINAL` ASC NULLS LAST",
+        },
     ];
     for test_case in test_cases {
         let result = analyze_clickhouse(test_case.query);
@@ -278,6 +288,21 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
 #[test]
 fn given_unproven_inputs_when_converting_then_refuse() {
     let test_cases = [
+        RefuseTestCase {
+            description: "DuckDB casts a UNION ALL column after unifying its types, which casting each cell would skip",
+            query: r#"WITH "INPUT" AS (SELECT * REPLACE (CAST("X" AS VARCHAR) AS "X") FROM (SELECT 1 AS "ORDINAL", 1 AS "X" UNION ALL SELECT 2, 0.5)) SELECT "INPUT"."X" AS "X" FROM "INPUT" ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST"#,
+            expected_reason: "fixture",
+        },
+        RefuseTestCase {
+            description: "json prints -0 as 0, so the text as written is not the constant",
+            query: "WITH t(i,v) AS (VALUES (1,json('[-0]'))) SELECT v AS r FROM t ORDER BY i",
+            expected_reason: "JSON spelling",
+        },
+        RefuseTestCase {
+            description: "json drops the space between tokens, so the text as written is not the constant",
+            query: r#"WITH t(i,v) AS (VALUES (1,json('{"a": 1}'))) SELECT v AS r FROM t ORDER BY i"#,
+            expected_reason: "JSON spelling",
+        },
         RefuseTestCase {
             description: "age reads the current time, which a recorded result cannot repeat",
             query: "WITH t(i,x) AS (VALUES (1,TIMESTAMP '2020-01-01 10:00:00')) SELECT age(x) AS r FROM t ORDER BY i",
@@ -812,6 +837,20 @@ fn given_step_calls_when_converting_then_only_those_a_site_table_placed_are_lowe
             query: "WITH t(i,v) AS (VALUES (1,'{\"b\":1}'::JSON)) SELECT sqlbabel_step('snowflake.json_output', v, 'g#?: a') AS r FROM t ORDER BY i",
             placed: true,
             expected_mention: "'g#?: a') = 0, CASE WHEN position(o, '\\\\u00') = 0",
+        },
+        StepCallTestCase {
+            writer: Dialect::ClickHouse,
+            description: "a step a star REPLACE applies to an output column of the query it reads lowers over that column's item, which keeps the query's order",
+            query: r#"SELECT * REPLACE (sqlbabel_step('snowflake.array_size', "R") AS "R") FROM (WITH t(i,j) AS (VALUES (1,'[1,2]'::JSON),(2,NULL)) SELECT i AS "I", j AS "R" FROM t ORDER BY i) AS "_sqlbabel_output""#,
+            placed: true,
+            expected_mention: "SELECT `src`.`i` AS `I`, CAST(if(JSONType((`src`.`j`)) = 'Array', toDecimal32(JSONLength((`src`.`j`)), 0), NULL) AS Nullable(Decimal(9, 0))) AS `R` FROM",
+        },
+        StepCallTestCase {
+            writer: Dialect::ClickHouse,
+            description: "ORDER BY ALL of the query a step wraps orders by the column before the step, which the lowered item no longer is",
+            query: r#"SELECT * REPLACE (sqlbabel_step('snowflake.array_size', "R") AS "R") FROM (WITH t(i,j) AS (VALUES (1,'[1,2]'::JSON),(2,NULL)) SELECT i AS "I", j AS "R" FROM t ORDER BY ALL) AS "_sqlbabel_output""#,
+            placed: true,
+            expected_mention: "DuckDB step output",
         },
         StepCallTestCase {
             writer: Dialect::ClickHouse,
