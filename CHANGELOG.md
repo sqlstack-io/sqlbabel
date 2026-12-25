@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.150.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.149.1...v0.150.0) (2026-12-25)
+
+
+### Features
+
+* **steps:** prove ARRAY_CONTAINS with guard rows on ClickHouse, Databricks and BigQuery ([#1017](https://github.com/sqlstack-io/sqlbabel/issues/1017)) ([83962e4](https://github.com/sqlstack-io/sqlbabel/commit/83962e427bca2830fc4036a33631e0510a243d49))
+
 ## [0.149.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.149.0...v0.149.1) (2026-12-25)
 
 
