@@ -363,4 +363,16 @@ pub(crate) struct Site<'a> {
     pub(crate) options: DuckdbOptions,
     /// Whether an aggregate may compute over the block's groups here: in the select list, `HAVING` and `ORDER BY`, not in `WHERE` or inside another aggregate.
     pub(crate) aggregates: bool,
+    /// The numbers the writer's target holds, which bound the constants the conversion keeps.
+    pub(crate) limits: Limits,
+}
+
+/// The integers and decimals a writer's target holds.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Limits {
+    /// INT64, BigQuery's one integer type, and NUMERIC, 29 digits before the point and 9 after.
+    #[default]
+    BigQuery,
+    /// Int128 and the decimals the ClickHouse writer types itself, which hold every DuckDB integer and decimal constant.
+    ClickHouse,
 }

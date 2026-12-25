@@ -16,7 +16,7 @@ use crate::parse::_helpers::tree::nodes::{
     JoinConstraint, TableAlias, alias, call, column_from, function, in_list, join, joined_table,
     lateral, literal, null, paren, property_node, string, subquery, table, tuple, values,
 };
-use crate::parse::constants::{AT_TIMESTAMP_DIGITS, IDENTIFIER_CLAUSE};
+use crate::parse::constants::{AT_TIMESTAMP_DIGITS, IDENTIFIER_CLAUSE, JOIN_WORDS};
 use crate::scan::models::{NumberKind, TokenKind};
 
 /// `item` with `joins` after it, as one joined table when there are any.
@@ -116,7 +116,7 @@ impl Parser<'_> {
 
     /// `relation`: `[LATERAL] relationPrimary` and its joins, pivots and unpivots.
     pub(crate) fn relation(&mut self) -> Parsing<(Expression, Vec<Join>)> {
-        let lateral: bool = self.eat_kw("LATERAL");
+        let lateral: bool = self.eat_lateral();
         let mut item: Expression = self.relation_primary(lateral)?;
         let mut joins: Vec<Join> = Vec::new();
         loop {
@@ -142,12 +142,36 @@ impl Parser<'_> {
 
     /// Whether a `joinRelation` begins at the cursor.
     pub(crate) fn at_join(&self) -> bool {
-        self.kw_in(
-            0,
-            &[
-                "JOIN", "INNER", "CROSS", "LEFT", "RIGHT", "FULL", "SEMI", "ANTI", "NATURAL",
-            ],
-        )
+        self.kw_in(0, &JOIN_WORDS)
+    }
+
+    /// Consumes `LATERAL` before a relation, unless the word is itself the table's name.
+    fn eat_lateral(&mut self) -> bool {
+        self.kw("LATERAL") && !self.keyword_names_table() && self.eat_kw("LATERAL")
+    }
+
+    /// Whether the keyword at the cursor names a table: a name part, the relation's end, a clause, a join or ON follows it.
+    fn keyword_names_table(&self) -> bool {
+        self.char_at(1, '.')
+            || self.terminal_at(1)
+            || self.starts_clause(1)
+            || self.kw_in(1, &JOIN_WORDS)
+            || self.kw_at(1, "ON")
+    }
+
+    /// Whether `VALUES` at the cursor names a table, which Databricks prefers to rows whenever USING, or a bare alias the relation can end after, follows the name.
+    fn values_names_table(&self) -> bool {
+        self.keyword_names_table()
+            || self.kw_at(1, "USING")
+            || self.bare_alias_at(1, true) && self.relation_ends_at(2)
+    }
+
+    /// Whether the relation can end at the token `offset` ahead: the item ends, or a clause, a join, ON or USING begins.
+    fn relation_ends_at(&self, offset: usize) -> bool {
+        self.terminal_at(offset)
+            || self.starts_clause(offset)
+            || self.kw_in(offset, &JOIN_WORDS)
+            || self.kw_in(offset, &["ON", "USING"])
     }
 
     /// `joinRelation`.
@@ -196,7 +220,7 @@ impl Parser<'_> {
             _ => JoinKind::Inner,
         };
         self.expect_kw("JOIN")?;
-        let lateral: bool = self.eat_kw("LATERAL");
+        let lateral: bool = self.eat_lateral();
         let right: Expression = self.relation_primary(lateral)?;
         if natural {
             let kind: JoinKind = match kind {
@@ -300,6 +324,22 @@ impl Parser<'_> {
         }
     }
 
+    /// `inlineTable`: `VALUES expression, ... [alias]` at the cursor, as rows.
+    pub(crate) fn inline_table_rows(&mut self) -> Parsing<Expression> {
+        let keyword: usize = self.at;
+        self.at += 1;
+        let items: Vec<Expression> = self.comma_list(|parser| parser.expression())?;
+        let bare_rows: Vec<usize> = items
+            .iter()
+            .enumerate()
+            .filter(|(_, item)| !matches!(item, Expression::Tuple(_) | Expression::Paren(_)))
+            .map(|(at, _)| at)
+            .collect();
+        let rows: Vec<Vec<Expression>> = items.into_iter().map(row).collect();
+        let alias: Option<TableAlias> = self.table_alias()?;
+        Ok(self.keyworded(keyword, values(rows, bare_rows, alias)))
+    }
+
     fn relation_primary_inner(&mut self, is_lateral: bool) -> Parsing<Expression> {
         let start: usize = self.offset();
         if self.kw("STREAM")
@@ -340,19 +380,8 @@ impl Parser<'_> {
         if self.is_char('(') {
             return self.parenthesized_relation(start, is_lateral);
         }
-        if self.kw("VALUES") {
-            let keyword: usize = self.at;
-            self.at += 1;
-            let items: Vec<Expression> = self.comma_list(|parser| parser.expression())?;
-            let bare_rows: Vec<usize> = items
-                .iter()
-                .enumerate()
-                .filter(|(_, item)| !matches!(item, Expression::Tuple(_) | Expression::Paren(_)))
-                .map(|(at, _)| at)
-                .collect();
-            let rows: Vec<Vec<Expression>> = items.into_iter().map(row).collect();
-            let alias: Option<TableAlias> = self.table_alias()?;
-            return Ok(self.keyworded(keyword, values(rows, bare_rows, alias)));
+        if self.kw("VALUES") && !self.values_names_table() {
+            return self.inline_table_rows();
         }
         if self.kw("IDENTIFIER") && self.char_at(1, '(') {
             self.at += 2;

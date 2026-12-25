@@ -52,3 +52,11 @@ pub(crate) struct StepClassesTestCase {
     pub(crate) expected_greatest_left_scale: u8,
     pub(crate) expected_widths_split: bool,
 }
+
+/// A NUMBER step's left operand and type, and text its unmarked lowering must hold.
+pub(crate) struct MarkedOperandTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) left: &'static str,
+    pub(crate) left_type: sqlbabel_semantics::snowflake::typing::models::SnowflakeType,
+    pub(crate) expected_widened: &'static str,
+}

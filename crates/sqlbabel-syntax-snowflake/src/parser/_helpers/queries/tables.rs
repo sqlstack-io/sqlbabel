@@ -1,6 +1,6 @@
 //! Parser queries: tables.
 
-use crate::parser::_helpers::statements::analyze::snowflake_reserved_word;
+use crate::parser::_helpers::statements::analyze::snowflake_reserved_object_name;
 use crate::parser::models::Parser;
 use sqlbabel_syntax::expressions::columns::models::ColumnDef;
 use sqlbabel_syntax::expressions::functions::models::AtIndex;
@@ -1505,7 +1505,7 @@ impl Parser {
             self.config.dialect,
             Some(sqlbabel_syntax::tokens::models::DialectType::Snowflake)
         ) && !part.quoted
-            && snowflake_reserved_word(&part.name)
+            && snowflake_reserved_object_name(&part.name)
         {
             return Err(self.reserved_word_error(
                 &part.name,
@@ -1526,8 +1526,22 @@ impl Parser {
         Ok(result)
     }
 
+    /// Whether `IDENTIFIER(` at the cursor closes after its one argument, so it is the call rather than a table named IDENTIFIER and its columns.
+    fn identifier_call_closes(&self) -> bool {
+        let dollar = self
+            .tokens
+            .get(self.current + 2)
+            .is_some_and(|token| token.token_type == TokenType::Dollar);
+        self.tokens
+            .get(self.current + 3 + usize::from(dollar))
+            .is_some_and(|token| token.token_type == TokenType::RParen)
+    }
+
     pub(crate) fn parse_table_ref_inner(&mut self) -> Result<TableRef> {
-        if self.check_identifier("IDENTIFIER") && self.check_next(TokenType::LParen) {
+        if self.check_identifier("IDENTIFIER")
+            && self.check_next(TokenType::LParen)
+            && self.identifier_call_closes()
+        {
             self.skip();
             self.skip();
             let arg = if self.check(TokenType::String) {

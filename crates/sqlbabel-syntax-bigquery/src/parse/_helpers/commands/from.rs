@@ -19,7 +19,7 @@ use crate::parse::_helpers::tree::nodes::{
     joined, joined_table, lateral, literal, null, subquery, table, table_sample, tuple, values,
 };
 use crate::parse::constants::{
-    COMMA_AFTER_CONSECUTIVE_CONDITIONS, IDENTIFIER_CLAUSE, JOIN_CONDITION_COUNT,
+    COMMA_AFTER_CONSECUTIVE_CONDITIONS, IDENTIFIER_CLAUSE, JOIN_CONDITION_COUNT, JOIN_WORDS,
     MIN_CONSECUTIVE_CONDITIONS, OUTER_JOIN_AFTER_COMMA, SYSTEM_VARIABLE_PREFIX,
 };
 use crate::scan::models::{NumberKind, Token, TokenKind};
@@ -287,12 +287,22 @@ impl Parser<'_> {
 
     /// Whether a `joinRelation` begins at the cursor.
     pub(crate) fn at_join(&self) -> bool {
-        self.kw_in(
-            0,
-            &[
-                "JOIN", "INNER", "CROSS", "LEFT", "RIGHT", "FULL", "SEMI", "ANTI", "NATURAL",
-            ],
-        )
+        self.kw_in(0, &JOIN_WORDS)
+    }
+
+    /// Whether `VALUES` at the cursor names a table: a name part follows it, or the relation can end after it or after a bare alias.
+    fn values_names_table(&self) -> bool {
+        self.char_at(1, '.')
+            || self.relation_ends_at(1)
+            || self.bare_alias_at(1, true) && self.relation_ends_at(2)
+    }
+
+    /// Whether the relation can end at the token `offset` ahead: the item ends, or a clause, a join, ON or USING begins.
+    fn relation_ends_at(&self, offset: usize) -> bool {
+        self.terminal_at(offset)
+            || self.starts_clause(offset)
+            || self.kw_in(offset, &JOIN_WORDS)
+            || self.kw_in(offset, &["ON", "USING"])
     }
 
     /// `joinRelation`.
@@ -395,7 +405,16 @@ impl Parser<'_> {
     /// `relationPrimary`, `LATERAL` when it followed `LATERAL`.
     pub(crate) fn relation_primary(&mut self, is_lateral: bool) -> Parsing<Expression> {
         let first: usize = self.at;
-        let mut node: Expression = self.relation_primary_inner(is_lateral)?;
+        let node: Expression = self.relation_primary_inner(is_lateral)?;
+        self.relation_suffixes(first, node)
+    }
+
+    /// The PIVOT, UNPIVOT, TABLESAMPLE and MATCH_RECOGNIZE clauses after the relation `node`, which began at token `first`.
+    pub(crate) fn relation_suffixes(
+        &mut self,
+        first: usize,
+        mut node: Expression,
+    ) -> Parsing<Expression> {
         let join: bool = match &node {
             Expression::JoinedTable(_) => true,
             Expression::Alias(alias) => matches!(alias.this, Expression::JoinedTable(_)),
@@ -414,6 +433,19 @@ impl Parser<'_> {
             }
         }
         Ok(self.spanned(first, node))
+    }
+
+    /// `VALUES expression, ... [alias]` at the cursor, as rows.
+    pub(crate) fn inline_table_rows(&mut self) -> Parsing<Expression> {
+        let keyword: usize = self.at;
+        self.at += 1;
+        let rows: Vec<Vec<Expression>> = self
+            .comma_list(|parser| parser.expression())?
+            .into_iter()
+            .map(row)
+            .collect();
+        let alias: Option<TableAlias> = self.table_alias()?;
+        Ok(self.keyworded(keyword, values(rows, alias)))
     }
 
     fn relation_primary_inner(&mut self, is_lateral: bool) -> Parsing<Expression> {
@@ -446,16 +478,8 @@ impl Parser<'_> {
             let item: Expression = aliased(item, alias);
             return self.with_offset(item);
         }
-        if self.kw("VALUES") {
-            let keyword: usize = self.at;
-            self.at += 1;
-            let rows: Vec<Vec<Expression>> = self
-                .comma_list(|parser| parser.expression())?
-                .into_iter()
-                .map(row)
-                .collect();
-            let alias: Option<TableAlias> = self.table_alias()?;
-            return Ok(self.keyworded(keyword, values(rows, alias)));
+        if self.kw("VALUES") && !self.values_names_table() {
+            return self.inline_table_rows();
         }
         if self.kw("IDENTIFIER") && self.char_at(1, '(') {
             self.at += 2;

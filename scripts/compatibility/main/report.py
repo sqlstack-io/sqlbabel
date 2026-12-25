@@ -17,7 +17,7 @@ def run_report(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true")
     parser.add_argument(
         "--route",
-        choices=["databricks", "bigquery"],
+        choices=["databricks", "bigquery", "clickhouse"],
         help="Replay trusted reader exports on local DuckDB and compare frozen observations",
     )
     parser.add_argument("--directory", type=Path, default=Path("target"))

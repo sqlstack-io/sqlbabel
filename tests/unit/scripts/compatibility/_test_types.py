@@ -181,6 +181,21 @@ class RouteTriggerTestCase:
 
 
 @dataclass(frozen=True)
+class RouteRaiseTestCase:
+    description: str
+    program: str
+    expected_guard_gap: str
+
+
+@dataclass(frozen=True)
+class RouteSteppedGuardTestCase:
+    description: str
+    step: str
+    program: str
+    expected_tags: list[str]
+
+
+@dataclass(frozen=True)
 class RouteOutputSiteTestCase:
     description: str
     types: tuple[str, ...]
@@ -266,6 +281,15 @@ class RouteDifferenceTestCase:
     middle: str
     receipt: str
     expected_warning: str | None
+    target: str = "bigquery"
+
+
+@dataclass(frozen=True)
+class ClickhouseNanTestCase:
+    description: str
+    type_text: str
+    cell: str
+    expected_cell: str
 
 
 @dataclass(frozen=True)

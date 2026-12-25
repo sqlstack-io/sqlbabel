@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::constant;
 use crate::duckdb::conversion::_helpers::expressions::temporal::temporal_text;
-use crate::duckdb::conversion::_helpers::support::scope::Site;
+use crate::duckdb::conversion::_helpers::support::scope::{Limits, Site};
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, refused, understood};
 use crate::duckdb::conversion::constants::{
     MAX_DECIMAL_PRECISION, NUMERIC_INTEGER_DIGITS, NUMERIC_SCALE,
@@ -17,7 +17,7 @@ pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     let literal = understood(payload, "literal", &["literal_type", "value"])?;
     let value = field(literal, "value").as_str().unwrap_or_default();
     match field(literal, "literal_type").as_str().unwrap_or_default() {
-        "number" => number(value, false),
+        "number" => number(value, false, site.limits),
         "string" | "escape_string" | "dollar_string" => Ok(constant(
             Constant::Text(value.to_owned()),
             DuckdbType::Varchar,
@@ -53,10 +53,10 @@ pub(crate) fn null() -> Emitted {
 }
 
 /// A number as written, negated when `negative`, typed as DuckDB types the literal.
-pub(crate) fn number(text: &str, negative: bool) -> Result<Emitted, Refusal> {
+pub(crate) fn number(text: &str, negative: bool, limits: Limits) -> Result<Emitted, Refusal> {
     let digits: String = text.chars().filter(|character| *character != '_').collect();
     if digits.bytes().all(|byte| byte.is_ascii_digit()) && !digits.is_empty() {
-        return integer(text, &digits, negative);
+        return integer(text, &digits, negative, limits);
     }
     if digits.contains(['e', 'E']) {
         let value = digits.parse::<f64>().map_err(|_| unread(text))?;
@@ -89,11 +89,11 @@ pub(crate) fn number(text: &str, negative: bool) -> Result<Emitted, Refusal> {
         scale: u8::try_from(fraction.len()).unwrap_or(MAX_DECIMAL_PRECISION),
     };
     let unscaled = if negative { -unscaled } else { unscaled };
-    decimal(unscaled, data_type)
+    decimal(unscaled, data_type, limits)
 }
 
 /// An integer literal: INTEGER when it fits 32 bits, BIGINT when 64, HUGEINT when 128. DuckDB types -2147483648 as BIGINT, as the magnitude of INTEGER's minimum does not fit an INTEGER.
-fn integer(text: &str, digits: &str, negative: bool) -> Result<Emitted, Refusal> {
+fn integer(text: &str, digits: &str, negative: bool, limits: Limits) -> Result<Emitted, Refusal> {
     let magnitude: i128 = digits.parse().map_err(|_| unread(text))?;
     let value = if negative { -magnitude } else { magnitude };
     let data_type = [DuckdbType::INTEGER, DuckdbType::BIGINT]
@@ -101,14 +101,18 @@ fn integer(text: &str, digits: &str, negative: bool) -> Result<Emitted, Refusal>
         .filter(|candidate| value != i128::from(i32::MIN) || *candidate != DuckdbType::INTEGER)
         .find(|candidate| fits(value, *candidate))
         .unwrap_or(DuckdbType::Hugeint);
-    let mut emitted = integer_value(value, data_type)?;
+    let mut emitted = integer_value(value, data_type, limits)?;
     emitted.integer_literal = true;
     Ok(emitted)
 }
 
-/// A known integer of `data_type`, refused beyond INT64, which BigQuery cannot hold.
-pub(crate) fn integer_value(value: i128, data_type: DuckdbType) -> Result<Emitted, Refusal> {
-    if i64::try_from(value).is_err() {
+/// A known integer of `data_type`, refused beyond what the target holds: INT64 on BigQuery.
+pub(crate) fn integer_value(
+    value: i128,
+    data_type: DuckdbType,
+    limits: Limits,
+) -> Result<Emitted, Refusal> {
+    if limits == Limits::BigQuery && i64::try_from(value).is_err() {
         return Err(refused(
             "literal",
             format!("{value} is outside INT64, the one integer type BigQuery has"),
@@ -122,14 +126,21 @@ pub(crate) fn integer_value(value: i128, data_type: DuckdbType) -> Result<Emitte
     Ok(emitted)
 }
 
-/// A known DECIMAL, refused unless BigQuery's NUMERIC holds every value of its type.
-pub(crate) fn decimal(unscaled: i128, data_type: DuckdbType) -> Result<Emitted, Refusal> {
-    numeric_fits(data_type)?;
+/// A known DECIMAL, refused unless the target holds every value of its type.
+pub(crate) fn decimal(
+    unscaled: i128,
+    data_type: DuckdbType,
+    limits: Limits,
+) -> Result<Emitted, Refusal> {
+    numeric_fits(data_type, limits)?;
     Ok(constant(Constant::Decimal(unscaled), data_type))
 }
 
-/// Whether BigQuery's NUMERIC, 29 digits before the point and 9 after, holds every value of `data_type`.
-pub(crate) fn numeric_fits(data_type: DuckdbType) -> Result<(), Refusal> {
+/// Whether the target holds every value of `data_type`: on BigQuery, whether NUMERIC, 29 digits before the point and 9 after, does.
+pub(crate) fn numeric_fits(data_type: DuckdbType, limits: Limits) -> Result<(), Refusal> {
+    if limits == Limits::ClickHouse {
+        return Ok(());
+    }
     match data_type {
         DuckdbType::Decimal { precision, scale }
             if scale <= NUMERIC_SCALE && precision - scale <= NUMERIC_INTEGER_DIGITS =>

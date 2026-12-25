@@ -339,7 +339,7 @@ impl Parser<'_> {
 
     fn inner_table_ref_unspanned(&mut self) -> Parsing<Expression> {
         let colon: Option<TableAlias> = self.alias_colon()?;
-        if self.kw("VALUES") {
+        if self.kw("VALUES") && self.char_at(1, '(') {
             let keyword: usize = self.at;
             let rows: Vec<Vec<Expression>> = self.values_rows()?;
             let alias: Option<TableAlias> = self.trailing_alias(colon)?;
