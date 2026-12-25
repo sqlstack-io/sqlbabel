@@ -704,9 +704,19 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             expected_reason: "DuckDB try_cast",
         },
         RefuseTestCase {
-            description: "a guard pattern with a class nested in a bracket, which RE2 reads as a literal bracket, leaves the guarded LIKE pattern unknown",
+            description: "a guard pattern with a class nested in a bracket, which RE2 reads as a literal bracket, refuses rather than deciding the guarded LIKE pattern",
             query: "WITH t(i,a,p) AS (VALUES (1,'[]\\abc','[]\\%')) SELECT a LIKE list_transform([p], lambda q: CASE WHEN q IS NULL OR regexp_full_match(q, '[[a]].*') THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1] AS r FROM t ORDER BY i",
-            expected_reason: "like pattern",
+            expected_reason: "regular expression",
+        },
+        RefuseTestCase {
+            description: "a class nested in a bracket, which only RE2 reads as a literal bracket",
+            query: "WITH t(i,s) AS (VALUES (1,'[a]')) SELECT regexp_matches(s, '[[a]]') AS r FROM t ORDER BY i",
+            expected_reason: "regular expression",
+        },
+        RefuseTestCase {
+            description: "a word boundary the regex crate reads in \\<, which RE2 reads as an angle bracket",
+            query: "WITH t(i,s) AS (VALUES (1,'<a')) SELECT regexp_matches(s, '\\<a') AS r FROM t ORDER BY i",
+            expected_reason: "regular expression",
         },
         RefuseTestCase {
             description: "DuckDB's catalog functions read DuckDB's own state",
