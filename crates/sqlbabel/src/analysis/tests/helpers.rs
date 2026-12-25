@@ -28,7 +28,7 @@ use sqlbabel_policy::policy::constants::EVIDENCE_FILE;
 use sqlbabel_policy::policy::constants::{PROJECT_UDF, SESSION_TIMEZONE_UTC};
 use sqlbabel_policy::policy::main::load_policy::load_policy;
 use sqlbabel_policy::policy::models::DivergenceMode;
-use sqlbabel_semantics::schemas::models::{FunctionLanguage, FunctionTraits};
+use sqlbabel_semantics::schemas::models::{FunctionLanguage, FunctionTraits, Holding};
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use sqlbabel_semantics::snowflake::typing::types::{
     ColumnSpec, FunctionReturns, FunctionSpec, Schema,
@@ -552,6 +552,32 @@ pub(crate) fn shop_conversion(sql: &str) -> Result<Converted, Vec<String>> {
         .next()
         .filter(|_| single)
         .ok_or(reasons)
+}
+
+/// The steps whose sites the conversion of `SELECT payload FROM events` places, its VARIANT column held as `holding`, or why it refuses.
+pub(crate) fn output_steps(holding: Holding) -> Result<Vec<String>, Vec<String>> {
+    let policy =
+        load_policy(&repository_root().join(EVIDENCE_FILE)).expect("repository policy loads");
+    let mut payload = ColumnSpec::new("PAYLOAD", SnowflakeType::SemiStructured);
+    payload.holding = holding;
+    let mut schema = Schema::default();
+    schema.relations.insert("EVENTS".to_owned(), vec![payload]);
+    let analysis = analyze(
+        "SELECT payload FROM events",
+        &builtin_catalogue(),
+        (&schema, &conversion_options(&policy, false)),
+    );
+    let refused: Vec<String> = analysis
+        .refusals
+        .iter()
+        .map(|refusal| refusal.reason.clone())
+        .collect();
+    let steps: Vec<String> = analysis
+        .conversions
+        .iter()
+        .flat_map(|converted| converted.step_sites.iter().map(|site| site.step.clone()))
+        .collect();
+    refused.is_empty().then_some(steps).ok_or(refused)
 }
 
 /// How many rows `sql` returns when converted and run on the shop rows, or why it does not.
