@@ -28,3 +28,10 @@ pub(crate) struct ClassTextTestCase {
     pub(crate) sql: &'static str,
     pub(crate) expected: &'static str,
 }
+
+pub(crate) struct ClassMembersTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) tuples: Vec<(u8, u8)>,
+    pub(crate) widths: crate::steps::models::WidthThresholds,
+    pub(crate) expected: Vec<(u8, u8)>,
+}

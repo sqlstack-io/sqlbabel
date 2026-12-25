@@ -16,3 +16,9 @@ pub const CLOSING: char = '/';
 pub const STEP_WRITERS: &[&str] = &["bigquery", "clickhouse", "databricks"];
 /// The function a writer's input calls in place of a site it lowers: the step id as a string, then the operands in the step's order.
 pub const STEP_CALL: &str = "sqlbabel_step";
+/// Where DuckDB's DECIMAL changes storage: 16, 32, 64 and 128 bits.
+pub const DUCKDB_WIDTHS: crate::steps::models::WidthThresholds =
+    crate::steps::models::WidthThresholds {
+        precision: &[4, 9, 18, 38],
+        scale: &[],
+    };

@@ -109,3 +109,15 @@ pub struct StepSite {
     /// Its operands, in the step's order.
     pub operands: Vec<SiteOperand>,
 }
+
+/// The `(precision, scale)` of each NUMBER operand of a step, in order, then of its result.
+pub type TypeTuple = Vec<(u8, u8)>;
+
+/// The precisions and scales at which a writer, or DuckDB, changes how it stores a NUMBER: a value up to a precision in `precision` is held one way and a value past it another.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WidthThresholds {
+    /// The precisions where storage changes.
+    pub precision: &'static [u8],
+    /// The scales where storage changes.
+    pub scale: &'static [u8],
+}
