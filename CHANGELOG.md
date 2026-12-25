@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.149.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.149.0...v0.149.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **blocks:** keep raise IDs stable across conversions that mark step sites ([#1018](https://github.com/sqlstack-io/sqlbabel/issues/1018)) ([80022c0](https://github.com/sqlstack-io/sqlbabel/commit/80022c0560782dee126bbca4fe800a3cae54c2b8))
+
 ## [0.149.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.148.0...v0.149.0) (2026-12-24)
 
 
