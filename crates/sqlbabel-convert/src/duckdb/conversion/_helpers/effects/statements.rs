@@ -15,7 +15,7 @@ use crate::duckdb::conversion::_helpers::effects::tables::{
 };
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::queries::relations::{add_source, sourced};
-use crate::duckdb::conversion::_helpers::support::scope::{Scope, Site};
+use crate::duckdb::conversion::_helpers::support::scope::{Limits, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, node_kind, outside, refused, understood,
@@ -133,6 +133,7 @@ pub(crate) fn value(
             outputs: false,
             options,
             aggregates: false,
+            limits: Limits::default(),
         },
     )
 }

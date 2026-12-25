@@ -85,6 +85,36 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "CAST(arrayMap((`v`) -> CAST(multiply(`v`, CAST(2 AS Nullable(Int32))) AS Nullable(Int32)), arrayFilter((`v`) -> ifNull((`v` > CAST(1 AS Nullable(Int32))), 0), `src`.`x`)) AS Array(Nullable(Int32)))",
         },
         ConvertTestCase {
+            description: "a lambda over a list of input columns checks its body against each row's known items",
+            query: "WITH t(i,x,y) AS (VALUES (1,1,2),(2,3,NULL)) SELECT list_transform([x, y], lambda v, n: v * n) AS r FROM t ORDER BY i",
+            expected_sql: "[`src`.`x`, `src`.`y`], arrayMap(n -> toInt64(n), arrayEnumerate([`src`.`x`, `src`.`y`])))",
+        },
+        ConvertTestCase {
+            description: "a CASE raises the reader's error on exactly the rows that reach its ELSE",
+            query: "WITH t(i,p) AS (VALUES (1,'a'),(2,NULL),(3,'b')) SELECT CASE WHEN p IS NULL THEN 'none' WHEN p = 'a' THEN p ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END AS r FROM t ORDER BY i",
+            expected_sql: "if(throwIf(NOT (ifNull(",
+        },
+        ConvertTestCase {
+            description: "a CASE raises the reader's error in a WHEN only where no earlier WHEN holds",
+            query: "WITH t(i,p) AS (VALUES (1,'a'),(2,'b')) SELECT CASE WHEN p = 'a' THEN p WHEN p = 'b' THEN CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") ELSE 'c' END AS r FROM t ORDER BY i",
+            expected_sql: " AND NOT (ifNull(",
+        },
+        ConvertTestCase {
+            description: "a guarded read of a column keeps the column's known values, so a pattern read through it is checked",
+            query: "WITH t(i,s,p) AS (VALUES (1,'abc','a.*'),(2,'abc','b')) SELECT regexp_full_match(s, list_transform([p], lambda q: CASE WHEN q IS NULL OR q <> '' THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1]) AS r FROM t ORDER BY i",
+            expected_sql: "toBool(match(`src`.`s`, concat(",
+        },
+        ConvertTestCase {
+            description: "a guard over a constant list raises per row, where ClickHouse would fold it once and raise with no row",
+            query: "WITH t(i,a) AS (VALUES (1,'x')) SELECT list_transform(['bad'], lambda q: CASE WHEN q IS NULL OR regexp_full_match(q, '[a-z]') THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1] AS r FROM t ORDER BY i",
+            expected_sql: "materialize([CAST('bad' AS Nullable(String))])",
+        },
+        ConvertTestCase {
+            description: "a pattern the guard raises on is no pattern the regular expression reads, so it needs no check",
+            query: "WITH t(i,a,p) AS (VALUES (1,'a','a.*'),(2,'a','a[')) SELECT regexp_full_match(a, list_transform([p], lambda q: CASE WHEN q IS NULL OR regexp_full_match(q, '[a-z.*]+') THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1]) AS r FROM t ORDER BY i",
+            expected_sql: "toBool(match(`src`.`a`, concat(",
+        },
+        ConvertTestCase {
             description: "list_reduce without a seed starts from the first element and folds the rest",
             query: "WITH t(i,x) AS (VALUES (1,[1,2,3])) SELECT list_reduce(x, lambda a, b: a + b) AS r FROM t ORDER BY i",
             expected_sql: "CAST(arrayFold((`a`, `b`) -> CAST(CAST(plus(`a`, `b`) AS Nullable(Int32)) AS Nullable(Int32)), arraySlice(`src`.`x`, 2), `src`.`x`[1]) AS Nullable(Int32))",
@@ -259,6 +289,31 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             query: "SELECT * FROM range(5, 0, -2) ORDER BY ALL",
             expected_sql: "(SELECT CAST(5 AS Nullable(Int64)) AS `range` UNION ALL SELECT CAST(3 AS Nullable(Int64)) AS `range` UNION ALL SELECT CAST(1 AS Nullable(Int64)) AS `range`) AS `src`",
         },
+        ConvertTestCase {
+            description: "a star with EXCLUDE and REPLACE keeps the other columns in input order, a replaced one in its place under the replacement's name",
+            query: "WITH t(i,X,y) AS (VALUES (1,2,3)) SELECT * EXCLUDE (I) REPLACE (X + 1 AS x) FROM t ORDER BY ALL",
+            expected_sql: "SELECT CAST(plus(`src`.`X`, CAST(1 AS Nullable(Int32))) AS Nullable(Int32)) AS `x`, `src`.`y` AS `y` FROM",
+        },
+        ConvertTestCase {
+            description: "json of a text DuckDB prints back as written is that JSON constant",
+            query: r#"WITH t(i,v) AS (VALUES (1,json('{"arr":[10,{"c":"x"}]}')),(2,CAST(NULL AS JSON))) SELECT v AS r FROM t ORDER BY i"#,
+            expected_sql: r#"CAST('{"arr":[10,{"c":"x"}]}' AS Nullable(String)) AS `v`"#,
+        },
+        ConvertTestCase {
+            description: "an integer past 64 bits is a HUGEINT, which ClickHouse's Int128 holds",
+            query: "WITH t(i,x) AS (VALUES (1,170141183460469231731687303715884105727)) SELECT x AS r FROM t ORDER BY i",
+            expected_sql: "CAST('170141183460469231731687303715884105727' AS Nullable(Int128)) AS `x`",
+        },
+        ConvertTestCase {
+            description: "a decimal with more digits after the point than BigQuery's NUMERIC holds is a ClickHouse decimal of its own type",
+            query: "WITH t(i,x) AS (VALUES (1,1.23456789012345678)) SELECT x AS r FROM t ORDER BY i",
+            expected_sql: "CAST('1.23456789012345678' AS Nullable(Decimal(18, 17))) AS `x`",
+        },
+        ConvertTestCase {
+            description: "an input whose star casts a column of UNION ALL rows holds each cell cast",
+            query: r#"WITH "INPUT" AS (SELECT * REPLACE (CAST("ORDINAL" AS DECIMAL(1,0)) AS "ORDINAL") FROM (SELECT 1 AS "ORDINAL", 'a' AS "G" UNION ALL SELECT 2, NULL)) SELECT "INPUT"."G" AS "G" FROM "INPUT" ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST"#,
+            expected_sql: "(SELECT CAST('1' AS Nullable(Decimal(1, 0))) AS `ORDINAL`, CAST('a' AS Nullable(String)) AS `G` UNION ALL SELECT CAST('2' AS Nullable(Decimal(1, 0))) AS `ORDINAL`, CAST(NULL AS Nullable(String)) AS `G`) AS `src` ORDER BY `src`.`ORDINAL` ASC NULLS LAST",
+        },
     ];
     for test_case in test_cases {
         let result = analyze_clickhouse(test_case.query);
@@ -273,6 +328,21 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
 #[test]
 fn given_unproven_inputs_when_converting_then_refuse() {
     let test_cases = [
+        RefuseTestCase {
+            description: "DuckDB casts a UNION ALL column after unifying its types, which casting each cell would skip",
+            query: r#"WITH "INPUT" AS (SELECT * REPLACE (CAST("X" AS VARCHAR) AS "X") FROM (SELECT 1 AS "ORDINAL", 1 AS "X" UNION ALL SELECT 2, 0.5)) SELECT "INPUT"."X" AS "X" FROM "INPUT" ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST"#,
+            expected_reason: "fixture",
+        },
+        RefuseTestCase {
+            description: "json prints -0 as 0, so the text as written is not the constant",
+            query: "WITH t(i,v) AS (VALUES (1,json('[-0]'))) SELECT v AS r FROM t ORDER BY i",
+            expected_reason: "JSON spelling",
+        },
+        RefuseTestCase {
+            description: "json drops the space between tokens, so the text as written is not the constant",
+            query: r#"WITH t(i,v) AS (VALUES (1,json('{"a": 1}'))) SELECT v AS r FROM t ORDER BY i"#,
+            expected_reason: "JSON spelling",
+        },
         RefuseTestCase {
             description: "age reads the current time, which a recorded result cannot repeat",
             query: "WITH t(i,x) AS (VALUES (1,TIMESTAMP '2020-01-01 10:00:00')) SELECT age(x) AS r FROM t ORDER BY i",
@@ -367,6 +437,56 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "the engines' zone data differ for many zones outside 1971 to 2026, as for 1901 in Amsterdam",
             query: "WITH t(i,x) AS (VALUES (1,TIMESTAMPTZ '1901-06-01 00:00:00+00')) SELECT x AT TIME ZONE 'Europe/Amsterdam' AS r FROM t ORDER BY i",
             expected_reason: "time zone",
+        },
+        RefuseTestCase {
+            description: "a lambda body is checked against the known items of a written list, here one past INTEGER",
+            query: "WITH t(i,x) AS (VALUES (1,2147483647)) SELECT list_transform([x], lambda v: v + 1) AS r FROM t ORDER BY i",
+            expected_reason: "integer overflow",
+        },
+        RefuseTestCase {
+            description: "a written list's items must share one type, which DuckDB would otherwise unify",
+            query: "WITH t(i,x,y) AS (VALUES (1,1,CAST(2 AS BIGINT))) SELECT list_transform([x, y], lambda v: v) AS r FROM t ORDER BY i",
+            expected_reason: "lambda list",
+        },
+        RefuseTestCase {
+            description: "a written list's computed item has no known value to check the body against",
+            query: "WITH t(i,x) AS (VALUES (1,1)) SELECT list_transform([x + 1], lambda v: v) AS r FROM t ORDER BY i",
+            expected_reason: "lambda list",
+        },
+        RefuseTestCase {
+            description: "a lambda whose CASE returns more than its parameter has no known values",
+            query: "WITH t(i,s,p) AS (VALUES (1,'abc','a')) SELECT regexp_full_match(s, list_transform([p], lambda q: CASE WHEN q <> '' THEN q || '.*' ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1]) AS r FROM t ORDER BY i",
+            expected_reason: "literal",
+        },
+        RefuseTestCase {
+            description: "a raise under a test that reads no column, which ClickHouse would raise once for the whole query",
+            query: "WITH t(i,p) AS (VALUES (1,'a')) SELECT CASE WHEN 1 = 2 THEN CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") ELSE p END AS r FROM t ORDER BY i",
+            expected_reason: "case",
+        },
+        RefuseTestCase {
+            description: "an integer cast of text without a site id is no reader raise",
+            query: "WITH t(i,p) AS (VALUES (1,'a')) SELECT CASE WHEN p = 'a' THEN p ELSE CAST(CAST('12' AS INTEGER) AS \"NULL\") END AS r FROM t ORDER BY i",
+            expected_reason: "custom type",
+        },
+        RefuseTestCase {
+            description: "an inverted guard returns the pattern it would raise on, which the check then reads",
+            query: "WITH t(i,a,p) AS (VALUES (1,'a','a.*'),(2,'a','a[')) SELECT regexp_full_match(a, list_transform([p], lambda q: CASE WHEN NOT (q IS NULL OR regexp_full_match(q, '[a-z.*]+')) THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1]) AS r FROM t ORDER BY i",
+            expected_reason: "regular expression",
+        },
+        RefuseTestCase {
+            description: "a guard whose pattern is computed stays refused",
+            query: "WITH t(i,a,p) AS (VALUES (1,'a','a.*'),(2,'a','a[')) SELECT regexp_full_match(a, list_transform([p], lambda q: CASE WHEN q IS NULL OR regexp_full_match(q, '[a-z.*' || ']+') THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1]) AS r FROM t ORDER BY i",
+            expected_reason: "literal",
+        },
+        RefuseTestCase {
+            description: "a guard over non-ASCII text is unknown, since RE2's classes and the regex crate's differ there",
+            query: "WITH t(i,a,p) AS (VALUES (1,'a','a.*'),(2,'a','é[')) SELECT regexp_full_match(a, list_transform([p], lambda q: CASE WHEN q IS NULL OR regexp_full_match(q, '[a-z.*]+') THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1]) AS r FROM t ORDER BY i",
+            expected_reason: "regular expression",
+        },
+        RefuseTestCase {
+            description: "a guard testing text other than its parameter is unknown",
+            query: "WITH t(i,a,p) AS (VALUES (1,'a','a.*'),(2,'a','a[')) SELECT regexp_full_match(a, list_transform([p], lambda q: CASE WHEN q IS NULL OR regexp_full_match('a', '[a-z.*]+') THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1]) AS r FROM t ORDER BY i",
+            expected_reason: "regular expression",
         },
         RefuseTestCase {
             description: "DuckDB 2 rejects the deprecated arrow form of a lambda",
@@ -582,6 +702,21 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "DuckDB's TRY_CAST reads '-0' as an unsigned zero, which ClickHouse reads as NULL",
             query: "WITH t(i,s) AS (VALUES (1,'-0')) SELECT TRY_CAST(s AS UTINYINT) AS r FROM t ORDER BY i",
             expected_reason: "DuckDB try_cast",
+        },
+        RefuseTestCase {
+            description: "a guard pattern with a class nested in a bracket, which RE2 reads as a literal bracket, refuses rather than deciding the guarded LIKE pattern",
+            query: "WITH t(i,a,p) AS (VALUES (1,'[]\\abc','[]\\%')) SELECT a LIKE list_transform([p], lambda q: CASE WHEN q IS NULL OR regexp_full_match(q, '[[a]].*') THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1] AS r FROM t ORDER BY i",
+            expected_reason: "regular expression",
+        },
+        RefuseTestCase {
+            description: "a class nested in a bracket, which only RE2 reads as a literal bracket",
+            query: "WITH t(i,s) AS (VALUES (1,'[a]')) SELECT regexp_matches(s, '[[a]]') AS r FROM t ORDER BY i",
+            expected_reason: "regular expression",
+        },
+        RefuseTestCase {
+            description: "a word boundary the regex crate reads in \\<, which RE2 reads as an angle bracket",
+            query: "WITH t(i,s) AS (VALUES (1,'<a')) SELECT regexp_matches(s, '\\<a') AS r FROM t ORDER BY i",
+            expected_reason: "regular expression",
         },
         RefuseTestCase {
             description: "DuckDB's catalog functions read DuckDB's own state",
@@ -807,6 +942,20 @@ fn given_step_calls_when_converting_then_only_those_a_site_table_placed_are_lowe
             query: "WITH t(i,v) AS (VALUES (1,'{\"b\":1}'::JSON)) SELECT sqlbabel_step('snowflake.json_output', v, 'g#?: a') AS r FROM t ORDER BY i",
             placed: true,
             expected_mention: "'g#?: a') = 0, CASE WHEN position(o, '\\\\u00') = 0",
+        },
+        StepCallTestCase {
+            writer: Dialect::ClickHouse,
+            description: "a step a star REPLACE applies to an output column of the query it reads lowers over that column's item, which keeps the query's order",
+            query: r#"SELECT * REPLACE (sqlbabel_step('snowflake.array_size', "R") AS "R") FROM (WITH t(i,j) AS (VALUES (1,'[1,2]'::JSON),(2,NULL)) SELECT i AS "I", j AS "R" FROM t ORDER BY i) AS "_sqlbabel_output""#,
+            placed: true,
+            expected_mention: "SELECT `src`.`i` AS `I`, CAST(if(JSONType((`src`.`j`)) = 'Array', toDecimal32(JSONLength((`src`.`j`)), 0), NULL) AS Nullable(Decimal(9, 0))) AS `R` FROM",
+        },
+        StepCallTestCase {
+            writer: Dialect::ClickHouse,
+            description: "ORDER BY ALL of the query a step wraps orders by the column before the step, which the lowered item no longer is",
+            query: r#"SELECT * REPLACE (sqlbabel_step('snowflake.array_size', "R") AS "R") FROM (WITH t(i,j) AS (VALUES (1,'[1,2]'::JSON),(2,NULL)) SELECT i AS "I", j AS "R" FROM t ORDER BY ALL) AS "_sqlbabel_output""#,
+            placed: true,
+            expected_mention: "DuckDB step output",
         },
         StepCallTestCase {
             writer: Dialect::ClickHouse,

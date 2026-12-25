@@ -15,6 +15,7 @@ from scripts.compatibility._helpers.receipts import (
     control_receipt,
     digest,
     fingerprint,
+    frozen_target,
     observations,
     payload,
     replay_controls,
@@ -24,8 +25,10 @@ from scripts.compatibility._helpers.receipts import (
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
 from scripts.compatibility._helpers.route_rows import (
+    call,
     cell_output_site,
     closed_sites,
+    closing,
     compare_rows,
     effect_key,
     effect_receipts,
@@ -47,8 +50,10 @@ from scripts.compatibility.constants import (
     ALLOW_OPTION,
     ALLOWED,
     ARRAY,
+    BIGQUERY,
     CANDIDATE,
     CASE_MAPPING,
+    CLICKHOUSE,
     CLOCK,
     CLOSED_SETUP,
     CURRENT_TIME,
@@ -70,10 +75,15 @@ from scripts.compatibility.constants import (
     REVIEWED_NUMERIC_RANGE,
     REVIEWED_PERCENTILE,
     REVIEWED_SORT,
+    ROUTE_PROFILES,
     ROWS,
     SHAPE_ONLY,
     SNOWFLAKE,
+    STEP_CALL,
+    STEP_GUARD,
+    STEPPED_GUARDS,
     SUPPLEMENT,
+    THROW_IF,
     UNPROVED,
     UTC,
     UTC_ASSUMPTION,
@@ -136,8 +146,8 @@ def _gap(
 
 def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
     """Keep only unaffected uses of reviewed policy edits."""
-    current: Row = tomllib.loads(path.read_text())["divergences"]
-    historical: Row = tomllib.loads(frozen.decode())["divergences"]
+    current: Row = tomllib.loads(path.read_text()).get("divergences", {})
+    historical: Row = tomllib.loads(frozen.decode()).get("divergences", {})
     rules: Row = {k: rule for k, rule in current.items() if historical.get(k) == rule}
     for name, before, after, uses in (
         ("percentile_interpolation", FROZEN_PERCENTILE, REVIEWED_PERCENTILE, [["fn:MEDIAN"]]),
@@ -230,10 +240,35 @@ def _errored_site(*, row: Row, program: Row, raised: str | None) -> str | None:
         shared is None
         or raised is None
         or f"CAST('{raised}' AS INTEGER)" not in sql
-        or f"RAISE_ERROR('{raised}')" not in program.get("sql", "")
+        or not _raises(message=raised, program=program)
     ):
         return None
     return shared[0]
+
+
+def _raises(*, message: str, program: Row) -> bool:
+    """Whether a program raises `message` itself: on ClickHouse as a throwIf message."""
+    sql: str = program.get("sql", "")
+    if program.get("profile") != ROUTE_PROFILES[CLICKHOUSE]:
+        return f"RAISE_ERROR('{message}')" in sql
+    text: str = message.replace("\\", "\\\\").replace("'", "\\'")
+    return sql.count(f"'{text}'") == sql.count(f", '{text}')") > 0 and THROW_IF in sql
+
+
+def _stepped_guards(*, row: Row, program: Row, target: str, proven: frozenset[str]) -> list[str]:
+    """Guard tags a proven step's call passes and the program raises, covered by its proof."""
+    sql: str = row["conversion"].get("step_sql", {}).get(target, "")
+    tags: set[str] = set()
+    for start in (match.start() for match in re.finditer(re.escape(STEP_CALL + "("), sql)):
+        end: int = closing(text=sql, start=start + len(STEP_CALL))
+        arguments: list[str] = call(expr=sql[start : end + 1], name=STEP_CALL) or []
+        if not arguments or arguments[0].strip("'") not in proven:
+            continue
+        for argument in arguments[1:]:
+            guard: re.Match[str] | None = re.fullmatch(STEP_GUARD, argument)
+            if guard and _raises(message=argument[1:-1], program=program):
+                tags.add(guard[1])
+    return sorted(tags)
 
 
 def _wrapped_site(row: Row) -> str | None:
@@ -274,7 +309,7 @@ def _guard_gap(
         pattern: str = rf"CAST\('([^']*#{re.escape(tag)}:[^']*)' AS INTEGER\)"
         messages: list[str] = re.findall(pattern, conversion["sql"])
         if not messages or any(
-            f"RAISE_ERROR('{message}')" not in program["sql"] for message in messages
+            not _raises(message=message, program=program) for message in messages
         ):
             return "guard_transfer_unproved"
         if any(message not in proof for message in messages):
@@ -294,14 +329,18 @@ def _observed_trigger(*, link: Row, observed: str, receipt: Row) -> Row:
 
 
 def _policies(*, root: Path, target: str, suffix: str) -> tuple[Row, Row]:
+    """Each leg's rules beside their frozen versions; a later target's are its current ones."""
+    writer: Path = Path(f"crates/sqlbabel-policy/policy-duckdb{suffix}.toml")
     return (
         _unchanged_rules(
             path=Path("crates/sqlbabel-policy/policy.toml"),
             frozen=payload(root=root, name="reader/policy.toml"),
         ),
         _unchanged_rules(
-            path=Path(f"crates/sqlbabel-policy/policy-duckdb{suffix}.toml"),
-            frozen=payload(root=root, name=f"{target}/policy.toml"),
+            path=writer,
+            frozen=payload(root=root, name=f"{target}/policy.toml")
+            if frozen_target(root=root, target=target)
+            else writer.read_bytes(),
         ),
     )
 
@@ -325,7 +364,8 @@ def _policy_gap(
         output_site=_array_output_site(
             row=row, program=program, observed=observed, raised=link.get(RAISED)
         ),
-        closed=closed_sites(row=row, program=program, observed=observed),
+        closed=closed_sites(row=row, program=program, observed=observed)
+        | set(link.get(STEPPED_GUARDS, ())),
     )
     if guard:
         return guard
@@ -464,7 +504,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
     if index["policy_sha256"] != digest(Path("crates/sqlbabel-policy/policy.toml").read_bytes()):
         raise InputMismatch("stale reader policy")
     writer: Row = json.loads((directory / f"native-{target}.json").read_bytes())["writer"]
-    suffix: str = "-databricks" if target == DATABRICKS else ""
+    suffix: str = "" if target == BIGQUERY else f"-{target}"
     if (
         writer["target"] != target
         or writer["policy_sha256"]
@@ -475,14 +515,22 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
     rules: tuple[Row, Row] = _policies(root=root, target=target, suffix=suffix)
     receipts: dict[str, Row] = {r["key"]: r for r in observations(root=root, target=target)}
     programs: dict[tuple[str, str], Row] = {}
-    for record in payload(root=root, name=f"{target}/programs.jsonl").splitlines():
+    frozen: bool = frozen_target(root=root, target=target)
+    for record in (
+        payload(root=root, name=f"{target}/programs.jsonl").splitlines() if frozen else []
+    ):
         old: Row = json.loads(record)
         programs[old["mode"], old["ref"]] = old.get("result") or {}
     extra: dict[tuple[str, str, str], list[Row]] = supplements(root=root, target=target)
     hashes: dict[str, str] = {key: r["metadata_sha256"] for key, r in receipts.items()}
     cases: dict[tuple[str, str], Row] = {}
+    proven: frozenset[str] = proven_steps(
+        pins=tomllib.loads(Path("evidence.toml").read_text())["pins"], target=target
+    )
     setups: dict[tuple[str, str], Row] = (
-        setup_programs(directory / "reader-contracts.jsonl") if target == DATABRICKS else {}
+        setup_programs(contracts=directory / "reader-contracts.jsonl", target=target)
+        if target in (DATABRICKS, CLICKHOUSE)
+        else {}
     )
     observations_by_sql: dict[tuple[str, str, str], Row] = backfill(root=root, target=target)
     controls: dict[tuple[str, str, str], list[Row]] = route_controls(target)
@@ -500,7 +548,12 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                 raise InputMismatch(f"stale route: {row['ref']}")
             identity: tuple[str, str] = row["mode"], row["ref"]
             if identity in setups and not row["effect"]:
-                link = setup_link(link=link, program=setups[identity])
+                link = {
+                    **setup_link(link=link, program=setups[identity]),
+                    STEPPED_GUARDS: _stepped_guards(
+                        row=row, program=setups[identity], target=target, proven=proven
+                    ),
+                }
             replay, link, supplemental = _replay_inputs(
                 connection=connection,
                 row=row,
@@ -585,7 +638,9 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         "method": "composed",
         "engine": duckdb.__version__,
         "reader_links_sha256": digest(links.read_bytes()),
-        "historical_writer_policy_sha256": digest(payload(root=root, name=f"{target}/policy.toml")),
+        "historical_writer_policy_sha256": digest(payload(root=root, name=f"{target}/policy.toml"))
+        if frozen
+        else None,
         "writer": writer,
         "pin": pin,
         "required_obligations": obligation_diff(root=root, index=index),

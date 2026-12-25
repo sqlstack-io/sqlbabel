@@ -1,3 +1,4 @@
+pub(crate) mod guard_tests;
 pub(crate) mod guards;
 pub(crate) mod javascript;
 pub(crate) mod scope;

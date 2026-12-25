@@ -13,8 +13,9 @@ from scripts.compatibility._helpers.compose import (
     _observed_trigger,
     _policy_gap,
     _replay_inputs,
+    _stepped_guards,
 )
-from scripts.compatibility._helpers.receipts import digest
+from scripts.compatibility._helpers.receipts import control_receipt, digest, fingerprint
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_rows import (
     _cell,
@@ -27,9 +28,16 @@ from scripts.compatibility._helpers.route_rows import (
     reviewed_warning,
     same_rows,
 )
-from scripts.compatibility.constants import SORTED_KEYS_HEAD, SORTED_KEYS_TAIL, SUPPLEMENT
+from scripts.compatibility.constants import (
+    CLICKHOUSE,
+    ROUTE_PROFILES,
+    SORTED_KEYS_HEAD,
+    SORTED_KEYS_TAIL,
+    SUPPLEMENT,
+)
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
+    ClickhouseNanTestCase,
     RouteArrayTestCase,
     RouteCellTestCase,
     RouteDifferenceTestCase,
@@ -44,10 +52,12 @@ from tests.unit.scripts.compatibility._test_types import (
     RoutePairTestCase,
     RoutePolicyTestCase,
     RouteQuotientTestCase,
+    RouteRaiseTestCase,
     RouteReplayTestCase,
     RouteShapeTestCase,
     RouteSortedKeysTestCase,
     RouteSourceTestCase,
+    RouteSteppedGuardTestCase,
     RouteStepTestCase,
     RouteTriggerTestCase,
     RouteVectorTestCase,
@@ -852,6 +862,10 @@ def test_given_nested_results_when_comparing_then_preserve_width_order_and_types
         RouteDifferenceTestCase("default", "default", "a", "b", None),
         RouteDifferenceTestCase("changed DuckDB rows", "allowed", "c", "b", None),
         RouteDifferenceTestCase("changed target receipt", "allowed", "a", "c", None),
+        RouteDifferenceTestCase(
+            "ClickHouse default", "default", "a", "b", "rounding", "clickhouse"
+        ),
+        RouteDifferenceTestCase("changed ClickHouse rows", "default", "c", "b", None, "clickhouse"),
     ),
     ids=lambda case: case.description,
 )
@@ -866,7 +880,7 @@ def test_given_reviewed_difference_when_replayed_then_only_exact_opt_in_rows_are
         "order": "Ordered",
         "conversion": {"sql": "SELECT 0.1 + 0.2", "provenance": {"divergences": {}}},
     }
-    link: Row = {"writer": {"target": "bigquery"}, "program": {"divergences": {}}}
+    link: Row = {"writer": {"target": test_case.target}, "program": {"divergences": {}}}
     key: str = difference_key(
         row=row, link=link, receipt={"metadata_sha256": "b"}, middle="a", observed="reader_mismatch"
     )
@@ -879,6 +893,28 @@ def test_given_reviewed_difference_when_replayed_then_only_exact_opt_in_rows_are
         observed="reader_mismatch",
     )
     assert warning == test_case.expected_warning
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ClickhouseNanTestCase("signed NaN", "Nullable(Float64)", "-nan", "nan"),
+        ClickhouseNanTestCase("negative infinity", "Float64", "-inf", "-inf"),
+        ClickhouseNanTestCase("text", "String", "-nan", "-nan"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_clickhouse_nan_when_building_its_receipt_then_compare_it_as_nan(
+    test_case: ClickhouseNanTestCase,
+) -> None:
+    result: Row = {
+        "target": "clickhouse",
+        "columns": [{"name": "R", "type_text": test_case.type_text}],
+        "rows": [[test_case.cell]],
+    }
+    receipt: Row = control_receipt(result=result, source="source")
+    assert receipt[SUPPLEMENT]["rows"] == [[test_case.expected_cell]]
+    assert receipt["sha256"] == fingerprint(result)
 
 
 @pytest.mark.parametrize(
@@ -1000,6 +1036,34 @@ RAISED_READER: str = f"SELECT CAST('{RAISED}' AS INTEGER)"
             RAISED_READER,
             "review_error_vs_error",
             "42601",
+        ),
+        RouteErrorTestCase(
+            "ClickHouse raises the source's own code by throwIf",
+            "clickhouse",
+            "",
+            f"Code: 395. DB::Exception: {RAISED}: while executing 'FUNCTION throwIf(x)'. "
+            "(FUNCTION_THROW_IF_VALUE_IS_NON_ZERO) (version 26.1.12.23 (official build))",
+            RAISED_READER,
+            "matching_error",
+        ),
+        RouteErrorTestCase(
+            "ClickHouse raises another Snowflake code by throwIf",
+            "clickhouse",
+            "",
+            "Code: 395. DB::Exception: sqlbabel:100038#0123456789ab: Numeric value is not "
+            "recognized: while executing 'FUNCTION throwIf(x)'. "
+            "(FUNCTION_THROW_IF_VALUE_IS_NON_ZERO) (version 26.1.12.23 (official build))",
+            RAISED_READER,
+            "review_error_vs_error",
+        ),
+        RouteErrorTestCase(
+            "a ClickHouse error that only quotes the code",
+            "clickhouse",
+            "",
+            f"Code: 44. DB::Exception: {RAISED}: while executing 'FUNCTION match(x)'. "
+            "(ILLEGAL_COLUMN) (version 26.1.12.23 (official build))",
+            RAISED_READER,
+            "review_error_vs_error",
         ),
         RouteErrorTestCase(
             "BigQuery raises the source's own code",
@@ -1216,6 +1280,82 @@ def test_given_a_raised_reader_error_when_composing_then_the_observation_trigger
         row=reader, link={"program": {}}, previous=None, observed=test_case.observed, rules=({}, {})
     )
     assert gap == test_case.expected_policy_gap
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteRaiseTestCase(
+            "a throwIf message carries the guard",
+            f"SELECT toBool(throwIf(x > 1, '{RAISED}'))",
+            "guard_trigger_unproved",
+        ),
+        RouteRaiseTestCase(
+            "the message as data raises nothing",
+            f"SELECT throwIf(x > 1, 'other'), '{RAISED}'",
+            "guard_transfer_unproved",
+        ),
+        RouteRaiseTestCase(
+            "another engine's raise is no ClickHouse raise",
+            f"SELECT RAISE_ERROR('{RAISED}')",
+            "guard_transfer_unproved",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_clickhouse_program_when_composing_then_its_guard_transfers_through_throw_if(
+    test_case: RouteRaiseTestCase,
+) -> None:
+    conversion: Row = {
+        "raises": {SITE: []},
+        "sql": f"SELECT CAST(CAST('{RAISED}' AS INTEGER) AS \"NULL\")",
+    }
+    program: Row = {"sql": test_case.program, "profile": ROUTE_PROFILES[CLICKHOUSE]}
+    assert (
+        _guard_gap(conversion=conversion, program=program, proof={}) == test_case.expected_guard_gap
+    )
+
+
+STEP_MESSAGE: str = "sqlbabel: value #0123456789ab: out of range"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteSteppedGuardTestCase(
+            "a proven step's raised guard is covered",
+            "snowflake.array_contains",
+            f"SELECT throwIf(x > 1, '{STEP_MESSAGE}')",
+            ["0123456789ab"],
+        ),
+        RouteSteppedGuardTestCase(
+            "an unproven step covers nothing",
+            "snowflake.json_output",
+            f"SELECT throwIf(x > 1, '{STEP_MESSAGE}')",
+            [],
+        ),
+        RouteSteppedGuardTestCase(
+            "a guard the program never raises is not covered",
+            "snowflake.array_contains",
+            f"SELECT throwIf(x > 1, 'other'), '{STEP_MESSAGE}'",
+            [],
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_stepped_guard_when_composing_then_only_a_proven_raised_guard_closes(
+    test_case: RouteSteppedGuardTestCase,
+) -> None:
+    step_sql: str = f"SELECT sqlbabel_step('{test_case.step}', has(a, 1), '{STEP_MESSAGE}')"
+    row: Row = {"conversion": {"step_sql": {CLICKHOUSE: step_sql}}}
+    program: Row = {"sql": test_case.program, "profile": ROUTE_PROFILES[CLICKHOUSE]}
+    tags: list[str] = _stepped_guards(
+        row=row,
+        program=program,
+        target=CLICKHOUSE,
+        proven=frozenset({"snowflake.array_contains"}),
+    )
+    assert tags == test_case.expected_tags
 
 
 @pytest.mark.parametrize(

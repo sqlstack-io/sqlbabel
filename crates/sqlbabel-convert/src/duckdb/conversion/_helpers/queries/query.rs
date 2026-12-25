@@ -26,7 +26,9 @@ use crate::duckdb::conversion::_helpers::queries::relations::{
     holds_kind, relations, values, with_clause,
 };
 use crate::duckdb::conversion::_helpers::queries::set_operations::set_operation;
-use crate::duckdb::conversion::_helpers::support::scope::{Columns, Grouping, Scope, Site, Source};
+use crate::duckdb::conversion::_helpers::support::scope::{
+    Columns, Grouping, Limits, Scope, Site, Source,
+};
 use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, bare_column, field, flag, identifier, list, node_kind, outside, refused, understood,
@@ -239,6 +241,7 @@ fn select(
         outputs: false,
         options,
         aggregates: true,
+        limits: Limits::default(),
     };
     let (outputs, keyed, unnested) = projection(select, payload, site, final_output)?;
     if outputs.is_empty() {
@@ -282,6 +285,7 @@ fn select(
         outputs: false,
         options,
         aggregates: false,
+        limits: Limits::default(),
     };
     let mut filters = reading.filters;
     if let Some(filter) = clause(select, "where_clause")? {
@@ -372,6 +376,7 @@ fn select(
         outputs: true,
         options,
         aggregates: true,
+        limits: Limits::default(),
     };
     sql.push_str(&distinct_on(select, sorting, !filters.is_empty())?);
     sql.push_str(&percent_limit(select, sorting, !filters.is_empty())?);
@@ -1215,6 +1220,7 @@ pub(crate) fn fixture_cte(
         outputs: false,
         options,
         aggregates: false,
+        limits: Limits::default(),
     };
     let mut names: Vec<String> = Vec::new();
     let mut rows: Vec<Vec<Emitted>> = Vec::new();

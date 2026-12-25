@@ -448,12 +448,14 @@ fn absolute(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
             crate::duckdb::conversion::_helpers::expressions::literals::integer_value(
                 value.abs(),
                 data_type,
+                site.limits,
             )
         }
         (Some(Constant::Decimal(value)), data_type @ DuckdbType::Decimal { .. }) => {
             crate::duckdb::conversion::_helpers::expressions::literals::decimal(
                 value.abs(),
                 data_type,
+                site.limits,
             )
         }
         (Some(Constant::Double(value)), _) => {
@@ -681,6 +683,7 @@ fn factorial(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
         return crate::duckdb::conversion::_helpers::expressions::literals::integer_value(
             (1..=value).product(),
             DuckdbType::Hugeint,
+            site.limits,
         );
     }
     site.log.divergence(INT64_RAISE_DIVERGENCE, name);

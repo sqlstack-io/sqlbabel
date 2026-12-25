@@ -1,6 +1,7 @@
 //! DuckDB's pattern matching written as BigQuery matches alike: LIKE, ILIKE, GLOB, SIMILAR TO and the regular-expression functions, all RE2 on both engines.
 
 use std::iter::Peekable;
+use std::num::IntErrorKind;
 use std::str::Chars;
 
 use serde_json::Value;
@@ -16,7 +17,9 @@ use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, refused_function, understood,
 };
-use crate::duckdb::conversion::constants::{ILIKE_KIND, PATTERN_QUOTE_DIVERGENCE, TEXT_RULE};
+use crate::duckdb::conversion::constants::{
+    ILIKE_KIND, PATTERN_QUOTE_DIVERGENCE, RE2_REPEAT_LIMIT, TEXT_RULE,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
 /// The highest group number DuckDB's regexp_extract takes.
@@ -440,6 +443,57 @@ pub(crate) fn options_of(
         .rev()
         .find(|option| matches!(option, 'c' | 'i'));
     Ok(insensitive == Some('i'))
+}
+
+/// Whether a known pattern is of the syntax RE2 and the regex crate read alike: no class set operators, which RE2 reads as literals, no nested class or `\<` and `\>`, no count past RE2's limit, balanced unnamed groups, and a pattern the regex crate accepts.
+pub(crate) fn re2_subset(pattern: &str) -> bool {
+    let rust_only = ["&&", "--", "~~"].iter().any(|set| pattern.contains(set))
+        || pattern
+            .split(['{', ',', '}'])
+            .any(|part| match part.parse::<u32>() {
+                Ok(count) => count > RE2_REPEAT_LIMIT,
+                Err(error) => matches!(error.kind(), IntErrorKind::PosOverflow),
+            });
+    if rust_only
+        || !unnested(pattern)
+        || regex_groups(pattern).is_none()
+        || regex::Regex::new(pattern).is_err()
+    {
+        return false;
+    }
+    true
+}
+
+/// Whether a pattern has no `[` inside a bracket expression other than a `[:name:]` class and no `\<` or `\>`, which the regex crate reads as a nested class and as word boundaries, and RE2 as a `[` and as angle brackets.
+fn unnested(pattern: &str) -> bool {
+    let mut characters = pattern.chars().peekable();
+    let mut in_class = false;
+    while let Some(character) = characters.next() {
+        match character {
+            '\\' if matches!(characters.next(), None | Some('<' | '>')) => return false,
+            '[' if !in_class => {
+                in_class = true;
+                characters.next_if_eq(&'^');
+                characters.next_if_eq(&']');
+            }
+            '[' => {
+                if characters.next_if_eq(&':').is_none() {
+                    return false;
+                }
+                characters.next_if_eq(&'^');
+                if characters.next_if(char::is_ascii_alphabetic).is_none() {
+                    return false;
+                }
+                while characters.next_if(char::is_ascii_alphabetic).is_some() {}
+                if characters.next_if_eq(&':').is_none() || characters.next_if_eq(&']').is_none() {
+                    return false;
+                }
+            }
+            ']' if in_class => in_class = false,
+            _ => {}
+        }
+    }
+    true
 }
 
 /// The capture groups of a known pattern whose parentheses balance outside classes and escapes; `None` for any other, or one naming its groups.

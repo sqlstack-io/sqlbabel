@@ -216,12 +216,25 @@ CASE_REFUSALS: dict[str, str] = {
     "sf.functions.hll-import.hll-import-over": WINDOW_ERROR,
 }
 BIGQUERY: str = "bigquery"
+CLICKHOUSE_FLOAT: str = "Float64"
+SIGNED_NAN: str = "-nan"
+NAN_TEXT: str = "nan"
+ROUTE_PROFILES: dict[str, str] = {
+    "bigquery": "bigquery-default-v1",
+    "clickhouse": "clickhouse-utc-v1",
+    "databricks": "dbx-default-v1",
+}
 PASSED: str = "passed"
 GROUPED_PATH: str = "/grouped/"
 ERROR: str = "error"
 REFUSAL: str = "refusal"
 ALLOWED: str = "allowed"
 DATABRICKS: str = "databricks"
+CLICKHOUSE: str = "clickhouse"
+THROW_IF: str = "throwIf("
+STEP_CALL: str = "sqlbabel_step"
+STEP_GUARD: str = r"'[^'\\]*#([0-9a-f]{12}):[^'\\]*'"
+STEPPED_GUARDS: str = "stepped_guards"
 REFERENCE: str = "reference"
 UNPROVED: str = "unproved"
 DIRECT_ONLY: str = "direct_only"
@@ -244,7 +257,7 @@ STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
 ROUTE_REPLAY: str = "ec8168fafe576d6a0e46a303de346af54c15612426ea048bab817d19767ea932"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
-ROUTE_OBSERVATIONS: str = "7f4297593f06cba27f4c07e42fb0b3cb87d5471e634d5776169ed59c7f38e479"
+ROUTE_OBSERVATIONS: str = "98d098b17c4e4d2ad52e2c833325e7ba1524d0a4e9f00f0bcae85129868724bb"
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"
 FROZEN_PERCENTILE: str = "f28f371438c4ac88435dab591cd461cc9b47957ee669ee1e53538d62616ccba3"
@@ -450,6 +463,10 @@ RAISED_ERROR: str = (
     r"(?:\[USER_RAISED_EXCEPTION\] )?(sqlbabel:[0-9]+#[a-f0-9]{12}: [^\n]*?)"
     r"(?: SQLSTATE: P0001)?(?:\n|$)"
 )
+CLICKHOUSE_RAISED: str = (
+    r"Code: 395\. DB::Exception: (sqlbabel:[0-9]+#[a-f0-9]{12}: [^\n:]*): while executing "
+    r"'.*'\. \(FUNCTION_THROW_IF_VALUE_IS_NON_ZERO\) \(version [0-9.]+ \(official build\)\)"
+)
 BIGQUERY_ERRORS: tuple[tuple[str, str], ...] = (
     (r"division by zero: ", "22012"),
     (r"numeric overflow casting to ", "22003"),
@@ -490,6 +507,10 @@ EXACT_TYPES: set[tuple[str, str, str]] = {
     ("BOOLEAN", "BOOLEAN", "BOOLEAN"),
     ("BOOLEAN", "BOOLEAN", "BOOL"),
     ("DATE", "DATE", "DATE"),
+    ("REAL", "DOUBLE", "Float64"),
+    ("TEXT", "VARCHAR", "String"),
+    ("BOOLEAN", "BOOLEAN", "Bool"),
+    ("DATE", "DATE", "Date32"),
 }
 ROUTE_SAMPLE: dict[str, tuple[str, ...]] = {
     "decimal": (
