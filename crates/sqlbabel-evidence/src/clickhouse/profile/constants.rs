@@ -58,6 +58,8 @@ pub const DATE_TYPES: &[&str] = &["DATE", "DATE32"];
 pub const MAX_DECIMAL_DIGITS: u8 = 38;
 /// The most fraction digits of a second a microsecond timestamp holds.
 pub const MICROSECOND_DIGITS: usize = 6;
+/// The most fraction digits of a second a nanosecond timestamp holds, `DateTime64(9)` and `Time64(9)`.
+pub const NANOSECOND_DIGITS: usize = 9;
 /// A true `Bool` cell.
 pub const TRUE_TEXT: &str = "true";
 /// A false `Bool` cell.
