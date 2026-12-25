@@ -35,8 +35,12 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_lists::{list_call, 
 use crate::duckdb::conversion::_helpers::queries::clickhouse_maps::{
     is_map, map_call, map_value, text_key,
 };
+use crate::duckdb::conversion::_helpers::queries::clickhouse_nanos::{
+    nano_call, nano_literal, nano_text,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
-    exact_decimal_comparison, float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
+    exact_decimal_comparison, float_arithmetic, integer_decimal, numeric_call, numeric_cast,
+    numeric_operator, wider,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_raises::{case, guarded_read};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
@@ -114,6 +118,8 @@ pub(crate) fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
         DuckdbType::Date => "Date32",
         DuckdbType::Timestamp => "DateTime64(6, 'UTC')",
         DuckdbType::TimestampTz => "DateTime64(6, 'Etc/UTC')",
+        DuckdbType::TimestampNs => "DateTime64(9, 'UTC')",
+        DuckdbType::TimeNs => "Time64(9)",
         DuckdbType::Varchar | DuckdbType::Json | DuckdbType::Blob => "String",
         _ => return Err(unsupported("type")),
     };
@@ -122,6 +128,9 @@ pub(crate) fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
 
 pub(crate) fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
     if let Some(value) = json_constant(node, log)? {
+        return Ok(value);
+    }
+    if let Some(value) = nano_literal(node)? {
         return Ok(value);
     }
     let mut inner = node;
@@ -215,6 +224,7 @@ pub(crate) fn rendered(constant: Option<&Constant>, ty: DuckdbType) -> Result<St
             format!("'{}'", s.replace('\\', "\\\\").replace('\'', "\\'"))
         }
         (Some(Constant::Bytes(bytes)), DuckdbType::Blob) => bytes_literal(bytes),
+        (Some(value), DuckdbType::TimestampNs | DuckdbType::TimeNs) => nano_text(value)?,
         _ => return Err(unsupported("literal")),
     })
 }
@@ -894,6 +904,9 @@ fn computed_cast(
             format!("accurateCast({sql}, 'Nullable(Int{bits})')")
         }
         (DuckdbType::Uuid, DuckdbType::Varchar) => format!("toString({sql})"),
+        (DuckdbType::Signed { .. }, DuckdbType::Decimal { precision, scale }) => {
+            integer_decimal(&sql, precision, scale)?
+        }
         (DuckdbType::Bit, DuckdbType::Varchar) => sql,
         _ => return Err(unsupported("cast")),
     };
@@ -1202,8 +1215,11 @@ fn call(
             Some(converted) => Ok(converted),
             None => match blob_call(&name, (&args, list(call, "args")), input, log)? {
                 Some(converted) => Ok(converted),
-                None => text_call(&name, (&args, list(call, "args")), input, log)?
-                    .ok_or_else(|| unsupported(&name)),
+                None => match text_call(&name, (&args, list(call, "args")), input, log)? {
+                    Some(converted) => Ok(converted),
+                    None => nano_call(&name, &args, (list(call, "args"), log))
+                        .unwrap_or_else(|| Err(unsupported(&name))),
+                },
             },
         },
     }

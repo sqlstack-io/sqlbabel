@@ -11,8 +11,8 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
 };
 use crate::duckdb::conversion::_helpers::support::tree::{field, refused, understood};
 use crate::duckdb::conversion::constants::{
-    CLICKHOUSE_DECIMAL_PRECISION, DOUBLE_ONE, DOUBLE_ZERO, EXACT_DOUBLE_LIMIT, EXACT_DOUBLE_SCALE,
-    GAMMA_LIMIT, INEXACT_MATH, MAX_DECIMAL_PRECISION,
+    CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION, DOUBLE_ONE, DOUBLE_ZERO,
+    EXACT_DOUBLE_LIMIT, EXACT_DOUBLE_SCALE, GAMMA_LIMIT, INEXACT_MATH, MAX_DECIMAL_PRECISION,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
@@ -26,13 +26,28 @@ pub(crate) fn wider(a: DuckdbType, b: DuckdbType) -> Option<DuckdbType> {
     }
 }
 
+/// A computed integer cast to `DECIMAL(precision, scale)`, raising where its whole digits overflow as DuckDB's cast does; ClickHouse's own cast keeps a value past a decimal's precision.
+pub(crate) fn integer_decimal(sql: &str, precision: u8, scale: u8) -> Result<String, Refusal> {
+    let whole = precision
+        .checked_sub(scale)
+        .filter(|digits| *digits <= CLICKHOUSE_DECIMAL_OPERAND_PRECISION);
+    let limit = whole
+        .map(|digits| 10_i128.pow(u32::from(digits)))
+        .ok_or_else(|| unsupported("cast"))?;
+    Ok(format!(
+        "if(throwIf(abs(toInt128({sql})) >= {limit}, 'Could not cast value to DECIMAL({precision},{scale})') = 0, toDecimal128({sql}, {scale}), NULL)"
+    ))
+}
+
 /// Whether DuckDB compares a DECIMAL with an integer or another DECIMAL exactly, as ClickHouse does: the wider integral part and the larger scale fit DuckDB's 38 digits, past which DuckDB compares in DOUBLE.
 pub(crate) fn exact_decimal_comparison(a: DuckdbType, b: DuckdbType) -> bool {
+    const INTEGER_DIGITS: [(u8, u8); 4] = [(8, 3), (16, 5), (32, 10), (64, 19)];
     let parts = |ty| match ty {
         DuckdbType::Decimal { precision, scale } => Some((precision - scale, scale)),
-        DuckdbType::Signed { bits } => u8::try_from((1_i128 << (bits - 1)).to_string().len())
-            .ok()
-            .map(|digits| (digits, 0)),
+        DuckdbType::Signed { bits } => INTEGER_DIGITS
+            .iter()
+            .find(|(width, _)| *width == bits)
+            .map(|(_, digits)| (*digits, 0)),
         _ => None,
     };
     let decimal =

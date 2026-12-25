@@ -21,6 +21,8 @@ pub(crate) mod clickhouse_lists;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_maps;
 #[cfg(feature = "clickhouse")]
+pub(crate) mod clickhouse_nanos;
+#[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_numeric;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_raises;
@@ -34,7 +36,6 @@ pub(crate) mod clickhouse_steps;
 pub(crate) mod clickhouse_structs;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_text;
-#[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_times;
 pub(crate) mod columns;
 pub(crate) mod declared;

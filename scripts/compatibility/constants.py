@@ -257,7 +257,7 @@ STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
 ROUTE_REPLAY: str = "ec8168fafe576d6a0e46a303de346af54c15612426ea048bab817d19767ea932"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
-ROUTE_OBSERVATIONS: str = "ed21b2c0297cf8bff34ee6782216e9f0cd6bfd815aa675d911c5cde1afd6c6d3"
+ROUTE_OBSERVATIONS: str = "be8e7eb19e0a940ea2e9ca8ce6473f918ca54ac5977c520ef47a50b86e9d94f9"
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"
 FROZEN_PERCENTILE: str = "f28f371438c4ac88435dab591cd461cc9b47957ee669ee1e53538d62616ccba3"
