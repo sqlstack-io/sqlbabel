@@ -3,7 +3,13 @@
  "version": "GoogleSQL",
  "bare_statements": [
   "SELECT * FROM {word}",
-  "ALTER TABLE relation_name_probe.t0 RENAME TO {word}"
+  "ALTER TABLE relation_name_probe.t0 RENAME TO {word}",
+  "SELECT * FROM {word} a0",
+  "SELECT * FROM t0 JOIN {word} ON TRUE",
+  "SELECT * FROM t0 JOIN {word} a0 ON TRUE",
+  "SELECT * FROM t0 JOIN {word} USING (x)",
+  "SELECT x FROM {word} GROUP BY x",
+  "SELECT x FROM {word} ORDER BY x"
  ],
  "qualified_statements": [
   "SELECT * FROM relation_name_probe.{word}",

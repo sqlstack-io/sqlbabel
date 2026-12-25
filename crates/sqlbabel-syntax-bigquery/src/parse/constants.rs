@@ -453,3 +453,7 @@ pub(crate) const GRAPH_PATH_WORDS: [&str; 6] =
 pub(crate) const GRAPH_SEARCH_COSTS: [&str; 2] = ["SHORTEST", "CHEAPEST"];
 /// The abbreviated edge patterns: any direction, pointing left, pointing right.
 pub(crate) const GRAPH_EDGE_ENDS: [&str; 3] = ["-", "<-", "->"];
+/// The words a `joinRelation` begins with.
+pub(crate) const JOIN_WORDS: [&str; 9] = [
+    "JOIN", "INNER", "CROSS", "LEFT", "RIGHT", "FULL", "SEMI", "ANTI", "NATURAL",
+];

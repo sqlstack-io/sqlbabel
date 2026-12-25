@@ -1975,3 +1975,6 @@ pub(crate) const URL_PROPERTY: &str = "URL";
 
 /// The one URL scheme Snowflake parses unquoted in a stage's URL.
 pub(crate) const UNQUOTED_URL_SCHEME: &str = "s3";
+
+/// Words the shared tokenizer reads as TRIM keywords, which Snowflake's TRIM lacks and takes as plain names.
+pub(crate) const SNOWFLAKE_PLAIN_WORDS: [&str; 3] = ["BOTH", "LEADING", "TRAILING"];

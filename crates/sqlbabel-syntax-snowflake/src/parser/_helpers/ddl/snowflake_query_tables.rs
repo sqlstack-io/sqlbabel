@@ -126,7 +126,7 @@ impl Parser {
 
     /// An object name: a quoted identifier, or a word Snowflake does not reserve, optionally qualified.
     pub(super) fn parse_iceberg_object_name(&mut self) -> Result<TableRef> {
-        if !self.check(TokenType::QuotedIdentifier) {
+        if !self.check(TokenType::QuotedIdentifier) && !self.check(TokenType::Window) {
             let saved = self.current;
             self.expect_external_name()?;
             self.current = saved;

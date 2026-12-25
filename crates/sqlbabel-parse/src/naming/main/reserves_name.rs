@@ -4,29 +4,25 @@ use sqlbabel_syntax::Dialect;
 
 #[cfg(feature = "bigquery")]
 use crate::naming::constants::BIGQUERY_TABLE_OPERATORS;
-#[cfg(any(feature = "duckdb", feature = "bigquery"))]
-use crate::naming::constants::VALUES;
 use crate::naming::constants::{
-    CLICKHOUSE_INSERT_WORDS, DATABRICKS_SQLBABEL_REFUSED, SNOWFLAKE_FROM_KEYWORDS,
-    SNOWFLAKE_SQLBABEL_REFUSED,
+    CLICKHOUSE_INSERT_WORDS, DATABRICKS_FROM_KEYWORDS, SNOWFLAKE_FROM_KEYWORDS,
 };
 #[cfg(feature = "sqlite")]
 use crate::naming::constants::{SQLITE_IF, SQLITE_NAME_TOKENS};
 
-/// Whether `word`, in any case, must be quoted in each part of a relation name in `dialect`, because the engine or SQLBabel's parser for it refuses the word bare; `None` when that dialect's feature is off.
+/// Whether `word`, in any case, must be quoted in each part of a relation name in `dialect`, because the engine refuses the word bare; `None` when that dialect's feature is off.
 pub fn reserves_name(word: &str, dialect: Dialect) -> Option<bool> {
     let upper: String = word.to_ascii_uppercase();
     let upper: &str = upper.as_str();
     match dialect {
         Dialect::Snowflake => Some(
             SNOWFLAKE_FROM_KEYWORDS.contains(&upper)
-                || SNOWFLAKE_SQLBABEL_REFUSED.contains(&upper)
-                || sqlbabel_syntax_snowflake::is_reserved_keyword(upper),
+                || sqlbabel_syntax_snowflake::refuses_object_name(upper),
         ),
         Dialect::ClickHouse => Some(CLICKHOUSE_INSERT_WORDS.contains(&upper)),
-        Dialect::Databricks => Some(DATABRICKS_SQLBABEL_REFUSED.contains(&upper)),
+        Dialect::Databricks => Some(DATABRICKS_FROM_KEYWORDS.contains(&upper)),
         #[cfg(feature = "duckdb")]
-        Dialect::DuckDB => Some(upper == VALUES || duckdb_reserves(upper)),
+        Dialect::DuckDB => Some(duckdb_reserves(upper)),
         #[cfg(feature = "postgres")]
         Dialect::PostgreSQL => Some(postgres_reserves(&word.to_ascii_lowercase())),
         #[cfg(feature = "sqlite")]
@@ -40,8 +36,7 @@ pub fn reserves_name(word: &str, dialect: Dialect) -> Option<bool> {
         Dialect::SqlServer => Some(sqlbabel_syntax_sqlserver::is_reserved(upper)),
         #[cfg(feature = "bigquery")]
         Dialect::BigQuery => Some(
-            upper == VALUES
-                || BIGQUERY_TABLE_OPERATORS.contains(&upper)
+            BIGQUERY_TABLE_OPERATORS.contains(&upper)
                 || sqlbabel_syntax_bigquery::keywords::main::is_reserved::is_reserved(upper),
         ),
         #[cfg(not(feature = "duckdb"))]

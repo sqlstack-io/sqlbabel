@@ -1102,9 +1102,11 @@ impl Parser<'_> {
         Ok(name)
     }
 
-    /// `inlineTable` as a query: `VALUES expression, ... [alias]`.
+    /// `inlineTable` as a query: `VALUES expression, ... [alias]`, always rows.
     fn inline_table(&mut self) -> Parsing<Expression> {
-        self.relation_primary(false)
+        let first: usize = self.at;
+        let node: Expression = self.inline_table_rows()?;
+        self.relation_suffixes(first, node)
     }
 
     /// `TABLE name` in a query: the table, or the `IDENTIFIER (...)` clause naming it.

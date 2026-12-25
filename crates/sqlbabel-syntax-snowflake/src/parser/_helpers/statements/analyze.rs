@@ -324,6 +324,16 @@ impl Parser {
             && snowflake_reserved_word(&self.peek().text)
     }
 
+    /// Whether the current token is a reserved keyword Snowflake refuses as an object name: every one but WINDOW.
+    pub(crate) fn is_snowflake_reserved_object_name(&self) -> bool {
+        self.is_snowflake_reserved_keyword() && !self.check(TokenType::Window)
+    }
+
+    /// Whether ONLY, UNPIVOT or EXCEPT at the start of a FROM item is the table's name: in Snowflake, which has neither ONLY nor Redshift's UNPIVOT before a table.
+    pub(crate) fn keyword_names_table(&self) -> bool {
+        self.is_snowflake()
+    }
+
     /// Whether a keyword may be a table alias; LEFT, RIGHT, OUTER and FULL may.
     pub(crate) fn can_be_alias_keyword(&self) -> bool {
         if self.is_at_end() {
@@ -1874,6 +1884,11 @@ impl Parser {
 /// Snowflake's reserved keywords, looked up rather than scanned.
 static SNOWFLAKE_RESERVED: LazyLock<HashSet<&'static str>> =
     LazyLock::new(|| SNOWFLAKE_RESERVED_KEYWORDS.iter().copied().collect());
+
+/// Whether Snowflake refuses `word` unquoted as an object name part: a reserved keyword other than WINDOW, which it takes as a name.
+pub(crate) fn snowflake_reserved_object_name(word: &str) -> bool {
+    snowflake_reserved_word(word) && !word.eq_ignore_ascii_case("WINDOW")
+}
 
 /// Reserved keywords consist entirely of ASCII letters. Skip the hash lookup for numbered names.
 pub(crate) fn snowflake_reserved_word(word: &str) -> bool {

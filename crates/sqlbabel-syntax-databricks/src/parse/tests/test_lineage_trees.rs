@@ -16,6 +16,42 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
             expected_json: "\"t\"",
         },
         ValueTestCase {
+            description: "VALUES before a bare alias names a table, as Databricks reads it",
+            sql: "SELECT v.x FROM values v",
+            pointer: "/0/select/from/expressions/0/table/name/name",
+            expected_json: "\"values\"",
+        },
+        ValueTestCase {
+            description: "VALUES joined before USING names the joined table",
+            sql: "SELECT * FROM a JOIN values USING (x)",
+            pointer: "/0/select/joins/0/this/table/name/name",
+            expected_json: "\"values\"",
+        },
+        ValueTestCase {
+            description: "LATERAL joined before ON names the joined table",
+            sql: "SELECT * FROM a JOIN lateral ON a.x = lateral.x",
+            pointer: "/0/select/joins/0/this/table/name/name",
+            expected_json: "\"lateral\"",
+        },
+        ValueTestCase {
+            description: "VALUES before a literal word and an aliased column list is rows, as Databricks reads it",
+            sql: "SELECT * FROM VALUES true AS t(x)",
+            pointer: "/0/select/from/expressions/0/values/expressions/0/expressions/0/boolean/value",
+            expected_json: "true",
+        },
+        ValueTestCase {
+            description: "VALUES before a CASE is rows holding the CASE",
+            sql: "SELECT * FROM VALUES CASE WHEN 1 = 1 THEN 1 END AS t(x)",
+            pointer: "/0/select/from/expressions/0/values/alias/name",
+            expected_json: "\"t\"",
+        },
+        ValueTestCase {
+            description: "VALUES before a call is rows holding the call",
+            sql: "SELECT * FROM VALUES array(1) AS t(x)",
+            pointer: "/0/select/from/expressions/0/values/expressions/0/expressions/0/function/name",
+            expected_json: "\"array\"",
+        },
+        ValueTestCase {
             description: "a call without a quantifier records none",
             sql: "SELECT sum(a) FROM t",
             pointer: "/0/select/expressions/0/function/set_quantifier",
