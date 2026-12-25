@@ -36,6 +36,7 @@ pub(crate) mod clickhouse_steps;
 pub(crate) mod clickhouse_structs;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_text;
+#[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_times;
 pub(crate) mod columns;
 pub(crate) mod declared;
