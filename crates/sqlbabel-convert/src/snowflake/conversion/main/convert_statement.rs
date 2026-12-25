@@ -8,7 +8,9 @@ use sqlbabel_blocks::checking::main::check_printed::check_printed;
 use sqlbabel_blocks::checking::main::check_unbound::check_unbound;
 use sqlbabel_blocks::held::main::variant_written::variant_written;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
+use sqlbabel_blocks::steps::main::site_types::site_types;
 use sqlbabel_blocks::steps::main::sites::sites;
+use sqlbabel_blocks::steps::models::StepSite;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -132,13 +134,22 @@ fn finished(
             tree,
         )
     })?;
-    let steps: BTreeSet<String> = step_sites.iter().map(|site| site.step.clone()).collect();
+    let steps: BTreeSet<String> = step_sites.iter().map(typed_step).collect();
     Ok(Finished {
         sql,
         raises,
         step_sites,
         steps: steps.into_iter().collect(),
     })
+}
+
+/// The step a site computes, with its operands' concrete types when the step is typed, as `snowflake.divide(number(8,2),number(10,0))`: a route credits it only where the writer proved that type class.
+fn typed_step(site: &StepSite) -> String {
+    let families: Vec<String> = site.operands.iter().map(|o| o.family.clone()).collect();
+    match site_types(&families).is_empty() {
+        true => site.step.clone(),
+        false => format!("{}({})", site.step, families.join(",")),
+    }
 }
 
 /// The query with VARIANT result columns written as Snowflake returns them, NULL-only ones VARCHAR.

@@ -40,3 +40,11 @@ pub(crate) struct GuardOutcomeTestCase {
     pub(crate) error: &'static str,
     pub(crate) expected_guard: Option<&'static str>,
 }
+
+pub(crate) struct TypedProblemsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) classes:
+        fn(&str, &str) -> Result<Option<Vec<crate::steps::models::StepClass>>, String>,
+    pub(crate) files: Vec<(&'static str, &'static str)>,
+    pub(crate) expected_problems: Vec<&'static str>,
+}

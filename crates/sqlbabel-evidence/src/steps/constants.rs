@@ -22,3 +22,7 @@ pub const GUARDS_FILE: &str = "guards.jsonl";
 pub const WRITER_GUARDS_FILE: &str = "writer.guards.jsonl";
 /// The queries a warehouse ran for a proof, one [`WarehouseRun`](crate::steps::models::WarehouseRun) a line, when its runner names them.
 pub const RUNS_FILE: &str = "runs.jsonl";
+/// In a typed step's proof directory, the operand types that sites of the step name and the proven class each falls in, one [`ClassSite`](crate::steps::models::ClassSite) a line.
+pub const SITES_FILE: &str = "sites.jsonl";
+/// How many hex digits of its key's SHA-256 name a type class's directory, `steps/<writer>/<step>/<class>/`.
+pub const CLASS_DIR_DIGITS: usize = 16;

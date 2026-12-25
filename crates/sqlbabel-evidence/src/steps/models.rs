@@ -62,6 +62,9 @@ pub struct StepReceipt {
     /// Each query the warehouse ran, in run order, when its engine names its runs; empty for a local engine.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub runs: Vec<WarehouseRun>,
+    /// For a typed step, the member of its type class this proof runs; `None` for a step of fixed types.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub class: Option<ClassMember>,
     /// The SHA-256 of this receipt written without this field, as [`serde_json::to_string`] writes it.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub receipt_sha256: String,
@@ -119,6 +122,42 @@ pub struct ProofRun {
     /// Each guard of the step by name, with the message its lowering raises.
     #[serde(default)]
     pub guards: BTreeMap<String, String>,
+    /// For a typed step, the member of its type class the run proves.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub class: Option<ClassMember>,
+}
+
+/// The member of a typed step's type class one proof runs, and the class it belongs to.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClassMember {
+    /// The member's `(precision, scale)` of each operand and then of the result.
+    pub types: Vec<(u8, u8)>,
+    /// The SHA-256 of the class key.
+    pub key_sha256: String,
+    /// The SHA-256 of the class's sorted members, as [`serde_json::to_string`] writes them.
+    pub members_sha256: String,
+}
+
+/// One type class of a typed step for a writer, as the step's and the writer's lowerings give it now.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StepClass {
+    /// The SHA-256 of its key.
+    pub key_sha256: String,
+    /// Each member a proof of the class runs, in order: its types, operands then result, and what its proof must have proven.
+    pub members: Vec<(Vec<(u8, u8)>, StepLowering)>,
+    /// The operand types of every tuple of the class, each as a site names them: `number(8,2),number(10,0)`.
+    pub sites: std::collections::BTreeSet<String>,
+}
+
+/// One line of a typed step's [`SITES_FILE`](crate::steps::constants::SITES_FILE): operand types a site names, and the proven class they fall in.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClassSite {
+    /// The operand types, as `number(8,2),number(10,0)`.
+    pub types: String,
+    /// The class's directory.
+    pub class: String,
 }
 
 /// What a writer's proof of a step must have proven to count now.
@@ -152,4 +191,15 @@ pub enum GuardOutcome {
     Value(Option<String>),
     /// The guard of this name raised, or `None` for an error that raises no guard's message.
     Raised(Option<String>),
+}
+
+/// Where a typed step's proof directory keeps one type class, from [`class_layout`](crate::steps::main::class_layout::class_layout).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ClassLayout {
+    /// The class's directory, `steps/<writer>/<step>/<dir>/`.
+    pub dir: String,
+    /// The SHA-256 of the class key.
+    pub key_sha256: String,
+    /// Each member's directory in the class's and what its receipt names, in member order.
+    pub members: Vec<(String, ClassMember)>,
 }

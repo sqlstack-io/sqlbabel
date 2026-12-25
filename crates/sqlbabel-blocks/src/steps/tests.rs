@@ -4,6 +4,8 @@ mod helpers;
 mod test_class_members;
 #[path = "tests/test_class_text.rs"]
 mod test_class_text;
+#[path = "tests/test_number_ties.rs"]
+mod test_number_ties;
 #[path = "tests/test_rewritten.rs"]
 mod test_rewritten;
 #[path = "tests/test_sites.rs"]

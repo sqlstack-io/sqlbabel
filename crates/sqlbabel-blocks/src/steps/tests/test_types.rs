@@ -35,3 +35,11 @@ pub(crate) struct ClassMembersTestCase {
     pub(crate) widths: crate::steps::models::WidthThresholds,
     pub(crate) expected: Vec<(u8, u8)>,
 }
+
+pub(crate) struct NumberTiesTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) step: &'static str,
+    pub(crate) types: [(u8, u8); 2],
+    pub(crate) result_scale: u8,
+    pub(crate) expected_first: Option<[&'static str; 2]>,
+}

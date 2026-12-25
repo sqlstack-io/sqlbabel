@@ -27,5 +27,6 @@ pub mod analyze_effect;
 pub mod analyze_project;
 pub mod analyze_snowflake;
 pub mod step_lowering;
+pub mod step_mutations;
 pub mod step_script;
 pub mod typed_calls;

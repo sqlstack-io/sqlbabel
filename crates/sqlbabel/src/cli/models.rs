@@ -111,6 +111,41 @@ pub enum StepProofAction {
     Prove(StepProveArguments),
     /// Write a step proof's receipt once the warehouse ran its queries; refuses a run that skipped DuckDB, the warehouse or a mutation.
     Seal(StepSealArguments),
+    /// Prepare the proof of one type class of a typed step for one writer: one proof directory per member, each with generated inputs, guard rows and the writer's named mutations.
+    ProveClass(StepProveClassArguments),
+    /// Write each typed step's `sites.jsonl`: the operand types sites name that fall in a class with a proof directory; prints the classes the other sites need.
+    Sites(StepSitesArguments),
+}
+
+/// Arguments of `sqlbabel step-proofs prove-class`.
+#[derive(Debug, Args)]
+pub struct StepProveClassArguments {
+    /// The registered typed step id, such as `snowflake.divide`.
+    #[arg(long)]
+    pub step: String,
+    /// The writer to prove it for, such as `databricks`.
+    #[arg(long)]
+    pub writer: String,
+    /// The operand types of one tuple of the class, each `precision_scale`, joined by `-`: `38_2-10_0`.
+    #[arg(long)]
+    pub types: String,
+    /// The step's proof directory, `steps/<writer>/<step>/`; the class's directory is written in it.
+    #[arg(long)]
+    pub out: PathBuf,
+}
+
+/// Arguments of `sqlbabel step-proofs sites`.
+#[derive(Debug, Args)]
+pub struct StepSitesArguments {
+    /// The writer, such as `databricks`.
+    #[arg(long)]
+    pub writer: String,
+    /// The typed steps sites compute, one a line as a conversion names them: `snowflake.divide(number(8,2),number(10,0))`.
+    #[arg(long)]
+    pub sites: PathBuf,
+    /// The writer's proof directory, `steps/<writer>/`.
+    #[arg(long)]
+    pub out: PathBuf,
 }
 
 /// Arguments of `sqlbabel step-proofs prove`.

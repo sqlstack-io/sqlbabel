@@ -13,8 +13,9 @@ use sqlbabel_evidence::steps::constants::{
 };
 use sqlbabel_evidence::steps::main::guard_outcome::guard_outcome;
 use sqlbabel_evidence::steps::main::sealed::sealed;
-use sqlbabel_evidence::steps::main::step_problems::step_problems;
-use sqlbabel_evidence::steps::models::{GuardRow, ProofRun, StepLowering};
+use sqlbabel_evidence::steps::main::step_problems::{CurrentSteps, step_problems};
+use sqlbabel_evidence::steps::models::{ClassMember, GuardRow, ProofRun, StepLowering};
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::path::Path;
@@ -56,6 +57,7 @@ use crate::analysis::main::builtin_failure_modes::builtin_failure_modes;
 use crate::analysis::main::check_equivalence_cases::check_equivalence_cases;
 use crate::analysis::models::PipelineConverter;
 use crate::cli::_helpers::evidence::{Evidence, load_evidence, reverse_target};
+use crate::cli::_helpers::typed_steps::{current_classes, proved_class, written_sites};
 use crate::cli::constants::{STEP_RUN_FILE, STEP_WRITER_QUERY_FILE};
 use crate::cli::models::{
     CompareArguments, Comparison, CoverageArguments, EvidencePaths, MutationsFile, StepProofAction,
@@ -795,6 +797,12 @@ pub(crate) fn step_proofs_command(
         (Some(StepProofAction::Seal(seal)), _) => sealed_run(seal)
             .map(|hash| format!("sealed receipt {hash}"))
             .map_err(|error| vec![error]),
+        (Some(StepProofAction::ProveClass(prove)), _) => {
+            proved_class(prove).map_err(|error| vec![error])
+        }
+        (Some(StepProofAction::Sites(sites)), _) => {
+            written_sites(sites).map_err(|error| vec![error])
+        }
         (None, evidence) => checked_steps(evidence.as_deref()),
     };
     match outcome {
@@ -815,7 +823,11 @@ pub(crate) fn step_proofs_command(
 fn checked_steps(evidence: Option<&Path>) -> Result<String, Vec<String>> {
     let evidence = evidence.ok_or_else(|| vec!["name --evidence".to_owned()])?;
     let ids: Vec<&str> = all_steps().iter().map(|step| step.id).collect();
-    let problems: Vec<String> = step_problems(evidence, (&ids, STEP_WRITERS), current_lowering);
+    let current = CurrentSteps {
+        lowering: current_lowering,
+        classes: current_classes,
+    };
+    let problems: Vec<String> = step_problems(evidence, (&ids, STEP_WRITERS), &current);
     if !problems.is_empty() {
         return Err(problems);
     }
@@ -850,20 +862,9 @@ fn prepared(arguments: &StepProveArguments) -> Result<String, String> {
         .iter()
         .find(|step| step.id == arguments.step)
         .ok_or_else(|| format!("no step {} is registered", arguments.step))?;
-    let (lowering, settings) = step_lowering(&arguments.writer, step.id, &[])
-        .ok_or_else(|| format!("{} has no lowering of {}", arguments.writer, step.id))?;
-    let inputs_text = read_text(&arguments.inputs)?;
-    let rows = input_rows(&inputs_text, step.operands.len())?;
     let mutations: MutationsFile =
         toml::from_str(&read_text(&arguments.mutations)?).map_err(|error| error.to_string())?;
-    let operands: Vec<(&str, String)> = step
-        .operands
-        .iter()
-        .map(|operand| Ok((operand.name, family(operand.ty)?)))
-        .collect::<Result<_, String>>()?;
-    let named: Vec<(&str, &str)> = operands.iter().map(|(n, f)| (*n, f.as_str())).collect();
-    let messages: Vec<&str> = step.guards.iter().map(|guard| guard.raises).collect();
-    let guard_text = match (&arguments.guards, step.guards.is_empty()) {
+    let guards = match (&arguments.guards, step.guards.is_empty()) {
         (Some(path), false) => read_text(path)?,
         (None, true) => String::new(),
         (None, false) => {
@@ -874,28 +875,90 @@ fn prepared(arguments: &StepProveArguments) -> Result<String, String> {
         }
         (Some(_), true) => return Err(format!("{} has no guards to prove", step.id)),
     };
-    let guard_rows = guard_rows(&guard_text, step)?;
-    let out = &arguments.out;
+    written(
+        &ProofPlan {
+            step,
+            writer: &arguments.writer,
+            types: Vec::new(),
+            inputs: read_text(&arguments.inputs)?,
+            mutations: mutations
+                .mutation
+                .into_iter()
+                .map(|m| (m.name, m.lowering))
+                .collect(),
+            guards,
+            class: None,
+        },
+        &arguments.out,
+    )
+}
+
+/// What one proof of a step for a writer runs: of a step of fixed types, or of one member of a typed step's type class.
+pub(crate) struct ProofPlan<'a> {
+    /// The step.
+    pub(crate) step: &'a Step,
+    /// The writer.
+    pub(crate) writer: &'a str,
+    /// The member's operand types; empty for a step of fixed types.
+    pub(crate) types: Vec<SnowflakeType>,
+    /// The inputs file's text, one JSON array a line.
+    pub(crate) inputs: String,
+    /// Each mutation's name and lowering, in order.
+    pub(crate) mutations: Vec<(String, String)>,
+    /// The guard rows file's text; empty for a step without guards.
+    pub(crate) guards: String,
+    /// The class member the proof runs, for a typed step.
+    pub(crate) class: Option<ClassMember>,
+}
+
+/// Writes the proof directory `out` of `plan` and returns the DuckDB version that ran the step.
+pub(crate) fn written(plan: &ProofPlan<'_>, out: &Path) -> Result<String, String> {
+    let step = plan.step;
+    let (lowering, settings) = step_lowering(plan.writer, step.id, &plan.types)
+        .ok_or_else(|| format!("{} has no lowering of {}", plan.writer, step.id))?;
+    let rows = input_rows(&plan.inputs, step.operands.len())?;
+    let operands: Vec<(&str, String)> = match plan.types.is_empty() {
+        true => step
+            .operands
+            .iter()
+            .map(|operand| Ok((operand.name, family(operand.ty)?)))
+            .collect::<Result<_, String>>()?,
+        false => step
+            .operands
+            .iter()
+            .zip(&plan.types)
+            .map(|(operand, ty)| (operand.name, number_family(*ty)))
+            .collect(),
+    };
+    let named: Vec<(&str, &str)> = operands.iter().map(|(n, f)| (*n, f.as_str())).collect();
+    let messages: Vec<&str> = step.guards.iter().map(|guard| guard.raises).collect();
+    let guard_rows = guard_rows(&plan.guards, step)?;
+    if guard_rows.is_empty() != step.guards.is_empty() {
+        return Err(format!(
+            "{} needs guard rows exactly when it has guards",
+            step.id
+        ));
+    }
     std::fs::create_dir_all(out).map_err(|error| error.to_string())?;
-    write_text(out, INPUTS_FILE, &inputs_text)?;
+    write_text(out, INPUTS_FILE, &plan.inputs)?;
     write_text(out, LOWERING_FILE, &lowering)?;
     write_text(
         out,
         DUCKDB_LOWERING_FILE,
-        &block_lowering(step.id, &[])
-            .ok_or_else(|| format!("no step {} is registered", step.id))?,
+        &block_lowering(step.id, &plan.types)
+            .ok_or_else(|| format!("no step {} is registered for these types", step.id))?,
     )?;
     if !guard_rows.is_empty() {
-        write_text(out, GUARDS_FILE, &guard_text)?;
+        write_text(out, GUARDS_FILE, &plan.guards)?;
     }
     let mut runs: Vec<(String, &str)> = vec![("writer".to_owned(), lowering.as_str())];
-    for (k, mutation) in mutations.mutation.iter().enumerate() {
-        write_text(out, &format!("mutation-{k}.sql"), &mutation.lowering)?;
-        runs.push((format!("mutation-{k}"), mutation.lowering.as_str()));
+    for (k, (_, mutation)) in plan.mutations.iter().enumerate() {
+        write_text(out, &format!("mutation-{k}.sql"), mutation)?;
+        runs.push((format!("mutation-{k}"), mutation.as_str()));
     }
     let script = |lowering: &str, rows: &[Vec<Option<String>>]| {
         step_script(
-            &arguments.writer,
+            plan.writer,
             (lowering, &settings),
             &StepInputs {
                 operands: &named,
@@ -911,7 +974,8 @@ fn prepared(arguments: &StepProveArguments) -> Result<String, String> {
             write_text(out, &format!("{stem}.guard-{i}.run.sql"), &query)?;
         }
     }
-    let (version, results) = duckdb_results(step, &named, &rows)?;
+    let typed = (step, plan.types.as_slice());
+    let (version, results) = duckdb_results(typed, &named, &rows)?;
     write_text(out, &format!("duckdb-{version}.jsonl"), &results)?;
     let guards: BTreeMap<String, String> = step
         .guards
@@ -921,7 +985,7 @@ fn prepared(arguments: &StepProveArguments) -> Result<String, String> {
     if !guard_rows.is_empty() {
         let mut outcomes = String::new();
         for guard_row in &guard_rows {
-            let result = duckdb_values(step, &named, std::slice::from_ref(&guard_row.row))
+            let result = duckdb_values(typed, &named, std::slice::from_ref(&guard_row.row))
                 .map(|(_, values)| values.into_iter().next().flatten());
             let outcome = guard_outcome(result.as_ref().map_err(String::as_str).cloned(), &guards);
             outcomes += &serde_json::to_string(&outcome).map_err(|error| error.to_string())?;
@@ -931,16 +995,29 @@ fn prepared(arguments: &StepProveArguments) -> Result<String, String> {
     }
     let run = ProofRun {
         step: step.id.to_owned(),
-        writer: arguments.writer.clone(),
+        writer: plan.writer.to_owned(),
         duckdb: vec![version.clone()],
-        mutations: mutations.mutation.into_iter().map(|m| m.name).collect(),
+        mutations: plan
+            .mutations
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect(),
         engine: String::new(),
         settings,
         guards,
+        class: plan.class.clone(),
     };
     let text = serde_json::to_string_pretty(&run).map_err(|error| error.to_string())?;
     write_text(out, STEP_RUN_FILE, &(text + "\n"))?;
     Ok(version)
+}
+
+/// The family of a NUMBER operand of `ty`, `number(p,s)`, as a typed step's site names it.
+fn number_family(ty: SnowflakeType) -> String {
+    match ty {
+        SnowflakeType::Number { precision, scale } => format!("number({precision},{scale})"),
+        other => other.to_string(),
+    }
 }
 
 /// The guard rows in `text`, each naming one of `step`'s guards or none, with one value per operand.
@@ -1015,6 +1092,12 @@ fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
         return Ok("NULL".to_owned());
     };
     let quoted = format!("'{}'", value.replace('\'', "''"));
+    if let Some(number) = family
+        .strip_prefix("number(")
+        .and_then(|rest| rest.strip_suffix(')'))
+    {
+        return Ok(format!("CAST({quoted} AS DECIMAL({number}))"));
+    }
     match family {
         "variant" => Ok(format!("CAST({quoted} AS JSON)")),
         other => Err(format!(
@@ -1025,7 +1108,7 @@ fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
 
 /// The linked DuckDB's version and its results of the step's DuckDB lowering over `rows`, as text, one JSON array a line in row order.
 fn duckdb_results(
-    step: &Step,
+    step: (&Step, &[SnowflakeType]),
     operands: &[(&str, &str)],
     rows: &[Vec<Option<String>>],
 ) -> Result<(String, String), String> {
@@ -1040,12 +1123,12 @@ fn duckdb_results(
 
 /// The linked DuckDB's version and each row's result of the step's DuckDB lowering over `rows`, or the error DuckDB raised.
 fn duckdb_values(
-    step: &Step,
+    (step, types): (&Step, &[SnowflakeType]),
     operands: &[(&str, &str)],
     rows: &[Vec<Option<String>>],
 ) -> Result<(String, Vec<Option<String>>), String> {
     let columns: Vec<String> = (0..operands.len()).map(|k| format!("c{k}")).collect();
-    let lowered = (step.lowering)(&columns, &[], &ProvenanceLog::default())?;
+    let lowered = (step.lowering)(&columns, types, &ProvenanceLog::default())?;
     let mut values: Vec<String> = Vec::with_capacity(rows.len());
     for (ordinal, row) in rows.iter().enumerate() {
         let mut cells: Vec<String> = vec![ordinal.to_string()];

@@ -143,3 +143,12 @@ pub struct TypeClass {
     /// The tuples a proof of the class runs, from [`class_members`](crate::steps::main::class_members::class_members).
     pub members: Vec<TypeTuple>,
 }
+
+/// What a proof of one member of a NUMBER step's type class runs, from [`number_inputs`](crate::steps::main::number_inputs::number_inputs).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct NumberInputs {
+    /// Each input row, one value's text per operand or `None` for NULL; none raises.
+    pub rows: Vec<Vec<Option<String>>>,
+    /// Each guard row, run alone: the guard it fires, or `None` for a near miss that gives a value, and its values.
+    pub guard_rows: Vec<(Option<&'static str>, Vec<Option<String>>)>,
+}

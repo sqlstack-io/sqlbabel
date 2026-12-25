@@ -144,6 +144,7 @@ fn given_a_guarded_prover_run_when_sealing_then_each_guard_must_fire_where_its_r
             engine: "ClickHouse 26.1.12.23".to_owned(),
             settings: BTreeMap::new(),
             guards: BTreeMap::from([(ZERO_DIVISOR.0.to_owned(), ZERO_DIVISOR.1.to_owned())]),
+            class: None,
         };
         let reason: Option<String> = sealed(dir.path(), &run).err();
         let checked: Option<String> = proven(dir.path(), ("test.pair", "clickhouse")).err();
@@ -233,6 +234,7 @@ fn given_a_prover_run_when_sealing_then_only_a_run_of_every_duckdb_version_the_w
             engine: test_case.engine.to_owned(),
             settings: BTreeMap::new(),
             guards: BTreeMap::new(),
+            class: None,
         };
         let reason: Option<String> = sealed(dir.path(), &run).err();
         let checked: Option<String> = proven(dir.path(), ("test.pair", "clickhouse")).err();

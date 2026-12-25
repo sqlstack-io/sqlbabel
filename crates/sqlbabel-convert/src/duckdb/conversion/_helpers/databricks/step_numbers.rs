@@ -2,6 +2,7 @@
 //!
 //! Databricks keeps a sum exact and a product exact while its type fits 38 digits. Past that it drops scale, so a wide product, and every quotient, is computed on the operands' unscaled integers and rescaled by text.
 
+use sqlbabel_blocks::steps::main::number_ties::number_ties;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::support::step_operands::number_result;
@@ -21,6 +22,10 @@ pub(crate) enum NumberVariant {
     Exact,
     /// The result one scale short, rounded there.
     ScaleOffByOne,
+    /// The result one scale long.
+    ScaleOneLong,
+    /// The result negated.
+    Negated,
     /// Half rounded to even, not away from zero.
     HalfEven,
     /// `-` for `+`, `+` for `-`.
@@ -29,24 +34,33 @@ pub(crate) enum NumberVariant {
     UnguardedZero,
 }
 
-/// Databricks's lowering of NUMBER step `id` over operands of `types`, or `None` when it has none for them.
+/// Databricks's lowering of NUMBER step `id` over `types`, or `None` when it has none for them.
 pub(crate) fn number_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     number_lowering(id, types, NumberVariant::Exact)
 }
 
-/// The mutations of Databricks's lowering of NUMBER step `id` over `types`, each by name.
+/// The mutations of Databricks's lowering of NUMBER step `id` over `types`, each by name: those that change the result for these types. Half to even is one only where a tie of the operand types exists ([`number_ties`]).
 pub(crate) fn number_mutations(id: &str, types: &[SnowflakeType]) -> Vec<(&'static str, String)> {
+    let ties = match number_result(id, types) {
+        Some(DuckdbType::Decimal { scale, .. }) => !number_ties(id, types, scale).is_empty(),
+        _ => false,
+    };
     let variants: &[(&str, NumberVariant)] = match id {
         "snowflake.add" | "snowflake.subtract" => &[
             ("sign swapped", NumberVariant::SwappedSign),
+            ("result negated", NumberVariant::Negated),
             ("result scale one short", NumberVariant::ScaleOffByOne),
+            ("result scale one long", NumberVariant::ScaleOneLong),
         ],
         "snowflake.multiply" => &[
             ("half rounded to even", NumberVariant::HalfEven),
+            ("result negated", NumberVariant::Negated),
             ("result scale one short", NumberVariant::ScaleOffByOne),
+            ("result scale one long", NumberVariant::ScaleOneLong),
         ],
         "snowflake.divide" => &[
             ("half rounded to even", NumberVariant::HalfEven),
+            ("result negated", NumberVariant::Negated),
             ("result scale one short", NumberVariant::ScaleOffByOne),
             ("zero divisor unguarded", NumberVariant::UnguardedZero),
         ],
@@ -54,6 +68,7 @@ pub(crate) fn number_mutations(id: &str, types: &[SnowflakeType]) -> Vec<(&'stat
     };
     variants
         .iter()
+        .filter(|(_, variant)| ties || *variant != NumberVariant::HalfEven)
         .filter_map(|(name, variant)| Some((*name, number_lowering(id, types, *variant)?)))
         .collect()
 }
@@ -86,7 +101,8 @@ pub(crate) fn number_lowering(
     };
     let target = match variant {
         NumberVariant::ScaleOffByOne if rs > 0 => (rp - 1, rs - 1),
-        NumberVariant::ScaleOffByOne => return None,
+        NumberVariant::ScaleOneLong if rs < DIGITS => ((rp + 1).min(DIGITS), rs + 1),
+        NumberVariant::ScaleOffByOne | NumberVariant::ScaleOneLong => return None,
         _ => (rp, rs),
     };
     match id {
@@ -117,12 +133,13 @@ pub(crate) fn number_lowering(
     }
 }
 
-/// `sql` as DECIMAL(p,s): a Databricks cast rounds half away from zero; `HalfEven` rounds to even first.
+/// `sql` as DECIMAL(p,s): a Databricks cast rounds half away from zero; `HalfEven` rounds to even first and `Negated` negates.
 fn cast(sql: &str, (precision, scale): (u8, u8), variant: NumberVariant) -> String {
     match variant {
         NumberVariant::HalfEven => {
             format!("CAST(BROUND({sql}, {scale}) AS DECIMAL({precision},{scale}))")
         }
+        NumberVariant::Negated => format!("CAST(-({sql}) AS DECIMAL({precision},{scale}))"),
         _ => format!("CAST({sql} AS DECIMAL({precision},{scale}))"),
     }
 }
@@ -162,8 +179,10 @@ fn divide(
     let dividend = match shift {
         0 => unscaled("{left}", p1),
         _ => format!(
-            "CAST(CONCAT(REPLACE(CAST({{left}} AS STRING), '.', ''), '{}') AS DECIMAL({digits},0))",
-            "0".repeat(usize::from(shift))
+            "CAST({} * CAST(1{} AS DECIMAL({},0)) AS DECIMAL({digits},0))",
+            unscaled("{left}", p1),
+            "0".repeat(usize::from(shift)),
+            shift + 1
         ),
     };
     let divisor = unscaled("{right}", p2);
@@ -180,12 +199,7 @@ fn divide(
             format!("CASE WHEN 2 * ABS({remainder}) >= ABS({divisor}) THEN {away} ELSE {whole} END")
         }
     };
-    let quotient = format!(
-        "CAST({} AS DECIMAL({},{}))",
-        scaled(&rounded, rs),
-        target.0,
-        target.1
-    );
+    let quotient = cast(&scaled(&rounded, rs), target, variant);
     let zero = match variant {
         NumberVariant::UnguardedZero => "NULL".to_owned(),
         _ => "CAST(RAISE_ERROR({guard.0}) AS DECIMAL(38,0))".to_owned(),

@@ -100,11 +100,18 @@ pub(super) fn step_call(
 }
 
 /// The Databricks column type holding an operand of `family`, or why Databricks cannot take one yet.
-fn column_type(family: &str) -> Result<&'static str, String> {
-    match family {
-        "variant" => Ok("STRING"),
-        other => Err(format!(
-            "Databricks takes no step operand of family {other} yet"
+fn column_type(family: &str) -> Result<String, String> {
+    if family == "variant" {
+        return Ok("STRING".to_owned());
+    }
+    match family
+        .strip_prefix("number(")
+        .and_then(|rest| rest.strip_suffix(')'))
+        .and_then(|rest| rest.split_once(','))
+    {
+        Some((precision, scale)) => Ok(format!("DECIMAL({precision},{scale})")),
+        None => Err(format!(
+            "Databricks takes no step operand of family {family} yet"
         )),
     }
 }

@@ -61,6 +61,7 @@ fn valid_proof(dir: &Path) -> StepReceipt {
         duckdb_guards: BTreeMap::new(),
         writer_guards_sha256: String::new(),
         runs: Vec::new(),
+        class: None,
         receipt_sha256: String::new(),
     }
 }
