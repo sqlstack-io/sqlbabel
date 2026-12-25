@@ -19,9 +19,7 @@ from scripts.compatibility.constants import (
     ERROR,
     GROUPED_PATH,
     NAN_TEXT,
-    ROUTE_CONTROLS,
     ROUTE_MANIFEST,
-    ROUTE_OBSERVATIONS,
     ROUTE_PROFILES,
     ROWS,
     SIGNED_NAN,
@@ -30,6 +28,9 @@ from scripts.compatibility.constants import (
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
+from scripts.route_shards._helpers.shards import shards
+from scripts.route_shards.constants import CONTROL_SHARDS, OBSERVATION_SHARDS
+from scripts.route_shards.exceptions import ShardMismatch
 
 
 def digest(data: bytes) -> str:
@@ -176,26 +177,35 @@ def backfill(*, root: Path, target: str) -> dict[tuple[str, str, str], Row]:
     return records
 
 
+def _shards(directory: str) -> tuple[bytes, ...]:
+    try:
+        return tuple(shards(root=Path.cwd(), directory=directory).values())
+    except ShardMismatch as error:
+        raise InputMismatch(str(error)) from error
+
+
 def route_controls(target: str) -> dict[tuple[str, str, str], list[Row]]:
+    """Each route control and observation for `target`, from shards read in name order."""
     pairs: dict[tuple[str, str, str], list[Row]] = defaultdict(list)
-    data: bytes = Path("coverage/translation-duckdb/route-observations.jsonl").read_bytes()
-    if digest(data) != ROUTE_OBSERVATIONS:
-        raise InputMismatch("changed route observations")
     profile: str = ROUTE_PROFILES[target]
-    for record in map(json.loads, data.splitlines()):
-        if record["target"] == target:
-            pairs[profile, record["reader"], record["writer"]].append({"ordinary": record})
+    for data in _shards(OBSERVATION_SHARDS):
+        for record in map(json.loads, data.splitlines()):
+            if record["target"] == target:
+                pairs[profile, record["reader"], record["writer"]].append({"ordinary": record})
     if target != DATABRICKS:
         return pairs
-    data: bytes = Path("coverage/translation-duckdb/databricks/route-controls.json").read_bytes()
-    if digest(data) != ROUTE_CONTROLS:
-        raise InputMismatch("changed Databricks controls")
-    fixture: Row = json.loads(data)
-    if fixture["engine"] != duckdb.__version__:
-        return pairs
-    observations: Row = fixture["observations"]
-    for item in fixture["controls"]:
-        key: tuple[str, str, str] = fixture["profile"], item["reader"], item["writer"]
+    observations: Row = {}
+    controls: list[tuple[str, Row]] = []
+    for data in _shards(CONTROL_SHARDS):
+        fixture: Row = json.loads(data)
+        if fixture["engine"] != duckdb.__version__:
+            continue
+        for key, value in fixture["observations"].items():
+            if observations.setdefault(key, value) != value:
+                raise InputMismatch(f"two Databricks control shards record {key} differently")
+        controls.extend((fixture["profile"], item) for item in fixture["controls"])
+    for control_profile, item in controls:
+        key: tuple[str, str, str] = control_profile, item["reader"], item["writer"]
         pairs[key].append(
             {
                 **item,
