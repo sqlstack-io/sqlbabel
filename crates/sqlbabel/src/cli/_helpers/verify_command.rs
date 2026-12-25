@@ -1062,6 +1062,10 @@ fn duckdb_values(
     let version: String = db
         .query_row("SELECT version()", [], |row| row.get(0))
         .map_err(|error| error.to_string())?;
+    for helper in helper_statements(&[&query]) {
+        db.execute_batch(&helper)
+            .map_err(|error| error.to_string())?;
+    }
     let mut statement = db.prepare(&query).map_err(|error| error.to_string())?;
     let results: Vec<Option<String>> = statement
         .query_map([], |row| row.get(0))

@@ -3,7 +3,8 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::semi_structured::constants::{JSON_ARRAY_CONTAINS, JSON_ARRAY_SIZE};
+use crate::semi_structured::constants::{JSON_ARRAY_CONTAINS, JSON_ARRAY_SIZE, JSON_OUTPUT};
+use crate::semi_structured::main::json_output::json_output;
 use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Step};
 use crate::variants::main::json_array_contains::json_array_contains;
 use crate::variants::main::json_array_size::json_array_size;
@@ -55,6 +56,25 @@ pub(crate) const ARRAY_CONTAINS: Step = Step {
     properties: &[Property::NullPropagating, Property::Deterministic],
 };
 
+/// A VARIANT result column as Snowflake returns it: its JSON text with every object's keys in byte order.
+pub(crate) const VARIANT_OUTPUT: Step = Step {
+    id: "snowflake.json_output",
+    meaning: "a VARIANT result column as Snowflake returns it: the value's JSON text with every object's keys in byte order at every depth, each token as written, DEL as \\u007f and \\u escapes in lower case; SQL NULL gives NULL; an object out of key order in a value holding an integer outside -2^63..2^64-1 or a number past the double range raises",
+    operands: &[Operand {
+        name: "value",
+        ty: OperandType::Scalar("variant"),
+    }],
+    block: JSON_OUTPUT,
+    lowering: output,
+    result: output_type,
+    guards: &[Guard {
+        name: "object whose keys DuckDB sorts only by rewriting a number",
+        raises: "json_fidelity#?: an object whose keys DuckDB could sort only by rewriting a number",
+        discharge: Discharge::Never,
+    }],
+    properties: &[Property::NullPropagating, Property::Deterministic],
+};
+
 /// The result of ARRAY_SIZE, NUMBER(9,0), for one semi-structured operand.
 fn array_size_type(operands: &[SnowflakeType]) -> Result<SnowflakeType, String> {
     match operands {
@@ -85,4 +105,17 @@ fn array_contains_type(operands: &[SnowflakeType]) -> Result<SnowflakeType, Stri
 /// The json_array_contains block over its two operands.
 fn array_contains(operands: &[String], log: &ProvenanceLog) -> String {
     json_array_contains((&operands[0], &operands[1]), log)
+}
+
+/// The result of a VARIANT output column, VARIANT.
+fn output_type(operands: &[SnowflakeType]) -> Result<SnowflakeType, String> {
+    match operands {
+        [SnowflakeType::SemiStructured | SnowflakeType::Null] => Ok(SnowflakeType::SemiStructured),
+        _ => Err("a VARIANT output column takes one VARIANT, ARRAY or OBJECT".to_owned()),
+    }
+}
+
+/// The json_output block over its one operand.
+fn output(operands: &[String], log: &ProvenanceLog) -> String {
+    json_output(&operands[0], log)
 }

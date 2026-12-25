@@ -8,6 +8,7 @@ use sqlbabel_blocks::checking::main::check_printed::check_printed;
 use sqlbabel_blocks::checking::main::check_unbound::check_unbound;
 use sqlbabel_blocks::held::main::variant_written::variant_written;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
+use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::steps::main::sites::sites;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
@@ -182,9 +183,9 @@ fn output_variants(
     }
     let replaced: Vec<String> = columns
         .iter()
-        .filter_map(|column| {
+        .map(|column| {
             let name = quoted_identifier(&column.name, log);
-            match (column.data_type, column.holding) {
+            Ok(match (column.data_type, column.holding) {
                 (SnowflakeType::SemiStructured, Holding::Variant) => Some(format!(
                     "CAST({} AS JSON) AS {name}",
                     variant_written(&name, log)
@@ -193,14 +194,21 @@ fn output_variants(
                     "CASE WHEN json_type({name}) = 'OBJECT' THEN \"{XML_TEXT}\"(CAST({name} AS VARCHAR)) ELSE CAST({} AS VARCHAR) END AS {name}",
                     json_output(&name, log)
                 )),
-                (SnowflakeType::SemiStructured, Holding::Json | Holding::Chained) => Some(format!("{} AS {name}", json_output(&name, log))),
+                (SnowflakeType::SemiStructured, Holding::Json | Holding::Chained) => Some(format!(
+                    "{} AS {name}",
+                    marked("snowflake.json_output", &[&name], log)
+                        .map_err(|reason| missing(node_construct("select"), reason))?
+                )),
                 (SnowflakeType::Null, _) => {
                     let _rule = log.rule(NULL_BRANCHES);
                     Some(format!("CAST({name} AS VARCHAR) AS {name}"))
                 }
                 _ => None,
-            }
+            })
         })
+        .collect::<Result<Vec<Option<String>>, Refusal>>()?
+        .into_iter()
+        .flatten()
         .collect();
     Ok(match replaced.is_empty() {
         true => sql,
