@@ -11,6 +11,7 @@ pub use crate::modes::main::parse_tolerant::parse_tolerant;
 pub use crate::modes::models::TolerantParse;
 pub use crate::modes::models::TolerantStatement;
 pub use crate::parser::main::dialect_tokens::dialect_tokens;
+pub use crate::parser::main::is_reserved_keyword::is_reserved_keyword;
 pub use crate::parser::main::parse_expressions::parse_expressions;
 pub use crate::parser::main::parse_statements::parse_statements;
 pub use crate::parser::main::parse_statements_with::parse_statements_with;

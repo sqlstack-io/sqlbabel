@@ -1,6 +1,7 @@
 //! Main.
 
 pub mod dialect_tokens;
+pub mod is_reserved_keyword;
 pub mod parse_expressions;
 pub mod parse_statements;
 pub mod parse_statements_with;
