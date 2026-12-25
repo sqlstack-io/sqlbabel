@@ -16,7 +16,9 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::formatting::formatted;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::texts;
-use crate::duckdb::conversion::_helpers::databricks::json::{create_json, json_call};
+use crate::duckdb::conversion::_helpers::databricks::json::{
+    create_json, integer_text_json, json_call,
+};
 use crate::duckdb::conversion::_helpers::databricks::lambdas::lambda_call;
 use crate::duckdb::conversion::_helpers::databricks::lists::{list_call, stable_grade};
 use crate::duckdb::conversion::_helpers::databricks::math::{
@@ -328,6 +330,11 @@ pub(super) fn call(
             return Ok(result);
         }
         return create_json(&name, raw, columns, log);
+    }
+    if matches!(name.as_str(), "json")
+        && let Some(converted) = integer_text_json(raw, columns, log)?
+    {
+        return Ok(converted);
     }
     if name.starts_with("json")
         && let [doc, rest @ ..] = raw

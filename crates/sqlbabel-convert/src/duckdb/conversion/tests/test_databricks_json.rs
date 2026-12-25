@@ -8,7 +8,7 @@ use sqlbabel_blocks::semi_structured::main::json_get_computed::json_get_computed
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
-use crate::duckdb::conversion::tests::test_types::MetricTestCase;
+use crate::duckdb::conversion::tests::test_types::{IntegerJsonTestCase, MetricTestCase};
 
 #[test]
 fn given_variant_writers_when_sorting_objects_then_preserve_array_order_and_key_case() {
@@ -294,6 +294,57 @@ fn given_checked_boolean_when_converting_then_verify_the_whole_program() {
             actual.ok().map(|result| result.sql).as_deref(),
             test_case.expected_sql,
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_integer_text_when_reading_it_as_json_then_cast_only_exact_integers_to_string() {
+    let test_cases = [
+        IntegerJsonTestCase {
+            description: "a BIGINT",
+            value: "CAST(-9223372036854775808 AS BIGINT)",
+            expected_string_cast: true,
+        },
+        IntegerJsonTestCase {
+            description: "an 18-digit DECIMAL without scale",
+            value: "CAST(617700169957507071 AS DECIMAL(18,0))",
+            expected_string_cast: true,
+        },
+        IntegerJsonTestCase {
+            description: "a 19-digit DECIMAL, which may pass 64 bits",
+            value: "CAST(1 AS DECIMAL(19,0))",
+            expected_string_cast: false,
+        },
+        IntegerJsonTestCase {
+            description: "a HUGEINT",
+            value: "CAST(1 AS HUGEINT)",
+            expected_string_cast: false,
+        },
+        IntegerJsonTestCase {
+            description: "a DECIMAL with a scale, whose text keeps its zeros",
+            value: "CAST(1 AS DECIMAL(18,2))",
+            expected_string_cast: false,
+        },
+        IntegerJsonTestCase {
+            description: "a DOUBLE, whose text DuckDB and Databricks spell differently",
+            value: "CAST(1 AS DOUBLE)",
+            expected_string_cast: false,
+        },
+    ];
+    for test_case in test_cases {
+        let query = format!(
+            "WITH t AS (SELECT {} AS n) SELECT json(CAST(t.n AS VARCHAR)) AS j FROM t",
+            test_case.value
+        );
+        let actual = analyze_databricks(&query).ok().map(|result| result.sql);
+        assert_eq!(
+            actual
+                .as_deref()
+                .is_some_and(|sql| sql.contains("SELECT CAST(`t`.`n` AS STRING) AS `j`")),
+            test_case.expected_string_cast,
+            "{}: {actual:?}",
             test_case.description
         );
     }
