@@ -4,7 +4,7 @@ use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
-use sqlbabel_blocks::steps::constants::STEP_WIDTHS;
+use sqlbabel_blocks::steps::constants::{DATABRICKS_WRITER, PROVEN_CLASSES, STEP_WIDTHS};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::main::class_dir::class_dir;
 use sqlbabel_blocks::steps::models::{Step, StepTypes};
@@ -15,7 +15,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, string_literal};
 use crate::duckdb::conversion::_helpers::databricks::json_containers::checked_integer;
-use crate::duckdb::conversion::_helpers::databricks::step_numbers::{PROVEN_CLASSES, number_step};
+use crate::duckdb::conversion::_helpers::databricks::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::step_operands::{number_result, step_operand};
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::models::DatabricksInput as Input;
@@ -116,10 +116,12 @@ pub(super) fn step_call(
 
 /// Whether a Databricks proof covers the class of `step` over `types` that the writer lowers to `lowering`.
 fn proven(step: &Step, types: &[SnowflakeType], lowering: &str) -> bool {
-    let widths = STEP_WIDTHS.iter().find(|(writer, _)| *writer == "databricks");
+    let widths = STEP_WIDTHS
+        .iter()
+        .find(|(writer, _)| *writer == DATABRICKS_WRITER);
     widths
         .and_then(|(_, widths)| class_dir(step, types, lowering, widths))
-        .is_some_and(|dir| PROVEN_CLASSES.contains(&(step.id, dir.as_str())))
+        .is_some_and(|dir| PROVEN_CLASSES.contains(&(DATABRICKS_WRITER, step.id, dir.as_str())))
 }
 
 /// The Databricks column type holding an operand of `family`, or why Databricks cannot take one yet.

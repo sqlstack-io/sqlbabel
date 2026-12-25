@@ -7,21 +7,6 @@ use crate::duckdb::conversion::_helpers::support::step_operands::number_result;
 use crate::duckdb::conversion::models::DuckdbType;
 
 /// The most digits a Databricks DECIMAL holds.
-/// The type classes of each NUMBER step with a recorded Databricks proof, by step id and proof directory; `step-proofs` checks them against the pinned evidence.
-pub(crate) const PROVEN_CLASSES: &[(&str, &str)] = &[
-    ("snowflake.add", "9d97178b0d6d25d4"),
-    ("snowflake.divide", "0bc251b6370b8ed1"),
-    ("snowflake.divide", "1bacd648423c83e1"),
-    ("snowflake.divide", "7fa7976cc208c3b8"),
-    ("snowflake.divide", "a05f863e63cd9849"),
-    ("snowflake.divide", "c6041e8af5cf93ec"),
-    ("snowflake.divide", "d5b7d96090d27872"),
-    ("snowflake.divide", "da000c10453d4332"),
-    ("snowflake.divide", "f28b07751773f0d7"),
-    ("snowflake.multiply", "4a7ea788b1f2b694"),
-    ("snowflake.subtract", "a8293ec4fbfc5c9c"),
-];
-
 const DIGITS: u8 = 38;
 /// The scale Databricks keeps when it narrows a product or quotient past 38 digits, so wider ones are computed on unscaled integers.
 const KEPT_SCALE: u8 = 6;

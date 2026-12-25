@@ -421,7 +421,13 @@ fn given_a_typed_number_step_in_a_class_with_no_databricks_proof_when_converting
         ConvertTestCase {
             description: "--strict refuses a 38-digit product whose operand scales sum past 6",
             sql: unproven,
-            flags: &["--dialect", "snowflake", "--target", "databricks", "--strict"],
+            flags: &[
+                "--dialect",
+                "snowflake",
+                "--target",
+                "databricks",
+                "--strict",
+            ],
             mention: "`unproven_step_class`, which the policy refuses",
             expected_outcome: convert_outcome(1, false),
         },
@@ -435,7 +441,13 @@ fn given_a_typed_number_step_in_a_class_with_no_databricks_proof_when_converting
         ConvertTestCase {
             description: "--strict converts a product in a class with a proof",
             sql: "WITH input AS (SELECT CAST(1.5 AS NUMBER(10,2)) AS x, CAST(2.25 AS NUMBER(10,2)) AS y) SELECT x * y AS p FROM input",
-            flags: &["--dialect", "snowflake", "--target", "databricks", "--strict"],
+            flags: &[
+                "--dialect",
+                "snowflake",
+                "--target",
+                "databricks",
+                "--strict",
+            ],
             mention: "sqlbabel convert: done, converted",
             expected_outcome: convert_outcome(0, true),
         },
