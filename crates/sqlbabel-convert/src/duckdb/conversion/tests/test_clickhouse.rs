@@ -105,6 +105,11 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "toBool(match(`src`.`s`, concat(",
         },
         ConvertTestCase {
+            description: "a guard over a constant list raises per row, where ClickHouse would fold it once and raise with no row",
+            query: "WITH t(i,a) AS (VALUES (1,'x')) SELECT list_transform(['bad'], lambda q: CASE WHEN q IS NULL OR regexp_full_match(q, '[a-z]') THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1] AS r FROM t ORDER BY i",
+            expected_sql: "materialize([CAST('bad' AS Nullable(String))])",
+        },
+        ConvertTestCase {
             description: "a pattern the guard raises on is no pattern the regular expression reads, so it needs no check",
             query: "WITH t(i,a,p) AS (VALUES (1,'a','a.*'),(2,'a','a[')) SELECT regexp_full_match(a, list_transform([p], lambda q: CASE WHEN q IS NULL OR regexp_full_match(q, '[a-z.*]+') THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1]) AS r FROM t ORDER BY i",
             expected_sql: "toBool(match(`src`.`a`, concat(",
@@ -697,6 +702,11 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "DuckDB's TRY_CAST reads '-0' as an unsigned zero, which ClickHouse reads as NULL",
             query: "WITH t(i,s) AS (VALUES (1,'-0')) SELECT TRY_CAST(s AS UTINYINT) AS r FROM t ORDER BY i",
             expected_reason: "DuckDB try_cast",
+        },
+        RefuseTestCase {
+            description: "a guard pattern with a class nested in a bracket, which RE2 reads as a literal bracket, leaves the guarded LIKE pattern unknown",
+            query: "WITH t(i,a,p) AS (VALUES (1,'[]\\abc','[]\\%')) SELECT a LIKE list_transform([p], lambda q: CASE WHEN q IS NULL OR regexp_full_match(q, '[[a]].*') THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1] AS r FROM t ORDER BY i",
+            expected_reason: "like pattern",
         },
         RefuseTestCase {
             description: "DuckDB's catalog functions read DuckDB's own state",

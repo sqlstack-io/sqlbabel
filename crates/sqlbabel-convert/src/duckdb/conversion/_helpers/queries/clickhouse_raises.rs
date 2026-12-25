@@ -15,12 +15,22 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
 /// Whether a node reads a column, so that ClickHouse computes it per row instead of once, as it would a constant `throwIf`.
-fn reads_column(node: &Value) -> bool {
+pub(crate) fn reads_column(node: &Value) -> bool {
     match node {
         Value::Object(fields) => fields.contains_key("column") || fields.values().any(reads_column),
         Value::Array(items) => items.iter().any(reads_column),
         _ => false,
     }
+}
+
+/// Whether a node holds one of the reader's raises.
+pub(crate) fn raises(node: &Value) -> bool {
+    raise_message(node).is_some()
+        || match node {
+            Value::Object(fields) => fields.values().any(raises),
+            Value::Array(items) => items.iter().any(raises),
+            _ => false,
+        }
 }
 
 /// One branch of a CASE as `if` takes it, `None` where it raises, and the CASE's type, which every other branch shares.

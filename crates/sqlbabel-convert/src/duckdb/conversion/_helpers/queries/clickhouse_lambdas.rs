@@ -8,6 +8,7 @@ use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, column_of, predicate, scalar, typed, unsupported,
 };
+use crate::duckdb::conversion::_helpers::queries::clickhouse_raises::{raises, reads_column};
 use crate::duckdb::conversion::_helpers::support::scope::Scope;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, understood,
@@ -94,6 +95,7 @@ pub(crate) fn comprehension(
     Ok((typed(&mapped, ty)?, ty))
 }
 
+/// A lambda over each element of its list, the list materialized where it reads no column and the body raises, since ClickHouse folds a lambda over a constant list once and would raise in a query no row reaches.
 fn applied(
     apply: Apply,
     (items, function, seed): (&Value, &Value, Option<&Value>),
@@ -123,7 +125,10 @@ fn applied(
         return reduce((items, seed), (&names, body), input, log);
     }
     let lists = Elements::of(items, &names, input, log)?;
-    let array = lists.arguments(&lists.array);
+    let array = match raises(body) && !reads_column(items) {
+        true => lists.arguments(&format!("materialize({})", lists.array)),
+        false => lists.arguments(&lists.array),
+    };
     Ok(match apply {
         Apply::Transform => {
             let (sql, ty) = scalar(body, &lists.input, log)?;

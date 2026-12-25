@@ -176,7 +176,7 @@ fn matched(call: &Map<String, Value>, name: &str, value: &Constant) -> Option<Tr
         _ => return None,
     };
     let plain = |s: &str| s.is_ascii() && !s.contains('\u{b}');
-    if !plain(text) || !plain(pattern) || !re2_subset(pattern) {
+    if !plain(text) || !plain(pattern) || !re2_subset(pattern) || !unnested(pattern) {
         return None;
     }
     let anchored = match whole {
@@ -190,4 +190,36 @@ fn matched(call: &Map<String, Value>, name: &str, value: &Constant) -> Option<Tr
         Ok(regex) => Some(Truth::of(regex.is_match(text.as_bytes()))),
         Err(_) => None,
     }
+}
+
+/// Whether a pattern has no `[` inside a bracket expression other than a `[:name:]` class and no `\<` or `\>`, which the regex crate and RE2 read differently.
+fn unnested(pattern: &str) -> bool {
+    let mut characters = pattern.chars().peekable();
+    let mut in_class = false;
+    while let Some(character) = characters.next() {
+        match character {
+            '\\' if matches!(characters.next(), None | Some('<' | '>')) => return false,
+            '[' if !in_class => {
+                in_class = true;
+                characters.next_if_eq(&'^');
+                characters.next_if_eq(&']');
+            }
+            '[' => {
+                if characters.next_if_eq(&':').is_none() {
+                    return false;
+                }
+                characters.next_if_eq(&'^');
+                if characters.next_if(char::is_ascii_alphabetic).is_none() {
+                    return false;
+                }
+                while characters.next_if(char::is_ascii_alphabetic).is_some() {}
+                if characters.next_if_eq(&':').is_none() || characters.next_if_eq(&']').is_none() {
+                    return false;
+                }
+            }
+            ']' if in_class => in_class = false,
+            _ => {}
+        }
+    }
+    true
 }
