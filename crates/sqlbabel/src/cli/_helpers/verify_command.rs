@@ -1121,7 +1121,7 @@ fn duckdb_results(
     Ok((version, lines))
 }
 
-/// The linked DuckDB's version and each row's result of the step's DuckDB lowering over `rows`, or the error DuckDB raised.
+/// The linked DuckDB's version and each row's result of the step's DuckDB lowering over `rows`, or the error DuckDB raised. A typed step's NUMBER result is written as the warehouses write it, `0.5` where DuckDB writes `.5`.
 fn duckdb_values(
     (step, types): (&Step, &[SnowflakeType]),
     operands: &[(&str, &str)],
@@ -1137,8 +1137,12 @@ fn duckdb_values(
         }
         values.push(format!("({})", cells.join(", ")));
     }
+    let text = match types.is_empty() {
+        true => format!("CAST({lowered} AS VARCHAR)"),
+        false => format!("regexp_replace(CAST({lowered} AS VARCHAR), '^(-?)[.]', '\\10.')"),
+    };
     let query = format!(
-        "SELECT CAST({lowered} AS VARCHAR) FROM (VALUES {}) AS t(ordinal, {}) ORDER BY ordinal",
+        "SELECT {text} FROM (VALUES {}) AS t(ordinal, {}) ORDER BY ordinal",
         values.join(", "),
         columns.join(", ")
     );
