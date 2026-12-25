@@ -158,6 +158,13 @@ fn given_a_step_site_when_converting_through_duckdb_then_only_the_writer_sees_th
             expected_mention: "converted",
         },
         ThroughDuckdbTestCase {
+            description: "Databricks writes a VARIANT output column the same through the output step's call as through its helper",
+            query: "SELECT MAP_ENTRIES(MAP_CONSTRUCT('a', 7)) AS one",
+            target: "databricks",
+            expected_stdout: "SELECT TO_JSON(MAP_ENTRIES(MAP('a', CAST(CAST(CAST('7' AS INT) AS DECIMAL(1,0)) AS DECIMAL(38,0)))), MAP('ignoreNullFields', 'false')) AS `ONE`",
+            expected_mention: "converted",
+        },
+        ThroughDuckdbTestCase {
             description: "a literal spelling step markers beside a real site keeps its text",
             query: "SELECT ARRAY_SIZE(PARSE_JSON('[1]')) AS a, '\u{E000}s0\u{E001}x\u{E000}/s0\u{E001}' AS t",
             target: "duckdb",
