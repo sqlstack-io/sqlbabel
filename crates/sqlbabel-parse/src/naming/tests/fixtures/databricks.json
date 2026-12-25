@@ -3,10 +3,11 @@
  "version": "2026.49",
  "bare_statements": [
   "SELECT * FROM {word}",
-  "ALTER TABLE relation_name_probe_missing RENAME TO {word}"
+  "ALTER TABLE relation_name_probe_absent.relation_name_probe.relation_name_probe_missing RENAME TO {word}"
  ],
  "qualified_statements": [
-  "SELECT * FROM default.{word}"
+  "SELECT * FROM default.{word}",
+  "SELECT * FROM {word}.t0"
  ],
  "refused": [],
  "refused_qualified": [],

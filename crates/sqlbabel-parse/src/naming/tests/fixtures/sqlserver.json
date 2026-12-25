@@ -7,7 +7,8 @@
  ],
  "qualified_statements": [
   "CREATE TABLE dbo.{word} (x INT)",
-  "SELECT * FROM dbo.{word}"
+  "SELECT * FROM dbo.{word}",
+  "SELECT * FROM {word}.t0"
  ],
  "refused": [
   "ADD",

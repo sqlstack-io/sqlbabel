@@ -12,13 +12,14 @@ from typing import Any, LiteralString, cast
 
 from scripts.relation_name_probe._helpers.words import common_words, duckdb_catalog, quoted_words
 from scripts.relation_name_probe.constants import (
+    BACKTICKS,
+    BRACKETS,
     CLICKHOUSE_BARE,
     CLICKHOUSE_CREATED,
     CLICKHOUSE_DEFAULT_DATABASE,
     CLICKHOUSE_DEFAULT_URL,
     CLICKHOUSE_QUALIFIED,
     CLICKHOUSE_SYNTAX_ERROR,
-    KEYWORD_SEPARATOR,
     SCHEMA,
     SHARED_BARE,
     SHARED_QUALIFIED,
@@ -135,7 +136,7 @@ def clickhouse_run(*, sql: str, database: str = SCHEMA) -> str:
 
 
 def probe_clickhouse() -> Probe:
-    """ClickHouse at `CLICKHOUSE_URL`, every single-word keyword `system.keywords` lists."""
+    """ClickHouse at `CLICKHOUSE_URL`, every word of the keywords `system.keywords` lists."""
 
     def fails_to_parse(sql: str) -> bool:
         try:
@@ -144,7 +145,8 @@ def probe_clickhouse() -> Probe:
             return CLICKHOUSE_SYNTAX_ERROR in error.read().decode()
         finally:
             for word in CLICKHOUSE_CREATED.findall(sql):
-                clickhouse_run(sql=f"DROP TABLE IF EXISTS `{word.split('.')[-1]}`")
+                name: str = word.split(".")[-1].strip("`")
+                clickhouse_run(sql=f"DROP TABLE IF EXISTS `{name}`")
         return False
 
     clickhouse_run(
@@ -155,12 +157,11 @@ def probe_clickhouse() -> Probe:
     return Probe(
         engine="clickhouse",
         version=clickhouse_run(sql="SELECT version()").strip(),
-        words=frozenset(
-            word for word in catalog.split("\n") if word and KEYWORD_SEPARATOR not in word
-        ),
+        words=frozenset(catalog.split()),
         fails_to_parse=fails_to_parse,
         bare=CLICKHOUSE_BARE,
         qualified=CLICKHOUSE_QUALIFIED,
+        quotes=BACKTICKS,
     )
 
 
@@ -189,4 +190,5 @@ def probe_sqlserver() -> Probe:
         fails_to_parse=fails_to_parse,
         bare=SQLSERVER_BARE,
         qualified=SQLSERVER_QUALIFIED,
+        quotes=BRACKETS,
     )

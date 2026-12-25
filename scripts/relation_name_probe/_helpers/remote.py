@@ -1,4 +1,4 @@
-"""Probes of the hosted engines, whose statements only read or dry-run."""
+"""Probes of the hosted engines, whose statements cannot write."""
 
 from __future__ import annotations
 
@@ -10,26 +10,32 @@ from typing import Any, cast
 
 from scripts.relation_name_probe._helpers.words import common_words, quoted_words
 from scripts.relation_name_probe.constants import (
+    BACKTICKS,
     BIGQUERY_ATTEMPTS,
+    BIGQUERY_BAD_REQUEST,
     BIGQUERY_BARE,
     BIGQUERY_PARSE_POSITION,
     BIGQUERY_QUALIFIED,
+    BIGQUERY_VERDICT_STATUSES,
+    DATABRICKS_BARE,
     DATABRICKS_CANCELED,
     DATABRICKS_QUALIFIED,
     DATABRICKS_SYNTAX_ERROR,
-    READ_ONLY_BARE,
     REMOTE_WORKERS,
+    SNOWFLAKE_BARE,
     SNOWFLAKE_JOIN_WORDS,
     SNOWFLAKE_QUALIFIED,
-    SNOWFLAKE_SYNTAX_ERRORS,
+    SNOWFLAKE_SYNTAX_PHASE,
 )
 from scripts.relation_name_probe.exceptions import ProbeError
 from scripts.relation_name_probe.models import Probe
 
 
 def probe_snowflake() -> Probe:
-    """Snowflake from the `SNOWFLAKE_*` variables, asked also about its documented join words."""
+    """Snowflake from `SNOWFLAKE_*` with no current database, also asked its parser's words."""
     import snowflake.connector
+
+    from scripts.syntax_receipts._helpers.receipts import classify
 
     connection: Any = snowflake.connector.connect(
         account=os.environ["SNOWFLAKE_ACCOUNT"],
@@ -38,29 +44,30 @@ def probe_snowflake() -> Probe:
         token=os.environ["SNOWFLAKE_TOKEN"],
         role=os.environ["SNOWFLAKE_ROLE"],
         warehouse=os.environ["SNOWFLAKE_WAREHOUSE"],
-        database=os.environ["SNOWFLAKE_DATABASE"],
-        schema="PUBLIC",
     )
+    cursor: Any = connection.cursor()
+    cursor.execute("SELECT CURRENT_DATABASE(), CURRENT_VERSION()")
+    database, version = cursor.fetchone()
+    if database is not None:
+        raise ProbeError("Snowflake opened a current database, so a probe statement could write")
 
     def fails_to_parse(sql: str) -> bool:
         try:
             connection.cursor().execute(sql)
         except snowflake.connector.errors.ProgrammingError as error:
-            return error.errno in SNOWFLAKE_SYNTAX_ERRORS
+            phase: tuple[str, str] | None = classify(
+                errno=error.errno, message=error.raw_msg or "", sqlstate=error.sqlstate
+            )
+            return phase is not None and phase[0] == SNOWFLAKE_SYNTAX_PHASE
         return False
 
-    cursor: Any = connection.cursor()
-    cursor.execute("SELECT CURRENT_VERSION()")
-    reserved: set[str] = quoted_words(
-        path="sqlbabel-syntax-snowflake/src/parser/constants.rs",
-        start="SNOWFLAKE_RESERVED_KEYWORDS",
-    )
+    parser_words: set[str] = quoted_words(path="sqlbabel-syntax-snowflake/src/parser/constants.rs")
     return Probe(
         engine="snowflake",
-        version=str(cursor.fetchone()[0]),
-        words=frozenset(common_words() | reserved | SNOWFLAKE_JOIN_WORDS),
+        version=str(version),
+        words=frozenset(common_words() | parser_words | SNOWFLAKE_JOIN_WORDS),
         fails_to_parse=fails_to_parse,
-        bare=READ_ONLY_BARE,
+        bare=SNOWFLAKE_BARE,
         qualified=SNOWFLAKE_QUALIFIED,
         workers=REMOTE_WORKERS,
     )
@@ -69,7 +76,7 @@ def probe_snowflake() -> Probe:
 def probe_bigquery() -> Probe:
     """BigQuery through the referee's transport, dry-running each statement."""
     from scripts.bigquery_receipts._helpers.engine import environment_transport
-    from scripts.bigquery_receipts.constants import PROJECT_VARIABLE
+    from scripts.bigquery_receipts.constants import PROJECT_VARIABLE, RETRIED_STATUSES
     from scripts.bigquery_receipts.types import Transport
 
     send: Transport = environment_transport()
@@ -79,10 +86,18 @@ def probe_bigquery() -> Probe:
         body: dict[str, object] = {"query": sql, "useLegacySql": False, "dryRun": True}
         for _attempt in range(BIGQUERY_ATTEMPTS):
             status, reply = send(method="POST", path=path, body=body)
-            if status:
-                error: dict[str, object] = cast("dict[str, object]", reply.get("error", {}))
-                message: str = str(error.get("message", ""))
-                return BIGQUERY_PARSE_POSITION.search(message) is not None
+            if status in RETRIED_STATUSES:
+                continue
+            error: dict[str, object] = cast("dict[str, object]", reply.get("error", {}))
+            if not error:
+                return False
+            if status not in BIGQUERY_VERDICT_STATUSES:
+                raise ProbeError(f"BigQuery answered {status} on: {sql}")
+            message: str = str(error.get("message", ""))
+            return (
+                status == BIGQUERY_BAD_REQUEST
+                and BIGQUERY_PARSE_POSITION.search(message) is not None
+            )
         raise ProbeError(f"BigQuery gave no verdict on: {sql}")
 
     keywords: set[str] = quoted_words(path="sqlbabel-syntax-bigquery/src/keywords/constants.rs")
@@ -94,6 +109,7 @@ def probe_bigquery() -> Probe:
         bare=BIGQUERY_BARE,
         qualified=BIGQUERY_QUALIFIED,
         workers=REMOTE_WORKERS,
+        quotes=BACKTICKS,
     )
 
 
@@ -146,7 +162,8 @@ def probe_databricks() -> Probe:
         version=result["data_array"][0][0],
         words=frozenset(common_words() | keywords),
         fails_to_parse=fails_to_parse,
-        bare=READ_ONLY_BARE,
+        bare=DATABRICKS_BARE,
         qualified=DATABRICKS_QUALIFIED,
         workers=REMOTE_WORKERS,
+        quotes=BACKTICKS,
     )

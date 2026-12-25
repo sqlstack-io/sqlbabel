@@ -8,7 +8,8 @@
  ],
  "qualified_statements": [
   "CREATE TABLE relation_name_probe.{word} (x INTEGER)",
-  "SELECT * FROM relation_name_probe.{word}"
+  "SELECT * FROM relation_name_probe.{word}",
+  "SELECT * FROM {word}.t0"
  ],
  "refused": [
   "ADD",

@@ -13,11 +13,17 @@ from scripts.relation_name_probe.types import Fixture
 
 
 def record(probe: Probe) -> Fixture:
-    """Try every word in `probe`'s statements, bare and after a schema."""
+    """Try every word in `probe`'s statements, bare and as a part of a qualified name."""
     ordered: list[str] = sorted(probe.words)
 
+    opening, closing = probe.quotes
+
     def refuses(statements: tuple[str, ...]) -> Callable[[str], bool]:
-        return lambda word: any(probe.fails_to_parse(sql.format(word=word)) for sql in statements)
+        return lambda word: any(
+            probe.fails_to_parse(sql.format(word=word))
+            and not probe.fails_to_parse(sql.format(word=f"{opening}{word}{closing}"))
+            for sql in statements
+        )
 
     with ThreadPoolExecutor(max_workers=probe.workers) as pool:
 
