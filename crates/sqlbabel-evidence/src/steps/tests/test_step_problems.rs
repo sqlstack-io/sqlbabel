@@ -1,7 +1,7 @@
 use crate::steps::main::step_problems::step_problems;
 use crate::steps::tests::helpers::{
-    changed_duckdb, changed_lowering, changed_settings, no_lowering, proven_lowering,
-    wrote_valid_proof,
+    changed_duckdb, changed_guards, changed_lowering, changed_settings, no_lowering,
+    proven_lowering, wrote_valid_proof,
 };
 use crate::steps::tests::test_types::{BoundLoweringTestCase, StepProblemsTestCase};
 
@@ -101,6 +101,13 @@ fn given_a_valid_proof_when_the_writer_lowering_changes_then_the_proof_no_longer
             lowering: changed_duckdb,
             expected_problems: vec![
                 "clickhouse: test.pair's proof is of a DuckDB lowering other than the step's current one",
+            ],
+        },
+        BoundLoweringTestCase {
+            description: "the step now carries a guard its proof never fired",
+            lowering: changed_guards,
+            expected_problems: vec![
+                "clickhouse: test.pair's proof ran guards other than the step's current ones",
             ],
         },
         BoundLoweringTestCase {

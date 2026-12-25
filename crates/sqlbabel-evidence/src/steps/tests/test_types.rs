@@ -27,3 +27,16 @@ pub(crate) struct SealedTestCase {
     pub(crate) mutations: &'static [&'static str],
     pub(crate) expected_reason: Option<&'static str>,
 }
+
+/// A guarded prover run: files replacing or adding to the complete guarded run's, and why sealing refuses it, if it does.
+pub(crate) struct GuardedSealTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) files: &'static [(&'static str, &'static str)],
+    pub(crate) expected_reason: Option<&'static str>,
+}
+
+pub(crate) struct GuardOutcomeTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) error: &'static str,
+    pub(crate) expected_guard: Option<&'static str>,
+}

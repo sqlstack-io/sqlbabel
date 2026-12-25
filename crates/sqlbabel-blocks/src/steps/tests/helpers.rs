@@ -3,6 +3,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::steps::_helpers::marking::{closed, opened, opening};
 use crate::steps::constants::MARKER_CLOSE;
+use crate::steps::main::marked::marked;
 use crate::steps::models::{Operand, OperandType, Step, StepSite};
 
 /// A step over a number and a list of text, whose lowering uses the number twice.
@@ -62,4 +63,25 @@ pub(crate) fn spanned(sql: &str, site: &StepSite) -> (Vec<String>, Vec<Vec<Strin
 /// A marker of `log`'s conversion holding `token`, such as `s0` or `/o0.1`.
 pub(crate) fn forged(log: &ProvenanceLog, token: &str) -> String {
     format!("{}{token}{MARKER_CLOSE}", opening(log))
+}
+
+/// ARRAY_CONTAINS's first guard message, as its block raises it before raise IDs are placed.
+pub(crate) const NON_ARRAY: &str = "json_fidelity#?: ARRAY_CONTAINS of a value other than an array";
+/// A needle whose own text spells the first guard's raise.
+pub(crate) const SPELLED_NEEDLE: &str = "CAST(CAST('json_fidelity#?: ARRAY_CONTAINS of a value other than an array' AS INTEGER) AS \"NULL\")";
+
+/// `sql` with the last raise of [`NON_ARRAY`], the block's own, reworded: only the needle still spells it.
+pub(crate) fn reworded(sql: &str) -> String {
+    let at = sql.rfind(NON_ARRAY).expect("the block raises the guard");
+    format!(
+        "{}json_fidelity#?: reworded{}",
+        &sql[..at],
+        &sql[at + NON_ARRAY.len()..]
+    )
+}
+
+/// A query selecting one marked ARRAY_CONTAINS site of `needle` in array `a`.
+pub(crate) fn contains_site(log: &ProvenanceLog, needle: &str) -> String {
+    let site = marked("snowflake.array_contains", &[needle, "a"], log).expect("registered");
+    format!("SELECT {site} AS r")
 }

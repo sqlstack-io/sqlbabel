@@ -1,5 +1,6 @@
 //! How ClickHouse lowers each named step it proves, over the reader's VARIANT values held as canonical JSON text; `{name}` stands for the operand of that name.
 
+use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
@@ -18,6 +19,9 @@ pub(crate) fn clickhouse_step(id: &str) -> Option<&'static str> {
         "snowflake.array_size" => {
             Some("if(JSONType({array}) = 'Array', toDecimal32(JSONLength({array}), 0), NULL)")
         }
+        "snowflake.array_contains" => Some(
+            "multiIf({array} IS NULL OR {value} IS NULL, NULL, NOT startsWith({array}, '['), toBool(throwIf(1, {guard.0})), JSONType(assumeNotNull({value})) IN ('Object', 'Array', 'Double') OR arrayExists(i -> JSONType(assumeNotNull({array}), i) = 'Double' AND NOT (JSONExtractFloat(assumeNotNull({array}), i) != trunc(JSONExtractFloat(assumeNotNull({array}), i)) AND abs(JSONExtractFloat(assumeNotNull({array}), i)) >= 1e-6), range(1, JSONLength(assumeNotNull({array})) + 1)), toBool(throwIf(1, {guard.1})), has(arrayMap(i -> tuple(JSONType(assumeNotNull({array}), i), if(JSONType(assumeNotNull({array}), i) = 'String', JSONExtractString(assumeNotNull({array}), i), JSONExtractRaw(assumeNotNull({array}), i))), range(1, JSONLength(assumeNotNull({array})) + 1)), tuple(JSONType(assumeNotNull({value})), if(JSONType(assumeNotNull({value})) = 'String', JSONExtractString(assumeNotNull({value})), JSONExtractRaw(assumeNotNull({value}))))))",
+        ),
         _ => None,
     }
 }
@@ -25,7 +29,7 @@ pub(crate) fn clickhouse_step(id: &str) -> Option<&'static str> {
 /// The settings ClickHouse needs for its lowering of step `id`, each `name = value`: its JSON functions read integers past 64 bits only with the RapidJSON parser, as DuckDB does.
 pub(crate) fn clickhouse_step_settings(id: &str) -> &'static [(&'static str, &'static str)] {
     match id {
-        "snowflake.array_size" => &[("allow_simdjson", "0")],
+        "snowflake.array_size" | "snowflake.array_contains" => &[("allow_simdjson", "0")],
         _ => &[],
     }
 }
@@ -37,6 +41,7 @@ fn result_type(id: &str) -> Option<DuckdbType> {
             precision: 9,
             scale: 0,
         }),
+        "snowflake.array_contains" => Some(DuckdbType::Boolean),
         _ => None,
     }
 }
@@ -64,12 +69,12 @@ pub(crate) fn step_call(
     let step = all_steps()
         .iter()
         .find(|step| step.id == id)
-        .filter(|step| step.operands.len() == operands.len())
+        .filter(|step| step.operands.len() + step.guards.len() == operands.len())
         .ok_or_else(|| unsupported("step call"))?;
     let (Some(lowering), Some(result)) = (clickhouse_step(&id), result_type(&id)) else {
         return Err(unsupported("step call"));
     };
-    let mut sql = lowering.to_owned();
+    let mut values: Vec<(String, String)> = Vec::with_capacity(operands.len());
     let mut families: Vec<String> = Vec::with_capacity(operands.len());
     for (operand, node) in step.operands.iter().zip(operands) {
         let family = operand.ty.family();
@@ -77,11 +82,17 @@ pub(crate) fn step_call(
         if operand_type(&family) != Some(ty) {
             return Err(unsupported("step operand"));
         }
-        sql = sql.replace(&format!("{{{}}}", operand.name), &format!("({value})"));
+        values.push((operand.name.to_owned(), format!("({value})")));
         families.push(family);
     }
+    for (k, node) in operands[step.operands.len()..].iter().enumerate() {
+        let Some(Constant::Text(message)) = literal(node, log)?.constant else {
+            return Err(unsupported("step call"));
+        };
+        values.push((format!("guard.{k}"), quoted(&message)));
+    }
     log.step_site(&id, families);
-    Ok((typed(&sql, result)?, result))
+    Ok((typed(&filled(lowering, &values), result)?, result))
 }
 
 /// The ClickHouse column type holding an operand of `family`, or why ClickHouse cannot take one yet.
@@ -104,12 +115,19 @@ pub(crate) fn clickhouse_step_script(
     (lowering, settings): (&str, &BTreeMap<String, String>),
     inputs: &StepInputs<'_>,
 ) -> Result<String, String> {
-    let StepInputs { operands, rows } = *inputs;
+    let StepInputs {
+        operands,
+        rows,
+        guards,
+    } = *inputs;
     let mut columns: Vec<String> = vec!["ordinal UInt32".to_owned()];
     let mut bound = lowering.to_owned();
     for (k, (name, family)) in operands.iter().enumerate() {
         columns.push(format!("c{k} {}", column_type(family)?));
         bound = bound.replace(&format!("{{{name}}}"), &format!("c{k}"));
+    }
+    for (k, message) in guards.iter().enumerate() {
+        bound = bound.replace(&format!("{{guard.{k}}}"), &quoted(message));
     }
     let mut values: Vec<String> = Vec::with_capacity(rows.len());
     for (ordinal, row) in rows.iter().enumerate() {

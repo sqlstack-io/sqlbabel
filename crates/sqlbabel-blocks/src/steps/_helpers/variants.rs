@@ -3,8 +3,9 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::semi_structured::constants::JSON_ARRAY_SIZE;
-use crate::steps::models::{Operand, OperandType, Property, Step};
+use crate::semi_structured::constants::{JSON_ARRAY_CONTAINS, JSON_ARRAY_SIZE};
+use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Step};
+use crate::variants::main::json_array_contains::json_array_contains;
 use crate::variants::main::json_array_size::json_array_size;
 
 /// `ARRAY_SIZE(v)`: the length of an array; NULL, JSON null and any value other than an array give NULL.
@@ -22,6 +23,38 @@ pub(crate) const ARRAY_SIZE: Step = Step {
     properties: &[Property::NullPropagating, Property::Deterministic],
 };
 
+/// `ARRAY_CONTAINS(value, array)`: whether the array holds the value; NULL when either is SQL NULL, and a raise for an operand other than an array or a comparison DuckDB's JSON text cannot decide.
+pub(crate) const ARRAY_CONTAINS: Step = Step {
+    id: "snowflake.array_contains",
+    meaning: "ARRAY_CONTAINS(value, array): whether VARIANT array holds VARIANT value, compared as JSON text; SQL NULL in either gives NULL; an array operand other than an array raises, and so does an object, array or double needle, or an array holding a double other than a short fraction",
+    operands: &[
+        Operand {
+            name: "value",
+            ty: OperandType::Scalar("variant"),
+        },
+        Operand {
+            name: "array",
+            ty: OperandType::Scalar("variant"),
+        },
+    ],
+    block: JSON_ARRAY_CONTAINS,
+    lowering: array_contains,
+    result: array_contains_type,
+    guards: &[
+        Guard {
+            name: "array operand other than an array",
+            raises: "json_fidelity#?: ARRAY_CONTAINS of a value other than an array",
+            discharge: Discharge::Never,
+        },
+        Guard {
+            name: "decimal or nested comparison",
+            raises: "json_fidelity#?: ARRAY_CONTAINS comparing decimal or nested values",
+            discharge: Discharge::Never,
+        },
+    ],
+    properties: &[Property::NullPropagating, Property::Deterministic],
+};
+
 /// The result of ARRAY_SIZE, NUMBER(9,0), for one semi-structured operand.
 fn array_size_type(operands: &[SnowflakeType]) -> Result<SnowflakeType, String> {
     match operands {
@@ -36,4 +69,20 @@ fn array_size_type(operands: &[SnowflakeType]) -> Result<SnowflakeType, String> 
 /// The json_array_size block over its one operand.
 fn array_size(operands: &[String], log: &ProvenanceLog) -> String {
     json_array_size(&operands[0], log)
+}
+
+/// The result of ARRAY_CONTAINS, BOOLEAN, for two semi-structured operands.
+fn array_contains_type(operands: &[SnowflakeType]) -> Result<SnowflakeType, String> {
+    match operands {
+        [
+            SnowflakeType::SemiStructured | SnowflakeType::Null,
+            SnowflakeType::SemiStructured | SnowflakeType::Null,
+        ] => Ok(SnowflakeType::Boolean),
+        _ => Err("ARRAY_CONTAINS takes a VARIANT value and a VARIANT array".to_owned()),
+    }
+}
+
+/// The json_array_contains block over its two operands.
+fn array_contains(operands: &[String], log: &ProvenanceLog) -> String {
+    json_array_contains((&operands[0], &operands[1]), log)
 }
