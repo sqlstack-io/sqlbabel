@@ -22,6 +22,16 @@ PIN: dict[str, dict[str, str]] = {"steps": {"commit": "c", "content_sha256": "h"
         ),
         ProvenStepsTestCase("no proofs for the writer", PIN, (), frozenset()),
         ProvenStepsTestCase(
+            "typed sites only in a class with a proof directory",
+            PIN,
+            (
+                "s.divide/0123/8_2-10_0/receipt.json",
+                's.divide/sites.jsonl:{"types":"number(8,2),number(10,0)","class":"0123"}\n'
+                '{"types":"number(38,0),number(38,0)","class":"4567"}\n',
+            ),
+            frozenset({"s.divide(number(8,2),number(10,0))"}),
+        ),
+        ProvenStepsTestCase(
             "a step the writer refuses by name",
             PIN,
             ("s.divide/receipt.json",),
@@ -35,9 +45,10 @@ def test_given_pinned_step_evidence_when_reading_proofs_then_lists_steps_needing
     test_case: ProvenStepsTestCase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     for proof in test_case.proofs:
-        path: Path = tmp_path / "steps" / "databricks" / proof
+        name, _, text = proof.partition(":")
+        path: Path = tmp_path / "steps" / "databricks" / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("{}")
+        path.write_text(text or "{}")
     writer: Path = tmp_path / "steps" / "databricks"
     writer.mkdir(parents=True, exist_ok=True)
     (writer / "refusals.toml").write_text(test_case.refusals)

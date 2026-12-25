@@ -9,7 +9,7 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::tokens::errors::ParseFailure;
 use sqlbabel_syntax::tokens::models::SourceLines;
 /// The one statement `sql` holds, read whole by the parser.
-pub(super) fn one_statement(sql: &str) -> Result<Expression, Refusal> {
+pub(crate) fn one_statement(sql: &str) -> Result<Expression, Refusal> {
     let construct = || Construct::new(ConstructFamily::Node, "statement");
     let parsed = parse(sql).map_err(|error| {
         refuse_unparsed(

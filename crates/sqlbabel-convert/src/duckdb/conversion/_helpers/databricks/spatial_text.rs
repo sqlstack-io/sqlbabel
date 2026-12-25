@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_blocks::spatial::main::{
     decode_shape::decode_shape, members::members, valid_member::valid_member,
 };
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{bound_column, string_literal};
@@ -624,11 +625,12 @@ fn lookup(
 pub(super) fn text_shape(
     node: &Value,
     input: &DatabricksInput,
+    log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
     if super::spatial_relations::sites(node, "").is_empty() {
         return literal_read(node, input);
     }
-    let read = match super::spatial_relations::relation(node, input) {
+    let read = match super::spatial_relations::relation(node, input, log) {
         Ok(None) => literal_read(node, input),
         found => found,
     };
@@ -732,15 +734,21 @@ fn literal_read(
         members("(NULL)['wkt']"),
         valid_member()
     );
+    let valid = |o: &Outcome| match o {
+        Outcome::Shape { kind, points, .. } => {
+            Ok(validity(kind, points)?.to_string().to_ascii_uppercase())
+        }
+        Outcome::Malformed => Ok("CAST(NULL AS BOOLEAN)".to_owned()),
+    };
     if matches_formula(&tree, &checked)? {
-        let valid = |o: &Outcome| match o {
-            Outcome::Shape { kind, points, .. } => {
-                Ok(validity(kind, points)?.to_string().to_ascii_uppercase())
-            }
-            Outcome::Malformed => Ok("CAST(NULL AS BOOLEAN)".to_owned()),
-        };
         return Ok(Some((
             lookup(&site, "BOOLEAN", valid)?,
+            DuckdbType::Boolean,
+        )));
+    }
+    if matches_formula(&tree, &format!("({checked} IS NULL)"))? {
+        return Ok(Some((
+            format!("({} IS NULL)", lookup(&site, "BOOLEAN", valid)?),
             DuckdbType::Boolean,
         )));
     }

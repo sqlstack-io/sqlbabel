@@ -4,6 +4,7 @@ use sqlbabel_blocks::blocks::main::text_to_float::text_to_float;
 use sqlbabel_blocks::blocks::main::text_to_number::text_to_number;
 use sqlbabel_blocks::blocks::models::{NumberText, TextFailure};
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::spatial::main::{
     decode_shape::decode_shape, members::members, valid_member::valid_member,
 };
@@ -225,16 +226,21 @@ fn given_literal_wkt_or_wkb_when_converting_constructors_then_read_back_each_lit
     let wkt = |shape: &str, values: &str| {
         format!("WITH t AS ({values}) SELECT ({shape})['wkt'] AS r FROM t")
     };
-    let validity = format!(
-        "WITH t AS (SELECT 'POLYGON((0 0,10 10,10 0,0 10,0 0))' AS v UNION ALL \
-         SELECT 'POLYGON((0 0,10 0,10 10,0 10,0 0))') \
-         SELECT list_bool_and(list_transform({}, lambda w: {})) AS r FROM t",
+    let checked = format!(
+        "list_bool_and(list_transform({}, lambda w: {}))",
         members(&format!(
             "({})['wkt']",
             decoded("ST_GEOMFROMWKT", "coalesce(g[2],0)", false, true)
         )),
         valid_member()
     );
+    let validity = |read: &str| {
+        format!(
+            "WITH t AS (SELECT 'POLYGON((0 0,10 10,10 0,0 10,0 0))' AS v UNION ALL \
+             SELECT 'POLYGON((0 0,10 0,10 10,0 10,0 0))' UNION ALL SELECT CAST(NULL AS VARCHAR)) \
+             SELECT {read} AS r FROM t"
+        )
+    };
     let test_cases = [
         MetricTestCase {
             description: "hex text keeps its point and a truncated point fails to parse",
@@ -310,11 +316,17 @@ fn given_literal_wkt_or_wkb_when_converting_constructors_then_read_back_each_lit
         MetricTestCase {
             description: "a crossing ring is invalid and a rectangle is valid",
             setup: None,
-            query: validity,
+            query: validity(&checked),
             expected_sql: Some(
                 "WHEN 'POLYGON((0 0,10 10,10 0,0 10,0 0))' THEN FALSE \
                  WHEN 'POLYGON((0 0,10 0,10 10,0 10,0 0))' THEN TRUE",
             ),
+        },
+        MetricTestCase {
+            description: "a null test of validity is true only for a missing shape",
+            setup: None,
+            query: validity(&format!("({checked} IS NULL)")),
+            expected_sql: Some("WHEN 'POLYGON((0 0,10 0,10 10,0 10,0 0))' THEN TRUE END IS NULL)"),
         },
     ];
     for test_case in test_cases {
@@ -419,7 +431,68 @@ fn given_detected_rectangles_and_points_when_relating_them_then_read_back_each_p
         true,
     ))
     .0;
+    let points =
+        "SELECT 'POINT(0 0)' AS v, 'POINT(3 4)' AS w UNION ALL SELECT 'POINT(0 0)', 'POINT(-1 0)'";
+    let measured = |sql: &str| format!("WITH t AS ({points}) SELECT {sql} AS r FROM t");
+    let rounded = |sql: &str| {
+        format!("(round(CAST({sql} AS DOUBLE) * CAST(1e6 AS DOUBLE)) / CAST(1e6 AS DOUBLE) + 0.0)")
+    };
+    let geographic = |name: &str| {
+        identify_raises(&relation(
+            name,
+            &shape("v", "4326", "", ("TO_GEOGRAPHY", true)),
+            &shape("w", "4326", "", ("TO_GEOGRAPHY", true)),
+            true,
+        ))
+        .0
+    };
+    let within = |radius: u32| {
+        format!(
+            "list_transform([{}],lambda d: CASE WHEN d = 0 THEN TRUE WHEN abs(d - {radius}) < 1e-6 THEN {} ELSE d < {radius} END)[1]",
+            geographic("ST_DISTANCE"),
+            raised("Distance too close to the requested threshold")
+        )
+    };
+    let meridian = "WITH t AS (SELECT 'POINT(0 0)' AS v, 'POINT(0 1)' AS w)";
     let test_cases = [
+        MetricTestCase {
+            description: "a planar distance between points is their exact hypotenuse",
+            setup: None,
+            query: measured(&planar("ST_DISTANCE")),
+            expected_sql: Some("WHEN 'POINT(3 4)' THEN SQRT(POW(3, 2) + POW(4, 2))"),
+        },
+        MetricTestCase {
+            description: "a rounded planar azimuth binds each pair's angle, turning westward ones",
+            setup: None,
+            query: measured(&rounded(&planar("ST_AZIMUTH"))),
+            expected_sql: Some(
+                "WHEN 'POINT(-1 0)' THEN ATAN2(-1, 0) + 2 * PI() WHEN 'POINT(3 4)' THEN ATAN2(3, 4) + 0 END END END), relation_value -> ",
+            ),
+        },
+        MetricTestCase {
+            description: "a degree of latitude is beyond 100 km",
+            setup: None,
+            query: format!("{meridian} SELECT {} AS r FROM t", within(100_000)),
+            expected_sql: Some("WHEN 'POINT(0 1)' THEN FALSE"),
+        },
+        MetricTestCase {
+            description: "a degree of latitude is within 120 km",
+            setup: None,
+            query: format!("{meridian} SELECT {} AS r FROM t", within(120_000)),
+            expected_sql: Some("WHEN 'POINT(0 1)' THEN TRUE"),
+        },
+        MetricTestCase {
+            description: "a degree of latitude, 111195.1 m, is beyond 111195 m",
+            setup: None,
+            query: format!("{meridian} SELECT {} AS r FROM t", within(111_195)),
+            expected_sql: Some("WHEN 'POINT(0 1)' THEN FALSE"),
+        },
+        MetricTestCase {
+            description: "a degree of latitude is within 111196 m",
+            setup: None,
+            query: format!("{meridian} SELECT {} AS r FROM t", within(111_196)),
+            expected_sql: Some("WHEN 'POINT(0 1)' THEN TRUE"),
+        },
         MetricTestCase {
             description: "a strict containment excludes a point on the rectangle's edge",
             setup: None,

@@ -10,6 +10,7 @@ use sqlbabel_blocks::checking::main::check_unbound::check_unbound;
 use sqlbabel_blocks::held::main::variant_written::variant_written;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
 use sqlbabel_blocks::steps::main::marked::marked;
+use sqlbabel_blocks::steps::main::site_step::site_step;
 use sqlbabel_blocks::steps::main::sites::sites;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
@@ -134,7 +135,7 @@ fn finished(
             tree,
         )
     })?;
-    let steps: BTreeSet<String> = step_sites.iter().map(|site| site.step.clone()).collect();
+    let steps: BTreeSet<String> = step_sites.iter().map(site_step).collect();
     Ok(Finished {
         sql,
         raises,
@@ -198,7 +199,7 @@ fn output_variants(
                 )),
                 (SnowflakeType::SemiStructured, Holding::Json) if !chained => Some(format!(
                     "{} AS {name}",
-                    marked("snowflake.json_output", &[&name], log)
+                    marked("snowflake.json_output", &[&name], &[], log)
                         .map_err(|reason| missing(node_construct("select"), reason))?
                 )),
                 (SnowflakeType::SemiStructured, Holding::Json | Holding::Chained) => {

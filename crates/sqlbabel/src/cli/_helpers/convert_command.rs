@@ -9,6 +9,8 @@ use std::process::ExitCode;
 use sqlbabel_blocks::layout::main::layout_sql::layout_sql;
 use sqlbabel_blocks::macros::main::explain_helper::explain_helper;
 use sqlbabel_blocks::steps::main::rewritten::rewritten;
+use sqlbabel_blocks::steps::main::site_types::site_types;
+use sqlbabel_blocks::steps::models::StepSite;
 use sqlbabel_convert::snowflake::conversion::models::ConversionOptions;
 use sqlbabel_diagnostics::diagnostics::constants::{
     CODES, DIALECT_FUNCTION_OPERAND_HELP, DIALECT_TYPE_CONDITION_HELP, FUNCTION_OPERAND_HELP,
@@ -1704,6 +1706,7 @@ pub(crate) fn through_duckdb(
     Ok(result)
 }
 
+/// The writer report of the reader's DuckDB program: the program with its placed step calls lowered when that converts, else the program without them when that converts, else the stepped program's refusals.
 fn write_intermediate(
     arguments: &ConvertArguments,
     reader: &ConvertReport,
@@ -1734,7 +1737,11 @@ fn write_intermediate(
     let lowered = reader
         .reader_sites
         .iter()
-        .map(|(sql, sites)| rewritten(sql, sites, |id| step_lowering(&target, id).is_some()))
+        .map(|(sql, sites)| {
+            rewritten(sql, sites, |site| {
+                step_lowering(&target, &site.step, &site_types(&site_families(site))).is_some()
+            })
+        })
         .collect::<Vec<_>>()
         .join(";\n");
     let unchanged = reader
@@ -1743,18 +1750,38 @@ fn write_intermediate(
         .map(|(sql, _)| sql.as_str())
         .collect::<Vec<_>>()
         .join(";\n");
-    let steps = lowered != unchanged;
-    let query = match steps {
-        true => &lowered,
-        false => &reader.sql,
-    };
-    let program = reader
+    let plain = || writer_report(&writer, &writer_program(reader, &reader.sql), false);
+    if lowered == unchanged {
+        return plain();
+    }
+    let stepped = writer_report(&writer, &writer_program(reader, &lowered), true)?;
+    if stepped.converted {
+        return Ok(stepped);
+    }
+    let unstepped = plain()?;
+    Ok(if unstepped.converted {
+        unstepped
+    } else {
+        stepped
+    })
+}
+
+/// The DuckDB program a writer converts: the reader's setup and macros, then `query`.
+fn writer_program(reader: &ConvertReport, query: &str) -> String {
+    reader
         .setup
         .iter()
         .chain(&reader.macros)
-        .chain([query])
         .map(String::as_str)
+        .chain([query])
         .collect::<Vec<_>>()
-        .join(";\n");
-    writer_report(&writer, &program, steps)
+        .join(";\n")
+}
+
+/// The family of each operand of `site`, in order.
+fn site_families(site: &StepSite) -> Vec<String> {
+    site.operands
+        .iter()
+        .map(|operand| operand.family.clone())
+        .collect()
 }

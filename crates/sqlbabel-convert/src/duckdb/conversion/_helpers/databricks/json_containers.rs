@@ -9,18 +9,20 @@ use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::string_literal;
+use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, string_literal};
 use crate::duckdb::conversion::_helpers::databricks::json_arrays::{
     appended, array_projection, singleton,
 };
 use crate::duckdb::conversion::_helpers::databricks::json_types::{site, supported};
 use crate::duckdb::conversion::_helpers::databricks::map_cat::map_cat;
-use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
+use crate::duckdb::conversion::_helpers::databricks::moments::{
+    formula, matches_formula, qualified,
+};
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::variance::bounded_integer;
 use crate::duckdb::conversion::_helpers::databricks::variant_documents::invalid;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
-use crate::duckdb::conversion::constants::JSON_NULL;
+use crate::duckdb::conversion::constants::{JSON_NULL, JSON_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 /// The reader's cast of a JSON value to one kind, which checked maps also read their keys through.
@@ -32,6 +34,35 @@ pub(super) fn checked(tag: &str, source: &str) -> String {
     format!(
         "sqlbabel.json_checked_v7('{tag}', CAST({source} AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$'])"
     )
+}
+
+/// The JSON text of the reader's checked read of an integer's text, `node`, as Databricks holds it: the integer's digits, which the read keeps at every width. `None` for another shape or a value other than a 64-bit integer or a NUMBER of scale 0.
+pub(super) fn checked_integer(
+    node: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<String>, Refusal> {
+    let Some(tag) = site(node) else {
+        return Ok(None);
+    };
+    let value = &node["function"]["args"][1]["cast"]["this"]["cast"]["this"];
+    if value.is_null() {
+        return Ok(None);
+    }
+    let mut shape = node.clone();
+    shape["function"]["args"][1]["cast"]["this"]["cast"]["this"] = formula("x")?;
+    if !matches_formula(&shape, &checked(tag, "CAST(x AS VARCHAR)"))? {
+        return Ok(None);
+    }
+    let (sql, ty) = expression(value, input, log)?;
+    if !matches!(
+        ty,
+        DuckdbType::Decimal { scale: 0, .. } | DuckdbType::Signed { bits: ..=64 }
+    ) {
+        return Ok(None);
+    }
+    let _json = log.rule(JSON_RULE);
+    Ok(Some(format!("CAST({sql} AS STRING)")))
 }
 
 fn object(values: &[String], x: &str, id: &str) -> Result<String, Refusal> {

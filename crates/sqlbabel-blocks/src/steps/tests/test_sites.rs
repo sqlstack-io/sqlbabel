@@ -2,7 +2,9 @@ use crate::steps::_helpers::marking::opened;
 use crate::steps::constants::{MARKER_CLOSE, MARKER_OPEN};
 use crate::steps::main::sites::sites;
 use crate::steps::tests::helpers::{PAIR, forged, lowered, marked_pair, spanned};
-use crate::steps::tests::test_types::{RefusalTestCase, SitesTestCase, SpannedSite};
+use crate::steps::tests::test_types::{
+    MarkedOperandTestCase, RefusalTestCase, SitesTestCase, SpannedSite,
+};
 
 #[test]
 fn given_marked_step_sites_when_stripping_then_the_sql_is_unmarked_and_spans_hold_each_lowering_and_operand()
@@ -98,7 +100,7 @@ fn given_malformed_step_markers_when_stripping_then_the_statement_refuses() {
             description: "an operand marker closing outside its site",
             expected_reason: "out of order",
             marked: |log| {
-                let (site, _) = opened(&PAIR, &["a", "b"], log).expect("two operands");
+                let (site, _) = opened(&PAIR, &["a", "b"], &[], log).expect("two operands");
                 [
                     forged(log, &format!("s{site}")),
                     forged(log, &format!("o{site}.0")),
@@ -121,7 +123,7 @@ fn given_malformed_step_markers_when_stripping_then_the_statement_refuses() {
             description: "an operand past the step's operands",
             expected_reason: "unregistered site",
             marked: |log| {
-                let (site, _) = opened(&PAIR, &["a", "b"], log).expect("two operands");
+                let (site, _) = opened(&PAIR, &["a", "b"], &[], log).expect("two operands");
                 format!(
                     "{}x{}",
                     forged(log, &format!("o{site}.5")),
@@ -141,7 +143,7 @@ fn given_malformed_step_markers_when_stripping_then_the_statement_refuses() {
             description: "a site never closed",
             expected_reason: "unbalanced",
             marked: |log| {
-                let (site, marked) = opened(&PAIR, &["a", "b"], log).expect("two operands");
+                let (site, marked) = opened(&PAIR, &["a", "b"], &[], log).expect("two operands");
                 format!("{}{}", forged(log, &format!("s{site}")), marked[0])
             },
         },
@@ -158,7 +160,61 @@ fn given_malformed_step_markers_when_stripping_then_the_statement_refuses() {
     }
     let log = Default::default();
     assert!(
-        opened(&PAIR, &["a"], &log).is_err(),
+        opened(&PAIR, &["a"], &[], &log).is_err(),
         "one operand for a two-operand step"
     );
+}
+
+#[test]
+fn given_a_number_step_over_a_narrow_decimal_literal_when_marking_then_the_stripped_sql_folds_the_literal_as_the_unmarked_lowering_does()
+ {
+    use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+
+    use crate::steps::main::all_steps::all_steps;
+    use crate::steps::main::marked::marked;
+
+    let column = SnowflakeType::Number {
+        precision: 10,
+        scale: 0,
+    };
+    let test_cases = [
+        MarkedOperandTestCase {
+            description: "a literal cast to a narrower DECIMAL is cast to 38 digits once",
+            left: "CAST(10 AS DECIMAL(2,0))",
+            left_type: SnowflakeType::Number {
+                precision: 2,
+                scale: 0,
+            },
+            expected_widened: "CAST(10 AS DECIMAL(38,0))",
+        },
+        MarkedOperandTestCase {
+            description: "a column keeps its own cast to 38 digits",
+            left: "\"INPUT\".\"B\"",
+            left_type: column,
+            expected_widened: "CAST(\"INPUT\".\"B\" AS DECIMAL(38,0))",
+        },
+    ];
+    let step = all_steps()
+        .iter()
+        .find(|step| step.id == "snowflake.subtract")
+        .expect("the subtract step is registered");
+    for test_case in test_cases {
+        let log = sqlbabel_diagnostics::provenance::models::ProvenanceLog::default();
+        let operands = [test_case.left, "\"INPUT\".\"A\""];
+        let types = [test_case.left_type, column];
+        let owned: Vec<String> = operands.iter().map(|o| (*o).to_owned()).collect();
+        let unmarked = (step.lowering)(&owned, &types, &log).expect(test_case.description);
+        let site =
+            marked("snowflake.subtract", &operands, &types, &log).expect(test_case.description);
+        let (stripped, _) = sites(&site, &log).expect(test_case.description);
+        assert_eq!(
+            (
+                stripped.as_str(),
+                unmarked.contains(test_case.expected_widened)
+            ),
+            (unmarked.as_str(), true),
+            "{}",
+            test_case.description
+        );
+    }
 }

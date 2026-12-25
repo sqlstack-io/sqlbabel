@@ -8,7 +8,7 @@ use crate::semi_structured::constants::{
 };
 use crate::semi_structured::main::json_output::json_output;
 use crate::semi_structured::main::json_text::json_text;
-use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Step};
+use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Step, StepTypes};
 use crate::variants::main::json_array_contains::json_array_contains;
 use crate::variants::main::json_array_size::json_array_size;
 
@@ -21,6 +21,7 @@ pub(crate) const ARRAY_SIZE: Step = Step {
         ty: OperandType::Scalar("variant"),
     }],
     block: JSON_ARRAY_SIZE,
+    types: StepTypes::Fixed,
     lowering: array_size,
     result: array_size_type,
     guards: &[],
@@ -42,6 +43,7 @@ pub(crate) const ARRAY_CONTAINS: Step = Step {
         },
     ],
     block: JSON_ARRAY_CONTAINS,
+    types: StepTypes::Fixed,
     lowering: array_contains,
     result: array_contains_type,
     guards: &[
@@ -68,6 +70,7 @@ pub(crate) const VARIANT_OUTPUT: Step = Step {
         ty: OperandType::Scalar("variant"),
     }],
     block: JSON_OUTPUT,
+    types: StepTypes::Fixed,
     lowering: output,
     result: output_type,
     guards: &[Guard {
@@ -87,6 +90,7 @@ pub(crate) const VARIANT_TEXT: Step = Step {
         ty: OperandType::Scalar("variant"),
     }],
     block: JSON_TEXT,
+    types: StepTypes::Fixed,
     lowering: text,
     result: text_type,
     guards: &[Guard {
@@ -109,8 +113,12 @@ fn array_size_type(operands: &[SnowflakeType]) -> Result<SnowflakeType, String> 
 }
 
 /// The json_array_size block over its one operand.
-fn array_size(operands: &[String], log: &ProvenanceLog) -> String {
-    json_array_size(&operands[0], log)
+fn array_size(
+    operands: &[String],
+    _: &[SnowflakeType],
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    Ok(json_array_size(&operands[0], log))
 }
 
 /// The result of ARRAY_CONTAINS, BOOLEAN, for two semi-structured operands.
@@ -125,8 +133,12 @@ fn array_contains_type(operands: &[SnowflakeType]) -> Result<SnowflakeType, Stri
 }
 
 /// The json_array_contains block over its two operands.
-fn array_contains(operands: &[String], log: &ProvenanceLog) -> String {
-    json_array_contains((&operands[0], &operands[1]), log)
+fn array_contains(
+    operands: &[String],
+    _: &[SnowflakeType],
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    Ok(json_array_contains((&operands[0], &operands[1]), log))
 }
 
 /// The result of a VARIANT output column, VARIANT.
@@ -138,8 +150,8 @@ fn output_type(operands: &[SnowflakeType]) -> Result<SnowflakeType, String> {
 }
 
 /// The json_output block over its one operand.
-fn output(operands: &[String], log: &ProvenanceLog) -> String {
-    json_output(&operands[0], log)
+fn output(operands: &[String], _: &[SnowflakeType], log: &ProvenanceLog) -> Result<String, String> {
+    Ok(json_output(&operands[0], log))
 }
 
 /// The result of `::VARCHAR` of a VARIANT, VARCHAR.
@@ -151,6 +163,6 @@ fn text_type(operands: &[SnowflakeType]) -> Result<SnowflakeType, String> {
 }
 
 /// The json_text block over its one operand.
-fn text(operands: &[String], log: &ProvenanceLog) -> String {
-    json_text(&operands[0], log)
+fn text(operands: &[String], _: &[SnowflakeType], log: &ProvenanceLog) -> Result<String, String> {
+    Ok(json_text(&operands[0], log))
 }

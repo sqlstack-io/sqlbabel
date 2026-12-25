@@ -46,6 +46,7 @@ pub fn sealed(dir: &Path, run: &ProofRun) -> Result<StepReceipt, String> {
         },
         writer_guards_sha256: hashed(guarded, dir, WRITER_GUARDS_FILE)?,
         runs: warehouse_runs(dir)?,
+        class: run.class.clone(),
         receipt_sha256: String::new(),
     };
     proof_holds(&receipt)?;
