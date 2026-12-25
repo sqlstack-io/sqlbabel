@@ -27,7 +27,13 @@ from scripts.compatibility._helpers.route_rows import (
     reviewed_warning,
     same_rows,
 )
-from scripts.compatibility.constants import SORTED_KEYS_HEAD, SORTED_KEYS_TAIL, SUPPLEMENT
+from scripts.compatibility.constants import (
+    CLICKHOUSE,
+    ROUTE_PROFILES,
+    SORTED_KEYS_HEAD,
+    SORTED_KEYS_TAIL,
+    SUPPLEMENT,
+)
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
     ClickhouseNanTestCase,
@@ -45,6 +51,7 @@ from tests.unit.scripts.compatibility._test_types import (
     RoutePairTestCase,
     RoutePolicyTestCase,
     RouteQuotientTestCase,
+    RouteRaiseTestCase,
     RouteReplayTestCase,
     RouteShapeTestCase,
     RouteSortedKeysTestCase,
@@ -1243,6 +1250,38 @@ def test_given_a_raised_reader_error_when_composing_then_the_observation_trigger
         row=reader, link={"program": {}}, previous=None, observed=test_case.observed, rules=({}, {})
     )
     assert gap == test_case.expected_policy_gap
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteRaiseTestCase(
+            "a throwIf message carries the guard",
+            f"SELECT toBool(throwIf(x > 1, '{RAISED}'))",
+            "guard_trigger_unproved",
+        ),
+        RouteRaiseTestCase(
+            "the message as data raises nothing",
+            f"SELECT throwIf(x > 1, 'other'), '{RAISED}'",
+            "guard_transfer_unproved",
+        ),
+        RouteRaiseTestCase(
+            "another engine's raise is no ClickHouse raise",
+            f"SELECT RAISE_ERROR('{RAISED}')",
+            "guard_transfer_unproved",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_clickhouse_program_when_composing_then_its_guard_transfers_through_throw_if(
+    test_case: RouteRaiseTestCase,
+) -> None:
+    conversion: Row = {
+        "raises": {SITE: []},
+        "sql": f"SELECT CAST(CAST('{RAISED}' AS INTEGER) AS \"NULL\")",
+    }
+    program: Row = {"sql": test_case.program, "profile": ROUTE_PROFILES[CLICKHOUSE]}
+    assert _guard_gap(conversion=conversion, program=program, proof={}) == test_case.expected_guard_gap
 
 
 @pytest.mark.parametrize(

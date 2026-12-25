@@ -136,7 +136,7 @@ def attach_supplements(*, link: Row, extra: dict[tuple[str, str, str], list[Row]
     return {**link, "state": state, "supplements": matches}
 
 
-def setup_programs(contracts: Path, target: str) -> dict[tuple[str, str], Row]:
+def setup_programs(*, contracts: Path, target: str) -> dict[tuple[str, str], Row]:
     binary: Path = Path("target/gate/examples/route_setup")
     arguments: list[str] = [] if target == DATABRICKS else [target]
     with contracts.open("rb") as stream:

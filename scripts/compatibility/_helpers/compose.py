@@ -73,10 +73,12 @@ from scripts.compatibility.constants import (
     REVIEWED_NUMERIC_RANGE,
     REVIEWED_PERCENTILE,
     REVIEWED_SORT,
+    ROUTE_PROFILES,
     ROWS,
     SHAPE_ONLY,
     SNOWFLAKE,
     SUPPLEMENT,
+    THROW_IF,
     UNPROVED,
     UTC,
     UTC_ASSUMPTION,
@@ -233,10 +235,19 @@ def _errored_site(*, row: Row, program: Row, raised: str | None) -> str | None:
         shared is None
         or raised is None
         or f"CAST('{raised}' AS INTEGER)" not in sql
-        or f"RAISE_ERROR('{raised}')" not in program.get("sql", "")
+        or not _raises(message=raised, program=program)
     ):
         return None
     return shared[0]
+
+
+def _raises(*, message: str, program: Row) -> bool:
+    """Whether a program raises `message` itself: on ClickHouse as a throwIf message."""
+    sql: str = program.get("sql", "")
+    if program.get("profile") != ROUTE_PROFILES[CLICKHOUSE]:
+        return f"RAISE_ERROR('{message}')" in sql
+    text: str = message.replace("\\", "\\\\").replace("'", "\\'")
+    return sql.count(f"'{text}'") == sql.count(f", '{text}')") > 0 and THROW_IF in sql
 
 
 def _wrapped_site(row: Row) -> str | None:
@@ -277,7 +288,7 @@ def _guard_gap(
         pattern: str = rf"CAST\('([^']*#{re.escape(tag)}:[^']*)' AS INTEGER\)"
         messages: list[str] = re.findall(pattern, conversion["sql"])
         if not messages or any(
-            f"RAISE_ERROR('{message}')" not in program["sql"] for message in messages
+            not _raises(message=message, program=program) for message in messages
         ):
             return "guard_transfer_unproved"
         if any(message not in proof for message in messages):
@@ -492,7 +503,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
     hashes: dict[str, str] = {key: r["metadata_sha256"] for key, r in receipts.items()}
     cases: dict[tuple[str, str], Row] = {}
     setups: dict[tuple[str, str], Row] = (
-        setup_programs(directory / "reader-contracts.jsonl", target)
+        setup_programs(contracts=directory / "reader-contracts.jsonl", target=target)
         if target in (DATABRICKS, CLICKHOUSE)
         else {}
     )

@@ -181,6 +181,13 @@ class RouteTriggerTestCase:
 
 
 @dataclass(frozen=True)
+class RouteRaiseTestCase:
+    description: str
+    program: str
+    expected_guard_gap: str
+
+
+@dataclass(frozen=True)
 class RouteOutputSiteTestCase:
     description: str
     types: tuple[str, ...]

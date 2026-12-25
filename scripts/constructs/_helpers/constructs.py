@@ -85,7 +85,7 @@ def _scan(
     *, source: str, directory: Path, writer: Row, connection: duckdb.DuckDBPyConnection
 ) -> Row:
     path: Path = directory / "reader-contracts.jsonl"
-    programs: dict[tuple[str, str], Row] = setup_programs(path, DATABRICKS)
+    programs: dict[tuple[str, str], Row] = setup_programs(contracts=path, target=DATABRICKS)
     pin: Row = tomllib.loads(Path("evidence.toml").read_text())["pins"][source]
     scope: dict[str, set[str]] = defaultdict(set)
     contracts: set[str] = set()
