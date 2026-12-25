@@ -21,6 +21,11 @@ from tests.unit.scripts.step_proofs._test_types import NormalizedTestCase
             '["2"]\n\n["1"]\n',
             '["2"]\n["1"]\n',
         ),
+        NormalizedTestCase(
+            "an error line quoting U+2028 and U+2029 stays one line",
+            '{"error": "near \'x\u2028y\u2029z\'"}\n',
+            '{"error":"near \'x\u2028y\u2029z\'"}\n',
+        ),
     ),
     ids=lambda case: case.description,
 )

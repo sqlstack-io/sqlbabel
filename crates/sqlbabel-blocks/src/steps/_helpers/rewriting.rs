@@ -8,6 +8,8 @@ use sqlbabel_diagnostics::failures::constants::{
 };
 
 use crate::blocks::constants::RAISE_MARKER;
+use crate::macros::constants::{HELPER_CALL_PREFIX, SITE_PARAMETER};
+use crate::macros::main::all_helper_macros::all_helper_macros;
 use crate::raises::constants::RAISE_OPENING;
 use crate::steps::constants::STEP_CALL;
 use crate::steps::main::all_steps::all_steps;
@@ -39,7 +41,8 @@ pub(crate) fn occurrences(
             let Some(operands) = operands else {
                 continue;
             };
-            let raised: Vec<&str> = own_raises(sql, span, &operands);
+            let mut raised: Vec<String> = own_raises(sql, span, &operands);
+            raised.extend(helper_raises(sql, span, &operands));
             let messages: Option<Vec<String>> = guards
                 .iter()
                 .map(|guard| raised_message(&raised, guard))
@@ -70,20 +73,18 @@ fn guard_messages(id: &str) -> Vec<&'static str> {
 }
 
 /// The literal of `raised` that is the reader's raise of `guard`'s message, if any.
-fn raised_message(raised: &[&str], guard: &str) -> Option<String> {
+fn raised_message(raised: &[String], guard: &str) -> Option<String> {
     let quoted = guard.replace('\'', "''");
-    for message in raised {
-        if unidentified(message) == quoted {
-            return Some((*message).to_owned());
-        }
-    }
-    None
+    raised
+        .iter()
+        .find(|message| unidentified(message) == quoted)
+        .cloned()
 }
 
 /// The messages, still quoted for SQL, of the raises `sql[span]` writes outside every operand: the step's block wrote them, so no query text can stand in for one.
-fn own_raises<'a>(sql: &'a str, span: &Range<usize>, operands: &[Range<usize>]) -> Vec<&'a str> {
+fn own_raises(sql: &str, span: &Range<usize>, operands: &[Range<usize>]) -> Vec<String> {
     let text = &sql[span.clone()];
-    let mut messages: Vec<&str> = Vec::new();
+    let mut messages: Vec<String> = Vec::new();
     for (index, _) in text.match_indices(RAISE_OPENING) {
         let start = span.start + index + RAISE_OPENING.len();
         let Some(length) = sql[start..span.end].find(RAISE_MARKER) else {
@@ -94,7 +95,45 @@ fn own_raises<'a>(sql: &'a str, span: &Range<usize>, operands: &[Range<usize>]) 
             .iter()
             .all(|operand| end <= operand.start || start >= operand.end)
         {
-            messages.push(&sql[start..end]);
+            messages.push(sql[start..end].to_owned());
+        }
+    }
+    messages
+}
+
+/// The messages, still quoted for SQL, that each helper macro `sql[span]` calls outside every operand raises at the site its call names: the helper's registered body writes each around that site, so no query text can stand in for one. A raise whose text ends in a computed tail is left out.
+fn helper_raises(sql: &str, span: &Range<usize>, operands: &[Range<usize>]) -> Vec<String> {
+    let text = &sql[span.clone()];
+    let site_between = format!("' || {SITE_PARAMETER} || '");
+    let mut messages: Vec<String> = Vec::new();
+    for helper in all_helper_macros() {
+        let call = format!("{HELPER_CALL_PREFIX}{}('", helper.name);
+        for (index, _) in text.match_indices(&call) {
+            let start = span.start + index;
+            if operands
+                .iter()
+                .any(|operand| start >= operand.start && start < operand.end)
+            {
+                continue;
+            }
+            let site_start = start + call.len();
+            let Some(length) = sql[site_start..span.end].find('\'') else {
+                continue;
+            };
+            let site = &sql[site_start..site_start + length];
+            let body = (helper.body)();
+            for (index, _) in body.match_indices(RAISE_OPENING) {
+                let raised = &body[index + RAISE_OPENING.len()..];
+                let Some(end) = raised.find(RAISE_MARKER) else {
+                    continue;
+                };
+                let Some((tag, text)) = raised[..end].split_once(&site_between) else {
+                    continue;
+                };
+                if !text.contains("' || ") {
+                    messages.push(format!("{tag}{site}{text}"));
+                }
+            }
         }
     }
     messages

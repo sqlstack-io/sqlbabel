@@ -1,5 +1,8 @@
-use crate::analysis::tests::helpers::{shop_first_outcome, shop_result, sorted_rows};
-use crate::analysis::tests::test_types::{FirstValueTestCase, SetResultTestCase};
+use crate::analysis::tests::helpers::{output_steps, shop_first_outcome, shop_result, sorted_rows};
+use crate::analysis::tests::test_types::{
+    FirstValueTestCase, OutputStepsTestCase, SetResultTestCase,
+};
+use sqlbabel_semantics::schemas::models::Holding;
 
 #[test]
 fn given_a_conditional_object_when_flattened_then_float_keys_keep_their_exact_text() {
@@ -385,6 +388,35 @@ fn given_typed_builds_holding_a_float_when_converting_then_results_leave_as_snow
                 .expected_outcome
                 .map(str::to_owned)
                 .map_err(str::to_owned),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_variant_result_column_when_converting_then_only_text_a_reader_holds_is_an_output_step_site()
+ {
+    let test_cases = [
+        OutputStepsTestCase {
+            description: "a base-table VARIANT is JSON text as DuckDB writes it, so its output is a step site",
+            holding: Holding::Json,
+            expected_steps: &["snowflake.json_output"],
+        },
+        OutputStepsTestCase {
+            description: "a chained VARIANT keeps the upstream model's spelling, so its output is no step site",
+            holding: Holding::Chained,
+            expected_steps: &[],
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            output_steps(test_case.holding),
+            Ok(test_case
+                .expected_steps
+                .iter()
+                .map(|step| (*step).to_owned())
+                .collect()),
             "{}",
             test_case.description
         );
