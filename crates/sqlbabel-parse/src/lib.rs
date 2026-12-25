@@ -2,7 +2,10 @@
 
 #![forbid(unsafe_code)]
 
+pub mod naming;
 pub mod parsing;
+
+pub use crate::naming::main::reserves_name::reserves_name;
 
 #[cfg(feature = "bigquery")]
 pub use sqlbabel_syntax_bigquery as bigquery;
