@@ -6,6 +6,7 @@ use crate::blocks::constants::{
     MAX_DECIMAL_PRECISION,
 };
 use crate::blocks::models::NumberTarget;
+use crate::steps::constants::{CLOSING, MARKER_CLOSE, MARKER_OPEN, NONCE_DIGITS, OPERAND_TAG};
 
 /// The largest NUMBER(`precision`, `scale`) as text, such as `9999.99`.
 pub(crate) fn largest_number(precision: u8, scale: u8) -> String {
@@ -84,6 +85,25 @@ pub(crate) fn widened_literal(sql: &str, precision: u8, scale: u8) -> Option<&st
         && held_scale <= scale
         && held_precision - held_scale <= precision.saturating_sub(scale);
     fits.then_some(digits)
+}
+
+/// `sql`'s widened literal as [`widened_literal`] reads it, also when `sql` is a step operand whose own markers enclose the literal, which stay around its digits.
+pub(crate) fn widened_operand(sql: &str, precision: u8, scale: u8) -> Option<String> {
+    if let Some(digits) = widened_literal(sql, precision, scale) {
+        return Some(digits.to_owned());
+    }
+    let rest = sql.strip_prefix(MARKER_OPEN)?;
+    let opened = MARKER_OPEN.len_utf8() + rest.find(MARKER_CLOSE)? + MARKER_CLOSE.len_utf8();
+    let (open, rest) = sql.split_at(opened);
+    let (inner, close) = rest.split_at(rest.rfind(MARKER_OPEN)?);
+    let nonce = MARKER_OPEN.len_utf8() + NONCE_DIGITS;
+    let tag = open.get(nonce..)?;
+    let closing = format!("{}{CLOSING}{tag}", open.get(..nonce)?);
+    if !tag.starts_with(OPERAND_TAG) || close != closing {
+        return None;
+    }
+    let digits = widened_literal(inner, precision, scale)?;
+    Some(format!("{open}{digits}{close}"))
 }
 
 /// The value of `digits`, at least one decimal digit and at most 255.

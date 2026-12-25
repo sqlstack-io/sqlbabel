@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::blocks::_helpers::numbers::widened_literal;
+use crate::blocks::_helpers::numbers::widened_operand;
 use crate::blocks::_helpers::types_map::duckdb_type;
 use crate::blocks::constants::CAST;
 
@@ -12,9 +12,9 @@ pub fn cast(sql: &str, data_type: SnowflakeType, log: &ProvenanceLog) -> Result<
     log.building_block(CAST);
     let sql = match data_type {
         SnowflakeType::Number { precision, scale } => {
-            widened_literal(sql, precision, scale).unwrap_or(sql)
+            widened_operand(sql, precision, scale).unwrap_or_else(|| sql.to_owned())
         }
-        _ => sql,
+        _ => sql.to_owned(),
     };
     Ok(format!("CAST({sql} AS {})", duckdb_type(data_type, log)?))
 }
