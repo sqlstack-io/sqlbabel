@@ -85,6 +85,11 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "CAST(arrayMap((`v`) -> CAST(multiply(`v`, CAST(2 AS Nullable(Int32))) AS Nullable(Int32)), arrayFilter((`v`) -> ifNull((`v` > CAST(1 AS Nullable(Int32))), 0), `src`.`x`)) AS Array(Nullable(Int32)))",
         },
         ConvertTestCase {
+            description: "a lambda over a list of input columns checks its body against each row's known items",
+            query: "WITH t(i,x,y) AS (VALUES (1,1,2),(2,3,NULL)) SELECT list_transform([x, y], lambda v, n: v * n) AS r FROM t ORDER BY i",
+            expected_sql: "[`src`.`x`, `src`.`y`], arrayMap(n -> toInt64(n), arrayEnumerate([`src`.`x`, `src`.`y`])))",
+        },
+        ConvertTestCase {
             description: "list_reduce without a seed starts from the first element and folds the rest",
             query: "WITH t(i,x) AS (VALUES (1,[1,2,3])) SELECT list_reduce(x, lambda a, b: a + b) AS r FROM t ORDER BY i",
             expected_sql: "CAST(arrayFold((`a`, `b`) -> CAST(CAST(plus(`a`, `b`) AS Nullable(Int32)) AS Nullable(Int32)), arraySlice(`src`.`x`, 2), `src`.`x`[1]) AS Nullable(Int32))",
@@ -407,6 +412,21 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "the engines' zone data differ for many zones outside 1971 to 2026, as for 1901 in Amsterdam",
             query: "WITH t(i,x) AS (VALUES (1,TIMESTAMPTZ '1901-06-01 00:00:00+00')) SELECT x AT TIME ZONE 'Europe/Amsterdam' AS r FROM t ORDER BY i",
             expected_reason: "time zone",
+        },
+        RefuseTestCase {
+            description: "a lambda body is checked against the known items of a written list, here one past INTEGER",
+            query: "WITH t(i,x) AS (VALUES (1,2147483647)) SELECT list_transform([x], lambda v: v + 1) AS r FROM t ORDER BY i",
+            expected_reason: "integer overflow",
+        },
+        RefuseTestCase {
+            description: "a written list's items must share one type, which DuckDB would otherwise unify",
+            query: "WITH t(i,x,y) AS (VALUES (1,1,CAST(2 AS BIGINT))) SELECT list_transform([x, y], lambda v: v) AS r FROM t ORDER BY i",
+            expected_reason: "lambda list",
+        },
+        RefuseTestCase {
+            description: "a written list's computed item has no known value to check the body against",
+            query: "WITH t(i,x) AS (VALUES (1,1)) SELECT list_transform([x + 1], lambda v: v) AS r FROM t ORDER BY i",
+            expected_reason: "lambda list",
         },
         RefuseTestCase {
             description: "DuckDB 2 rejects the deprecated arrow form of a lambda",
