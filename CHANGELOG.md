@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.154.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.153.0...v0.154.0) (2026-12-25)
+
+
+### Features
+
+* **parse:** decide which words a relation name must quote in each dialect ([#1031](https://github.com/sqlstack-io/sqlbabel/issues/1031)) ([ee2f12a](https://github.com/sqlstack-io/sqlbabel/commit/ee2f12a43f9d8cb0d9c7af470531883339d6ae2c))
+
 ## [0.153.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.152.0...v0.153.0) (2026-12-25)
 
 

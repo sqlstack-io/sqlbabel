@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::queries::relations::Relations;
-use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
+use crate::duckdb::conversion::_helpers::support::scope::{Columns, Limits, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::tree::{Payload, field, list, understood};
 use crate::duckdb::conversion::models::{DuckdbOptions, DuckdbType};
 
@@ -30,6 +30,7 @@ pub(crate) fn distinct_count(
         options,
         outputs: false,
         aggregates: false,
+        limits: Limits::default(),
     };
     let mut columns: Columns = Vec::new();
     let mut items: Vec<String> = Vec::new();

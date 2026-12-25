@@ -232,11 +232,11 @@ pub(crate) fn apply(
         }
         (_, DuckdbType::Decimal { .. }) => {
             let data_type = decimal_type(operator, left.data_type, right.data_type);
-            numeric_fits(data_type)?;
+            numeric_fits(data_type, site.limits)?;
             if let (Some(a), Some(b)) = (scaled(&left, data_type), scaled(&right, data_type))
                 && let Some(value) = fold_decimal(operator, (a, b), (&left, &right))
             {
-                return decimal(value, data_type);
+                return decimal(value, data_type, site.limits);
             }
             if operator == Arithmetic::Multiply && narrow_product(left.data_type, right.data_type) {
                 return Ok(narrow_multiplied(&left, &right, data_type));
@@ -270,7 +270,7 @@ fn integer_arithmetic(
             _ => None,
         };
         return match value.filter(|value| fits(*value, data_type)) {
-            Some(value) => integer_value(value, data_type),
+            Some(value) => integer_value(value, data_type, site.limits),
             None if *b == 0
                 && matches!(operator, Arithmetic::IntegerDivide | Arithmetic::Modulo) =>
             {
@@ -340,17 +340,21 @@ pub(crate) fn negated(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         )
         .as_str()
     {
-        return number(literal["value"].as_str().unwrap_or_default(), true);
+        return number(
+            literal["value"].as_str().unwrap_or_default(),
+            true,
+            site.limits,
+        );
     }
     let operand = expression(node, site)?;
     let _rule = site.log.rule(ARITHMETIC_RULE);
     match (operand.data_type, &operand.constant) {
         (_, Some(Constant::Null)) => Ok(operand),
         (data_type, Some(Constant::Int(value))) if fits(-value, data_type) => {
-            integer_value(-value, data_type)
+            integer_value(-value, data_type, site.limits)
         }
         (data_type @ DuckdbType::Decimal { .. }, Some(Constant::Decimal(value))) => {
-            decimal(-value, data_type)
+            decimal(-value, data_type, site.limits)
         }
         (DuckdbType::Double, Some(Constant::Double(value))) => {
             Ok(constant(Constant::Double(-value), DuckdbType::Double))
@@ -735,7 +739,7 @@ pub(crate) fn bitwise_pair(
             "|" => a | b,
             _ => a ^ b,
         };
-        return integer_value(value, data_type);
+        return integer_value(value, data_type, site.limits);
     }
     Ok(infix(left, symbol, right, data_type))
 }
@@ -776,7 +780,7 @@ pub(crate) fn shift(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitt
             _ if s < 0 || s >= i128::from(bits) => 0,
             _ => x >> s,
         };
-        return integer_value(value, data_type);
+        return integer_value(value, data_type, site.limits);
     }
     let raise = |message: &str| {
         format!(
@@ -841,9 +845,11 @@ pub(crate) fn bitwise_not(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
     ) {
         (_, _, Some(Constant::Null)) => Ok(this),
         (data_type @ DuckdbType::Unsigned { .. }, Some((_, high)), Some(Constant::Int(value))) => {
-            integer_value(high - value, data_type)
+            integer_value(high - value, data_type, site.limits)
         }
-        (data_type, Some(_), Some(Constant::Int(value))) => integer_value(!value, data_type),
+        (data_type, Some(_), Some(Constant::Int(value))) => {
+            integer_value(!value, data_type, site.limits)
+        }
         (data_type @ DuckdbType::Unsigned { .. }, Some((_, high)), _) => Ok(computed(
             format!("{high} - {}", this.operand()),
             data_type,

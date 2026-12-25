@@ -4,6 +4,7 @@ import base64
 import gzip
 import hashlib
 import json
+import re
 from collections import defaultdict
 from collections.abc import Iterator
 from pathlib import Path
@@ -12,13 +13,18 @@ import duckdb
 
 from scripts.compatibility.constants import (
     CHANGES,
+    CLICKHOUSE,
+    CLICKHOUSE_FLOAT,
     DATABRICKS,
     ERROR,
     GROUPED_PATH,
+    NAN_TEXT,
     ROUTE_CONTROLS,
     ROUTE_MANIFEST,
     ROUTE_OBSERVATIONS,
+    ROUTE_PROFILES,
     ROWS,
+    SIGNED_NAN,
     SQL,
     SUPPLEMENT,
 )
@@ -39,6 +45,11 @@ def frozen_files(root: Path) -> Row:
     if digest(manifest) != ROUTE_MANIFEST:
         raise InputMismatch("expected the version 1 route receipt manifest")
     return json.loads(manifest)["files"]
+
+
+def frozen_target(*, root: Path, target: str) -> bool:
+    """Whether the version 1 receipts froze a measurement of `target`; a later route has none."""
+    return any(name.startswith(target + "/") for name in frozen_files(root))
 
 
 def payload(*, root: Path, name: str) -> bytes:
@@ -170,7 +181,7 @@ def route_controls(target: str) -> dict[tuple[str, str, str], list[Row]]:
     data: bytes = Path("coverage/translation-duckdb/route-observations.jsonl").read_bytes()
     if digest(data) != ROUTE_OBSERVATIONS:
         raise InputMismatch("changed route observations")
-    profile: str = "dbx-default-v1" if target == DATABRICKS else "bigquery-default-v1"
+    profile: str = ROUTE_PROFILES[target]
     for record in map(json.loads, data.splitlines()):
         if record["target"] == target:
             pairs[profile, record["reader"], record["writer"]].append({"ordinary": record})
@@ -206,6 +217,39 @@ def _substitute(*, sql: str, edit: list) -> str:
     return sql
 
 
+def clickhouse_column(column: Row) -> Row:
+    """A ClickHouse result column as the route compares it: non-null, a decimal as DECIMAL(p,s)."""
+    name: str = column["type_text"]
+    if name.startswith("Nullable(") and name.endswith(")"):
+        name = name[len("Nullable(") : -1]
+    decimal: re.Match[str] | None = re.fullmatch(r"Decimal\((\d+), (\d+)\)", name)
+    if decimal:
+        precision, scale = int(decimal[1]), int(decimal[2])
+        return {
+            "name": column["name"],
+            "type_name": f"DECIMAL({precision},{scale})",
+            "precision": precision,
+            "scale": scale,
+        }
+    return {"name": column["name"], "type_name": name, "precision": None, "scale": None}
+
+
+def _unsigned_nan(*, value: object, column: Row) -> object:
+    """ClickHouse prints a NaN's sign bit as `-nan`; route rows compare a FLOAT as text, `nan`."""
+    if value == SIGNED_NAN and clickhouse_column(column)["type_name"] == CLICKHOUSE_FLOAT:
+        return NAN_TEXT
+    return value
+
+
+def clickhouse_rows(result: Row) -> list[list]:
+    output: list[list] = []
+    for row in result["rows"]:
+        output.append(
+            [_unsigned_nan(value=v, column=c) for v, c in zip(row, result["columns"], strict=True)]
+        )
+    return output
+
+
 def control_receipt(*, result: Row, source: str) -> Row:
     if ERROR in result:
         failed: Row = {"columns": [], "outcome": ERROR, "error": result[ERROR]}
@@ -216,7 +260,9 @@ def control_receipt(*, result: Row, source: str) -> Row:
             "hash": source,
         }
     columns: list[Row] = [
-        {
+        clickhouse_column(c)
+        if result.get("target") == CLICKHOUSE
+        else {
             "name": c["name"],
             "type_name": c["type_text"],
             "precision": c.get("type_precision"),
@@ -224,10 +270,13 @@ def control_receipt(*, result: Row, source: str) -> Row:
         }
         for c in result["columns"]
     ]
+    raw: Row = result
+    if result.get("target") == CLICKHOUSE:
+        result = {**result, "rows": clickhouse_rows(result)}
     return {
         SUPPLEMENT: result,
         "metadata": json.dumps({"columns": columns, "outcome": ROWS}),
-        "sha256": fingerprint(result),
+        "sha256": fingerprint(raw),
         "hash": source,
     }
 

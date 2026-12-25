@@ -8,7 +8,7 @@ use crate::duckdb::conversion::_helpers::queries::query::{
     distinct_columns, order_and_limit, query,
 };
 use crate::duckdb::conversion::_helpers::queries::relations::with_clause;
-use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
+use crate::duckdb::conversion::_helpers::support::scope::{Columns, Limits, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::quoted;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, node_kind, outside, refused, understood,
@@ -82,6 +82,7 @@ pub(crate) fn set_operation(
         outputs: true,
         options,
         aggregates: false,
+        limits: Limits::default(),
     };
     let tail = order_and_limit(&limit_clauses(operation), sorting)?;
     Ok((format!("{prefix}{body}{tail}"), columns))

@@ -8,11 +8,12 @@ use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, column_of, predicate, scalar, typed, unsupported,
 };
+use crate::duckdb::conversion::_helpers::queries::clickhouse_raises::{raises, reads_column};
 use crate::duckdb::conversion::_helpers::support::scope::Scope;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, understood,
 };
-use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
 /// What a lambda does with each element.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -94,6 +95,7 @@ pub(crate) fn comprehension(
     Ok((typed(&mapped, ty)?, ty))
 }
 
+/// A lambda over each element of its list, the list materialized where it reads no column and the body raises, since ClickHouse folds a lambda over a constant list once and would raise in a query no row reaches.
 fn applied(
     apply: Apply,
     (items, function, seed): (&Value, &Value, Option<&Value>),
@@ -123,7 +125,10 @@ fn applied(
         return reduce((items, seed), (&names, body), input, log);
     }
     let lists = Elements::of(items, &names, input, log)?;
-    let array = lists.arguments(&lists.array);
+    let array = match raises(body) && !reads_column(items) {
+        true => lists.arguments(&format!("materialize({})", lists.array)),
+        false => lists.arguments(&lists.array),
+    };
     Ok(match apply {
         Apply::Transform => {
             let (sql, ty) = scalar(body, &lists.input, log)?;
@@ -162,15 +167,26 @@ impl Elements {
         input: &Input,
         log: &ProvenanceLog,
     ) -> Result<Self, Refusal> {
-        if node.get("column").is_none() || !matches!(names, [_] | [_, _]) {
+        if !matches!(names, [_] | [_, _]) {
             return Err(unsupported("lambda list"));
         }
-        let (column, list_type) = column_of(node, &input.scope, unsupported)?;
-        let DuckdbType::List(element) = *list_type else {
+        let (array, list_type, lists) = match node_kind(node) {
+            Some(("array", payload)) => listed(payload, input, log)?,
+            _ if node.get("column").is_some() => {
+                let (column, list_type) = column_of(node, &input.scope, unsupported)?;
+                (
+                    input.column_sql(column)?,
+                    *list_type,
+                    input.values(node, log)?,
+                )
+            }
+            _ => return Err(unsupported("lambda list")),
+        };
+        let DuckdbType::List(element) = list_type else {
             return Err(unsupported("lambda list"));
         };
         let mut rows: Vec<Vec<Emitted>> = Vec::new();
-        for value in input.values(node, log)? {
+        for value in lists {
             let Constant::List(items) = value else {
                 return Err(unsupported("NULL list"));
             };
@@ -206,8 +222,8 @@ impl Elements {
             .map(|name| inner.column_sql(name))
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
-            array: input.column_sql(column)?,
-            list_type: *list_type,
+            array,
+            list_type,
             parameters: format!("({})", quoted.join(", ")),
             indexed: names.get(1).is_some(),
             input: inner,
@@ -221,6 +237,52 @@ impl Elements {
             false => array.to_owned(),
         }
     }
+}
+
+/// A list written of input columns and literals of one type: its SQL, its type and each row's list, known as its items are.
+fn listed(
+    payload: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType, Vec<Constant>), Refusal> {
+    let items = list(
+        understood(payload, "array", &["expressions"])?,
+        "expressions",
+    );
+    let mut element: Option<DuckdbType> = None;
+    let mut sqls: Vec<String> = Vec::with_capacity(items.len());
+    let mut values: Vec<Vec<Constant>> = Vec::with_capacity(items.len());
+    for item in items {
+        values.push(
+            input
+                .values(item, log)
+                .map_err(|_| unsupported("lambda list"))?,
+        );
+        let (sql, ty) = scalar(item, input, log)?;
+        if element.is_some_and(|known| known != ty) {
+            return Err(unsupported("lambda list"));
+        }
+        element = Some(ty);
+        sqls.push(sql);
+    }
+    let element = element.ok_or_else(|| unsupported("lambda list"))?;
+    let mut rows: Vec<Constant> = Vec::new();
+    for i in 0..input.rows.len().max(1) {
+        let mut row: Vec<Constant> = Vec::with_capacity(values.len());
+        for item in &values {
+            row.push(
+                item.get(i)
+                    .cloned()
+                    .ok_or_else(|| unsupported("lambda list"))?,
+            );
+        }
+        rows.push(Constant::List(row));
+    }
+    Ok((
+        format!("[{}]", sqls.join(", ")),
+        DuckdbType::List(Element::of(element).ok_or_else(|| unsupported("lambda list"))?),
+        rows,
+    ))
 }
 
 fn known(value: Constant, data_type: DuckdbType) -> Emitted {
