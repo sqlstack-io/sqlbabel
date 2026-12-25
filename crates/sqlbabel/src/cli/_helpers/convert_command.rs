@@ -1706,6 +1706,7 @@ pub(crate) fn through_duckdb(
     Ok(result)
 }
 
+/// The writer report of the reader's DuckDB program: the program with its placed step calls lowered when that converts, else the program without them when that converts, else the stepped program's refusals.
 fn write_intermediate(
     arguments: &ConvertArguments,
     reader: &ConvertReport,
@@ -1749,13 +1750,20 @@ fn write_intermediate(
         .map(|(sql, _)| sql.as_str())
         .collect::<Vec<_>>()
         .join(";\n");
-    if lowered != unchanged {
-        let stepped = writer_report(&writer, &writer_program(reader, &lowered), true)?;
-        if stepped.converted {
-            return Ok(stepped);
-        }
+    let plain = || writer_report(&writer, &writer_program(reader, &reader.sql), false);
+    if lowered == unchanged {
+        return plain();
     }
-    writer_report(&writer, &writer_program(reader, &reader.sql), false)
+    let stepped = writer_report(&writer, &writer_program(reader, &lowered), true)?;
+    if stepped.converted {
+        return Ok(stepped);
+    }
+    let unstepped = plain()?;
+    Ok(if unstepped.converted {
+        unstepped
+    } else {
+        stepped
+    })
 }
 
 /// The DuckDB program a writer converts: the reader's setup and macros, then `query`.
