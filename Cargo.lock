@@ -1590,6 +1590,7 @@ dependencies = [
 name = "sqlbabel-parse"
 version = "0.153.0"
 dependencies = [
+ "serde_json",
  "sqlbabel-syntax",
  "sqlbabel-syntax-bigquery",
  "sqlbabel-syntax-clickhouse",
