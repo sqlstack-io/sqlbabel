@@ -3,9 +3,9 @@
 use sqlbabel_diagnostics::failures::constants::{INVALID_ARGUMENT_VALUE, INVALID_IP};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 
-use crate::addresses::main::ipv4_pattern::ipv4_pattern;
-use crate::addresses::main::ipv6_text::ipv6_text;
-use crate::addresses::main::ipv6_words::ipv6_words;
+use crate::addresses::_helpers::ipv4_pattern::ipv4_pattern;
+use crate::addresses::_helpers::ipv6_text::ipv6_text;
+use crate::addresses::_helpers::ipv6_words::ipv6_words;
 use crate::raises::main::raised::raised;
 
 /// Canonical address text masked to `prefix` bits, or with `ordered` a family-first sort key.

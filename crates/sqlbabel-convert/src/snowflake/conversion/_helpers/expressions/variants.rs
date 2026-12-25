@@ -1,6 +1,7 @@
 //! OBJECT_PICK, OBJECT_KEYS, ARRAY_ functions, SPLIT, TO_VARIANT and IS_OBJECT-style checks.
 
 use serde_json::Value;
+use sqlbabel_blocks::addresses::main::parsed_ip::parsed_ip;
 use sqlbabel_blocks::arrays::main::array_for_reader::array_for_reader;
 use sqlbabel_blocks::arrays::main::json_array_written::json_array_written;
 use sqlbabel_blocks::blocks::constants::NUMBER_RANGE_MESSAGE;
@@ -752,9 +753,7 @@ fn parse_ip(
         _ => return Err(refused(construct, "unsupported PARSE_IP mode")),
     };
     diverge(site.context, JSON_FIDELITY, construct)?;
-    Ok(semi_structured(super::ip_addresses::parse_ip(
-        &text, &kind, permissive,
-    )))
+    Ok(semi_structured(parsed_ip(&text, &kind, permissive)))
 }
 
 /// OBJECT_KEYS returns only strings; the types of the values do not enter the set comparison.

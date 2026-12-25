@@ -2,12 +2,14 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::addresses::main::address::address;
+use sqlbabel_blocks::addresses::main::parsed_ip::parsed_ip;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     bound_column, expression, string_literal,
 };
+use crate::duckdb::conversion::_helpers::databricks::json_kinds::guard_tag;
 use crate::duckdb::conversion::_helpers::databricks::moments::formula;
 use crate::duckdb::conversion::_helpers::databricks::spatial::{invalid, normalized};
 use crate::duckdb::conversion::_helpers::databricks::spatial_cells::unify;
@@ -30,6 +32,20 @@ const OCTETS: usize = 4;
 const OCTET_DIGITS: usize = 3;
 const GROUP_DIGITS: usize = 4;
 const MAX_OCTET: i64 = 255;
+/// What every PARSE_IP formula raises for a spelling outside the supported domain.
+const UNSUPPORTED: &str = ": unsupported PARSE_IP spelling";
+/// What a PARSE_IP of an octet past 255 reports.
+const OVERFLOW: &str = "Invalid IPv4 address. One or more fields is higher than 255.";
+/// What a PARSE_IP of words reports.
+const BAD_TEXT: &str = "invalid decimal string with non-digital input";
+/// The prefix a CIDR or IPv4 PARSE_IP reads most.
+const PARSE_PREFIX: i64 = 32;
+/// The most digits a PARSE_IP prefix has.
+const PREFIX_DIGITS: usize = 2;
+/// The base a prefix's digits are read in.
+const DECIMAL_BASE: i64 = 10;
+/// The hex digits of each of the four IPv6 fields PARSE_IP reports.
+const FIELD_DIGITS: usize = 8;
 
 /// What the reader gives for one address and prefix.
 enum Outcome {
@@ -424,4 +440,245 @@ pub(super) fn ip_address(
         sql = format!("TRANSFORM(ARRAY({value}), {VALUE}_{i} -> {sql})[0]");
     }
     Ok(Some((sql, read)))
+}
+
+/// One PARSE_IP formula: its type name, whether it is CIDR, whether bad text gives an error object, and the address it reads.
+struct Parse {
+    kind: &'static str,
+    cidr: bool,
+    permissive: bool,
+    text: Value,
+}
+
+/// Tag every site of `tree` with `#?`, as the reader's untagged formula spells them.
+fn wildcard(tree: &Value) -> Value {
+    let mut tree = normalized(tree);
+    let mut stack = vec![&mut tree];
+    while let Some(value) = stack.pop() {
+        match value {
+            Value::Array(items) => stack.extend(items),
+            Value::Object(fields) => stack.extend(fields.values_mut()),
+            Value::String(s) if s.starts_with("json_fidelity#") => {
+                if let Some(tag) = guard_tag(&Value::String(s.clone())) {
+                    *s = s.replace(&format!("#{tag}:"), "#?:");
+                }
+            }
+            _ => {}
+        }
+    }
+    tree
+}
+
+/// The reader's PARSE_IP formula `node` is, if it is one.
+fn parse(node: &Value) -> Result<Option<Parse>, Refusal> {
+    if !node.to_string().contains(UNSUPPORTED) {
+        return Ok(None);
+    }
+    let tree = wildcard(node);
+    let slot = formula(SLOTS[0])?;
+    for (kind, cidr) in [("inet", false), ("cidr", true)] {
+        for permissive in [false, true] {
+            let sql = untagged(&parsed_ip(SLOTS[0], kind, permissive))
+                .replace("json_fidelity: ", "json_fidelity#?: ");
+            if let Some(bound) = unify((&formula(&sql)?, &tree), &[slot.clone()], vec![None])
+                && let [Some(text)] = bound.as_slice()
+            {
+                return Ok(Some(Parse {
+                    kind,
+                    cidr,
+                    permissive,
+                    text: text.clone(),
+                }));
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// Whether `node` is a reader PARSE_IP formula, whose object this writer spells as the VARIANT output wrapper writes it.
+pub(super) fn parsed_object(node: &Value) -> Result<bool, Refusal> {
+    Ok(parse(node)?.is_some())
+}
+
+/// The message of the raise in `node` that ends with `suffix`.
+fn raise_of(node: &Value, suffix: &str) -> Option<String> {
+    match node {
+        Value::Array(items) => items.iter().find_map(|x| raise_of(x, suffix)),
+        Value::Object(fields) => fields.values().find_map(|x| raise_of(x, suffix)),
+        Value::String(s) if s.ends_with(suffix) && s.contains('#') => Some(s.clone()),
+        _ => None,
+    }
+}
+
+/// Digits without a sign or leading zeros, at most `width` of them.
+fn plain_digits(p: &str, width: usize) -> bool {
+    let digits = !p.is_empty() && p.len() <= width && p.bytes().all(|c| c.is_ascii_digit());
+    digits && (p.len() == 1 || !p.starts_with('0'))
+}
+
+/// Dotted text of four numbers without leading zeros, whatever their size.
+fn dotted_digits(s: &str) -> bool {
+    let parts: Vec<&str> = s.split('.').collect();
+    parts.len() == OCTETS && parts.iter().all(|p| plain_digits(p, OCTET_DIGITS))
+}
+
+/// A PARSE_IP prefix spelled without a sign or leading zeros, from 0 to 32.
+fn prefix_digits(p: &str) -> Option<i64> {
+    if !plain_digits(p, PREFIX_DIGITS) {
+        return None;
+    }
+    let value = p
+        .bytes()
+        .fold(0, |n, c| n * DECIMAL_BASE + i64::from(c - b'0'));
+    (0..=PARSE_PREFIX).contains(&value).then_some(value)
+}
+
+/// A word of ASCII letters.
+fn letters(w: &str) -> bool {
+    !w.is_empty() && w.bytes().all(|c| c.is_ascii_alphabetic())
+}
+
+/// Words of ASCII letters separated by single spaces.
+fn letter_words(s: &str) -> bool {
+    s.split(' ').all(letters)
+}
+
+/// The JSON object Snowflake gives for `fields`, keys in byte order.
+fn object(fields: &[(&str, String)]) -> String {
+    let mut sorted = fields.to_vec();
+    sorted.sort_by(|a, b| a.0.cmp(b.0));
+    let body: Vec<String> = sorted
+        .iter()
+        .map(|(key, value)| format!("\"{key}\":{value}"))
+        .collect();
+    format!("{{{}}}", body.join(","))
+}
+
+/// The reader's PARSE_IP of `raw`, as the output wrapper writes it.
+fn parse_outcome(raw: &str, parse: &Parse, node: &Value) -> Result<Outcome, Refusal> {
+    let unsupported = || {
+        raise_of(node, UNSUPPORTED)
+            .map(Outcome::Raise)
+            .ok_or_else(invalid)
+    };
+    let failed = |reason: &str| {
+        if parse.permissive {
+            Ok(Outcome::Text(object(&[("error", format!("\"{reason}\""))])))
+        } else {
+            raise_of(node, &format!(": Error parsing IP: {reason}"))
+                .map(Outcome::Raise)
+                .ok_or_else(invalid)
+        }
+    };
+    let parts: Vec<&str> = raw.split('/').collect();
+    let s = parts[0];
+    let prefix = match parts.as_slice() {
+        [_] => None,
+        [_, p] => match prefix_digits(p) {
+            Some(p) => Some(p),
+            None => return unsupported(),
+        },
+        _ => return unsupported(),
+    };
+    let common = |family: i64, fields: String| -> Vec<(&'static str, String)> {
+        vec![
+            ("snowflake$type", "\"ip_address\"".to_owned()),
+            ("ip_type", format!("\"{}\"", parse.kind)),
+            ("host", format!("\"{s}\"")),
+            (
+                "netmask_prefix_length",
+                prefix.map_or("null".to_owned(), |p| p.to_string()),
+            ),
+            ("family", family.to_string()),
+            ("ip_fields", fields),
+        ]
+    };
+    if let Some(octets) = dotted(s) {
+        let n = octets
+            .iter()
+            .zip(1..)
+            .map(|(o, i)| o << (OCTET_BITS * (OCTETS as i64 - i)))
+            .sum::<i64>();
+        let low = prefix.map(|p| (n >> (PARSE_PREFIX - p)) << (PARSE_PREFIX - p));
+        if parse.cidr && low != Some(n) {
+            return unsupported();
+        }
+        let mut fields = common(4, format!("[{n},0,0,0]"));
+        fields.push(("ipv4", n.to_string()));
+        if let (Some(p), Some(low)) = (prefix, low) {
+            fields.push(("ipv4_range_start", low.to_string()));
+            fields.push((
+                "ipv4_range_end",
+                (low + (1_i64 << (PARSE_PREFIX - p)) - 1).to_string(),
+            ));
+        }
+        return Ok(Outcome::Text(object(&fields)));
+    }
+    if prefix.is_some() {
+        return unsupported();
+    }
+    if dotted_digits(s) {
+        return failed(OVERFLOW);
+    }
+    if letter_words(s) {
+        return failed(BAD_TEXT);
+    }
+    if parse.cidr || !ipv6(s) {
+        return unsupported();
+    }
+    let words = words(s);
+    let hex: String = words
+        .iter()
+        .map(|w| format!("{:0>4}", w.to_uppercase()))
+        .collect();
+    let lowered = words
+        .iter()
+        .map(|w| {
+            Ok(format!(
+                "{:x}",
+                i64::from_str_radix(w, 16).map_err(|_| invalid())?
+            ))
+        })
+        .collect::<Result<Vec<_>, Refusal>>()?;
+    if compressed(&lowered) != s {
+        return unsupported();
+    }
+    let mut fields: Vec<String> = Vec::new();
+    for i in (0..hex.len()).step_by(FIELD_DIGITS) {
+        let field = i64::from_str_radix(&hex[i..i + FIELD_DIGITS], 16).map_err(|_| invalid())?;
+        fields.push(field.to_string());
+    }
+    let mut object_fields = common(6, format!("[{}]", fields.join(",")));
+    object_fields.push(("hex_ipv6", format!("\"{hex}\"")));
+    Ok(Outcome::Text(object(&object_fields)))
+}
+
+/// A reader PARSE_IP of a closed text column, as a lookup of each literal's object.
+pub(super) fn parsed_ip_lookup(
+    node: &Value,
+    input: &DatabricksInput,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Some(parse) = parse(node)? else {
+        return Ok(None);
+    };
+    let sql = match operand(&parse.text, input, true)? {
+        Operand::Literal(None) => "CAST(NULL AS STRING)".to_owned(),
+        Operand::Literal(Some(v)) => rendered(parse_outcome(&v, &parse, node)?),
+        Operand::Column(key, values) => {
+            let mut distinct: Vec<&String> = values.iter().flatten().collect();
+            distinct.sort_unstable();
+            distinct.dedup();
+            let mut sql = format!("CASE WHEN `{key}` IS NULL THEN CAST(NULL AS STRING)");
+            for v in distinct {
+                let value = rendered(parse_outcome(v, &parse, node)?);
+                sql.push_str(&format!(
+                    " WHEN `{key}` = {} THEN {value}",
+                    string_literal(v)
+                ));
+            }
+            sql.push_str(" END");
+            sql
+        }
+    };
+    Ok(Some((sql, DuckdbType::Json)))
 }

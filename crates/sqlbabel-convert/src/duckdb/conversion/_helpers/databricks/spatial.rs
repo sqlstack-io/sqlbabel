@@ -424,6 +424,10 @@ pub(super) fn shape_projection(
         let _rule = log.rule(CAST_RULE);
         return Ok(Some(result));
     }
+    if let Some(result) = super::ip_addresses::parsed_ip_lookup(node, input)? {
+        let _rule = log.rule(CAST_RULE);
+        return Ok(Some(result));
+    }
     if input.text_values.is_empty() {
         if let Some(result) = super::spatial_lengths::haversine(node, input)? {
             let _rule = log.rule(CAST_RULE);

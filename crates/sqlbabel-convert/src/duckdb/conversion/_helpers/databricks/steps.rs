@@ -22,6 +22,7 @@ use crate::duckdb::conversion::_helpers::databricks::checked_maps;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     expression, guard_failure, name, string_literal,
 };
+use crate::duckdb::conversion::_helpers::databricks::ip_addresses::parsed_object;
 use crate::duckdb::conversion::_helpers::databricks::moments::{formula, same};
 use crate::duckdb::conversion::constants::{
     FOLLOWING_DIRECTION, LIST_RULE, PRECEDING_DIRECTION, QUOTIENT_SITE_DIGITS, STEP_HOLES,
@@ -32,6 +33,8 @@ use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 type Scalar = (String, DuckdbType);
 type Bound<'a> = [Option<&'a Value>; STEP_HOLES.len()];
 
+/// The reader's NULL VARIANT output, which the output wrapper leaves NULL.
+const NULL_JSON: &str = "CAST(NULL AS JSON)";
 const CELL_GUARD: &str = "Expected a valid H3 cell";
 const CHILD_LEVELS_GUARD: &str = "Expected at most two H3 child levels";
 pub(super) const RESOLUTION_GUARD: &str = "sqlbabel:100415#?: Invalid H3 target resolution";
@@ -193,11 +196,13 @@ fn h3_templates() -> Vec<(bool, usize, String)> {
     templates
 }
 
-/// Whether the reader step yields JSON holding only integer or hex cell strings, kept verbatim.
+/// Whether the reader step yields JSON the output wrapper keeps verbatim: integer or hex cell strings, checked maps, PARSE_IP objects or NULL.
 pub(super) fn canonical_json(node: &Value) -> Result<bool, Refusal> {
     if cell_strings(node)?.is_some()
         || operands(node, &beyond_levels(STEP_HOLES[0]))?.is_some()
         || checked_maps::canonical(node)?
+        || parsed_object(node)?
+        || same(node, &formula(NULL_JSON)?)
     {
         return Ok(true);
     }

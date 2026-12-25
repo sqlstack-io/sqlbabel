@@ -1,5 +1,5 @@
-use crate::helpers::{converted_first_value, databricks_column};
-use crate::test_types::{ChainValueTestCase, RunErrorTestCase};
+use crate::helpers::{convert_streams, converted_first_value, databricks_column};
+use crate::test_types::{ChainValueTestCase, ConvertedSqlTestCase, RunErrorTestCase};
 
 #[test]
 fn given_invalid_dotted_text_with_colons_when_trying_a_snowflake_address_then_it_returns_null() {
@@ -147,6 +147,56 @@ fn given_ip_text_or_bytes_no_recording_shows_when_running_then_duckdb_raises() {
                 .as_deref()
                 .is_some_and(|error| error.contains(test_case.expected_mention)),
             "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_parse_ip_of_closed_text_when_converting_to_databricks_then_each_literal_gets_snowflakes_object()
+ {
+    let test_cases = [
+        ConvertedSqlTestCase {
+            description: "an IPv4 prefix adds its unsigned range, keys in byte order",
+            sql: "WITH input AS (SELECT '192.168.1.200/24' AS a UNION ALL SELECT '2001:db8::ff00:42:8329') SELECT PARSE_IP(a, 'INET') AS r FROM input",
+            expected_sql: r#"'{"family":4,"host":"192.168.1.200","ip_fields":[3232235976,0,0,0],"ip_type":"inet","ipv4":3232235976,"ipv4_range_end":3232236031,"ipv4_range_start":3232235776,"netmask_prefix_length":24,"snowflake$type":"ip_address"}'"#,
+        },
+        ConvertedSqlTestCase {
+            description: "IPv6 gives four unsigned 32-bit fields, most significant first",
+            sql: "WITH input AS (SELECT '192.168.1.200/24' AS a UNION ALL SELECT '2001:db8::ff00:42:8329') SELECT PARSE_IP(a, 'INET') AS r FROM input",
+            expected_sql: r#"'{"family":6,"hex_ipv6":"20010DB8000000000000FF0000428329","host":"2001:db8::ff00:42:8329","ip_fields":[536939960,0,65280,4358953],"ip_type":"inet","netmask_prefix_length":null,"snowflake$type":"ip_address"}'"#,
+        },
+        ConvertedSqlTestCase {
+            description: "a CIDR block with host bits set raises as outside the supported domain",
+            sql: "WITH input AS (SELECT '10.1.0.0/8' AS a UNION ALL SELECT '10.0.0.0/8') SELECT PARSE_IP(a, 'cidr') AS r FROM input",
+            expected_sql: ": unsupported PARSE_IP spelling')",
+        },
+        ConvertedSqlTestCase {
+            description: "permissive PARSE_IP of an octet past 255 gives an error object",
+            sql: "WITH input AS (SELECT '300.1.2.3' AS a UNION ALL SELECT 'not an ip') SELECT PARSE_IP(a, 'INET', 1) AS r FROM input",
+            expected_sql: r#"'{"error":"Invalid IPv4 address. One or more fields is higher than 255."}'"#,
+        },
+    ];
+    for test_case in test_cases {
+        let (sql, errors) = convert_streams(
+            test_case.sql,
+            &[
+                "--dialect",
+                "snowflake",
+                "--target",
+                "databricks",
+                "--no-config",
+            ],
+        );
+        let hex: String = test_case
+            .expected_sql
+            .trim_matches('\'')
+            .bytes()
+            .map(|b| format!("{b:02X}"))
+            .collect();
+        assert!(
+            sql.contains(test_case.expected_sql) || sql.contains(&format!("UNHEX('{hex}')")),
+            "{}: {sql}{errors}",
             test_case.description
         );
     }
