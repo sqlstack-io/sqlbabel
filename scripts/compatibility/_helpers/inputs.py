@@ -51,6 +51,7 @@ from scripts.compatibility.constants import (
     STAGE_REFUSALS,
     STEP_PROOF_RECEIPT,
     STEP_REFUSALS,
+    STEP_SITES,
     STEPS,
     TEMPLATE_DIGEST,
     TEMPLATE_RECEIPT,
@@ -419,15 +420,21 @@ def versions(*, syntax: Path, root: Path, policy: Path, pin: Row) -> Row:
 
 
 def proven_steps(*, pins: Row, target: str) -> frozenset[str]:
-    """Return each pinned step `target` has a receipt for or refuses by name; none unpinned."""
+    """Return each pinned step `target` proves or refuses by name, typed sites as `step(types)`."""
     if STEPS not in pins:
         return frozenset()
     writer: Path = pinned_snapshot(dialect=STEPS, pin=pins[STEPS]) / STEPS / target
     if not writer.is_dir():
         return frozenset()
-    proven: set[str] = {
-        proof.name for proof in writer.iterdir() if (proof / STEP_PROOF_RECEIPT).is_file()
-    }
+    proven: set[str] = set()
+    for proof in writer.iterdir():
+        if (proof / STEP_PROOF_RECEIPT).is_file():
+            proven.add(proof.name)
+        sites: Path = proof / STEP_SITES
+        if sites.is_file():
+            for line in sites.read_text(encoding="utf-8").splitlines():
+                if line.strip() and (site := json.loads(line)) and (proof / site["class"]).is_dir():
+                    proven.add(f"{proof.name}({site['types']})")
     refusals: Path = writer / STEP_REFUSALS
     if refusals.is_file():
         proven.update(

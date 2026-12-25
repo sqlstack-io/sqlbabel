@@ -12,6 +12,7 @@ ABSENT: str = "absent"
 SNOWFLAKE: str = "snowflake"
 STEPS: str = "steps"
 STEP_PROOF_RECEIPT: str = "receipt.json"
+STEP_SITES: str = "sites.jsonl"
 STEP_REFUSALS: str = "refusals.toml"
 SYNTAX_FORMAT: str = "sqlbabel-syntax-coverage-snapshot/1"
 RESULTS_FORMAT: str = "sqlbabel-translation-results/1"
@@ -242,7 +243,7 @@ OBSERVED: str = "observed"
 CONTRACT: str = "contract"
 METADATA_HASH: str = "metadata_sha256"
 ROUTE_MANIFEST: str = "d5fdc219341c4bb0d744bcd6d1a7e485ad5229ce05b16955c73bf88e34fb193e"
-ROUTE_CONTROLS: str = "10f467b8a5b08eb5622c74c64c8484d8bfb4f536e627dc918c1b6d1c577cae95"
+ROUTE_CONTROLS: str = "fce17d167ba44da76bca6ea7e30656950217acad037861f4e0ffbaf272fc19f9"
 ROUTE_EFFECTS: str = "a3b15a162c4f22d3c48a5573eaeec71daf6fa9156d520a1b6c5c384ab60bbd02"
 EFFECT_DONE: str = "done"
 BEFORE: str = "before"
@@ -255,9 +256,9 @@ CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "ec8168fafe576d6a0e46a303de346af54c15612426ea048bab817d19767ea932"
+ROUTE_REPLAY: str = "86e28041efe803df5a9d8f61fda97e105bef73e4142beeed97c5d7b1fb2ae9b6"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
-ROUTE_OBSERVATIONS: str = "be8e7eb19e0a940ea2e9ca8ce6473f918ca54ac5977c520ef47a50b86e9d94f9"
+ROUTE_OBSERVATIONS: str = "cc98edae650fbdb20d2a466a018c2894f5f51e1958cd98a45b15270b1da04b93"
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"
 FROZEN_PERCENTILE: str = "f28f371438c4ac88435dab591cd461cc9b47957ee669ee1e53538d62616ccba3"
@@ -422,6 +423,48 @@ MAP_INSERT_SITE: str = (
     r"map_contains\(entry\[1\], entry\[2\]\) THEN CAST\(CAST\(CAST\("
     r"'sqlbabel:100103#([a-f0-9]{12}): )"
 )
+BASE64_LITERAL_SITE: str = (
+    r"list_transform\(\['((?:[^'\\]|'')*)'\], lambda src: CASE WHEN src IS NOT NULL THEN coalesce\("
+    r"list_transform\(\[replace\(src, chr\(10\), ''\)\], lambda base64_text: CASE WHEN "
+    r"regexp_full_match\(base64_text, '([^']*)'\) THEN hex\(from_base64\(base64_text\)\) END\)"
+    r"\[1\], CAST\(CAST\(CAST\('sqlbabel:100114#([a-f0-9]{12}): "
+)
+ADDRESS_HEAD: str = "list_transform([row(lower("
+ADDRESS_ROW: str = (
+    r"""\[row\(lower\((?:'((?:[^'\\]|'')*)'|"INPUT"\."(\w+)")\), """
+    r"""(?:([0-9]+)|"INPUT"\."(\w+)")\)\]"""
+)
+ADDRESS_PATTERN: str = r"((?:[^'\\]|\\\.)*)"
+ADDRESS_CASE: str = (
+    r"CASE WHEN s IS NULL OR p\[2\] IS NULL THEN NULL WHEN regexp_full_match\(s, '"
+    + ADDRESS_PATTERN
+    + r"'\) THEN "
+)
+ADDRESS_SIX: str = (
+    r"list_transform\(\[regexp_replace\(s, ':"
+    + ADDRESS_PATTERN
+    + r"\$', ':0:0'\)\], lambda h: (?P<case>CASE WHEN regexp_full_match\(h, '"
+    + ADDRESS_PATTERN
+    + r"'\) OR \(regexp_full_match\(h,'"
+    + ADDRESS_PATTERN
+    + r"'\) AND len\(regexp_extract_all\(h,'\[0-9a-f\]\+'\)\) < 8\) THEN .*)\)\[1\]"
+)
+ADDRESS_PREFIX: str = (
+    r"WHEN p\[2\] NOT BETWEEN 0 AND ([0-9]+) THEN CAST\(CAST\("
+    r"""'sqlbabel:937#([a-f0-9]{12}): Invalid IPADDRESS_TRUNC prefix' AS INTEGER\) AS "NULL"\)"""
+)
+ADDRESS_RAISE: str = (
+    r"""CAST\(CAST\('sqlbabel:260026#([a-f0-9]{12}): Invalid IPADDRESS' AS INTEGER\) AS "NULL"\)"""
+)
+ADDRESS_GROUPS: int = 8
+ADDRESS_ARMS: int = 3
+ADDRESS_BINDING: str = "lambda p: "
+ADDRESS_TEXT: str = "lambda s: "
+ADDRESS_ITEM: str = "[p[1]]"
+ADDRESS_PRINTABLE: str = r"[ -~]*"
+ADDRESS_ROWS: str = " UNION ALL SELECT "
+IPV4: int = 4
+IPV6: int = 6
 UNSET_FLAG_SITE: str = (
     r"WHEN NOT true AND ((?:(?!\bWHEN\b|\bTHEN\b).)*?) THEN CAST\(CAST\(CAST\("
     r"'sqlbabel:\d+#([a-f0-9]{12}):"
@@ -441,6 +484,15 @@ CLOSED_TEXT_ELSE: str = "ELSE CAST(RAISE_ERROR('a text outside the closed input'
 PARSE_LAMBDAS: tuple[str, ...] = ("number_trimmed", "float_trimmed")
 PARSE_INPUT: str = r"list_transform\(\[trim\((.*?), \(' ' \|\| chr\(9\)"
 LITERAL_TEXT: str = r"'(?:[^']|'')*'"
+THOUSANDS_DIVISION: str = (
+    r"CASE WHEN CAST\(CAST\(1000 AS DECIMAL\(4,0\)\) AS DOUBLE\) = 0 THEN "
+    r"CAST\(CAST\('sqlbabel:100051#([a-f0-9]{12}): Division by zero' AS INTEGER\)"
+)
+TWO_POINTS: str = (
+    r"CASE WHEN len\(p\)<>1 OR len\(q\)<>1 THEN "
+    r"CAST\(CAST\('sqlbabel:100344#([a-f0-9]{12}): Expected two points' AS INTEGER\)"
+)
+NULL_NUMBER_COLUMN: str = r', CAST\(NULL AS DECIMAL\(\d+,0\)\) AS "[A-Z]\w*"$'
 CONSTANT_NUMBER: str = r"SELECT CAST\('-?\d+(?:\.\d+)?' AS DECIMAL\(\d+,\d+\)\) AS `\w+`"
 MAX_ZIP_FIELDS: int = 9
 VECTOR_BOUND: int = 65536

@@ -8,8 +8,6 @@ pub(crate) struct EngineFixtureTestCase {
     pub(crate) fixture: &'static str,
     /// How many of the words the engine refused as a bare name.
     pub(crate) expected_refused: usize,
-    /// Words the engine takes as a name that SQLBabel's parser for the dialect refuses in one.
-    pub(crate) expected_sqlbabel_refused: &'static [&'static str],
 }
 
 /// Whether one dialect's strict parser takes a statement.

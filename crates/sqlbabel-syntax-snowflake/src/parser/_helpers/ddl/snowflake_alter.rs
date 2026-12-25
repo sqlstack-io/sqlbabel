@@ -187,7 +187,7 @@ impl Parser {
     /// Parse an object name: an identifier, never a string or an unquoted reserved keyword.
     pub(crate) fn parse_object_name(&mut self) -> Result<TableRef> {
         if self.check(TokenType::String)
-            || self.is_snowflake_reserved_keyword()
+            || self.is_snowflake_reserved_object_name()
             || !self.is_object_name_start()
         {
             return Err(self.parse_error("Expected an object name"));
@@ -195,8 +195,10 @@ impl Parser {
         let start = self.current;
         let name = self.parse_table_ref()?;
         for pair in self.tokens[start..self.current].windows(2) {
-            let reserved = crate::parser::constants::SNOWFLAKE_RESERVED_KEYWORDS
-                .contains(&pair[1].text.to_ascii_uppercase().as_str());
+            let reserved =
+                crate::parser::_helpers::statements::analyze::snowflake_reserved_object_name(
+                    &pair[1].text,
+                );
             if pair[0].token_type == TokenType::Dot
                 && pair[1].token_type != TokenType::QuotedIdentifier
                 && reserved

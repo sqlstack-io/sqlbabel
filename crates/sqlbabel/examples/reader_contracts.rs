@@ -10,6 +10,8 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlbabel::analysis::models::PipelineConverter;
 use sqlbabel_blocks::steps::main::rewritten::rewritten;
+use sqlbabel_blocks::steps::main::site_step::site_step;
+use sqlbabel_blocks::steps::main::site_types::site_types;
 use sqlbabel_convert::duckdb::analysis::main::step_lowering::step_lowering;
 use sqlbabel_convert::snowflake::analysis::models::ConversionChoices;
 use sqlbabel_convert::snowflake::session::main::configured_options::configured_options;
@@ -75,10 +77,13 @@ fn step_programs(
     if converted != sql {
         return None;
     }
-    let steps: BTreeSet<String> = sites.iter().map(|site| site.step.clone()).collect();
+    let steps: BTreeSet<String> = sites.iter().map(site_step).collect();
     let mut programs: BTreeMap<&'static str, String> = BTreeMap::new();
     for writer in STEP_WRITERS {
-        let lowered = rewritten(sql, &sites, |id| step_lowering(writer, id).is_some());
+        let lowered = rewritten(sql, &sites, |site| {
+            let families: Vec<String> = site.operands.iter().map(|o| o.family.clone()).collect();
+            step_lowering(writer, &site.step, &site_types(&families)).is_some()
+        });
         if lowered != sql {
             programs.insert(writer, lowered);
         }

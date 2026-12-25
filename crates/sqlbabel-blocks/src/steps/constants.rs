@@ -16,3 +16,29 @@ pub const CLOSING: char = '/';
 pub const STEP_WRITERS: &[&str] = &["bigquery", "clickhouse", "databricks"];
 /// The function a writer's input calls in place of a site it lowers: the step id as a string, then the operands in the step's order.
 pub const STEP_CALL: &str = "sqlbabel_step";
+/// Where each writer, with DuckDB, changes how it stores a NUMBER: DuckDB at 4, 9, 18 and 38 digits (16 to 128 bits), Databricks past 18 (a long to a big decimal), ClickHouse at 9, 18 and 38 (Decimal32 to Decimal256) and BigQuery past 29 digits or scale 9 (NUMERIC to BIGNUMERIC).
+pub const STEP_WIDTHS: &[(&str, crate::steps::models::WidthThresholds)] = &[
+    (
+        "bigquery",
+        crate::steps::models::WidthThresholds {
+            precision: &[4, 9, 18, 29, 38],
+            scale: &[9],
+        },
+    ),
+    (
+        "clickhouse",
+        crate::steps::models::WidthThresholds {
+            precision: &[4, 9, 18, 38],
+            scale: &[],
+        },
+    ),
+    (
+        "databricks",
+        crate::steps::models::WidthThresholds {
+            precision: &[4, 9, 18, 38],
+            scale: &[],
+        },
+    ),
+];
+/// The most digits a NUMBER holds.
+pub const NUMBER_DIGITS: u8 = 38;

@@ -429,6 +429,10 @@ pub(crate) const DAY_SEGMENT: usize = 2;
 pub(crate) const MATCH_RECOGNIZE: &str = "MATCH_RECOGNIZE";
 /// The word that ends a clause word's alias reading when it follows the word.
 pub(crate) const FOR: &str = "FOR";
+/// The words a `joinRelation` begins with.
+pub(crate) const JOIN_WORDS: [&str; 9] = [
+    "JOIN", "INNER", "CROSS", "LEFT", "RIGHT", "FULL", "SEMI", "ANTI", "NATURAL",
+];
 /// The repeat marker of a form pattern whose items are comma-separated.
 pub(crate) const COMMA_SEPARATED_REPEAT: &str = ",...";
 /// The tag action that sets tags, rather than unsetting them.

@@ -4,7 +4,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::steps::_helpers::marking::{closed, opened, opening};
 use crate::steps::constants::MARKER_CLOSE;
 use crate::steps::main::marked::marked;
-use crate::steps::models::{Operand, OperandType, Step, StepSite};
+use crate::steps::models::{Operand, OperandType, Step, StepSite, StepTypes};
 
 /// A step over a number and a list of text, whose lowering uses the number twice.
 pub(crate) const PAIR: Step = Step {
@@ -21,6 +21,7 @@ pub(crate) const PAIR: Step = Step {
         },
     ],
     block: "duckdb.test_pair",
+    types: StepTypes::Fixed,
     lowering: pair_lowering,
     result: outside,
     guards: &[],
@@ -36,13 +37,17 @@ pub(crate) fn lowered(a: &str, b: &str) -> String {
     format!("CASE WHEN {a} IS NULL THEN NULL ELSE len({b}) + {a} END")
 }
 
-fn pair_lowering(operands: &[String], _log: &ProvenanceLog) -> String {
-    lowered(&operands[0], &operands[1])
+fn pair_lowering(
+    operands: &[String],
+    _: &[SnowflakeType],
+    _log: &ProvenanceLog,
+) -> Result<String, String> {
+    Ok(lowered(&operands[0], &operands[1]))
 }
 
 /// A marked site of the pair over `a` and `b`.
 pub(crate) fn marked_pair(log: &ProvenanceLog, a: &str, b: &str) -> String {
-    let (site, marked) = opened(&PAIR, &[a, b], log).expect("the pair takes two operands");
+    let (site, marked) = opened(&PAIR, &[a, b], &[], log).expect("the pair takes two operands");
     closed(site, &lowered(&marked[0], &marked[1]), log)
 }
 
@@ -82,8 +87,28 @@ pub(crate) fn reworded(sql: &str) -> String {
 
 /// A query selecting one marked ARRAY_CONTAINS site of `needle` in array `a`.
 pub(crate) fn contains_site(log: &ProvenanceLog, needle: &str) -> String {
-    let site = marked("snowflake.array_contains", &[needle, "a"], log).expect("registered");
+    let site = marked("snowflake.array_contains", &[needle, "a"], &[], log).expect("registered");
     format!("SELECT {site} AS r")
+}
+
+/// A writer that stores a left NUMBER operand past 18 digits another way and refuses a left scale past 30.
+pub(crate) fn split_writer(
+    types: &[sqlbabel_semantics::snowflake::typing::models::SnowflakeType],
+) -> Option<String> {
+    let sqlbabel_semantics::snowflake::typing::models::SnowflakeType::Number { precision, scale } =
+        *types.first()?
+    else {
+        return None;
+    };
+    let lowerings = ["{left} * {right}", "CAST({left} AS WIDE) * {right}"];
+    (scale <= 30).then(|| lowerings[usize::from(precision > 18)].to_owned())
+}
+
+/// A writer of one structure over every NUMBER operand.
+pub(crate) fn uniform_writer(
+    _types: &[sqlbabel_semantics::snowflake::typing::models::SnowflakeType],
+) -> Option<String> {
+    Some("{left} * {right}".to_owned())
 }
 
 /// The VARIANT output column's guard message, as its helper macro raises it before raise IDs are placed.
@@ -94,7 +119,7 @@ pub(crate) const HELPER_OPERAND: &str = "sqlbabel.variant_json_text_v2('#?', w)"
 
 /// A query selecting one marked VARIANT output site of `value`.
 pub(crate) fn output_site(log: &ProvenanceLog, value: &str) -> String {
-    let site = marked("snowflake.json_output", &[value], log).expect("registered");
+    let site = marked("snowflake.json_output", &[value], &[], log).expect("registered");
     format!("SELECT {site} AS r")
 }
 

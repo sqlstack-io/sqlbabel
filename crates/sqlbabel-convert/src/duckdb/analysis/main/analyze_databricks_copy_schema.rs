@@ -2,7 +2,7 @@
 
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::analysis::main::_one_statement::one_statement;
+use crate::duckdb::analysis::_helpers::one_statement::one_statement;
 use crate::duckdb::conversion::main::_convert_databricks_copy_schema::convert_databricks_copy_schema;
 use crate::duckdb::conversion::models::ConvertedEffect;
 

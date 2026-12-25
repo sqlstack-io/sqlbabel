@@ -1,6 +1,6 @@
 //! `analyze_effect`: parse an effect case's DuckDB setup and statements, then convert them and its probes to BigQuery, or refuse.
 
-use crate::duckdb::analysis::main::_one_statement::one_statement;
+use crate::duckdb::analysis::_helpers::one_statement::one_statement;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::Expression;
 

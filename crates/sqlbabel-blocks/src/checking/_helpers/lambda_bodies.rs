@@ -85,11 +85,10 @@ pub(crate) fn lambda_bodies(sql: &str) -> Vec<Body> {
 
 /// Whether the lambda keyword starts at byte `at` of `sql`, as a word.
 fn keyword_at(sql: &str, at: usize) -> bool {
-    sql[at..].starts_with(LAMBDA_KEYWORD)
-        && !sql[..at]
-            .bytes()
-            .next_back()
-            .is_some_and(|before| before.is_ascii_alphanumeric() || before == b'_')
+    sql.as_bytes()[at..].starts_with(LAMBDA_KEYWORD.as_bytes())
+        && !sql.as_bytes()[..at]
+            .last()
+            .is_some_and(|before| before.is_ascii_alphanumeric() || *before == b'_')
 }
 
 /// The state of a scan for lambda bodies.

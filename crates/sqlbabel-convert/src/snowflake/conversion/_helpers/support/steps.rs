@@ -24,6 +24,6 @@ pub(crate) fn varchar_of_variant(
     if chained_read(log) {
         return Ok(json_text(sql, log));
     }
-    marked("snowflake.variant_text", &[sql], log)
+    marked("snowflake.variant_text", &[sql], &[], log)
         .map_err(|reason| missing(construct.clone(), reason))
 }

@@ -1,5 +1,7 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
+use crate::steps::main::marked::marked;
 use crate::steps::main::rewritten::rewritten;
 use crate::steps::main::sites::sites;
 use crate::steps::tests::helpers::{
@@ -17,6 +19,25 @@ fn given_step_sites_when_rewriting_for_a_writer_then_each_site_it_lowers_becomes
             marked: |log| format!("SELECT {} AS r", marked_pair(log, "x.n", "['k']")),
             lowers: true,
             expected_sql: "SELECT sqlbabel_step('test.pair', x.n, ['k']) AS r".to_owned(),
+        },
+        RewrittenTestCase {
+            description: "a NUMBER step's operands are cast to their sites' types, so the writer lowers the class the site names",
+            marked: |log| {
+                let types = [
+                    SnowflakeType::Number {
+                        precision: 10,
+                        scale: 2,
+                    },
+                    SnowflakeType::Number {
+                        precision: 12,
+                        scale: 0,
+                    },
+                ];
+                let site = marked("snowflake.add", &["x.a", "x.b"], &types, log).expect("a sum");
+                format!("SELECT {site} AS r")
+            },
+            lowers: true,
+            expected_sql: "SELECT sqlbabel_step('snowflake.add', CAST(x.a AS DECIMAL(10,2)), CAST(x.b AS DECIMAL(12,0))) AS r".to_owned(),
         },
         RewrittenTestCase {
             description: "a writer that lowers no step keeps the reader's SQL",

@@ -1,0 +1,190 @@
+//! The steps over NUMBER operands: exact `+`, `-`, `*` and `/`.
+
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_semantics::snowflake::typing::main::numeric_add_subtract::numeric_add_subtract;
+use sqlbabel_semantics::snowflake::typing::main::numeric_divide::numeric_divide;
+use sqlbabel_semantics::snowflake::typing::main::numeric_multiply::numeric_multiply;
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+
+use crate::blocks::constants::{DECIMAL_ARITHMETIC, EXACT_DECIMAL_DIVIDE};
+use crate::blocks::main::decimal_arithmetic::decimal_arithmetic;
+use crate::blocks::main::exact_decimal_divide::exact_decimal_divide;
+use crate::blocks::models::Divisor;
+use crate::steps::constants::NUMBER_DIGITS;
+use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Step, StepTypes};
+
+const NUMBERS: &[Operand] = &[
+    Operand {
+        name: "left",
+        ty: OperandType::Scalar("number"),
+    },
+    Operand {
+        name: "right",
+        ty: OperandType::Scalar("number"),
+    },
+];
+
+const EXACT: &[Property] = &[Property::NullPropagating, Property::Deterministic];
+
+/// `a + b` of two NUMBERs whose exact sum fits 38 digits.
+pub(crate) const ADD: Step = Step {
+    id: "snowflake.add",
+    meaning: "a + b of NUMBER(p1,s1) and NUMBER(p2,s2): the exact sum as NUMBER(max(p1-s1,p2-s2)+1+max(s1,s2), max(s1,s2)), when that fits 38 digits",
+    operands: NUMBERS,
+    block: DECIMAL_ARITHMETIC,
+    types: StepTypes::Numbers,
+    lowering: add,
+    result: sum_type,
+    guards: &[],
+    properties: EXACT,
+};
+
+/// `a - b` of two NUMBERs whose exact difference fits 38 digits.
+pub(crate) const SUBTRACT: Step = Step {
+    id: "snowflake.subtract",
+    meaning: "a - b of NUMBER(p1,s1) and NUMBER(p2,s2): the exact difference as NUMBER(max(p1-s1,p2-s2)+1+max(s1,s2), max(s1,s2)), when that fits 38 digits",
+    operands: NUMBERS,
+    block: DECIMAL_ARITHMETIC,
+    types: StepTypes::Numbers,
+    lowering: subtract,
+    result: sum_type,
+    guards: &[],
+    properties: EXACT,
+};
+
+/// `a * b` of two NUMBERs whose exact product fits 38 digits.
+pub(crate) const MULTIPLY: Step = Step {
+    id: "snowflake.multiply",
+    meaning: "a * b of NUMBER(p1,s1) and NUMBER(p2,s2): the product at scale min(s1+s2, max(s1,s2,12)), rounded half away from zero, when the exact product fits 38 digits",
+    operands: NUMBERS,
+    block: DECIMAL_ARITHMETIC,
+    types: StepTypes::Numbers,
+    lowering: multiply,
+    result: product_type,
+    guards: &[],
+    properties: EXACT,
+};
+
+/// `a / b` of two NUMBERs, exact at the quotient's scale.
+pub(crate) const DIVIDE: Step = Step {
+    id: "snowflake.divide",
+    meaning: "a / b of NUMBER(p1,s1) and NUMBER(p2,s2): the quotient as NUMBER(p1-s1+s2+max(s1,min(s1+6,12)), max(s1,min(s1+6,12))), rounded half away from zero; a zero divisor raises",
+    operands: NUMBERS,
+    block: EXACT_DECIMAL_DIVIDE,
+    types: StepTypes::Numbers,
+    lowering: divide,
+    result: quotient_type,
+    guards: &[Guard {
+        name: "zero divisor",
+        raises: "sqlbabel:100051#?: Division by zero",
+        discharge: Discharge::Never,
+    }],
+    properties: EXACT,
+};
+
+/// Each operand's precision and scale, for two NUMBER operands.
+fn parts(types: &[SnowflakeType]) -> Result<[(u8, u8); 2], String> {
+    match types {
+        [
+            SnowflakeType::Number {
+                precision: p1,
+                scale: s1,
+            },
+            SnowflakeType::Number {
+                precision: p2,
+                scale: s2,
+            },
+        ] => Ok([(*p1, *s1), (*p2, *s2)]),
+        _ => Err("the step takes two NUMBER operands".to_owned()),
+    }
+}
+
+fn sum_type(types: &[SnowflakeType]) -> Result<SnowflakeType, String> {
+    parts(types)?;
+    numeric_add_subtract(types[0], types[1], &ProvenanceLog::default())
+}
+
+fn product_type(types: &[SnowflakeType]) -> Result<SnowflakeType, String> {
+    parts(types)?;
+    numeric_multiply(types[0], types[1], &ProvenanceLog::default())
+}
+
+fn quotient_type(types: &[SnowflakeType]) -> Result<SnowflakeType, String> {
+    parts(types)?;
+    numeric_divide(types[0], types[1], &ProvenanceLog::default())
+}
+
+/// `+` or `-` through decimal_arithmetic, inside the step when the exact result fits 38 digits.
+fn summed(
+    operator: &str,
+    (operands, types): (&[String], &[SnowflakeType]),
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    let [(p1, s1), (p2, s2)] = parts(types)?;
+    let digits = (p1 - s1).max(p2 - s2) + 1 + s1.max(s2);
+    if digits > NUMBER_DIGITS {
+        return Err(format!(
+            "the exact result has {digits} digits, more than 38"
+        ));
+    }
+    let result = sum_type(types)?;
+    decimal_arithmetic(
+        operator,
+        [(&operands[0], s1), (&operands[1], s2)],
+        result,
+        log,
+    )
+}
+
+fn add(
+    operands: &[String],
+    types: &[SnowflakeType],
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    summed("+", (operands, types), log)
+}
+
+fn subtract(
+    operands: &[String],
+    types: &[SnowflakeType],
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    summed("-", (operands, types), log)
+}
+
+/// `*` through decimal_arithmetic, inside the step when the exact product and its scale fit 38 digits.
+fn multiply(
+    operands: &[String],
+    types: &[SnowflakeType],
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    let [(p1, s1), (p2, s2)] = parts(types)?;
+    let digits = (p1 - s1) + (p2 - s2) + s1 + s2;
+    if digits > NUMBER_DIGITS {
+        return Err(format!(
+            "the exact product has {digits} digits, more than 38"
+        ));
+    }
+    let result = product_type(types)?;
+    decimal_arithmetic("*", [(&operands[0], s1), (&operands[1], s2)], result, log)
+}
+
+/// `/` through exact_decimal_divide by a divisor that may be NULL or zero, inside the step when the quotient needs no range guard.
+fn divide(
+    operands: &[String],
+    types: &[SnowflakeType],
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    let [(p1, s1), (p2, s2)] = parts(types)?;
+    let result = quotient_type(types)?;
+    let (sql, guarded) = exact_decimal_divide(
+        (&operands[0], p1, s1),
+        (&operands[1], p2, s2),
+        (result, false, Divisor::Checked),
+        log,
+    )?;
+    if guarded {
+        return Err("the quotient needs a range guard".to_owned());
+    }
+    Ok(sql)
+}

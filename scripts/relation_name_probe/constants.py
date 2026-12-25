@@ -31,7 +31,7 @@ BACKTICKS: tuple[str, str] = ("`", "`")
 SQLITE_SYNTAX_ERROR: str = "syntax error"
 CLICKHOUSE_SYNTAX_ERROR: str = "Code: 62."
 SQLSERVER_SYNTAX_ERROR: str = "Incorrect syntax"
-DATABRICKS_SYNTAX_ERROR: str = "PARSE_SYNTAX_ERROR"
+DATABRICKS_SYNTAX_ERRORS: tuple[str, ...] = ("PARSE_SYNTAX_ERROR", "INVALID_SQL_SYNTAX")
 DATABRICKS_CANCELED: str = "CANCELED"
 QUOTED_WORD: re.Pattern[str] = re.compile(r'"([A-Z_]+)"')
 SQLITE_KEYWORD_ROW: re.Pattern[str] = re.compile(r'\("([A-Z_]+)", "[A-Z_]+"\)')
@@ -61,12 +61,21 @@ CLICKHOUSE_QUALIFIED: tuple[str, ...] = (
     "SELECT * FROM {word}.t0",
     "INSERT INTO {word}.t0 VALUES (1)",
 )
+FROM_FOLLOWERS: tuple[str, ...] = (
+    "SELECT * FROM {word} a0",
+    "SELECT * FROM t0 JOIN {word} ON TRUE",
+    "SELECT * FROM t0 JOIN {word} a0 ON TRUE",
+    "SELECT * FROM t0 JOIN {word} USING (x)",
+    "SELECT x FROM {word} GROUP BY x",
+    "SELECT x FROM {word} ORDER BY x",
+)
 SNOWFLAKE_BARE: tuple[str, ...] = (
     "SELECT * FROM {word}",
     f"ALTER TABLE {MISSING_TABLE} RENAME TO {{word}}",
     "CREATE TABLE {word} (x INT)",
     "CREATE VIEW {word} AS SELECT 1 AS x",
     "INSERT INTO {word} (x) SELECT 1",
+    *FROM_FOLLOWERS,
 )
 SNOWFLAKE_QUALIFIED: tuple[str, ...] = (
     "SELECT * FROM PUBLIC.{word}",
@@ -78,6 +87,7 @@ SNOWFLAKE_QUALIFIED: tuple[str, ...] = (
 BIGQUERY_BARE: tuple[str, ...] = (
     "SELECT * FROM {word}",
     f"ALTER TABLE {SCHEMA}.t0 RENAME TO {{word}}",
+    *FROM_FOLLOWERS,
 )
 BIGQUERY_QUALIFIED: tuple[str, ...] = (
     f"SELECT * FROM {SCHEMA}.{{word}}",
@@ -86,6 +96,7 @@ BIGQUERY_QUALIFIED: tuple[str, ...] = (
 DATABRICKS_BARE: tuple[str, ...] = (
     "SELECT * FROM {word}",
     f"ALTER TABLE {MISSING_CATALOG}.{SCHEMA}.{MISSING_TABLE} RENAME TO {{word}}",
+    *FROM_FOLLOWERS,
 )
 DATABRICKS_QUALIFIED: tuple[str, ...] = (
     "SELECT * FROM default.{word}",

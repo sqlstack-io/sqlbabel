@@ -8,6 +8,9 @@ use sqlbabel_blocks::steps::constants::STEP_CALL;
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+
+use crate::duckdb::conversion::_helpers::support::step_operands::{number_result, step_operand};
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, literal, scalar, typed, unsupported,
@@ -16,7 +19,10 @@ use crate::duckdb::conversion::_helpers::support::tree::{field, identifier, list
 use crate::duckdb::conversion::models::{Constant, DuckdbType, StepInputs};
 
 /// ClickHouse's lowering of step `id`, or `None` when it has none.
-pub(crate) fn clickhouse_step(id: &str) -> Option<&'static str> {
+pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
+    if let Some(lowering) = number_step(id, types) {
+        return Some(lowering);
+    }
     match id {
         "snowflake.array_size" => {
             Some("if(JSONType({array}) = 'Array', toDecimal32(JSONLength({array}), 0), NULL)")
@@ -32,6 +38,7 @@ pub(crate) fn clickhouse_step(id: &str) -> Option<&'static str> {
         ),
         _ => None,
     }
+    .map(str::to_owned)
 }
 
 /// The settings ClickHouse needs for its lowering of step `id`, each `name = value`: its JSON functions read integers past 64 bits only with the RapidJSON parser, as DuckDB does.
@@ -43,7 +50,10 @@ pub(crate) fn clickhouse_step_settings(id: &str) -> &'static [(&'static str, &'s
 }
 
 /// The DuckDB type of ClickHouse's result for step `id`.
-fn result_type(id: &str) -> Option<DuckdbType> {
+fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
+    if let Some(ty) = number_result(id, types) {
+        return Some(ty);
+    }
     match id {
         "snowflake.array_size" => Some(DuckdbType::Decimal {
             precision: 9,
@@ -78,7 +88,7 @@ pub(crate) fn step_call(
         .iter()
         .find(|step| step.id == id)
         .filter(|step| step.operands.len() + step.guards.len() == operands.len())
-        .filter(|step| clickhouse_step(step.id).is_some())
+        .filter(|step| clickhouse_step(step.id, &[]).is_some())
         .ok_or_else(|| unsupported("step call"))?;
     let (operands, guards) = operands.split_at(step.operands.len());
     let operands = operands
@@ -204,24 +214,28 @@ fn lowered(
         .find(|step| step.id == id)
         .filter(|step| step.operands.len() == operands.len() && step.guards.len() == guards.len())
         .ok_or_else(|| unsupported("step call"))?;
-    let (Some(lowering), Some(result)) = (clickhouse_step(id), result_type(id)) else {
-        return Err(unsupported("step call"));
-    };
     let mut values: Vec<(String, String)> = Vec::with_capacity(operands.len() + guards.len());
     let mut families: Vec<String> = Vec::with_capacity(operands.len());
+    let mut types: Vec<SnowflakeType> = Vec::new();
     for (operand, (value, ty)) in step.operands.iter().zip(operands) {
         let family = operand.ty.family();
-        if operand_type(&family) != Some(*ty) {
+        let fixed = operand_type(&family);
+        let Some((family, number)) = step_operand(family, *ty, fixed) else {
             return Err(unsupported("step operand"));
-        }
+        };
         values.push((operand.name.to_owned(), format!("({value})")));
         families.push(family);
+        types.extend(number);
     }
+    let (Some(lowering), Some(result)) = (clickhouse_step(id, &types), result_type(id, &types))
+    else {
+        return Err(unsupported("step call"));
+    };
     for (k, message) in guards.iter().enumerate() {
         values.push((format!("guard.{k}"), quoted(message)));
     }
     log.step_site(id, families);
-    Ok((typed(&filled(lowering, &values), result)?, result))
+    Ok((typed(&filled(&lowering, &values), result)?, result))
 }
 
 /// The ClickHouse column type holding an operand of `family`, or why ClickHouse cannot take one yet.
@@ -280,4 +294,9 @@ pub(crate) fn clickhouse_step_script(
         quoted(&columns.join(", ")),
         values.join(", ")
     ))
+}
+
+/// This writer's lowering of NUMBER step `id` over operands of `types`; it lowers none yet, so each is refused by name in its step proofs.
+fn number_step(_: &str, _: &[SnowflakeType]) -> Option<String> {
+    None
 }

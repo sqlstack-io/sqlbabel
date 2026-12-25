@@ -17,7 +17,6 @@ fn given_every_keyword_an_engine_was_asked_about_when_judging_it_as_a_name_then_
             dialect: Dialect::DuckDB,
             fixture: include_str!("fixtures/duckdb.json"),
             expected_refused: 105,
-            expected_sqlbabel_refused: &["VALUES"],
         },
         #[cfg(feature = "postgres")]
         EngineFixtureTestCase {
@@ -25,7 +24,6 @@ fn given_every_keyword_an_engine_was_asked_about_when_judging_it_as_a_name_then_
             dialect: Dialect::PostgreSQL,
             fixture: include_str!("fixtures/postgres.json"),
             expected_refused: 101,
-            expected_sqlbabel_refused: &[],
         },
         #[cfg(feature = "sqlite")]
         EngineFixtureTestCase {
@@ -33,7 +31,6 @@ fn given_every_keyword_an_engine_was_asked_about_when_judging_it_as_a_name_then_
             dialect: Dialect::SQLite,
             fixture: include_str!("fixtures/sqlite.json"),
             expected_refused: 59,
-            expected_sqlbabel_refused: &[],
         },
         #[cfg(feature = "bigquery")]
         EngineFixtureTestCase {
@@ -41,7 +38,6 @@ fn given_every_keyword_an_engine_was_asked_about_when_judging_it_as_a_name_then_
             dialect: Dialect::BigQuery,
             fixture: include_str!("fixtures/bigquery.json"),
             expected_refused: 98,
-            expected_sqlbabel_refused: &["VALUES"],
         },
         #[cfg(feature = "sqlserver")]
         EngineFixtureTestCase {
@@ -49,39 +45,24 @@ fn given_every_keyword_an_engine_was_asked_about_when_judging_it_as_a_name_then_
             dialect: Dialect::SqlServer,
             fixture: include_str!("fixtures/sqlserver.json"),
             expected_refused: 179,
-            expected_sqlbabel_refused: &[],
         },
         EngineFixtureTestCase {
             description: "Snowflake refuses reserved keywords and its join words",
             dialect: Dialect::Snowflake,
             fixture: include_str!("fixtures/snowflake.json"),
             expected_refused: 71,
-            expected_sqlbabel_refused: &[
-                "BOTH",
-                "EXCEPT",
-                "FUNCTION",
-                "IDENTIFIER",
-                "IF",
-                "LEADING",
-                "ONLY",
-                "TRAILING",
-                "UNPIVOT",
-                "WINDOW",
-            ],
         },
         EngineFixtureTestCase {
             description: "ClickHouse refuses the words INSERT INTO reads before a table",
             dialect: Dialect::ClickHouse,
             fixture: include_str!("fixtures/clickhouse.json"),
             expected_refused: 2,
-            expected_sqlbabel_refused: &[],
         },
         EngineFixtureTestCase {
-            description: "Databricks takes every keyword as a name",
+            description: "Databricks takes every keyword as a name but LATERAL",
             dialect: Dialect::Databricks,
             fixture: include_str!("fixtures/databricks.json"),
-            expected_refused: 0,
-            expected_sqlbabel_refused: &["FOR", "LATERAL", "VALUES"],
+            expected_refused: 1,
         },
     ];
     for test_case in test_cases {
@@ -101,21 +82,7 @@ fn given_every_keyword_an_engine_was_asked_about_when_judging_it_as_a_name_then_
                 .collect()
         };
         let accepted: Vec<&str> = words(&fixture, "accepted");
-        let stale: Vec<&&str> = test_case
-            .expected_sqlbabel_refused
-            .iter()
-            .filter(|word| !accepted.contains(word))
-            .collect();
-        assert!(
-            stale.is_empty(),
-            "{}: the engine no longer takes {stale:?}",
-            test_case.description
-        );
-        let mut expected: Vec<&str> = refused
-            .iter()
-            .copied()
-            .chain(test_case.expected_sqlbabel_refused.iter().copied())
-            .collect();
+        let mut expected: Vec<&str> = refused.clone();
         expected.sort_unstable();
         assert_eq!(
             refused.len(),

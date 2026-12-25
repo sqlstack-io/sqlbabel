@@ -19,6 +19,9 @@ mod test_databricks_fixtures;
 #[path = "tests/test_databricks_h3.rs"]
 mod test_databricks_h3;
 #[cfg(feature = "databricks")]
+#[path = "tests/test_databricks_ip_addresses.rs"]
+mod test_databricks_ip_addresses;
+#[cfg(feature = "databricks")]
 #[path = "tests/test_databricks_json.rs"]
 mod test_databricks_json;
 #[cfg(feature = "databricks")]

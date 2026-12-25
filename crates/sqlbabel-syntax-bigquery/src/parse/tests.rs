@@ -10,6 +10,8 @@ mod test_grants;
 mod test_parse;
 #[path = "tests/test_privacy_and_pipes.rs"]
 mod test_privacy_and_pipes;
+#[path = "tests/test_relation_names.rs"]
+mod test_relation_names;
 #[path = "tests/test_scripting.rs"]
 mod test_scripting;
 #[path = "tests/test_types.rs"]

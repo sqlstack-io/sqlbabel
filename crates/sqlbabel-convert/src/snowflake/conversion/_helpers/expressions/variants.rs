@@ -442,8 +442,13 @@ fn array_search(
     if position {
         return Ok(json_array_position((sql, &array.sql), context.log));
     }
-    marked("snowflake.array_contains", &[sql, &array.sql], context.log)
-        .map_err(|reason| missing(construct.clone(), reason))
+    marked(
+        "snowflake.array_contains",
+        &[sql, &array.sql],
+        &[],
+        context.log,
+    )
+    .map_err(|reason| missing(construct.clone(), reason))
 }
 
 /// ARRAY_CONSTRUCT, or with `compact` ARRAY_CONSTRUCT_COMPACT, of `values`, held when typed.
@@ -1098,7 +1103,7 @@ fn array_size(node: &Value, construct: &Construct, site: Site<'_>) -> Result<Str
         ));
     }
     let array = counted_array(node, construct, site)?;
-    marked("snowflake.array_size", &[&array], log)
+    marked("snowflake.array_size", &[&array], &[], log)
         .map_err(|reason| missing(construct.clone(), reason))
 }
 

@@ -13,6 +13,7 @@ use sqlbabel_blocks::semi_structured::main::json_decimal::json_decimal;
 use sqlbabel_blocks::semi_structured::main::json_number_equal::json_number_equal;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
+use sqlbabel_blocks::steps::main::marked_as::marked_as;
 use sqlbabel_blocks::temporal::main::date_add_amount::date_add_amount;
 use sqlbabel_blocks::temporal::main::date_add_value::date_add_value;
 use sqlbabel_blocks::temporal::main::utc_wall_time::utc_wall_time;
@@ -533,7 +534,10 @@ fn exact_arithmetic(
             diverge(context, NUMERIC_RANGE, &node_construct("div"))
                 .map_err(|refusal| refusal.reason)?;
         }
-        return Ok(Emitted::new(sql, result));
+        return Ok(Emitted::new(
+            number_site(operator, (left, right), sql, log),
+            result,
+        ));
     }
     let exact_sum_digits =
         u32::from((left_precision - left_scale).max(right_precision - right_scale))
@@ -564,7 +568,28 @@ fn exact_arithmetic(
         result,
         log,
     )?;
-    Ok(Emitted::new(sql, result))
+    Ok(Emitted::new(
+        number_site(operator, (left, right), sql, log),
+        result,
+    ))
+}
+
+/// `sql`, the exact `left operator right`, marked as a site of the operator's NUMBER step where the step lowers the operands to the same SQL.
+fn number_site(
+    operator: Arithmetic,
+    (left, right): (&Emitted, &Emitted),
+    sql: String,
+    log: &ProvenanceLog,
+) -> String {
+    let id = match operator {
+        Arithmetic::Add => "snowflake.add",
+        Arithmetic::Subtract => "snowflake.subtract",
+        Arithmetic::Multiply => "snowflake.multiply",
+        Arithmetic::Divide => "snowflake.divide",
+    };
+    let operands = [left.sql.as_str(), right.sql.as_str()];
+    let types = [left.data_type, right.data_type];
+    marked_as(id, (&operands, &types), &sql, log).unwrap_or(sql)
 }
 
 /// `= <> < <= > >=`.

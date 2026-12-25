@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.155.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.154.0...v0.155.0) (2026-12-25)
+
+
+### Features
+
+* **compatibility:** index the Snowflake to ClickHouse route ([#1026](https://github.com/sqlstack-io/sqlbabel/issues/1026)) ([eb5d9b8](https://github.com/sqlstack-io/sqlbabel/commit/eb5d9b80c57c0fe07500a5b3ea49461a9ed97dd5))
+
 ## [0.154.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.153.0...v0.154.0) (2026-12-25)
 
 

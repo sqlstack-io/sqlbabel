@@ -1856,6 +1856,20 @@ fn given_step_calls_when_converting_for_bigquery_or_databricks_then_only_placed_
             expected_mention: "ELSE IF(STARTS_WITH(('\"{array}\"'), '\"'), CONCAT('S', JSON_VALUE(('\"{array}\"'))), CONCAT('R', ('\"{array}\"'))) IN (SELECT",
         },
         StepCallTestCase {
+            description: "Databricks holds the checked read of a NUMBER(38,0) column's text as the column's digits",
+            writer: Dialect::Databricks,
+            query: "WITH t AS (SELECT CAST(617700169957507071 AS DECIMAL(38,0)) AS c, CAST('[1]' AS JSON) AS a) SELECT sqlbabel_step('snowflake.array_contains', sqlbabel.json_checked_v7('#0123456789ab', CAST(CAST(c AS VARCHAR) AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$']), a, 'g#?: a', 'g#?: b') AS r FROM t",
+            placed: true,
+            expected_mention: "TO_JSON(PARSE_JSON((CAST(`c` AS STRING))))",
+        },
+        StepCallTestCase {
+            description: "the checked read of a fractional NUMBER's text has no Databricks rule: its JSON text need not be the decimal's",
+            writer: Dialect::Databricks,
+            query: "WITH t AS (SELECT CAST(1.50 AS DECIMAL(10,2)) AS c, CAST('[1]' AS JSON) AS a) SELECT sqlbabel_step('snowflake.array_contains', sqlbabel.json_checked_v7('#0123456789ab', CAST(CAST(c AS VARCHAR) AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$']), a, 'g#?: a', 'g#?: b') AS r FROM t",
+            placed: true,
+            expected_mention: "no rule handles `qualified_name` set on function",
+        },
+        StepCallTestCase {
             description: "a placed call over an operand of another type",
             writer: Dialect::Databricks,
             query: "WITH t AS (SELECT '[1,2]' AS s) SELECT sqlbabel_step('snowflake.array_size', s) AS r FROM t",
