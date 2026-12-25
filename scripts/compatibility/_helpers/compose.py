@@ -25,8 +25,10 @@ from scripts.compatibility._helpers.receipts import (
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
 from scripts.compatibility._helpers.route_rows import (
+    call,
     cell_output_site,
     closed_sites,
+    closing,
     compare_rows,
     effect_key,
     effect_receipts,
@@ -77,6 +79,9 @@ from scripts.compatibility.constants import (
     ROWS,
     SHAPE_ONLY,
     SNOWFLAKE,
+    STEP_CALL,
+    STEP_GUARD,
+    STEPPED_GUARDS,
     SUPPLEMENT,
     THROW_IF,
     UNPROVED,
@@ -250,6 +255,22 @@ def _raises(*, message: str, program: Row) -> bool:
     return sql.count(f"'{text}'") == sql.count(f", '{text}')") > 0 and THROW_IF in sql
 
 
+def _stepped_guards(*, row: Row, program: Row, target: str, proven: frozenset[str]) -> list[str]:
+    """Guard tags a proven step's call passes and the program raises, covered by its proof."""
+    sql: str = row["conversion"].get("step_sql", {}).get(target, "")
+    tags: set[str] = set()
+    for start in (match.start() for match in re.finditer(re.escape(STEP_CALL + "("), sql)):
+        end: int = closing(text=sql, start=start + len(STEP_CALL))
+        arguments: list[str] = call(expr=sql[start : end + 1], name=STEP_CALL) or []
+        if not arguments or arguments[0].strip("'") not in proven:
+            continue
+        for argument in arguments[1:]:
+            guard: re.Match[str] | None = re.fullmatch(STEP_GUARD, argument)
+            if guard and _raises(message=argument[1:-1], program=program):
+                tags.add(guard[1])
+    return sorted(tags)
+
+
 def _wrapped_site(row: Row) -> str | None:
     """The output writer's site, shared by every column it wraps, each an array or integer map."""
     sql: str = row["conversion"].get("sql", "")
@@ -343,7 +364,8 @@ def _policy_gap(
         output_site=_array_output_site(
             row=row, program=program, observed=observed, raised=link.get(RAISED)
         ),
-        closed=closed_sites(row=row, program=program, observed=observed),
+        closed=closed_sites(row=row, program=program, observed=observed)
+        | set(link.get(STEPPED_GUARDS, ())),
     )
     if guard:
         return guard
@@ -502,6 +524,9 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
     extra: dict[tuple[str, str, str], list[Row]] = supplements(root=root, target=target)
     hashes: dict[str, str] = {key: r["metadata_sha256"] for key, r in receipts.items()}
     cases: dict[tuple[str, str], Row] = {}
+    proven: frozenset[str] = proven_steps(
+        pins=tomllib.loads(Path("evidence.toml").read_text())["pins"], target=target
+    )
     setups: dict[tuple[str, str], Row] = (
         setup_programs(contracts=directory / "reader-contracts.jsonl", target=target)
         if target in (DATABRICKS, CLICKHOUSE)
@@ -523,7 +548,12 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                 raise InputMismatch(f"stale route: {row['ref']}")
             identity: tuple[str, str] = row["mode"], row["ref"]
             if identity in setups and not row["effect"]:
-                link = setup_link(link=link, program=setups[identity])
+                link = {
+                    **setup_link(link=link, program=setups[identity]),
+                    STEPPED_GUARDS: _stepped_guards(
+                        row=row, program=setups[identity], target=target, proven=proven
+                    ),
+                }
             replay, link, supplemental = _replay_inputs(
                 connection=connection,
                 row=row,

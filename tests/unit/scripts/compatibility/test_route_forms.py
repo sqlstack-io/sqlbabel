@@ -13,6 +13,7 @@ from scripts.compatibility._helpers.compose import (
     _observed_trigger,
     _policy_gap,
     _replay_inputs,
+    _stepped_guards,
 )
 from scripts.compatibility._helpers.receipts import control_receipt, digest, fingerprint
 from scripts.compatibility._helpers.route_forms import route_forms
@@ -56,6 +57,7 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteShapeTestCase,
     RouteSortedKeysTestCase,
     RouteSourceTestCase,
+    RouteSteppedGuardTestCase,
     RouteStepTestCase,
     RouteTriggerTestCase,
     RouteVectorTestCase,
@@ -1281,7 +1283,51 @@ def test_given_a_clickhouse_program_when_composing_then_its_guard_transfers_thro
         "sql": f"SELECT CAST(CAST('{RAISED}' AS INTEGER) AS \"NULL\")",
     }
     program: Row = {"sql": test_case.program, "profile": ROUTE_PROFILES[CLICKHOUSE]}
-    assert _guard_gap(conversion=conversion, program=program, proof={}) == test_case.expected_guard_gap
+    assert (
+        _guard_gap(conversion=conversion, program=program, proof={}) == test_case.expected_guard_gap
+    )
+
+
+STEP_MESSAGE: str = "sqlbabel: value #0123456789ab: out of range"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteSteppedGuardTestCase(
+            "a proven step's raised guard is covered",
+            "snowflake.array_contains",
+            f"SELECT throwIf(x > 1, '{STEP_MESSAGE}')",
+            ["0123456789ab"],
+        ),
+        RouteSteppedGuardTestCase(
+            "an unproven step covers nothing",
+            "snowflake.json_output",
+            f"SELECT throwIf(x > 1, '{STEP_MESSAGE}')",
+            [],
+        ),
+        RouteSteppedGuardTestCase(
+            "a guard the program never raises is not covered",
+            "snowflake.array_contains",
+            f"SELECT throwIf(x > 1, 'other'), '{STEP_MESSAGE}'",
+            [],
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_stepped_guard_when_composing_then_only_a_proven_raised_guard_closes(
+    test_case: RouteSteppedGuardTestCase,
+) -> None:
+    step_sql: str = f"SELECT sqlbabel_step('{test_case.step}', has(a, 1), '{STEP_MESSAGE}')"
+    row: Row = {"conversion": {"step_sql": {CLICKHOUSE: step_sql}}}
+    program: Row = {"sql": test_case.program, "profile": ROUTE_PROFILES[CLICKHOUSE]}
+    tags: list[str] = _stepped_guards(
+        row=row,
+        program=program,
+        target=CLICKHOUSE,
+        proven=frozenset({"snowflake.array_contains"}),
+    )
+    assert tags == test_case.expected_tags
 
 
 @pytest.mark.parametrize(

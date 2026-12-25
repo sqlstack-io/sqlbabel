@@ -188,6 +188,14 @@ class RouteRaiseTestCase:
 
 
 @dataclass(frozen=True)
+class RouteSteppedGuardTestCase:
+    description: str
+    step: str
+    program: str
+    expected_tags: list[str]
+
+
+@dataclass(frozen=True)
 class RouteOutputSiteTestCase:
     description: str
     types: tuple[str, ...]
