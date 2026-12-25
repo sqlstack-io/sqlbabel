@@ -23,7 +23,6 @@ pub mod analyze_databricks_effect;
 pub mod analyze_databricks_returning;
 #[cfg(feature = "databricks")]
 pub mod analyze_databricks_setup;
-#[cfg(feature = "databricks")]
 pub mod analyze_effect;
 pub mod analyze_project;
 pub mod analyze_snowflake;
