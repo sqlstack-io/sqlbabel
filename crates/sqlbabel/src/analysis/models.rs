@@ -247,12 +247,15 @@ impl PipelineConverter {
         })
     }
 
-    /// The SQL of a Snowflake case's one converted statement and the step sites in it, or nothing when it has no sites or its conversion refuses.
+    /// The SQL of a Snowflake case's one converted statement and the step sites in it, or nothing when it is not Snowflake, cannot be prepared, has no sites or its conversion refuses.
     pub fn step_sites(&self, case: &LoadedCase) -> Option<(String, Vec<StepSite>)> {
         if !case.source_dialect.is_snowflake() {
             return None;
         }
-        let analysis: Analysis = self.snowflake_case(case).ok()?.analysis;
+        let analysis: Analysis = match self.snowflake_case(case) {
+            Ok(prepared) => prepared.analysis,
+            Err(_) => return None,
+        };
         match (
             analysis.refusals.is_empty(),
             analysis.conversions.as_slice(),

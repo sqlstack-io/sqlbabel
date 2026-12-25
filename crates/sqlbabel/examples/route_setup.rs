@@ -11,7 +11,10 @@ use sqlbabel_convert::duckdb::analysis::main::analyze_catalogue_effect::analyze_
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
-use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_steps::analyze_databricks_steps;
+use sqlbabel_convert::duckdb::analysis::main::analyze_project::analyze_project;
+use sqlbabel_convert::duckdb::conversion::models::{Converted, DuckdbOptions};
+use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_syntax::tokens::models::Dialect;
 
 fn effect_link(row: &Value) -> Option<Value> {
     let source = &row["conversion"];
@@ -65,15 +68,32 @@ fn effect_link(row: &Value) -> Option<Value> {
     }))
 }
 
-/// The Databricks program of a case whose reader placed step calls Databricks lowers, when it has no setup beyond the reader's H3 extension.
+/// The Databricks conversion of `sql`, lowering the step calls a reader's site table placed; a fixture query declares no tables.
+fn stepped(sql: &str) -> Result<Converted, Refusal> {
+    let options = DuckdbOptions {
+        steps: true,
+        ..DuckdbOptions::default()
+    };
+    analyze_project(sql, &serde_json::Map::new(), (Dialect::Databricks, options))
+}
+
+/// The Databricks program of a case whose reader placed step calls Databricks lowers, when its setup is at most the reader's H3 extension or the helpers its SQL calls.
 fn step_link(row: &Value) -> Option<Value> {
     let source = &row["conversion"];
     let sql = source["step_sql"]["databricks"].as_str()?;
     let setup = source["setup"].as_array()?;
-    if !(setup.is_empty() || *setup == [LOAD_H3]) {
+    let registered = setup.iter().any(|s| s == CREATE_HELPER_SCHEMA)
+        && *setup == helper_statements(&[source["sql"].as_str()?]);
+    if !(setup.is_empty() || *setup == [LOAD_H3] || registered) {
         return None;
     }
-    let program = analyze_databricks_steps(sql).ok()?;
+    let program = if registered {
+        let input: Vec<&str> = setup.iter().map(Value::as_str).collect::<Option<_>>()?;
+        stepped(&format!("{};\n{sql}", input.join(";\n")))
+    } else {
+        stepped(sql)
+    }
+    .ok()?;
     if !program.setup.is_empty() || program.warning.is_some() {
         return None;
     }
@@ -83,7 +103,12 @@ fn step_link(row: &Value) -> Option<Value> {
         "profile": "dbx-default-v1",
     });
     if !setup.is_empty() {
-        link["closed_setup"] = source["setup"].clone();
+        let key = if registered {
+            "registered_setup"
+        } else {
+            "closed_setup"
+        };
+        link[key] = source["setup"].clone();
     }
     Some(link)
 }
