@@ -56,7 +56,7 @@ use crate::analysis::main::builtin_failure_modes::builtin_failure_modes;
 use crate::analysis::main::check_equivalence_cases::check_equivalence_cases;
 use crate::analysis::models::PipelineConverter;
 use crate::cli::_helpers::evidence::{Evidence, load_evidence, reverse_target};
-use crate::cli::constants::{STEP_RUN_FILE, STEP_WRITER_QUERY_FILE};
+use crate::cli::constants::{STEP_RUN_FILE, STEP_WRITER_QUERY_FILE, VARIANT_FAMILY};
 use crate::cli::models::{
     CompareArguments, Comparison, CoverageArguments, EvidencePaths, MutationsFile, StepProofAction,
     StepProofsArguments, StepProveArguments, StepSealArguments, VerifyArguments,
@@ -1018,7 +1018,6 @@ fn input_rows(text: &str, operands: usize) -> Result<Vec<Vec<Option<String>>>, S
     Ok(rows)
 }
 
-/// A DuckDB literal of an operand value of `family` as the reader holds it.
 /// Refuses a row whose VARIANT operand is not JSON text as DuckDB's `json()` writes it, the only text a reader holds: its parsers raise on every spelling DuckDB would reprint, so a proof over other text would prove values no conversion computes.
 fn held_text<'a>(
     operands: &[(&str, &str)],
@@ -1030,7 +1029,7 @@ fn held_text<'a>(
         .map_err(|error| error.to_string())?;
     for (label, row) in rows {
         for ((name, family), value) in operands.iter().zip(row) {
-            let (true, Some(value)) = (*family == "variant", value) else {
+            let (true, Some(value)) = (*family == VARIANT_FAMILY, value) else {
                 continue;
             };
             let written: String = statement

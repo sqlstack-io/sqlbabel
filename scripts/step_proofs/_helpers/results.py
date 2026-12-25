@@ -9,10 +9,7 @@ from scripts.step_proofs.models import Ran
 
 
 def normalized(text: str) -> str:
-    """Each non-empty line of `text`, a JSON array or error line, rewritten compactly.
-
-    Text stays unescaped. Only a newline ends a line, as an error may quote U+2028.
-    """
+    """Each JSON array or error line of `text`, compact and unescaped; U+2028 ends no line."""
     rows: list[list[object]] = [json.loads(line) for line in text.split("\n") if line.strip()]
     return "".join(
         json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n" for row in rows

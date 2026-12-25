@@ -8,8 +8,8 @@ use sqlbabel_diagnostics::failures::constants::{
 };
 
 use crate::blocks::constants::RAISE_MARKER;
-use crate::macros::_helpers::registry::helper_macros;
 use crate::macros::constants::{HELPER_CALL_PREFIX, SITE_PARAMETER};
+use crate::macros::main::all_helper_macros::all_helper_macros;
 use crate::raises::constants::RAISE_OPENING;
 use crate::steps::constants::STEP_CALL;
 use crate::steps::main::all_steps::all_steps;
@@ -106,7 +106,7 @@ fn helper_raises(sql: &str, span: &Range<usize>, operands: &[Range<usize>]) -> V
     let text = &sql[span.clone()];
     let site_between = format!("' || {SITE_PARAMETER} || '");
     let mut messages: Vec<String> = Vec::new();
-    for helper in helper_macros() {
+    for helper in all_helper_macros() {
         let call = format!("{HELPER_CALL_PREFIX}{}('", helper.name);
         for (index, _) in text.match_indices(&call) {
             let start = span.start + index;
