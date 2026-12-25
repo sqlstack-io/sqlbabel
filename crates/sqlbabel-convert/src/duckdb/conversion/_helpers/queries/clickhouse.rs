@@ -38,6 +38,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_maps::{
 use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
     float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
 };
+use crate::duckdb::conversion::_helpers::queries::clickhouse_raises::{case, guarded_item};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_stars::written_out;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_steps::{
@@ -298,6 +299,9 @@ impl Input {
         node: &Value,
         log: &ProvenanceLog,
     ) -> Result<Vec<Constant>, Refusal> {
+        if let Some(item) = guarded_item(node, log)? {
+            return self.values(item, log);
+        }
         if node.get("column").is_none() {
             let value = literal(node, log)?
                 .constant
@@ -1369,22 +1373,7 @@ pub(crate) fn scalar(
         Some(("function", payload)) => return call(payload, input, log),
         Some(("at_time_zone", payload)) => return at_time_zone(payload, input, log),
         Some(("comprehension", payload)) => return comprehension(payload, input, log),
-        Some(("case", payload)) => {
-            let case = understood(payload, "case", &["whens", "else_"])?;
-            let (mut sql, ty) = scalar(field(case, "else_"), input, log)?;
-            for when in list(case, "whens").iter().rev() {
-                let Some([condition, result]) = when.as_array().map(Vec::as_slice) else {
-                    return Err(unsupported("case"));
-                };
-                let test = predicate(condition, input, log)?;
-                let (branch, other) = scalar(result, input, log)?;
-                if ty != other {
-                    return Err(unsupported("case"));
-                }
-                sql = format!("if({test}, {branch}, {sql})");
-            }
-            return Ok((sql, ty));
-        }
+        Some(("case", payload)) => return case(payload, input, log),
         _ => {}
     }
     if let Some(test) = node.get("is_null") {

@@ -90,6 +90,21 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "[`src`.`x`, `src`.`y`], arrayMap(n -> toInt64(n), arrayEnumerate([`src`.`x`, `src`.`y`])))",
         },
         ConvertTestCase {
+            description: "a CASE raises the reader's error on exactly the rows that reach its ELSE",
+            query: "WITH t(i,p) AS (VALUES (1,'a'),(2,NULL),(3,'b')) SELECT CASE WHEN p IS NULL THEN 'none' WHEN p = 'a' THEN p ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END AS r FROM t ORDER BY i",
+            expected_sql: "if(throwIf(NOT (ifNull(",
+        },
+        ConvertTestCase {
+            description: "a CASE raises the reader's error in a WHEN only where no earlier WHEN holds",
+            query: "WITH t(i,p) AS (VALUES (1,'a'),(2,'b')) SELECT CASE WHEN p = 'a' THEN p WHEN p = 'b' THEN CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") ELSE 'c' END AS r FROM t ORDER BY i",
+            expected_sql: " AND NOT (ifNull(",
+        },
+        ConvertTestCase {
+            description: "a guarded read of a column keeps the column's known values, so a pattern read through it is checked",
+            query: "WITH t(i,s,p) AS (VALUES (1,'abc','a.*'),(2,'abc','b')) SELECT regexp_full_match(s, list_transform([p], lambda q: CASE WHEN q IS NULL OR q <> '' THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1]) AS r FROM t ORDER BY i",
+            expected_sql: "toBool(match(`src`.`s`, concat(",
+        },
+        ConvertTestCase {
             description: "list_reduce without a seed starts from the first element and folds the rest",
             query: "WITH t(i,x) AS (VALUES (1,[1,2,3])) SELECT list_reduce(x, lambda a, b: a + b) AS r FROM t ORDER BY i",
             expected_sql: "CAST(arrayFold((`a`, `b`) -> CAST(CAST(plus(`a`, `b`) AS Nullable(Int32)) AS Nullable(Int32)), arraySlice(`src`.`x`, 2), `src`.`x`[1]) AS Nullable(Int32))",
@@ -427,6 +442,21 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "a written list's computed item has no known value to check the body against",
             query: "WITH t(i,x) AS (VALUES (1,1)) SELECT list_transform([x + 1], lambda v: v) AS r FROM t ORDER BY i",
             expected_reason: "lambda list",
+        },
+        RefuseTestCase {
+            description: "a lambda whose CASE returns more than its parameter has no known values",
+            query: "WITH t(i,s,p) AS (VALUES (1,'abc','a')) SELECT regexp_full_match(s, list_transform([p], lambda q: CASE WHEN q <> '' THEN q || '.*' ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1]) AS r FROM t ORDER BY i",
+            expected_reason: "literal",
+        },
+        RefuseTestCase {
+            description: "a raise under a test that reads no column, which ClickHouse would raise once for the whole query",
+            query: "WITH t(i,p) AS (VALUES (1,'a')) SELECT CASE WHEN 1 = 2 THEN CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") ELSE p END AS r FROM t ORDER BY i",
+            expected_reason: "case",
+        },
+        RefuseTestCase {
+            description: "an integer cast of text without a site id is no reader raise",
+            query: "WITH t(i,p) AS (VALUES (1,'a')) SELECT CASE WHEN p = 'a' THEN p ELSE CAST(CAST('12' AS INTEGER) AS \"NULL\") END AS r FROM t ORDER BY i",
+            expected_reason: "custom type",
         },
         RefuseTestCase {
             description: "DuckDB 2 rejects the deprecated arrow form of a lambda",
