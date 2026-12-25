@@ -1,4 +1,4 @@
-//! ARRAYS_TO_OBJECT of two JSON arrays, paired as Databricks VARIANT arrays.
+//! Objects the reader builds from pairs, ARRAYS_TO_OBJECT of two JSON arrays and constant keys with kept NULL values, as Databricks maps of VARIANT values.
 
 use serde_json::Value;
 use sqlbabel_blocks::arrays::main::json_arrays_object::json_arrays_object;
@@ -6,14 +6,18 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    bound_column, expression, string_literal,
+    bound_column, expression, guard_failure, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::ip_addresses::raise_of;
-use crate::duckdb::conversion::_helpers::databricks::json_containers::checked;
+use crate::duckdb::conversion::_helpers::databricks::json_containers::{checked, checked_integer};
 use crate::duckdb::conversion::_helpers::databricks::json_types::{site, supported};
 use crate::duckdb::conversion::_helpers::databricks::moments::formula;
 use crate::duckdb::conversion::_helpers::databricks::spatial_cells::unify;
-use crate::duckdb::conversion::_helpers::databricks::variant_objects::key_count_formula;
+use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::databricks::variant_objects::{
+    kept_object_formula, key_count_formula,
+};
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::tree::outside;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
@@ -33,6 +37,8 @@ const INVALID: &str = "Key supplied for ARRAYS_TO_OBJECT does not have string ty
 const OBJECT: &str = "pair_object";
 /// What the reader raises when OBJECT_KEYS reads a value that is not an object.
 const NOT_OBJECT: &str = "Failed to cast variant value to OBJECT";
+/// The most pairs an object of constant keys is matched with.
+const MAX_PAIRS: usize = 8;
 /// The placeholder for an operand's array or element.
 const ITEM: &str = "pair_item";
 /// What the reader raises when either operand is not an array.
@@ -63,22 +69,23 @@ fn paired(node: &Value) -> Result<Option<Vec<Value>>, Refusal> {
     Ok(bound.and_then(|operands| operands.into_iter().collect()))
 }
 
-/// Whether `node` is a reader ARRAYS_TO_OBJECT, whose object this writer spells as the VARIANT output wrapper writes it.
+/// Whether `node` is a reader ARRAYS_TO_OBJECT or object of constant keys, whose object this writer spells as the VARIANT output wrapper writes it.
 pub(super) fn canonical(node: &Value) -> Result<bool, Refusal> {
-    Ok(paired(node)?.is_some())
+    Ok(paired(node)?.is_some() || kept_pairs(node)?.is_some())
 }
 
-/// One ARRAY_CONSTRUCT element as a Databricks VARIANT: text, or a whole NUMBER read as JSON.
-fn element(item: &Value, input: &DatabricksInput, log: &ProvenanceLog) -> Result<String, Refusal> {
+/// A JSON value the reader builds from a scalar as a Databricks VARIANT: text, a whole NUMBER read as JSON, or the checked JSON of a whole NUMBER's text.
+fn variant_leaf(
+    leaf: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
     let slot = [formula(ITEM)?];
     for (template, text) in [
-        (format!("CAST(to_json({ITEM}) AS JSON)"), true),
-        (
-            format!("CAST(json(CAST({ITEM} AS VARCHAR)) AS JSON)"),
-            false,
-        ),
+        (format!("to_json({ITEM})"), true),
+        (format!("json(CAST({ITEM} AS VARCHAR))"), false),
     ] {
-        let Some(bound) = unify((&formula(&template)?, item), &slot, vec![None]) else {
+        let Some(bound) = unify((&formula(&template)?, leaf), &slot, vec![None]) else {
             continue;
         };
         let value = bound[0].as_ref().ok_or_else(invalid)?;
@@ -90,7 +97,17 @@ fn element(item: &Value, input: &DatabricksInput, log: &ProvenanceLog) -> Result
             _ => Err(invalid()),
         };
     }
-    Err(invalid())
+    match checked_integer(leaf, input, log)? {
+        Some(digits) => Ok(format!("parse_json({digits})")),
+        None => Err(invalid()),
+    }
+}
+
+/// One ARRAY_CONSTRUCT element, a JSON value cast to JSON, as a Databricks VARIANT.
+fn element(item: &Value, input: &DatabricksInput, log: &ProvenanceLog) -> Result<String, Refusal> {
+    let template = formula(&format!("CAST({ITEM} AS JSON)"))?;
+    let bound = unify((&template, item), &[formula(ITEM)?], vec![None]).ok_or_else(invalid)?;
+    variant_leaf(bound[0].as_ref().ok_or_else(invalid)?, input, log)
 }
 
 /// An operand as a Databricks `ARRAY<VARIANT>` and when it is SQL NULL: an ARRAY_CONSTRUCT, or the checked JSON of a closed text column whose values Databricks parses to the same JSON.
@@ -193,15 +210,12 @@ fn retagged(tree: &mut Value, suffix: &str, actual: &str) {
     }
 }
 
-/// The reader's ARRAY_SIZE of OBJECT_KEYS of an ARRAYS_TO_OBJECT as the count of Databricks's keys.
+/// The reader's ARRAY_SIZE of OBJECT_KEYS of an object built from pairs as the count of Databricks's keys.
 pub(super) fn key_count(
     node: &Value,
     input: &DatabricksInput,
     log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
-    if !node.to_string().contains(UNEQUAL) {
-        return Ok(None);
-    }
     let Some(actual) = raise_of(node, NOT_OBJECT) else {
         return Ok(None);
     };
@@ -213,7 +227,8 @@ pub(super) fn key_count(
     let Some(object) = bound[0].as_ref() else {
         return Ok(None);
     };
-    let Some((sql, _)) = arrays_object(object, input, log)? else {
+    let Some((sql, _)) = arrays_object(object, input, log)?.or(kept_object(object, input, log)?)
+    else {
         return Ok(None);
     };
     Ok(Some((
@@ -224,5 +239,83 @@ pub(super) fn key_count(
             precision: 9,
             scale: 0,
         },
+    )))
+}
+
+/// The keys and values of the reader's object of constant keys with NULL values kept, `node`, if it is one.
+fn kept_pairs(node: &Value) -> Result<Option<Vec<(Value, Value)>>, Refusal> {
+    let text = node.to_string();
+    if !text.contains("map_from_entries") || !text.contains("coalesce") {
+        return Ok(None);
+    }
+    for count in 1..=MAX_PAIRS {
+        let names: Vec<(String, String)> = (0..count)
+            .map(|i| (format!("pair_key_{i}"), format!("pair_value_{i}")))
+            .collect();
+        let slots = names
+            .iter()
+            .flat_map(|(key, value)| [formula(key), formula(value)])
+            .collect::<Result<Vec<Value>, Refusal>>()?;
+        let template = formula(&kept_object_formula(&names))?;
+        let Some(bound) = unify((&template, node), &slots, vec![None; slots.len()]) else {
+            continue;
+        };
+        let Some(operands) = bound.into_iter().collect::<Option<Vec<Value>>>() else {
+            return Ok(None);
+        };
+        let mut pairs: Vec<(Value, Value)> = Vec::with_capacity(count);
+        for pair in operands.chunks(2) {
+            pairs.push((pair[0].clone(), pair[1].clone()));
+        }
+        return Ok(Some(pairs));
+    }
+    Ok(None)
+}
+
+/// A reader object of distinct constant text keys with NULL values kept, as a Databricks map in Snowflake's key order.
+pub(super) fn kept_object(
+    node: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Some(pairs) = kept_pairs(node)? else {
+        return Ok(None);
+    };
+    let mut entries: Vec<(String, String)> = Vec::with_capacity(pairs.len());
+    for (key, value) in &pairs {
+        let key = literal(key)?.to_owned();
+        if entries.iter().any(|(seen, _)| *seen == key) {
+            return Err(invalid());
+        }
+        entries.push((key, variant_leaf(value, input, log)?));
+    }
+    entries.sort_unstable_by(|a, b| a.0.as_bytes().cmp(b.0.as_bytes()));
+    let map = entries
+        .iter()
+        .map(|(key, value)| format!("{}, {value}", string_literal(key)))
+        .collect::<Vec<_>>();
+    Ok(Some((
+        format!("to_json(MAP({}))", map.join(", ")),
+        DuckdbType::Json,
+    )))
+}
+
+/// A reader raise cast to JSON, as an object built from pairs raises when every value is an untyped NULL.
+pub(super) fn raised_json(node: &Value) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Some(to) = node["cast"].get("to") else {
+        return Ok(None);
+    };
+    if !target_type(to).is_ok_and(|ty| ty == DuckdbType::Json) {
+        return Ok(None);
+    }
+    let Some(message) = guard_failure(&node["cast"]["this"])? else {
+        return Ok(None);
+    };
+    Ok(Some((
+        format!(
+            "CAST(RAISE_ERROR({}) AS STRING)",
+            string_literal(literal(message)?)
+        ),
+        DuckdbType::Json,
     )))
 }

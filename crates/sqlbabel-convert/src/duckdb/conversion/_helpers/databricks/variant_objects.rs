@@ -7,6 +7,7 @@ use sqlbabel_blocks::variants::main::json_array_size::json_array_size;
 use sqlbabel_blocks::variants::main::json_is_kind::json_is_kind;
 use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
 use sqlbabel_blocks::variants::main::json_object_agg::json_object_agg;
+use sqlbabel_blocks::variants::main::json_object_construct::json_object_construct;
 use sqlbabel_blocks::variants::main::json_object_delete::json_object_delete;
 use sqlbabel_blocks::variants::main::json_object_keys::json_object_keys;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -185,4 +186,9 @@ pub(super) fn object_agg_formula((key, value): (&str, &str), over: &str) -> Stri
 pub(super) fn key_count_formula(object: &str) -> String {
     let log = ProvenanceLog::default();
     json_array_size(&identify_raises(&json_object_keys(object, &log)).0, &log)
+}
+
+/// The reader's object of constant keys and JSON values, NULL values kept as JSON null, as the writer matches it.
+pub(super) fn kept_object_formula(pairs: &[(String, String)]) -> String {
+    json_object_construct(pairs, (true, true), &ProvenanceLog::default())
 }

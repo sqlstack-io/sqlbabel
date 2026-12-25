@@ -1,6 +1,8 @@
-//! Databricks conversion of the reader's ARRAYS_TO_OBJECT formula.
+//! Databricks conversion of the objects the reader builds from pairs.
 
 use sqlbabel_blocks::arrays::main::json_arrays_object::json_arrays_object;
+use sqlbabel_blocks::variants::main::json_object_construct::json_object_construct;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::conversion::tests::test_types::MetricTestCase;
@@ -71,6 +73,51 @@ fn given_arrays_to_object_when_converting_then_databricks_pairs_variant_arrays_o
     for test_case in test_cases {
         let program = format!("{}{}", test_case.setup.unwrap_or_default(), test_case.query);
         let actual = analyze_databricks(&program).ok().map(|result| result.sql);
+        assert_eq!(
+            actual.as_deref().map(|sql| test_case
+                .expected_sql
+                .is_some_and(|expected| sql.contains(expected))),
+            test_case.expected_sql.map(|_| true),
+            "{}: {:?}",
+            test_case.description,
+            actual
+        );
+    }
+}
+
+#[test]
+fn given_constant_keys_with_kept_nulls_when_converting_then_databricks_writes_them_in_byte_order() {
+    let object = |values: (&str, &str)| {
+        let pairs = [
+            ("'b'".to_owned(), values.0.to_owned()),
+            ("'a'".to_owned(), values.1.to_owned()),
+        ];
+        let sql = json_object_construct(&pairs, (true, true), &ProvenanceLog::default());
+        format!(
+            r#"WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", 'x' AS "K", CAST(1.5 AS DOUBLE) AS "D") SELECT {sql} AS "R" FROM "INPUT""#
+        )
+    };
+    let test_cases = [
+        MetricTestCase {
+            description: "text and a whole number are VARIANT values under keys in byte order",
+            setup: None,
+            query: object((
+                r#"to_json("INPUT"."K")"#,
+                "json(CAST(CAST(1 AS DECIMAL(1,0)) AS VARCHAR))",
+            )),
+            expected_sql: Some("to_json(MAP('a', CAST(CAST("),
+        },
+        MetricTestCase {
+            description: "a value of a type Databricks VARIANT holds differently is refused",
+            setup: None,
+            query: object((r#"to_json("INPUT"."D")"#, r#"to_json("INPUT"."K")"#)),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query)
+            .ok()
+            .map(|result| result.sql);
         assert_eq!(
             actual.as_deref().map(|sql| test_case
                 .expected_sql

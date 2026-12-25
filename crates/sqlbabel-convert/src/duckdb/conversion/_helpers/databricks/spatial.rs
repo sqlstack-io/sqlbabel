@@ -440,6 +440,14 @@ pub(super) fn shape_projection(
         let _rule = log.rule(CAST_RULE);
         return Ok(Some(result));
     }
+    if let Some(result) = super::array_objects::kept_object(node, input, log)? {
+        let _rule = log.rule(CAST_RULE);
+        return Ok(Some(result));
+    }
+    if let Some(result) = super::array_objects::raised_json(node)? {
+        let _rule = log.rule(CAST_RULE);
+        return Ok(Some(result));
+    }
     if input.text_values.is_empty() {
         if let Some(result) = super::spatial_lengths::haversine(node, input)? {
             let _rule = log.rule(CAST_RULE);
