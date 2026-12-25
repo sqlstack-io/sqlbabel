@@ -20,6 +20,16 @@ const EFFECT_SETUP: [&str; 2] = [
 fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
     let test_cases = [
         ConvertTestCase {
+            description: "min of DOUBLE values holding NaN skips the NaN, which DuckDB orders above every value and ClickHouse keeps when it meets it first",
+            query: "WITH t(i,x) AS (VALUES (1,'nan'::DOUBLE),(2,'-inf'::DOUBLE)) SELECT min(x) AS r FROM t",
+            expected_sql: "if(countIf(NOT isNaN(`src`.`x`)) = 0 AND countIf(isNaN(`src`.`x`)) > 0, nan, minOrNull(if(isNaN(`src`.`x`), NULL, `src`.`x`)))",
+        },
+        ConvertTestCase {
+            description: "a running max of DOUBLE values is NaN once its frame holds a NaN",
+            query: "WITH t(i,x) AS (VALUES (1,'-inf'::DOUBLE),(2,'nan'::DOUBLE)) SELECT max(x) OVER (ORDER BY i) AS r FROM t ORDER BY i",
+            expected_sql: "if(countIf(isNaN(`src`.`x`)) OVER (ORDER BY `src`.`i` ASC NULLS LAST) > 0, nan, maxOrNull(`src`.`x`) OVER (ORDER BY `src`.`i` ASC NULLS LAST))",
+        },
+        ConvertTestCase {
             description: "a Julian day before 1970 keeps its day's fraction, where an unsigned divisor would wrap the negative microseconds",
             query: "WITH t(i,x) AS (VALUES (1,TIMESTAMP '1969-12-31 23:59:59.5')) SELECT julian(x) AS r FROM t ORDER BY i",
             expected_sql: "positiveModulo(toUnixTimestamp64Micro(`src`.`x`), toInt64(86400000000))",
