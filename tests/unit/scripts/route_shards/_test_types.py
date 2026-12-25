@@ -11,7 +11,7 @@ from pathlib import Path
 class JoinTestCase:
     description: str
     extra_observations: dict[str, object]
-    expected_controls: int
+    expected_reads: tuple[tuple[object, object], ...]
 
 
 @dataclass(frozen=True)

@@ -30,12 +30,12 @@ def add(root: Path, directory: str, data: bytes, suffix: str) -> Path:
     return path
 
 
-def controls(observations: dict[str, object]) -> bytes:
-    """A Databricks control shard for the running DuckDB, one control reading `w` and `d`."""
+def controls(observations: dict[str, object], writer: str = "w") -> bytes:
+    """A Databricks control shard for the running DuckDB, one control reading `writer` and `d`."""
     fixture: dict[str, object] = {
         "engine": duckdb.__version__,
         "profile": "p",
-        "controls": [{"reader": "r", "writer": "w", "databricks": "d"}],
+        "controls": [{"reader": "r", "writer": writer, "databricks": "d"}],
         "observations": observations,
     }
     return json.dumps(fixture).encode()
@@ -83,3 +83,18 @@ def base_commit(root: Path) -> None:
         ("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base"),
     ):
         subprocess.run(("git", "-C", str(root), *arguments), check=True)
+
+
+def link(root: Path) -> None:
+    """A shard that is a symbolic link to a file outside the shard folder, named by its digest."""
+    outside: Path = root / "elsewhere.jsonl"
+    outside.write_bytes(b"{}\n")
+    folder: Path = root / OBSERVATION_SHARDS
+    (folder / f"{hashlib.sha256(outside.read_bytes()).hexdigest()}.jsonl").symlink_to(outside)
+
+
+def overlap(root: Path) -> None:
+    """Two observation shards recording the same Databricks reader and writer."""
+    for rows in ([[1]], [[2]]):
+        again: dict[str, object] = {**OBSERVATION, "target": "databricks", "rows": rows}
+        add(root, OBSERVATION_SHARDS, (json.dumps(again) + "\n").encode(), ".jsonl")

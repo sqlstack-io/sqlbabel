@@ -20,13 +20,21 @@ from scripts.route_shards.exceptions import ShardMismatch
 
 def retirements(text: str) -> tuple[dict[str, str], ...]:
     """The retired-shards entries in `text`, each checked to name a shard folder and a digest."""
-    entries: list[dict[str, str]] = tomllib.loads(text).get(RETIRED_KEY, [])
+    try:
+        entries: object = tomllib.loads(text).get(RETIRED_KEY, [])
+    except tomllib.TOMLDecodeError as error:
+        raise ShardMismatch(f"{RETIRED_SHARDS_FILE}: {error}") from error
+    if not isinstance(entries, list):
+        raise ShardMismatch(f"{RETIRED_SHARDS_FILE}: write each entry as [[{RETIRED_KEY}]]")
     for entry in entries:
         if (
-            not REQUIRED_FIELDS <= entry.keys() <= RETIRED_FIELDS
+            not isinstance(entry, dict)
+            or not all(isinstance(value, str) for value in entry.values())
+            or not REQUIRED_FIELDS <= entry.keys() <= RETIRED_FIELDS
             or entry["directory"] not in SHARD_SUFFIXES
             or not re.fullmatch(DIGEST_PATTERN, entry["sha256"])
             or not entry["reason"].strip()
+            or not re.fullmatch(DIGEST_PATTERN, entry.get("replaced_by", "0" * 64))
         ):
             raise ShardMismatch(f"{RETIRED_SHARDS_FILE}: malformed entry {entry}")
     return tuple(entries)
@@ -57,6 +65,8 @@ def shards(*, root: Path, directory: str) -> dict[str, bytes]:
         return contents
     for path in sorted((root / directory).iterdir()):
         claimed: str = shard_digest(name=path.name, directory=directory)
+        if path.is_symlink() or not path.is_file():
+            raise ShardMismatch(f"{directory}/{path.name}: a shard is a regular file")
         data: bytes = path.read_bytes()
         if hashlib.sha256(data).hexdigest() != claimed:
             raise ShardMismatch(f"{directory}/{path.name}: changed after it was recorded")

@@ -16,7 +16,9 @@ from tests.unit.scripts.route_shards.helpers import (
     add,
     base_commit,
     controls,
+    link,
     only,
+    overlap,
     replace,
     retire,
     tree,
@@ -26,8 +28,16 @@ from tests.unit.scripts.route_shards.helpers import (
 @pytest.mark.parametrize(
     "test_case",
     (
-        JoinTestCase("a second shard with no observations of its own", {}, 2),
-        JoinTestCase("a second shard agreeing on its one observation", {"w": "ordinary"}, 2),
+        JoinTestCase(
+            "a second shard holding only its own observation",
+            {"w2": "ordinary"},
+            (("result", "ordinary"), ("result", "ordinary")),
+        ),
+        JoinTestCase(
+            "a second shard agreeing on an observation the first holds",
+            {"w2": "ordinary", "d": "result"},
+            (("result", "ordinary"), ("result", "ordinary")),
+        ),
     ),
     ids=lambda case: case.description,
 )
@@ -35,13 +45,14 @@ def test_given_shards_when_loading_then_controls_read_every_shards_observations(
     test_case: JoinTestCase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     tree(tmp_path)
-    add(tmp_path, CONTROL_SHARDS, controls(test_case.extra_observations), ".json")
+    add(tmp_path, CONTROL_SHARDS, controls(test_case.extra_observations, "w2"), ".json")
     monkeypatch.chdir(tmp_path)
     assert len(route_controls("clickhouse")[ROUTE_PROFILES["clickhouse"], "r1", "w1"]) == 1
-    loaded: list[dict[str, object]] = route_controls("databricks")["p", "r", "w"]
-    assert [(c["result"], c["ordinary"]) for c in loaded] == [
-        ("result", "ordinary")
-    ] * test_case.expected_controls, test_case.description
+    loaded: dict[tuple[str, str, str], list[dict[str, object]]] = route_controls("databricks")
+    read: list[dict[str, object]] = loaded["p", "r", "w"] + loaded["p", "r", "w2"]
+    assert tuple((control["result"], control["ordinary"]) for control in read) == (
+        test_case.expected_reads
+    ), test_case.description
 
 
 @pytest.mark.parametrize(
@@ -66,8 +77,33 @@ def test_given_shards_when_loading_then_controls_read_every_shards_observations(
         ),
         LoadTestCase(
             "two control shards recording one observation differently",
-            lambda root: add(root, CONTROL_SHARDS, controls({"d": "other"}), ".json"),
+            lambda root: add(root, CONTROL_SHARDS, controls({"d": "other"}, "w2"), ".json"),
             "record d differently",
+        ),
+        LoadTestCase(
+            "two observation shards recording one reader and writer",
+            overlap,
+            "two route shards record",
+        ),
+        LoadTestCase(
+            "two control shards holding one control",
+            lambda root: add(root, CONTROL_SHARDS, controls({}), ".json"),
+            "two route shards record",
+        ),
+        LoadTestCase("a shard that is a symbolic link", link, "a shard is a regular file"),
+        LoadTestCase(
+            "a retired-shards list that is not TOML",
+            lambda root: (root / RETIRED_SHARDS_FILE).write_text("[[retired", encoding="utf-8"),
+            "retired-shards.toml",
+        ),
+        LoadTestCase(
+            "a retirement whose replacement is not a digest",
+            lambda root: (root / RETIRED_SHARDS_FILE).write_text(
+                f'[[retired]]\ndirectory = "{CONTROL_SHARDS}"\nsha256 = "{"0" * 64}"\n'
+                'reason = "re-recorded"\nreplaced_by = "the new one"\n',
+                encoding="utf-8",
+            ),
+            "malformed entry",
         ),
     ),
     ids=lambda case: case.description,

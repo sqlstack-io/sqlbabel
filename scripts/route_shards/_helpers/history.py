@@ -24,23 +24,37 @@ def merge_base(*, repository: Path, base: str) -> str | None:
     return found.stdout.strip() if found.returncode == 0 else None
 
 
+def _at_base(*, repository: Path, base: str, path: str, arguments: tuple[str, ...]) -> str:
+    """The output of `arguments` about `path` at `base`, empty when `base` has no such path."""
+    if _git(repository=repository, arguments=("cat-file", "-e", f"{base}:{path}")).returncode:
+        return ""
+    read: subprocess.CompletedProcess[str] = _git(repository=repository, arguments=arguments)
+    if read.returncode:
+        raise ShardMismatch(f"{path}: cannot read it at {base}: {read.stderr.strip()}")
+    return read.stdout
+
+
 def _base_digests(*, repository: Path, base: str, directory: str) -> frozenset[str]:
-    listed: subprocess.CompletedProcess[str] = _git(
-        repository=repository, arguments=("ls-tree", "--name-only", f"{base}:{directory}")
+    listed: str = _at_base(
+        repository=repository,
+        base=base,
+        path=directory,
+        arguments=("ls-tree", "--name-only", f"{base}:{directory}"),
     )
-    names: list[str] = listed.stdout.splitlines() if listed.returncode == 0 else []
-    return frozenset(shard_digest(name=name, directory=directory) for name in names)
+    return frozenset(shard_digest(name=name, directory=directory) for name in listed.splitlines())
 
 
 def problems(*, repository: Path, base: str) -> list[str]:
     """What the working tree breaks against the commit `base`: each line one broken shard rule."""
-    old_text: subprocess.CompletedProcess[str] = _git(
-        repository=repository, arguments=("show", f"{base}:{RETIRED_SHARDS_FILE}")
-    )
     path: Path = repository / RETIRED_SHARDS_FILE
     try:
-        old: tuple[dict[str, str], ...] = (
-            retirements(old_text.stdout) if old_text.returncode == 0 else ()
+        old: tuple[dict[str, str], ...] = retirements(
+            _at_base(
+                repository=repository,
+                base=base,
+                path=RETIRED_SHARDS_FILE,
+                arguments=("show", f"{base}:{RETIRED_SHARDS_FILE}"),
+            )
         )
         new: tuple[dict[str, str], ...] = (
             retirements(path.read_text(encoding="utf-8")) if path.exists() else ()

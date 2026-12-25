@@ -184,29 +184,43 @@ def _shards(directory: str) -> tuple[bytes, ...]:
         raise InputMismatch(str(error)) from error
 
 
+def _overlap(key: tuple[str, str, str]) -> InputMismatch:
+    """Two shards record `key`, so which one is read would rest on their digests."""
+    return InputMismatch(f"two route shards record {'/'.join(key)}; retire the older one")
+
+
 def route_controls(target: str) -> dict[tuple[str, str, str], list[Row]]:
     """Each route control and observation for `target`, from shards read in name order."""
     pairs: dict[tuple[str, str, str], list[Row]] = defaultdict(list)
+    owners: dict[tuple[str, str, str], int] = {}
     profile: str = ROUTE_PROFILES[target]
-    for data in _shards(OBSERVATION_SHARDS):
+    for shard, data in enumerate(_shards(OBSERVATION_SHARDS)):
         for record in map(json.loads, data.splitlines()):
             if record["target"] == target:
-                pairs[profile, record["reader"], record["writer"]].append({"ordinary": record})
+                key: tuple[str, str, str] = profile, record["reader"], record["writer"]
+                if owners.setdefault(key, shard) != shard:
+                    raise _overlap(key)
+                pairs[key].append({"ordinary": record})
     if target != DATABRICKS:
         return pairs
     observations: Row = {}
     controls: list[tuple[str, Row]] = []
-    for data in _shards(CONTROL_SHARDS):
+    control_owners: dict[tuple[str, str, str], int] = {}
+    for shard, data in enumerate(_shards(CONTROL_SHARDS)):
         fixture: Row = json.loads(data)
         if fixture["engine"] != duckdb.__version__:
             continue
-        for key, value in fixture["observations"].items():
-            if observations.setdefault(key, value) != value:
-                raise InputMismatch(f"two Databricks control shards record {key} differently")
-        controls.extend((fixture["profile"], item) for item in fixture["controls"])
+        for name, value in fixture["observations"].items():
+            if observations.setdefault(name, value) != value:
+                raise InputMismatch(f"two Databricks control shards record {name} differently")
+        for item in fixture["controls"]:
+            held: tuple[str, str, str] = fixture["profile"], item["reader"], item["writer"]
+            if control_owners.setdefault(held, shard) != shard:
+                raise _overlap(held)
+            controls.append((fixture["profile"], item))
     for control_profile, item in controls:
-        key: tuple[str, str, str] = control_profile, item["reader"], item["writer"]
-        pairs[key].append(
+        pair: tuple[str, str, str] = control_profile, item["reader"], item["writer"]
+        pairs[pair].append(
             {
                 **item,
                 "result": observations.get(item.get("databricks")),
