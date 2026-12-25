@@ -454,13 +454,10 @@ pub(crate) fn re2_subset(pattern: &str) -> bool {
                 Ok(count) => count > RE2_REPEAT_LIMIT,
                 Err(error) => matches!(error.kind(), IntErrorKind::PosOverflow),
             });
-    if rust_only || regex_groups(pattern).is_none() {
+    if rust_only || regex_groups(pattern).is_none() || regex::Regex::new(pattern).is_err() {
         return false;
     }
-    match regex::Regex::new(pattern) {
-        Ok(_) => true,
-        Err(_) => false,
-    }
+    true
 }
 
 /// The capture groups of a known pattern whose parentheses balance outside classes and escapes; `None` for any other, or one naming its groups.
