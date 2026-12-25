@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import importlib
 import json
 import os
 import urllib.request
@@ -35,11 +36,10 @@ from scripts.relation_name_probe.models import Probe
 
 def probe_snowflake() -> Probe:
     """Snowflake from `SNOWFLAKE_*` with no current database, also asked its parser's words."""
-    import snowflake.connector
-
     from scripts.syntax_receipts._helpers.receipts import classify
 
-    connection: Any = snowflake.connector.connect(
+    connector: Any = importlib.import_module("snowflake.connector")
+    connection: Any = connector.connect(
         account=os.environ["SNOWFLAKE_ACCOUNT"],
         user=os.environ["SNOWFLAKE_USER"],
         authenticator="PROGRAMMATIC_ACCESS_TOKEN",
@@ -56,7 +56,7 @@ def probe_snowflake() -> Probe:
     def fails_to_parse(sql: str) -> bool:
         try:
             connection.cursor().execute(sql)
-        except snowflake.connector.errors.ProgrammingError as error:
+        except connector.errors.ProgrammingError as error:
             phase: tuple[str, str] | None = classify(
                 errno=error.errno, message=error.raw_msg or "", sqlstate=error.sqlstate
             )
