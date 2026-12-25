@@ -105,6 +105,11 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "toBool(match(`src`.`s`, concat(",
         },
         ConvertTestCase {
+            description: "a pattern the guard raises on is no pattern the regular expression reads, so it needs no check",
+            query: "WITH t(i,a,p) AS (VALUES (1,'a','a.*'),(2,'a','a[')) SELECT regexp_full_match(a, list_transform([p], lambda q: CASE WHEN q IS NULL OR regexp_full_match(q, '[a-z.*]+') THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1]) AS r FROM t ORDER BY i",
+            expected_sql: "toBool(match(`src`.`a`, concat(",
+        },
+        ConvertTestCase {
             description: "list_reduce without a seed starts from the first element and folds the rest",
             query: "WITH t(i,x) AS (VALUES (1,[1,2,3])) SELECT list_reduce(x, lambda a, b: a + b) AS r FROM t ORDER BY i",
             expected_sql: "CAST(arrayFold((`a`, `b`) -> CAST(CAST(plus(`a`, `b`) AS Nullable(Int32)) AS Nullable(Int32)), arraySlice(`src`.`x`, 2), `src`.`x`[1]) AS Nullable(Int32))",
@@ -457,6 +462,26 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "an integer cast of text without a site id is no reader raise",
             query: "WITH t(i,p) AS (VALUES (1,'a')) SELECT CASE WHEN p = 'a' THEN p ELSE CAST(CAST('12' AS INTEGER) AS \"NULL\") END AS r FROM t ORDER BY i",
             expected_reason: "custom type",
+        },
+        RefuseTestCase {
+            description: "an inverted guard returns the pattern it would raise on, which the check then reads",
+            query: "WITH t(i,a,p) AS (VALUES (1,'a','a.*'),(2,'a','a[')) SELECT regexp_full_match(a, list_transform([p], lambda q: CASE WHEN NOT (q IS NULL OR regexp_full_match(q, '[a-z.*]+')) THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1]) AS r FROM t ORDER BY i",
+            expected_reason: "regular expression",
+        },
+        RefuseTestCase {
+            description: "a guard whose pattern is computed stays refused",
+            query: "WITH t(i,a,p) AS (VALUES (1,'a','a.*'),(2,'a','a[')) SELECT regexp_full_match(a, list_transform([p], lambda q: CASE WHEN q IS NULL OR regexp_full_match(q, '[a-z.*' || ']+') THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1]) AS r FROM t ORDER BY i",
+            expected_reason: "literal",
+        },
+        RefuseTestCase {
+            description: "a guard over non-ASCII text is unknown, since RE2's classes and the regex crate's differ there",
+            query: "WITH t(i,a,p) AS (VALUES (1,'a','a.*'),(2,'a','é[')) SELECT regexp_full_match(a, list_transform([p], lambda q: CASE WHEN q IS NULL OR regexp_full_match(q, '[a-z.*]+') THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1]) AS r FROM t ORDER BY i",
+            expected_reason: "regular expression",
+        },
+        RefuseTestCase {
+            description: "a guard testing text other than its parameter is unknown",
+            query: "WITH t(i,a,p) AS (VALUES (1,'a','a.*'),(2,'a','a[')) SELECT regexp_full_match(a, list_transform([p], lambda q: CASE WHEN q IS NULL OR regexp_full_match('a', '[a-z.*]+') THEN q ELSE CAST(CAST('sqlbabel:1#0123456789ab: bad' AS INTEGER) AS \"NULL\") END)[1]) AS r FROM t ORDER BY i",
+            expected_reason: "regular expression",
         },
         RefuseTestCase {
             description: "DuckDB 2 rejects the deprecated arrow form of a lambda",

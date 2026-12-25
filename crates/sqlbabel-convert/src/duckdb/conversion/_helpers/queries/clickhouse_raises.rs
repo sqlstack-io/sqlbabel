@@ -1,6 +1,6 @@
 //! The reader's raises in a CASE over a ClickHouse input, `CAST(CAST('<tag>#<id>: <message>' AS INTEGER) AS "NULL")`, which DuckDB raises on the rows that reach that branch. ClickHouse raises the message by `throwIf` on exactly those rows, so the raise holds whether or not ClickHouse evaluates the branch for the other rows.
 
-use serde_json::Value;
+use serde_json::{Map, Value};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -8,37 +8,11 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, literal, predicate, scalar, typed, unsupported,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_text::quoted_text;
+use crate::duckdb::conversion::_helpers::support::guard_tests::{is_parameter, raise_message};
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, understood,
 };
-use crate::duckdb::conversion::constants::RAISE_ID_DIGITS;
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
-
-/// The message of a reader raise, a text with a site id that no integer cast reads; `None` for any other node.
-fn raise_message(node: &Value) -> Option<&str> {
-    let Some(("cast", outer)) = node_kind(node) else {
-        return None;
-    };
-    let Some(("cast", inner)) = node_kind(&outer["this"]) else {
-        return None;
-    };
-    let types = (
-        outer["to"]["data_type"].as_str(),
-        outer["to"]["name"].as_str(),
-        inner["to"]["data_type"].as_str(),
-        inner["this"]["literal"]["literal_type"].as_str(),
-    );
-    if !matches!(
-        types,
-        (Some("custom"), Some("NULL"), Some("int"), Some("string"))
-    ) {
-        return None;
-    }
-    let message = inner["this"]["literal"]["value"].as_str()?;
-    let (_, rest) = message.split_once('#')?;
-    let (id, _) = rest.split_once(':')?;
-    (id.len() == RAISE_ID_DIGITS && id.bytes().all(|b| b.is_ascii_hexdigit())).then_some(message)
-}
 
 /// Whether a node reads a column, so that ClickHouse computes it per row instead of once, as it would a constant `throwIf`.
 fn reads_column(node: &Value) -> bool {
@@ -133,11 +107,18 @@ pub(crate) fn case(
     Ok((if raises { typed(&sql, ty)? } else { sql }, ty))
 }
 
-/// The one item of `list_transform([item], lambda p: CASE ... END)[1]` where every branch of the CASE is `p` or a raise: the reader's guarded read of `item`, whose value is the item's own wherever it does not raise.
-pub(crate) fn guarded_item<'a>(
+/// The reader's guarded read of one value, `list_transform([item], lambda p: CASE ... END)[1]`, every branch of the CASE `p` or a raise.
+pub(crate) struct Guarded<'a> {
+    pub(crate) item: &'a Value,
+    pub(crate) case: &'a Map<String, Value>,
+    pub(crate) parameter: String,
+}
+
+/// The guarded read a node is, if any; its value is the item's own wherever the CASE does not raise.
+pub(crate) fn guarded_read<'a>(
     node: &'a Value,
     log: &ProvenanceLog,
-) -> Result<Option<&'a Value>, Refusal> {
+) -> Result<Option<Guarded<'a>>, Refusal> {
     let Some(("subscript", subscript)) = node_kind(node) else {
         return Ok(None);
     };
@@ -178,19 +159,14 @@ pub(crate) fn guarded_item<'a>(
         return Ok(None);
     };
     let case = case.as_object().ok_or_else(|| unsupported("lambda"))?;
-    let guarded = list(case, "whens")
+    let reads = list(case, "whens")
         .iter()
         .filter_map(|when| when.as_array().and_then(|pair| pair.get(1)))
         .chain([field(case, "else_")])
-        .all(|result| raise_message(result).is_some() || is_parameter(result, &name))
-        .then_some(item);
-    Ok(guarded)
-}
-
-/// Whether a node reads the lambda parameter `name` itself, unqualified.
-fn is_parameter(node: &Value, name: &str) -> bool {
-    node.get("column").is_some_and(|column| {
-        column["table"].is_null()
-            && identifier(&column["name"]).is_ok_and(|own| own.eq_ignore_ascii_case(name))
-    })
+        .all(|result| raise_message(result).is_some() || is_parameter(result, &name));
+    Ok(reads.then_some(Guarded {
+        item,
+        case,
+        parameter: name,
+    }))
 }

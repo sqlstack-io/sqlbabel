@@ -38,7 +38,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_maps::{
 use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
     float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
 };
-use crate::duckdb::conversion::_helpers::queries::clickhouse_raises::{case, guarded_item};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_raises::{case, guarded_read};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_stars::written_out;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_steps::{
@@ -55,6 +55,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_times::{
     clock_text, time_diff, time_part, time_shift,
 };
 use crate::duckdb::conversion::_helpers::queries::typed_input;
+use crate::duckdb::conversion::_helpers::support::guard_tests::guarded_value;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Limits, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -299,8 +300,12 @@ impl Input {
         node: &Value,
         log: &ProvenanceLog,
     ) -> Result<Vec<Constant>, Refusal> {
-        if let Some(item) = guarded_item(node, log)? {
-            return self.values(item, log);
+        if let Some(read) = guarded_read(node, log)? {
+            return self
+                .values(read.item, log)?
+                .into_iter()
+                .map(|value| guarded_value(read.case, &read.parameter, value))
+                .collect();
         }
         if node.get("column").is_none() {
             let value = literal(node, log)?

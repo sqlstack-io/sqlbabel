@@ -1,6 +1,7 @@
 //! DuckDB's pattern matching written as BigQuery matches alike: LIKE, ILIKE, GLOB, SIMILAR TO and the regular-expression functions, all RE2 on both engines.
 
 use std::iter::Peekable;
+use std::num::IntErrorKind;
 use std::str::Chars;
 
 use serde_json::Value;
@@ -16,7 +17,9 @@ use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, refused_function, understood,
 };
-use crate::duckdb::conversion::constants::{ILIKE_KIND, PATTERN_QUOTE_DIVERGENCE, TEXT_RULE};
+use crate::duckdb::conversion::constants::{
+    ILIKE_KIND, PATTERN_QUOTE_DIVERGENCE, RE2_REPEAT_LIMIT, TEXT_RULE,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
 /// The highest group number DuckDB's regexp_extract takes.
@@ -440,6 +443,24 @@ pub(crate) fn options_of(
         .rev()
         .find(|option| matches!(option, 'c' | 'i'));
     Ok(insensitive == Some('i'))
+}
+
+/// Whether a known pattern is of the syntax RE2 and the regex crate read alike: no class set operators, which RE2 reads as literals, no count past RE2's limit, balanced unnamed groups, and a pattern the regex crate accepts.
+pub(crate) fn re2_subset(pattern: &str) -> bool {
+    let rust_only = ["&&", "--", "~~"].iter().any(|set| pattern.contains(set))
+        || pattern
+            .split(['{', ',', '}'])
+            .any(|part| match part.parse::<u32>() {
+                Ok(count) => count > RE2_REPEAT_LIMIT,
+                Err(error) => matches!(error.kind(), IntErrorKind::PosOverflow),
+            });
+    if rust_only || regex_groups(pattern).is_none() {
+        return false;
+    }
+    match regex::Regex::new(pattern) {
+        Ok(_) => true,
+        Err(_) => false,
+    }
 }
 
 /// The capture groups of a known pattern whose parentheses balance outside classes and escapes; `None` for any other, or one naming its groups.
