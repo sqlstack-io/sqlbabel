@@ -554,8 +554,8 @@ pub(crate) fn shop_conversion(sql: &str) -> Result<Converted, Vec<String>> {
         .ok_or(reasons)
 }
 
-/// The steps whose sites the conversion of `SELECT payload FROM events` places, its VARIANT column held as `holding`, or why it refuses.
-pub(crate) fn output_steps(holding: Holding) -> Result<Vec<String>, Vec<String>> {
+/// The steps whose sites the conversion of `sql` over `events`, its VARIANT column `payload` held as `holding`, places, or why it refuses.
+pub(crate) fn placed_steps(sql: &str, holding: Holding) -> Result<Vec<String>, Vec<String>> {
     let policy =
         load_policy(&repository_root().join(EVIDENCE_FILE)).expect("repository policy loads");
     let mut payload = ColumnSpec::new("PAYLOAD", SnowflakeType::SemiStructured);
@@ -563,7 +563,7 @@ pub(crate) fn output_steps(holding: Holding) -> Result<Vec<String>, Vec<String>>
     let mut schema = Schema::default();
     schema.relations.insert("EVENTS".to_owned(), vec![payload]);
     let analysis = analyze(
-        "SELECT payload FROM events",
+        sql,
         &builtin_catalogue(),
         (&schema, &conversion_options(&policy, false)),
     );

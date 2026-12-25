@@ -1,5 +1,6 @@
 //! CAST, `::` and TRY_CAST.
 
+use crate::snowflake::conversion::_helpers::support::steps::varchar_of_variant;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::boolean_to_number::boolean_to_number;
 use sqlbabel_blocks::blocks::main::cast::cast;
@@ -17,7 +18,6 @@ use sqlbabel_blocks::floats::main::float_to_decimal::float_to_decimal;
 use sqlbabel_blocks::floats::main::float_to_text::float_to_text;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
-use sqlbabel_blocks::semi_structured::main::json_text::json_text;
 use sqlbabel_blocks::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
 use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
 use sqlbabel_blocks::temporal::main::utc_to_zone::utc_to_zone;
@@ -1225,7 +1225,11 @@ pub(crate) fn to_varchar_call(
         let _rule = site.context.log.rule(VARIANT_TO_VARCHAR);
         diverge(site.context, JSON_FIDELITY, construct)?;
         return Ok(Emitted::new(
-            json_text(&rendered_json(&operand, site.context.log), site.context.log),
+            varchar_of_variant(
+                &rendered_json(&operand, site.context.log),
+                construct,
+                site.context.log,
+            )?,
             SnowflakeType::Varchar,
         ));
     }
