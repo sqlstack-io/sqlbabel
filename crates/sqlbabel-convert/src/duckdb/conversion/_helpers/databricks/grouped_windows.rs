@@ -208,7 +208,7 @@ fn majority(node: &Value, items: &[Value]) -> Result<String, Refusal> {
         serde_json::json!({"literal":{"literal_type":"number","value":"0"}});
     if !matches_formula(
         &shape,
-        "((CAST((CAST(CAST(count(*) AS DECIMAL(18,0)) AS DECIMAL(38,0)) * CAST(2 AS DECIMAL(38,0))) AS DECIMAL(19,0)) > 0) OR (CAST(count(*) AS DECIMAL(18,0)) = CAST(1 AS DECIMAL(1,0))))",
+        "((CAST((CAST(CAST(count(*) AS DECIMAL(18,0)) AS DECIMAL(38,0)) * CAST(CAST(2 AS DECIMAL(1,0)) AS DECIMAL(38,0))) AS DECIMAL(19,0)) > 0) OR (CAST(count(*) AS DECIMAL(18,0)) = CAST(1 AS DECIMAL(1,0))))",
     )? {
         return Err(invalid());
     }

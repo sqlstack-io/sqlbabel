@@ -4,14 +4,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
+use crate::steps::_helpers::classes::class_key;
+use crate::steps::_helpers::classes::class_members;
 use crate::steps::constants::NUMBER_DIGITS;
-use crate::steps::main::class_key::class_key;
-use crate::steps::main::class_members::class_members;
-use crate::steps::models::{Step, StepTypes, TypeClass, TypeTuple, WidthThresholds};
+use crate::steps::models::{Step, StepTypes, TypeClass, WidthThresholds};
+use crate::steps::types::TypeTuple;
 
-/// The type classes of NUMBER step `step` for a writer whose lowering over operand types is `writer` and whose storage changes at `widths`, the writer's thresholds and DuckDB's together.
-///
-/// The domain is every tuple of NUMBER(p,s) operands, 1 ≤ p ≤ 38 and 0 ≤ s ≤ p, that the step's DuckDB lowering and the writer both accept; a tuple either refuses has no class, so no site of it is credited. Each tuple, its operands and then its result, falls in the class [`class_key`] gives it. Refuses a step of fixed types or a tuple whose result is not a NUMBER.
+/// The type classes of NUMBER step `step` for a writer whose lowering over operand types is `writer` and whose storage changes at `widths`, the writer's thresholds and DuckDB's together. The domain is every tuple of NUMBER(p,s) operands, 1 ≤ p ≤ 38 and 0 ≤ s ≤ p, that the step's DuckDB lowering and the writer both accept; a tuple either refuses has no class, so no site of it is credited. Each tuple, its operands and then its result, falls in the class its key names: the step id, both lowerings' structure and the widths. Refuses a step of fixed types or a tuple whose result is not a NUMBER.
 pub fn step_classes(
     step: &Step,
     writer: &dyn Fn(&[SnowflakeType]) -> Option<String>,
@@ -51,21 +50,23 @@ pub fn step_classes(
 
 /// Every tuple of `count` NUMBER(p,s) types, in order.
 fn tuples(count: usize) -> Vec<TypeTuple> {
-    let types: Vec<(u8, u8)> = (1..=NUMBER_DIGITS)
-        .flat_map(|precision| (0..=precision).map(move |scale| (precision, scale)))
-        .collect();
+    let mut types: Vec<(u8, u8)> = Vec::new();
+    for precision in 1..=NUMBER_DIGITS {
+        for scale in 0..=precision {
+            types.push((precision, scale));
+        }
+    }
     let mut all: Vec<TypeTuple> = vec![Vec::new()];
     for _ in 0..count {
-        all = all
-            .into_iter()
-            .flat_map(|prefix| {
-                types.iter().map(move |ty| {
-                    let mut tuple = prefix.clone();
-                    tuple.push(*ty);
-                    tuple
-                })
-            })
-            .collect();
+        let mut longer: Vec<TypeTuple> = Vec::with_capacity(all.len() * types.len());
+        for prefix in &all {
+            for ty in &types {
+                let mut tuple = prefix.clone();
+                tuple.push(*ty);
+                longer.push(tuple);
+            }
+        }
+        all = longer;
     }
     all
 }

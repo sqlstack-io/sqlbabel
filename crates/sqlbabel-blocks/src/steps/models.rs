@@ -121,9 +121,6 @@ pub struct StepSite {
     pub operands: Vec<SiteOperand>,
 }
 
-/// The `(precision, scale)` of each NUMBER operand of a step, in order, then of its result.
-pub type TypeTuple = Vec<(u8, u8)>;
-
 /// The precisions and scales at which a writer, or DuckDB, changes how it stores a NUMBER: a value up to a precision in `precision` is held one way and a value past it another.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WidthThresholds {
@@ -139,9 +136,9 @@ pub struct TypeClass {
     /// What decides the class: the step id, both lowerings' structure and the storage widths; its SHA-256 names the class.
     pub key: String,
     /// Every tuple of the class, each operand's `(precision, scale)` and then the result's.
-    pub tuples: std::collections::BTreeSet<TypeTuple>,
-    /// The tuples a proof of the class runs, from [`class_members`](crate::steps::main::class_members::class_members).
-    pub members: Vec<TypeTuple>,
+    pub tuples: std::collections::BTreeSet<crate::steps::types::TypeTuple>,
+    /// The tuples a proof of the class runs, from [`class_members`](crate::steps::_helpers::classes::class_members).
+    pub members: Vec<crate::steps::types::TypeTuple>,
 }
 
 /// What a proof of one member of a NUMBER step's type class runs, from [`number_inputs`](crate::steps::main::number_inputs::number_inputs).

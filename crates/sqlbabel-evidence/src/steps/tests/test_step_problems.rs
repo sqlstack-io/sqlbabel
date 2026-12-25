@@ -1,8 +1,9 @@
-use crate::steps::main::step_problems::{CurrentSteps, step_problems};
+use crate::steps::main::step_problems::step_problems;
+use crate::steps::models::CurrentSteps;
 use crate::steps::models::StepLowering;
 use crate::steps::tests::helpers::{
-    changed_duckdb, changed_guards, changed_lowering, changed_settings, no_lowering,
-    proven_lowering, wrote_valid_proof,
+    changed_duckdb, changed_guards, changed_lowering, changed_settings, fixed, no_class,
+    no_lowering, one_class, proven_lowering, wrote_valid_proof,
 };
 use crate::steps::tests::test_types::{
     BoundLoweringTestCase, StepProblemsTestCase, TypedProblemsTestCase,
@@ -171,47 +172,6 @@ fn given_a_refused_step_when_the_writer_lowers_it_then_the_refusal_no_longer_cou
             test_case.description
         );
     }
-}
-
-/// The current steps, all of fixed types, whose writers lower them as `lowering` does.
-fn fixed(lowering: fn(&str, &str) -> Option<StepLowering>) -> CurrentSteps {
-    CurrentSteps {
-        lowering,
-        classes: |_, _| Ok(None),
-    }
-}
-
-const CLASS_KEY_SHA256: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-
-/// A writer with one class of `test.typed`, whose one member is NUMBER(8,2) and NUMBER(10,0).
-fn one_class(
-    _writer: &str,
-    step: &str,
-) -> Result<Option<Vec<crate::steps::models::StepClass>>, String> {
-    if step != "test.typed" {
-        return Ok(None);
-    }
-    Ok(Some(vec![crate::steps::models::StepClass {
-        key_sha256: CLASS_KEY_SHA256.to_owned(),
-        members: vec![(
-            vec![(8, 2), (10, 0), (19, 8)],
-            StepLowering {
-                writer: "a / b".to_owned(),
-                settings: std::collections::BTreeMap::new(),
-                duckdb: "a / b".to_owned(),
-                guards: std::collections::BTreeMap::new(),
-            },
-        )],
-        sites: ["number(8,2),number(10,0)".to_owned()].into(),
-    }]))
-}
-
-/// A writer that lowers no tuple of `test.typed`.
-fn no_class(
-    _writer: &str,
-    step: &str,
-) -> Result<Option<Vec<crate::steps::models::StepClass>>, String> {
-    Ok((step == "test.typed").then(Vec::new))
 }
 
 #[test]

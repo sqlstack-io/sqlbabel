@@ -419,8 +419,7 @@ def versions(*, syntax: Path, root: Path, policy: Path, pin: Row) -> Row:
 
 
 def proven_steps(*, pins: Row, target: str) -> frozenset[str]:
-    """Return each step with a receipt for `target` in the pinned step evidence, and each typed site
-    its sites file puts in a proven class, as `step(types)`; none unpinned."""
+    """Return each step proven for `target` in the pinned step evidence, typed sites as `step(types)`."""
     if STEPS not in pins:
         return frozenset()
     writer: Path = pinned_snapshot(dialect=STEPS, pin=pins[STEPS]) / STEPS / target

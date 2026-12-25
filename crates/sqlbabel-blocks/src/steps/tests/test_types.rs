@@ -26,14 +26,14 @@ pub(crate) struct RewrittenTestCase {
 pub(crate) struct ClassTextTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,
-    pub(crate) expected: &'static str,
+    pub(crate) expected_text: &'static str,
 }
 
 pub(crate) struct ClassMembersTestCase {
     pub(crate) description: &'static str,
     pub(crate) tuples: Vec<(u8, u8)>,
     pub(crate) widths: crate::steps::models::WidthThresholds,
-    pub(crate) expected: Vec<(u8, u8)>,
+    pub(crate) expected_members: Vec<(u8, u8)>,
 }
 
 pub(crate) struct NumberTiesTestCase {
@@ -41,5 +41,14 @@ pub(crate) struct NumberTiesTestCase {
     pub(crate) step: &'static str,
     pub(crate) types: [(u8, u8); 2],
     pub(crate) result_scale: u8,
-    pub(crate) expected_first: Option<[&'static str; 2]>,
+    pub(crate) expected_rows: Vec<[&'static str; 2]>,
+}
+
+pub(crate) struct StepClassesTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) writer:
+        fn(&[sqlbabel_semantics::snowflake::typing::models::SnowflakeType]) -> Option<String>,
+    pub(crate) expected_classes: usize,
+    pub(crate) expected_greatest_left_scale: u8,
+    pub(crate) expected_widths_split: bool,
 }

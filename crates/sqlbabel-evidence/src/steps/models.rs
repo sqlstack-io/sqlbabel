@@ -203,3 +203,12 @@ pub struct ClassLayout {
     /// Each member's directory in the class's and what its receipt names, in member order.
     pub members: Vec<(String, ClassMember)>,
 }
+
+/// What the steps' and writers' lowerings give now, which every proof must match.
+#[derive(Clone, Copy, Debug)]
+pub struct CurrentSteps {
+    /// A writer's lowering of a step of fixed types, or `None` when it has none.
+    pub lowering: fn(&str, &str) -> Option<StepLowering>,
+    /// A writer's type classes of a typed step, or `None` for a step of fixed types; empty when the writer lowers no tuple of it.
+    pub classes: fn(&str, &str) -> Result<Option<Vec<StepClass>>, String>,
+}

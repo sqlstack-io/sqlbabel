@@ -18,6 +18,14 @@ pub fn marked_as(
         .iter()
         .map(|operand| (*operand).to_owned())
         .collect();
-    let same = (step.lowering)(&owned, types, &ProvenanceLog::default()).ok()?;
-    (same == sql).then(|| marked(id, operands, types, log).ok())?
+    let Ok(same) = (step.lowering)(&owned, types, &ProvenanceLog::default()) else {
+        return None;
+    };
+    if same != sql {
+        return None;
+    }
+    let Ok(site) = marked(id, operands, types, log) else {
+        return None;
+    };
+    Some(site)
 }

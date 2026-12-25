@@ -28,10 +28,8 @@ pub(crate) fn number_result(id: &str, types: &[SnowflakeType]) -> Option<DuckdbT
     if step.types != StepTypes::Numbers {
         return None;
     }
-    match (step.result)(types).ok()? {
-        SnowflakeType::Number { precision, scale } => {
-            Some(DuckdbType::Decimal { precision, scale })
-        }
-        _ => None,
-    }
+    let Ok(SnowflakeType::Number { precision, scale }) = (step.result)(types) else {
+        return None;
+    };
+    Some(DuckdbType::Decimal { precision, scale })
 }

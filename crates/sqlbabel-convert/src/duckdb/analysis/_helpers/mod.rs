@@ -4,6 +4,7 @@ pub(super) mod in_memory;
 pub(super) mod inventory;
 #[cfg(feature = "databricks")]
 mod local_functions;
+pub(super) mod one_statement;
 mod relations;
 #[cfg(feature = "databricks")]
 mod sequence_state;

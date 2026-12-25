@@ -13,5 +13,8 @@ pub fn block_lowering(id: &str, types: &[SnowflakeType]) -> Option<String> {
         .iter()
         .map(|operand| format!("{{{}}}", operand.name))
         .collect();
-    (step.lowering)(&operands, types, &ProvenanceLog::default()).ok()
+    let Ok(lowering) = (step.lowering)(&operands, types, &ProvenanceLog::default()) else {
+        return None;
+    };
+    Some(lowering)
 }

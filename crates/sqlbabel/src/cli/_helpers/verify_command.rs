@@ -1,20 +1,28 @@
 //! `sqlbabel verify` and `sqlbabel compare`.
 
-use sqlbabel_blocks::steps::constants::STEP_WRITERS;
+use sqlbabel_blocks::steps::constants::{STEP_WIDTHS, STEP_WRITERS};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::main::block_lowering::block_lowering;
-use sqlbabel_blocks::steps::models::{OperandType, Step};
+use sqlbabel_blocks::steps::main::number_inputs::number_inputs;
+use sqlbabel_blocks::steps::main::site_types::site_types;
+use sqlbabel_blocks::steps::main::step_classes::step_classes;
+use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes, TypeClass};
+use sqlbabel_blocks::steps::types::TypeTuple;
 use sqlbabel_convert::duckdb::analysis::main::step_lowering::step_lowering;
+use sqlbabel_convert::duckdb::analysis::main::step_mutations::step_mutations;
 use sqlbabel_convert::duckdb::analysis::main::step_script::step_script;
 use sqlbabel_convert::duckdb::conversion::models::StepInputs;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_evidence::steps::constants::{
-    DUCKDB_LOWERING_FILE, GUARDS_FILE, INPUTS_FILE, LOWERING_FILE,
+    DUCKDB_LOWERING_FILE, GUARDS_FILE, INPUTS_FILE, LOWERING_FILE, SITES_FILE,
 };
+use sqlbabel_evidence::steps::main::class_layout::class_layout;
 use sqlbabel_evidence::steps::main::guard_outcome::guard_outcome;
 use sqlbabel_evidence::steps::main::sealed::sealed;
-use sqlbabel_evidence::steps::main::step_problems::{CurrentSteps, step_problems};
-use sqlbabel_evidence::steps::models::{ClassMember, GuardRow, ProofRun, StepLowering};
+use sqlbabel_evidence::steps::main::step_problems::step_problems;
+use sqlbabel_evidence::steps::models::{
+    ClassLayout, ClassMember, ClassSite, CurrentSteps, GuardRow, ProofRun, StepClass, StepLowering,
+};
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
@@ -57,11 +65,11 @@ use crate::analysis::main::builtin_failure_modes::builtin_failure_modes;
 use crate::analysis::main::check_equivalence_cases::check_equivalence_cases;
 use crate::analysis::models::PipelineConverter;
 use crate::cli::_helpers::evidence::{Evidence, load_evidence, reverse_target};
-use crate::cli::_helpers::typed_steps::{current_classes, proved_class, written_sites};
 use crate::cli::constants::{STEP_RUN_FILE, STEP_WRITER_QUERY_FILE};
 use crate::cli::models::{
     CompareArguments, Comparison, CoverageArguments, EvidencePaths, MutationsFile, StepProofAction,
-    StepProofsArguments, StepProveArguments, StepSealArguments, VerifyArguments,
+    StepProofsArguments, StepProveArguments, StepProveClassArguments, StepSealArguments,
+    StepSitesArguments, VerifyArguments,
 };
 use crate::statements::main::write_sql_sizes::write_sql_sizes;
 use crate::statements::main::write_translation_statements::write_translation_statements;
@@ -1165,4 +1173,258 @@ fn read_text(path: &Path) -> Result<String, String> {
 
 fn write_text(dir: &Path, name: &str, text: &str) -> Result<(), String> {
     std::fs::write(dir.join(name), text).map_err(|error| format!("{name}: {error}"))
+}
+
+/// `writer`'s type classes of step `id` as `step-proofs` checks them, or `None` for a step of fixed types.
+pub(crate) fn current_classes(writer: &str, id: &str) -> Result<Option<Vec<StepClass>>, String> {
+    let step = registered(id)?;
+    if step.types != StepTypes::Numbers {
+        return Ok(None);
+    }
+    let classes = writer_classes(step, writer)?;
+    let guards: BTreeMap<String, String> = step
+        .guards
+        .iter()
+        .map(|guard| (guard.name.to_owned(), guard.raises.to_owned()))
+        .collect();
+    let mut typed: Vec<StepClass> = Vec::new();
+    for (class, layout) in classes {
+        let mut members: Vec<(Vec<(u8, u8)>, StepLowering)> = Vec::new();
+        for member in &class.members {
+            members.push((
+                member.clone(),
+                member_lowering((writer, id), member, &guards)?,
+            ));
+        }
+        typed.push(StepClass {
+            key_sha256: layout.key_sha256,
+            members,
+            sites: site_names(&class.tuples),
+        });
+    }
+    Ok(Some(typed))
+}
+
+/// What `writer` and DuckDB lower `member` of step `id` to now, with the step's `guards`.
+fn member_lowering(
+    (writer, id): (&str, &str),
+    member: &[(u8, u8)],
+    guards: &BTreeMap<String, String>,
+) -> Result<StepLowering, String> {
+    let types = operand_types(member);
+    let (lowering, settings) = step_lowering(writer, id, &types)
+        .ok_or_else(|| format!("{writer} has no lowering of member {member:?}"))?;
+    let duckdb = block_lowering(id, &types)
+        .ok_or_else(|| format!("DuckDB has no lowering of member {member:?}"))?;
+    Ok(StepLowering {
+        writer: lowering,
+        settings,
+        duckdb,
+        guards: guards.clone(),
+    })
+}
+
+/// Writes the proof directory of each member of the class of `arguments.types`, and says which class and how many members.
+pub(crate) fn proved_class(arguments: &StepProveClassArguments) -> Result<String, String> {
+    let step = registered(&arguments.step)?;
+    let tuple = type_tuple(&arguments.types).ok_or_else(|| {
+        format!(
+            "--types {} is not precision_scale joined by -",
+            arguments.types
+        )
+    })?;
+    let (class, layout) = writer_classes(step, &arguments.writer)?
+        .into_iter()
+        .find(|(class, _)| holds(class, &tuple))
+        .ok_or_else(|| {
+            format!(
+                "{} has no class of {} holding {}",
+                arguments.writer, step.id, arguments.types
+            )
+        })?;
+    let dir = arguments.out.join(&layout.dir);
+    for (member, (name, receipt_member)) in class.members.iter().zip(&layout.members) {
+        let types = operand_types(member);
+        let (_, result_scale) = member[member.len() - 1];
+        let inputs = number_inputs(step, &types, result_scale);
+        let mut text = String::new();
+        for row in &inputs.rows {
+            text += &serde_json::to_string(row).map_err(|error| error.to_string())?;
+            text.push('\n');
+        }
+        let mut guards = String::new();
+        for (guard, row) in &inputs.guard_rows {
+            let line = GuardRow {
+                guard: guard.map(str::to_owned),
+                row: row.clone(),
+            };
+            guards += &serde_json::to_string(&line).map_err(|error| error.to_string())?;
+            guards.push('\n');
+        }
+        written(
+            &ProofPlan {
+                step,
+                writer: &arguments.writer,
+                mutations: step_mutations(&arguments.writer, step.id, &types),
+                types,
+                inputs: text,
+                guards,
+                class: Some(receipt_member.clone()),
+            },
+            &dir.join(name),
+        )?;
+    }
+    Ok(format!(
+        "class {} of {} for {}: {} members, each to run on the warehouse and seal",
+        layout.dir,
+        step.id,
+        arguments.writer,
+        class.members.len()
+    ))
+}
+
+/// Writes each typed step's sites file in `arguments.out`, listing the sites that fall in a class with a proof directory, and lists the classes the other sites need.
+pub(crate) fn written_sites(arguments: &StepSitesArguments) -> Result<String, String> {
+    let text = std::fs::read_to_string(&arguments.sites)
+        .map_err(|error| format!("{}: {error}", arguments.sites.display()))?;
+    let mut wanted: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+    for line in text.lines().map(str::trim).filter(|line| !line.is_empty()) {
+        let (id, types) = line
+            .strip_suffix(')')
+            .and_then(|rest| rest.split_once('('))
+            .ok_or_else(|| format!("`{line}` is not step(types)"))?;
+        wanted.entry(id).or_default().insert(types.to_owned());
+    }
+    let mut needed: Vec<String> = Vec::new();
+    let mut listed = 0;
+    for (id, sites) in wanted {
+        let step = registered(id)?;
+        let classes = writer_classes(step, &arguments.writer)?;
+        let dir = arguments.out.join(id);
+        let mut lines = String::new();
+        for types in &sites {
+            let families: Vec<String> = split_families(types);
+            let operands: Vec<(u8, u8)> = site_types(&families)
+                .into_iter()
+                .filter_map(|ty| match ty {
+                    SnowflakeType::Number { precision, scale } => Some((precision, scale)),
+                    _ => None,
+                })
+                .collect();
+            let holder = classes.iter().find(|(class, _)| holds(class, &operands));
+            match holder {
+                Some((_, layout)) if dir.join(&layout.dir).is_dir() => {
+                    let site = ClassSite {
+                        types: types.clone(),
+                        class: layout.dir.clone(),
+                    };
+                    lines += &serde_json::to_string(&site).map_err(|error| error.to_string())?;
+                    lines.push('\n');
+                    listed += 1;
+                }
+                Some((_, layout)) => {
+                    needed.push(format!("{id}({types}) needs class {}", layout.dir))
+                }
+                None => needed.push(format!("{id}({types}) is outside every class")),
+            }
+        }
+        if !lines.is_empty() {
+            std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+            std::fs::write(dir.join(SITES_FILE), lines)
+                .map_err(|error| format!("{SITES_FILE}: {error}"))?;
+        }
+    }
+    Ok(format!(
+        "{listed} sites in proven classes; {}",
+        match needed.is_empty() {
+            true => "none need another".to_owned(),
+            false => needed.join("; "),
+        }
+    ))
+}
+
+/// The registered step `id`.
+fn registered(id: &str) -> Result<&'static Step, String> {
+    all_steps()
+        .iter()
+        .find(|step| step.id == id)
+        .ok_or_else(|| format!("no step {id} is registered"))
+}
+
+/// The classes of typed `step` for `writer`, each with where its proof lives.
+fn writer_classes(step: &Step, writer: &str) -> Result<Vec<(TypeClass, ClassLayout)>, String> {
+    let widths = STEP_WIDTHS
+        .iter()
+        .find(|(name, _)| *name == writer)
+        .map(|(_, widths)| *widths)
+        .ok_or_else(|| format!("{writer} has no storage widths"))?;
+    let lowering =
+        |types: &[SnowflakeType]| step_lowering(writer, step.id, types).map(|(sql, _)| sql);
+    Ok(step_classes(step, &lowering, &widths)?
+        .into_iter()
+        .map(|class| {
+            let layout = class_layout(&class.key, &class.members);
+            (class, layout)
+        })
+        .collect())
+}
+
+/// A member's operand types, without its result.
+fn operand_types(member: &[(u8, u8)]) -> Vec<SnowflakeType> {
+    member[..member.len() - 1]
+        .iter()
+        .map(|&(precision, scale)| SnowflakeType::Number { precision, scale })
+        .collect()
+}
+
+/// `--types` text such as `8_2-10_0` as operand widths, or `None` when it is not that.
+fn type_tuple(text: &str) -> Option<Vec<(u8, u8)>> {
+    let mut tuple: Vec<(u8, u8)> = Vec::new();
+    for part in text.split('-') {
+        let (precision, scale) = part.split_once('_')?;
+        let (Ok(precision), Ok(scale)) = (precision.parse(), scale.parse()) else {
+            return None;
+        };
+        tuple.push((precision, scale));
+    }
+    Some(tuple)
+}
+
+/// Whether `class` has a tuple whose operand widths are `operands`.
+fn holds(class: &TypeClass, operands: &[(u8, u8)]) -> bool {
+    for tuple in &class.tuples {
+        if tuple[..tuple.len() - 1] == operands[..] {
+            return true;
+        }
+    }
+    false
+}
+
+/// Each of `tuples` by its site name.
+fn site_names(tuples: &BTreeSet<TypeTuple>) -> BTreeSet<String> {
+    let mut names: BTreeSet<String> = BTreeSet::new();
+    for tuple in tuples {
+        names.insert(site_name(tuple));
+    }
+    names
+}
+
+/// A tuple's operand types as a site names them: `number(8,2),number(10,0)`.
+fn site_name(tuple: &[(u8, u8)]) -> String {
+    tuple[..tuple.len() - 1]
+        .iter()
+        .map(|(precision, scale)| format!("number({precision},{scale})"))
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+/// The families of `types`, `number(8,2),number(10,0)`, each `number(p,s)`.
+fn split_families(types: &str) -> Vec<String> {
+    types
+        .split("),")
+        .map(|part| match part.ends_with(')') {
+            true => part.to_owned(),
+            false => format!("{part})"),
+        })
+        .collect()
 }

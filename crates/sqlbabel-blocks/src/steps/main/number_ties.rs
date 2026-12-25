@@ -4,7 +4,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::steps::_helpers::number_values::number_text;
 
-/// Rows of operand values of `types`, a pair of NUMBERs, whose exact result under step `id` (`snowflake.multiply` or `snowflake.divide`) is ±0.5 of the last digit of `result_scale`, so rounding half away from zero gives ±1 of that digit and rounding half to even gives 0; empty when no such row fits the operand types, or for another step.
+/// Rows of operand values of `types`, a pair of NUMBERs, whose exact result under step `id` (`snowflake.multiply` or `snowflake.divide`) is ±0.5 of the last digit of `result_scale`, so rounding half away from zero gives ±1 of that digit and rounding half to even gives 0: for a product 5 units times a power of ten, a·b = 5·10^(s1+s2-rs-1); for a quotient a power of ten over two, a/b = 5·10^(s1-s2-rs-1). Empty when no such row fits the operand types, or for another step.
 pub fn number_ties(
     id: &str,
     types: &[SnowflakeType],
@@ -30,9 +30,7 @@ pub fn number_ties(
         i32::from(s2),
         i32::from(result_scale),
     );
-    // Each pair of unscaled operand integers, before signs.
     let pair: Option<(u128, u128)> = match id {
-        // a·b = 5·10^(s1+s2-rs-1): 5 and a power of ten, either way round.
         "snowflake.multiply" => {
             let e = s1 + s2 - rs - 1;
             if e < 0 {
@@ -45,7 +43,6 @@ pub fn number_ties(
                 None
             }
         }
-        // a/b = 5·10^(s1-s2-rs-1): a = 10^(t+s1-s2-rs) over b = 2·10^t.
         "snowflake.divide" => (0..p2).find_map(|t| {
             let e = t + s1 - s2 - rs;
             (0..p1)

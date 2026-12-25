@@ -1,6 +1,4 @@
-//! How Databricks lowers the NUMBER steps, exactly at the result type Snowflake gives; `{left}`, `{right}` and `{guard.0}` stand for the operands and the zero-divisor message.
-//!
-//! Databricks keeps a sum exact and a product exact while its type fits 38 digits. Past that it drops scale, so a wide product, and every quotient, is computed on the operands' unscaled integers and rescaled by text.
+//! How Databricks lowers the NUMBER steps exactly at Snowflake's result type, with `{left}`, `{right}` and `{guard.0}` for the operands and zero-divisor message.
 
 use sqlbabel_blocks::steps::main::number_ties::number_ties;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
@@ -10,7 +8,7 @@ use crate::duckdb::conversion::models::DuckdbType;
 
 /// The most digits a Databricks DECIMAL holds.
 const DIGITS: u8 = 38;
-/// The scale Databricks keeps, at least, when it narrows a product or quotient type past 38 digits.
+/// The scale Databricks keeps when it narrows a product or quotient past 38 digits, so wider ones are computed on unscaled integers.
 const KEPT_SCALE: u8 = 6;
 /// The most digits a dividend may have for a quotient Databricks types with that kept scale and still holds.
 const DIVIDEND_DIGITS: u8 = 32;
@@ -108,7 +106,7 @@ pub(crate) fn number_lowering(
     };
     match id {
         "snowflake.add" | "snowflake.subtract" => {
-            let plus = id == "snowflake.add";
+            let plus = matches!(id, "snowflake.add");
             let operator = match (plus, variant == NumberVariant::SwappedSign) {
                 (true, false) | (false, true) => "+",
                 _ => "-",
@@ -130,7 +128,7 @@ pub(crate) fn number_lowering(
             };
             Some(cast(&product, target, variant))
         }
-        "snowflake.divide" => divide((p1, s1), (p2, s2), target, rs, variant),
+        "snowflake.divide" => divide([(p1, s1), (p2, s2)], target, rs, variant),
         _ => None,
     }
 }
@@ -167,8 +165,7 @@ fn scaled(sql: &str, scale: u8) -> String {
 
 /// `{left} / {right}` at result scale `rs` as `target`: the dividend's unscaled integer shifted to that scale, divided exactly by the divisor's, then rounded half away from zero on the remainder; a zero divisor raises. `None` when the shifted dividend passes the digits Databricks holds there.
 fn divide(
-    (p1, s1): (u8, u8),
-    (p2, s2): (u8, u8),
+    [(p1, s1), (p2, s2)]: [(u8, u8); 2],
     target: (u8, u8),
     rs: u8,
     variant: NumberVariant,

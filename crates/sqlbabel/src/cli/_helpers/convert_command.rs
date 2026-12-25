@@ -10,6 +10,7 @@ use sqlbabel_blocks::layout::main::layout_sql::layout_sql;
 use sqlbabel_blocks::macros::main::explain_helper::explain_helper;
 use sqlbabel_blocks::steps::main::rewritten::rewritten;
 use sqlbabel_blocks::steps::main::site_types::site_types;
+use sqlbabel_blocks::steps::models::StepSite;
 use sqlbabel_convert::snowflake::conversion::models::ConversionOptions;
 use sqlbabel_diagnostics::diagnostics::constants::{
     CODES, DIALECT_FUNCTION_OPERAND_HELP, DIALECT_TYPE_CONDITION_HELP, FUNCTION_OPERAND_HELP,
@@ -1737,9 +1738,7 @@ fn write_intermediate(
         .iter()
         .map(|(sql, sites)| {
             rewritten(sql, sites, |site| {
-                let families: Vec<String> =
-                    site.operands.iter().map(|o| o.family.clone()).collect();
-                step_lowering(&target, &site.step, &site_types(&families)).is_some()
+                step_lowering(&target, &site.step, &site_types(&site_families(site))).is_some()
             })
         })
         .collect::<Vec<_>>()
@@ -1764,4 +1763,12 @@ fn write_intermediate(
         .collect::<Vec<_>>()
         .join(";\n");
     writer_report(&writer, &program, steps)
+}
+
+/// The family of each operand of `site`, in order.
+fn site_families(site: &StepSite) -> Vec<String> {
+    site.operands
+        .iter()
+        .map(|operand| operand.family.clone())
+        .collect()
 }

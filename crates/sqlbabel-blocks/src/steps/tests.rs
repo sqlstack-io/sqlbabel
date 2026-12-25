@@ -10,5 +10,7 @@ mod test_number_ties;
 mod test_rewritten;
 #[path = "tests/test_sites.rs"]
 mod test_sites;
+#[path = "tests/test_step_classes.rs"]
+mod test_step_classes;
 #[path = "tests/test_types.rs"]
 mod test_types;

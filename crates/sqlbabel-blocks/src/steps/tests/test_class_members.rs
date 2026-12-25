@@ -1,8 +1,9 @@
 use std::collections::BTreeSet;
 
-use crate::steps::main::class_members::class_members;
-use crate::steps::models::{TypeTuple, WidthThresholds};
+use crate::steps::_helpers::classes::class_members;
+use crate::steps::models::WidthThresholds;
 use crate::steps::tests::test_types::ClassMembersTestCase;
+use crate::steps::types::TypeTuple;
 
 const NONE: WidthThresholds = WidthThresholds {
     precision: &[],
@@ -20,7 +21,7 @@ fn given_a_class_when_choosing_its_members_then_take_extremes_each_side_of_a_spa
                 precision: &[4],
                 scale: &[],
             },
-            expected: vec![(2, 0), (4, 1), (5, 1), (8, 8)],
+            expected_members: vec![(2, 0), (4, 1), (5, 1), (8, 8)],
         },
         ClassMembersTestCase {
             description: "a width the class does not span adds nothing",
@@ -29,7 +30,7 @@ fn given_a_class_when_choosing_its_members_then_take_extremes_each_side_of_a_spa
                 precision: &[10],
                 scale: &[],
             },
-            expected: vec![(2, 0), (8, 8)],
+            expected_members: vec![(2, 0), (8, 8)],
         },
         ClassMembersTestCase {
             description: "a scale width takes the nearest scale on each side, not the least tuple past it",
@@ -38,21 +39,23 @@ fn given_a_class_when_choosing_its_members_then_take_extremes_each_side_of_a_spa
                 precision: &[],
                 scale: &[9],
             },
-            expected: vec![(10, 8), (12, 9), (14, 10), (38, 20)],
+            expected_members: vec![(10, 8), (12, 9), (14, 10), (38, 20)],
         },
         ClassMembersTestCase {
             description: "an equality the class holds gets a member where it holds and one where it fails",
             tuples: vec![(2, 0), (5, 5), (6, 1), (9, 7)],
             widths: NONE,
-            expected: vec![(2, 0), (5, 5), (9, 7)],
+            expected_members: vec![(2, 0), (5, 5), (9, 7)],
         },
     ];
     for test_case in test_cases {
         let tuples: BTreeSet<TypeTuple> = test_case.tuples.iter().map(|t| vec![*t]).collect();
-        let expected: Vec<TypeTuple> = test_case.expected.iter().map(|t| vec![*t]).collect();
+        let members: Vec<(u8, u8)> = class_members(&tuples, &test_case.widths)
+            .into_iter()
+            .map(|member| member[0])
+            .collect();
         assert_eq!(
-            class_members(&tuples, &test_case.widths),
-            expected,
+            members, test_case.expected_members,
             "{}",
             test_case.description
         );

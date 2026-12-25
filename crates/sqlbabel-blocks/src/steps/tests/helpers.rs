@@ -90,3 +90,23 @@ pub(crate) fn contains_site(log: &ProvenanceLog, needle: &str) -> String {
     let site = marked("snowflake.array_contains", &[needle, "a"], &[], log).expect("registered");
     format!("SELECT {site} AS r")
 }
+
+/// A writer that stores a left NUMBER operand past 18 digits another way and refuses a left scale past 30.
+pub(crate) fn split_writer(
+    types: &[sqlbabel_semantics::snowflake::typing::models::SnowflakeType],
+) -> Option<String> {
+    let sqlbabel_semantics::snowflake::typing::models::SnowflakeType::Number { precision, scale } =
+        *types.first()?
+    else {
+        return None;
+    };
+    let lowerings = ["{left} * {right}", "CAST({left} AS WIDE) * {right}"];
+    (scale <= 30).then(|| lowerings[usize::from(precision > 18)].to_owned())
+}
+
+/// A writer of one structure over every NUMBER operand.
+pub(crate) fn uniform_writer(
+    _types: &[sqlbabel_semantics::snowflake::typing::models::SnowflakeType],
+) -> Option<String> {
+    Some("{left} * {right}".to_owned())
+}

@@ -101,7 +101,7 @@ pub(super) fn step_call(
 
 /// The Databricks column type holding an operand of `family`, or why Databricks cannot take one yet.
 fn column_type(family: &str) -> Result<String, String> {
-    if family == "variant" {
+    if matches!(family, "variant") {
         return Ok("STRING".to_owned());
     }
     match family

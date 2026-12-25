@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 use crate::steps::_helpers::hashes::receipt_sha256;
 use crate::steps::_helpers::proven::proven;
 use crate::steps::constants::RECEIPT_FORMAT;
-use crate::steps::models::{Mutation, StepLowering, StepReceipt};
+use crate::steps::models::{CurrentSteps, Mutation, StepClass, StepLowering, StepReceipt};
 
 /// The step and writer every test proof is for.
 const PROVEN: (&str, &str) = ("test.pair", "clickhouse");
@@ -154,4 +154,39 @@ pub(crate) fn changed_guards(_writer: &str, _step: &str) -> Option<StepLowering>
         )]),
         ..lowered("a / b")
     })
+}
+
+/// The current steps, all of fixed types, whose writers lower them as `lowering` does.
+pub(crate) fn fixed(lowering: fn(&str, &str) -> Option<StepLowering>) -> CurrentSteps {
+    CurrentSteps {
+        lowering,
+        classes: |_, _| Ok(None),
+    }
+}
+
+pub(crate) const CLASS_KEY_SHA256: &str =
+    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+/// A writer with one class of `test.typed`, whose one member is NUMBER(8,2) and NUMBER(10,0).
+pub(crate) fn one_class(_writer: &str, step: &str) -> Result<Option<Vec<StepClass>>, String> {
+    Ok(matches!(step, "test.typed").then(|| {
+        vec![StepClass {
+            key_sha256: CLASS_KEY_SHA256.to_owned(),
+            members: vec![(
+                vec![(8, 2), (10, 0), (19, 8)],
+                StepLowering {
+                    writer: "a / b".to_owned(),
+                    settings: std::collections::BTreeMap::new(),
+                    duckdb: "a / b".to_owned(),
+                    guards: std::collections::BTreeMap::new(),
+                },
+            )],
+            sites: ["number(8,2),number(10,0)".to_owned()].into(),
+        }]
+    }))
+}
+
+/// A writer that lowers no tuple of `test.typed`.
+pub(crate) fn no_class(_writer: &str, step: &str) -> Result<Option<Vec<StepClass>>, String> {
+    Ok((step == "test.typed").then(Vec::new))
 }

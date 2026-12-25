@@ -11,10 +11,10 @@ pub fn site_types(families: &[String]) -> Vec<SnowflakeType> {
                 .strip_prefix("number(")?
                 .strip_suffix(')')?
                 .split_once(',')?;
-            Some(SnowflakeType::Number {
-                precision: precision.parse().ok()?,
-                scale: scale.parse().ok()?,
-            })
+            let (Ok(precision), Ok(scale)) = (precision.parse::<u8>(), scale.parse::<u8>()) else {
+                return None;
+            };
+            Some(SnowflakeType::Number { precision, scale })
         })
         .collect()
 }
