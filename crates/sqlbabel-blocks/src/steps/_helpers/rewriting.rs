@@ -13,11 +13,11 @@ use crate::steps::constants::STEP_CALL;
 use crate::steps::main::all_steps::all_steps;
 use crate::steps::models::StepSite;
 
-/// One span of a site the writer lowers: its step id, the span, the first span of each operand inside it, and each of the step's guard messages as the span's own raise writes it, still quoted for SQL.
+/// One span of a site the writer lowers: its step id, the span, the first span of each operand inside it with the DECIMAL type a NUMBER operand is cast to, and each of the step's guard messages as the span's own raise writes it, still quoted for SQL.
 pub(crate) struct Occurrence {
     step: String,
     span: Range<usize>,
-    operands: Vec<Range<usize>>,
+    operands: Vec<(Range<usize>, Option<String>)>,
     guards: Vec<String>,
 }
 
@@ -31,15 +31,17 @@ pub(crate) fn occurrences(
     for site in sites.iter().filter(|site| lowers(site)) {
         let guards: Vec<&str> = guard_messages(&site.step);
         for span in &site.spans {
-            let operands: Option<Vec<Range<usize>>> = site
+            let operands: Option<Vec<(Range<usize>, Option<String>)>> = site
                 .operands
                 .iter()
-                .map(|operand| inside(&operand.spans, span))
+                .map(|operand| Some((inside(&operand.spans, span)?, decimal(&operand.family))))
                 .collect();
             let Some(operands) = operands else {
                 continue;
             };
-            let raised: Vec<&str> = own_raises(sql, span, &operands);
+            let ranges: Vec<Range<usize>> =
+                operands.iter().map(|(range, _)| range.clone()).collect();
+            let raised: Vec<&str> = own_raises(sql, span, &ranges);
             let messages: Option<Vec<String>> = guards
                 .iter()
                 .map(|guard| raised_message(&raised, guard))
@@ -116,6 +118,12 @@ fn unidentified(message: &str) -> String {
     }
 }
 
+/// The DECIMAL type an operand of `family` `number(p,s)` is cast to in a step call, so the writer lowers the very type class the site names; `None` for another family.
+fn decimal(family: &str) -> Option<String> {
+    let numbers = family.strip_prefix("number(")?.strip_suffix(')')?;
+    Some(format!("DECIMAL({numbers})"))
+}
+
 /// The first of `spans` inside `outer`.
 fn inside(spans: &[Range<usize>], outer: &Range<usize>) -> Option<Range<usize>> {
     spans
@@ -135,8 +143,12 @@ pub(crate) fn rendered(sql: &str, range: Range<usize>, found: &[Occurrence]) -> 
         }
         text.push_str(&sql[at..span.start]);
         let mut arguments: Vec<String> = vec![format!("'{}'", occurrence.step)];
-        for operand in &occurrence.operands {
-            arguments.push(rendered(sql, operand.clone(), found));
+        for (operand, cast) in &occurrence.operands {
+            let value = rendered(sql, operand.clone(), found);
+            arguments.push(match cast {
+                Some(ty) => format!("CAST({value} AS {ty})"),
+                None => value,
+            });
         }
         arguments.extend(
             occurrence

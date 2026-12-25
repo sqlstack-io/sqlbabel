@@ -202,7 +202,10 @@ fn divide(
     let quotient = cast(&scaled(&rounded, rs), target, variant);
     let zero = match variant {
         NumberVariant::UnguardedZero => "NULL".to_owned(),
-        _ => "CAST(RAISE_ERROR({guard.0}) AS DECIMAL(38,0))".to_owned(),
+        _ => format!(
+            "CAST(RAISE_ERROR({{guard.0}}) AS DECIMAL({},{}))",
+            target.0, target.1
+        ),
     };
     Some(format!(
         "CASE WHEN {{left}} IS NULL OR {{right}} IS NULL THEN NULL WHEN {{right}} = 0 THEN {zero} ELSE {quotient} END"
