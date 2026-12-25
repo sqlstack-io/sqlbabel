@@ -292,3 +292,4 @@ class ProvenStepsTestCase:
     pins: dict[str, dict[str, str]]
     proofs: tuple[str, ...]
     expected_steps: frozenset[str]
+    refusals: str = ""
