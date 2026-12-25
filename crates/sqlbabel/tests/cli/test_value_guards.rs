@@ -383,3 +383,32 @@ fn given_nanoseconds_read_as_a_timestamp_ltz_when_running_then_they_raise() {
         );
     }
 }
+
+#[test]
+fn given_a_typed_number_step_the_databricks_writer_cannot_lower_in_place_when_converting_then_the_unstepped_program_converts()
+ {
+    let test_cases = [
+        ConvertTestCase {
+            description: "Snowflake's COUNT(*) * 2 in a QUALIFY majority filter reaches Databricks",
+            sql: "WITH input AS ( SELECT 1 AS ordinal, CAST('a' AS VARCHAR) AS g, CAST('x' AS VARCHAR) AS h, CAST(1 AS NUMBER(10,0)) AS n UNION ALL SELECT 2 AS ordinal, CAST('a' AS VARCHAR) AS g, CAST('x' AS VARCHAR) AS h, CAST(2 AS NUMBER(10,0)) AS n UNION ALL SELECT 3 AS ordinal, CAST('a' AS VARCHAR) AS g, CAST('y' AS VARCHAR) AS h, CAST(3 AS NUMBER(10,0)) AS n UNION ALL SELECT 4 AS ordinal, CAST('b' AS VARCHAR) AS g, CAST('x' AS VARCHAR) AS h, CAST(4 AS NUMBER(10,0)) AS n UNION ALL SELECT 5 AS ordinal, CAST('b' AS VARCHAR) AS g, CAST('z' AS VARCHAR) AS h, CAST(NULL AS NUMBER(10,0)) AS n UNION ALL SELECT 6 AS ordinal, CAST('b' AS VARCHAR) AS g, CAST('z' AS VARCHAR) AS h, CAST(6 AS NUMBER(10,0)) AS n UNION ALL SELECT 7 AS ordinal, CAST('b' AS VARCHAR) AS g, CAST('z' AS VARCHAR) AS h, CAST(7 AS NUMBER(10,0)) AS n ) SELECT g, h, COUNT(*) AS c, SUM(COUNT(*)) OVER (PARTITION BY g) AS t, RANK() OVER (PARTITION BY g ORDER BY SUM(n) DESC NULLS LAST) AS r, MAX(SUM(n)) OVER () AS m FROM input GROUP BY g, h QUALIFY COUNT(*) * 2 > SUM(COUNT(*)) OVER (PARTITION BY g) OR COUNT(*) = 1 ORDER BY g, h",
+            flags: &["--dialect", "snowflake", "--target", "databricks"],
+            mention: "sqlbabel convert: done, converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "Snowflake's RATIO_TO_REPORT over NUMBER reaches Databricks with its divide inside the window expression",
+            sql: "WITH input AS ( SELECT 1 AS ordinal, CAST('a' AS VARCHAR) AS g, CAST(10.00 AS NUMBER(18,2)) AS x, CAST('p' AS VARCHAR) AS k UNION ALL SELECT 2 AS ordinal, CAST('a' AS VARCHAR) AS g, CAST(10.00 AS NUMBER(18,2)) AS x, CAST('q' AS VARCHAR) AS k UNION ALL SELECT 3 AS ordinal, CAST('a' AS VARCHAR) AS g, CAST(10.00 AS NUMBER(18,2)) AS x, CAST('r' AS VARCHAR) AS k UNION ALL SELECT 4 AS ordinal, CAST('b' AS VARCHAR) AS g, CAST(-5.50 AS NUMBER(18,2)) AS x, CAST('s' AS VARCHAR) AS k UNION ALL SELECT 5 AS ordinal, CAST('b' AS VARCHAR) AS g, CAST(16.50 AS NUMBER(18,2)) AS x, CAST('t' AS VARCHAR) AS k ) SELECT k, RATIO_TO_REPORT(x) OVER (PARTITION BY g) AS r, ROUND(RATIO_TO_REPORT(x) OVER (PARTITION BY g), 4) AS r4 FROM input",
+            flags: &["--dialect", "snowflake", "--target", "databricks"],
+            mention: "sqlbabel convert: done, converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+    }
+}

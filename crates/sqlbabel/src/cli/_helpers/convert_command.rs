@@ -1749,20 +1749,25 @@ fn write_intermediate(
         .map(|(sql, _)| sql.as_str())
         .collect::<Vec<_>>()
         .join(";\n");
-    let steps = lowered != unchanged;
-    let query = match steps {
-        true => &lowered,
-        false => &reader.sql,
-    };
-    let program = reader
+    if lowered != unchanged {
+        let stepped = writer_report(&writer, &writer_program(reader, &lowered), true)?;
+        if stepped.converted {
+            return Ok(stepped);
+        }
+    }
+    writer_report(&writer, &writer_program(reader, &reader.sql), false)
+}
+
+/// The DuckDB program a writer converts: the reader's setup and macros, then `query`.
+fn writer_program(reader: &ConvertReport, query: &str) -> String {
+    reader
         .setup
         .iter()
         .chain(&reader.macros)
-        .chain([query])
         .map(String::as_str)
+        .chain([query])
         .collect::<Vec<_>>()
-        .join(";\n");
-    writer_report(&writer, &program, steps)
+        .join(";\n")
 }
 
 /// The family of each operand of `site`, in order.
