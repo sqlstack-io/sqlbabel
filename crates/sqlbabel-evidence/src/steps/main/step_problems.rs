@@ -39,7 +39,7 @@ pub fn step_problems(
                     problems.extend(typed_problems(
                         &dir.join(step),
                         (step, writer),
-                        &classes,
+                        (&classes, &(current.listed)(writer, step)),
                         state,
                     ));
                 }

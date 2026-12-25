@@ -9,6 +9,7 @@ use sqlbabel_blocks::steps::main::step_classes::step_classes;
 use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes, TypeClass};
 use sqlbabel_blocks::steps::types::TypeTuple;
 use sqlbabel_convert::duckdb::analysis::main::step_lowering::step_lowering;
+use sqlbabel_convert::duckdb::analysis::main::proven_classes::proven_classes;
 use sqlbabel_convert::duckdb::analysis::main::step_mutations::step_mutations;
 use sqlbabel_convert::duckdb::analysis::main::step_script::step_script;
 use sqlbabel_convert::duckdb::conversion::models::StepInputs;
@@ -834,6 +835,7 @@ fn checked_steps(evidence: Option<&Path>) -> Result<String, Vec<String>> {
     let current = CurrentSteps {
         lowering: current_lowering,
         classes: current_classes,
+        listed: proven_classes,
     };
     let problems: Vec<String> = step_problems(evidence, (&ids, STEP_WRITERS), &current);
     if !problems.is_empty() {

@@ -47,11 +47,11 @@ fn lowering_problem(receipt: &StepReceipt, current: &StepLowering) -> Option<&'s
     }
 }
 
-/// What keeps typed `step` from being proven or refused for `writer`, whose type classes are now `classes`, in its proof directory `dir`.
+/// What keeps typed `step` from being proven or refused for `writer`, whose type classes are now `classes` and which lists the classes in `listed` as proven, in its proof directory `dir`.
 pub(crate) fn typed_problems(
     dir: &Path,
     (step, writer): (&str, &str),
-    classes: &[StepClass],
+    (classes, listed): (&[StepClass], &[String]),
     (is_refused, has_proof): (bool, bool),
 ) -> Vec<String> {
     match (is_refused, has_proof) {
@@ -70,6 +70,16 @@ pub(crate) fn typed_problems(
     let mut problems: Vec<String> = Vec::new();
     let named = |class: &StepClass| class_dir(&class.key_sha256);
     let present = proof_dirs(dir);
+    for name in present.iter().filter(|name| !listed.contains(name)) {
+        problems.push(format!(
+            "{writer}: {step}: class {name} has a proof directory the writer does not list"
+        ));
+    }
+    for name in listed.iter().filter(|name| !present.contains(*name)) {
+        problems.push(format!(
+            "{writer}: {step}: the writer lists class {name}, which has no proof"
+        ));
+    }
     for name in &present {
         let Some(class) = classes.iter().find(|class| named(class) == *name) else {
             problems.push(format!(

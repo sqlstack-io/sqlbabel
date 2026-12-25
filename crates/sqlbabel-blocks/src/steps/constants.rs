@@ -42,3 +42,5 @@ pub const STEP_WIDTHS: &[(&str, crate::steps::models::WidthThresholds)] = &[
 ];
 /// The most digits a NUMBER holds.
 pub const NUMBER_DIGITS: u8 = 38;
+/// How many hex digits of a type class key's SHA-256 name the class's proof directory.
+pub const CLASS_DIR_DIGITS: usize = 16;

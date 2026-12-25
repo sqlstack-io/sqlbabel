@@ -204,6 +204,8 @@ fn given_typed_step_evidence_when_checking_then_each_class_directory_must_be_cur
                 "{}",
             )],
             expected_problems: vec![
+                "databricks: test.typed: class ffffffffffffffff has a proof directory the writer does not list",
+                "databricks: test.typed: the writer lists class 0123456789abcdef, which has no proof",
                 "databricks: test.typed: class ffffffffffffffff is not one of the step's current classes",
             ],
         },
@@ -230,6 +232,8 @@ fn given_typed_step_evidence_when_checking_then_each_class_directory_must_be_cur
                 ),
             ],
             expected_problems: vec![
+                "databricks: test.typed: class other has a proof directory the writer does not list",
+                "databricks: test.typed: the writer lists class 0123456789abcdef, which has no proof",
                 "databricks: test.typed: class other is not one of the step's current classes",
                 "databricks: test.typed: sites.jsonl puts number(8,2),number(10,0) in class other, not its current one",
                 "databricks: test.typed: sites.jsonl puts number(38,0),number(38,0) in class 0123456789abcdef, not its current one",
@@ -247,6 +251,7 @@ fn given_typed_step_evidence_when_checking_then_each_class_directory_must_be_cur
         let current = CurrentSteps {
             lowering: no_lowering,
             classes: test_case.classes,
+            listed: |_, _| vec!["0123456789abcdef".to_owned()],
         };
         let problems = step_problems(
             evidence.path(),

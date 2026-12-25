@@ -2,6 +2,7 @@
 
 pub mod all_steps;
 pub mod block_lowering;
+pub mod class_dir;
 pub mod marked;
 pub mod marked_as;
 pub mod number_inputs;
