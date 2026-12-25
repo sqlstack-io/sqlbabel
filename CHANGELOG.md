@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.151.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.150.0...v0.151.0) (2026-12-25)
+
+
+### Features
+
+* **compatibility:** credit the Databricks route for cases whose reader lowers named steps ([#1021](https://github.com/sqlstack-io/sqlbabel/issues/1021)) ([cf315b0](https://github.com/sqlstack-io/sqlbabel/commit/cf315b094a1a40edb6662d582be768e5b5e47eb2))
+
 ## [0.150.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.149.1...v0.150.0) (2026-12-25)
 
 
