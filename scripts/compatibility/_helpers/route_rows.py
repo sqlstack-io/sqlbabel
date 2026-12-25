@@ -250,6 +250,14 @@ def _single_key(pairs: list[tuple]) -> Row:
     return dict(pairs)
 
 
+def _sorted_object(pairs: list[tuple]) -> Row:
+    """Snowflake sorts object keys: unsorted, repeated or non-ASCII keys are unproved."""
+    keys: list[str] = [key for key, _ in pairs]
+    if keys != sorted(set(keys)) or not all(key.isascii() for key in keys):
+        raise InputMismatch("object key order is unproved")
+    return dict(pairs)
+
+
 def _unsupported_number(text: str) -> None:
     raise InputMismatch(f"unsupported object number: {text}")
 
@@ -260,7 +268,7 @@ def _cell(*, value: object, kind: str) -> object:
     if kind == OBJECT_OUTPUT:
         document: object = json.loads(
             str(value),
-            object_pairs_hook=_single_key,
+            object_pairs_hook=_sorted_object,
             parse_float=_unsupported_number,
             parse_constant=_unsupported_number,
         )

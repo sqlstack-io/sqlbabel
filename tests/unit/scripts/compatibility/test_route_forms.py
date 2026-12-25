@@ -35,10 +35,12 @@ from scripts.compatibility.constants import (
     SORTED_KEYS_TAIL,
     SUPPLEMENT,
 )
+from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
     ClickhouseNanTestCase,
     RouteArrayTestCase,
+    RouteCellRefusalTestCase,
     RouteCellTestCase,
     RouteDifferenceTestCase,
     RouteErroredSiteTestCase,
@@ -65,6 +67,7 @@ from tests.unit.scripts.compatibility._test_types import (
 
 ENTRIES: str = '[{"key":"a","value":1},{"key":"b","value":null}]'
 SITE: str = "0123456789ab"
+KEY_ORDER: str = "object key order is unproved"
 WHOLE: str = "CAST(CAST({} AS DECIMAL(1,0)) AS DECIMAL(38,0))"
 TWO: str = "CAST('02' AS DECIMAL(38,0))"
 
@@ -820,6 +823,10 @@ def test_given_singleton_text_when_closing_sites_then_require_the_exact_path(
     (
         RouteCellTestCase("nested layout", "OBJECT", '{"a": {"b": [1]}}', '{"a":{"b":[1]}}', True),
         RouteCellTestCase("nested boolean", "OBJECT", '{"a":[1]}', '{"a":[true]}', False),
+        RouteCellTestCase(
+            "sorted keys", "OBJECT", '{"B":1,"a":{"x":2,"y":3}}', '{"B":1,"a":{"x":2,"y":3}}', True
+        ),
+        RouteCellTestCase("sorted key value", "OBJECT", '{"a":1,"b":2}', '{"a":1,"b":3}', False),
         RouteCellTestCase("components", "VECTOR", (1, 2.5), '["1.0","2.5"]', True),
         RouteCellTestCase("short", "VECTOR", (1, 2.5), '["1.0"]', False),
         RouteCellTestCase("order", "VECTOR", (1, 2.5), '["2.5","1"]', False),
@@ -853,6 +860,26 @@ def test_given_nested_results_when_comparing_then_preserve_width_order_and_types
     left: object = _cell(value=test_case.source, kind=test_case.kind)
     right: object = _cell(value=test_case.target, kind=test_case.kind)
     assert (left == right) is test_case.expected_equal
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteCellRefusalTestCase("unsorted Databricks text", "OBJECT", '{"b":2,"a":1}', KEY_ORDER),
+        RouteCellRefusalTestCase(
+            "unsorted Snowflake value", "OBJECT", '{"b": 2, "a": 1}', KEY_ORDER
+        ),
+        RouteCellRefusalTestCase("nested unsorted", "OBJECT", '{"a":{"y":2,"x":1}}', KEY_ORDER),
+        RouteCellRefusalTestCase("duplicate key", "OBJECT", '{"a":1,"a":1}', KEY_ORDER),
+        RouteCellRefusalTestCase("non-ASCII key", "OBJECT", '{"a":1,"\u00e9":2}', KEY_ORDER),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_object_keys_not_unique_ascii_and_sorted_when_comparing_then_refuse(
+    test_case: RouteCellRefusalTestCase,
+) -> None:
+    with pytest.raises(InputMismatch, match=test_case.expected_error):
+        _cell(value=test_case.value, kind=test_case.kind)
 
 
 @pytest.mark.parametrize(
