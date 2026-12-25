@@ -76,7 +76,7 @@ pub(crate) const DIVIDE: Step = Step {
     result: quotient_type,
     guards: &[Guard {
         name: "zero divisor",
-        raises: "Division by zero",
+        raises: "sqlbabel:100051#?: Division by zero",
         discharge: Discharge::Never,
     }],
     properties: EXACT,
