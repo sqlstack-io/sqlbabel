@@ -67,6 +67,25 @@ fn given_step_proofs_arguments_when_running_then_each_mode_reports_its_outcome()
             expected_duckdb: vec![],
         },
         StepProofsTestCase {
+            description: "proving over VARIANT text no reader holds, a number DuckDB reprints",
+            arguments: &[
+                "prove",
+                "--step",
+                "snowflake.array_size",
+                "--writer",
+                "clickhouse",
+                "--inputs",
+                "respelled.jsonl",
+                "--mutations",
+                "mutations.toml",
+                "--out",
+                "proof",
+            ],
+            expected_exit: Some(1),
+            expected_mention: "input row 2: array is not VARIANT text as a reader holds it; DuckDB writes it [100000.0]",
+            expected_duckdb: vec![],
+        },
+        StepProofsTestCase {
             description: "proving ARRAY_SIZE for ClickHouse runs one DuckDB version: NULL for SQL NULL, JSON null, objects and text",
             arguments: PROVE,
             expected_exit: Some(0),
@@ -78,6 +97,11 @@ fn given_step_proofs_arguments_when_running_then_each_mode_reports_its_outcome()
         let dir = tempfile::tempdir().expect("temporary directory");
         std::fs::write(dir.path().join("inputs.jsonl"), INPUTS).expect("inputs");
         std::fs::write(dir.path().join("mutations.toml"), MUTATIONS).expect("mutations");
+        std::fs::write(
+            dir.path().join("respelled.jsonl"),
+            "[\"[1]\"]\n[\"[1E5]\"]\n",
+        )
+        .expect("respelled inputs");
         let output = Command::new(env!("CARGO_BIN_EXE_sqlbabel"))
             .arg("step-proofs")
             .args(test_case.arguments)
@@ -131,6 +155,13 @@ fn given_a_step_site_when_converting_through_duckdb_then_only_the_writer_sees_th
             query: ARRAY_SIZE_QUERY,
             target: "bigquery",
             expected_stdout: "SELECT CAST(ARRAY_LENGTH(JSON_QUERY_ARRAY(PARSE_JSON(('[1,2,3]'), wide_number_mode => 'round'))) AS NUMERIC) AS N",
+            expected_mention: "converted",
+        },
+        ThroughDuckdbTestCase {
+            description: "Databricks writes a VARIANT output column the same through the output step's call as through its helper",
+            query: "SELECT MAP_ENTRIES(MAP_CONSTRUCT('a', 7)) AS one",
+            target: "databricks",
+            expected_stdout: "SELECT TO_JSON(MAP_ENTRIES(MAP('a', CAST(CAST(CAST('7' AS INT) AS DECIMAL(1,0)) AS DECIMAL(38,0)))), MAP('ignoreNullFields', 'false')) AS `ONE`",
             expected_mention: "converted",
         },
         ThroughDuckdbTestCase {

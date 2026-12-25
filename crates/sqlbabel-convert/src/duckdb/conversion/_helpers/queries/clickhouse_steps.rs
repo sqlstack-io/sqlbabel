@@ -28,6 +28,9 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
         "snowflake.array_contains" => Some(
             "multiIf({array} IS NULL OR {value} IS NULL, NULL, NOT startsWith({array}, '['), toBool(throwIf(1, {guard.0})), JSONType(assumeNotNull({value})) IN ('Object', 'Array', 'Double') OR arrayExists(i -> JSONType(assumeNotNull({array}), i) = 'Double' AND NOT (JSONExtractFloat(assumeNotNull({array}), i) != trunc(JSONExtractFloat(assumeNotNull({array}), i)) AND abs(JSONExtractFloat(assumeNotNull({array}), i)) >= 1e-6), range(1, JSONLength(assumeNotNull({array})) + 1)), toBool(throwIf(1, {guard.1})), has(arrayMap(i -> tuple(JSONType(assumeNotNull({array}), i), if(JSONType(assumeNotNull({array}), i) = 'String', JSONExtractString(assumeNotNull({array}), i), JSONExtractRaw(assumeNotNull({array}), i))), range(1, JSONLength(assumeNotNull({array})) + 1)), tuple(JSONType(assumeNotNull({value})), if(JSONType(assumeNotNull({value})) = 'String', JSONExtractString(assumeNotNull({value})), JSONExtractRaw(assumeNotNull({value}))))))",
         ),
+        "snowflake.json_output" => Some(
+            r#"if({value} IS NULL, NULL, arrayMap(v -> arrayMap(a -> arrayMap(o -> if(throwIf(o != v AND arrayExists((x, k) -> k % 2 = 1 AND match(x, '^-?[0-9]') AND if(match(x, '^-?[0-9]+$'), coalesce(toInt128OrNull(x) NOT BETWEEN toInt128('-9223372036854775808') AND toInt128('18446744073709551615'), 1), coalesce(isInfinite(toFloat64OrNull(x)), 1)), a, range(length(a))), {guard.0}) = 0, CASE WHEN position(o, '\\u00') = 0 AND position(o, char(127)) = 0 THEN o ELSE replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(o, char(127), '\\u007f'), '\\\\', char(1)), '\\u000A', '\\u000a'), '\\u000B', '\\u000b'), '\\u000C', '\\u000c'), '\\u000D', '\\u000d'), '\\u000E', '\\u000e'), '\\u000F', '\\u000f'), '\\u001A', '\\u001a'), '\\u001B', '\\u001b'), '\\u001C', '\\u001c'), '\\u001D', '\\u001d'), '\\u001E', '\\u001e'), '\\u001F', '\\u001f'), char(1), '\\\\') END, ''), [if(NOT (startsWith(v, '{') OR startsWith(v, '[')), v, arrayMap(r -> arrayStringConcat(arrayMap((y, j) -> if(j % 2 = 0, y, a[toUInt32(extract(y, '([0-9]+)"$')) + 1]), r, range(length(r)))), [splitByChar(char(1), replaceRegexpAll(arrayMap(t -> substring(t, 6, length(t) - 6), [toJSONString(CAST(concat('{"r":', arrayStringConcat(arrayMap((x, k) -> multiIf(k % 2 = 0, x, startsWith(a[k + 2], ':'), concat('"K', hex(JSONExtractString(x)), '!', toString(k), '"'), concat('"V', toString(k), '"')), a, range(length(a)))), '}') AS JSON))])[1], '("[KV][^"]*")', concat(char(1), '\\1', char(1))))])[1])])[1], [splitByChar(char(1), replaceRegexpAll(v, '("(?:[^"\\\\]|\\\\.)*"|-?[0-9][-+.0-9eE]*|true|false|null|\\{\\})', concat(char(1), '\\1', char(1))))])[1], [assumeNotNull({value})])[1])"#,
+        ),
         _ => None,
     }
     .map(str::to_owned)
@@ -52,6 +55,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
             scale: 0,
         }),
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
+        "snowflake.json_output" => Some(DuckdbType::Json),
         _ => None,
     }
 }

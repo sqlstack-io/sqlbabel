@@ -65,7 +65,7 @@ use crate::analysis::main::builtin_failure_modes::builtin_failure_modes;
 use crate::analysis::main::check_equivalence_cases::check_equivalence_cases;
 use crate::analysis::models::PipelineConverter;
 use crate::cli::_helpers::evidence::{Evidence, load_evidence, reverse_target};
-use crate::cli::constants::{STEP_RUN_FILE, STEP_WRITER_QUERY_FILE};
+use crate::cli::constants::{STEP_RUN_FILE, STEP_WRITER_QUERY_FILE, VARIANT_FAMILY};
 use crate::cli::models::{
     CompareArguments, Comparison, CoverageArguments, EvidencePaths, MutationsFile, StepProofAction,
     StepProofsArguments, StepProveArguments, StepProveClassArguments, StepSealArguments,
@@ -947,6 +947,16 @@ pub(crate) fn written(plan: &ProofPlan<'_>, out: &Path) -> Result<String, String
             step.id
         ));
     }
+    let labelled =
+        rows.iter()
+            .enumerate()
+            .map(|(k, row)| (format!("input row {}", k + 1), row.as_slice()))
+            .chain(
+                guard_rows.iter().enumerate().map(|(k, guard_row)| {
+                    (format!("guard row {}", k + 1), guard_row.row.as_slice())
+                }),
+            );
+    held_text(&named, labelled)?;
     std::fs::create_dir_all(out).map_err(|error| error.to_string())?;
     write_text(out, INPUTS_FILE, &plan.inputs)?;
     write_text(out, LOWERING_FILE, &lowering)?;
@@ -1094,7 +1104,33 @@ fn input_rows(text: &str, operands: usize) -> Result<Vec<Vec<Option<String>>>, S
     Ok(rows)
 }
 
-/// A DuckDB literal of an operand value of `family` as the reader holds it.
+/// Refuses a row whose VARIANT operand is not JSON text as DuckDB's `json()` writes it, the only text a reader holds: its parsers raise on every spelling DuckDB would reprint, so a proof over other text would prove values no conversion computes.
+fn held_text<'a>(
+    operands: &[(&str, &str)],
+    rows: impl Iterator<Item = (String, &'a [Option<String>])>,
+) -> Result<(), String> {
+    let db = duckdb::Connection::open_in_memory().map_err(|error| error.to_string())?;
+    let mut statement = db
+        .prepare("SELECT CAST(json(?) AS VARCHAR)")
+        .map_err(|error| error.to_string())?;
+    for (label, row) in rows {
+        for ((name, family), value) in operands.iter().zip(row) {
+            let (true, Some(value)) = (*family == VARIANT_FAMILY, value) else {
+                continue;
+            };
+            let written: String = statement
+                .query_row([value], |result| result.get(0))
+                .map_err(|error| format!("{label}: {name} is not JSON: {error}"))?;
+            if written != *value {
+                return Err(format!(
+                    "{label}: {name} is not VARIANT text as a reader holds it; DuckDB writes it {written}"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
     let Some(value) = value else {
         return Ok("NULL".to_owned());
@@ -1158,6 +1194,10 @@ fn duckdb_values(
     let version: String = db
         .query_row("SELECT version()", [], |row| row.get(0))
         .map_err(|error| error.to_string())?;
+    for helper in helper_statements(&[&query]) {
+        db.execute_batch(&helper)
+            .map_err(|error| error.to_string())?;
+    }
     let mut statement = db.prepare(&query).map_err(|error| error.to_string())?;
     let results: Vec<Option<String>> = statement
         .query_map([], |row| row.get(0))

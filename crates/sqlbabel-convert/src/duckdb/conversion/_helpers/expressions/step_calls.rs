@@ -28,6 +28,9 @@ pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String>
         "snowflake.array_contains" => Some(
             "CASE WHEN {array} IS NULL OR {value} IS NULL THEN NULL WHEN NOT STARTS_WITH({array}, '[') THEN ERROR({guard.0}) WHEN STARTS_WITH({value}, '{') OR STARTS_WITH({value}, '[') OR (REGEXP_CONTAINS({value}, r'^-?[0-9]') AND (REGEXP_CONTAINS({value}, r'[.eE]') OR COALESCE(SAFE_CAST({value} AS BIGNUMERIC) NOT BETWEEN BIGNUMERIC '-9223372036854775808' AND BIGNUMERIC '18446744073709551615', TRUE))) OR EXISTS(SELECT 1 FROM UNNEST(JSON_QUERY_ARRAY({array})) AS e WHERE (REGEXP_CONTAINS(e, r'^-?[0-9]') AND (REGEXP_CONTAINS(e, r'[.eE]') OR COALESCE(SAFE_CAST(e AS BIGNUMERIC) NOT BETWEEN BIGNUMERIC '-9223372036854775808' AND BIGNUMERIC '18446744073709551615', TRUE))) AND NOT REGEXP_CONTAINS(e, r'^-?[0-9]+[.][0-9]*[1-9]$')) THEN ERROR({guard.1}) ELSE IF(STARTS_WITH({value}, '\"'), CONCAT('S', JSON_VALUE({value})), CONCAT('R', {value})) IN (SELECT IF(STARTS_WITH(e, '\"'), CONCAT('S', JSON_VALUE(e)), CONCAT('R', e)) FROM UNNEST(JSON_QUERY_ARRAY({array})) AS e) END",
         ),
+        "snowflake.json_output" => Some(
+            r#"CASE WHEN {value} IS NULL THEN NULL ELSE (SELECT CASE WHEN o <> v AND EXISTS(SELECT 1 FROM UNNEST(a) AS x WITH OFFSET k WHERE MOD(k, 2) = 1 AND REGEXP_CONTAINS(x, r'^-?[0-9]') AND IF(REGEXP_CONTAINS(x, r'^-?[0-9]+$'), COALESCE(SAFE_CAST(x AS BIGNUMERIC) NOT BETWEEN BIGNUMERIC '-9223372036854775808' AND BIGNUMERIC '18446744073709551615', TRUE), COALESCE(IS_INF(SAFE_CAST(x AS FLOAT64)), TRUE))) THEN ERROR({guard.0}) ELSE CASE WHEN STRPOS(o, r'\u00') = 0 AND STRPOS(o, '\x7f') = 0 THEN o ELSE replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(o, '\x7f', r'\u007f'), r'\\', '\x01'), r'\u000A', r'\u000a'), r'\u000B', r'\u000b'), r'\u000C', r'\u000c'), r'\u000D', r'\u000d'), r'\u000E', r'\u000e'), r'\u000F', r'\u000f'), r'\u001A', r'\u001a'), r'\u001B', r'\u001b'), r'\u001C', r'\u001c'), r'\u001D', r'\u001d'), r'\u001E', r'\u001e'), r'\u001F', r'\u001f'), '\x01', r'\\') END END FROM (SELECT v, a, CASE WHEN NOT (STARTS_WITH(v, '{') OR STARTS_WITH(v, '[')) THEN v ELSE (SELECT STRING_AGG(CASE WHEN MOD(j, 2) = 0 THEN y ELSE a[OFFSET(CAST(REGEXP_EXTRACT(y, r'([0-9]+)"$') AS INT64))] END, '' ORDER BY j) FROM UNNEST(SPLIT(REGEXP_REPLACE(TO_JSON_STRING(PARSE_JSON((SELECT STRING_AGG(CASE WHEN MOD(k, 2) = 0 THEN x WHEN STARTS_WITH(a[OFFSET(k + 1)], ':') THEN CONCAT('"K', TO_HEX(CAST(JSON_VALUE(x) AS BYTES)), '!', CAST(k AS STRING), '"') ELSE CONCAT('"V', CAST(k AS STRING), '"') END, '' ORDER BY k) FROM UNNEST(a) AS x WITH OFFSET k))), r'("[KV][^"]*")', CONCAT('\x01', r'\1', '\x01')), '\x01')) AS y WITH OFFSET j) END AS o FROM (SELECT v, SPLIT(REGEXP_REPLACE(v, r'("(?:[^"\\]|\\.)*"|-?[0-9][-+.0-9eE]*|true|false|null|\{\})', CONCAT('\x01', r'\1', '\x01')), '\x01') AS a FROM (SELECT {value} AS v)))) END"#,
+        ),
         _ => None,
     }
     .map(str::to_owned)
@@ -44,6 +47,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
             scale: 0,
         }),
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
+        "snowflake.json_output" => Some(DuckdbType::Json),
         _ => None,
     }
 }

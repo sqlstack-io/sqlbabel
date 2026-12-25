@@ -20,6 +20,9 @@ const TRY_FIXTURE: &str = r#"WITH input AS (SELECT 1 AS ordinal, CAST('nope' AS 
 const BIGQUERY_TRY_FIXTURE: &str =
     r#"WITH input AS (SELECT 1 AS ordinal, 'nope' AS t, '{"a": "x"}' AS j, NUMERIC '1' AS d) "#;
 
+/// A placed VARIANT output call with its guard message.
+const OUTPUT_QUERY: &str = "WITH t AS (SELECT CAST('{\"b\":1}' AS JSON) AS v) SELECT sqlbabel_step('snowflake.json_output', v, 'g#?: a') AS r FROM t";
+
 /// A placed ARRAY_CONTAINS call whose needle's text spells the array's placeholder, with two guard messages.
 const CONTAINS_QUERY: &str = "WITH t AS (SELECT CAST('[1]' AS JSON) AS a) SELECT sqlbabel_step('snowflake.array_contains', CAST('\"{array}\"' AS JSON), a, 'g#?: a', 'g#?: b') AS r FROM t";
 
@@ -1820,6 +1823,20 @@ fn given_step_calls_when_converting_for_bigquery_or_databricks_then_only_placed_
             query: CONTAINS_QUERY,
             placed: true,
             expected_mention: "THEN CAST(RAISE_ERROR('g#?: b') AS BOOLEAN) ELSE",
+        },
+        StepCallTestCase {
+            description: "Databricks raises the VARIANT output guard with the message its call carries",
+            writer: Dialect::Databricks,
+            query: OUTPUT_QUERY,
+            placed: true,
+            expected_mention: "THEN CAST(RAISE_ERROR('g#?: a') AS STRING) ELSE",
+        },
+        StepCallTestCase {
+            description: "BigQuery raises the VARIANT output guard with the message its call carries",
+            writer: Dialect::BigQuery,
+            query: OUTPUT_QUERY,
+            placed: true,
+            expected_mention: "THEN ERROR('g#?: a') ELSE",
         },
         StepCallTestCase {
             description: "BigQuery fills ARRAY_CONTAINS once: a needle spelling a placeholder keeps its text",

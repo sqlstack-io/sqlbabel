@@ -793,6 +793,13 @@ fn given_step_calls_when_converting_then_only_those_a_site_table_placed_are_lowe
         },
         StepCallTestCase {
             writer: Dialect::ClickHouse,
+            description: "a placed VARIANT output call raises its guard with the message its call carries",
+            query: "WITH t(i,v) AS (VALUES (1,'{\"b\":1}'::JSON)) SELECT sqlbabel_step('snowflake.json_output', v, 'g#?: a') AS r FROM t ORDER BY i",
+            placed: true,
+            expected_mention: "'g#?: a') = 0, CASE WHEN position(o, '\\\\u00') = 0",
+        },
+        StepCallTestCase {
+            writer: Dialect::ClickHouse,
             description: "a query's own call is an unknown function, never a step",
             query: "WITH t(i,j) AS (VALUES (1,'[1,2]'::JSON)) SELECT sqlbabel_step('snowflake.array_size', j) AS r FROM t ORDER BY i",
             placed: false,
