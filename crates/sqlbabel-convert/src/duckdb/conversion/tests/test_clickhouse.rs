@@ -259,6 +259,11 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             query: "SELECT * FROM range(5, 0, -2) ORDER BY ALL",
             expected_sql: "(SELECT CAST(5 AS Nullable(Int64)) AS `range` UNION ALL SELECT CAST(3 AS Nullable(Int64)) AS `range` UNION ALL SELECT CAST(1 AS Nullable(Int64)) AS `range`) AS `src`",
         },
+        ConvertTestCase {
+            description: "a star with EXCLUDE and REPLACE keeps the other columns in input order, a replaced one in its place under the replacement's name",
+            query: "WITH t(i,X,y) AS (VALUES (1,2,3)) SELECT * EXCLUDE (I) REPLACE (X + 1 AS x) FROM t ORDER BY ALL",
+            expected_sql: "SELECT CAST(plus(`src`.`X`, CAST(1 AS Nullable(Int32))) AS Nullable(Int32)) AS `x`, `src`.`y` AS `y` FROM",
+        },
     ];
     for test_case in test_cases {
         let result = analyze_clickhouse(test_case.query);

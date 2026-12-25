@@ -25,6 +25,8 @@ pub(crate) mod clickhouse_numeric;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_series;
 #[cfg(feature = "clickhouse")]
+pub(crate) mod clickhouse_stars;
+#[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_steps;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_structs;

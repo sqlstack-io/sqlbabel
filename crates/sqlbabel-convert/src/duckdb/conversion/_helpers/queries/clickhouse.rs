@@ -37,6 +37,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
     float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_stars::written_out;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_steps::{
     clickhouse_step_settings, step_call,
 };
@@ -1791,10 +1792,11 @@ fn projection(
     let mut items: Vec<String> = Vec::new();
     let mut shadowed: Vec<String> = Vec::new();
     let mut aggregates: usize = 0;
-    for item in list(select, "expressions") {
+    let expressions = written_out(select, &input.scope.columns)?;
+    for item in &expressions {
         if let Some(star) = item.get("star") {
             understood(star, "star", &[])?;
-            if key.is_some() || !items.is_empty() || list(select, "expressions").len() != 1 {
+            if key.is_some() || !items.is_empty() || expressions.len() != 1 {
                 return Err(unsupported("star"));
             }
             for (name, ty) in &input.scope.columns {
