@@ -23,6 +23,7 @@ from scripts.relation_name_probe.constants import (
     DATABRICKS_QUALIFIED,
     DATABRICKS_SYNTAX_ERROR,
     REMOTE_WORKERS,
+    SNOWFLAKE_ACCESS_VARIABLE,
     SNOWFLAKE_BARE,
     SNOWFLAKE_JOIN_WORDS,
     SNOWFLAKE_QUALIFIED,
@@ -42,7 +43,7 @@ def probe_snowflake() -> Probe:
         account=os.environ["SNOWFLAKE_ACCOUNT"],
         user=os.environ["SNOWFLAKE_USER"],
         authenticator="PROGRAMMATIC_ACCESS_TOKEN",
-        token=os.environ["SNOWFLAKE_TOKEN"],
+        token=os.environ[SNOWFLAKE_ACCESS_VARIABLE],
         role=os.environ["SNOWFLAKE_ROLE"],
         warehouse=os.environ["SNOWFLAKE_WAREHOUSE"],
     )
@@ -132,7 +133,9 @@ def databricks_statement(*, host: str, token: str, sql: str) -> dict[str, object
 
 def databricks_token(*, host: str) -> str:
     """An OAuth token for the `DATABRICKS_CLIENT_ID` service principal."""
-    client: str = f"{os.environ['DATABRICKS_CLIENT_ID']}:{os.environ['DATABRICKS_CLIENT_SECRET']}"
+    from scripts.databricks_receipts.constants import ENV_CLIENT_ID, ENV_CLIENT_SECRET
+
+    client: str = f"{os.environ[ENV_CLIENT_ID]}:{os.environ[ENV_CLIENT_SECRET]}"
     request: urllib.request.Request = urllib.request.Request(
         f"https://{host}/oidc/v1/token",
         data=b"grant_type=client_credentials&scope=all-apis",
