@@ -3,7 +3,8 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use crate::steps::main::rewritten::rewritten;
 use crate::steps::main::sites::sites;
 use crate::steps::tests::helpers::{
-    NON_ARRAY, SPELLED_NEEDLE, contains_site, lowered, marked_pair, reworded,
+    HELPER_OPERAND, NON_ARRAY, RESORTED_NUMBER, SPELLED_NEEDLE, contains_site, lowered,
+    marked_pair, output_site, renamed_helper, reworded,
 };
 use crate::steps::tests::test_types::RewrittenTestCase;
 use crate::variants::main::json_array_contains::json_array_contains;
@@ -60,6 +61,22 @@ fn given_step_sites_when_rewriting_for_a_writer_then_each_site_it_lowers_becomes
                 "SELECT {} AS r",
                 json_array_contains((SPELLED_NEEDLE, "a"), &ProvenanceLog::default())
             )),
+        },
+        RewrittenTestCase {
+            description: "a guard its block's helper macro raises at the site's own call is carried as that call raises it",
+            marked: |log| output_site(log, "v"),
+            lowers: true,
+            expected_sql: format!(
+                "SELECT sqlbabel_step('snowflake.json_output', v, '{RESORTED_NUMBER}') AS r"
+            ),
+        },
+        RewrittenTestCase {
+            description: "a helper call only an operand holds raises no guard of the site, so the site keeps its SQL",
+            marked: |log| renamed_helper(&output_site(log, HELPER_OPERAND)),
+            lowers: true,
+            expected_sql: format!(
+                "SELECT CAST(sqlbabel.unraised('#?', {HELPER_OPERAND}) AS JSON) AS r"
+            ),
         },
     ];
     for test_case in test_cases {
