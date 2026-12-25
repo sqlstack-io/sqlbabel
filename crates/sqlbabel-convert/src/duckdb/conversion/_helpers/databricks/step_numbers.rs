@@ -28,7 +28,7 @@ pub(crate) enum NumberVariant {
     Negated,
     /// Half rounded to even, not away from zero.
     HalfEven,
-    /// `-` for `+`, `+` for `-`.
+    /// `-` for `+`, `+` for `-` and for `*`.
     SwappedSign,
     /// A zero divisor gives NULL instead of raising.
     UnguardedZero,
@@ -53,6 +53,7 @@ pub(crate) fn number_mutations(id: &str, types: &[SnowflakeType]) -> Vec<(&'stat
             ("result scale one long", NumberVariant::ScaleOneLong),
         ],
         "snowflake.multiply" => &[
+            ("sum for product", NumberVariant::SwappedSign),
             ("half rounded to even", NumberVariant::HalfEven),
             ("result negated", NumberVariant::Negated),
             ("result scale one short", NumberVariant::ScaleOffByOne),
@@ -119,9 +120,10 @@ pub(crate) fn number_lowering(
             ))
         }
         "snowflake.multiply" => {
-            let product = match p1 + p2 < DIGITS || s1 + s2 <= KEPT_SCALE {
-                true => "({left} * {right})".to_owned(),
-                false => scaled(
+            let product = match (variant, p1 + p2 < DIGITS || s1 + s2 <= KEPT_SCALE) {
+                (NumberVariant::SwappedSign, _) => "({left} + {right})".to_owned(),
+                (_, true) => "({left} * {right})".to_owned(),
+                (_, false) => scaled(
                     &format!("({} * {})", unscaled("{left}", p1), unscaled("{right}", p2)),
                     s1 + s2,
                 ),
