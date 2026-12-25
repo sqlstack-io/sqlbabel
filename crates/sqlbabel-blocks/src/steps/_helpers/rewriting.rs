@@ -25,10 +25,10 @@ pub(crate) struct Occurrence {
 pub(crate) fn occurrences(
     sql: &str,
     sites: &[StepSite],
-    lowers: impl Fn(&str) -> bool,
+    lowers: impl Fn(&StepSite) -> bool,
 ) -> Vec<Occurrence> {
     let mut found: Vec<Occurrence> = Vec::new();
-    for site in sites.iter().filter(|site| lowers(&site.step)) {
+    for site in sites.iter().filter(|site| lowers(site)) {
         let guards: Vec<&str> = guard_messages(&site.step);
         for span in &site.spans {
             let operands: Option<Vec<Range<usize>>> = site

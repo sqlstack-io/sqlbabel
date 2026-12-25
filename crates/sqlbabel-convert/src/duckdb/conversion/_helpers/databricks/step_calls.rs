@@ -7,14 +7,20 @@ use serde_json::Value;
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, string_literal};
+use crate::duckdb::conversion::_helpers::databricks::step_numbers::number_step;
+use crate::duckdb::conversion::_helpers::support::step_operands::{number_result, step_operand};
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{DuckdbType, StepInputs};
 
 /// Databricks's lowering of step `id`, or `None` when it has none.
-pub(crate) fn databricks_step(id: &str) -> Option<&'static str> {
+pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
+    if let Some(lowering) = number_step(id, types) {
+        return Some(lowering);
+    }
     match id {
         "snowflake.array_size" => Some("CAST(JSON_ARRAY_LENGTH({array}) AS DECIMAL(9,0))"),
         "snowflake.array_contains" => Some(
@@ -22,10 +28,14 @@ pub(crate) fn databricks_step(id: &str) -> Option<&'static str> {
         ),
         _ => None,
     }
+    .map(str::to_owned)
 }
 
 /// The DuckDB type of Databricks's result for step `id`.
-fn result_type(id: &str) -> Option<DuckdbType> {
+fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
+    if let Some(ty) = number_result(id, types) {
+        return Some(ty);
+    }
     match id {
         "snowflake.array_size" => Some(DuckdbType::Decimal {
             precision: 9,
@@ -60,29 +70,33 @@ pub(super) fn step_call(
         .find(|step| step.id == id)
         .filter(|step| step.operands.len() + step.guards.len() == operands.len())
         .ok_or_else(refusal)?;
-    let (Some(lowering), Some(result)) = (databricks_step(id), result_type(id)) else {
-        return Err(refusal());
-    };
     let mut values: Vec<(String, String)> = Vec::with_capacity(operands.len());
     let mut families: Vec<String> = Vec::with_capacity(operands.len());
+    let mut types: Vec<SnowflakeType> = Vec::new();
     for (operand, node) in step.operands.iter().zip(operands) {
         let family = operand.ty.family();
         let (value, ty) = expression(node, columns, log)?;
-        if operand_type(&family) != Some(ty) {
+        let fixed = operand_type(&family);
+        let Some((family, number)) = step_operand(family, ty, fixed) else {
             return Err(refused_function(
                 "sqlbabel_step",
                 "the step operand has another type".to_owned(),
             ));
-        }
+        };
         values.push((operand.name.to_owned(), format!("({value})")));
         families.push(family);
+        types.extend(number);
     }
+    let (Some(lowering), Some(result)) = (databricks_step(id, &types), result_type(id, &types))
+    else {
+        return Err(refusal());
+    };
     for (k, node) in operands[step.operands.len()..].iter().enumerate() {
         let message = node["literal"]["value"].as_str().ok_or_else(refusal)?;
         values.push((format!("guard.{k}"), string_literal(message)));
     }
     log.step_site(id, families);
-    Ok((filled(lowering, &values), result))
+    Ok((filled(&lowering, &values), result))
 }
 
 /// The Databricks column type holding an operand of `family`, or why Databricks cannot take one yet.

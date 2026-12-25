@@ -69,6 +69,15 @@ pub enum Property {
     Deterministic,
 }
 
+/// The operand types a step takes, which decide its type classes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StepTypes {
+    /// The operands' families fix their types, so the step has one class and its proof sits at `steps/<writer>/<step>/`.
+    Fixed,
+    /// Every operand is a NUMBER(p,s) with 1 ≤ p ≤ 38 and 0 ≤ s ≤ p; the domain is each tuple the lowering accepts, and its lowering text depends on the types.
+    Numbers,
+}
+
 /// A step: a source dialect's meaning with typed operands, which the DuckDB reader lowers through its block and each writer through its own lowering.
 #[derive(Clone, Copy, Debug)]
 pub struct Step {
@@ -80,8 +89,10 @@ pub struct Step {
     pub operands: &'static [Operand],
     /// The DuckDB building block that lowers it, whose output stays as it is.
     pub block: &'static str,
-    /// That block over the operands' SQL, in order: the step's DuckDB lowering.
-    pub lowering: fn(&[String], &ProvenanceLog) -> String,
+    /// Which operand types the step takes: fixed by its operands, or every NUMBER(p,s) its lowering accepts.
+    pub types: StepTypes,
+    /// That block over the operands' SQL and, for a NUMBER step, their types, in order: the step's DuckDB lowering, or why those types are outside the step.
+    pub lowering: fn(&[String], &[SnowflakeType], &ProvenanceLog) -> Result<String, String>,
     /// Its result type from its operands' types, or why those operands are outside the step.
     pub result: fn(&[SnowflakeType]) -> Result<SnowflakeType, String>,
     /// The checks its lowering makes.
@@ -120,4 +131,15 @@ pub struct WidthThresholds {
     pub precision: &'static [u8],
     /// The scales where storage changes.
     pub scale: &'static [u8],
+}
+
+/// A type class of a NUMBER step for one writer: the tuples whose DuckDB and writer lowerings share one structure.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TypeClass {
+    /// What decides the class: the step id, both lowerings' structure and the storage widths; its SHA-256 names the class.
+    pub key: String,
+    /// Every tuple of the class, each operand's `(precision, scale)` and then the result's.
+    pub tuples: std::collections::BTreeSet<TypeTuple>,
+    /// The tuples a proof of the class runs, from [`class_members`](crate::steps::main::class_members::class_members).
+    pub members: Vec<TypeTuple>,
 }

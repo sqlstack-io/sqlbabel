@@ -828,7 +828,7 @@ fn checked_steps(evidence: Option<&Path>) -> Result<String, Vec<String>> {
 
 /// What a proof of step `id` for `writer` must have proven now: the writer's lowering and settings and the step's DuckDB lowering; `None` when the writer has no lowering of it.
 fn current_lowering(writer: &str, id: &str) -> Option<StepLowering> {
-    let (lowering, settings) = step_lowering(writer, id)?;
+    let (lowering, settings) = step_lowering(writer, id, &[])?;
     let guards: BTreeMap<String, String> = all_steps()
         .iter()
         .find(|step| step.id == id)?
@@ -839,7 +839,7 @@ fn current_lowering(writer: &str, id: &str) -> Option<StepLowering> {
     Some(StepLowering {
         writer: lowering,
         settings,
-        duckdb: block_lowering(id)?,
+        duckdb: block_lowering(id, &[])?,
         guards,
     })
 }
@@ -850,7 +850,7 @@ fn prepared(arguments: &StepProveArguments) -> Result<String, String> {
         .iter()
         .find(|step| step.id == arguments.step)
         .ok_or_else(|| format!("no step {} is registered", arguments.step))?;
-    let (lowering, settings) = step_lowering(&arguments.writer, step.id)
+    let (lowering, settings) = step_lowering(&arguments.writer, step.id, &[])
         .ok_or_else(|| format!("{} has no lowering of {}", arguments.writer, step.id))?;
     let inputs_text = read_text(&arguments.inputs)?;
     let rows = input_rows(&inputs_text, step.operands.len())?;
@@ -882,7 +882,8 @@ fn prepared(arguments: &StepProveArguments) -> Result<String, String> {
     write_text(
         out,
         DUCKDB_LOWERING_FILE,
-        &block_lowering(step.id).ok_or_else(|| format!("no step {} is registered", step.id))?,
+        &block_lowering(step.id, &[])
+            .ok_or_else(|| format!("no step {} is registered", step.id))?,
     )?;
     if !guard_rows.is_empty() {
         write_text(out, GUARDS_FILE, &guard_text)?;
@@ -1044,7 +1045,7 @@ fn duckdb_values(
     rows: &[Vec<Option<String>>],
 ) -> Result<(String, Vec<Option<String>>), String> {
     let columns: Vec<String> = (0..operands.len()).map(|k| format!("c{k}")).collect();
-    let lowered = (step.lowering)(&columns, &ProvenanceLog::default());
+    let lowered = (step.lowering)(&columns, &[], &ProvenanceLog::default())?;
     let mut values: Vec<String> = Vec::with_capacity(rows.len());
     for (ordinal, row) in rows.iter().enumerate() {
         let mut cells: Vec<String> = vec![ordinal.to_string()];

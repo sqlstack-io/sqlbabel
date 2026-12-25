@@ -98,7 +98,7 @@ fn given_malformed_step_markers_when_stripping_then_the_statement_refuses() {
             description: "an operand marker closing outside its site",
             expected_reason: "out of order",
             marked: |log| {
-                let (site, _) = opened(&PAIR, &["a", "b"], log).expect("two operands");
+                let (site, _) = opened(&PAIR, &["a", "b"], &[], log).expect("two operands");
                 [
                     forged(log, &format!("s{site}")),
                     forged(log, &format!("o{site}.0")),
@@ -121,7 +121,7 @@ fn given_malformed_step_markers_when_stripping_then_the_statement_refuses() {
             description: "an operand past the step's operands",
             expected_reason: "unregistered site",
             marked: |log| {
-                let (site, _) = opened(&PAIR, &["a", "b"], log).expect("two operands");
+                let (site, _) = opened(&PAIR, &["a", "b"], &[], log).expect("two operands");
                 format!(
                     "{}x{}",
                     forged(log, &format!("o{site}.5")),
@@ -141,7 +141,7 @@ fn given_malformed_step_markers_when_stripping_then_the_statement_refuses() {
             description: "a site never closed",
             expected_reason: "unbalanced",
             marked: |log| {
-                let (site, marked) = opened(&PAIR, &["a", "b"], log).expect("two operands");
+                let (site, marked) = opened(&PAIR, &["a", "b"], &[], log).expect("two operands");
                 format!("{}{}", forged(log, &format!("s{site}")), marked[0])
             },
         },
@@ -158,7 +158,7 @@ fn given_malformed_step_markers_when_stripping_then_the_statement_refuses() {
     }
     let log = Default::default();
     assert!(
-        opened(&PAIR, &["a"], &log).is_err(),
+        opened(&PAIR, &["a"], &[], &log).is_err(),
         "one operand for a two-operand step"
     );
 }

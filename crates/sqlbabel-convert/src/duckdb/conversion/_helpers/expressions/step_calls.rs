@@ -6,16 +6,21 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
+use crate::duckdb::conversion::_helpers::support::step_operands::{number_result, step_operand};
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, StepInputs};
 
 /// BigQuery's lowering of step `id`, or `None` when it has none. `wide_number_mode => 'round'` reads integers past 64 bits as the writer's other JSON reads do.
-pub(crate) fn bigquery_step(id: &str) -> Option<&'static str> {
+pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
+    if let Some(lowering) = number_step(id, types) {
+        return Some(lowering);
+    }
     match id {
         "snowflake.array_size" => Some(
             "CAST(ARRAY_LENGTH(JSON_QUERY_ARRAY(PARSE_JSON({array}, wide_number_mode => 'round'))) AS NUMERIC)",
@@ -25,10 +30,14 @@ pub(crate) fn bigquery_step(id: &str) -> Option<&'static str> {
         ),
         _ => None,
     }
+    .map(str::to_owned)
 }
 
 /// The DuckDB type of BigQuery's result for step `id`.
-fn result_type(id: &str) -> Option<DuckdbType> {
+fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
+    if let Some(ty) = number_result(id, types) {
+        return Some(ty);
+    }
     match id {
         "snowflake.array_size" => Some(DuckdbType::Decimal {
             precision: 9,
@@ -61,23 +70,27 @@ pub(super) fn step_call(args: &[Value], site: Site<'_>) -> Result<Emitted, Refus
         .find(|step| step.id == id)
         .filter(|step| step.operands.len() + step.guards.len() == operands.len())
         .ok_or_else(refusal)?;
-    let (Some(lowering), Some(result)) = (bigquery_step(&id), result_type(&id)) else {
-        return Err(refusal());
-    };
     let mut values: Vec<(String, String)> = Vec::with_capacity(operands.len());
     let mut families: Vec<String> = Vec::with_capacity(operands.len());
+    let mut types: Vec<SnowflakeType> = Vec::new();
     for (operand, node) in step.operands.iter().zip(operands) {
         let family = operand.ty.family();
         let value = expression(node, site)?;
-        if operand_type(&family) != Some(value.data_type) {
+        let fixed = operand_type(&family);
+        let Some((family, number)) = step_operand(family, value.data_type, fixed) else {
             return Err(refused_function(
                 "sqlbabel_step",
                 "the step operand has another type".to_owned(),
             ));
-        }
+        };
         values.push((operand.name.to_owned(), format!("({})", value.sql)));
         families.push(family);
+        types.extend(number);
     }
+    let (Some(lowering), Some(result)) = (bigquery_step(&id, &types), result_type(&id, &types))
+    else {
+        return Err(refusal());
+    };
     for (k, node) in operands[step.operands.len()..].iter().enumerate() {
         let Some(Constant::Text(message)) = expression(node, site)?.constant else {
             return Err(refusal());
@@ -85,7 +98,7 @@ pub(super) fn step_call(args: &[Value], site: Site<'_>) -> Result<Emitted, Refus
         values.push((format!("guard.{k}"), string_literal(&message)));
     }
     site.log.step_site(&id, families);
-    Ok(computed(filled(lowering, &values), result, true))
+    Ok(computed(filled(&lowering, &values), result, true))
 }
 
 /// The BigQuery column type holding an operand of `family`, or why BigQuery cannot take one yet.
@@ -136,4 +149,9 @@ pub(crate) fn bigquery_step_script(
         "SELECT CAST({bound} AS STRING) FROM UNNEST([{}]) ORDER BY ordinal",
         structs.join(", ")
     ))
+}
+
+/// This writer's lowering of NUMBER step `id` over operands of `types`; it lowers none yet, so each is refused by name in its step proofs.
+fn number_step(_: &str, _: &[SnowflakeType]) -> Option<String> {
+    None
 }

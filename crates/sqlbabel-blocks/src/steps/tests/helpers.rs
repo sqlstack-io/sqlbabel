@@ -4,7 +4,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::steps::_helpers::marking::{closed, opened, opening};
 use crate::steps::constants::MARKER_CLOSE;
 use crate::steps::main::marked::marked;
-use crate::steps::models::{Operand, OperandType, Step, StepSite};
+use crate::steps::models::{Operand, OperandType, Step, StepSite, StepTypes};
 
 /// A step over a number and a list of text, whose lowering uses the number twice.
 pub(crate) const PAIR: Step = Step {
@@ -21,6 +21,7 @@ pub(crate) const PAIR: Step = Step {
         },
     ],
     block: "duckdb.test_pair",
+    types: StepTypes::Fixed,
     lowering: pair_lowering,
     result: outside,
     guards: &[],
@@ -36,13 +37,17 @@ pub(crate) fn lowered(a: &str, b: &str) -> String {
     format!("CASE WHEN {a} IS NULL THEN NULL ELSE len({b}) + {a} END")
 }
 
-fn pair_lowering(operands: &[String], _log: &ProvenanceLog) -> String {
-    lowered(&operands[0], &operands[1])
+fn pair_lowering(
+    operands: &[String],
+    _: &[SnowflakeType],
+    _log: &ProvenanceLog,
+) -> Result<String, String> {
+    Ok(lowered(&operands[0], &operands[1]))
 }
 
 /// A marked site of the pair over `a` and `b`.
 pub(crate) fn marked_pair(log: &ProvenanceLog, a: &str, b: &str) -> String {
-    let (site, marked) = opened(&PAIR, &[a, b], log).expect("the pair takes two operands");
+    let (site, marked) = opened(&PAIR, &[a, b], &[], log).expect("the pair takes two operands");
     closed(site, &lowered(&marked[0], &marked[1]), log)
 }
 
@@ -82,6 +87,6 @@ pub(crate) fn reworded(sql: &str) -> String {
 
 /// A query selecting one marked ARRAY_CONTAINS site of `needle` in array `a`.
 pub(crate) fn contains_site(log: &ProvenanceLog, needle: &str) -> String {
-    let site = marked("snowflake.array_contains", &[needle, "a"], log).expect("registered");
+    let site = marked("snowflake.array_contains", &[needle, "a"], &[], log).expect("registered");
     format!("SELECT {site} AS r")
 }
