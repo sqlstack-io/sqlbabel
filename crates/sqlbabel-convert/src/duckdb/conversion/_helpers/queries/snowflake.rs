@@ -8,7 +8,7 @@ use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::temporal::naive_instant;
 use crate::duckdb::conversion::_helpers::queries::typed_input;
-use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
+use crate::duckdb::conversion::_helpers::support::scope::{Columns, Limits, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, refused, understood,
@@ -68,6 +68,7 @@ fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
         options: Default::default(),
         outputs: false,
         aggregates: false,
+        limits: Limits::default(),
     };
     let mut value = expression(node, site).map_err(|_| unsupported("literal"))?;
     value.sql = match (&value.constant, value.data_type) {

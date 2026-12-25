@@ -643,7 +643,7 @@ pub(crate) fn equi_width_bins(
     let elements = boundaries
         .into_iter()
         .map(|boundary| match fits(boundary, high.data_type) {
-            true => integer_value(boundary, high.data_type),
+            true => integer_value(boundary, high.data_type, site.limits),
             false => Err(refusal(&format!(
                 "the boundary {boundary} lies outside {}, which DuckDB rejects",
                 high.data_type.name()

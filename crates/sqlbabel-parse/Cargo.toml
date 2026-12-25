@@ -32,5 +32,8 @@ sqlbabel-syntax-postgres = { workspace = true, optional = true }
 sqlbabel-syntax-sqlite = { workspace = true, optional = true }
 sqlbabel-syntax-sqlserver = { workspace = true, optional = true }
 
+[dev-dependencies]
+serde_json.workspace = true
+
 [lints]
 workspace = true

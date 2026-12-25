@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::blocks::_helpers::numbers::widened_literal;
+use crate::blocks::_helpers::numbers::widened_operand;
 use crate::blocks::constants::DECIMAL_ARITHMETIC;
 use crate::blocks::main::cast::cast;
 
@@ -16,7 +16,7 @@ pub fn decimal_arithmetic(
 ) -> Result<String, String> {
     log.building_block(DECIMAL_ARITHMETIC);
     let widened = |(sql, scale): (&str, u8)| {
-        let sql = widened_literal(sql, 38, scale).unwrap_or(sql);
+        let sql = widened_operand(sql, 38, scale).unwrap_or_else(|| sql.to_owned());
         format!("CAST({sql} AS DECIMAL(38,{scale}))")
     };
     cast(

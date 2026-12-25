@@ -4,6 +4,7 @@ use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
+use sqlbabel_blocks::steps::constants::STEP_CALL;
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -14,6 +15,7 @@ use crate::duckdb::conversion::_helpers::support::step_operands::{number_result,
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, literal, scalar, typed, unsupported,
 };
+use crate::duckdb::conversion::_helpers::support::tree::{field, identifier, list, understood};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, StepInputs};
 
 /// ClickHouse's lowering of step `id`, or `None` when it has none.
@@ -81,39 +83,158 @@ pub(crate) fn step_call(
     let [id, operands @ ..] = args else {
         return Err(unsupported("step call"));
     };
-    let Some(Constant::Text(id)) = literal(id, log)?.constant else {
-        return Err(unsupported("step call"));
-    };
+    let id = text(id, log)?;
     let step = all_steps()
         .iter()
         .find(|step| step.id == id)
         .filter(|step| step.operands.len() + step.guards.len() == operands.len())
+        .filter(|step| clickhouse_step(step.id, &[]).is_some())
         .ok_or_else(|| unsupported("step call"))?;
-    let mut values: Vec<(String, String)> = Vec::with_capacity(operands.len());
+    let (operands, guards) = operands.split_at(step.operands.len());
+    let operands = operands
+        .iter()
+        .map(|node| scalar(node, input, log))
+        .collect::<Result<Vec<_>, _>>()?;
+    let guards = guards
+        .iter()
+        .map(|node| text(node, log))
+        .collect::<Result<Vec<_>, _>>()?;
+    lowered(&id, &operands, &guards, log)
+}
+
+/// A step the reader applies to one output column of the query it wraps.
+pub(crate) struct OutputStep {
+    column: String,
+    id: String,
+    guards: Vec<String>,
+}
+
+/// The query of `SELECT * REPLACE (sqlbabel_step(id, "C", guard...) AS "C", ...) FROM (query)` and the step it applies to each output column it names; `None` for any other node, or when the conversion allows no step calls.
+pub(crate) fn output_steps<'a>(
+    node: &'a Value,
+    log: &ProvenanceLog,
+) -> Result<Option<(&'a Value, Vec<OutputStep>)>, Refusal> {
+    let Some(select) = node.get("select").and_then(Value::as_object) else {
+        return Ok(None);
+    };
+    let [only] = list(select, "expressions") else {
+        return Ok(None);
+    };
+    let replace = list_of(&only["star"], "replace");
+    if !log.step_calls() || replace.is_empty() || !replace.iter().all(step_replacement) {
+        return Ok(None);
+    }
+    understood(&only["star"], "star", &["replace"])?;
+    let select = understood(&node["select"], "select", &["expressions", "from"])?;
+    let from = understood(field(select, "from"), "from", &["expressions"])?;
+    let [table] = list(from, "expressions") else {
+        return Err(unsupported("step output"));
+    };
+    let sub = understood(&table["subquery"], "subquery", &["this", "alias"])?;
+    let mut steps: Vec<OutputStep> = Vec::new();
+    for replacement in replace {
+        let fields = understood(replacement, "alias", &["this", "alias"])?;
+        let column = identifier(field(fields, "alias"))?;
+        let call = understood(
+            &field(fields, "this")["function"],
+            "function",
+            &["name", "args", "set_quantifier"],
+        )?;
+        let [id, operand, guards @ ..] = list(call, "args") else {
+            return Err(unsupported("step call"));
+        };
+        let operand = understood(&operand["column"], "column", &["name"])?;
+        if field(call, "set_quantifier").as_str() != Some("none")
+            || !identifier(field(operand, "name"))?.eq_ignore_ascii_case(&column)
+            || steps
+                .iter()
+                .any(|step| step.column.eq_ignore_ascii_case(&column))
+        {
+            return Err(unsupported("step output"));
+        }
+        steps.push(OutputStep {
+            column,
+            id: text(id, log)?,
+            guards: guards
+                .iter()
+                .map(|node| text(node, log))
+                .collect::<Result<_, _>>()?,
+        });
+    }
+    Ok(Some((field(sub, "this"), steps)))
+}
+
+/// The step of `steps` on output column `name`, applied to that column's item `sql` of type `ty`; `None` when no step names the column.
+pub(crate) fn output_step(
+    steps: &[OutputStep],
+    name: &str,
+    item: &(String, DuckdbType),
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Some(step) = steps
+        .iter()
+        .find(|step| step.column.eq_ignore_ascii_case(name))
+    else {
+        return Ok(None);
+    };
+    lowered(&step.id, std::slice::from_ref(item), &step.guards, log).map(Some)
+}
+
+/// Whether a star replacement is a step call.
+fn step_replacement(replacement: &Value) -> bool {
+    replacement["this"]["function"]["name"]
+        .as_str()
+        .is_some_and(|name| name.eq_ignore_ascii_case(STEP_CALL))
+}
+
+/// The array `key` of node `node`, empty when absent.
+fn list_of<'a>(node: &'a Value, key: &str) -> &'a [Value] {
+    node.get(key)
+        .and_then(Value::as_array)
+        .map_or(&[], Vec::as_slice)
+}
+
+/// A known text constant.
+fn text(node: &Value, log: &ProvenanceLog) -> Result<String, Refusal> {
+    match literal(node, log)?.constant {
+        Some(Constant::Text(text)) => Ok(text),
+        _ => Err(unsupported("step call")),
+    }
+}
+
+/// ClickHouse's lowering of step `id` over converted `operands` with guard messages `guards`, recorded as a site the conversion lowered.
+fn lowered(
+    id: &str,
+    operands: &[(String, DuckdbType)],
+    guards: &[String],
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let step = all_steps()
+        .iter()
+        .find(|step| step.id == id)
+        .filter(|step| step.operands.len() == operands.len() && step.guards.len() == guards.len())
+        .ok_or_else(|| unsupported("step call"))?;
+    let mut values: Vec<(String, String)> = Vec::with_capacity(operands.len() + guards.len());
     let mut families: Vec<String> = Vec::with_capacity(operands.len());
     let mut types: Vec<SnowflakeType> = Vec::new();
-    for (operand, node) in step.operands.iter().zip(operands) {
+    for (operand, (value, ty)) in step.operands.iter().zip(operands) {
         let family = operand.ty.family();
-        let (value, ty) = scalar(node, input, log)?;
         let fixed = operand_type(&family);
-        let Some((family, number)) = step_operand(family, ty, fixed) else {
+        let Some((family, number)) = step_operand(family, *ty, fixed) else {
             return Err(unsupported("step operand"));
         };
         values.push((operand.name.to_owned(), format!("({value})")));
         families.push(family);
         types.extend(number);
     }
-    let (Some(lowering), Some(result)) = (clickhouse_step(&id, &types), result_type(&id, &types))
+    let (Some(lowering), Some(result)) = (clickhouse_step(id, &types), result_type(id, &types))
     else {
         return Err(unsupported("step call"));
     };
-    for (k, node) in operands[step.operands.len()..].iter().enumerate() {
-        let Some(Constant::Text(message)) = literal(node, log)?.constant else {
-            return Err(unsupported("step call"));
-        };
-        values.push((format!("guard.{k}"), quoted(&message)));
+    for (k, message) in guards.iter().enumerate() {
+        values.push((format!("guard.{k}"), quoted(message)));
     }
-    log.step_site(&id, families);
+    log.step_site(id, families);
     Ok((typed(&filled(&lowering, &values), result)?, result))
 }
 

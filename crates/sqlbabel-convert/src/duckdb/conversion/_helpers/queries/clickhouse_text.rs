@@ -1,21 +1,16 @@
 //! DuckDB text functions over a ClickHouse input.
 
-use std::num::IntErrorKind;
-
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::expressions::patterns::regex_groups;
+use crate::duckdb::conversion::_helpers::expressions::patterns::{re2_subset, regex_groups};
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, compared, literal, scalar, unsupported,
 };
 use crate::duckdb::conversion::_helpers::support::tree::{field, flag, node_kind, understood};
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 use unicode_segmentation::UnicodeSegmentation;
-
-/// The largest count RE2 accepts in a counted repetition such as `a{1000}`.
-const RE2_REPEAT_LIMIT: u32 = 1000;
 
 /// The longest result the writer lets repeat, lpad or rpad build, so neither engine runs out of memory first.
 const LENGTH_LIMIT: i128 = 10_000;
@@ -70,17 +65,10 @@ pub(crate) fn pattern(
 
 /// Refuse a pattern unless it means the same to DuckDB's RE2 and ClickHouse's: no class operation or repetition count only Rust's engine reads, and groups the writer can count.
 fn shared_syntax(pattern: &str) -> Result<(), Refusal> {
-    let rust_only = ["&&", "--", "~~"].iter().any(|set| pattern.contains(set))
-        || pattern
-            .split(['{', ',', '}'])
-            .any(|part| match part.parse::<u32>() {
-                Ok(count) => count > RE2_REPEAT_LIMIT,
-                Err(error) => matches!(error.kind(), IntErrorKind::PosOverflow),
-            });
-    if rust_only || regex_groups(pattern).is_none() || regex::Regex::new(pattern).is_err() {
-        return Err(unsupported("regular expression"));
+    match re2_subset(pattern) {
+        true => Ok(()),
+        false => Err(unsupported("regular expression")),
     }
-    Ok(())
 }
 
 /// `regexp_matches` and `regexp_full_match` of a pattern read per row, each known pattern passing the checks a constant one does.
