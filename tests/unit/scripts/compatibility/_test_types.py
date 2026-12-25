@@ -275,6 +275,14 @@ class RouteCellTestCase:
 
 
 @dataclass(frozen=True)
+class RouteCellRefusalTestCase:
+    description: str
+    kind: str
+    value: str
+    expected_error: str
+
+
+@dataclass(frozen=True)
 class RouteDifferenceTestCase:
     description: str
     mode: str
