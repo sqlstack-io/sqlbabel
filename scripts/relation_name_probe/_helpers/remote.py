@@ -14,6 +14,7 @@ from scripts.relation_name_probe.constants import (
     BIGQUERY_ATTEMPTS,
     BIGQUERY_BAD_REQUEST,
     BIGQUERY_BARE,
+    BIGQUERY_OK,
     BIGQUERY_PARSE_POSITION,
     BIGQUERY_QUALIFIED,
     BIGQUERY_VERDICT_STATUSES,
@@ -88,9 +89,9 @@ def probe_bigquery() -> Probe:
             status, reply = send(method="POST", path=path, body=body)
             if status in RETRIED_STATUSES:
                 continue
-            error: dict[str, object] = cast("dict[str, object]", reply.get("error", {}))
-            if not error:
+            if status == BIGQUERY_OK:
                 return False
+            error: dict[str, object] = cast("dict[str, object]", reply.get("error", {}))
             if status not in BIGQUERY_VERDICT_STATUSES:
                 raise ProbeError(f"BigQuery answered {status} on: {sql}")
             message: str = str(error.get("message", ""))

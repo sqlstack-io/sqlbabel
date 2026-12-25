@@ -13,7 +13,7 @@
   "CREATE TABLE PUBLIC.{word} (x INT)",
   "INSERT INTO PUBLIC.{word} (x) SELECT 1",
   "SELECT * FROM {word}.t0",
-  "CREATE VIEW {word}.PUBLIC.v AS SELECT 1 AS x"
+  "CREATE VIEW {word}.relation_name_probe_absent.v AS SELECT 1 AS x"
  ],
  "refused": [
   "ALL",

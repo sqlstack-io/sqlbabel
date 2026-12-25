@@ -11,6 +11,7 @@ CRATES: Path = ROOT / "crates"
 SCHEMA: str = "relation_name_probe"
 MISSING_TABLE: str = "relation_name_probe_missing"
 MISSING_CATALOG: str = "relation_name_probe_absent"
+CONTROL_WORD: str = "t1"
 REMOTE_WORKERS: int = 8
 IN_PROCESS_WORKERS: int = 1
 BIGQUERY_ATTEMPTS: int = 5
@@ -19,6 +20,7 @@ SNOWFLAKE_JOIN_WORDS: frozenset[str] = frozenset(
     {"ASOF", "CROSS", "FULL", "INNER", "JOIN", "LATERAL", "LEFT", "NATURAL", "RIGHT", "USING"}
 )
 SNOWFLAKE_SYNTAX_PHASE: str = "syntax_error"
+BIGQUERY_OK: int = 200
 BIGQUERY_BAD_REQUEST: int = 400
 BIGQUERY_VERDICT_STATUSES: frozenset[int] = frozenset({BIGQUERY_BAD_REQUEST, 404})
 BIGQUERY_PARSE_POSITION: re.Pattern[str] = re.compile(r" at \[\d+:\d+\]$")
@@ -70,7 +72,7 @@ SNOWFLAKE_QUALIFIED: tuple[str, ...] = (
     "CREATE TABLE PUBLIC.{word} (x INT)",
     "INSERT INTO PUBLIC.{word} (x) SELECT 1",
     "SELECT * FROM {word}.t0",
-    "CREATE VIEW {word}.PUBLIC.v AS SELECT 1 AS x",
+    f"CREATE VIEW {{word}}.{MISSING_CATALOG}.v AS SELECT 1 AS x",
 )
 BIGQUERY_BARE: tuple[str, ...] = (
     "SELECT * FROM {word}",
@@ -103,10 +105,10 @@ crates/sqlbabel-parse/src/naming/tests/fixtures/<engine>.json with the engine's 
 PostgreSQL reads POSTGRES_URL, ClickHouse CLICKHOUSE_URL (HTTP, default http://127.0.0.1:8123) and
 SQL Server SQLSERVER_CONNECTION, an mssql-python connection string (uv run --with mssql-python).
 Snowflake reads SNOWFLAKE_ACCOUNT, SNOWFLAKE_USER, SNOWFLAKE_TOKEN (a programmatic access token),
-SNOWFLAKE_ROLE, SNOWFLAKE_WAREHOUSE and SNOWFLAKE_DATABASE; BigQuery the referee's service-account
-key and project; Databricks DATABRICKS_HOST, DATABRICKS_CLIENT_ID, DATABRICKS_CLIENT_SECRET and
-DATABRICKS_WAREHOUSE_ID. Snowflake runs without a current database, so nothing it accepts can
-write; Databricks only reads or renames a table in a catalog that does not exist; BigQuery
-dry-runs each statement. The PostgreSQL probe drops and recreates its schema, so point it at a
-scratch server.
+SNOWFLAKE_ROLE and SNOWFLAKE_WAREHOUSE; BigQuery the referee's service-account key and project;
+Databricks DATABRICKS_HOST, DATABRICKS_CLIENT_ID, DATABRICKS_CLIENT_SECRET and
+DATABRICKS_WAREHOUSE_ID. Snowflake runs without a current database, and its one fully qualified
+statement names a schema that does not exist, so nothing it accepts can write; Databricks only reads
+or renames a table in a catalog that does not exist; BigQuery dry-runs each statement. The
+PostgreSQL probe drops and recreates its schema, so point it at a scratch server.
 """

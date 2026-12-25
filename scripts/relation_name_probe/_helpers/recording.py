@@ -7,7 +7,8 @@ from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from scripts.relation_name_probe.constants import FIXTURES, IN_PROCESS_WORKERS
+from scripts.relation_name_probe.constants import CONTROL_WORD, FIXTURES, IN_PROCESS_WORKERS
+from scripts.relation_name_probe.exceptions import ProbeError
 from scripts.relation_name_probe.models import Probe
 from scripts.relation_name_probe.types import Fixture
 
@@ -15,6 +16,9 @@ from scripts.relation_name_probe.types import Fixture
 def record(probe: Probe) -> Fixture:
     """Try every word in `probe`'s statements, bare and as a part of a qualified name."""
     ordered: list[str] = sorted(probe.words)
+    for sql in probe.bare + probe.qualified:
+        if probe.fails_to_parse(sql.format(word=CONTROL_WORD)):
+            raise ProbeError(f"{probe.engine} cannot parse its own statement: {sql}")
 
     opening, closing = probe.quotes
 
