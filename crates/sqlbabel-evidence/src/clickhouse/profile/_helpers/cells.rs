@@ -23,8 +23,8 @@ use crate::clickhouse::profile::constants::{
     DATETIME_TYPE, DATETIME_ZONED_START, DATETIME64_START, DECIMAL_POINT, DECIMAL_START,
     FALSE_TEXT, FEBRUARY, FIXED_STRING_START, FLOAT_MARKS, HOURS_PER_DAY, INT128_TYPE,
     INTERVAL_FIELDS, INTERVAL_RECORDED_TYPE, INTERVAL_TUPLE_TYPE, ISO_TIME_START, ISO_UTC_END,
-    MAX_DECIMAL_DIGITS, MICROS_PER_SECOND, MICROSECOND_DIGITS, MINUTES_PER_HOUR,
-    NANOS_PER_MICRO, NANOSECOND_DIGITS, NOTHING_TYPE, NULLABLE_ELEMENT_START, SECONDS_PER_MINUTE, SPECIAL_FLOATS,
+    MAX_DECIMAL_DIGITS, MICROS_PER_SECOND, MICROSECOND_DIGITS, MINUTES_PER_HOUR, NANOS_PER_MICRO,
+    NANOSECOND_DIGITS, NOTHING_TYPE, NULLABLE_ELEMENT_START, SECONDS_PER_MINUTE, SPECIAL_FLOATS,
     TEXT_TYPES, TIME64_START, TRUE_TEXT, TUPLE_START, UINT128_DIGITS, UINT128_TYPE, UNNAMED_FIELD,
 };
 use crate::errors::EvidenceError;
@@ -726,7 +726,11 @@ fn date_days(text: &str) -> Result<i32, String> {
 /// The Arrow unit a clock with `digits` fraction digits is held in, its fraction digits and its units per second: microseconds through six digits, nanoseconds past them.
 fn clock_unit(digits: usize) -> (TimeUnit, usize, i64) {
     match digits > MICROSECOND_DIGITS {
-        true => (TimeUnit::Nanosecond, NANOSECOND_DIGITS, MICROS_PER_SECOND * NANOS_PER_MICRO),
+        true => (
+            TimeUnit::Nanosecond,
+            NANOSECOND_DIGITS,
+            MICROS_PER_SECOND * NANOS_PER_MICRO,
+        ),
         false => (TimeUnit::Microsecond, MICROSECOND_DIGITS, MICROS_PER_SECOND),
     }
 }
