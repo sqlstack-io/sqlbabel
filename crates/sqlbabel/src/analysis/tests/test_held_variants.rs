@@ -416,6 +416,12 @@ fn given_a_variant_step_site_when_converting_then_only_text_a_reader_holds_is_pl
             expected_steps: &["snowflake.variant_text"],
         },
         PlacedStepsTestCase {
+            description: "two equal ::VARCHAR reads are one site written alike, so a DISTINCT aggregate ordered by its own value converts, its array a VARIANT output",
+            sql: "SELECT ARRAY_AGG(DISTINCT payload::VARCHAR) WITHIN GROUP (ORDER BY payload::VARCHAR) AS t FROM events",
+            holding: Holding::Json,
+            expected_steps: &["snowflake.variant_text", "snowflake.json_output"],
+        },
+        PlacedStepsTestCase {
             description: "::VARCHAR of a chained VARIANT is no step site",
             sql: "SELECT payload::VARCHAR AS t FROM events",
             holding: Holding::Chained,

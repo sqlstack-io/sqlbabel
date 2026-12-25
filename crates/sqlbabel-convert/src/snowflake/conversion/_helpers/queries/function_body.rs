@@ -5,6 +5,7 @@ use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
 use sqlbabel_blocks::checking::main::check_printed::check_printed;
 use sqlbabel_blocks::checking::main::check_unbound::check_unbound;
 use sqlbabel_blocks::checking::models::{FunctionStub, StubReturns};
+use sqlbabel_blocks::steps::main::sites::sites;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -26,7 +27,7 @@ use sqlbabel_semantics::snowflake::typing::types::{
     ColumnSpec, FunctionReturns, FunctionSpec, Schema,
 };
 
-/// The body `tree` over the function's parameters, checked for typed leaves compared by text.
+/// The body `tree` over the function's parameters, checked for typed leaves compared by text, without step markers, since a macro body is DuckDB SQL alone.
 pub(crate) fn converted_body(
     tree: &serde_json::Value,
     spec: &FunctionSpec,
@@ -41,10 +42,12 @@ pub(crate) fn converted_body(
         }],
         None,
     );
-    checked(
+    let (marked, columns) = checked(
         context.typed,
         convert_query(tree, Some(&parameters), context, true),
-    )
+    )?;
+    let (sql, _) = sites(&marked, context.log).map_err(|reason| refused(&reason))?;
+    Ok((sql, columns))
 }
 
 /// Refuses a body whose columns differ from the declared types or are VARIANT-held.
