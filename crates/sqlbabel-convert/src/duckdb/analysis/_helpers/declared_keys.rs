@@ -1,4 +1,4 @@
-//! Turn the reader's private record of declared primary keys into Databricks informational primary keys over the same closed tables.
+//! Turn the reader's private record of declared primary keys into Databricks informational primary keys over the same closed tables. Databricks keeps constraint names in lower case and drops one only by that name.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -95,7 +95,12 @@ fn apply(
             })
             .join(", ");
         let constraint = key
-            .map(|(name, c)| format!(", CONSTRAINT `{name}` PRIMARY KEY (`{c}`)"))
+            .map(|(name, c)| {
+                format!(
+                    ", CONSTRAINT `{}` PRIMARY KEY (`{c}`)",
+                    name.to_ascii_lowercase()
+                )
+            })
             .unwrap_or_default();
         format!("CREATE TABLE `{table}` ({columns}{constraint}) USING DELTA")
     };
@@ -143,12 +148,16 @@ fn apply(
             }
             entry.key = Some((name.clone(), *key));
             Some(format!(
-                "ALTER TABLE `{table}` ADD CONSTRAINT `{name}` PRIMARY KEY (`{key}`)"
+                "ALTER TABLE `{table}` ADD CONSTRAINT `{}` PRIMARY KEY (`{key}`)",
+                name.to_ascii_lowercase()
             ))
         }
         Step::DropKeys(table) => {
             let (name, _) = tables.get_mut(table)?.key.take()?;
-            Some(format!("ALTER TABLE `{table}` DROP CONSTRAINT `{name}`"))
+            Some(format!(
+                "ALTER TABLE `{table}` DROP CONSTRAINT `{}`",
+                name.to_ascii_lowercase()
+            ))
         }
     }
 }

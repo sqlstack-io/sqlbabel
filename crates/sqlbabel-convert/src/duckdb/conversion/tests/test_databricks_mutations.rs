@@ -143,12 +143,12 @@ fn given_declared_primary_keys_when_converting_then_declare_them_on_columns_that
         )
     };
     let test_cases = [
-        ("a created table declares its key and NOT NULL", vec![keyed.to_owned()], Some("CREATE TABLE `ORDERS` (`ID` DECIMAL(38,0) NOT NULL, `UNITS` DECIMAL(38,0), CONSTRAINT `ORDERS_KEY` PRIMARY KEY (`ID`)) USING DELTA")),
+        ("a created table declares its key and NOT NULL", vec![keyed.to_owned()], Some("CREATE TABLE `ORDERS` (`ID` DECIMAL(38,0) NOT NULL, `UNITS` DECIMAL(38,0), CONSTRAINT `orders_key` PRIMARY KEY (`ID`)) USING DELTA")),
         ("a copy keeps the source's non-null key column", vec![keyed.to_owned(), "INSERT INTO \"ORDERS\" SELECT * FROM \"ARCHIVED\"".to_owned()], Some("INSERT INTO `ORDERS` SELECT * FROM `ARCHIVED`")),
-        ("a key added later is still declared", vec![add("ID", "PRIMARY KEY")], Some("ALTER TABLE `ARCHIVED` ADD CONSTRAINT `ORDERS_KEY` PRIMARY KEY (`ID`)")),
+        ("a key added later is still declared", vec![add("ID", "PRIMARY KEY")], Some("ALTER TABLE `ARCHIVED` ADD CONSTRAINT `orders_key` PRIMARY KEY (`ID`)")),
         ("a key over a column holding NULL is refused", vec![add("UNITS", "PRIMARY KEY")], None),
         ("a unique key has no Databricks declaration", vec![add("ID", "UNIQUE")], None),
-        ("dropping keys drops the declared one", vec![add("ID", "PRIMARY KEY"), "BEGIN TRANSACTION; DELETE FROM _sqlbabel.declared_keys WHERE table_name = 'ARCHIVED'; COMMIT".to_owned()], Some("ALTER TABLE `ARCHIVED` DROP CONSTRAINT `ORDERS_KEY`")),
+        ("dropping keys drops the declared one", vec![add("ID", "PRIMARY KEY"), "BEGIN TRANSACTION; DELETE FROM _sqlbabel.declared_keys WHERE table_name = 'ARCHIVED'; COMMIT".to_owned()], Some("ALTER TABLE `ARCHIVED` DROP CONSTRAINT `orders_key`")),
         ("a table without a key has none to drop", vec!["BEGIN TRANSACTION; DELETE FROM _sqlbabel.declared_keys WHERE table_name = 'ARCHIVED'; COMMIT".to_owned()], None),
     ];
     for (description, statements, expected_sql) in test_cases {
