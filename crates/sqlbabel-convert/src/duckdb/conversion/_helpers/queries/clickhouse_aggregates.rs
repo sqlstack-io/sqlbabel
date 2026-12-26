@@ -122,6 +122,24 @@ fn counted_case(
     Ok((!tests.is_empty()).then(|| format!("({})", tests.join(" OR "))))
 }
 
+/// The SQL and type of an aggregate's argument: a column, or a computed value, whose min and max refuse where it is a DOUBLE, since a computed DOUBLE may hold zeros of both signs, which an input column never does, and DuckDB returns whichever it reaches.
+fn argument(
+    arg: &Value,
+    name: &str,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    if arg.get("column").is_some() {
+        let (column, ty) = column_of(arg, &input.scope, unsupported)?;
+        return Ok((format!("`src`.{}", quoted(column)?), *ty));
+    }
+    let (sql, ty) = scalar(arg, input, log)?;
+    if ty == DuckdbType::Double && matches!(name, "min" | "max") {
+        return Err(refused(name, ZERO_SIGN_ERROR.to_owned()));
+    }
+    Ok((format!("({sql})"), ty))
+}
+
 pub(crate) fn aggregate(
     node: &Value,
     input: &Input,
@@ -222,14 +240,7 @@ pub(crate) fn aggregate(
             DuckdbType::BIGINT,
         ));
     }
-    let computed = arg.get("column").is_none();
-    let (mut sql, ty) = if computed {
-        let (sql, ty) = scalar(arg, input, log)?;
-        (format!("({sql})"), ty)
-    } else {
-        let (column, ty) = column_of(arg, &input.scope, unsupported)?;
-        (format!("`src`.{}", quoted(column)?), *ty)
-    };
+    let (mut sql, ty) = argument(arg, name, input, log)?;
     let ty = &ty;
     if let Some(test) = &filter {
         sql = format!("if({test}, {sql}, NULL)");
@@ -253,9 +264,6 @@ pub(crate) fn aggregate(
             return Err(unsupported("order-dependent pick"));
         }
         return Ok((typed(&format!("any({sql})"), *ty)?, *ty));
-    }
-    if computed && *ty == DuckdbType::Double && matches!(name, "min" | "max") {
-        return Err(refused(name, ZERO_SIGN_ERROR.to_owned()));
     }
     match name {
         "count" => Ok((format!("toInt64(count({sql}){over})"), DuckdbType::BIGINT)),
