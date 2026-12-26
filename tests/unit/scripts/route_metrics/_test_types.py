@@ -1,4 +1,4 @@
-"""Test types for the D5911 route metrics."""
+"""Test types for the translation efficiency metrics."""
 
 from __future__ import annotations
 

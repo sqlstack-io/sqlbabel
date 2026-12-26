@@ -1,4 +1,4 @@
-"""Which route reports and Fensu lists the D5911 metrics read."""
+"""Which route reports and Fensu lists the translation efficiency metrics read."""
 
 from __future__ import annotations
 

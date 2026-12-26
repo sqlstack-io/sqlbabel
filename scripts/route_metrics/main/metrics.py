@@ -1,4 +1,4 @@
-"""Print the D5911 metrics: credit, losses and step share, and frozen per-dialect code."""
+"""Print the efficiency metrics: credit, losses and step share, and frozen per-dialect code."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from scripts.route_metrics.models import ListChange, ModeMetrics
 
 
 def run_metrics(argv: list[str] | None = None) -> int:
-    """Compare route reports `<writer>.json` in two directories; fail on any D5911 gate."""
+    """Compare route reports `<writer>.json` in two directories; fail on any efficiency gate."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=run_metrics.__doc__)
     parser.add_argument("head_reports", type=Path, help="route reports of the change")
     parser.add_argument("--base-reports", type=Path, help="route reports of the base revision")

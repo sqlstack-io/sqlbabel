@@ -1,4 +1,4 @@
-"""Direct wrapper for the D5911 route metrics."""
+"""Direct wrapper for the translation efficiency metrics."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""JSON documents the D5911 metrics read."""
+"""JSON documents the translation efficiency metrics read."""
 
 from __future__ import annotations
 

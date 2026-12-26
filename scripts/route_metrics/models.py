@@ -1,4 +1,4 @@
-"""What the D5911 metrics hold for one writer mode and one frozen list."""
+"""What the translation efficiency metrics hold for one writer mode and one frozen list."""
 
 from __future__ import annotations
 

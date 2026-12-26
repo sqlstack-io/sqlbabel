@@ -1,4 +1,4 @@
-"""The D5911 block compares two report sets and two revisions, and fails on any gate."""
+"""The efficiency block compares two report sets and two revisions, and fails on any gate."""
 
 from __future__ import annotations
 

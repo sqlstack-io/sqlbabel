@@ -1,1 +1,1 @@
-"""D5911 route metrics."""
+"""Translation efficiency metrics."""

@@ -85,7 +85,7 @@ def list_changes(
 
 
 def failures(*, writers: dict[str, dict[str, ModeMetrics]], lists: dict[str, ListChange]) -> int:
-    """How many D5911 gates fail: lost forms, mismatches, and entries added to a frozen list."""
+    """How many efficiency gates fail: lost forms, mismatches, entries added to a frozen list."""
     count: int = sum(bool(change.added) for change in lists.values())
     for item in writers.values():
         count += sum(bool(metrics.lost) + bool(metrics.mismatches) for metrics in item.values())
@@ -93,7 +93,7 @@ def failures(*, writers: dict[str, dict[str, ModeMetrics]], lists: dict[str, Lis
 
 
 def render(*, writers: dict[str, dict[str, ModeMetrics]], lists: dict[str, ListChange]) -> str:
-    """The D5911 block for a pull request body."""
+    """The efficiency block for a pull request body."""
     lines: list[str] = [
         "| Writer | Default | Allowed | Lost | Mismatches | Through steps | Native |",
         "| --- | --- | --- | --- | --- | --- | --- |",
