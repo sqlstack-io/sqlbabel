@@ -159,11 +159,12 @@ impl Parser<'_> {
             || self.kw_at(1, "ON")
     }
 
-    /// Whether `VALUES` at the cursor names a table, which Databricks prefers to rows whenever USING, or a bare alias the relation can end after, follows the name.
+    /// Whether `VALUES` at the cursor names a table, which Databricks prefers to rows whenever USING, or an alias the relation can end after, follows the name.
     fn values_names_table(&self) -> bool {
         self.keyword_names_table()
             || self.kw_at(1, "USING")
             || self.bare_alias_at(1, true) && self.relation_ends_at(2)
+            || self.kw_at(1, "AS") && self.bare_alias_at(2, false) && self.relation_ends_at(3)
     }
 
     /// Whether the relation can end at the token `offset` ahead: the item ends, or a clause, a join, ON or USING begins.

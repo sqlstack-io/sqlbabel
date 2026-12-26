@@ -22,6 +22,18 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
             expected_json: "\"values\"",
         },
         ValueTestCase {
+            description: "VALUES before AS and an alias names a table, as Databricks reads it",
+            sql: "SELECT v.x FROM values AS v",
+            pointer: "/0/select/from/expressions/0/table/name/name",
+            expected_json: "\"values\"",
+        },
+        ValueTestCase {
+            description: "VALUES joined before AS, an alias and ON names the joined table",
+            sql: "SELECT * FROM a JOIN values AS v ON TRUE",
+            pointer: "/0/select/joins/0/this/table/name/name",
+            expected_json: "\"values\"",
+        },
+        ValueTestCase {
             description: "VALUES joined before USING names the joined table",
             sql: "SELECT * FROM a JOIN values USING (x)",
             pointer: "/0/select/joins/0/this/table/name/name",
