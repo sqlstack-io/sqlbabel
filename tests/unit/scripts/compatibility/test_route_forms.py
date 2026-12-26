@@ -945,6 +945,15 @@ def test_given_singleton_text_when_closing_sites_then_require_the_exact_path(
         RouteCellTestCase("zip", "ARRAY", '[{ "$1": true }]', '[{"$1":true}]', True),
         RouteCellTestCase("zip boolean", "ARRAY", '[{"$1":true}]', '[{"$1":1}]', False),
         RouteCellTestCase("zip object", "ARRAY", '[{"$1":1}]', '[[["$1","int",1]]]', False),
+        RouteCellTestCase(
+            "exponent layout",
+            "ARRAY",
+            "[3.000000e+00, -4.5]",
+            "[3.000000000000000e+00,-4.5e0]",
+            True,
+        ),
+        RouteCellTestCase("exponent value", "ARRAY", "[3.5e+00]", "[3.25e+00]", False),
+        RouteCellTestCase("float is not integer", "ARRAY", "[3.0]", "[3]", False),
         RouteCellTestCase("map entries", "ARRAY", ENTRIES, ENTRIES, True),
         RouteCellTestCase("entry value", "ARRAY", ENTRIES, ENTRIES.replace("1", "2"), False),
         RouteCellTestCase(

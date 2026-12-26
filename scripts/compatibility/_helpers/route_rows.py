@@ -280,7 +280,7 @@ def _cell(*, value: object, kind: str) -> object:
             raise InputMismatch("expected a JSON object")
         return json.dumps(document, allow_nan=False)
     if kind == ARRAY and isinstance(value, str):
-        return _array(json.loads(value, object_pairs_hook=_zip_object))
+        return _array(json.loads(value, parse_float=Decimal, object_pairs_hook=_zip_object))
     if kind == APPENDED_ARRAY and isinstance(value, str):
         return _array(json.loads(value, parse_float=Decimal, object_pairs_hook=_singleton_object))
     if kind == MAP_OUTPUT and isinstance(value, str):
