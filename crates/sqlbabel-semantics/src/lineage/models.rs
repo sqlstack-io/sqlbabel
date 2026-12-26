@@ -169,7 +169,8 @@ pub(crate) struct MergedKey {
 #[derive(Clone, Debug)]
 pub(crate) struct ScopeSource {
     pub(crate) key: Option<String>,
-    pub(crate) query: ResolvedQuery,
+    /// Shared, so a scope narrowed to some FROM items, as a join condition's, copies no columns.
+    pub(crate) query: Rc<ResolvedQuery>,
 }
 
 /// A named CTE's outputs.

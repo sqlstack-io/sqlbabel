@@ -1,5 +1,7 @@
 //! Walking a query level by level: each level's clauses read in its scope, inner queries after.
 
+use std::rc::Rc;
+
 use rustc_hash::FxHashMap;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::ExpressionWalk;
@@ -365,7 +367,7 @@ fn select_findings(
                 .sources
                 .iter_mut()
                 .filter(|source| source.query.derived && source.key == derived)
-                .for_each(|source| source.query.faulted = true);
+                .for_each(|source| Rc::make_mut(&mut source.query).faulted = true);
             scope.traced.get_mut().clear();
         }
         nested.extend(body);

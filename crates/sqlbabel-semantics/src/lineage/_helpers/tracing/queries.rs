@@ -135,7 +135,9 @@ fn resolved_query_level(
             pivot_sources(pivot, &scope, context)
                 .into_iter()
                 .next()
-                .map_or_else(ResolvedQuery::default, |source| source.query)
+                .map_or_else(ResolvedQuery::default, |source| {
+                    Rc::unwrap_or_clone(source.query)
+                })
         }
         _ => ResolvedQuery {
             open: true,
