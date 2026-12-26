@@ -181,7 +181,7 @@ fn unwrapped_table_call(bytes: &[u8], name: &str, start: usize, end: usize) -> O
             let keyword = before.len().checked_sub(TABLE_KEYWORD.len())?;
             let preceding = before.as_bytes()[..keyword].last().copied();
             Some(
-                before[keyword..].eq_ignore_ascii_case(TABLE_KEYWORD)
+                before.get(keyword..)?.eq_ignore_ascii_case(TABLE_KEYWORD)
                     && !preceding.is_some_and(is_identifier_byte),
             )
         })
