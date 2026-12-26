@@ -84,7 +84,6 @@ from scripts.compatibility.constants import (
     LIST_TRANSFORM,
     LITERAL_KEY,
     LITERAL_MAP,
-    LITERAL_SINGLETON_SITE,
     LITERAL_TEXT,
     LITERAL_WHOLE_KEY,
     LOAD_H3,
@@ -1466,7 +1465,7 @@ def _cells(*, expr: str, lists: frozenset[str]) -> bool:
 
 
 def _constant_sites(sql: str) -> set[str]:
-    """A raise whose condition is false for its integer, weekday, radius or element literal."""
+    """A raise whose condition is false for the integer, weekday or radius literal it tests."""
     proved: Counter[str] = Counter()
     for site in re.finditer(
         r"WHEN ((?:(?!\bWHEN\b|\bTHEN\b).)*?) THEN CAST\(CAST\('sqlbabel:\d+#([a-f0-9]{12}):",
@@ -1496,7 +1495,6 @@ def _constant_sites(sql: str) -> set[str]:
         if weekday[1].lstrip(" ")[:2].lower() in WEEKDAYS:
             proved[weekday[3]] += 1
     proved.update(radius[2] for radius in re.finditer(RADIUS_SITE, sql))
-    proved.update(single[1] for single in re.finditer(LITERAL_SINGLETON_SITE, sql))
     for decode in re.finditer(BASE64_LITERAL_SITE, sql):
         if re.fullmatch(decode[2], decode[1].replace("''", "'").replace("\n", "")):
             proved[decode[3]] += 1
