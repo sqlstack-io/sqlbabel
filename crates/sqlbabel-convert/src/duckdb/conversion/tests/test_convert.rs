@@ -1817,6 +1817,20 @@ fn given_step_calls_when_converting_for_bigquery_or_databricks_then_only_placed_
             expected_mention: "sqlbabel_step",
         },
         StepCallTestCase {
+            description: "a stepped DOUBLE maximum cannot choose between opposite signed zeros",
+            writer: Dialect::Databricks,
+            query: "WITH t AS (SELECT 0.0::DOUBLE AS x UNION ALL SELECT -0.0::DOUBLE) SELECT (1 / max(CASE WHEN x IS NOT NULL THEN x END) OVER ()) AS r FROM t",
+            placed: true,
+            expected_mention: "a DOUBLE maximum may tie on signed zero",
+        },
+        StepCallTestCase {
+            description: "stepped CASE promotion preserves the decimal precision limit",
+            writer: Dialect::Databricks,
+            query: "WITH t AS (SELECT CAST(9007199254740993 AS DECIMAL(38,0)) AS x) SELECT CASE WHEN x IS NOT NULL THEN x ELSE 1::DOUBLE END AS r FROM t",
+            placed: true,
+            expected_mention: "no Databricks cast from Decimal",
+        },
+        StepCallTestCase {
             description: "a Databricks quotient keeps the count in the sum's partition",
             writer: Dialect::Databricks,
             query: "WITH t AS (SELECT 2 AS k, 1.25::DOUBLE AS x) SELECT (sqlbabel_step('snowflake.float_sum', CASE WHEN x IS NOT NULL THEN x END, 'g#?: a') OVER (PARTITION BY k) / count(CASE WHEN x IS NOT NULL THEN x END) OVER (PARTITION BY k)) AS r FROM t",

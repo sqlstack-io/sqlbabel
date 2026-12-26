@@ -742,6 +742,8 @@ pub(super) fn case(
                     | (DuckdbType::Double, DuckdbType::Decimal { .. })
             )
         {
+            cast_type(ty, DuckdbType::Double)?;
+            cast_type(other, DuckdbType::Double)?;
             ty = DuckdbType::Double;
         } else if other != DuckdbType::Null && other != ty {
             return Err(outside(

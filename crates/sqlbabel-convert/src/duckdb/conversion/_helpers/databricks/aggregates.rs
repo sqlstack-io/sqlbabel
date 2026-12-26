@@ -1127,6 +1127,22 @@ fn reduction_expression(
     if arg.get("case").is_none() || !matches!(name, "count" | "bool_and" | "max" | "sum") {
         return Ok(None);
     }
+    if matches!(name, "max") {
+        let case = &arg["case"];
+        if !case["else_"].is_null()
+            || !case["whens"].as_array().is_some_and(|branches| {
+                branches.iter().all(|branch| {
+                    scalar(&branch[1]["function"])
+                        .is_ok_and(|(op, args)| matches!(op.as_str(), "abs") && args.len() == 1)
+                })
+            })
+        {
+            return Err(outside(
+                name,
+                "a DOUBLE maximum may tie on signed zero".to_owned(),
+            ));
+        }
+    }
     let over = format!(" {}", full_partition(window, input)?);
     let _rule = log.rule(WINDOW_RULE);
     let (value, ty) = expression(arg, input, log)?;
