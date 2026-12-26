@@ -32,9 +32,8 @@ pub(crate) fn compared_with_postgres(operator: &str) -> (Vec<String>, Vec<String
             let pattern: String = serde_json::from_str(&fields[1])
                 .unwrap_or_else(|error| panic!("{} is not JSON text: {error}", fields[1]));
             let expected: String = fields[2]
-                .starts_with('!')
-                .then(|| REFUSED.to_owned())
-                .unwrap_or_else(|| fields[2].clone());
+                .strip_prefix('!')
+                .map_or_else(|| fields[2].clone(), |_| REFUSED.to_owned());
             let found: String = outcome(operator, &pattern, &texts);
             (pattern, expected, found)
         })
@@ -71,9 +70,9 @@ fn outcome(operator: &str, pattern: &str, texts: &[String]) -> String {
     });
     read.map_or_else(
         |unread| {
-            matches!(unread, Unread::Unsupported(_))
-                .then_some(UNSUPPORTED)
-                .unwrap_or(REFUSED)
+            Some(unread)
+                .filter(|unread| matches!(unread, Unread::Unsupported(_)))
+                .map_or(REFUSED, |_| UNSUPPORTED)
                 .to_owned()
         },
         |written| {
