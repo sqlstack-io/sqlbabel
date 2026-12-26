@@ -164,7 +164,9 @@ impl Parser<'_> {
         self.keyword_names_table()
             || self.kw_at(1, "USING")
             || self.bare_alias_at(1, true) && self.relation_ends_at(2)
-            || self.kw_at(1, "AS") && self.bare_alias_at(2, false) && self.relation_ends_at(3)
+            || self.kw_at(1, "AS")
+                && self.bare_alias_at(2, false)
+                && (self.relation_ends_at(3) || self.char_at(3, '('))
     }
 
     /// Whether the relation can end at the token `offset` ahead: the item ends, or a clause, a join, ON or USING begins.

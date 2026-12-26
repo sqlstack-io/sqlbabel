@@ -28,6 +28,12 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
             expected_json: "\"values\"",
         },
         ValueTestCase {
+            description: "VALUES before AS and an alias with a column list names a table",
+            sql: "SELECT v.a FROM values AS v(a)",
+            pointer: "/0/select/from/expressions/0/table/name/name",
+            expected_json: "\"values\"",
+        },
+        ValueTestCase {
             description: "VALUES joined before AS, an alias and ON names the joined table",
             sql: "SELECT * FROM a JOIN values AS v ON TRUE",
             pointer: "/0/select/joins/0/this/table/name/name",
