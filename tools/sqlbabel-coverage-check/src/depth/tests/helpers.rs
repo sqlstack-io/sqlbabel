@@ -38,6 +38,7 @@ pub(crate) fn result(
         parser,
         construct: construct.to_owned(),
         failed_at,
+        allocated: None,
     }
 }
 

@@ -4,7 +4,7 @@ use crate::check::models::{LocalFailure, LocalVerdict};
 use crate::depth::models::{Construct, ConstructResult};
 use crate::formats::models::LocalParser;
 
-/// Where `construct` first crashes, panics, times out or allocates past its bound in `verdict` up `ladder`; refusals are clean.
+/// Where `construct` first crashes, panics or times out in `verdict` up `ladder`; refusals are clean.
 pub fn probe_construct(
     (parser, ladder): (LocalParser, &[usize]),
     construct: &Construct,
@@ -15,10 +15,7 @@ pub fn probe_construct(
         match verdict(&text) {
             LocalVerdict::Failed {
                 failure:
-                    failure @ (LocalFailure::Crash
-                    | LocalFailure::Panic
-                    | LocalFailure::Timeout
-                    | LocalFailure::Allocation),
+                    failure @ (LocalFailure::Crash | LocalFailure::Panic | LocalFailure::Timeout),
             } => Some((depth, failure)),
             _ => None,
         }
@@ -27,5 +24,6 @@ pub fn probe_construct(
         parser,
         construct: construct.name.to_owned(),
         failed_at,
+        allocated: None,
     }
 }

@@ -83,9 +83,16 @@ pub fn run_cli() -> ExitCode {
         Command::DepthProbe {
             profile,
             allowlist,
+            allocations,
+            update_allocations,
             jobs,
             json,
-        } => depth_probe(&profile, &allowlist, jobs, json),
+        } => depth_probe(
+            &profile,
+            (&allowlist, &allocations),
+            jobs,
+            (json, update_allocations),
+        ),
         Command::InstructionCounts { baseline, update } => instruction_counts(&baseline, update),
         Command::InstructionWorkload { workload } => instruction_workload(workload),
         Command::CorpusVerdicts {

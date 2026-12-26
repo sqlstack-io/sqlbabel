@@ -7,10 +7,8 @@ use sqlbabel_semantics::lineage::types::LineageSchema;
 use sqlbabel_semantics::{statement_lineage, statement_name_findings};
 use sqlbabel_syntax::guard::main::is_guard_error::is_guard_error;
 use sqlbabel_syntax::{CallMode, Dialect, Expression, ParseOptions};
-use stats_alloc::{INSTRUMENTED_SYSTEM, Region};
 
 use crate::check::models::{LocalFailure, LocalVerdict};
-use crate::depth::constants::ANALYSIS_ALLOCATION_BOUND;
 use crate::depth::models::Construct;
 use crate::formats::models::LocalParser;
 
@@ -103,20 +101,8 @@ fn parsed(parser: LocalParser, sql: &str) -> Result<Vec<Expression>, LocalVerdic
     }
 }
 
-/// `sql` parsed and analysed within the allocation bound, which counts only under `analysis-worker`'s allocator.
-fn analysed_verdict(parser: LocalParser, sql: &str) -> LocalVerdict {
-    let region = Region::new(&INSTRUMENTED_SYSTEM);
-    let verdict: LocalVerdict = unbounded_verdict(parser, sql);
-    match region.change().bytes_allocated > ANALYSIS_ALLOCATION_BOUND {
-        true if matches!(verdict, LocalVerdict::Accepted { .. }) => LocalVerdict::Failed {
-            failure: LocalFailure::Allocation,
-        },
-        _ => verdict,
-    }
-}
-
 /// `sql` parsed by `parser`, then each statement's lineage and findings under its profile.
-fn unbounded_verdict(parser: LocalParser, sql: &str) -> LocalVerdict {
+fn analysed_verdict(parser: LocalParser, sql: &str) -> LocalVerdict {
     let (statements, (schema, profile)) = match (parsed(parser, sql), orders(parser)) {
         (Ok(statements), Some(orders)) => (statements, orders),
         (Err(verdict), _) => return verdict,
