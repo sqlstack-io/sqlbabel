@@ -176,6 +176,8 @@ jobs:
           exit 1
       # One gate build serves every step: check-ci, the Rust tests, the Python tests and the replay.
       - name: Run static checks and tests
+        env:
+          SQLBABEL_UNICODE_SEEDS: ${{ github.event_name == 'schedule' && '32' || '2' }}
         run: make check-merge test-python
       - name: Find the replay cache's scope
         id: replay

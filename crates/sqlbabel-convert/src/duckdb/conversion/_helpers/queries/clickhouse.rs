@@ -431,7 +431,6 @@ fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, Str
     {
         return Err(unsupported("table"));
     }
-    let distinct = distinct(&columns, &rows)?;
     let mut selects: Vec<String> = Vec::new();
     let mut records: Vec<(String, Vec<(String, DuckdbType)>)> = Vec::new();
     for row in &rows {
@@ -466,6 +465,11 @@ fn source(with: &Value, from: &Value, log: &ProvenanceLog) -> Result<(Input, Str
         }
         selects.push(format!("SELECT {}", cells.join(", ")));
     }
+    let (distinct, rows) = if input_open() {
+        (Vec::new(), Vec::new())
+    } else {
+        (distinct(&columns, &rows)?, rows)
+    };
     let scope = Scope {
         relation: Some(name),
         alias,
