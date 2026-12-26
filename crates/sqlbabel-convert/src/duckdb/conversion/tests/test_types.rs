@@ -1,3 +1,4 @@
+use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::tokens::models::Dialect;
 
 pub(crate) struct CatalogueTestCase {
@@ -85,6 +86,14 @@ pub(crate) struct StepCallTestCase {
     pub(crate) query: &'static str,
     pub(crate) placed: bool,
     pub(crate) expected_mention: &'static str,
+}
+
+/// A writer's conversion of a query that relies on its fixture's rows, and its ending under open input, or `None` where open input refuses it.
+pub(crate) struct OpenInputTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) convert: fn(&str) -> Result<String, Refusal>,
+    pub(crate) query: &'static str,
+    pub(crate) expected_ending: Option<&'static str>,
 }
 
 pub(crate) struct RefuseTestCase {

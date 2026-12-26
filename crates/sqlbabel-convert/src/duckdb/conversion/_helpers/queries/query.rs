@@ -26,6 +26,7 @@ use crate::duckdb::conversion::_helpers::queries::relations::{
     holds_kind, relations, values, with_clause,
 };
 use crate::duckdb::conversion::_helpers::queries::set_operations::set_operation;
+use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::scope::{
     Columns, Grouping, Limits, Scope, Site, Source,
 };
@@ -1327,6 +1328,10 @@ pub(crate) fn constant_relation(
                 struct_layout(rows, index).ok_or_else(|| refusal.clone())?,
             ));
         }
+        columns.push((column.clone(), data_type));
+        if input_open() {
+            continue;
+        }
         if rows
             .iter()
             .all(|row| row[index].constant != Some(Constant::Null))
@@ -1350,7 +1355,6 @@ pub(crate) fn constant_relation(
         if let Some(bound) = bound {
             sequence_bounds.push((quoted(column), bound));
         }
-        columns.push((column.clone(), data_type));
     }
     let cells: Vec<String> = rows
         .iter()

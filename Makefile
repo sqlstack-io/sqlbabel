@@ -30,7 +30,7 @@ PYTHON_TYPED := scripts tests/unit/scripts python/src $(PYTHON_API_TESTS)
 PYTHON_TESTS := tests/unit/scripts $(PYTHON_API_TESTS)
 endif
 
-.PHONY: distribution-notices python-runtime-copy format rust-lint python-check fensu syntax-coverage website-figures website-figures-update website-examples depth-probe depth-probe-debug allocation-budget instruction-counts instruction-baseline gate-build engine-free bundled-extensions crate-pins dialect-builds generate-cases generated-cases dialect-rule-codes dialect-rule-codes-check generate-syntax-cases syntax-obligations syntax-cases dialect-cases dialect-validate check-postgres-hand-receipts corpus-rerecord corpus-verdicts corpus-verdicts-baseline generate-referee-cases referee-cases referee-pending translation-files translation-results help pending check-syntax record-syntax check-convert record-convert sql-sizes sql-size-baseline sql-benchmark check-ci check-merge test test-rust test-python python-build python-module python-api python-wheel verify-recorded verify-dialect verify-changed replay-scope test-crate check-pr-metadata evidence-clone evidence-refresh evidence-pin evidence-pin-check route-shards clutter-guard census-duckshop fuzz-smoke gate gate-parallel census duckshop-compiled duckshop-measure
+.PHONY: distribution-notices python-runtime-copy format rust-lint python-check fensu syntax-coverage website-figures website-figures-update website-examples depth-probe depth-probe-debug allocation-budget instruction-counts instruction-baseline gate-build engine-free bundled-extensions crate-pins dialect-builds generate-cases generated-cases dialect-rule-codes dialect-rule-codes-check generate-syntax-cases syntax-obligations syntax-cases dialect-cases dialect-validate check-postgres-hand-receipts corpus-rerecord corpus-verdicts corpus-verdicts-baseline generate-referee-cases referee-cases referee-pending translation-files translation-results help pending check-syntax record-syntax check-convert record-convert sql-sizes sql-size-baseline sql-benchmark check-ci check-merge test test-rust test-python python-build python-module python-api python-wheel verify-recorded verify-dialect verify-changed replay-scope test-crate check-pr-metadata evidence-clone evidence-refresh evidence-pin evidence-pin-check route-shards route-credit clutter-guard census-duckshop fuzz-smoke gate gate-parallel census duckshop-compiled duckshop-measure
 
 format:
 	cargo fmt --all
@@ -135,6 +135,20 @@ evidence-pin:
 evidence-pin-check: BASE ?= $(EVIDENCE_BASE)
 evidence-pin-check:
 	uv run python -m scripts.check_evidence_pin --base $(BASE)
+
+# Each writer's route report over the reader's contracts, with open-input credit (writers that read
+# nothing of a case's closed inputs, so the credit holds for any input rows) beside the credit that
+# includes forms holding only on the fixture's rows. Prints the table; fails on any mismatch.
+ROUTE_WRITERS ?= databricks bigquery clickhouse
+route-credit: reader-contracts
+	@for writer in $(ROUTE_WRITERS); do \
+	  LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(VERIFY_PYTHON) -m scripts.index_writer $$writer \
+	    --receipts $(call evidence_root,snowflake)/routes/snowflake/v1/receipts > target/route-$$writer-index.json || exit 1; \
+	  LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(VERIFY_PYTHON) -m scripts.report_compatibility snowflake --route $$writer \
+	    --receipts $(call evidence_root,snowflake)/routes/snowflake/v1/receipts > target/route-$$writer.json; \
+	  test -s target/route-$$writer.json || exit 1; \
+	done
+	$(VERIFY_PYTHON) -m scripts.report_route_credit $(foreach writer,$(ROUTE_WRITERS),target/route-$(writer).json)
 
 # Fails when a route observation or Databricks control shard that the merge base with BASE holds is
 # deleted, renamed or edited without an entry in coverage/translation-duckdb/retired-shards.toml, when

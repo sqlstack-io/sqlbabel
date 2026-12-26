@@ -1,11 +1,15 @@
 //! Typed closed queries keep column names, cardinality and a deterministic LIMIT.
 
+use crate::duckdb::analysis::main::analyze::analyze;
 use crate::duckdb::analysis::main::analyze_clickhouse::analyze_clickhouse;
 use crate::duckdb::analysis::main::analyze_clickhouse_effect::analyze_clickhouse_effect;
+use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::analysis::main::analyze_project::analyze_project;
+use crate::duckdb::conversion::main::open_input::open_input;
 use crate::duckdb::conversion::models::DuckdbOptions;
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, EffectRefuseTestCase, EffectTestCase, RefuseTestCase, StepCallTestCase,
+    ConvertTestCase, EffectRefuseTestCase, EffectTestCase, OpenInputTestCase, RefuseTestCase,
+    StepCallTestCase,
 };
 use serde_json::Map;
 use sqlbabel_syntax::tokens::models::Dialect;
@@ -1074,6 +1078,58 @@ fn given_step_calls_when_converting_then_only_those_a_site_table_placed_are_lowe
         assert!(
             outcome.contains(test_case.expected_mention),
             "{}: {outcome}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_open_input_when_converting_then_no_writer_reads_the_fixture_rows() {
+    let test_cases = [
+        OpenInputTestCase {
+            description: "Databricks reads no literal value",
+            convert: |sql| analyze_databricks(sql).map(|c| c.sql),
+            query: "WITH t AS (SELECT 0.5::DECIMAL(4,1) AS x) SELECT cos(x::DOUBLE) AS r FROM t",
+            expected_ending: None,
+        },
+        OpenInputTestCase {
+            description: "ClickHouse bounds no sum by its operands' values",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t AS (SELECT 1 AS x) SELECT x + 1 AS r FROM t",
+            expected_ending: None,
+        },
+        OpenInputTestCase {
+            description: "BigQuery knows no key is never NULL",
+            convert: |sql| analyze(sql, DuckdbOptions::default()).map(|c| c.sql),
+            query: "WITH t AS (SELECT 2 AS x UNION ALL SELECT 1) SELECT x FROM t ORDER BY x",
+            expected_ending: Some("ORDER BY x NULLS LAST"),
+        },
+    ];
+    for test_case in test_cases {
+        let fixture = (test_case.convert)(test_case.query);
+        let opened = open_input(|| (test_case.convert)(test_case.query));
+        assert!(
+            fixture.is_ok(),
+            "{}: converts on the fixture",
+            test_case.description
+        );
+        assert_eq!(
+            opened.is_ok(),
+            test_case.expected_ending.is_some(),
+            "{}: {opened:?}",
+            test_case.description
+        );
+        assert!(
+            test_case
+                .expected_ending
+                .is_none_or(|ending| opened.as_ref().is_ok_and(|sql| sql.ends_with(ending))),
+            "{}: {opened:?}",
+            test_case.description
+        );
+        assert_eq!(
+            (test_case.convert)(test_case.query),
+            fixture,
+            "{}: open input ends with its conversion",
             test_case.description
         );
     }

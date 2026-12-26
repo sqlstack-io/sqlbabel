@@ -646,7 +646,7 @@ def _effect_link(
     return bound, replay_effect(row=row, program=program, receipt=effects[key], results=results)
 
 
-def compose(*, directory: Path, root: Path, target: str) -> Row:
+def compose(*, directory: Path, root: Path, target: str, open_input: bool = False) -> Row:
     pin: Row = tomllib.loads(Path("evidence.toml").read_text())["pins"][SNOWFLAKE]
     results: Path = pinned_snapshot(dialect=SNOWFLAKE, pin=pin) / "convert/snowflake/results"
     links: Path = directory / "reader-links.json"
@@ -678,7 +678,9 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         pins=tomllib.loads(Path("evidence.toml").read_text())["pins"], target=target
     )
     setups: dict[tuple[str, str], Row] = (
-        setup_programs(contracts=directory / "reader-contracts.jsonl", target=target)
+        setup_programs(
+            contracts=directory / "reader-contracts.jsonl", target=target, open_input=open_input
+        )
         if target in (DATABRICKS, CLICKHOUSE)
         else {}
     )
@@ -691,11 +693,13 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         (directory / f"writer-{target}.jsonl").open() as stream,
     ):
         for row, line in zip(rows, stream, strict=True):
-            link: Row = json.loads(line)
-            expected: Row = writer_link(row=row, writer=writer, receipts=hashes)
+            expected: Row = writer_link(
+                row=row, writer=writer, receipts=hashes, open_input=open_input
+            )
             expected = attach_supplements(link=expected, extra=extra)
-            if row["pin"] != pin or link != expected:
+            if row["pin"] != pin or (not open_input and json.loads(line) != expected):
                 raise InputMismatch(f"stale route: {row['ref']}")
+            link: Row = expected
             identity: tuple[str, str] = row["mode"], row["ref"]
             if identity in setups and not row["effect"]:
                 link = {
@@ -797,10 +801,27 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         "history": history_diff(root=root, target=target, keys=set(receipts), cases=cases),
         **_mode_reports(root=root, target=target, index=index, cases=cases, programs=programs),
     }
-    report["sample"] = route_sample(
-        report=report, index=index, directory=directory, source_results=results
+    report["sample"] = (
+        None
+        if open_input
+        else route_sample(report=report, index=index, directory=directory, source_results=results)
     )
     return report
+
+
+def open_input_report(*, report: Row, opened: Row) -> Row:
+    """Return the open-input run's summary, credited forms, mismatches and test-input-only forms."""
+    modes: Row = {
+        mode: {
+            "candidates": opened[mode]["candidates"],
+            "mismatches": opened[mode]["mismatches"],
+            "test_input_only": sorted(
+                set(report[mode]["candidates"]) - set(opened[mode]["candidates"])
+            ),
+        }
+        for mode in ("default", ALLOWED)
+    }
+    return {"summary": opened["summary"], **modes}
 
 
 def _mode_reports(
