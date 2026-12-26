@@ -161,6 +161,7 @@ pub(crate) fn fixed(lowering: fn(&str, &str) -> Option<StepLowering>) -> Current
     CurrentSteps {
         lowering,
         classes: |_, _| Ok(None),
+        listed: |_, _| Vec::new(),
     }
 }
 

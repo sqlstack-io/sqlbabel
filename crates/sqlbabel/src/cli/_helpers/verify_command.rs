@@ -1,6 +1,6 @@
 //! `sqlbabel verify` and `sqlbabel compare`.
 
-use sqlbabel_blocks::steps::constants::{STEP_WIDTHS, STEP_WRITERS};
+use sqlbabel_blocks::steps::constants::{PROVEN_CLASSES, STEP_WIDTHS, STEP_WRITERS};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::main::block_lowering::block_lowering;
 use sqlbabel_blocks::steps::main::number_inputs::number_inputs;
@@ -834,6 +834,7 @@ fn checked_steps(evidence: Option<&Path>) -> Result<String, Vec<String>> {
     let current = CurrentSteps {
         lowering: current_lowering,
         classes: current_classes,
+        listed: proven_classes,
     };
     let problems: Vec<String> = step_problems(evidence, (&ids, STEP_WRITERS), &current);
     if !problems.is_empty() {
@@ -844,6 +845,15 @@ fn checked_steps(evidence: Option<&Path>) -> Result<String, Vec<String>> {
         ids.len(),
         STEP_WRITERS.len()
     ))
+}
+
+/// The proof directories of typed step `id`'s classes that `writer` lists as proven.
+fn proven_classes(writer: &str, id: &str) -> Vec<String> {
+    PROVEN_CLASSES
+        .iter()
+        .filter(|(name, step, _)| *name == writer && *step == id)
+        .map(|(_, _, dir)| (*dir).to_owned())
+        .collect()
 }
 
 /// What a proof of step `id` for `writer` must have proven now: the writer's lowering and settings and the step's DuckDB lowering; `None` when the writer has no lowering of it.

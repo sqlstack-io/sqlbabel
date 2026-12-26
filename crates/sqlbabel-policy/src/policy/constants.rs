@@ -23,6 +23,8 @@ pub const NANOSECOND_TRUNCATION: &str = "nanosecond_truncation";
 
 /// A Databricks aggregate can read its group's rows in a different order.
 pub const UNORDERED_PICK: &str = "unordered_pick";
+/// A typed NUMBER step lowered in a type class no step proof covers.
+pub const UNPROVEN_STEP_CLASS: &str = "unproven_step_class";
 
 /// Direct estimates computed with different aggregate algorithms.
 pub const APPROXIMATE_RESULT: &str = "approximate_result";
