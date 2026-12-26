@@ -5,16 +5,24 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
+use sqlbabel_blocks::steps::models::StepTypes;
+use sqlbabel_policy::policy::constants::UNPROVEN_STEP_CLASS;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
-use crate::duckdb::conversion::_helpers::support::step_operands::{number_result, step_operand};
+use crate::duckdb::conversion::_helpers::expressions::step_numbers::number_step;
+use crate::duckdb::conversion::_helpers::support::step_operands::{
+    number_family, number_result, proven_class, step_operand,
+};
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, StepInputs};
+
+/// The name BigQuery's step proofs and storage widths go by.
+const BIGQUERY_WRITER: &str = "bigquery";
 
 /// BigQuery's lowering of step `id`, or `None` when it has none. `wide_number_mode => 'round'` reads integers past 64 bits as the writer's other JSON reads do.
 pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
@@ -105,16 +113,20 @@ pub(super) fn step_call(args: &[Value], site: Site<'_>) -> Result<Emitted, Refus
         };
         values.push((format!("guard.{k}"), string_literal(&message)));
     }
+    if step.types == StepTypes::Numbers && !proven_class(BIGQUERY_WRITER, step, &types, &lowering) {
+        site.log.divergence(UNPROVEN_STEP_CLASS, "fn:sqlbabel_step");
+    }
     site.log.step_site(&id, families);
     Ok(computed(filled(&lowering, &values), result, true))
 }
 
 /// The BigQuery column type holding an operand of `family`, or why BigQuery cannot take one yet.
 fn column_type(family: &str) -> Result<&'static str, String> {
-    match family {
-        "variant" => Ok("STRING"),
-        other => Err(format!(
-            "BigQuery takes no step operand of family {other} yet"
+    match (family, number_family(family)) {
+        ("variant", _) => Ok("STRING"),
+        (_, Some(_)) => Ok("NUMERIC"),
+        _ => Err(format!(
+            "BigQuery takes no step operand of family {family} yet"
         )),
     }
 }
@@ -131,6 +143,7 @@ pub(crate) fn bigquery_step_script(
         operands,
         rows,
         guards,
+        scale,
     } = *inputs;
     let mut types: Vec<&str> = Vec::with_capacity(operands.len());
     let mut bound = lowering.to_owned();
@@ -153,13 +166,12 @@ pub(crate) fn bigquery_step_script(
             format!("STRUCT({})", fields.join(", "))
         })
         .collect();
+    let text = match scale {
+        Some(scale) => format!("FORMAT('%.{scale}f', {bound})"),
+        None => format!("CAST({bound} AS STRING)"),
+    };
     Ok(format!(
-        "SELECT CAST({bound} AS STRING) FROM UNNEST([{}]) ORDER BY ordinal",
+        "SELECT {text} FROM UNNEST([{}]) ORDER BY ordinal",
         structs.join(", ")
     ))
-}
-
-/// This writer's lowering of NUMBER step `id` over operands of `types`; it lowers none yet, so each is refused by name in its step proofs.
-fn number_step(_: &str, _: &[SnowflakeType]) -> Option<String> {
-    None
 }

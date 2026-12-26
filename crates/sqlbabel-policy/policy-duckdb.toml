@@ -187,6 +187,13 @@ failure = "value"
 float64_ulps = 16
 reason = "Only direct CBRT and LOG2 results may differ by up to 16 units in the last place. The conversion handles zero, negative logarithm arguments, infinities and NaN separately."
 
+[divergences.unproven_step_class]
+constructs = ["fn:sqlbabel_step"]
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "Snowflake NUMBER arithmetic lowers by type class, and no step proof covers this site's class yet. The lowering keeps Snowflake's result type within the step's bounds, but it is unverified until a proof of the class is recorded."
+
 [divergences.sample_different_rows]
 constructs = ["node:sample"]
 replay = "warn"
