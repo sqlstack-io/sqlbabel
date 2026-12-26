@@ -164,11 +164,10 @@ fn lateral_view_source(
         .collect();
     let generated: ScopeSource =
         table_function_source((&function.name, &names), &function.args, scope, context);
+    let mut query: ResolvedQuery = Rc::unwrap_or_clone(generated.query);
+    query.function_name = query.function_name.filter(|_| alias.is_none());
     let source = ScopeSource {
-        query: ResolvedQuery {
-            function_name: generated.query.function_name.filter(|_| alias.is_none()),
-            ..generated.query
-        },
+        query: Rc::new(query),
         key: alias,
     };
     match view.outer {
@@ -184,8 +183,9 @@ fn outer_as_of(kind: JoinKind, context: LineageContext<'_>) -> bool {
 
 /// `source` on the side of an outer join that may be NULL-filled: every column it offers may be NULL.
 fn outer_nullable(mut source: ScopeSource) -> ScopeSource {
-    source.query.outer_nullable = true;
-    for column in Rc::make_mut(&mut source.query.columns) {
+    let query: &mut ResolvedQuery = Rc::make_mut(&mut source.query);
+    query.outer_nullable = true;
+    for column in Rc::make_mut(&mut query.columns) {
         column.lineage.nullability = Nullability::Nullable;
     }
     source
@@ -243,10 +243,10 @@ fn using_alias_source(
         .collect();
     ScopeSource {
         key: Some(key(alias, context)),
-        query: ResolvedQuery {
+        query: Rc::new(ResolvedQuery {
             columns: Rc::new(columns),
             ..ResolvedQuery::default()
-        },
+        }),
     }
 }
 
@@ -421,14 +421,14 @@ fn item_sources_level(
             };
             vec![ScopeSource {
                 key: subquery.alias.as_ref().map(|alias| key(alias, context)),
-                query: ResolvedQuery {
+                query: Rc::new(ResolvedQuery {
                     derived: true,
                     ..renamed(
                         resolved_query(&subquery.this, scope.ctes, outer, context),
                         &subquery.column_aliases,
                         context,
                     )
-                },
+                }),
             }]
         }
         Expression::Alias(alias) if unnested_fields(&alias.this, context).is_some() => {
@@ -446,10 +446,14 @@ fn item_sources_level(
                 .into_iter()
                 .map(|source| ScopeSource {
                     key: Some(key(&alias.alias, context)),
-                    query: ResolvedQuery {
+                    query: Rc::new(ResolvedQuery {
                         function_name: None,
-                        ..renamed(source.query, &alias.column_aliases, context)
-                    },
+                        ..renamed(
+                            Rc::unwrap_or_clone(source.query),
+                            &alias.column_aliases,
+                            context,
+                        )
+                    }),
                 })
                 .collect()
         }
@@ -459,7 +463,7 @@ fn item_sources_level(
                 .into_iter()
                 .map(|mut source| {
                     if alias.is_some() {
-                        source.query.function_name = None;
+                        Rc::make_mut(&mut source.query).function_name = None;
                     }
                     ScopeSource {
                         key: alias.clone().or(source.key),
@@ -556,14 +560,14 @@ fn open_function_source(
         (!arguments.is_empty()).then(|| combined(arguments, TransformKind::Expression));
     ScopeSource {
         key: None,
-        query: ResolvedQuery {
+        query: Rc::new(ResolvedQuery {
             open: true,
             open_relation: Some(plain_key(&function.name, context)),
             function_name: Some(plain_key(&function.name, context)),
             rows: input_rows(reads.as_ref()),
             open_reads: reads,
             ..ResolvedQuery::default()
-        },
+        }),
     }
 }
 
@@ -597,10 +601,10 @@ fn unnested_fields(node: &Expression, context: LineageContext<'_>) -> Option<Vec
 fn opaque_source() -> ScopeSource {
     ScopeSource {
         key: None,
-        query: ResolvedQuery {
+        query: Rc::new(ResolvedQuery {
             open: true,
             ..ResolvedQuery::default()
-        },
+        }),
     }
 }
 
@@ -642,7 +646,7 @@ fn table_source(
     }
     ScopeSource {
         key: source_key,
-        query,
+        query: Rc::new(query),
     }
 }
 
@@ -762,7 +766,7 @@ fn table_function_source(
     );
     ScopeSource {
         key: None,
-        query: ResolvedQuery {
+        query: Rc::new(ResolvedQuery {
             columns: Rc::new(
                 columns
                     .iter()
@@ -777,7 +781,7 @@ fn table_function_source(
             rows: input_rows(Some(&input)),
             function_name: Some(plain_key(name, context)),
             ..ResolvedQuery::default()
-        },
+        }),
     }
 }
 
@@ -807,7 +811,7 @@ fn values_source(
 ) -> ScopeSource {
     ScopeSource {
         key: values.alias.as_ref().map(|alias| key(alias, context)),
-        query: values_query(values, scope, context),
+        query: Rc::new(values_query(values, scope, context)),
     }
 }
 
@@ -934,7 +938,7 @@ pub(crate) fn pivot_sources(
     };
     vec![ScopeSource {
         key: pivot.alias.as_ref().map(|alias| key(alias, context)),
-        query: renamed(query, &pivot.alias_columns, context),
+        query: Rc::new(renamed(query, &pivot.alias_columns, context)),
     }]
 }
 
@@ -1035,7 +1039,7 @@ fn unpivot_source(
     };
     ScopeSource {
         key: unpivot.alias.as_ref().map(|alias| key(alias, context)),
-        query: renamed(query, &unpivot.alias_columns, context),
+        query: Rc::new(renamed(query, &unpivot.alias_columns, context)),
     }
 }
 

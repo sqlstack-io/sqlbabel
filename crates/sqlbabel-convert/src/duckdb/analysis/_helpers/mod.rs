@@ -1,15 +1,16 @@
-#[cfg(feature = "databricks")]
+pub(super) mod analyze_with;
+#[cfg(any(feature = "databricks", feature = "clickhouse"))]
 pub(super) mod catalogue;
 #[cfg(feature = "databricks")]
 mod declared_keys;
-#[cfg(feature = "databricks")]
+#[cfg(any(feature = "databricks", feature = "clickhouse"))]
 pub(super) mod in_memory;
 #[cfg(feature = "databricks")]
 pub(super) mod inventory;
 #[cfg(feature = "databricks")]
 mod local_functions;
 pub(super) mod one_statement;
-#[cfg(feature = "databricks")]
+#[cfg(any(feature = "databricks", feature = "clickhouse"))]
 mod relations;
 #[cfg(feature = "databricks")]
 mod sequence_state;

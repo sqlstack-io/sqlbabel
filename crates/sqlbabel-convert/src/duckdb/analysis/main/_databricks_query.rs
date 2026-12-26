@@ -10,7 +10,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_tokenize::lossless::main::tokenize_lossless::tokenize_lossless;
 use sqlbabel_tokenize::{TokenKind, TokenizerConfig};
 
-use crate::duckdb::analysis::main::_analyze_with::analyze_with;
+use crate::duckdb::analysis::_helpers::analyze_with::analyze_with;
 use crate::duckdb::conversion::main::_convert_databricks::convert_databricks;
 use crate::duckdb::conversion::models::Converted;
 

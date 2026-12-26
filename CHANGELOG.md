@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.158.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.157.0...v0.158.0) (2026-12-26)
+
+
+### Features
+
+* **compatibility:** keep route observations and Databricks controls in content-addressed shards ([#1040](https://github.com/sqlstack-io/sqlbabel/issues/1040)) ([4f203f1](https://github.com/sqlstack-io/sqlbabel/commit/4f203f1b3526624ed432332eab62c006a54dae55))
+
 ## [0.157.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.156.0...v0.157.0) (2026-12-26)
 
 
