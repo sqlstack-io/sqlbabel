@@ -1,11 +1,13 @@
 //! Timestamp literals and casts between DATE and timestamps.
 
+use crate::snowflake::conversion::constants::WEEKDAY_RULE;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::{NANOSECOND_DIGITS, SUBMICRO_MESSAGE};
 use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::blocks::models::TextFailure;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::temporal::constants::{DUCKDB_CURRENT_DATE, DUCKDB_CURRENT_TIMESTAMP};
 use sqlbabel_blocks::temporal::main::submicro_check::submicro_check;
 use sqlbabel_blocks::temporal::main::truncate_timestamp::truncate_timestamp;
@@ -17,12 +19,15 @@ use sqlbabel_blocks::times::models::TimeFormat;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::diagnostics::constants::ZONED_LOCAL_TIME;
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
+use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
-use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{builtin, to_time};
+use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
+    builtin, temporal_operand, to_time,
+};
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
@@ -773,4 +778,33 @@ pub(super) fn written_offset(
         ),
         SnowflakeType::Varchar,
     )))
+}
+
+/// NEXT_DAY and PREVIOUS_DAY always move at least one day, even on the requested weekday.
+pub(crate) fn weekday(
+    (value, day): (&Value, &Value),
+    step: &str,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(WEEKDAY_RULE);
+    let (operand, _) = temporal_operand(value, construct, site)?;
+    let day = convert_expression(day, site)?;
+    if !matches!(day.data_type, SnowflakeType::Varchar | SnowflakeType::Null) {
+        return Err(outside_conditions(
+            construct.clone(),
+            "a non-text weekday".to_owned(),
+        ));
+    }
+    let date = match operand.data_type {
+        SnowflakeType::TimestampNtz { precision } => {
+            truncate_timestamp_to_date(&operand.sql, precision, site.context.log)
+        }
+        _ => operand.sql,
+    };
+    Ok(Emitted::new(
+        marked(step, &[&date, &day.sql], &[], site.context.log)
+            .map_err(|reason| missing(construct.clone(), reason))?,
+        SnowflakeType::Date,
+    ))
 }

@@ -1,5 +1,6 @@
 //! What a writer's step call holds for each operand, and the result type of a NUMBER step.
 
+use sqlbabel_blocks::blocks::constants::{DATE_DIFF, DATE_PART};
 use sqlbabel_blocks::floats::constants::PAIR_MOMENTS;
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
 use sqlbabel_blocks::steps::constants::{PROVEN_CLASSES, STEP_WIDTHS, WINDOW_FAMILY};
@@ -44,10 +45,32 @@ pub(crate) fn step_operand(
     }
 }
 
+/// The registered calendar unit of a DATE truncation or difference, never caller SQL.
+pub(crate) fn date_boundary(id: &str) -> Option<(&'static str, bool)> {
+    sqlbabel_blocks::steps::constants::DATE_BOUNDARIES
+        .iter()
+        .find_map(|&(unit, trunc, diff)| (id == trunc || id == diff).then_some((unit, id == trunc)))
+}
+
+/// The DuckDB calendar function and result precision of a registered DATE part.
+pub(crate) fn date_part_step(id: &str) -> Option<(&str, u8)> {
+    let part = id.strip_prefix("snowflake.date_")?;
+    let DuckdbType::Decimal {
+        precision,
+        scale: 0,
+    } = number_result(id, &[])?
+    else {
+        return None;
+    };
+    Some((part, precision))
+}
+
 /// The DuckDB type of every writer's result for NUMBER step `id` over operands of `types`, the step's own result type; `None` for a step of fixed types or types it does not take.
 pub(crate) fn number_result(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
     let step = all_steps().iter().find(|step| step.id == id)?;
-    if step.types != StepTypes::Numbers && step.block != PAIR_MOMENTS {
+    if step.types != StepTypes::Numbers
+        && !matches!(step.block, PAIR_MOMENTS | DATE_PART | DATE_DIFF)
+    {
         return None;
     }
     match (step.result)(types) {

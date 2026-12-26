@@ -1061,7 +1061,8 @@ pub(super) fn temporal_call(
     Ok(Some(result))
 }
 
-fn part(name: &str, (sql, ty): Scalar) -> Result<Scalar, Refusal> {
+/// Render a DuckDB part for direct calls and calendar steps.
+pub(super) fn part(name: &str, (sql, ty): Scalar) -> Result<Scalar, Refusal> {
     use DuckdbType::{Date, Double, Interval, Time, Timestamp, TimestampTz, Varchar};
     let invalid = || outside("extract", format!("unsupported {name} for {ty:?}"));
     let long = |body: String| (format!("CAST({body} AS BIGINT)"), DuckdbType::BIGINT);

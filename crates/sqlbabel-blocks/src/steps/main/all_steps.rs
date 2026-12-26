@@ -4,7 +4,12 @@ use crate::steps::_helpers::moments::{
     CORR, FLOAT_SUM, REGR_INTERCEPT, REGR_R2, REGR_SLOPE, REGR_SXX, REGR_SXY, REGR_SYY,
 };
 use crate::steps::_helpers::numbers::{ADD, DIVIDE, MULTIPLY, NUMBER_TO_FLOAT, SUBTRACT};
-use crate::steps::_helpers::temporal::{NEXT_DAY, PREVIOUS_DAY};
+use crate::steps::_helpers::temporal::{
+    DATE_DAY, DATE_DAYOFWEEK, DATE_DAYOFWEEKISO, DATE_DAYOFYEAR, DATE_MONTH, DATE_QUARTER,
+    DATE_WEEK, DATE_YEAR, DATE_YEAROFWEEK, DIFF_DAY, DIFF_MONTH, DIFF_QUARTER, DIFF_WEEK,
+    DIFF_YEAR, NEXT_DAY, PREVIOUS_DAY, TRUNC_DAY, TRUNC_MONTH, TRUNC_QUARTER, TRUNC_WEEK,
+    TRUNC_YEAR,
+};
 use crate::steps::_helpers::variants::{ARRAY_CONTAINS, ARRAY_SIZE, VARIANT_OUTPUT, VARIANT_TEXT};
 use crate::steps::models::Step;
 
@@ -30,5 +35,24 @@ pub fn all_steps() -> &'static [Step] {
         REGR_SYY,
         NEXT_DAY,
         PREVIOUS_DAY,
+        DATE_YEAR,
+        DATE_QUARTER,
+        DATE_MONTH,
+        DATE_DAY,
+        DATE_WEEK,
+        DATE_YEAROFWEEK,
+        DATE_DAYOFWEEK,
+        DATE_DAYOFWEEKISO,
+        DATE_DAYOFYEAR,
+        TRUNC_YEAR,
+        DIFF_YEAR,
+        TRUNC_QUARTER,
+        DIFF_QUARTER,
+        TRUNC_MONTH,
+        DIFF_MONTH,
+        TRUNC_WEEK,
+        DIFF_WEEK,
+        TRUNC_DAY,
+        DIFF_DAY,
     ]
 }

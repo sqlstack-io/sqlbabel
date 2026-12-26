@@ -1817,6 +1817,13 @@ fn given_step_calls_when_converting_for_bigquery_or_databricks_then_only_placed_
             expected_mention: "sqlbabel_step",
         },
         StepCallTestCase {
+            description: "a placed weekday shift consumes a nanosecond timestamp only as a date",
+            writer: Dialect::Databricks,
+            query: r#"WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", CAST('2024-02-29 23:59:00' AS TIMESTAMP_NS) AS "T") SELECT sqlbabel_step('snowflake.next_day', CAST(make_timestamp((epoch_ns("INPUT"."T") // 1000 - (CASE WHEN epoch_ns("INPUT"."T") % 1000 < 0 THEN 1 ELSE 0 END))) AS DATE), 'th', 'sqlbabel:100059#df29545b5bc5: Weekday is not recognized') AS "R" FROM "INPUT" ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST"#,
+            placed: true,
+            expected_mention: "NEXT_DAY(a.d, a.w)",
+        },
+        StepCallTestCase {
             description: "a Databricks quotient keeps the count in the sum's partition",
             writer: Dialect::Databricks,
             query: "WITH t AS (SELECT 2 AS k, 1.25::DOUBLE AS x) SELECT (sqlbabel_step('snowflake.float_sum', CASE WHEN x IS NOT NULL THEN x END, 'g#?: a') OVER (PARTITION BY k) / count(CASE WHEN x IS NOT NULL THEN x END) OVER (PARTITION BY k)) AS r FROM t",

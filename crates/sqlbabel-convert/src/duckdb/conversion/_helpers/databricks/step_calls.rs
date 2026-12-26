@@ -17,7 +17,8 @@ use crate::duckdb::conversion::_helpers::databricks::json_containers::checked_in
 use crate::duckdb::conversion::_helpers::databricks::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::databricks::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    number_family, number_result, operand_column, pair_step, proven_class, step_operand,
+    date_boundary, date_part_step, number_family, number_result, operand_column, pair_step,
+    proven_class, step_operand,
 };
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::models::DatabricksInput as Input;
@@ -46,6 +47,32 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
         "CAST(RAISE_ERROR({guard.0}) AS DOUBLE)",
     ) {
         return Some(sql);
+    }
+    if let Some((unit, precision)) = date_part_step(id) {
+        let Ok((sql, _)) = super::temporal::part(unit, ("{date}".to_owned(), DuckdbType::Date))
+        else {
+            return None;
+        };
+        return Some(format!("CAST({sql} AS DECIMAL({precision},0))"));
+    }
+    if let Some((unit, trunc)) = date_boundary(id) {
+        if trunc {
+            return Some(format!("CAST(DATE_TRUNC('{unit}', {{date}}) AS DATE)"));
+        }
+        let index = |day: &str| match unit {
+            "YEAR" => format!("YEAR({day})"),
+            "QUARTER" => format!("(YEAR({day}) * 4 + QUARTER({day}))"),
+            "MONTH" => format!("(YEAR({day}) * 12 + MONTH({day}))"),
+            "WEEK" => format!("TRUNC({day}, 'WEEK')"),
+            _ => day.to_owned(),
+        };
+        let (a, b) = (index("{start}"), index("{end}"));
+        let sql = match unit {
+            "WEEK" => format!("DATEDIFF({b}, {a}) DIV 7"),
+            "DAY" => format!("DATEDIFF({b}, {a})"),
+            _ => format!("{b} - {a}"),
+        };
+        return Some(format!("CAST({sql} AS DECIMAL(9,0))"));
     }
     if id == FLOAT_SUM_ID {
         return Some(float_sum());
@@ -88,6 +115,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
         "snowflake.json_output" => Some(DuckdbType::Json),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
+        _ if matches!(date_boundary(id), Some((_, true))) => Some(DuckdbType::Date),
         "snowflake.next_day" | "snowflake.previous_day" => Some(DuckdbType::Date),
         _ => None,
     }

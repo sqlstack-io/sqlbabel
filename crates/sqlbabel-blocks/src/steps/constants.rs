@@ -1,5 +1,6 @@
 //! How converted SQL marks the steps it computes until the markers are stripped.
 
+use crate::steps::_helpers::temporal;
 use crate::steps::models::FloatSpelling;
 
 /// How a tuple holds a FLOAT result, which has no precision or scale.
@@ -108,3 +109,30 @@ pub const DUCKDB_FLOAT: FloatSpelling = FloatSpelling {
     integer: "BIGINT",
     text: "VARCHAR",
 };
+/// Calendar parts of a DATE, including the aliases that share an ISO calculation.
+pub const CALENDAR_STEPS: &[(&str, &str)] = &[
+    ("YEAR", temporal::DATE_YEAR.id),
+    ("QUARTER", temporal::DATE_QUARTER.id),
+    ("MONTH", temporal::DATE_MONTH.id),
+    ("DAY", temporal::DATE_DAY.id),
+    ("WEEK", temporal::DATE_WEEK.id),
+    ("WEEKISO", temporal::DATE_WEEK.id),
+    ("YEAROFWEEK", temporal::DATE_YEAROFWEEK.id),
+    ("YEAROFWEEKISO", temporal::DATE_YEAROFWEEK.id),
+    ("DAYOFWEEK", temporal::DATE_DAYOFWEEK.id),
+    ("DAYOFWEEKISO", temporal::DATE_DAYOFWEEKISO.id),
+    ("DAYOFYEAR", temporal::DATE_DAYOFYEAR.id),
+];
+
+/// Calendar units with their DATE truncation and difference steps.
+pub const DATE_BOUNDARIES: &[(&str, &str, &str)] = &[
+    ("YEAR", temporal::TRUNC_YEAR.id, temporal::DIFF_YEAR.id),
+    (
+        "QUARTER",
+        temporal::TRUNC_QUARTER.id,
+        temporal::DIFF_QUARTER.id,
+    ),
+    ("MONTH", temporal::TRUNC_MONTH.id, temporal::DIFF_MONTH.id),
+    ("WEEK", temporal::TRUNC_WEEK.id, temporal::DIFF_WEEK.id),
+    ("DAY", temporal::TRUNC_DAY.id, temporal::DIFF_DAY.id),
+];

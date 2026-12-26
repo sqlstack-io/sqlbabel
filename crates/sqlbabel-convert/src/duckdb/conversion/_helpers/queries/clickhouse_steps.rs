@@ -16,7 +16,8 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_step_moments::float
 use crate::duckdb::conversion::_helpers::queries::clickhouse_step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::recognition::nanosecond_date;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    number_family, number_result, operand_column, pair_step, proven_class, step_operand,
+    date_boundary, date_part_step, number_family, number_result, operand_column, pair_step,
+    proven_class, step_operand,
 };
 use sqlbabel_blocks::steps::main::exact_float_text::exact_float_text;
 use sqlbabel_blocks::steps::main::proof_grouping::proof_grouping;
@@ -46,6 +47,25 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     }
     if let Some(sql) = pair_step(id, "min(", " * 1e0", "toFloat64(throwIf(1, {guard.0}))") {
         return Some(sql);
+    }
+    if let Some((unit, precision)) = date_part_step(id) {
+        let Ok((sql, _)) = super::clickhouse_dates::extract(unit, "{date}", DuckdbType::Date)
+        else {
+            return None;
+        };
+        return Some(format!("CAST({sql} AS Nullable(Decimal({precision}, 0)))"));
+    }
+    if let Some((unit, trunc)) = date_boundary(id) {
+        if trunc {
+            let Ok((sql, _)) = super::clickhouse_dates::truncated(unit, "{date}", DuckdbType::Date)
+            else {
+                return None;
+            };
+            return Some(format!("toDate32({sql})"));
+        }
+        return Some(format!(
+            "CAST(dateDiff('{unit}', {{start}}, {{end}}) AS Nullable(Decimal(9, 0)))"
+        ));
     }
     if id == FLOAT_SUM_ID {
         return Some(float_sum());
@@ -103,6 +123,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.json_output" => Some(DuckdbType::Json),
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
+        _ if matches!(date_boundary(id), Some((_, true))) => Some(DuckdbType::Date),
         "snowflake.next_day" | "snowflake.previous_day" => Some(DuckdbType::Date),
         _ => None,
     }

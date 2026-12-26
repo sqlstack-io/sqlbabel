@@ -1,6 +1,7 @@
 //! Normalise literal UNION ALL inputs before both rendering and collecting column facts.
 
 use serde_json::{Value, json};
+use sqlbabel_blocks::steps::constants::STEP_CALL;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::name;
@@ -330,7 +331,20 @@ pub(super) fn exact_clock_inputs(node: &Value) -> Result<Option<Payload>, Refusa
     let mut dated = false;
     if let Some(items) = shifted["expressions"].as_array_mut() {
         for item in items {
-            if let Some([_, date, _, _]) = weekday(&item["alias"]["this"]) {
+            let value = &item["alias"]["this"];
+            let date = match scalar(&value["function"]) {
+                Ok((name, [id, date, _, _]))
+                    if name == STEP_CALL
+                        && matches!(
+                            id["literal"]["value"].as_str(),
+                            Some("snowflake.next_day" | "snowflake.previous_day")
+                        ) =>
+                {
+                    Some(date.clone())
+                }
+                _ => weekday(value).map(|[_, date, _, _]| date),
+            };
+            if let Some(date) = date {
                 item["alias"]["this"] = date;
                 dated = true;
             }

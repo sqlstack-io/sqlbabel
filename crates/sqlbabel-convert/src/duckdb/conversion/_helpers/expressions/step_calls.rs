@@ -17,7 +17,8 @@ use crate::duckdb::conversion::_helpers::expressions::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::expressions::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    number_family, number_result, operand_column, pair_step, proven_class, step_operand,
+    date_boundary, date_part_step, number_family, number_result, operand_column, pair_step,
+    proven_class, step_operand,
 };
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
@@ -47,6 +48,22 @@ pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String>
             sql.replace("{x}", "LEAST(16777217e0, GREATEST(-16777217e0, {x}))")
                 .replace("{y}", "LEAST(16777217e0, GREATEST(-16777217e0, {y}))"),
         );
+    }
+    if let Some((unit, _)) = date_part_step(id) {
+        let date = computed("{date}".to_owned(), DuckdbType::Date, true);
+        let (sql, _) = super::datetimes::calendar_part(unit, &date)?;
+        return Some(format!("CAST({sql} AS NUMERIC)"));
+    }
+    if let Some((unit, trunc)) = date_boundary(id) {
+        let field = match unit {
+            "WEEK" => "ISOWEEK",
+            _ => unit,
+        };
+        return Some(if trunc {
+            format!("DATE_TRUNC({{date}}, {field})")
+        } else {
+            format!("CAST(DATE_DIFF({{end}}, {{start}}, {field}) AS NUMERIC)")
+        });
     }
     if id == FLOAT_SUM_ID {
         return Some(float_sum());
@@ -95,6 +112,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.json_output" => Some(DuckdbType::Json),
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
+        _ if matches!(date_boundary(id), Some((_, true))) => Some(DuckdbType::Date),
         "snowflake.next_day" | "snowflake.previous_day" => Some(DuckdbType::Date),
         _ => None,
     }

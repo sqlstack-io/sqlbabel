@@ -8,6 +8,7 @@ use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::blocks::models::Divisor;
 use sqlbabel_blocks::blocks::models::TextFailure;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::steps::constants::{CALENDAR_STEPS, DATE_BOUNDARIES};
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::temporal::constants::DATE_FORMATS;
 use sqlbabel_blocks::temporal::main::date_add_amount::date_add_amount;
@@ -40,7 +41,6 @@ use sqlbabel_blocks::zones::main::utc_zoned::utc_zoned;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
-use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::constants::{
@@ -72,7 +72,7 @@ use crate::snowflake::conversion::constants::{
     OFFSET_FREE_UNITS, OFFSET_ZERO_ZONES, TEMPORAL_TEXT_FORMAT, TEXT_TO_TIME_RULE,
     TEXT_TO_TIMESTAMP_RULE, TIME_ARITHMETIC, TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE,
     TIMESTAMP_NTZ_NAME, TIMESTAMP_TIME_RULE, TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL,
-    UTC_OFFSET_ARITHMETIC, UTC_ZONE, WEEKDAY_RULE, ZONE_COLUMNS, ZONED_PARTS,
+    UTC_OFFSET_ARITHMETIC, UTC_ZONE, ZONE_COLUMNS, ZONED_PARTS,
 };
 use crate::snowflake::text_formats::constants::{
     CLOCK_NANOS_FORMAT, CLOCK_OFFSET_FORMAT, CLOCK_SECONDS_OFFSET_FORMAT,
@@ -112,7 +112,7 @@ pub(crate) fn unit_name(node: &Value) -> Option<String> {
 }
 
 /// A DATE or naive timestamp operand, or a UTC-offset one as its UTC wall time and zoned type.
-fn temporal_operand(
+pub(super) fn temporal_operand(
     node: &Value,
     construct: &Construct,
     site: Site<'_>,
@@ -293,6 +293,18 @@ pub(crate) fn date_part(
         .map(|(_, precision)| *precision)
         .ok_or_else(|| refuse(format!("DATE_PART {unit} has no proven conversion")))?;
     let log = site.context.log;
+    let data_type = SnowflakeType::Number {
+        precision,
+        scale: 0,
+    };
+    if operand.data_type == SnowflakeType::Date
+        && let Some((_, id)) = CALENDAR_STEPS.iter().find(|(name, _)| *name == unit)
+    {
+        return Ok(Emitted::new(
+            marked(id, &[&operand.sql], &[], log).map_err(refuse)?,
+            data_type,
+        ));
+    }
     let value = match (operand.data_type, unit.as_str()) {
         (SnowflakeType::Time { .. }, "HOUR" | "MINUTE" | "SECOND") => {
             let _time = log.rule(TIME_ARITHMETIC);
@@ -313,10 +325,6 @@ pub(crate) fn date_part(
             epoch_micros(source, ordinary, site)?
         }
         _ => date_part_value(&operand.sql, &unit, operand.data_type, log).map_err(refuse)?,
-    };
-    let data_type = SnowflakeType::Number {
-        precision,
-        scale: 0,
     };
     Ok(Emitted::new(
         cast(&value, data_type, log).map_err(refuse)?,
@@ -403,8 +411,14 @@ pub(crate) fn date_trunc(
         });
     }
     let (operand, zoned) = temporal_or_refused(operand, construct, site.context)?;
-    let sql = date_trunc_value(&operand.sql, &unit, operand.data_type, site.context.log)
-        .map_err(refuse)?;
+    let sql = if operand.data_type == SnowflakeType::Date
+        && let Some((_, id, _)) = DATE_BOUNDARIES.iter().find(|(name, _, _)| *name == unit)
+    {
+        marked(id, &[&operand.sql], &[], site.context.log)
+    } else {
+        date_trunc_value(&operand.sql, &unit, operand.data_type, site.context.log)
+    }
+    .map_err(refuse)?;
     Ok(rezoned(
         Emitted {
             declared: operand.declared,
@@ -510,35 +524,6 @@ pub(crate) fn calendar_name(
     Ok(Emitted::new(
         format!("strftime({}, '{pattern}')", operand.sql),
         SnowflakeType::Varchar,
-    ))
-}
-
-/// NEXT_DAY and PREVIOUS_DAY always move at least one day, even on the requested weekday.
-pub(crate) fn weekday(
-    (value, day): (&Value, &Value),
-    step: &str,
-    construct: &Construct,
-    site: Site<'_>,
-) -> Result<Emitted, Refusal> {
-    let _rule = site.context.log.rule(WEEKDAY_RULE);
-    let (operand, _) = temporal_operand(value, construct, site)?;
-    let day = convert_expression(day, site)?;
-    if !matches!(day.data_type, SnowflakeType::Varchar | SnowflakeType::Null) {
-        return Err(outside_conditions(
-            construct.clone(),
-            "a non-text weekday".to_owned(),
-        ));
-    }
-    let date = match operand.data_type {
-        SnowflakeType::TimestampNtz { precision } => {
-            truncate_timestamp_to_date(&operand.sql, precision, site.context.log)
-        }
-        _ => operand.sql,
-    };
-    Ok(Emitted::new(
-        marked(step, &[&date, &day.sql], &[], site.context.log)
-            .map_err(|reason| missing(construct.clone(), reason))?,
-        SnowflakeType::Date,
     ))
 }
 
@@ -994,6 +979,15 @@ fn date_diff_of(
         precision,
         scale: 0,
     };
+    if start.data_type == SnowflakeType::Date
+        && end.data_type == SnowflakeType::Date
+        && let Some((_, _, id)) = DATE_BOUNDARIES.iter().find(|(name, _, _)| *name == unit)
+    {
+        return Ok(Emitted::new(
+            marked(id, &[&start.sql, &end.sql], &[], log).map_err(refuse)?,
+            data_type,
+        ));
+    }
     let value = date_diff_value(
         (&start.sql, &end.sql),
         &unit,
