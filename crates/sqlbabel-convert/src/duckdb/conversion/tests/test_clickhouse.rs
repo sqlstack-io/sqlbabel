@@ -384,6 +384,11 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             expected_reason: "column",
         },
         RefuseTestCase {
+            description: "an expression over results whose text holds a result's column name refuses, since that name is replaced by the result's SQL",
+            query: "WITH t(i,x) AS (VALUES (1,10),(2,20)) SELECT count(*) || '`__sqlbabel_result_0`' AS r FROM t",
+            expected_reason: "aggregate values",
+        },
+        RefuseTestCase {
             description: "a count's value is any number up to its rows, so dividing by it refuses where zero rows remain possible",
             query: "WITH t(i,x) AS (VALUES (1,10),(2,20)) SELECT 7 // count(*) AS r FROM t WHERE x > 50",
             expected_reason: "integer division",

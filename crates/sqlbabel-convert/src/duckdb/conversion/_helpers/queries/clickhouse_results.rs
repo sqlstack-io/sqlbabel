@@ -82,12 +82,15 @@ fn holds_aggregate(node: &Value) -> bool {
     }
 }
 
-/// The expression over results, checked against every combination of the values its results can take: one row per combination, so a check that holds on every row holds for the result.
+/// The expression over results, checked against every combination of the values its results can take: one row per combination, so a check that holds on every row holds for the result. Each result's column is found again by its name in the SQL, so an item already holding that name, such as in a string, refuses.
 fn result_expression(
     node: &Value,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
+    if node.to_string().contains(RESULT_OPERAND) {
+        return Err(unsupported("aggregate values"));
+    }
     let (tree, operands) = operands(node.clone(), input, log, Vec::new())?;
     let mut rows: Vec<Vec<Emitted>> = vec![Vec::new()];
     for operand in &operands {
