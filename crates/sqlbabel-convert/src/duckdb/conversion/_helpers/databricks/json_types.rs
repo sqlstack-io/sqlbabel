@@ -11,7 +11,7 @@ use sqlbabel_blocks::steps::models::Step;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::name;
+use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, guard_failure, name};
 use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
 use crate::duckdb::conversion::_helpers::databricks::json_arrays::array_projection;
 use crate::duckdb::conversion::_helpers::databricks::json_kinds::literal_kinds;
@@ -303,10 +303,27 @@ pub(crate) fn json_query(
     let (prefix, from, input) = bind_input(&select, log)?;
     if matches!(
         helper,
-        JSON_CHECKED_V7 | VARIANT_FLOAT_V1 | VARIANT_FLOAT_V2
+        JSON_CHECKED_V7 | VARIANT_FLOAT_V1 | VARIANT_FLOAT_V2 | VARIANT_JSON_TEXT_V2
     ) && let Ok((sql, columns)) = vector_query(&select, (&input, &from), helper, log)
     {
         return Ok((format!("{prefix}{sql}"), columns));
+    }
+    if helper == VARIANT_JSON_TEXT_V2
+        && !input.grouped
+        && !input.filtered
+        && let [item] = list(&select, "expressions")
+        && let Some(message) = guard_failure(&item["alias"]["this"])?
+    {
+        let output = name(&item["alias"]["alias"])?;
+        let (message, _) = expression(message, &input, log)?;
+        let columns = vec![(output.clone(), DuckdbType::Json)];
+        let order = order_and_limit(&select, &input, &columns, log)?;
+        return Ok((
+            format!(
+                "{prefix}SELECT CAST(RAISE_ERROR({message}) AS STRING) AS `{output}`{from}{order}"
+            ),
+            columns,
+        ));
     }
     if matches!(helper, VARIANT_FLOAT_V1 | VARIANT_FLOAT_V2) || input.grouped || input.filtered {
         return Err(invalid());

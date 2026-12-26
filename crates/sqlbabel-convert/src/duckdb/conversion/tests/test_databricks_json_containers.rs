@@ -345,3 +345,53 @@ fn given_checked_arrays_when_zipping_then_keep_null_slots_and_reject_changed_gua
         );
     }
 }
+
+#[test]
+fn given_checked_vectors_when_truncating_then_write_the_readers_exponent_text() {
+    let query = r#"SELECT * REPLACE (CAST(sqlbabel.variant_json_text_v2('#123456789abc', "r") AS JSON) AS "r") FROM (WITH t AS (SELECT CAST(1 AS DECIMAL(1,0)) AS n, '[3,-4.5,12]' AS a)
+        SELECT list_transform([list_transform([list_transform([
+        sqlbabel.json_checked_v7('#0123456789ab', CAST("t"."a" AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$'])
+        ], lambda j: (CASE WHEN j IS NULL OR json_type(j) = 'NULL' THEN NULL WHEN json_type(j) <> 'ARRAY' THEN CAST(json_array(j) AS JSON) ELSE j END))[1]],
+        lambda a: CASE WHEN a IS NULL THEN NULL WHEN json_type(a) = 'ARRAY' AND json_array_length(a) = 3
+        AND list_count(list_filter(CAST(a AS JSON[]), lambda x: json_type(x) IN ('BIGINT','UBIGINT','DOUBLE') AND isfinite(try_cast(x AS FLOAT)))) = 3
+        THEN CAST(CAST(a AS FLOAT[]) AS DOUBLE[]) ELSE CAST(CAST('VECTOR requires the declared number of finite numeric elements in range' AS INTEGER) AS "NULL") END)[1]],
+        lambda v: CASE WHEN v IS NULL THEN NULL ELSE CAST('[' || array_to_string(list_transform(v[:2], lambda x: printf('%.15e', x)), ',') || ']' AS JSON) END)[1] AS r FROM t) AS result"#;
+    let program = format!("{};{query}", helper_statements(&[query]).join(";"));
+    let test_cases = [
+        MetricTestCase {
+            description: "the first two components keep the reader's exponent text",
+            setup: None,
+            query: program.clone(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `n`, '[3,-4.5,12]' AS `a`) SELECT CASE WHEN `t`.`a` IS NULL THEN NULL ELSE CONCAT('[', ARRAY_JOIN(TRANSFORM(SLICE(FROM_JSON(`t`.`a`, 'ARRAY<DOUBLE>'), 1, 2), v -> FORMAT_STRING('%.15e', v)), ','), ']') END AS `r` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "a component FLOAT rounds refuses",
+            setup: None,
+            query: program.replace("[3,-4.5,12]", "[3,-4.1,12]"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a vector of another dimension refuses",
+            setup: None,
+            query: program.replace("[3,-4.5,12]", "[3,-4.5]"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "another number format refuses",
+            setup: None,
+            query: program.replace("%.15e", "%.6e"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query);
+        assert_eq!(
+            actual.ok().map(|result| result.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
