@@ -183,6 +183,23 @@ def _blanked(*, source: str, strings: bool) -> str:
     return "".join(parts)
 
 
+def string_literals(*, source: str) -> tuple[SourceLine, ...]:
+    """Return each string literal outside comments, with the line it opens on and its text."""
+    found: list[SourceLine] = []
+    index: int = 0
+    while (start := LEXEME_START.search(source, index)) is not None:
+        lexeme: tuple[int, bool] | None = _lexeme(source=source, start=start.start())
+        if lexeme is None:
+            index = start.start() + 1
+            continue
+        end, comment = lexeme
+        text: str = source[start.start() : end]
+        if not comment and not text.lstrip("b").startswith("'"):
+            found.append(SourceLine(line=source.count("\n", 0, start.start()) + 1, text=text))
+        index = end
+    return tuple(found)
+
+
 def strip_comments(*, source: str) -> str:
     """Blank out comments, keeping line breaks so line numbers hold."""
     return _blanked(source=source, strings=False)

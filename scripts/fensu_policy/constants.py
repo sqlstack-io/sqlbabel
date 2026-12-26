@@ -191,6 +191,7 @@ BUILDING_BLOCK_CALL: str = "building_block("
 
 DEFAULT_WRITER_ROOTS: tuple[str, ...] = (
     "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions",
     "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries",
 )
 
@@ -211,3 +212,47 @@ STEP_SHIMS: RuleOption[tuple[str, ...]] = RuleOption.string_list(
         "reader emits step nodes. The list only shrinks: a file that no longer imports one fails."
     ),
 )
+
+FORMULA_MATCHERS: RuleOption[tuple[str, ...]] = RuleOption.string_list(
+    name="formula_matchers",
+    default=(),
+    description=(
+        "Writer files still allowed to match the reader's DuckDB formulas or hold copies of their "
+        "text, until each family moves to named steps. The list only shrinks: a file that no "
+        "longer matches one fails."
+    ),
+)
+
+FORMULA_CALL: re.Pattern[str] = re.compile(r"\b(?:matches_formula|formula_tree|formula)\s*\(")
+BINDER_DEFINITION: re.Pattern[str] = re.compile(r"\bfn\s+(?:operands|bind)\s*<'")
+BINDER_IMPORT: re.Pattern[str] = re.compile(
+    r"(?:^|::)steps::(?:\{[^}]*?\b)?(?:operands|site_message)\b"
+)
+DUCKDB_IDIOM: re.Pattern[str] = re.compile(
+    r"\blambda\s+\w+\s*:|\b(?:list_\w+|regexp_full_match)\s*\("
+)
+MESSAGE_QUOTE: str = "`"
+
+UNREGISTERED_BLOCKS: RuleOption[tuple[str, ...]] = RuleOption.string_list(
+    name="unregistered_blocks",
+    default=(),
+    description=(
+        "Building-block constants the reader records that are no registered step's block yet. "
+        "A new block must be a step's; the list only shrinks as blocks become steps or go."
+    ),
+)
+
+HELPER_MACRO_VERSIONS: RuleOption[tuple[str, ...]] = RuleOption.string_list(
+    name="helper_macro_versions",
+    default=(),
+    description=(
+        "Helper-macro version constants the reader registers, none of them a step yet. A new "
+        "version is new reader emulation; the list only shrinks as macros become steps or go."
+    ),
+)
+
+BLOCK_RECORD: re.Pattern[str] = re.compile(r"\bbuilding_block\(\s*([A-Z][A-Z0-9_]*)\s*\)")
+STEP_BLOCK: re.Pattern[str] = re.compile(r"\bblock:\s*([A-Z][A-Z0-9_]*)\b")
+HELPER_MACRO_NAME: re.Pattern[str] = re.compile(r"\bname:\s*([A-Z][A-Z0-9_]*_V\d+)\b")
+STEP_DEFINITIONS: str = "crates/sqlbabel-blocks/src/steps/_helpers/"
+HELPER_MACRO_REGISTRY: str = "crates/sqlbabel-blocks/src/macros/_helpers/registry.rs"

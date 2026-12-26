@@ -155,3 +155,19 @@ class ExpansionModulesTestCase:
     description: str
     sources: dict[str, str]
     expected_modules: frozenset[str]
+
+
+@dataclass(frozen=True)
+class FormulaMatchingTestCase:
+    description: str
+    source: str
+    expected_lines: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class ReaderEmulationTestCase:
+    description: str
+    sources: dict[str, str]
+    expected_blocks: frozenset[str]
+    expected_step_blocks: frozenset[str]
+    expected_macros: frozenset[str]
