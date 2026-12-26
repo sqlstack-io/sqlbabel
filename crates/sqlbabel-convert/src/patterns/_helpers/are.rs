@@ -1,6 +1,6 @@
 //! A PostgreSQL advanced regular expression, read as a match test and written for the regex crate and RE2.
 
-use crate::patterns::_helpers::brackets::{class_escape, escaped_character, literal};
+use crate::patterns::_helpers::brackets::{class_escape, literal};
 use crate::patterns::constants::{
     ARE_ESCAPE_DIGITS, ARE_REPEAT_LIMIT, BACKREFERENCE_NUMBER, INVALID_ESCAPE, OCTAL_ENTRY_DIGITS,
     OCTAL_ENTRY_LIMIT, QUANTIFIER_OPERAND, REPETITION_COUNT, UNBALANCED_BRACES,
@@ -222,7 +222,7 @@ impl Reader {
             'A' => self.write(r"\A", Last::Anchor),
             'Z' => self.write(r"\z", Last::Anchor),
             _ => {
-                let character: char = escaped_character(escaped)?;
+                let character: char = self.escaped_character(escaped)?;
                 let text: String = self.folded(character);
                 self.write(&text, Last::Atom);
             }

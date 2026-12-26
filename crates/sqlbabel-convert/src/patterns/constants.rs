@@ -10,6 +10,8 @@ pub const ARE_ESCAPE_DIGITS: usize = 255;
 pub const OCTAL_ENTRY_DIGITS: usize = 3;
 /// The largest value an octal character entry takes: past it, PostgreSQL reads one digit fewer.
 pub const OCTAL_ENTRY_LIMIT: u32 = 0xFF;
+/// The bits of a control entry's character that `\cX` keeps: PostgreSQL reads `\cX` as X's code AND 0o37.
+pub const CONTROL_ENTRY_BITS: u32 = 0o37;
 /// The characters the regex crate reads as syntax, each written escaped where it is text.
 pub const REGEX_META_CHARACTERS: &str = r"\.+*?()|[]{}^$#&-~";
 /// The POSIX classes PostgreSQL names in a bracket expression; in its C locale each matches ASCII only, as the regex crate's do, but `cntrl`.
