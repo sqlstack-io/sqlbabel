@@ -24,8 +24,8 @@ fn effect_link(row: &Value) -> Option<Value> {
     if let [probe, rest @ ..] = state
         && let Some(kind @ ("sequences" | "stages" | "file_formats")) = probe["catalogue"].as_str()
     {
-        let pair: [String; 2] = serde_json::from_value(probe["names"].clone()).ok()?;
-        if *probe != json!({"catalogue":kind,"names":pair}) {
+        let pair: Vec<String> = serde_json::from_value(probe["names"].clone()).ok()?;
+        if !(1..=2).contains(&pair.len()) || *probe != json!({"catalogue":kind,"names":pair}) {
             return None;
         }
         names = pair.join(",");

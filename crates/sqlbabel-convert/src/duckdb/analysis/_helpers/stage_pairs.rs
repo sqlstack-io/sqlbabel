@@ -318,9 +318,14 @@ fn read(state: &State, kind: &str, name: &str) -> Option<String> {
             Some(format!("SELECT * FROM `stage_1_{stage}`"))
         }
         "stages" => {
-            let [a, b] = fields(name, "([a-z][a-z_]*),([a-z][a-z_]*)")?;
+            let [names] = fields(name, "([a-z][a-z_]*(?:,[a-z][a-z_]*)?)")?;
+            let tables = names
+                .split(',')
+                .map(|stage| format!("'stage_1_{stage}'"))
+                .collect::<Vec<_>>()
+                .join(", ");
             Some(format!(
-                "SELECT substring(table_name, 9) AS `NAME`, 'Internal Named' AS `STAGE_TYPE`, nullif(comment, '') AS `COMMENT` FROM information_schema.tables WHERE table_catalog = current_catalog() AND table_schema = current_schema() AND table_name IN ('stage_1_{a}', 'stage_1_{b}') ORDER BY 1"
+                "SELECT substring(table_name, 9) AS `NAME`, 'Internal Named' AS `STAGE_TYPE`, nullif(comment, '') AS `COMMENT` FROM information_schema.tables WHERE table_catalog = current_catalog() AND table_schema = current_schema() AND table_name IN ({tables}) ORDER BY 1"
             ))
         }
         "file_formats" => {
