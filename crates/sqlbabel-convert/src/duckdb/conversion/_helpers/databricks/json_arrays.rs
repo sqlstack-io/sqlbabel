@@ -15,9 +15,9 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::string_literal;
-use crate::duckdb::conversion::_helpers::databricks::json_containers::checked;
+use crate::duckdb::conversion::_helpers::databricks::json_containers::{checked, checked_integer};
 use crate::duckdb::conversion::_helpers::databricks::json_types::{site, supported};
-use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
+use crate::duckdb::conversion::_helpers::databricks::moments::{formula, matches_formula};
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
@@ -181,6 +181,73 @@ pub(super) fn singleton(expr: &Value, input: &DatabricksInput) -> Result<String,
         }
     }
     Err(invalid())
+}
+
+/// The JSON text of a one-element array's element and the condition under which Snowflake keeps it undefined: a checked integer read, or a boolean or text column.
+fn element(
+    item: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<(String, String), Refusal> {
+    if let Some(sql) = checked_integer(item, input, log)? {
+        return Ok((sql.clone(), format!("{sql} IS NULL")));
+    }
+    let (relation, _) = input.relation.as_ref().ok_or_else(invalid)?;
+    for (key, ty) in &input.columns {
+        if !matches_formula(item, &format!(r#"to_json("{relation}"."{key}")"#))? {
+            continue;
+        }
+        let x = format!("`{relation}`.`{key}`");
+        let text = match ty {
+            DuckdbType::Boolean => {
+                format!("CASE WHEN {x} THEN 'true' WHEN NOT {x} THEN 'false' END")
+            }
+            DuckdbType::Varchar => {
+                let (_, values) = input
+                    .text_values
+                    .iter()
+                    .find(|(k, _)| k == key)
+                    .ok_or_else(invalid)?;
+                if values.iter().any(|v| v.chars().any(char::is_control)) {
+                    return Err(invalid());
+                }
+                format!("SUBSTRING(TO_JSON(ARRAY({x})), 2, LENGTH(TO_JSON(ARRAY({x}))) - 2)")
+            }
+            _ => return Err(invalid()),
+        };
+        return Ok((text, format!("{x} IS NULL")));
+    }
+    Err(invalid())
+}
+
+/// ARRAY_CONSTRUCT of one element raises where Snowflake keeps a SQL NULL element undefined.
+pub(super) fn constructed(
+    expr: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    const ITEM: &str =
+        "/subscript/this/function/args/0/array/expressions/0/array/expressions/0/cast/this";
+    let item = expr.pointer(ITEM).ok_or_else(invalid)?;
+    let raised = serde_json::to_string(expr).map_err(|_| invalid())?;
+    let (_, tagged) = raised.split_once("json_fidelity#").ok_or_else(invalid)?;
+    let id = tagged.get(..12).ok_or_else(invalid)?;
+    if !id.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err(invalid());
+    }
+    let mut shape = expr.clone();
+    *shape.pointer_mut(ITEM).ok_or_else(invalid)? = formula("x")?;
+    let (expected, ids) = identify_raises(&json_array_construct(&["x".to_owned()], false, log));
+    let [placeholder] = ids.as_slice() else {
+        return Err(invalid());
+    };
+    if !matches_formula(&shape, &expected.replace(placeholder.as_str(), id))? {
+        return Err(invalid());
+    }
+    let (text, undefined) = element(item, input, log)?;
+    Ok(format!(
+        "CASE WHEN {undefined} THEN CAST(RAISE_ERROR('json_fidelity#{id}: an array element Snowflake keeps as undefined') AS STRING) ELSE CONCAT('[', {text}, ']') END"
+    ))
 }
 
 /// Keep each value as JSON text. A common array element type would coerce mixed scalars.

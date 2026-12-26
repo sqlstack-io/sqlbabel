@@ -11,7 +11,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, string_literal};
 use crate::duckdb::conversion::_helpers::databricks::json_arrays::{
-    appended, array_projection, singleton,
+    appended, array_projection, constructed, singleton,
 };
 use crate::duckdb::conversion::_helpers::databricks::json_types::{site, supported};
 use crate::duckdb::conversion::_helpers::databricks::map_cat::map_cat;
@@ -208,6 +208,7 @@ pub(super) fn checked_container(
     if let Ok(sql) = map_cat(expr, input, false)
         .or_else(|_| appended(expr, input))
         .or_else(|_| singleton(expr, input))
+        .or_else(|_| constructed(expr, input, log))
     {
         return Ok((sql, DuckdbType::Json));
     }
