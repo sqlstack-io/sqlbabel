@@ -60,6 +60,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_times::{
 };
 use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::guard_tests::guarded_value;
+use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Limits, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -323,6 +324,9 @@ impl Input {
                 .ok_or_else(|| unsupported("literal"))?;
             return Ok(vec![value; self.rows.len().max(1)]);
         }
+        if input_open() {
+            return Err(unsupported("column"));
+        }
         if struct_read(node, self) {
             return self.fields(node);
         }
@@ -337,30 +341,6 @@ impl Input {
             .iter()
             .map(|row| row[i].constant.clone().ok_or_else(|| unsupported("column")))
             .collect()
-    }
-
-    /// Each row's value of the STRUCT field `x.a` names, matched ignoring case as DuckDB does.
-    fn fields(&self, node: &Value) -> Result<Vec<Constant>, Refusal> {
-        let record = identifier(&node["column"]["table"])?;
-        let name = identifier(&node["column"]["name"])?;
-        let i = self
-            .scope
-            .columns
-            .iter()
-            .position(|(c, _)| c.eq_ignore_ascii_case(&record))
-            .ok_or_else(|| unsupported("struct"))?;
-        let mut values: Vec<Constant> = Vec::new();
-        for row in &self.rows {
-            let Some(Constant::Struct(known)) = &row[i].constant else {
-                return Err(unsupported("struct"));
-            };
-            let Some((_, _, value)) = known.iter().find(|(n, _, _)| n.eq_ignore_ascii_case(&name))
-            else {
-                return Err(unsupported("struct field"));
-            };
-            values.push(value.clone());
-        }
-        Ok(values)
     }
 }
 

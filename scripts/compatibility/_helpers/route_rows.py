@@ -606,12 +606,11 @@ def reviewed_warning(
         or link["writer"]["target"] == CLICKHOUSE
     ):
         return None
-    review: Row | None = _reviews().get(row["ref"])
-    if not review or review["sha256"] != difference_key(
-        row=row, link=link, receipt=receipt, middle=middle, observed=observed
-    ):
-        return None
-    return review["warning"]
+    key: str = difference_key(row=row, link=link, receipt=receipt, middle=middle, observed=observed)
+    return next(
+        (review["warning"] for review in _reviews().get(row["ref"], []) if review["sha256"] == key),
+        None,
+    )
 
 
 def _bounded(value: object) -> bool:

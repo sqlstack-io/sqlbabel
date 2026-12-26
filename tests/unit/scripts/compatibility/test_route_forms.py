@@ -1023,7 +1023,11 @@ def test_given_reviewed_difference_when_replayed_then_only_exact_opt_in_rows_are
     key: str = difference_key(
         row=row, link=link, receipt={"metadata_sha256": "b"}, middle="a", observed="reader_mismatch"
     )
-    monkeypatch.setitem(_reviews(), "example", {"sha256": key, "warning": "rounding"})
+    reviews: list[Row] = [
+        {"sha256": "another program", "warning": "another program's difference"},
+        {"sha256": key, "warning": "rounding"},
+    ]
+    monkeypatch.setitem(_reviews(), "example", reviews)
     warning: str | None = reviewed_warning(
         row=row,
         link=link,
@@ -1116,6 +1120,15 @@ RAISED_READER: str = f"SELECT CAST('{RAISED}' AS INTEGER)"
             "22003",
             "[NUMERIC_VALUE_OUT_OF_RANGE] 99999.99 cannot be represented. SQLSTATE: 22003",
             "SELECT CAST(99999.99 AS DECIMAL(5,2))",
+            "matching_error",
+            "22003",
+        ),
+        RouteErrorTestCase(
+            "an integer cast out of range, as DuckDB 2.0.1 spells it",
+            "databricks",
+            "22003",
+            "[NUMERIC_VALUE_OUT_OF_RANGE] -9007199254740993 cannot be represented. SQLSTATE: 22003",
+            "SELECT CAST(CAST(-9007199254740993 AS BIGINT) AS INTEGER)",
             "matching_error",
             "22003",
         ),

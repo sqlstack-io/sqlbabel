@@ -542,6 +542,10 @@ DUCKDB_RAISED: str = (
 DUCKDB_ERRORS: tuple[tuple[str, str], ...] = (
     (r"Invalid Input Error: Division by zero in expression ", "22012"),
     (r"Conversion Error: Casting value .* failed: value is out of range", "22003"),
+    (
+        r"Conversion Error: Type \S+ with value .* can't be cast because the value is out of range",
+        "22003",
+    ),
     (r"Out of Range Error: Overflow in ", "22003"),
     (r"Conversion Error: Could not convert string '.*' to ", "22018"),
 )

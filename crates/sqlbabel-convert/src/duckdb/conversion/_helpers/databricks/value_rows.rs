@@ -7,11 +7,16 @@ use serde_json::{Value, json};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::casts::text_values;
 use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
+use crate::duckdb::conversion::_helpers::databricks::lists::stable_column;
+use crate::duckdb::conversion::_helpers::databricks::math::numeric_values;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
+use crate::duckdb::conversion::_helpers::databricks::spatial_text::hex_columns;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
+use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::tree::{field, flag, list, outside, understood};
-use crate::duckdb::conversion::constants::MAX_TREE_DEPTH;
+use crate::duckdb::conversion::constants::{DOUBLE_DECIMAL_DIGITS, MAX_TREE_DEPTH};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 fn typed_cell(cell: &Value, to: &Value) -> Result<Value, Refusal> {
@@ -139,4 +144,60 @@ pub(super) fn rows(node: &Value, log: &ProvenanceLog) -> Result<(String, Input),
     let select = understood(&node["select"], "select", &["expressions"])?;
     let (items, columns) = project(list(select, "expressions"), None, log)?;
     Ok((format!("SELECT {items}"), columns))
+}
+
+/// `facts` with what the inline rows `input` show about its columns: distinct keys, hex, text and numeric value lists, decimal ranges and small lists. Unchanged under open input, when the writer may read nothing of the rows.
+pub(super) fn value_facts(input: &Value, mut facts: Input) -> Result<Input, Refusal> {
+    if input_open() {
+        return Ok(facts);
+    }
+    facts.distinct = distinct_keys(input, &facts);
+    facts.hex_values = hex_columns(input, &facts.columns)?;
+    for (index, (name, ty)) in facts.columns.iter().enumerate() {
+        if matches!(
+            ty,
+            DuckdbType::Varchar
+                | DuckdbType::Json
+                | DuckdbType::Uuid
+                | DuckdbType::Interval
+                | DuckdbType::Time
+                | DuckdbType::Date
+                | DuckdbType::Timestamp
+                | DuckdbType::TimestampTz
+        ) && let Some(values) = text_values(input, index)
+        {
+            facts.text_values.push((name.clone(), values));
+        }
+        if matches!(ty, DuckdbType::Double | DuckdbType::Signed { .. })
+            && let Some(values) = numeric_values(input, index)
+        {
+            facts.numeric_values.push((name.clone(), values));
+        }
+        if let DuckdbType::Decimal { precision, scale } = *ty
+            && let Some(values) = numeric_values(input, index)
+        {
+            if precision > DOUBLE_DECIMAL_DIGITS
+                && scale <= DOUBLE_DECIMAL_DIGITS
+                && values
+                    .iter()
+                    .flatten()
+                    .all(|x| x.abs() < 10_f64.powi(i32::from(DOUBLE_DECIMAL_DIGITS - scale)))
+            {
+                facts.small_decimals.push(name.clone());
+                if scale == 0
+                    && values
+                        .iter()
+                        .flatten()
+                        .all(|x| (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(x))
+                {
+                    facts.int_decimals.push(name.clone());
+                }
+            }
+            facts.cast_values.push((name.clone(), values));
+        }
+        if matches!(ty, DuckdbType::List(_)) && stable_column(input, index) {
+            facts.stable_grades.push(name.clone());
+        }
+    }
+    Ok(facts)
 }
