@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::expressions::json_builders::{
     key_member, member as json_member,
 };
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::expressions::step_calls::aggregate_step;
 use crate::duckdb::conversion::_helpers::expressions::strings::known_text;
 use crate::duckdb::conversion::_helpers::expressions::text::arity;
 use crate::duckdb::conversion::_helpers::queries::query::aggregate_ordering;
@@ -117,7 +118,11 @@ pub(crate) fn holds_aggregate(node: &Value) -> bool {
         Value::Object(map) => map.iter().any(|(key, value)| match key.as_str() {
             "window_function" => false,
             "aggregate_function" | WITHIN_GROUP_KIND => true,
-            "function" => field_name(value).is_some_and(is_aggregate) || holds_aggregate(value),
+            "function" => {
+                field_name(value).is_some_and(is_aggregate)
+                    || aggregate_step(value)
+                    || holds_aggregate(value)
+            }
             _ => holds_aggregate(value),
         }),
         Value::Array(items) => items.iter().any(holds_aggregate),
@@ -133,7 +138,11 @@ pub(crate) fn aggregate_calls(node: &Value) -> usize {
             .map(|(key, value)| match key.as_str() {
                 "window_function" => 0,
                 "aggregate_function" | WITHIN_GROUP_KIND => 1,
-                "function" if field_name(value).is_some_and(is_aggregate) => 1,
+                "function"
+                    if field_name(value).is_some_and(is_aggregate) || aggregate_step(value) =>
+                {
+                    1
+                }
                 _ => aggregate_calls(value),
             })
             .sum(),

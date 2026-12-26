@@ -21,6 +21,7 @@ pub(crate) mod literals;
 pub(crate) mod operators;
 pub(crate) mod patterns;
 pub(crate) mod step_calls;
+pub(crate) mod step_moments;
 pub(crate) mod step_numbers;
 pub(crate) mod strings;
 pub(crate) mod structs;

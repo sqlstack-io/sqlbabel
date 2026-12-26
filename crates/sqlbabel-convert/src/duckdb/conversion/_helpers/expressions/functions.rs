@@ -119,7 +119,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         ));
     }
     if args.is_empty() && name == STEP_CALL && site.options.steps {
-        return step_call(list(node, "args"), site);
+        return step_call(list(node, "args"), None, site);
     }
     if matches!(
         name.as_str(),

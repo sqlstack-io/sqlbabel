@@ -4,15 +4,16 @@ use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
-use sqlbabel_blocks::steps::constants::WINDOW_FAMILY;
+use sqlbabel_blocks::steps::constants::{STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
-use sqlbabel_blocks::steps::models::StepTypes;
+use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_policy::policy::constants::UNPROVEN_STEP_CLASS;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::expressions::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::expressions::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
@@ -40,6 +41,9 @@ const BIGQUERY_FLOAT: FloatSpelling = FloatSpelling {
 pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
+    }
+    if id == "snowflake.float_sum" {
+        return Some(float_sum());
     }
     match id {
         "snowflake.array_size" => Some(
@@ -72,6 +76,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
         "snowflake.json_output" => Some(DuckdbType::Json),
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
+        "snowflake.float_sum" => Some(DuckdbType::Double),
         _ => None,
     }
 }
@@ -80,12 +85,17 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
 fn operand_type(family: &str) -> Option<DuckdbType> {
     match family {
         "variant" => Some(DuckdbType::Json),
+        "float" => Some(DuckdbType::Double),
         _ => None,
     }
 }
 
-/// A call of a step a reader's site table placed in the writer's input: `args` are the quoted step id and its operands. Only reached when the conversion allows step calls, so a call in a query never becomes one.
-pub(super) fn step_call(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+/// A call of a step a reader's site table placed in the writer's input: `args` are the quoted step id and its operands but an aggregate step's window, which `over` gives as ` OVER (...)` when the call is windowed and a grouped call leaves empty. Only reached when the conversion allows step calls, so a call in a query never becomes one.
+pub(super) fn step_call(
+    args: &[Value],
+    over: Option<&str>,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     let refusal = || refused_function("sqlbabel_step", "no placed step matches".to_owned());
     let [id, operands @ ..] = args else {
         return Err(refusal());
@@ -96,14 +106,31 @@ pub(super) fn step_call(args: &[Value], site: Site<'_>) -> Result<Emitted, Refus
     let step = all_steps()
         .iter()
         .find(|step| step.id == id)
-        .filter(|step| step.operands.len() + step.guards.len() == operands.len())
+        .filter(|step| called(step).len() + step.guards.len() == operands.len())
         .ok_or_else(refusal)?;
+    let aggregate = called(step).len() < step.operands.len();
+    if over.is_some() && !aggregate {
+        return Err(refused_function(
+            "sqlbabel_step",
+            "only an aggregate step is called over a window".to_owned(),
+        ));
+    }
+    let inner = match aggregate {
+        true => Site {
+            aggregates: false,
+            ..site
+        },
+        false => site,
+    };
     let mut values: Vec<(String, String)> = Vec::with_capacity(operands.len());
     let mut families: Vec<String> = Vec::with_capacity(operands.len());
     let mut types: Vec<SnowflakeType> = Vec::new();
-    for (operand, node) in step.operands.iter().zip(operands) {
+    if aggregate {
+        values.push(("over".to_owned(), over.unwrap_or_default().to_owned()));
+    }
+    for (operand, node) in called(step).into_iter().zip(operands) {
         let family = operand.ty.family();
-        let value = expression(node, site)?;
+        let value = expression(node, inner)?;
         let fixed = operand_type(&family);
         let Some((family, number)) = step_operand(family, value.data_type, fixed) else {
             return Err(refused_function(
@@ -119,7 +146,7 @@ pub(super) fn step_call(args: &[Value], site: Site<'_>) -> Result<Emitted, Refus
     else {
         return Err(refusal());
     };
-    for (k, node) in operands[step.operands.len()..].iter().enumerate() {
+    for (k, node) in operands[called(step).len()..].iter().enumerate() {
         let Some(Constant::Text(message)) = expression(node, site)?.constant else {
             return Err(refusal());
         };
@@ -128,8 +155,33 @@ pub(super) fn step_call(args: &[Value], site: Site<'_>) -> Result<Emitted, Refus
     if step.types == StepTypes::Numbers && !proven_class(BIGQUERY_WRITER, step, &types, &lowering) {
         site.log.divergence(UNPROVEN_STEP_CLASS, "fn:sqlbabel_step");
     }
+    if aggregate {
+        families.push(WINDOW_FAMILY.to_owned());
+    }
     site.log.step_site(&id, families);
     Ok(computed(filled(&lowering, &values), result, true))
+}
+
+/// The operands of `step` a call takes as arguments: all but an aggregate step's window.
+fn called(step: &Step) -> Vec<&sqlbabel_blocks::steps::models::Operand> {
+    step.operands
+        .iter()
+        .filter(|operand| operand.ty != OperandType::Window)
+        .collect()
+}
+
+/// Whether `call`, a function node's payload, calls a registered aggregate step.
+pub(crate) fn aggregate_step(call: &Value) -> bool {
+    let Some(id) = call["args"][0]["literal"]["value"].as_str() else {
+        return false;
+    };
+    call["name"]
+        .as_str()
+        .is_some_and(|name| name.eq_ignore_ascii_case(STEP_CALL))
+        && all_steps()
+            .iter()
+            .find(|step| step.id == id)
+            .is_some_and(|step| called(step).len() < step.operands.len())
 }
 
 /// The BigQuery column type holding an operand of `family`, or why BigQuery cannot take one yet.

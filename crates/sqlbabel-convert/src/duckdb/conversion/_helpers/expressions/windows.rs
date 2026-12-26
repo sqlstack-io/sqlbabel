@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::aggregates::{is_aggregate, windowed};
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::expressions::step_calls::step_call;
 use crate::duckdb::conversion::_helpers::expressions::strings::known_integer;
 use crate::duckdb::conversion::_helpers::expressions::text::arity;
 use crate::duckdb::conversion::_helpers::queries::query::{grouping_key, ordering};
@@ -16,6 +17,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{CURRENT_ROW_BOUND, WINDOW_RULE};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+use sqlbabel_blocks::steps::constants::STEP_CALL;
 
 /// The aggregates BigQuery computes over a window as DuckDB does.
 const WINDOWED_AGGREGATES: &[&str] = &[
@@ -95,6 +97,20 @@ pub(crate) fn window(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
         .to_ascii_lowercase();
     if is_aggregate(&name) {
         return windowed_aggregate(&name, (kind, call), &window, site);
+    }
+    if name == STEP_CALL && site.options.steps {
+        if !window.order.is_empty() || window.frame.is_some() {
+            return Err(outside_function(
+                &name,
+                "an aggregate step takes a window of partitions only".to_owned(),
+            ));
+        }
+        let call = understood(call, kind, &["name", "args", "set_quantifier"])?;
+        return step_call(
+            list(call, "args"),
+            Some(&format!(" {}", window.over(None))),
+            inner,
+        );
     }
     let call = understood(
         call,
