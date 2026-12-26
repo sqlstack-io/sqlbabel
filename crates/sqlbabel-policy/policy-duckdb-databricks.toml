@@ -112,14 +112,6 @@ default = "refuse"
 failure = "value"
 reason = "Databricks uses different sketches for cardinalities, quantiles and frequent items. Top-k ties can change order. The list conversion counts distinct non-NULL elements exactly."
 
-[divergences.float_sum_order]
-constructs = ["fn:sum"]
-replay = "warn"
-default = "allow"
-failure = "loud"
-reason = "Databricks can add a group's DOUBLE values in a different order. Inside a stepped expression, an ordinary sum raises unless every non-null input is a multiple of 2^-16 and their absolute sum is at most 2^36, so every partial sum is exact."
-native_errors = ["[USER_RAISED_EXCEPTION] float_sum_order: inexact DOUBLE sum SQLSTATE: P0001"]
-
 [divergences.unproven_step_class]
 constructs = ["fn:sqlbabel_step"]
 replay = "warn"

@@ -37,13 +37,16 @@ const BIGQUERY_FLOAT: FloatSpelling = FloatSpelling {
     text: "STRING",
 };
 
-/// BigQuery's lowering of step `id`, or `None` when it has none. `wide_number_mode => 'round'` reads integers past 64 bits as the writer's other JSON reads do.
+/// BigQuery rounds wide JSON numbers and caps pair coordinates beyond the guard bound to avoid overflow before the singleton CASE.
 pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
     }
     if let Some(sql) = pair_step(id, "LOGICAL_AND(", " * 1e0", "ERROR({guard.0})") {
-        return Some(sql);
+        return Some(
+            sql.replace("{x}", "LEAST(16777217e0, GREATEST(-16777217e0, {x}))")
+                .replace("{y}", "LEAST(16777217e0, GREATEST(-16777217e0, {y}))"),
+        );
     }
     if id == FLOAT_SUM_ID {
         return Some(float_sum());

@@ -146,7 +146,7 @@ fn guarded_sum(value: &str, over: &str, error: &str) -> String {
     exact_float_sum(value, "", over, &ProvenanceLog::default()).replace(&original, error)
 }
 
-pub(super) fn exact_sum(value: &str, over: &str, error: &str) -> String {
+fn exact_sum(value: &str, over: &str, error: &str) -> String {
     let limit = EXACT_SUM_UNITS >> 16;
     format!(
         "(CASE WHEN count({value}){over} = 0 THEN NULL WHEN bool_and(({value}) * 65536 % 1 = 0){over} AND sum(abs({value})){over} <= {limit} THEN sum({value}){over} + 0.0 ELSE {error} END)"

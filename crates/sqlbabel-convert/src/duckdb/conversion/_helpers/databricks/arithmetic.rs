@@ -249,23 +249,18 @@ pub(super) fn arithmetic(
         return shift(kind, left, right, *a);
     }
     let _rule = log.rule(ARITHMETIC_RULE);
-    if matches!(kind, "add" | "sub" | "mul" | "multiply")
+    if matches!(kind, "add" | "sub" | "subtract" | "mul" | "multiply")
         && matches!(
             (*a, *b),
-            (
-                Double,
-                DuckdbType::INTEGER | DuckdbType::BIGINT | Decimal { .. }
-            ) | (
-                DuckdbType::INTEGER | DuckdbType::BIGINT | Decimal { .. },
-                Double
-            )
+            (Double, DuckdbType::INTEGER | Decimal { .. })
+                | (DuckdbType::INTEGER | Decimal { .. }, Double)
         )
     {
         cast_type(*a, Double)?;
         cast_type(*b, Double)?;
         let symbol = match kind {
             "add" => "+",
-            "sub" => "-",
+            "sub" | "subtract" => "-",
             _ => "*",
         };
         return Ok((

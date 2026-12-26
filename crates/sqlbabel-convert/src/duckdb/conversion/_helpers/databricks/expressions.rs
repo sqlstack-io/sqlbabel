@@ -1,6 +1,7 @@
 //! Typed expressions shared by projections, predicates and literal rows.
 
 use serde_json::Value;
+use sqlbabel_blocks::steps::constants::STEP_CALL;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -163,12 +164,16 @@ fn input_column(payload: &Value, columns: &Input) -> Result<(String, DuckdbType)
 }
 
 /// Repeating a window inside each zero-divisor branch expands nested quotients exponentially.
-pub(super) fn contains_window(node: &Value) -> bool {
+pub(super) fn contains_step_window(node: &Value) -> bool {
     match node {
         Value::Object(fields) => {
-            fields.contains_key("window_function") || fields.values().any(contains_window)
+            fields.get("window_function").is_some_and(|window| {
+                ["function", "aggregate_function"]
+                    .iter()
+                    .any(|kind| window["this"][*kind]["name"].as_str() == Some(STEP_CALL))
+            }) || fields.values().any(contains_step_window)
         }
-        Value::Array(items) => items.iter().any(contains_window),
+        Value::Array(items) => items.iter().any(contains_step_window),
         _ => false,
     }
 }
@@ -218,7 +223,7 @@ fn binary(
     }
     let left = emit(field(pair, "left"))?;
     let right = emit(field(pair, "right"))?;
-    if matches!(kind, "div") && log.step_calls() && contains_window(payload) {
+    if matches!(kind, "div") && log.step_calls() && contains_step_window(payload) {
         return arithmetic("window_div", &left, &right, log);
     }
     if matches!(kind, "div") && !columns.small_decimals.is_empty() {
@@ -715,7 +720,6 @@ pub(super) fn case(
                 target,
             )
         } else if (guarded_lambda
-            || log.step_calls()
             || matches!(
                 node_kind(field(fields, "else_")),
                 Some(("column" | "div", _))
@@ -735,16 +739,6 @@ pub(super) fn case(
             (DuckdbType::INTEGER, DuckdbType::BIGINT) | (DuckdbType::BIGINT, DuckdbType::INTEGER)
         ) {
             ty = DuckdbType::BIGINT;
-        } else if log.step_calls()
-            && matches!(
-                (ty, other),
-                (DuckdbType::Decimal { .. }, DuckdbType::Double)
-                    | (DuckdbType::Double, DuckdbType::Decimal { .. })
-            )
-        {
-            cast_type(ty, DuckdbType::Double)?;
-            cast_type(other, DuckdbType::Double)?;
-            ty = DuckdbType::Double;
         } else if other != DuckdbType::Null && other != ty {
             return Err(outside(
                 CASE_KIND,
