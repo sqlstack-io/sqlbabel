@@ -20,9 +20,9 @@ const EFFECT_SETUP: [&str; 2] = [
 fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
     let test_cases = [
         ConvertTestCase {
-            description: "QUALIFY keeping the first row of each partition filters on the window result, and ordering by the partition column alone is unique after it",
-            query: "WITH t(i,g,x) AS (VALUES (1,'a',10),(2,'a',20),(3,'b',5)) SELECT g, x FROM t QUALIFY row_number() OVER (PARTITION BY g ORDER BY x DESC) = 1 ORDER BY g",
-            expected_sql: " QUALIFY toBool(((toInt64(row_number() OVER (PARTITION BY `src`.`g` ORDER BY `src`.`x` DESC NULLS LAST))) = CAST(1 AS Nullable(Int32)))) ORDER BY `src`.`g` ASC NULLS LAST",
+            description: "QUALIFY keeping the first row of each partition filters on the window result, a row number lying between 1 and the rows, and ordering by the partition column alone is unique after it",
+            query: "WITH t(i,g,x) AS (VALUES (1,'a',10),(2,'a',20),(3,'b',5)) SELECT g, x FROM t QUALIFY (CAST(row_number() OVER (PARTITION BY g ORDER BY x DESC) AS DECIMAL(18,0)) = CAST(1 AS DECIMAL(1,0))) ORDER BY g",
+            expected_sql: " QUALIFY toBool((CAST((toInt64(row_number() OVER (PARTITION BY `src`.`g` ORDER BY `src`.`x` DESC NULLS LAST))) AS Nullable(Decimal(18, 0))) = CAST('1' AS Nullable(Decimal(1, 0))))) ORDER BY `src`.`g` ASC NULLS LAST",
         },
         ConvertTestCase {
             description: "a computed DECIMAL widened at its scale keeps every value",

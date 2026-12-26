@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
-    Input, column_of, literal, quoted, scalar, unsupported,
+    Input, column_of, literal, predicate, quoted, scalar, unsupported,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
     aggregate, is_aggregate, window,
@@ -54,14 +54,17 @@ pub(crate) fn projected(
     }
 }
 
-/// A QUALIFY condition holding window calls and no aggregate: each window result converts alone, then the condition over them, which must be BOOLEAN as DuckDB reads it.
+/// A QUALIFY condition holding no aggregate: a filter as WHERE takes it without window calls, else each window result converted alone, then the condition over them, which must be BOOLEAN as DuckDB reads it.
 pub(crate) fn qualified(
     node: &Value,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<String, Refusal> {
-    if holds_aggregate(node) || !holds_window(node) {
+    if holds_aggregate(node) {
         return Err(unsupported("qualify"));
+    }
+    if !holds_window(node) {
+        return predicate(node, input, log);
     }
     match result_expression(node, input, log)? {
         (sql, DuckdbType::Boolean) => Ok(sql),
@@ -75,7 +78,7 @@ pub(crate) fn first_per_partition(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<Option<String>, Refusal> {
-    let Some(pair) = node.get("eq") else {
+    let Some(pair) = unwrapped(node).get("eq") else {
         return Ok(None);
     };
     let right = unwrapped(&pair["right"]);
@@ -201,6 +204,16 @@ fn unknown(operand: &Operand) -> Emitted {
     }
 }
 
+/// Every value a ranking window call can take, from 1 to the rows it could number, so a check on its result holds on every row; `None` for other window calls.
+fn rank_values(payload: &Value, input: &Input) -> Option<Vec<Constant>> {
+    let call = payload["this"].get("function")?;
+    let name = call["name"].as_str()?.to_ascii_lowercase();
+    let ranked = matches!(name.as_str(), "row_number" | "rank" | "dense_rank")
+        && call["args"].as_array().is_none_or(Vec::is_empty);
+    let rows = input.rows.len().max(1);
+    ranked.then(|| (1..=rows).map(|n| Constant::Int(n as i128)).collect())
+}
+
 /// The values a count can take: any number up to the rows it could count, since a FILTER or WHERE may drop any of them.
 fn count_values(
     node: &Value,
@@ -241,7 +254,7 @@ fn operands(
     let window_call = node.get("window_function");
     if window_call.is_some() || is_aggregate(&node) {
         let ((sql, ty), values) = match window_call {
-            Some(payload) => (window(payload, input, log)?, None),
+            Some(payload) => (window(payload, input, log)?, rank_values(payload, input)),
             None => (
                 aggregate(&node, input, log, "")?,
                 count_values(&node, input, log)?,
