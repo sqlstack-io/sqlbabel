@@ -709,8 +709,8 @@ impl Parser<'_> {
                     if column.table.is_none()
                         && !column.name.quoted
                         && column.name.name.len() > 1
-                        && column.name.name[..column.name.name.len() - 1].bytes().all(|byte| byte.is_ascii_digit())
-                        && column.name.name.ends_with(['b', 'B', 'k', 'K', 'm', 'M', 'g', 'G']));
+                        && column.name.name.ends_with(['b', 'B', 'k', 'K', 'm', 'M', 'g', 'G'])
+                        && column.name.name.bytes().take(column.name.name.len() - 1).all(|byte| byte.is_ascii_digit()));
                 if !bytes {
                     return Err(self.error_with(
                         "not a valid byte length literal, expected syntax: DIGIT+ ('B' | 'K' | 'M' | 'G')",
