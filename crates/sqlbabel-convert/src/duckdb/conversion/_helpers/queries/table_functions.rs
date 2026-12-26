@@ -99,7 +99,8 @@ fn json_rows(call: &Call<'_>, qualifier: &str, site: Site<'_>) -> Result<Rows, R
         [doc, path]
             if let Some(Constant::Text(s)) = &path.constant
                 && s.strip_prefix("$.").is_some_and(|k| {
-                    !k.is_empty() && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+                    k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+                        && !k.bytes().all(|byte| byte.is_ascii_digit())
                 }) =>
         {
             (doc, string_literal(s))
@@ -108,7 +109,7 @@ fn json_rows(call: &Call<'_>, qualifier: &str, site: Site<'_>) -> Result<Rows, R
             return Err(refused(
                 "function",
                 format!(
-                    "{} converts at the root or a constant top-level member",
+                    "{} converts at the root or a constant top-level member whose name is not all digits",
                     call.name
                 ),
             ));
