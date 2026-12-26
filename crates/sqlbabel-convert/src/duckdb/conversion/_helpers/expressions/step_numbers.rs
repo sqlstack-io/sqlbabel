@@ -115,7 +115,9 @@ fn number_lowering(id: &str, types: &[SnowflakeType], variant: NumberVariant) ->
             };
             let value = match variant {
                 NumberVariant::DroppedRight => "CAST({left} AS BIGNUMERIC)".to_owned(),
-                _ => format!("CAST({{left}} AS BIGNUMERIC) {operator} CAST({{right}} AS BIGNUMERIC)"),
+                _ => {
+                    format!("CAST({{left}} AS BIGNUMERIC) {operator} CAST({{right}} AS BIGNUMERIC)")
+                }
             };
             Some(rounded(&value, scale, variant))
         }

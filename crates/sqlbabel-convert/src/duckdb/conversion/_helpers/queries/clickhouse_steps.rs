@@ -7,9 +7,9 @@ use serde_json::Value;
 use sqlbabel_blocks::steps::constants::STEP_CALL;
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::StepTypes;
-use sqlbabel_policy::policy::constants::UNPROVEN_STEP_CLASS;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_policy::policy::constants::UNPROVEN_STEP_CLASS;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse_step_numbers::number_step;
@@ -241,7 +241,8 @@ fn lowered(
     for (k, message) in guards.iter().enumerate() {
         values.push((format!("guard.{k}"), quoted(message)));
     }
-    if step.types == StepTypes::Numbers && !proven_class(CLICKHOUSE_WRITER, step, &types, &lowering) {
+    if step.types == StepTypes::Numbers && !proven_class(CLICKHOUSE_WRITER, step, &types, &lowering)
+    {
         log.divergence(UNPROVEN_STEP_CLASS, "fn:sqlbabel_step");
     }
     log.step_site(id, families);
@@ -250,7 +251,7 @@ fn lowered(
 
 /// The ClickHouse column type holding an operand of `family`, or why ClickHouse cannot take one yet.
 fn column_type(family: &str) -> Result<String, String> {
-    if family == "variant" {
+    if matches!(family, "variant") {
         return Ok("Nullable(String)".to_owned());
     }
     match number_family(family) {

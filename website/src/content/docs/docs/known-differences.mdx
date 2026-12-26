@@ -468,6 +468,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | Known difference | Name | Default | Fails with |
 |------------------|------|---------|------------|
 | [Cube roots and base-two logarithms can round differently](#math_last_digits) | `math_last_digits` | allowed | a different value |
+| [Some exact decimal arithmetic is not yet verified](#unproven_step_class) | `unproven_step_class` | allowed | a different value |
 | [BigQuery samples different rows](#sample_different_rows) | `sample_different_rows` | refused | a different value |
 | [Decimal results use BigQuery's precision and scale](#numeric_result_precision) | `numeric_result_precision` | refused | a different value |
 | [Time results have microsecond precision](#microsecond_result) | `microsecond_result` | refused | a different value |
@@ -526,6 +527,14 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **Fine when:** You display a rounded result well away from a rounding boundary.
 - **Wrong when:** You need the exact DOUBLE value: BigQuery can round it differently, with no error.
 - **Details:** Only direct result columns qualify. Recorded comparisons allow up to 16 units in the last place on those columns alone.
+
+### `unproven_step_class`
+
+**Some exact decimal arithmetic is not yet verified.** Allowed by default.
+
+- **What differs:** BigQuery computes this NUMBER arithmetic at Snowflake's result type, but no recorded proof covers these operand precisions and scales yet.
+- **Fine when:** You accept a result built to match that has not been checked on BigQuery.
+- **Wrong when:** You need every decimal result checked: BigQuery can return another value, with no error.
 
 ### `sample_different_rows`
 

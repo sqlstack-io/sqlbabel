@@ -37,12 +37,11 @@ pub(crate) fn number_result(id: &str, types: &[SnowflakeType]) -> Option<DuckdbT
 }
 
 /// The precision and scale of a site's `number(p,s)` operand family; `None` for any other family.
-pub(crate) fn number_family(family: &str) -> Option<(u8, u8)> {
-    let (precision, scale) = family
+pub(crate) fn number_family(family: &str) -> Option<(&str, &str)> {
+    family
         .strip_prefix("number(")?
         .strip_suffix(')')?
-        .split_once(',')?;
-    Some((precision.parse().ok()?, scale.parse().ok()?))
+        .split_once(',')
 }
 
 /// Whether a recorded proof of `writer` covers the type class of NUMBER step `step` over `types` that the writer lowers to `lowering`.
