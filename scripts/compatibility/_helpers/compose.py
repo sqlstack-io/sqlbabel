@@ -679,7 +679,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
     )
     setups: dict[tuple[str, str], Row] = (
         setup_programs(contracts=directory / "reader-contracts.jsonl", target=target)
-        if target in (DATABRICKS, CLICKHOUSE)
+        if target in (DATABRICKS, CLICKHOUSE, BIGQUERY)
         else {}
     )
     observations_by_sql: dict[tuple[str, str, str], Row] = backfill(root=root, target=target)
