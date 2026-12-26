@@ -1501,13 +1501,6 @@ def test_given_a_stepped_guard_when_composing_then_only_a_proven_raised_guard_cl
 def test_given_a_file_format_catalogue_when_snapshotting_then_compare_text_and_numeric_fields(
     test_case: RouteSnapshotTestCase, tmp_path: Path
 ) -> None:
-    names: tuple[str, ...] = (
-        "NAME",
-        "FILE_FORMAT_TYPE",
-        "FIELD_DELIMITER",
-        "SKIP_HEADER",
-        "COMMENT",
-    )
     table: pa.Table = pa.table(
         {
             "NAME": ["csv_in"],
@@ -1525,14 +1518,22 @@ def test_given_a_file_format_catalogue_when_snapshotting_then_compare_text_and_n
         "arrow_sha256": digest((tmp_path / "case.arrow").read_bytes()),
         "row_count": 1,
         "columns": [
-            {"name": name, **(number if name == "SKIP_HEADER" else text)} for name in names
+            {"name": "NAME", **text},
+            {"name": "FILE_FORMAT_TYPE", **text},
+            {"name": "FIELD_DELIMITER", **text},
+            {"name": "SKIP_HEADER", **number},
+            {"name": "COMMENT", **text},
         ],
     }
+    string: Row = {"type_text": "STRING"}
     decimal: Row = {"type_text": "DECIMAL(38,0)", "type_precision": 38, "type_scale": 0}
     target: Row = {
         "columns": [
-            {"name": name, **(decimal if name == "SKIP_HEADER" else {"type_text": "STRING"})}
-            for name in names
+            {"name": "NAME", **string},
+            {"name": "FILE_FORMAT_TYPE", **string},
+            {"name": "FIELD_DELIMITER", **string},
+            {"name": "SKIP_HEADER", **decimal},
+            {"name": "COMMENT", **string},
         ],
         "row_count": 1,
         "rows": [list(test_case.target_row)],

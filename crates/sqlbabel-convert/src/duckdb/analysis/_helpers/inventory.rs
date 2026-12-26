@@ -9,6 +9,8 @@ use crate::duckdb::analysis::_helpers::sequence_state::sequence_state;
 use crate::duckdb::analysis::_helpers::stage_pairs::stage_pairs;
 use crate::duckdb::conversion::models::ConvertedEffect;
 
+const TABLE: &str = "table";
+
 type Relations = BTreeMap<String, (String, String, Option<String>)>;
 
 pub(super) const INVENTORY: &str = "SELECT LOWER(table_name) AS `NAME`, CASE table_type WHEN 'MANAGED' THEN 'base table' ELSE LOWER(table_type) END AS `KIND` FROM information_schema.tables WHERE table_catalog = current_catalog() AND table_schema = current_schema() ORDER BY 1, 2";
@@ -82,6 +84,20 @@ fn change(mut relations: Relations, sql: &str) -> Option<(Relations, String)> {
             format!("UPDATE `{table}` SET `{column}` = {value} WHERE `{key}` = {id}"),
         ));
     }
+    if let Some([target, source]) = fields(sql, r#"MERGE INTO "([A-Z_]+)" USING "([A-Z_]+)" .+"#) {
+        let (key, column, view) = relations.get(target)?;
+        if target == source || view.is_some() || relations.get(source)? != relations.get(target)? {
+            return None;
+        }
+        let upsert = format!(
+            r#"MERGE INTO "{target}" USING "{source}" ON "{target}"."{key}" = "{source}"."{key}" WHEN MATCHED THEN UPDATE SET "{column}" = "{source}"."{column}" WHEN NOT MATCHED THEN INSERT ("{key}", "{column}") VALUES ("{source}"."{key}", "{source}"."{column}")"#
+        );
+        if sql != upsert {
+            return None;
+        }
+        let merge = upsert.replace('"', "`");
+        return Some((relations, merge));
+    }
     let [operation, kind, name, suffix] =
         fields(sql, r#"(DROP|ALTER) (TABLE|VIEW) "([A-Z_]+)"(.*)"#)?;
     let entry = relations.remove(name)?;
@@ -109,6 +125,31 @@ fn change(mut relations: Relations, sql: &str) -> Option<(Relations, String)> {
 fn translate(mut relations: Relations, steps: &[String]) -> Option<(Relations, Vec<String>)> {
     let mut output: Vec<String> = Vec::new();
     for step in steps {
+        if let Some([first, second, renamed, back]) = fields(
+            step,
+            r#"BEGIN TRANSACTION; ALTER TABLE "([A-Z_]+)" RENAME TO __sqlbabel_swap; ALTER TABLE "([A-Z_]+)" RENAME TO "([A-Z_]+)"; ALTER TABLE __sqlbabel_swap RENAME TO "([A-Z_]+)"; COMMIT"#,
+        ) {
+            let (a, b) = (relations.remove(first)?, relations.remove(second)?);
+            if first == second
+                || relations.contains_key("SQB_SWAP")
+                || (renamed, back) != (first, second)
+                || a.2.is_some()
+                || b.2.is_some()
+                || relations
+                    .values()
+                    .any(|v| v.2.as_deref().is_some_and(|d| [first, second].contains(&d)))
+            {
+                return None;
+            }
+            relations.insert(first.to_owned(), b);
+            relations.insert(second.to_owned(), a);
+            output.extend([
+                format!("ALTER TABLE `{first}` RENAME TO `sqb_swap`"),
+                format!("ALTER TABLE `{second}` RENAME TO `{first}`"),
+                format!("ALTER TABLE `sqb_swap` RENAME TO `{second}`"),
+            ]);
+            continue;
+        }
         let sql = if let Some(single) = step.strip_prefix("BEGIN TRANSACTION; ") {
             let create = single.strip_suffix("; COMMIT")?;
             if !create.starts_with("CREATE TABLE ") || create.contains(';') {
@@ -155,7 +196,8 @@ pub(crate) fn inventory(
         relations.get(&table)?;
         return sequence_state(initial, &setup[boundary..], statements, (names, &table));
     }
-    if !probes.contains(&("tables", "")) || statements.is_empty() {
+    let tables = probes.iter().all(|&(kind, _)| kind == TABLE) && probes.len() > 1;
+    if !(tables || probes.contains(&("tables", ""))) || statements.is_empty() {
         return None;
     }
     let (before, setup) = translate(Relations::new(), setup)?;

@@ -19,6 +19,8 @@ const FORMATS: &str = "CREATE TABLE _sqlbabel.file_formats (file_format_name VAR
 const FORMAT_TABLE: &str = "CREATE TABLE `_file_formats_1` (name STRING, kind STRING, delimiter STRING, skip DECIMAL(38,0), remark STRING) USING DELTA";
 /// A field delimiter no decimal text contains.
 const DELIMITER: &str = "([,|])";
+const COMMA: &str = "','";
+const FILE_FORMATS: &str = "file_formats";
 
 fn stage_create(sql: &str) -> Option<(&str, String)> {
     let (sql, note) = if let Some(body) = sql.strip_prefix("BEGIN TRANSACTION; ") {
@@ -115,7 +117,7 @@ fn split_on<'a>(state: &'a State, first: &'a str, second: &str) -> Option<&'a st
     {
         return state.formats.get(name).map(String::as_str);
     }
-    (first == "','").then_some(",")
+    (first == COMMA).then_some(",")
 }
 
 fn write(mut state: State, sql: &str) -> Option<(State, String)> {
@@ -142,9 +144,34 @@ fn write(mut state: State, sql: &str) -> Option<(State, String)> {
             format!("INSERT INTO `stage_1_{stage}` SELECT * FROM `{table}`"),
         ));
     }
+    if let Some([stage, a, delimiter, b]) = fields(
+        sql,
+        &format!(
+            r"INSERT INTO _sqlbabel\.stage_([a-z][a-z_]*) \(path, content\) VALUES \('[a-z_]+\.csv', encode\('(-?[0-9]{{1,10}}){DELIMITER}(-?[0-9]{{1,10}})' \|\| chr\(10\)\)\)"
+        ),
+    ) {
+        if state.contents.insert(stage.to_owned(), true) != Some(false) {
+            return None;
+        }
+        state.written.insert(stage.to_owned(), delimiter.to_owned());
+        return Some((
+            state,
+            format!("INSERT INTO `stage_1_{stage}` VALUES ({a}, {b})"),
+        ));
+    }
+    if let Some([stage, again]) = fields(
+        sql,
+        r"ALTER TABLE _sqlbabel\.stage_([a-z][a-z_]*) ADD COLUMN relative_path VARCHAR; UPDATE _sqlbabel\.stage_([a-z][a-z_]*) SET relative_path = path",
+    ) {
+        state.contents.get(stage)?;
+        if stage != again {
+            return None;
+        }
+        return Some((state, property(stage, "SET", "'sqb.refreshed' = 'true'")));
+    }
     if let Some([to, from]) = fields(
         sql,
-        r"INSERT INTO _sqlbabel\.stage_([a-z][a-z_]*) \(path, content\) SELECT path, content FROM _sqlbabel\.stage_([a-z][a-z_]*)",
+        r"INSERT INTO _sqlbabel\.stage_([a-z][a-z_]*) \(path, content\) SELECT (?:path|'[a-z_]+\.csv'), content FROM _sqlbabel\.stage_([a-z][a-z_]*)",
     ) {
         if !*state.contents.get(from)? || state.contents.insert(to.to_owned(), true) != Some(false)
         {
@@ -186,6 +213,20 @@ fn write(mut state: State, sql: &str) -> Option<(State, String)> {
     ))
 }
 
+/// The state key and Databricks table of a stage, or of a dropped stage kept for undrop under a key no stage name can take.
+fn stage_key(name: &str) -> Option<(String, String)> {
+    if let Some(stage) = name.strip_prefix("retained_stage_") {
+        return Some((format!("~{stage}"), format!("retained_1_{stage}")));
+    }
+    let stage = name.strip_prefix("stage_")?;
+    Some((stage.to_owned(), format!("stage_1_{stage}")))
+}
+
+/// A stage setting no probe reads, kept as a table property so the step still runs.
+fn property(stage: &str, action: &str, setting: &str) -> String {
+    format!("ALTER TABLE `stage_1_{stage}` {action} TBLPROPERTIES ({setting})")
+}
+
 fn step(mut state: State, sql: &str) -> Option<(State, String)> {
     if let Some((name, create)) = stage_create(sql) {
         if state.contents.insert(name.to_owned(), false).is_some() {
@@ -218,21 +259,38 @@ fn step(mut state: State, sql: &str) -> Option<(State, String)> {
         state.written.remove(stage);
         return Some((state, format!("DROP TABLE `stage_1_{stage}`")));
     }
-    if let Some([old, new]) = fields(
+    if let Some([stage, setting]) = fields(
         sql,
-        r"ALTER TABLE _sqlbabel\.stage_([a-z][a-z_]*) RENAME TO stage_([a-z][a-z_]*)",
+        r"ALTER TABLE _sqlbabel\.stage_([a-z][a-z_]*) ADD COLUMN (directory_enabled BOOLEAN DEFAULT TRUE|retention_days INTEGER DEFAULT [0-9]{1,5})",
     ) {
-        let full = state.contents.remove(old)?;
-        if old == new || state.contents.insert(new.to_owned(), full).is_some() {
-            return None;
-        }
-        if let Some(delimiter) = state.written.remove(old) {
-            state.written.insert(new.to_owned(), delimiter);
-        }
+        state.contents.get(stage)?;
+        let [key, _, value] = fields(setting, r"([a-z_]+) ([A-Z]+) DEFAULT ([0-9]+|TRUE)")?;
+        let value = value.to_ascii_lowercase();
         return Some((
             state,
-            format!("ALTER TABLE `stage_1_{old}` RENAME TO `stage_1_{new}`"),
+            property(stage, "SET", &format!("'sqb.{key}' = '{value}'")),
         ));
+    }
+    if let Some([stage]) = fields(
+        sql,
+        r"ALTER TABLE _sqlbabel\.stage_([a-z][a-z_]*) DROP COLUMN retention_days",
+    ) {
+        state.contents.get(stage)?;
+        return Some((state, property(stage, "UNSET", "'sqb.retention_days'")));
+    }
+    if let Some([old, new]) = fields(
+        sql,
+        r"ALTER TABLE _sqlbabel\.((?:retained_)?stage_[a-z][a-z_]*) RENAME TO ((?:retained_)?stage_[a-z][a-z_]*)",
+    ) {
+        let ((old, from), (new, to)) = (stage_key(old)?, stage_key(new)?);
+        let full = state.contents.remove(&old)?;
+        if old == new || state.contents.insert(new.clone(), full).is_some() {
+            return None;
+        }
+        if let Some(delimiter) = state.written.remove(&old) {
+            state.written.insert(new, delimiter);
+        }
+        return Some((state, format!("ALTER TABLE `{from}` RENAME TO `{to}`")));
     }
     if let Some([stage, text]) = fields(
         sql,
@@ -287,12 +345,12 @@ pub(super) fn stage_pairs(
     let (guard, create) = guarded.split_once("; CREATE SCHEMA _sqlbabel; ")?;
     fields::<0>(
         guard,
-        r" OR EXISTS \(SELECT 1 FROM information_schema.tables WHERE upper\(table_name\) IN \('[A-Z][A-Z_]*'(?:, '[A-Z][A-Z_]*')*\)\)",
+        r"(?: OR EXISTS \(SELECT 1 FROM information_schema.tables WHERE upper\(table_name\) IN \('[A-Z][A-Z_]*'(?:, '[A-Z][A-Z_]*')*\)\))?",
     )?;
     if statements.is_empty() || probes.is_empty() {
         return None;
     }
-    let mut setup = Vec::new();
+    let mut setup: Vec<String> = Vec::new();
     let create = match create.strip_prefix(FORMATS) {
         Some(tail) => {
             setup.push(FORMAT_TABLE.to_owned());
@@ -301,7 +359,7 @@ pub(super) fn stage_pairs(
         None => create,
     };
     let formats = !setup.is_empty();
-    if formats != probes.iter().any(|&(kind, _)| kind == "file_formats") {
+    if formats != probes.iter().any(|&(kind, _)| kind == FILE_FORMATS) {
         return None;
     }
     let (mut state, initial) = step(State::default(), create)?;

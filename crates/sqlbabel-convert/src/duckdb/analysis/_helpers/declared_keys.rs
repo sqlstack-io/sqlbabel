@@ -8,6 +8,8 @@ use crate::duckdb::conversion::models::ConvertedEffect;
 /// The reader's private record of declared keys, created with its schema.
 pub(super) const KEYS: &str = "CREATE SCHEMA _sqlbabel; CREATE TABLE _sqlbabel.declared_keys (table_name VARCHAR, constraint_name VARCHAR, column_name VARCHAR, constraint_type VARCHAR, enforced VARCHAR)";
 const COLUMNS: [&str; 2] = ["ID", "UNITS"];
+const NULL: &str = "NULL";
+const CONSTRAINTS: &str = "constraints";
 const PAIR: &str =
     r#"CREATE TABLE "([A-Z][A-Z_]*)" \("ID" DECIMAL\(38,0\), "UNITS" DECIMAL\(38,0\)\)"#;
 const KEY: &str = r"INSERT INTO _sqlbabel\.declared_keys VALUES \('([A-Z][A-Z_]*)', '([A-Z][A-Z_]*)', '(ID|UNITS)', 'PRIMARY KEY', 'NO'\)";
@@ -79,10 +81,10 @@ fn parse(sql: &str) -> Option<Step> {
 
 /// Apply `step` to the tables and write it for Databricks, declaring the columns in `keyed` NOT NULL.
 fn apply(
-    tables: &mut BTreeMap<String, Table>,
+    mut tables: BTreeMap<String, Table>,
     step: &Step,
     keyed: &BTreeSet<(String, &'static str)>,
-) -> Option<String> {
+) -> Option<(BTreeMap<String, Table>, String)> {
     let create = |table: &str, key: Option<(&str, &str)>| {
         let columns = COLUMNS
             .map(|c| {
@@ -104,7 +106,7 @@ fn apply(
             .unwrap_or_default();
         format!("CREATE TABLE `{table}` ({columns}{constraint}) USING DELTA")
     };
-    match step {
+    let sql = match step {
         Step::Create(table) => {
             if tables.insert(table.clone(), Table::default()).is_some() {
                 return None;
@@ -124,7 +126,7 @@ fn apply(
         Step::Insert(table, values) => {
             let entry = tables.get_mut(table)?;
             for (c, value) in COLUMNS.into_iter().zip(values) {
-                if value == "NULL" {
+                if value == NULL {
                     entry.nulls.insert(c);
                 }
             }
@@ -159,7 +161,8 @@ fn apply(
                 name.to_ascii_lowercase()
             ))
         }
-    }
+    }?;
+    Some((tables, sql))
 }
 
 fn read(tables: &BTreeMap<String, Table>, kind: &str, name: &str) -> Option<String> {
@@ -190,7 +193,7 @@ pub(super) fn declared_keys(
         return None;
     };
     let initial = first.strip_prefix(KEYS)?.strip_prefix("; ")?;
-    if statements.is_empty() || !probes.iter().any(|&(kind, _)| kind == "constraints") {
+    if statements.is_empty() || !probes.iter().any(|&(kind, _)| kind == CONSTRAINTS) {
         return None;
     }
     let setup_steps: Vec<Step> = std::iter::once(initial)
@@ -212,7 +215,9 @@ pub(super) fn declared_keys(
     let mut tables: BTreeMap<String, Table> = BTreeMap::new();
     let mut written: Vec<String> = Vec::new();
     for step in &setup_steps {
-        written.push(apply(&mut tables, step, &keyed)?);
+        let (next, sql) = apply(tables, step, &keyed)?;
+        tables = next;
+        written.push(sql);
     }
     let reads: Vec<String> = probes
         .iter()
@@ -220,7 +225,9 @@ pub(super) fn declared_keys(
         .collect::<Option<_>>()?;
     let mut output: Vec<String> = Vec::new();
     for step in &statement_steps {
-        output.push(apply(&mut tables, step, &keyed)?);
+        let (next, sql) = apply(tables, step, &keyed)?;
+        tables = next;
+        output.push(sql);
     }
     for &(kind, name) in probes {
         read(&tables, kind, name)?;

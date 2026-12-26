@@ -7,7 +7,7 @@ use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks
 use crate::duckdb::analysis::main::analyze_databricks_returning::analyze_databricks_returning;
 use crate::duckdb::conversion::tests::test_types::{
     CatalogueTestCase, EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase,
-    ObservedWriteTestCase, RefuseTestCase, ReturningTestCase,
+    ObservedWriteTestCase, RefuseTestCase, ReturningTestCase, ScriptTestCase,
 };
 
 #[test]
@@ -35,6 +35,66 @@ fn given_a_private_stage_when_copying_then_require_one_closed_file() {
             statements: &[
                 "BEGIN TRANSACTION; DELETE FROM _sqlbabel.stage_upload WHERE path = 'other'; COMMIT",
             ],
+            probes: &[("stage_rows", "upload")],
+            expected_sql: None,
+        },
+        CatalogueTestCase {
+            description: "a copy under a new file name moves the same rows",
+            statements: &[
+                "BEGIN TRANSACTION; INSERT INTO _sqlbabel.stage_backup (path, content) SELECT 'copy.csv', content FROM _sqlbabel.stage_upload; COMMIT",
+            ],
+            probes: &[("stage_rows", "backup")],
+            expected_sql: Some("INSERT INTO `stage_1_backup` SELECT * FROM `stage_1_upload`"),
+        },
+        CatalogueTestCase {
+            description: "a one-line literal file fills an empty stage",
+            statements: &[
+                "BEGIN TRANSACTION; INSERT INTO _sqlbabel.stage_backup (path, content) VALUES ('part.csv', encode('4,-11' || chr(10))); COMMIT",
+            ],
+            probes: &[("stage_rows", "backup")],
+            expected_sql: Some("INSERT INTO `stage_1_backup` VALUES (4, -11)"),
+        },
+        CatalogueTestCase {
+            description: "a literal file cannot join a stage that holds one",
+            statements: &[
+                "BEGIN TRANSACTION; INSERT INTO _sqlbabel.stage_upload (path, content) VALUES ('part.csv', encode('4,-11' || chr(10))); COMMIT",
+            ],
+            probes: &[("stage_rows", "upload")],
+            expected_sql: None,
+        },
+        CatalogueTestCase {
+            description: "a directory refresh keeps the rows",
+            statements: &[
+                "BEGIN TRANSACTION; ALTER TABLE _sqlbabel.stage_upload ADD COLUMN relative_path VARCHAR; UPDATE _sqlbabel.stage_upload SET relative_path = path; COMMIT",
+            ],
+            probes: &[("stage_rows", "upload")],
+            expected_sql: Some(
+                "ALTER TABLE `stage_1_upload` SET TBLPROPERTIES ('sqb.refreshed' = 'true')",
+            ),
+        },
+        CatalogueTestCase {
+            description: "an unset retention removes the setting",
+            statements: &[
+                "ALTER TABLE _sqlbabel.stage_upload ADD COLUMN retention_days INTEGER DEFAULT 1",
+                "ALTER TABLE _sqlbabel.stage_upload DROP COLUMN retention_days",
+            ],
+            probes: &[("stage_rows", "upload")],
+            expected_sql: Some(
+                "ALTER TABLE `stage_1_upload` UNSET TBLPROPERTIES ('sqb.retention_days')",
+            ),
+        },
+        CatalogueTestCase {
+            description: "an undropped stage returns under its name",
+            statements: &[
+                "ALTER TABLE _sqlbabel.stage_upload RENAME TO retained_stage_upload",
+                "ALTER TABLE _sqlbabel.retained_stage_upload RENAME TO stage_upload",
+            ],
+            probes: &[("stage_rows", "upload")],
+            expected_sql: Some("ALTER TABLE `retained_1_upload` RENAME TO `stage_1_upload`"),
+        },
+        CatalogueTestCase {
+            description: "a dropped stage cannot be read before undrop",
+            statements: &["ALTER TABLE _sqlbabel.stage_upload RENAME TO retained_stage_upload"],
             probes: &[("stage_rows", "upload")],
             expected_sql: None,
         },
@@ -82,33 +142,35 @@ fn given_a_named_file_format_when_loading_then_require_the_delimiter_the_file_wa
     };
     let rename = "BEGIN TRANSACTION; UPDATE _sqlbabel.file_formats SET file_format_name = 'BAR_IN' WHERE file_format_name = 'CSV_IN'; COMMIT".to_owned();
     let test_cases = [
-        (
-            "the format now splits on the file's delimiter",
-            vec![set("|"), load("CSV_IN")],
-            Some("INSERT INTO `ITEMS` SELECT `ID`, `UNITS` FROM `stage_1_inbox`"),
-        ),
-        (
-            "the format still splits on a comma the file does not use",
-            vec![load("CSV_IN")],
-            None,
-        ),
-        (
-            "a renamed format is loaded by its new name",
-            vec![set("|"), rename.clone(), load("BAR_IN")],
-            Some("INSERT INTO `ITEMS` SELECT `ID`, `UNITS` FROM `stage_1_inbox`"),
-        ),
-        (
-            "a renamed format no longer answers to its old name",
-            vec![set("|"), rename, load("CSV_IN")],
-            None,
-        ),
-        (
-            "a changed delimiter is written to the private format",
-            vec![set("|")],
-            Some("UPDATE `_file_formats_1` SET delimiter = '|' WHERE name = 'CSV_IN'"),
-        ),
+        ScriptTestCase {
+            description: "the format now splits on the file's delimiter",
+            statements: vec![set("|"), load("CSV_IN")],
+            expected_sql: Some("INSERT INTO `ITEMS` SELECT `ID`, `UNITS` FROM `stage_1_inbox`"),
+        },
+        ScriptTestCase {
+            description: "the format still splits on a comma the file does not use",
+            statements: vec![load("CSV_IN")],
+            expected_sql: None,
+        },
+        ScriptTestCase {
+            description: "a renamed format is loaded by its new name",
+            statements: vec![set("|"), rename.clone(), load("BAR_IN")],
+            expected_sql: Some("INSERT INTO `ITEMS` SELECT `ID`, `UNITS` FROM `stage_1_inbox`"),
+        },
+        ScriptTestCase {
+            description: "a renamed format no longer answers to its old name",
+            statements: vec![set("|"), rename, load("CSV_IN")],
+            expected_sql: None,
+        },
+        ScriptTestCase {
+            description: "a changed delimiter is written to the private format",
+            statements: vec![set("|")],
+            expected_sql: Some(
+                "UPDATE `_file_formats_1` SET delimiter = '|' WHERE name = 'CSV_IN'",
+            ),
+        },
     ];
-    for (description, statements, expected_sql) in test_cases {
+    for test_case in test_cases {
         let setup = [
             "SELECT error('Stage scripts require a fresh database') WHERE EXISTS (SELECT 1 FROM duckdb_databases() WHERE lower(database_name) = '_sqlbabel') OR EXISTS (SELECT 1 FROM information_schema.tables WHERE upper(table_name) IN ('ITEMS', 'ORDERS')); CREATE SCHEMA _sqlbabel; CREATE TABLE _sqlbabel.file_formats (file_format_name VARCHAR PRIMARY KEY, file_format_type VARCHAR, field_delimiter VARCHAR, skip_header DECIMAL(38,0), comment VARCHAR); CREATE TABLE \"ORDERS\" (\"ID\" DECIMAL(38,0), \"UNITS\" DECIMAL(38,0))",
             "INSERT INTO \"ORDERS\" VALUES (7, -3)",
@@ -119,7 +181,7 @@ fn given_a_named_file_format_when_loading_then_require_the_delimiter_the_file_wa
         ]
         .map(str::to_owned);
         let program = analyze_catalogue_effect(
-            (&setup, &statements),
+            (&setup, &test_case.statements),
             &[("file_formats", "csv_in,bar_in"), ("table", "items")],
         )
         .ok();
@@ -128,8 +190,9 @@ fn given_a_named_file_format_when_loading_then_require_the_delimiter_the_file_wa
                 .as_ref()
                 .and_then(|p| p.statements.last())
                 .map(String::as_str),
-            expected_sql,
-            "{description}"
+            test_case.expected_sql,
+            "{}",
+            test_case.description
         );
     }
 }
@@ -143,15 +206,43 @@ fn given_declared_primary_keys_when_converting_then_declare_them_on_columns_that
         )
     };
     let test_cases = [
-        ("a created table declares its key and NOT NULL", vec![keyed.to_owned()], Some("CREATE TABLE `ORDERS` (`ID` DECIMAL(38,0) NOT NULL, `UNITS` DECIMAL(38,0), CONSTRAINT `orders_key` PRIMARY KEY (`ID`)) USING DELTA")),
-        ("a copy keeps the source's non-null key column", vec![keyed.to_owned(), "INSERT INTO \"ORDERS\" SELECT * FROM \"ARCHIVED\"".to_owned()], Some("INSERT INTO `ORDERS` SELECT * FROM `ARCHIVED`")),
-        ("a key added later is still declared", vec![add("ID", "PRIMARY KEY")], Some("ALTER TABLE `ARCHIVED` ADD CONSTRAINT `orders_key` PRIMARY KEY (`ID`)")),
-        ("a key over a column holding NULL is refused", vec![add("UNITS", "PRIMARY KEY")], None),
-        ("a unique key has no Databricks declaration", vec![add("ID", "UNIQUE")], None),
-        ("dropping keys drops the declared one", vec![add("ID", "PRIMARY KEY"), "BEGIN TRANSACTION; DELETE FROM _sqlbabel.declared_keys WHERE table_name = 'ARCHIVED'; COMMIT".to_owned()], Some("ALTER TABLE `ARCHIVED` DROP CONSTRAINT `orders_key`")),
-        ("a table without a key has none to drop", vec!["BEGIN TRANSACTION; DELETE FROM _sqlbabel.declared_keys WHERE table_name = 'ARCHIVED'; COMMIT".to_owned()], None),
+        ScriptTestCase {
+            description: "a created table declares its key and NOT NULL",
+            statements: vec![keyed.to_owned()],
+            expected_sql: Some("CREATE TABLE `ORDERS` (`ID` DECIMAL(38,0) NOT NULL, `UNITS` DECIMAL(38,0), CONSTRAINT `orders_key` PRIMARY KEY (`ID`)) USING DELTA"),
+        },
+        ScriptTestCase {
+            description: "a copy keeps the source's non-null key column",
+            statements: vec![keyed.to_owned(), "INSERT INTO \"ORDERS\" SELECT * FROM \"ARCHIVED\"".to_owned()],
+            expected_sql: Some("INSERT INTO `ORDERS` SELECT * FROM `ARCHIVED`"),
+        },
+        ScriptTestCase {
+            description: "a key added later is still declared",
+            statements: vec![add("ID", "PRIMARY KEY")],
+            expected_sql: Some("ALTER TABLE `ARCHIVED` ADD CONSTRAINT `orders_key` PRIMARY KEY (`ID`)"),
+        },
+        ScriptTestCase {
+            description: "a key over a column holding NULL is refused",
+            statements: vec![add("UNITS", "PRIMARY KEY")],
+            expected_sql: None,
+        },
+        ScriptTestCase {
+            description: "a unique key has no Databricks declaration",
+            statements: vec![add("ID", "UNIQUE")],
+            expected_sql: None,
+        },
+        ScriptTestCase {
+            description: "dropping keys drops the declared one",
+            statements: vec![add("ID", "PRIMARY KEY"), "BEGIN TRANSACTION; DELETE FROM _sqlbabel.declared_keys WHERE table_name = 'ARCHIVED'; COMMIT".to_owned()],
+            expected_sql: Some("ALTER TABLE `ARCHIVED` DROP CONSTRAINT `orders_key`"),
+        },
+        ScriptTestCase {
+            description: "a table without a key has none to drop",
+            statements: vec!["BEGIN TRANSACTION; DELETE FROM _sqlbabel.declared_keys WHERE table_name = 'ARCHIVED'; COMMIT".to_owned()],
+            expected_sql: None,
+        },
     ];
-    for (description, statements, expected_sql) in test_cases {
+    for test_case in test_cases {
         let setup = [
             "CREATE SCHEMA _sqlbabel; CREATE TABLE _sqlbabel.declared_keys (table_name VARCHAR, constraint_name VARCHAR, column_name VARCHAR, constraint_type VARCHAR, enforced VARCHAR); CREATE TABLE \"ARCHIVED\" (\"ID\" DECIMAL(38,0), \"UNITS\" DECIMAL(38,0))",
             "INSERT INTO \"ARCHIVED\" VALUES (1, NULL)",
@@ -159,7 +250,7 @@ fn given_declared_primary_keys_when_converting_then_declare_them_on_columns_that
         ]
         .map(str::to_owned);
         let program = analyze_catalogue_effect(
-            (&setup, &statements),
+            (&setup, &test_case.statements),
             &[
                 ("constraints", "archived,orders_key"),
                 ("table", "archived"),
@@ -171,8 +262,9 @@ fn given_declared_primary_keys_when_converting_then_declare_them_on_columns_that
                 .as_ref()
                 .and_then(|p| p.statements.last())
                 .map(String::as_str),
-            expected_sql,
-            "{description}"
+            test_case.expected_sql,
+            "{}",
+            test_case.description
         );
     }
 }
@@ -239,6 +331,54 @@ fn given_a_private_inventory_when_writing_then_require_closed_dependencies() {
             probes: &[("tables", ""), ("table", "items")],
             expected_sql: None,
         },
+        CatalogueTestCase {
+            description: "a swap becomes three renames through a free name",
+            statements: &[
+                r#"CREATE TABLE "OLD" ("ID" DECIMAL(38,0), "QTY" DECIMAL(38,0))"#,
+                r#"BEGIN TRANSACTION; ALTER TABLE "ITEMS" RENAME TO __sqlbabel_swap; ALTER TABLE "OLD" RENAME TO "ITEMS"; ALTER TABLE __sqlbabel_swap RENAME TO "OLD"; COMMIT"#,
+            ],
+            probes: &[("tables", ""), ("table", "items")],
+            expected_sql: Some("ALTER TABLE `sqb_swap` RENAME TO `OLD`"),
+        },
+        CatalogueTestCase {
+            description: "a swap cannot move a table a view reads",
+            statements: &[
+                r#"CREATE TABLE "OLD" ("ID" DECIMAL(38,0), "QTY" DECIMAL(38,0))"#,
+                r#"CREATE VIEW "SEEN" AS SELECT * FROM "OLD""#,
+                r#"BEGIN TRANSACTION; ALTER TABLE "ITEMS" RENAME TO __sqlbabel_swap; ALTER TABLE "OLD" RENAME TO "ITEMS"; ALTER TABLE __sqlbabel_swap RENAME TO "OLD"; COMMIT"#,
+            ],
+            probes: &[("tables", ""), ("table", "items")],
+            expected_sql: None,
+        },
+        CatalogueTestCase {
+            description: "an upsert on the first column merges the second",
+            statements: &[
+                r#"CREATE TABLE "OLD" ("ID" DECIMAL(38,0), "QTY" DECIMAL(38,0))"#,
+                r#"MERGE INTO "ITEMS" USING "OLD" ON "ITEMS"."ID" = "OLD"."ID" WHEN MATCHED THEN UPDATE SET "QTY" = "OLD"."QTY" WHEN NOT MATCHED THEN INSERT ("ID", "QTY") VALUES ("OLD"."ID", "OLD"."QTY")"#,
+            ],
+            probes: &[("tables", ""), ("table", "items")],
+            expected_sql: Some(
+                "MERGE INTO `ITEMS` USING `OLD` ON `ITEMS`.`ID` = `OLD`.`ID` WHEN MATCHED THEN UPDATE SET `QTY` = `OLD`.`QTY` WHEN NOT MATCHED THEN INSERT (`ID`, `QTY`) VALUES (`OLD`.`ID`, `OLD`.`QTY`)",
+            ),
+        },
+        CatalogueTestCase {
+            description: "an upsert on the second column is not the closed form",
+            statements: &[
+                r#"CREATE TABLE "OLD" ("ID" DECIMAL(38,0), "QTY" DECIMAL(38,0))"#,
+                r#"MERGE INTO "ITEMS" USING "OLD" ON "ITEMS"."QTY" = "OLD"."QTY" WHEN MATCHED THEN UPDATE SET "ID" = "OLD"."ID" WHEN NOT MATCHED THEN INSERT ("ID", "QTY") VALUES ("OLD"."ID", "OLD"."QTY")"#,
+            ],
+            probes: &[("tables", ""), ("table", "items")],
+            expected_sql: None,
+        },
+        CatalogueTestCase {
+            description: "an upsert cannot read a source with other columns",
+            statements: &[
+                r#"CREATE TABLE "OLD" ("ID" DECIMAL(38,0), "UNITS" DECIMAL(38,0))"#,
+                r#"MERGE INTO "ITEMS" USING "OLD" ON "ITEMS"."ID" = "OLD"."ID" WHEN MATCHED THEN UPDATE SET "QTY" = "OLD"."QTY" WHEN NOT MATCHED THEN INSERT ("ID", "QTY") VALUES ("OLD"."ID", "OLD"."QTY")"#,
+            ],
+            probes: &[("tables", ""), ("table", "items")],
+            expected_sql: None,
+        },
     ];
     for test_case in test_cases {
         let setup =
@@ -249,6 +389,61 @@ fn given_a_private_inventory_when_writing_then_require_closed_dependencies() {
             .map(|s| s.to_string())
             .collect::<Vec<_>>();
         let result = analyze_catalogue_effect((&setup, &statements), test_case.probes).ok();
+        assert_eq!(
+            result
+                .as_ref()
+                .and_then(|p| p.statements.last())
+                .map(String::as_str),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_renamed_table_function_when_writing_then_require_the_same_body() {
+    let rename = |create: &str, drop: &str| {
+        format!(r#"BEGIN TRANSACTION; {create}; DROP MACRO {drop}; COMMIT"#)
+    };
+    let body = r#"(x DECIMAL(38,0)) AS TABLE SELECT (x + 5)::DECIMAL(38,0) AS "QTY""#;
+    let call = r#"INSERT INTO "ITEMS" SELECT 4, "QTY" FROM "NEXT"(4)"#.to_owned();
+    let test_cases = [
+        ScriptTestCase {
+            description: "the renamed function replaces the original before its calls",
+            statements: vec![
+                rename(&format!(r#"CREATE MACRO "NEXT"{body}"#), r#"TABLE "CALC""#),
+                call.clone(),
+            ],
+            expected_sql: Some("INSERT INTO `ITEMS` SELECT 4, `QTY` FROM `sqb_NEXT`(4)"),
+        },
+        ScriptTestCase {
+            description: "a rename that changes the body is a new definition",
+            statements: vec![
+                rename(
+                    r#"CREATE MACRO "NEXT"(x DECIMAL(38,0)) AS TABLE SELECT (x + 6)::DECIMAL(38,0) AS "QTY""#,
+                    r#"TABLE "CALC""#,
+                ),
+                call.clone(),
+            ],
+            expected_sql: None,
+        },
+        ScriptTestCase {
+            description: "a rename must drop the original table function",
+            statements: vec![
+                rename(&format!(r#"CREATE MACRO "NEXT"{body}"#), r#""CALC""#),
+                call,
+            ],
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let setup = [
+            r#"CREATE TABLE "ITEMS" ("ID" DECIMAL(38,0), "QTY" DECIMAL(38,0))"#.to_owned(),
+            format!(r#"CREATE MACRO "CALC"{body}"#),
+        ];
+        let result =
+            analyze_catalogue_effect((&setup, &test_case.statements), &[("table", "items")]).ok();
         assert_eq!(
             result
                 .as_ref()

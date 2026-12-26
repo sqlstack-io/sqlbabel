@@ -1891,9 +1891,7 @@ def _snapshot(
     catalogue: str | None,
 ) -> bool:
     original: pyarrow.Table = _table(data=data, metadata=source)
-    if len(source["columns"]) != len(target["columns"]) or len(cursor.description) != len(
-        source["columns"]
-    ):
+    if not len(source["columns"]) == len(target["columns"]) == len(cursor.description):
         return False
     fields: tuple[str, ...] | None = CATALOGUE_FIELDS.get(catalogue) if catalogue else None
     if catalogue not in (None, STAGE_ROWS) and (
@@ -1914,8 +1912,7 @@ def _snapshot(
         physical: str = f"DECIMAL({first['precision']},{first['scale']})"
         lowered: bool = bool(fields) or catalogue == STAGE_ROWS
         if not (
-            first["name"] == last["name"]
-            and (not fields or first["name"] == fields[position])
+            first["name"] == last["name"] == (fields[position] if fields else last["name"])
             and middle[0] == (first["name"].lower() if lowered else first["name"])
             and first["type_name"] == FIXED
             and physical == str(middle[1]) == last["type_text"]
@@ -1926,12 +1923,8 @@ def _snapshot(
     numeric: list[bool] = [column["type_name"] == FIXED for column in source["columns"]]
     actual: list[tuple] = []
     for record in target["rows"]:
-        actual.append(
-            tuple(
-                Decimal(v) if v is not None and is_number else v
-                for v, is_number in zip(record, numeric, strict=True)
-            )
-        )
+        values: zip = zip(record, numeric, strict=True)
+        actual.append(tuple(Decimal(v) if v is not None and n else v for v, n in values))
     expected: list[tuple] = _values(original)
     return (
         len(actual) == target["row_count"]
