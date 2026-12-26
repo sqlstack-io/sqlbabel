@@ -10,6 +10,7 @@ use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, literal, predicate, quoted, scalar, typed, unsupported,
 };
+use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope};
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, refused, understood,
@@ -138,7 +139,11 @@ impl Table {
 
     /// The table as an input that reads its columns unqualified, refused once its rows are unknown.
     fn input(&self) -> Result<Input, Refusal> {
-        let rows = self.rows.clone().ok_or_else(|| unsupported("table rows"))?;
+        let rows = self
+            .rows
+            .clone()
+            .filter(|_| !input_open())
+            .ok_or_else(|| unsupported("table rows"))?;
         Ok(Input {
             scope: Scope {
                 relation: Some(self.name.clone()),

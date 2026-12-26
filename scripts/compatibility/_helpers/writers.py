@@ -23,6 +23,8 @@ from scripts.compatibility.constants import (
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from sqlbabel import Conversion, ConvertOptions, convert
+from sqlbabel._native import _convert_open_input
+from sqlbabel.api.constants import DEFAULT_PATH
 
 
 def reader_rows(*, contracts: Path, links: Path, source: str = SNOWFLAKE) -> Iterator[Row]:
@@ -76,7 +78,9 @@ def contract_key(row: Row) -> str:
     return fingerprint({**{k: row[k] for k in fields}, "observation": observation})
 
 
-def writer_link(*, row: Row, writer: Row, receipts: dict[str, str]) -> Row:
+def writer_link(
+    *, row: Row, writer: Row, receipts: dict[str, str], open_input: bool = False
+) -> Row:
     source: Row = row["conversion"]
     link: Row = {
         "version": 1,
@@ -99,13 +103,9 @@ def writer_link(*, row: Row, writer: Row, receipts: dict[str, str]) -> Row:
     if row["effect"] or source["setup"] or source.get("python"):
         return {**link, "state": "requires_script"}
     target: str = writer["target"]
-    options: ConvertOptions = ConvertOptions(
-        dialect="duckdb",
-        target=target,
-        no_config=True,
-        allow={"all": True} if row["mode"] == ALLOWED else {},
+    program: Row = writer_report(
+        sql=source["sql"], target=target, mode=row["mode"], open_input=open_input
     )
-    program: Row = dict(convert(sql=source["sql"], options=options).report)
     link["program"] = program
     link["invocation"] = fingerprint(link)
     if not program["converted"]:
@@ -122,6 +122,18 @@ def writer_link(*, row: Row, writer: Row, receipts: dict[str, str]) -> Row:
     return {**link, "state": "unproved", "reference": reference, "key": key}
 
 
+def writer_report(*, sql: str, target: str, mode: str, open_input: bool) -> Row:
+    """Return the writer's report of `sql`; `open_input` reads nothing of its closed inputs."""
+    allow: dict[str, bool] = {"all": True} if mode == ALLOWED else {}
+    if open_input:
+        request: Row = {"dialect": "duckdb", "target": target, "no_config": True, "allow": allow}
+        return json.loads(_convert_open_input(sql, json.dumps(request), DEFAULT_PATH))["report"]
+    options: ConvertOptions = ConvertOptions(
+        dialect="duckdb", target=target, no_config=True, allow=allow
+    )
+    return dict(convert(sql=sql, options=options).report)
+
+
 def attach_supplements(*, link: Row, extra: dict[tuple[str, str, str], list[Row]]) -> Row:
     if REFERENCE not in link:
         return link
@@ -136,9 +148,13 @@ def attach_supplements(*, link: Row, extra: dict[tuple[str, str, str], list[Row]
     return {**link, "state": state, "supplements": matches}
 
 
-def setup_programs(*, contracts: Path, target: str) -> dict[tuple[str, str], Row]:
+def setup_programs(
+    *, contracts: Path, target: str, open_input: bool = False
+) -> dict[tuple[str, str], Row]:
     binary: Path = Path("target/gate/examples/route_setup")
-    arguments: list[str] = [] if target == DATABRICKS else [target]
+    arguments: list[str] = ([] if target == DATABRICKS else [target]) + (
+        ["--open-input"] if open_input else []
+    )
     with contracts.open("rb") as stream:
         data: bytes = subprocess.check_output([binary, *arguments], stdin=stream)
     identity: str = digest(binary.read_bytes())

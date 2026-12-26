@@ -6,10 +6,10 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::ExpressionWalk;
 
 use crate::duckdb::conversion::_helpers::databricks::aggregates::{
-    direct_aggregate, distinct_keys, grouping, grouping_mask, projection, qualify,
+    direct_aggregate, grouping, grouping_mask, projection, qualify,
 };
 use crate::duckdb::conversion::_helpers::databricks::bitmap_positions::bitmap_positions;
-use crate::duckdb::conversion::_helpers::databricks::casts::{signed_result, text_values};
+use crate::duckdb::conversion::_helpers::databricks::casts::signed_result;
 use crate::duckdb::conversion::_helpers::databricks::clock_precision::{
     clock_precision, epoch_result,
 };
@@ -25,8 +25,8 @@ use crate::duckdb::conversion::_helpers::databricks::grouped_windows::filtered_w
 use crate::duckdb::conversion::_helpers::databricks::interval_results::interval_result;
 use crate::duckdb::conversion::_helpers::databricks::json::{json_rows, shape_input};
 use crate::duckdb::conversion::_helpers::databricks::json_kinds::literal_kinds;
-use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
-use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
+use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
+use crate::duckdb::conversion::_helpers::databricks::math::rounded_result;
 use crate::duckdb::conversion::_helpers::databricks::metrics::metric;
 use crate::duckdb::conversion::_helpers::databricks::moments::same;
 use crate::duckdb::conversion::_helpers::databricks::ordering::ordered_projection;
@@ -34,12 +34,11 @@ use crate::duckdb::conversion::_helpers::databricks::pivots::{rotated, rotation}
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::series::{integer, source};
 use crate::duckdb::conversion::_helpers::databricks::sketches::sketch_query;
-use crate::duckdb::conversion::_helpers::databricks::spatial_text::hex_columns;
 use crate::duckdb::conversion::_helpers::databricks::subqueries::derived_query;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{infinite_literal, time_result};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::databricks::value_rows::{
-    named_rows, renamed_fixture, rows,
+    named_rows, renamed_fixture, rows, value_facts,
 };
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
 use crate::duckdb::conversion::_helpers::queries::nested_lists::normalized_lists;
@@ -48,8 +47,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, list, node_kind, outside, refused, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    DOUBLE_DECIMAL_DIGITS, FIXTURE_RULE, FULL_SAMPLE_PERCENT, LIST_RULE, MAX_TREE_DEPTH,
-    QUERY_RULE, TEMPORAL_RULE,
+    FIXTURE_RULE, FULL_SAMPLE_PERCENT, LIST_RULE, MAX_TREE_DEPTH, QUERY_RULE, TEMPORAL_RULE,
 };
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
@@ -1239,54 +1237,7 @@ pub(super) fn fixture_rows(
             "a record name cannot also qualify the input relation".to_owned(),
         ));
     }
-    columns.distinct = distinct_keys(input, &columns);
-    columns.hex_values = hex_columns(input, &columns.columns)?;
-    for (index, (name, ty)) in columns.columns.iter().enumerate() {
-        if matches!(
-            ty,
-            DuckdbType::Varchar
-                | DuckdbType::Json
-                | DuckdbType::Uuid
-                | DuckdbType::Interval
-                | DuckdbType::Time
-                | DuckdbType::Date
-                | DuckdbType::Timestamp
-                | DuckdbType::TimestampTz
-        ) && let Some(values) = text_values(input, index)
-        {
-            columns.text_values.push((name.clone(), values));
-        }
-        if matches!(ty, DuckdbType::Double | DuckdbType::Signed { .. })
-            && let Some(values) = numeric_values(input, index)
-        {
-            columns.numeric_values.push((name.clone(), values));
-        }
-        if let DuckdbType::Decimal { precision, scale } = *ty
-            && let Some(values) = numeric_values(input, index)
-        {
-            if precision > DOUBLE_DECIMAL_DIGITS
-                && scale <= DOUBLE_DECIMAL_DIGITS
-                && values
-                    .iter()
-                    .flatten()
-                    .all(|x| x.abs() < 10_f64.powi(i32::from(DOUBLE_DECIMAL_DIGITS - scale)))
-            {
-                columns.small_decimals.push(name.clone());
-                if scale == 0
-                    && values
-                        .iter()
-                        .flatten()
-                        .all(|x| (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(x))
-                {
-                    columns.int_decimals.push(name.clone());
-                }
-            }
-            columns.cast_values.push((name.clone(), values));
-        }
-        if matches!(ty, DuckdbType::List(_)) && stable_column(input, index) {
-            columns.stable_grades.push(name.clone());
-        }
-    }
+    let columns = value_facts(input, columns)?;
     Ok((alias, body, columns))
 }
 

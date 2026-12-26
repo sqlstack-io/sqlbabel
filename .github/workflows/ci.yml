@@ -4,7 +4,8 @@ name: CI
 # A pull request runs what its changed files need (scripts/replay_scope decides):
 # - documentation and website changes build and check the site only;
 # - code changes check the minimum Rust version, run check-ci and the Rust and Python tests,
-#   and replay recorded cases, reusing main's judgements for unchanged conversions and recordings;
+#   and replay recorded cases, reusing main's judgements for unchanged conversions and recordings,
+#   and report each writer's route credit, open-input credit first;
 # - a change under a full-replay path replays every case.
 # The nightly run on main replays every case, checks every family's syntax obligations, refreshes
 # the replay cache pull requests reuse, converts DuckShop within its time budget and fuzzes; when
@@ -205,10 +206,60 @@ jobs:
           path: target/replay-cache*.json
           key: replay-${{ steps.replay.outputs.scope }}-${{ github.run_id }}
 
+  route-credit:
+    name: Route credit
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      RECORDER: "0"
+      UV_NO_SYNC: "1"
+      PYTHON_MODULE_BUILD: reader-build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.12.3"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: gate
+          save-if: false
+      - name: Download the DuckDB library again if the restored cache lacks it
+        run: scripts/refetch_duckdb_library.sh
+      - name: Name the pinned evidence commits
+        id: evidence
+        run: echo "pins=$(scripts/evidence.sh commits | sha256sum | cut -d ' ' -f 1)" >> "${GITHUB_OUTPUT}"
+      - uses: actions/cache/restore@v4
+        with:
+          path: .evidence/pinned
+          key: evidence-${{ steps.evidence.outputs.pins }}
+      - name: Fetch the pinned evidence the cache lacks
+        run: scripts/evidence.sh refresh
+      - name: Install Python
+        run: uv python install 3.12
+      - name: Install development tools without the recorder
+        run: uv sync --locked --no-group recorder
+      - name: Prepare signed H3 for offline Snowflake replay
+        run: uv run python -c "import duckdb; duckdb.sql('SET autoinstall_known_extensions=false; INSTALL h3 FROM community; LOAD h3')"
+      # Open-input credit is the headline: it holds for any input rows. Any mismatch fails the job.
+      - name: Report each writer's route credit
+        run: make route-credit
+      # Only the table goes on the run's summary page; the full log exceeds the page's size limit.
+      - name: Put the route credit table on the summary page
+        if: always()
+        run: test ! -f target/route-credit.md || cat target/route-credit.md >> "${GITHUB_STEP_SUMMARY}"
+
   verify:
     name: Verify
     if: always()
-    needs: [changes, site, msrv, checks]
+    needs: [changes, site, msrv, checks, route-credit]
     runs-on: ubuntu-24.04
     steps:
       - name: Confirm every job the change needs passed
@@ -219,6 +270,7 @@ jobs:
           MSRV: ${{ needs.msrv.result }}
           CHECKS: ${{ needs.checks.result }}
           CHECKS_NEEDED: ${{ needs.changes.outputs.code }}
+          ROUTE_CREDIT: ${{ needs.route-credit.result }}
         run: |
           failed=0
           expect() {
@@ -234,6 +286,7 @@ jobs:
           expect "Website" "${SITE}" "${SITE_NEEDED}"
           expect "Minimum Rust version" "${MSRV}" "${CHECKS_NEEDED}"
           expect "Checks, tests and replay" "${CHECKS}" "${CHECKS_NEEDED}"
+          expect "Route credit" "${ROUTE_CREDIT}" "${CHECKS_NEEDED}"
           exit "${failed}"
 
   duckshop:
