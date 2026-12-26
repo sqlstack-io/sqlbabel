@@ -19,8 +19,7 @@ use crate::duckdb::conversion::constants::{
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
-/// `CASE [operand] WHEN ... THEN ... [ELSE ...] END`: an operand's branches stay `CASE x WHEN v` where each comparison is plain `x = v`, and become `WHEN x = v` otherwise.
-/// Select singleton arrays for mixed numeric zeros so BigQuery cannot fold a negative DOUBLE zero into a promoted decimal zero.
+/// Keep simple `CASE` for plain equality and select singleton arrays where BigQuery could fold a negative DOUBLE zero into a promoted decimal zero.
 pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let node = understood(payload, CASE_KIND, &["operand", "whens", "else_"])?;
     let _rule = site.log.rule(CONDITIONAL_RULE);
