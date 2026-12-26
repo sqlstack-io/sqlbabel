@@ -30,7 +30,7 @@ exclude = ["fuzz"]
 resolver = "2"
 
 [workspace.package]
-version = "0.159.0"
+version = "0.160.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/sqlstack-io/sqlbabel"
@@ -63,28 +63,28 @@ sha2 = "0.10"
 stats_alloc = "0.1.10"
 # Published crates pin their siblings exactly; Release Please bumps these with the release.
 # x-release-please-start-version
-sqlbabel = { version = "=0.159.0", path = "crates/sqlbabel" }
-sqlbabel-compare = { version = "=0.159.0", path = "crates/sqlbabel-compare" }
-sqlbabel-convert = { version = "=0.159.0", path = "crates/sqlbabel-convert" }
-sqlbabel-diagnostics = { version = "=0.159.0", path = "crates/sqlbabel-diagnostics" }
-sqlbabel-blocks = { version = "=0.159.0", path = "crates/sqlbabel-blocks", default-features = false }
-sqlbabel-evidence = { version = "=0.159.0", path = "crates/sqlbabel-evidence" }
-sqlbabel-fingerprint = { version = "=0.159.0", path = "crates/sqlbabel-fingerprint" }
-sqlbabel-format = { version = "=0.159.0", path = "crates/sqlbabel-format" }
-sqlbabel-parse = { version = "=0.159.0", path = "crates/sqlbabel-parse" }
-sqlbabel-policy = { version = "=0.159.0", path = "crates/sqlbabel-policy" }
-sqlbabel-semantics = { version = "=0.159.0", path = "crates/sqlbabel-semantics" }
-sqlbabel-syntax = { version = "=0.159.0", path = "crates/sqlbabel-syntax" }
-sqlbabel-tokenize = { version = "=0.159.0", path = "crates/sqlbabel-tokenize" }
-sqlbabel-syntax-snowflake = { version = "=0.159.0", path = "crates/sqlbabel-syntax-snowflake" }
-sqlbabel-derive = { version = "=0.159.0", path = "crates/sqlbabel-derive" }
-sqlbabel-syntax-postgres = { version = "=0.159.0", path = "crates/sqlbabel-syntax-postgres" }
-sqlbabel-syntax-bigquery = { version = "=0.159.0", path = "crates/sqlbabel-syntax-bigquery" }
-sqlbabel-syntax-sqlite = { version = "=0.159.0", path = "crates/sqlbabel-syntax-sqlite" }
-sqlbabel-syntax-duckdb = { version = "=0.159.0", path = "crates/sqlbabel-syntax-duckdb" }
-sqlbabel-syntax-databricks = { version = "=0.159.0", path = "crates/sqlbabel-syntax-databricks" }
-sqlbabel-syntax-clickhouse = { version = "=0.159.0", path = "crates/sqlbabel-syntax-clickhouse" }
-sqlbabel-syntax-sqlserver = { version = "=0.159.0", path = "crates/sqlbabel-syntax-sqlserver" }
+sqlbabel = { version = "=0.160.0", path = "crates/sqlbabel" }
+sqlbabel-compare = { version = "=0.160.0", path = "crates/sqlbabel-compare" }
+sqlbabel-convert = { version = "=0.160.0", path = "crates/sqlbabel-convert" }
+sqlbabel-diagnostics = { version = "=0.160.0", path = "crates/sqlbabel-diagnostics" }
+sqlbabel-blocks = { version = "=0.160.0", path = "crates/sqlbabel-blocks", default-features = false }
+sqlbabel-evidence = { version = "=0.160.0", path = "crates/sqlbabel-evidence" }
+sqlbabel-fingerprint = { version = "=0.160.0", path = "crates/sqlbabel-fingerprint" }
+sqlbabel-format = { version = "=0.160.0", path = "crates/sqlbabel-format" }
+sqlbabel-parse = { version = "=0.160.0", path = "crates/sqlbabel-parse" }
+sqlbabel-policy = { version = "=0.160.0", path = "crates/sqlbabel-policy" }
+sqlbabel-semantics = { version = "=0.160.0", path = "crates/sqlbabel-semantics" }
+sqlbabel-syntax = { version = "=0.160.0", path = "crates/sqlbabel-syntax" }
+sqlbabel-tokenize = { version = "=0.160.0", path = "crates/sqlbabel-tokenize" }
+sqlbabel-syntax-snowflake = { version = "=0.160.0", path = "crates/sqlbabel-syntax-snowflake" }
+sqlbabel-derive = { version = "=0.160.0", path = "crates/sqlbabel-derive" }
+sqlbabel-syntax-postgres = { version = "=0.160.0", path = "crates/sqlbabel-syntax-postgres" }
+sqlbabel-syntax-bigquery = { version = "=0.160.0", path = "crates/sqlbabel-syntax-bigquery" }
+sqlbabel-syntax-sqlite = { version = "=0.160.0", path = "crates/sqlbabel-syntax-sqlite" }
+sqlbabel-syntax-duckdb = { version = "=0.160.0", path = "crates/sqlbabel-syntax-duckdb" }
+sqlbabel-syntax-databricks = { version = "=0.160.0", path = "crates/sqlbabel-syntax-databricks" }
+sqlbabel-syntax-clickhouse = { version = "=0.160.0", path = "crates/sqlbabel-syntax-clickhouse" }
+sqlbabel-syntax-sqlserver = { version = "=0.160.0", path = "crates/sqlbabel-syntax-sqlserver" }
 # x-release-please-end
 stacker = "0.1"
 strsim = "0.11"
