@@ -10,6 +10,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_grouping::{Grouping, grouping_args};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_stars::written_out;
+use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope};
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, understood,
@@ -70,7 +71,7 @@ impl Ordering<'_> {
                 names.extend(group.null_keys(self.having, &self.input.scope));
                 group.ordered(&names, &marks)
             }
-            None => unique_keys(self.input, &names),
+            None => !input_open() && unique_keys(self.input, &names),
         };
         if !unique || (self.aggregates != 0 && self.group.is_none()) {
             return Err(unsupported("order_by"));

@@ -207,6 +207,9 @@ fn unknown(operand: &Operand) -> Emitted {
 
 /// Every value a ranking window call can take, from 1 to the rows it could number, so a check on its result holds on every row; `None` for other window calls.
 fn rank_values(payload: &Value, input: &Input) -> Option<Vec<Constant>> {
+    if input_open() {
+        return None;
+    }
     let call = payload["this"].get("function")?;
     let name = call["name"].as_str()?.to_ascii_lowercase();
     let ranked = matches!(name.as_str(), "row_number" | "rank" | "dense_rank")
@@ -258,7 +261,10 @@ fn operands(
     let window_call = node.get("window_function");
     if window_call.is_some() || is_aggregate(&node) {
         let ((sql, ty), values) = match window_call {
-            Some(payload) => (window(payload, input, log)?, rank_values(payload, input)),
+            Some(payload) => (
+                window(payload, input, log)?,
+                rank_values(payload, input).or(count_values(&payload["this"], input, log)?),
+            ),
             None => (
                 aggregate(&node, input, log, "")?,
                 count_values(&node, input, log)?,

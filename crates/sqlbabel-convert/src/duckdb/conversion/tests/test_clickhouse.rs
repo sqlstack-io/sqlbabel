@@ -1103,6 +1103,27 @@ fn given_step_calls_when_converting_then_only_those_a_site_table_placed_are_lowe
     let test_cases = [
         StepCallTestCase {
             writer: Dialect::ClickHouse,
+            description: "a partitioned correlation reads both converted numbers inside the window",
+            query: "WITH t(i,x,y) AS (VALUES (1,1::DECIMAL(9,0),2::DECIMAL(9,0)),(1,2::DECIMAL(9,0),5::DECIMAL(9,0))) SELECT sqlbabel_step('snowflake.corr', sqlbabel_step('snowflake.number_to_float', x), sqlbabel_step('snowflake.number_to_float', y), 'g#?: a') OVER (PARTITION BY i) AS r FROM t",
+            placed: true,
+            expected_mention: "END) OVER (PARTITION BY `src`.`i`)",
+        },
+        StepCallTestCase {
+            writer: Dialect::ClickHouse,
+            description: "a grouped sum of complete pairs divided by their count keeps the NULL arm",
+            query: "WITH t(i,x) AS (VALUES (1,2::DOUBLE),(1,NULL)) SELECT i, CASE WHEN count(x) < 1 THEN NULL ELSE sqlbabel_step('snowflake.float_sum', CASE WHEN i IS NOT NULL THEN x END, 'g#?: a') / count(x) END AS r FROM t GROUP BY i ORDER BY i",
+            placed: true,
+            expected_mention: "divide(",
+        },
+        StepCallTestCase {
+            writer: Dialect::ClickHouse,
+            description: "a windowed step keeps its partition inside arithmetic",
+            query: "WITH t(i,x) AS (VALUES (1,2::DOUBLE),(2,NULL)) SELECT i, sqlbabel_step('snowflake.float_sum', x, 'g#?: a') OVER (PARTITION BY i) / count(x) OVER (PARTITION BY i) AS r FROM t ORDER BY i",
+            placed: true,
+            expected_mention: "sum((`src`.`x`)) OVER (PARTITION BY `src`.`i`)",
+        },
+        StepCallTestCase {
+            writer: Dialect::ClickHouse,
             description: "a placed ARRAY_SIZE call lowers over its VARIANT operand under the setting its proof ran with",
             query: "WITH t(i,j) AS (VALUES (1,'[1,2]'::JSON),(2,NULL)) SELECT sqlbabel_step('snowflake.array_size', j) AS r FROM t ORDER BY i",
             placed: true,
@@ -1247,6 +1268,18 @@ fn given_open_input_when_converting_then_no_writer_reads_the_fixture_rows() {
             description: "ClickHouse cannot assume an ordered list has any input rows",
             convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
             query: "WITH t(x) AS (VALUES (1),(2)) SELECT list(x ORDER BY x) AS r FROM t",
+            expected_ending: None,
+        },
+        OpenInputTestCase {
+            description: "ClickHouse cannot assume the pair of order keys is unique",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t(i,g,x) AS (VALUES (1,'p',2),(2,'p',1),(3,'a',2)) SELECT i FROM t ORDER BY g, x LIMIT 1",
+            expected_ending: None,
+        },
+        OpenInputTestCase {
+            description: "ClickHouse cannot assume a grand total has input rows",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t(g) AS (VALUES ('a'),('b')) SELECT g, count(*) AS n FROM t GROUP BY ROLLUP(g)",
             expected_ending: None,
         },
         OpenInputTestCase {

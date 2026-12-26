@@ -43,6 +43,9 @@ fn branch(
     if raise_message(result).is_some() {
         return Ok((None, ty));
     }
+    if result.is_null() || matches!(node_kind(result), Some(("null", _))) {
+        return Ok((Some("NULL".to_owned()), ty));
+    }
     let (sql, other) = scalar(result, input, log)?;
     if ty.is_some_and(|known| known != other) {
         return Err(unsupported("case"));
