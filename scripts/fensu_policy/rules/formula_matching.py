@@ -5,7 +5,7 @@ from __future__ import annotations
 from fensu import AnalyzerId, Family, Fault, Project, RuleContext, rule
 
 from scripts.fensu_policy._helpers.formula_matching import formula_matching_lines
-from scripts.fensu_policy.constants import FORMULA_MATCHERS, WRITER_ROOTS
+from scripts.fensu_policy.constants import FORMULA_MATCHERS, WRITER_FIXTURES, WRITER_ROOTS
 from scripts.fensu_policy.models import SourceLine
 
 
@@ -31,7 +31,11 @@ def writer_formula_matching(*, project: Project, ctx: RuleContext) -> list[Fault
     faults: list[Fault] = []
     for facts in ctx.rust.files:
         path: str = str(facts.file.path)
-        if facts.test or not any(path.startswith(f"{root}/") for root in roots):
+        if (
+            facts.test
+            or path.startswith(WRITER_FIXTURES)
+            or not any(path.startswith(f"{root}/") for root in roots)
+        ):
             continue
         lines: tuple[SourceLine, ...] = formula_matching_lines(source=facts.source)
         if not lines:

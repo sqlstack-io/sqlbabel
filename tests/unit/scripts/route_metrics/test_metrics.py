@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from scripts.route_metrics.main.metrics import run_metrics
-from tests.unit.scripts.route_metrics._test_types import MetricsTestCase
+from tests.unit.scripts.route_metrics._test_types import MetricsTestCase, UnreadableBaseTestCase
 from tests.unit.scripts.route_metrics.helpers import commit, reports, repository
 
 
@@ -71,3 +71,23 @@ def test_given_two_revisions_when_measuring_then_report_credit_losses_and_frozen
     output: list[str] = capsys.readouterr().out.splitlines()
     assert exit_code == test_case.expected_exit, test_case.description
     assert set(test_case.expected_lines) <= set(output), (test_case.description, output)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        UnreadableBaseTestCase("an unknown revision", "no-such-ref", 2),
+        UnreadableBaseTestCase("a revision before the first commit", "HEAD~1", 2),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_unreadable_base_when_measuring_then_fail_instead_of_reading_empty_lists(
+    test_case: UnreadableBaseTestCase,
+    tmp_path: Path,
+) -> None:
+    repo: Path = repository(root=tmp_path)
+    commit(repository=repo, matchers=("a.rs",), files={"a.rs": 1})
+    head: Path = reports(directory=tmp_path / "head", candidates=("f1",))
+    with pytest.raises(SystemExit) as raised:
+        run_metrics([str(head), "--base", test_case.base, "--repository", str(repo)])
+    assert raised.value.code == test_case.expected_exit, test_case.description

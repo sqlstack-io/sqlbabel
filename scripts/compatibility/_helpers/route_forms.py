@@ -8,6 +8,8 @@ from scripts.compatibility.constants import (
     EMPTY,
     EMULATED,
     EXCLUDED,
+    HELPER_SETUP,
+    LOAD_H3,
     MATCH,
     MATCHING_ERROR,
     MET,
@@ -99,6 +101,8 @@ def credit(*, linked: set[str], cases: dict[str, Row], blocks: dict[str, str]) -
     """Whether the linked cases' non-spelling blocks are none, all their own steps', or not."""
     emulated: bool = False
     for ref in linked:
+        if cases[ref].get("scripted"):
+            return EMULATED
         meaning: set[str] = set(cases[ref].get("blocks", ())) - SPELLING_BLOCKS
         stepped: set[str] = {
             blocks[name]
@@ -109,3 +113,13 @@ def credit(*, linked: set[str], cases: dict[str, Row], blocks: dict[str, str]) -
             return EMULATED
         emulated = emulated or bool(meaning)
     return STEPPED if emulated else NATIVE
+
+
+def scripted(conversion: Row) -> bool:
+    """Whether a conversion runs a script, Python or setup beyond the H3 load and helper macros."""
+    setup: list[str] = conversion.get("setup") or []
+    return bool(
+        conversion.get("python")
+        or conversion.get("statements")
+        or any(s != LOAD_H3 and not s.startswith(HELPER_SETUP) for s in setup)
+    )

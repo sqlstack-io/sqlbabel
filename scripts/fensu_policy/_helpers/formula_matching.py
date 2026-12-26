@@ -10,7 +10,7 @@ from scripts.fensu_policy.constants import (
     BINDER_IMPORT,
     DUCKDB_IDIOM,
     FORMULA_CALL,
-    MESSAGE_QUOTE,
+    QUOTED_SPAN,
     USE_STATEMENT,
 )
 from scripts.fensu_policy.models import SourceLine
@@ -29,7 +29,7 @@ def formula_matching_lines(*, source: str) -> tuple[SourceLine, ...]:
         if BINDER_IMPORT.search(re.sub(r"\s+", "", statement.group(1))):
             numbers.add(code.count("\n", 0, statement.start()) + 1)
     for literal in string_literals(source=source):
-        if DUCKDB_IDIOM.search(literal.text) and MESSAGE_QUOTE not in literal.text:
+        if DUCKDB_IDIOM.search(QUOTED_SPAN.sub("", literal.text)):
             numbers.add(literal.line)
     return tuple(
         SourceLine(line=number, text=lines[number - 1].strip()) for number in sorted(numbers)

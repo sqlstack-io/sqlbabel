@@ -189,11 +189,8 @@ MAIN_MODULE_PARTS: int = 2
 BLOCKS_MAIN_FOLDER: str = "main"
 BUILDING_BLOCK_CALL: str = "building_block("
 
-DEFAULT_WRITER_ROOTS: tuple[str, ...] = (
-    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks",
-    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions",
-    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries",
-)
+DEFAULT_WRITER_ROOTS: tuple[str, ...] = ("crates/sqlbabel-convert/src/duckdb",)
+WRITER_FIXTURES: str = "crates/sqlbabel-convert/src/duckdb/conversion/tests/"
 
 WRITER_ROOTS: RuleOption[tuple[str, ...]] = RuleOption.string_list(
     name="writer_roots",
@@ -231,7 +228,7 @@ BINDER_IMPORT: re.Pattern[str] = re.compile(
 DUCKDB_IDIOM: re.Pattern[str] = re.compile(
     r"\blambda\s+\w+\s*:|\b(?:list_\w+|regexp_full_match)\s*\("
 )
-MESSAGE_QUOTE: str = "`"
+QUOTED_SPAN: re.Pattern[str] = re.compile(r"`[^`\n]*`")
 
 UNREGISTERED_BLOCKS: RuleOption[tuple[str, ...]] = RuleOption.string_list(
     name="unregistered_blocks",

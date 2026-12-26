@@ -16,7 +16,7 @@ from scripts.compatibility._helpers.compose import (
     _stepped_guards,
 )
 from scripts.compatibility._helpers.receipts import control_receipt, digest, fingerprint
-from scripts.compatibility._helpers.route_forms import route_forms
+from scripts.compatibility._helpers.route_forms import route_forms, scripted
 from scripts.compatibility._helpers.route_rows import (
     _cell,
     _reviews,
@@ -66,6 +66,7 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteStepTestCase,
     RouteTriggerTestCase,
     RouteVectorTestCase,
+    ScriptedTestCase,
 )
 
 ENTRIES: str = '[{"key":"a","value":1},{"key":"b","value":null}]'
@@ -2167,6 +2168,13 @@ DIVIDE: tuple[str, ...] = ("s.divide(number(10,2),number(5,0))",)
             "emulated",
         ),
         RouteCreditTestCase(
+            "a closed script records no blocks but is not native",
+            (SPELLING, ()),
+            ((), ()),
+            "emulated",
+            scripted=True,
+        ),
+        RouteCreditTestCase(
             "a block beside the stepped one",
             (("duckdb.exact_decimal_divide", "duckdb.list_median"), DIVIDE),
             ((), ()),
@@ -2185,7 +2193,12 @@ def test_given_case_blocks_when_composing_then_forms_say_whether_steps_carry_the
         "obligations": [],
     }
     cases: dict[str, Row] = {
-        ref: {"reason": "rows", "blocks": list(blocks), "steps": list(steps)}
+        ref: {
+            "reason": "rows",
+            "blocks": list(blocks),
+            "steps": list(steps),
+            "scripted": test_case.scripted and ref == "b",
+        }
         for ref, (blocks, steps) in (("a", test_case.first), ("b", test_case.second))
     }
     form: Row = route_forms(
@@ -2195,3 +2208,30 @@ def test_given_case_blocks_when_composing_then_forms_say_whether_steps_carry_the
         blocks={"s.divide": "duckdb.exact_decimal_divide"},
     )["f"]
     assert form["credit"] == test_case.expected_credit, test_case.description
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ScriptedTestCase("no setup", {"setup": [], "python": None}, False),
+        ScriptedTestCase(
+            "the H3 load and helper macros",
+            {
+                "setup": [
+                    "SET autoinstall_known_extensions = false; LOAD h3",
+                    "CREATE SCHEMA IF NOT EXISTS sqlbabel",
+                    "CREATE OR REPLACE MACRO sqlbabel.f(x) AS x",
+                ]
+            },
+            False,
+        ),
+        ScriptedTestCase("a table the query reads", {"setup": ["CREATE TABLE t (a INT)"]}, True),
+        ScriptedTestCase("a statement script", {"setup": [], "statements": ["SELECT 1"]}, True),
+        ScriptedTestCase("Python", {"setup": [], "python": "def f(): pass"}, True),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_conversion_when_classing_credit_then_only_scripts_count_as_scripted(
+    test_case: ScriptedTestCase,
+) -> None:
+    assert scripted(test_case.conversion) is test_case.expected_scripted, test_case.description

@@ -15,6 +15,7 @@ from scripts.route_metrics.constants import (
     RULE_OPTIONS,
     STEPPED,
 )
+from scripts.route_metrics.exceptions import MetricsInputError
 from scripts.route_metrics.models import ListChange, ModeMetrics
 from scripts.route_metrics.types import Report
 
@@ -49,7 +50,9 @@ def frozen_lists(*, repository: Path, ref: str) -> dict[str, dict[str, int]]:
     shown: subprocess.CompletedProcess[str] = _git(
         repository=repository, arguments=("show", f"{ref}:{FENSU_FILE}")
     )
-    options: Report = tomllib.loads(shown.stdout) if shown.returncode == 0 else {}
+    if shown.returncode != 0:
+        raise MetricsInputError(f"cannot read {FENSU_FILE} at {ref}: {shown.stderr.strip()}")
+    options: Report = tomllib.loads(shown.stdout)
     for key in RULE_OPTIONS:
         options = options.get(key, {})
     result: dict[str, dict[str, int]] = {}

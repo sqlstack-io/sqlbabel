@@ -13,3 +13,10 @@ class MetricsTestCase:
     deleted: tuple[str, ...]
     expected_exit: int
     expected_lines: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class UnreadableBaseTestCase:
+    description: str
+    base: str
+    expected_exit: int
