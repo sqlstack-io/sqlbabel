@@ -20,6 +20,21 @@ const EFFECT_SETUP: [&str; 2] = [
 fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
     let test_cases = [
         ConvertTestCase {
+            description: "QUALIFY keeping the first row of each partition filters on the window result, and ordering by the partition column alone is unique after it",
+            query: "WITH t(i,g,x) AS (VALUES (1,'a',10),(2,'a',20),(3,'b',5)) SELECT g, x FROM t QUALIFY row_number() OVER (PARTITION BY g ORDER BY x DESC) = 1 ORDER BY g",
+            expected_sql: " QUALIFY toBool(((toInt64(row_number() OVER (PARTITION BY `src`.`g` ORDER BY `src`.`x` DESC NULLS LAST))) = CAST(1 AS Nullable(Int32)))) ORDER BY `src`.`g` ASC NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "a computed DECIMAL widened at its scale keeps every value",
+            query: "WITH t(i,x) AS (VALUES (1,1.25::DECIMAL(10,2)),(2,-3.5::DECIMAL(10,2))) SELECT CAST(ceil(x) AS DECIMAL(11,0)) AS r FROM t ORDER BY i",
+            expected_sql: "CAST(CAST(ceil(`src`.`x`) AS Nullable(Decimal(10, 0))) AS Nullable(Decimal(11, 0))) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a rounded DOUBLE holds whole values, so ClickHouse's truncating cast agrees with DuckDB's rounding one and both raise past the range",
+            query: "WITH t(i,x) AS (VALUES (1,1.5::DOUBLE),(2,-2.5::DOUBLE)) SELECT CAST(floor(x * 2) AS BIGINT) AS r FROM t ORDER BY i",
+            expected_sql: "'Nullable(Int64)') AS Nullable(Int64)) AS `r`",
+        },
+        ConvertTestCase {
             description: "an expression over a count reads the count alone, then the expression over its result",
             query: "WITH t(i,x) AS (VALUES (1,10),(2,20)) SELECT count(*) * 100 AS r FROM t",
             expected_sql: "SELECT CAST(multiply((toInt64(count(*))), CAST(100 AS Nullable(Int32))) AS Nullable(Int64)) AS `r`",
@@ -382,6 +397,21 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "a cast that can fail on a sum's value refuses, since the writer knows no aggregate's value",
             query: "WITH t(i,x) AS (VALUES (1,10),(2,20)) SELECT CAST(sum(x) AS DECIMAL(2,0)) AS r FROM t",
             expected_reason: "column",
+        },
+        RefuseTestCase {
+            description: "a computed DOUBLE that can hold fractions refuses a cast to an integer, which DuckDB rounds and ClickHouse truncates",
+            query: "WITH t(i,x) AS (VALUES (1,1.5::DOUBLE),(2,-2.5::DOUBLE)) SELECT CAST(x * 2 AS BIGINT) AS r FROM t",
+            expected_reason: "cast",
+        },
+        RefuseTestCase {
+            description: "a computed DECIMAL with a scale refuses a cast to an integer, which DuckDB rounds and ClickHouse truncates",
+            query: "WITH t(i,x) AS (VALUES (1,1.25::DECIMAL(10,2)),(2,-3.5::DECIMAL(10,2))) SELECT CAST(abs(x) AS BIGINT) AS r FROM t",
+            expected_reason: "cast",
+        },
+        RefuseTestCase {
+            description: "after QUALIFY only the partition column is unique, so ordering by another column refuses",
+            query: "WITH t(i,g,x) AS (VALUES (1,'a',10),(2,'b',10),(3,'b',5)) SELECT g, x FROM t QUALIFY row_number() OVER (PARTITION BY g ORDER BY i) = 1 ORDER BY x",
+            expected_reason: "order_by",
         },
         RefuseTestCase {
             description: "an expression over results whose text holds a result's column name refuses, since that name is replaced by the result's SQL",

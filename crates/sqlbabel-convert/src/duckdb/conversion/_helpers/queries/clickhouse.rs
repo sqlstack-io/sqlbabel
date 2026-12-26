@@ -18,7 +18,9 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_bits::{
     bit_call, bit_cast, bit_operator, is_bit,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_blobs::{blob_call, bytes_literal};
-use crate::duckdb::conversion::_helpers::queries::clickhouse_casts::{list_cast, text_cast};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_casts::{
+    computed_cast, list_cast, text_cast,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     at_time_zone, boundaries, bucketed, calendar_name, epoch_ms, epoch_ns, extract, finite,
     formatted, interval_cell, interval_part, interval_sum, last_day, month_days, parsed, shifted,
@@ -39,11 +41,12 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_nanos::{
     nano_call, nano_literal, nano_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
-    exact_decimal_comparison, float_arithmetic, integer_decimal, numeric_call, numeric_cast,
-    numeric_operator, wider,
+    exact_decimal_comparison, float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_raises::{case, guarded_read};
-use crate::duckdb::conversion::_helpers::queries::clickhouse_results::projected;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_results::{
+    first_per_partition, projected, qualified,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_stars::written_out;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_steps::{
@@ -885,33 +888,6 @@ fn table_function_limit(name: &str) -> Refusal {
         true => refused("table_function", DUCKDB_STATE_REASON.to_owned()),
         false => unsupported("table function"),
     }
-}
-
-/// A cast of a computed value, whose values are unknown, so only a cast that keeps every value or raises where DuckDB raises converts: an integer narrowed by ClickHouse's raising `accurateCast`, and a UUID's lowercase text.
-fn computed_cast(
-    payload: &Value,
-    input: &Input,
-    log: &ProvenanceLog,
-) -> Result<(String, DuckdbType), Refusal> {
-    let node = understood(payload, "cast", &["this", "to"])?;
-    if unit_type(field(node, "to")).is_some() {
-        return Err(unsupported("timestamp precision"));
-    }
-    let (sql, ty) = scalar(field(node, "this"), input, log)?;
-    let dest = target_type(field(node, "to"))?;
-    let sql = match (ty, dest) {
-        _ if ty == dest => sql,
-        (DuckdbType::Signed { .. } | DuckdbType::Unsigned { .. }, DuckdbType::Signed { bits }) => {
-            format!("accurateCast({sql}, 'Nullable(Int{bits})')")
-        }
-        (DuckdbType::Uuid, DuckdbType::Varchar) => format!("toString({sql})"),
-        (DuckdbType::Signed { .. }, DuckdbType::Decimal { precision, scale }) => {
-            integer_decimal(&sql, precision, scale)?
-        }
-        (DuckdbType::Bit, DuckdbType::Varchar) => sql,
-        _ => return Err(unsupported("cast")),
-    };
-    Ok((typed(&sql, dest)?, dest))
 }
 
 /// A cast of an input column, with every input value checked against the target range.
@@ -1891,6 +1867,7 @@ fn block(
             "where_clause",
             "group_by",
             "having",
+            "qualify",
             "distinct",
             "order_by",
             "limit",
@@ -1955,6 +1932,17 @@ fn block(
         }
         tail.push_str(&having_clause(having, &input, log)?);
     }
+    let qualify = field(select, "qualify");
+    let mut first = None;
+    if !qualify.is_null() {
+        if key.is_some() || aggregates != 0 {
+            return Err(unsupported("qualify"));
+        }
+        let qualify = understood(qualify, "qualify", &["this"])?;
+        let sql = qualified(field(qualify, "this"), &input, log)?;
+        tail.push_str(&format!(" QUALIFY {sql}"));
+        first = first_per_partition(field(qualify, "this"), &input, log)?;
+    }
     let order = field(select, "order_by");
     if !order["all"].is_null() {
         tail.push_str(&order_all(order, &columns)?);
@@ -1977,6 +1965,9 @@ fn block(
             }
             unique |= key.is_some()
                 || input.scope.distinct.contains(&name)
+                || first
+                    .as_ref()
+                    .is_some_and(|column| column.eq_ignore_ascii_case(&name))
                 || (distinct && columns.len() == 1);
             keys.push(sql);
         }

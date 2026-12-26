@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
-    Input, column_of, quoted, scalar, unsupported,
+    Input, column_of, literal, quoted, scalar, unsupported,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
     aggregate, is_aggregate, window,
@@ -52,6 +52,60 @@ pub(crate) fn projected(
         }
         Err(refusal) => Err(refusal),
     }
+}
+
+/// A QUALIFY condition holding window calls and no aggregate: each window result converts alone, then the condition over them, which must be BOOLEAN as DuckDB reads it.
+pub(crate) fn qualified(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    if holds_aggregate(node) || !holds_window(node) {
+        return Err(unsupported("qualify"));
+    }
+    match result_expression(node, input, log)? {
+        (sql, DuckdbType::Boolean) => Ok(sql),
+        _ => Err(unsupported("qualify")),
+    }
+}
+
+/// The column a QUALIFY of `row_number() OVER (PARTITION BY column ...) = 1` leaves one row for each value of, NULL included, so ordering by it alone is unique.
+pub(crate) fn first_per_partition(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<String>, Refusal> {
+    let Some(pair) = node.get("eq") else {
+        return Ok(None);
+    };
+    let right = unwrapped(&pair["right"]);
+    if !matches!(node_kind(right), Some(("literal", _))) {
+        return Ok(None);
+    }
+    let one = literal(right, log)?.constant;
+    let Some(call) = unwrapped(&pair["left"]).get("window_function") else {
+        return Ok(None);
+    };
+    let numbered = call["this"]["function"]["name"]
+        .as_str()
+        .is_some_and(|name| name.eq_ignore_ascii_case("row_number"));
+    let Some([column]) = call["over"]["partition_by"].as_array().map(Vec::as_slice) else {
+        return Ok(None);
+    };
+    if !numbered || !matches!(one, Some(Constant::Int(1) | Constant::Decimal(1))) {
+        return Ok(None);
+    }
+    Ok(Some(
+        column_of(column, &input.scope, unsupported)?.0.clone(),
+    ))
+}
+
+/// `node` without the casts and parentheses around it.
+fn unwrapped(mut node: &Value) -> &Value {
+    while let Some(("cast" | "paren", payload)) = node_kind(node) {
+        node = &payload["this"];
+    }
+    node
 }
 
 /// Whether `node` holds a window call outside any subquery.
