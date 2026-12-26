@@ -5,7 +5,7 @@ use crate::steps::models::FloatSpelling;
 /// How a tuple holds a FLOAT result, which has no precision or scale.
 pub(crate) const FLOAT_RESULT: (u8, u8) = (0, 0);
 /// The aggregate step summing FLOAT values.
-pub const FLOAT_SUM_ID: &str = "snowflake.float_sum";
+pub const FLOAT_SUM_ID: &str = crate::steps::_helpers::moments::FLOAT_SUM.id;
 
 /// What opens a step marker; a private-use character no converted SQL holds once markers are stripped.
 pub const MARKER_OPEN: char = '\u{E000}';
