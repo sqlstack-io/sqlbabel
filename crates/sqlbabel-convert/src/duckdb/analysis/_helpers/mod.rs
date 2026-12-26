@@ -1,3 +1,4 @@
+pub(super) mod analyze_with;
 #[cfg(any(feature = "databricks", feature = "clickhouse"))]
 pub(super) mod catalogue;
 #[cfg(any(feature = "databricks", feature = "clickhouse"))]

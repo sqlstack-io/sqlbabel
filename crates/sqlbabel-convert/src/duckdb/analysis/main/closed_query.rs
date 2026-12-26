@@ -12,28 +12,3 @@ pub fn closed_query(setup: &str, sql: &str) -> Option<String> {
     }
     catalogue_query(setup, sql)
 }
-
-/// The query reading one temporary table built from constant rows, with that table as its first common table expression.
-pub fn inlined_query(setup: &str, sql: &str) -> Option<String> {
-    let rest = setup.strip_prefix("CREATE TEMPORARY TABLE \"")?;
-    let (name, body) = rest.split_once("\" AS ")?;
-    if name.is_empty()
-        || !name
-            .bytes()
-            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
-        || !body.starts_with("SELECT ")
-        || body.contains(';')
-        || body
-            .match_indices(" FROM ")
-            .any(|(at, from)| !body[at + from.len()..].starts_with('('))
-        || sql.contains(&format!("\"{name}\" AS ("))
-    {
-        return None;
-    }
-    let table = format!("\"{name}\" AS ({body})");
-    if let Some(ctes) = sql.strip_prefix("WITH ") {
-        return (!ctes.starts_with("RECURSIVE ")).then(|| format!("WITH {table}, {ctes}"));
-    }
-    sql.starts_with("SELECT ")
-        .then(|| format!("WITH {table} {sql}"))
-}

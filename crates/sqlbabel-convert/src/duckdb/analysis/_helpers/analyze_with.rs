@@ -11,7 +11,7 @@ use sqlbabel_syntax::tokens::models::SourceLines;
 
 use crate::duckdb::conversion::models::Converted;
 
-pub(super) fn analyze_with(
+pub(crate) fn analyze_with(
     sql: &str,
     convert: impl FnOnce(&Expression) -> Result<Converted, Refusal>,
 ) -> Result<Converted, Refusal> {

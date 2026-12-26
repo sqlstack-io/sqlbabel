@@ -13,7 +13,7 @@ use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databr
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
 use sqlbabel_convert::duckdb::analysis::main::analyze_project::analyze_project;
-use sqlbabel_convert::duckdb::analysis::main::closed_query::{closed_query, inlined_query};
+use sqlbabel_convert::duckdb::analysis::main::closed_query::closed_query;
 use sqlbabel_convert::duckdb::conversion::models::{Converted, DuckdbOptions};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::tokens::models::Dialect;
@@ -112,7 +112,7 @@ fn clickhouse_link(row: &Value) -> Option<Value> {
     Some(link)
 }
 
-/// The ClickHouse program of a case whose setup only builds a closed input its query reads: a temporary table of constant rows, a snapshot or a catalogue.
+/// The ClickHouse program of a case whose setup only builds a closed input its query reads: a snapshot or a catalogue.
 fn clickhouse_closed(row: &Value) -> Option<Value> {
     let source = &row["conversion"];
     if !row["effect"].is_null() || !source["python"].is_null() || row["overrides"] != json!([]) {
@@ -127,11 +127,7 @@ fn clickhouse_closed(row: &Value) -> Option<Value> {
         return None;
     }
     let sql = source["sql"].as_str()?;
-    let query = match setup.as_slice() {
-        [table] => inlined_query(table, sql),
-        _ => None,
-    }
-    .or_else(|| closed_query(&setup.join(";\n"), sql))?;
+    let query = closed_query(&setup.join(";\n"), sql)?;
     let program = analyze_clickhouse(&query).ok()?;
     if !program.setup.is_empty() || program.warning.is_some() {
         return None;
