@@ -1,6 +1,8 @@
 #[cfg(feature = "databricks")]
 pub(super) mod catalogue;
 #[cfg(feature = "databricks")]
+mod declared_keys;
+#[cfg(feature = "databricks")]
 pub(super) mod in_memory;
 #[cfg(feature = "databricks")]
 pub(super) mod inventory;

@@ -66,6 +66,118 @@ fn given_a_private_stage_when_copying_then_require_one_closed_file() {
 }
 
 #[test]
+fn given_a_named_file_format_when_loading_then_require_the_delimiter_the_file_was_written_with() {
+    let load = |name: &str| {
+        let delimiter = format!(
+            "(SELECT field_delimiter FROM _sqlbabel.file_formats WHERE file_format_name = '{name}')"
+        );
+        format!(
+            "BEGIN TRANSACTION; INSERT INTO \"ITEMS\" SELECT split_part(line, {delimiter}, 1)::DECIMAL(38,0) AS id, split_part(line, {delimiter}, 2)::DECIMAL(38,0) AS units FROM (SELECT unnest(string_split(rtrim(decode(content), chr(10)), chr(10))) AS line FROM _sqlbabel.stage_inbox); COMMIT"
+        )
+    };
+    let set = |value: &str| {
+        format!(
+            "BEGIN TRANSACTION; UPDATE _sqlbabel.file_formats SET field_delimiter = '{value}' WHERE file_format_name = 'CSV_IN'; COMMIT"
+        )
+    };
+    let rename = "BEGIN TRANSACTION; UPDATE _sqlbabel.file_formats SET file_format_name = 'BAR_IN' WHERE file_format_name = 'CSV_IN'; COMMIT".to_owned();
+    let test_cases = [
+        (
+            "the format now splits on the file's delimiter",
+            vec![set("|"), load("CSV_IN")],
+            Some("INSERT INTO `ITEMS` SELECT `ID`, `UNITS` FROM `stage_1_inbox`"),
+        ),
+        (
+            "the format still splits on a comma the file does not use",
+            vec![load("CSV_IN")],
+            None,
+        ),
+        (
+            "a renamed format is loaded by its new name",
+            vec![set("|"), rename.clone(), load("BAR_IN")],
+            Some("INSERT INTO `ITEMS` SELECT `ID`, `UNITS` FROM `stage_1_inbox`"),
+        ),
+        (
+            "a renamed format no longer answers to its old name",
+            vec![set("|"), rename, load("CSV_IN")],
+            None,
+        ),
+        (
+            "a changed delimiter is written to the private format",
+            vec![set("|")],
+            Some("UPDATE `_file_formats_1` SET delimiter = '|' WHERE name = 'CSV_IN'"),
+        ),
+    ];
+    for (description, statements, expected_sql) in test_cases {
+        let setup = [
+            "SELECT error('Stage scripts require a fresh database') WHERE EXISTS (SELECT 1 FROM duckdb_databases() WHERE lower(database_name) = '_sqlbabel') OR EXISTS (SELECT 1 FROM information_schema.tables WHERE upper(table_name) IN ('ITEMS', 'ORDERS')); CREATE SCHEMA _sqlbabel; CREATE TABLE _sqlbabel.file_formats (file_format_name VARCHAR PRIMARY KEY, file_format_type VARCHAR, field_delimiter VARCHAR, skip_header DECIMAL(38,0), comment VARCHAR); CREATE TABLE \"ORDERS\" (\"ID\" DECIMAL(38,0), \"UNITS\" DECIMAL(38,0))",
+            "INSERT INTO \"ORDERS\" VALUES (7, -3)",
+            "CREATE TABLE \"ITEMS\" (\"ID\" DECIMAL(38,0), \"UNITS\" DECIMAL(38,0))",
+            "CREATE TABLE _sqlbabel.stage_inbox (path VARCHAR PRIMARY KEY, content BLOB NOT NULL, written_at TIMESTAMPTZ DEFAULT current_timestamp)",
+            "BEGIN TRANSACTION; INSERT INTO _sqlbabel.file_formats VALUES ('CSV_IN', 'CSV', ',', 0, NULL); COMMIT",
+            "BEGIN TRANSACTION; INSERT INTO _sqlbabel.stage_inbox (path, content) SELECT 'rows', encode(string_agg(a::VARCHAR || '|' || b::VARCHAR || chr(10), '')) FROM \"ORDERS\" AS source(a, b); COMMIT",
+        ]
+        .map(str::to_owned);
+        let program = analyze_catalogue_effect(
+            (&setup, &statements),
+            &[("file_formats", "csv_in,bar_in"), ("table", "items")],
+        )
+        .ok();
+        assert_eq!(
+            program
+                .as_ref()
+                .and_then(|p| p.statements.last())
+                .map(String::as_str),
+            expected_sql,
+            "{description}"
+        );
+    }
+}
+
+#[test]
+fn given_declared_primary_keys_when_converting_then_declare_them_on_columns_that_never_hold_null() {
+    let keyed = "BEGIN TRANSACTION; CREATE TABLE \"ORDERS\" (\"ID\" DECIMAL(38,0), \"UNITS\" DECIMAL(38,0)); INSERT INTO _sqlbabel.declared_keys VALUES ('ORDERS', 'ORDERS_KEY', 'ID', 'PRIMARY KEY', 'NO'); COMMIT";
+    let add = |column: &str, kind: &str| {
+        format!(
+            "BEGIN TRANSACTION; INSERT INTO _sqlbabel.declared_keys VALUES ('ARCHIVED', 'ORDERS_KEY', '{column}', '{kind}', 'NO'); COMMIT"
+        )
+    };
+    let test_cases = [
+        ("a created table declares its key and NOT NULL", vec![keyed.to_owned()], Some("CREATE TABLE `ORDERS` (`ID` DECIMAL(38,0) NOT NULL, `UNITS` DECIMAL(38,0), CONSTRAINT `ORDERS_KEY` PRIMARY KEY (`ID`)) USING DELTA")),
+        ("a copy keeps the source's non-null key column", vec![keyed.to_owned(), "INSERT INTO \"ORDERS\" SELECT * FROM \"ARCHIVED\"".to_owned()], Some("INSERT INTO `ORDERS` SELECT * FROM `ARCHIVED`")),
+        ("a key added later is still declared", vec![add("ID", "PRIMARY KEY")], Some("ALTER TABLE `ARCHIVED` ADD CONSTRAINT `ORDERS_KEY` PRIMARY KEY (`ID`)")),
+        ("a key over a column holding NULL is refused", vec![add("UNITS", "PRIMARY KEY")], None),
+        ("a unique key has no Databricks declaration", vec![add("ID", "UNIQUE")], None),
+        ("dropping keys drops the declared one", vec![add("ID", "PRIMARY KEY"), "BEGIN TRANSACTION; DELETE FROM _sqlbabel.declared_keys WHERE table_name = 'ARCHIVED'; COMMIT".to_owned()], Some("ALTER TABLE `ARCHIVED` DROP CONSTRAINT `ORDERS_KEY`")),
+        ("a table without a key has none to drop", vec!["BEGIN TRANSACTION; DELETE FROM _sqlbabel.declared_keys WHERE table_name = 'ARCHIVED'; COMMIT".to_owned()], None),
+    ];
+    for (description, statements, expected_sql) in test_cases {
+        let setup = [
+            "CREATE SCHEMA _sqlbabel; CREATE TABLE _sqlbabel.declared_keys (table_name VARCHAR, constraint_name VARCHAR, column_name VARCHAR, constraint_type VARCHAR, enforced VARCHAR); CREATE TABLE \"ARCHIVED\" (\"ID\" DECIMAL(38,0), \"UNITS\" DECIMAL(38,0))",
+            "INSERT INTO \"ARCHIVED\" VALUES (1, NULL)",
+            "INSERT INTO \"ARCHIVED\" VALUES (2, 2147483647)",
+        ]
+        .map(str::to_owned);
+        let program = analyze_catalogue_effect(
+            (&setup, &statements),
+            &[
+                ("constraints", "archived,orders_key"),
+                ("table", "archived"),
+            ],
+        )
+        .ok();
+        assert_eq!(
+            program
+                .as_ref()
+                .and_then(|p| p.statements.last())
+                .map(String::as_str),
+            expected_sql,
+            "{description}"
+        );
+    }
+}
+
+#[test]
 fn given_a_private_inventory_when_writing_then_require_closed_dependencies() {
     let test_cases = [
         CatalogueTestCase {

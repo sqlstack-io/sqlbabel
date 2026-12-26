@@ -250,6 +250,8 @@ BEFORE: str = "before"
 AFFECTED_ROWS: str = "affected_rows"
 CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
     "comments": ("NAME", "DESCRIPTION"),
+    "constraints": ("NAME", "CONSTRAINT_TYPE", "ENFORCED"),
+    "file_formats": ("NAME", "FILE_FORMAT_TYPE", "FIELD_DELIMITER", "SKIP_HEADER", "COMMENT"),
     "sequences": ("NAME", "START_VALUE", "INCREMENT", "NEXT_VALUE", "ORDERED", "COMMENT"),
     "stages": ("NAME", "STAGE_TYPE", "COMMENT"),
     "tables": ("NAME", "KIND"),

@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use crate::duckdb::analysis::_helpers::catalogue::{STAGE_GUARD, fields};
+use crate::duckdb::analysis::_helpers::declared_keys::{KEYS, declared_keys};
 use crate::duckdb::analysis::_helpers::local_functions::local_functions;
 use crate::duckdb::analysis::_helpers::sequence_state::sequence_state;
 use crate::duckdb::analysis::_helpers::stage_pairs::stage_pairs;
@@ -10,7 +11,7 @@ use crate::duckdb::conversion::models::ConvertedEffect;
 
 type Relations = BTreeMap<String, (String, String, Option<String>)>;
 
-const INVENTORY: &str = "SELECT LOWER(table_name) AS `NAME`, CASE table_type WHEN 'MANAGED' THEN 'base table' ELSE LOWER(table_type) END AS `KIND` FROM information_schema.tables WHERE table_catalog = current_catalog() AND table_schema = current_schema() ORDER BY 1, 2";
+pub(super) const INVENTORY: &str = "SELECT LOWER(table_name) AS `NAME`, CASE table_type WHEN 'MANAGED' THEN 'base table' ELSE LOWER(table_type) END AS `KIND` FROM information_schema.tables WHERE table_catalog = current_catalog() AND table_schema = current_schema() ORDER BY 1, 2";
 
 fn create(mut relations: Relations, sql: &str) -> Option<(Relations, String)> {
     if let Some([table, first, second]) = fields(
@@ -129,6 +130,9 @@ pub(crate) fn inventory(
     statements: &[String],
     probes: &[(&str, &str)],
 ) -> Option<ConvertedEffect> {
+    if setup.first()?.starts_with(KEYS) {
+        return declared_keys(setup, statements, probes);
+    }
     if setup.first()?.starts_with(STAGE_GUARD) {
         return stage_pairs(setup, statements, probes);
     }

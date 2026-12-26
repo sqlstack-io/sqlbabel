@@ -1903,7 +1903,7 @@ def _snapshot(
     for position, (first, middle, last) in enumerate(
         zip(source["columns"], cursor.description, target["columns"], strict=True)
     ):
-        if fields:
+        if fields and first["type_name"] != FIXED:
             if not (
                 first["name"] == last["name"] == fields[position]
                 and middle[0] == fields[position].lower()
@@ -1912,19 +1912,25 @@ def _snapshot(
                 return False
             continue
         physical: str = f"DECIMAL({first['precision']},{first['scale']})"
+        lowered: bool = bool(fields) or catalogue == STAGE_ROWS
         if not (
             first["name"] == last["name"]
-            and middle[0] == (first["name"].lower() if catalogue == STAGE_ROWS else first["name"])
+            and (not fields or first["name"] == fields[position])
+            and middle[0] == (first["name"].lower() if lowered else first["name"])
             and first["type_name"] == FIXED
             and physical == str(middle[1]) == last["type_text"]
             and first["precision"] == last["type_precision"]
             and first["scale"] == last["type_scale"]
         ):
             return False
+    numeric: list[bool] = [column["type_name"] == FIXED for column in source["columns"]]
     actual: list[tuple] = []
     for record in target["rows"]:
         actual.append(
-            tuple(record) if fields else tuple(None if v is None else Decimal(v) for v in record)
+            tuple(
+                Decimal(v) if v is not None and is_number else v
+                for v, is_number in zip(record, numeric, strict=True)
+            )
         )
     expected: list[tuple] = _values(original)
     return (

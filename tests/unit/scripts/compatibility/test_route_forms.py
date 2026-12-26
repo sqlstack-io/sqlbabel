@@ -21,6 +21,7 @@ from scripts.compatibility._helpers.route_rows import (
     _cell,
     _reviews,
     _same_engine_or_replayed,
+    _snapshot,
     _text_parse_sites,
     closed_sites,
     compare_rows,
@@ -57,6 +58,7 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteRaiseTestCase,
     RouteReplayTestCase,
     RouteShapeTestCase,
+    RouteSnapshotTestCase,
     RouteSortedKeysTestCase,
     RouteSourceTestCase,
     RouteSteppedGuardTestCase,
@@ -1484,6 +1486,70 @@ def test_given_a_stepped_guard_when_composing_then_only_a_proven_raised_guard_cl
         proven=frozenset({"snowflake.array_contains"}),
     )
     assert tags == test_case.expected_tags
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteSnapshotTestCase("same format", ("csv_in", "CSV", "|", "0", None), True),
+        RouteSnapshotTestCase("other header count", ("csv_in", "CSV", "|", "1", None), False),
+        RouteSnapshotTestCase("other delimiter", ("csv_in", "CSV", ",", "0", None), False),
+        RouteSnapshotTestCase("header count as text", ("csv_in", "CSV", "|", "0.5", None), False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_file_format_catalogue_when_snapshotting_then_compare_text_and_numeric_fields(
+    test_case: RouteSnapshotTestCase, tmp_path: Path
+) -> None:
+    names: tuple[str, ...] = (
+        "NAME",
+        "FILE_FORMAT_TYPE",
+        "FIELD_DELIMITER",
+        "SKIP_HEADER",
+        "COMMENT",
+    )
+    table: pa.Table = pa.table(
+        {
+            "NAME": ["csv_in"],
+            "FILE_FORMAT_TYPE": ["CSV"],
+            "FIELD_DELIMITER": ["|"],
+            "SKIP_HEADER": pa.array([0], type=pa.decimal128(38, 0)),
+            "COMMENT": pa.array([None], type=pa.string()),
+        }
+    )
+    with pa.ipc.new_file(str(tmp_path / "case.arrow"), table.schema) as writer:
+        writer.write_table(table)
+    text: Row = {"type_name": "TEXT"}
+    number: Row = {"type_name": "FIXED", "precision": 38, "scale": 0}
+    source: Row = {
+        "arrow_sha256": digest((tmp_path / "case.arrow").read_bytes()),
+        "row_count": 1,
+        "columns": [
+            {"name": name, **(number if name == "SKIP_HEADER" else text)} for name in names
+        ],
+    }
+    decimal: Row = {"type_text": "DECIMAL(38,0)", "type_precision": 38, "type_scale": 0}
+    target: Row = {
+        "columns": [
+            {"name": name, **(decimal if name == "SKIP_HEADER" else {"type_text": "STRING"})}
+            for name in names
+        ],
+        "row_count": 1,
+        "rows": [list(test_case.target_row)],
+    }
+    with duckdb.connect() as connection:
+        cursor: duckdb.DuckDBPyConnection = connection.execute(
+            "SELECT 'csv_in' AS name, 'CSV' AS file_format_type, '|' AS field_delimiter, "
+            "CAST(0 AS DECIMAL(38,0)) AS skip_header, CAST(NULL AS VARCHAR) AS comment"
+        )
+        matched: bool = _snapshot(
+            cursor=cursor,
+            data=(tmp_path / "case.arrow").read_bytes(),
+            source=source,
+            target=target,
+            catalogue="file_formats",
+        )
+    assert matched is test_case.expected_match
 
 
 @pytest.mark.parametrize(
