@@ -43,6 +43,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
     numeric_operator, wider,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_raises::{case, guarded_read};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_results::projected;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_stars::written_out;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_steps::{
@@ -1839,12 +1840,9 @@ fn projection(
         } else if key.is_none() && is_row(value) {
             row_tuple(value, input, log)?
         } else {
-            if let Some(key) = key
-                && &column_of(value, &input.scope, unsupported)?.0 != key
-            {
-                return Err(unsupported("group_by"));
-            }
-            scalar(value, input, log)?
+            let (sql, ty, counted) = projected(value, key, input, log)?;
+            aggregates += counted;
+            (sql, ty)
         };
         if ty == DuckdbType::Bit {
             return Err(unsupported("BIT result"));
