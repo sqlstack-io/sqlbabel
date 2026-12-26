@@ -275,8 +275,6 @@ pub(crate) fn converted(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     if wide_whole(target) {
-        // A step restates its operand's type. The writer already accepted this value;
-        // the identity cast needs no new storage or rounding.
         if site.log.step_calls() && value.data_type == target {
             return Ok(value);
         }
