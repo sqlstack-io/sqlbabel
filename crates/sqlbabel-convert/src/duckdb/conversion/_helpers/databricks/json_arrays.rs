@@ -15,14 +15,19 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::string_literal;
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::json_containers::{checked, checked_integer};
 use crate::duckdb::conversion::_helpers::databricks::json_types::{site, supported};
 use crate::duckdb::conversion::_helpers::databricks::moments::{formula, matches_formula};
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::databricks::variance::bounded_integer;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::tree::outside;
+use crate::duckdb::conversion::constants::MAX_ARRAY_SIZE;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+
+const TO_JSON: &str = "to_json";
 
 fn invalid() -> Refusal {
     outside(
@@ -183,7 +188,7 @@ pub(super) fn singleton(expr: &Value, input: &DatabricksInput) -> Result<String,
     Err(invalid())
 }
 
-/// The JSON text of a one-element array's element and the condition under which Snowflake keeps it undefined: a checked integer read, or a boolean or text column.
+/// The JSON text of a one-element array's element and the condition under which Snowflake keeps it undefined: a checked integer read, a JSON column whose texts Databricks keeps as written, a boolean or text column, or a whole number or plain text literal.
 fn element(
     item: &Value,
     input: &DatabricksInput,
@@ -192,12 +197,40 @@ fn element(
     if let Some(sql) = checked_integer(item, input, log)? {
         return Ok((sql.clone(), format!("{sql} IS NULL")));
     }
+    if let Some(cast) = item.pointer("/function/args/0/cast/this/cast")
+        && matches_formula(item, &format!("json(CAST({} AS VARCHAR))", whole(cast)?.0))?
+    {
+        return Ok((format!("'{}'", whole(cast)?.1), "FALSE".to_owned()));
+    }
+    if let Ok(text) = literal(&item["function"]["args"][0])
+        && text
+            .chars()
+            .all(|c| c.is_ascii_graphic() && !matches!(c, '"' | '\\') || c == ' ')
+        && matches_formula(item, &format!("to_json({})", string_literal(text)))?
+    {
+        return Ok((string_literal(&format!("\"{text}\"")), "FALSE".to_owned()));
+    }
     let (relation, _) = input.relation.as_ref().ok_or_else(invalid)?;
     for (key, ty) in &input.columns {
-        if !matches_formula(item, &format!(r#"to_json("{relation}"."{key}")"#))? {
+        let col = format!(r#""{relation}"."{key}""#);
+        let x = format!("`{relation}`.`{key}`");
+        if let Some(tag) = site(item)
+            && *ty == DuckdbType::Varchar
+            && matches_formula(item, &checked(tag, &col))?
+        {
+            let (_, values) = input
+                .text_values
+                .iter()
+                .find(|(k, _)| k == key)
+                .ok_or_else(invalid)?;
+            if !values.iter().all(|v| written_json(v)) {
+                return Err(invalid());
+            }
+            return Ok((x.clone(), format!("{x} IS NULL")));
+        }
+        if !matches_formula(item, &format!("to_json({col})"))? {
             continue;
         }
-        let x = format!("`{relation}`.`{key}`");
         let text = match ty {
             DuckdbType::Boolean => {
                 format!("CASE WHEN {x} THEN 'true' WHEN NOT {x} THEN 'false' END")
@@ -220,12 +253,29 @@ fn element(
     Err(invalid())
 }
 
-/// ARRAY_CONSTRUCT of one element raises where Snowflake keeps a SQL NULL element undefined.
-pub(super) fn constructed(
+/// Whether Snowflake writes the parsed `text` back unchanged: compact arrays and scalars of strings without escapes, whole numbers, booleans and null, with no objects whose key order could change.
+fn written_json(text: &str) -> bool {
+    fn plain(value: &Value) -> bool {
+        match value {
+            Value::Array(items) => items.iter().all(plain),
+            Value::Number(n) => n.is_i64(),
+            Value::String(s) => s
+                .chars()
+                .all(|c| c.is_ascii_graphic() && !matches!(c, '"' | '\\') || c == ' '),
+            Value::Bool(_) | Value::Null => true,
+            Value::Object(_) => false,
+        }
+    }
+    supported(text, false)
+        && serde_json::from_str::<Value>(text).is_ok_and(|v| plain(&v) && v.to_string() == text)
+}
+
+/// A one-element ARRAY_CONSTRUCT: the tag of its undefined-element raise, the element's JSON text, and when Snowflake keeps the element undefined.
+fn single(
     expr: &Value,
     input: &DatabricksInput,
     log: &ProvenanceLog,
-) -> Result<String, Refusal> {
+) -> Result<(String, String, String), Refusal> {
     const ITEM: &str =
         "/subscript/this/function/args/0/array/expressions/0/array/expressions/0/cast/this";
     let item = expr.pointer(ITEM).ok_or_else(invalid)?;
@@ -245,8 +295,136 @@ pub(super) fn constructed(
         return Err(invalid());
     }
     let (text, undefined) = element(item, input, log)?;
+    Ok((id.to_owned(), text, undefined))
+}
+
+fn undefined_raise(id: &str) -> String {
+    format!(
+        "CAST(RAISE_ERROR('json_fidelity#{id}: an array element Snowflake keeps as undefined') AS STRING)"
+    )
+}
+
+/// ARRAY_CONSTRUCT of one element raises where Snowflake keeps a SQL NULL element undefined.
+pub(super) fn constructed(
+    expr: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let (id, text, undefined) = single(expr, input, log)?;
     Ok(format!(
-        "CASE WHEN {undefined} THEN CAST(RAISE_ERROR('json_fidelity#{id}: an array element Snowflake keeps as undefined') AS STRING) ELSE CONCAT('[', {text}, ']') END"
+        "CASE WHEN {undefined} THEN {} ELSE CONCAT('[', {text}, ']') END",
+        undefined_raise(&id)
+    ))
+}
+
+/// The JSON pointer, below `path`, of the first node under `node` that `hit` accepts, parents before children.
+fn find(node: &Value, path: String, hit: &dyn Fn(&Value) -> bool) -> Option<String> {
+    if hit(node) {
+        return Some(path);
+    }
+    match node {
+        Value::Object(fields) => fields.iter().find_map(|(k, v)| {
+            find(
+                v,
+                format!("{path}/{}", k.replace('~', "~0").replace('/', "~1")),
+                hit,
+            )
+        }),
+        Value::Array(items) => items
+            .iter()
+            .enumerate()
+            .find_map(|(i, v)| find(v, format!("{path}/{i}"), hit)),
+        _ => None,
+    }
+}
+
+fn is_single(node: &Value) -> bool {
+    node.pointer("/subscript/this/function/args/0/array/expressions/0/array")
+        .is_some()
+        && node.to_string().contains("json_fidelity#")
+}
+
+/// A whole-number count bounded so the repeated array stays small: a literal or a closed column.
+fn count(node: &Value, input: &DatabricksInput) -> Result<String, Refusal> {
+    let value = &node["cast"]["this"];
+    if let Some(cast) = value.get("cast") {
+        let (_, n) = whole(cast)?;
+        if n.unsigned_abs() > MAX_ARRAY_SIZE / 4 {
+            return Err(invalid());
+        }
+        return Ok(format!("{n}L"));
+    }
+    let key = bounded_integer(&value["column"], input)?;
+    let (_, rows) = input
+        .cast_values
+        .iter()
+        .find(|(k, _)| *k == key)
+        .ok_or_else(invalid)?;
+    if !rows
+        .iter()
+        .flatten()
+        .all(|n| n.abs() <= (MAX_ARRAY_SIZE / 4) as f64)
+    {
+        return Err(invalid());
+    }
+    let (relation, _) = input.relation.as_ref().ok_or_else(invalid)?;
+    Ok(format!("CAST(`{relation}`.`{key}` AS BIGINT)"))
+}
+
+/// ARRAY_REPEAT of one element: an element Snowflake keeps undefined raises only when the count is positive.
+pub(super) fn repeated(
+    expr: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    const COUNT: &str = "/subscript/this/function/args/0/array/expressions/0";
+    let at = find(expr, String::new(), &is_single).ok_or_else(invalid)?;
+    let (id, text, undefined) = single(expr.pointer(&at).ok_or_else(invalid)?, input, log)?;
+    let n = count(expr.pointer(COUNT).ok_or_else(invalid)?, input)?;
+    let mut shape = expr.clone();
+    *shape.pointer_mut(&at).ok_or_else(invalid)? = formula("s")?;
+    *shape.pointer_mut(COUNT).ok_or_else(invalid)? = formula("c")?;
+    let expected = "list_transform([c], lambda n: CASE WHEN n IS NULL THEN NULL WHEN n <= 0 THEN CAST('[]' AS JSON) ELSE to_json(repeat(json_extract(s, '$[*]'), n)) END)[1]";
+    if !matches_formula(&shape, expected)? {
+        return Err(invalid());
+    }
+    Ok(format!(
+        "CASE WHEN {n} IS NULL THEN NULL WHEN {n} <= 0 THEN '[]' WHEN {undefined} THEN {} ELSE CONCAT('[', ARRAY_JOIN(ARRAY_REPEAT({text}, CAST({n} AS INT)), ','), ']') END",
+        undefined_raise(&id)
+    ))
+}
+
+/// ARRAY_SIZE of ARRAY_REPEAT of one element: the count, at least zero, whatever the element.
+pub(super) fn repeated_size(
+    expr: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let bigint = |node: &Value| {
+        node.get("cast").is_some_and(|c| {
+            target_type(&c["to"]).is_ok_and(|t| t == DuckdbType::Signed { bits: 64 })
+        })
+    };
+    let counted = |node: &Value| {
+        scalar(&node["function"]).is_ok_and(|(op, args)| {
+            op == TO_JSON
+                && matches!(args, [one] if one["array"]["expressions"].as_array().is_some_and(|e| e.len() == 1))
+        })
+    };
+    let at = find(expr, String::new(), &bigint).ok_or_else(invalid)?;
+    let wrap = find(expr, String::new(), &counted).ok_or_else(invalid)?;
+    let item_at = format!("{wrap}/function/args/0/array/expressions/0/cast/this");
+    element(expr.pointer(&item_at).ok_or_else(invalid)?, input, log)?;
+    let n = count(expr.pointer(&at).ok_or_else(invalid)?, input)?;
+    let mut shape = expr.clone();
+    *shape.pointer_mut(&item_at).ok_or_else(invalid)? = formula("x")?;
+    *shape.pointer_mut(&at).ok_or_else(invalid)? = formula("c")?;
+    let expected = "list_transform([(c, CAST(to_json([CAST(x AS JSON)]) AS JSON))], lambda args: CAST(CASE WHEN args[1] IS NOT NULL THEN greatest(args[1], 0) * json_array_length(args[2]) END AS DECIMAL(9,0)))[1]";
+    if !matches_formula(&shape, expected)? {
+        return Err(invalid());
+    }
+    Ok(format!(
+        "CAST(CASE WHEN {n} IS NOT NULL THEN GREATEST({n}, 0L) END AS DECIMAL(9,0))"
     ))
 }
 
