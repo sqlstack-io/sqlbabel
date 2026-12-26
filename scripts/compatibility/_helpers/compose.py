@@ -5,6 +5,7 @@ import re
 import tomllib
 from collections import Counter
 from collections.abc import Iterator
+from functools import cache
 from pathlib import Path
 
 import duckdb
@@ -25,6 +26,7 @@ from scripts.compatibility._helpers.receipts import (
 from scripts.compatibility._helpers.route_forms import route_forms, scripted
 from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
 from scripts.compatibility._helpers.route_rows import (
+    _rules,
     branches,
     call,
     cell_output_site,
@@ -75,6 +77,7 @@ from scripts.compatibility.constants import (
     CLOSED_TEXT_ELSE,
     CURRENT_TIME,
     DATABRICKS,
+    DATABRICKS_PAIR_NOTICES,
     DIRECT_ONLY,
     FIRST_ITEM,
     FRACTIONAL_TYPE,
@@ -93,7 +96,12 @@ from scripts.compatibility.constants import (
     MAP_OUTPUT,
     MATCH,
     MATCHING_ERROR,
+    NUMERIC_RESULT_PRECISION,
+    PAIR_CONTROL,
+    PAIR_NOTICES,
+    PRECISION_ONLY,
     RAISED,
+    REVIEWED_DATABRICKS_SUM,
     REVIEWED_JSON,
     REVIEWED_NUMERIC_RANGE,
     REVIEWED_PERCENTILE,
@@ -114,6 +122,7 @@ from scripts.compatibility.constants import (
     UTC_ASSUMPTION,
     UTC_PROFILE,
     WRAPPED_COLUMN,
+    WRITER_BINARY,
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
@@ -175,6 +184,7 @@ def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
     historical: Row = tomllib.loads(frozen.decode()).get("divergences", {})
     rules: Row = {k: rule for k, rule in current.items() if historical.get(k) == rule}
     for name, before, after, uses in (
+        ("float_sum_order", fingerprint({}), REVIEWED_DATABRICKS_SUM, [["sum"]]),
         ("percentile_interpolation", FROZEN_PERCENTILE, REVIEWED_PERCENTILE, [["fn:MEDIAN"]]),
         ("array_sort_order", FROZEN_SORT, REVIEWED_SORT, [["fn:ARRAY_SORT"]]),
         (
@@ -273,8 +283,11 @@ def _errored_site(*, row: Row, program: Row, raised: str | None) -> str | None:
 
 
 def _raises(*, message: str, program: Row) -> bool:
-    """Whether a program raises `message` itself: on ClickHouse as a throwIf message."""
+    """Whether a program raises `message` itself with the writer's error function."""
     sql: str = program.get("sql", "")
+    if program.get("profile") == ROUTE_PROFILES[BIGQUERY]:
+        literal: str = f"'{message}'"
+        return sql.count(literal) == len(re.findall(rf"\bERROR\({re.escape(literal)}\)", sql)) > 0
     if program.get("profile") != ROUTE_PROFILES[CLICKHOUSE]:
         return f"RAISE_ERROR('{message}')" in sql
     text: str = message.replace("\\", "\\\\").replace("'", "\\'")
@@ -485,7 +498,7 @@ def _observed_trigger(*, link: Row, observed: str, receipt: Row) -> Row:
         raised_message(json.loads(receipt["metadata"])) if observed == MATCHING_ERROR else None
     )
     if raised is None:
-        return link
+        return {**link, "receipt": receipt}
     key: str = link.get("key") or digest(link["program"]["sql"].encode())
     return {**link, "controls": {**link.get("controls", {}), raised: key}, RAISED: raised}
 
@@ -505,6 +518,53 @@ def _policies(*, root: Path, target: str, suffix: str) -> tuple[Row, Row]:
             else writer.read_bytes(),
         ),
     )
+
+
+@cache
+def _pair_reviews() -> Row:
+    return json.loads(Path("coverage/translation-duckdb/pair-policies.json").read_bytes())
+
+
+def pair_policy_key(*, row: Row, program: Row, receipt: Row, rules: tuple[Row, Row]) -> str:
+    """Bind a review to both programs, the effective notices and policies, and the target run."""
+    reader, writer = rules
+    first: Row = row["conversion"]["provenance"]["divergences"]
+    second: Row = program["provenance"]["divergences"]
+    return fingerprint(
+        {
+            "source": row["hash"],
+            "expected": row["expected"],
+            "engine": duckdb.__version__,
+            "reader": row["conversion"],
+            "writer": {k: v for k, v in program.items() if k != WRITER_BINARY},
+            "reader_policy": {k: reader.get(k) for k in first},
+            "writer_policy": {k: writer.get(k) for k in second},
+            "receipt": receipt["sha256"],
+        }
+    )
+
+
+def _pair_reviewed(*, row: Row, program: Row, receipt: Row, rules: tuple[Row, Row]) -> bool:
+    """Only reviewed loud guards of stepped pair statistics may compose."""
+    if not receipt.get("rechecked"):
+        return False
+    first: Row = row["conversion"]["provenance"]["divergences"]
+    second: Row = program["provenance"]["divergences"]
+    if program.get("profile") == ROUTE_PROFILES[DATABRICKS]:
+        if (set(first), second) != DATABRICKS_PAIR_NOTICES:
+            return False
+    elif (
+        program.get("profile") != ROUTE_PROFILES[BIGQUERY]
+        or (set(first), set(second)) not in PAIR_NOTICES
+    ):
+        return False
+    for notices, policies in zip((first, second), rules, strict=True):
+        for name in notices:
+            rule: Row = policies.get(name, {})
+            if rule.get("failure") != LOUD or rule.get("default") != ALLOW:
+                return False
+    key: str = pair_policy_key(row=row, program=program, receipt=receipt, rules=rules)
+    return key in _pair_reviews().get(row["ref"], [])
 
 
 def _policy_gap(
@@ -549,7 +609,12 @@ def _policy_gap(
         row["overrides"]
         or row["expected_divergence"]
         or any(program.get(field) for field in ("warnings", "assumptions", "overrides"))
-        or program.get("provenance", {}).get("divergences")
+    ):
+        return "combined_policy_unproved"
+    if program.get("provenance", {}).get("divergences") and not (
+        observed == ROWS
+        and not second
+        and _pair_reviewed(row=row, program=program, receipt=link.get("receipt", {}), rules=rules)
     ):
         return "combined_policy_unproved"
     if first and second:
@@ -606,6 +671,39 @@ def _policy_gap(
     return "combined_policy_unproved"
 
 
+def _pair_control(
+    *, connection: duckdb.DuckDBPyConnection, reader: str, program: Row, control: Row
+) -> Row:
+    """Replay the same two out-of-range pairs on both legs, changing only the input relation."""
+    if program["profile"] != ROUTE_PROFILES[BIGQUERY] or not reader.startswith('WITH "INPUT" AS ('):
+        raise InputMismatch("expected a BigQuery pair control")
+    queries: list[str] = []
+    for sql, number, double in (
+        (reader, "DECIMAL(38,0)", "DOUBLE"),
+        (program["sql"], "NUMERIC", "FLOAT64"),
+    ):
+        start: int = sql.index("(")
+        end: int = closing(text=sql, start=start)
+        if end < 0 or not sql[end + 1 :].startswith(" SELECT "):
+            raise InputMismatch("expected one input relation for the pair control")
+        y: str = double if control["float_y"] else number
+        values: str = (
+            f"SELECT -2 AS ORDINAL, 'p' AS G, CAST(1 AS {y}) AS Y, CAST(9000000 AS {number}) AS X "
+            "UNION ALL SELECT -1, 'p', 2, 9000001"
+        )
+        queries.append(sql[: start + 1] + values + sql[end:])
+    if [digest(q.encode()) for q in queries] != [control["reader"], control["writer"]]:
+        raise InputMismatch("changed pair control")
+    message: str = control["error"]["message"]
+    try:
+        with connection.cursor() as isolated:
+            isolated.execute(queries[0]).fetchall()
+    except duckdb.ConversionException as exc:
+        if f"'{message}'" in str(exc).splitlines()[0] and _raises(message=message, program=program):
+            return {message: control["writer"]}
+    raise InputMismatch("pair control did not raise the same error on both legs")
+
+
 def _replay_inputs(
     *,
     connection: duckdb.DuckDBPyConnection,
@@ -641,6 +739,15 @@ def _replay_inputs(
         return row, link, supplemental
     proof: Row = replay_controls(connection=connection, row=row, program=program, controls=probes)
     if ordinary := (bound or probes)[0]["ordinary"]:
+        if bound and PAIR_CONTROL in ordinary:
+            proof.update(
+                _pair_control(
+                    connection=connection,
+                    reader=reader,
+                    program=program,
+                    control=ordinary[PAIR_CONTROL],
+                )
+            )
         supplemental = control_receipt(result=ordinary, source=ordinary.get("source", row["hash"]))
         if setup:
             supplemental[setup_key] = setup
@@ -699,7 +806,7 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
         setup_programs(
             contracts=directory / "reader-contracts.jsonl", target=target, open_input=open_input
         )
-        if target in (DATABRICKS, CLICKHOUSE)
+        if target in (DATABRICKS, CLICKHOUSE, BIGQUERY)
         else {}
     )
     observations_by_sql: dict[tuple[str, str, str], Row] = backfill(root=root, target=target)
@@ -755,7 +862,7 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
                     receipt=receipt,
                     results=results,
                 )
-                warning = reviewed_warning(
+                warning, observed = disclosed(
                     row=replay,
                     link=link,
                     receipt=receipt,
@@ -792,7 +899,8 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
                 "reader_outcome": row["baseline_statement"]["outcome"],
                 "guards": sorted(row["conversion"].get("raises", {})),
                 "reader_notices": row["conversion"].get("provenance", {}).get("divergences", {}),
-                "writer_notices": link.get("program", {}).get("divergences", {}),
+                "writer_notices": link.get("program", {}).get("divergences", {})
+                or link.get("program", {}).get("provenance", {}).get("divergences", {}),
                 "supplement_sha256": supplemental["sha256"] if supplemental else None,
                 "reason": reason,
                 "writer_state": link["state"],
@@ -903,3 +1011,27 @@ def _mode_reports(
         for mode, keys in candidates.items()
     }
     return report
+
+
+def precision_warning(*, row: Row, link: Row, middle: str | None, observed: str) -> str | None:
+    """BigQuery's dropped decimal parameters, allowed by policy for equal, replayed values."""
+    if (
+        middle is None
+        or observed != PRECISION_ONLY
+        or row["mode"] != ALLOWED
+        or link["writer"]["target"] != BIGQUERY
+    ):
+        return None
+    return _rules("policy-duckdb.toml")[NUMERIC_RESULT_PRECISION]["reason"]
+
+
+def disclosed(
+    *, row: Row, link: Row, receipt: Row, middle: str | None, observed: str
+) -> tuple[str | None, str]:
+    """A replay's warning and observation: BigQuery's dropped decimal parameters, or a review."""
+    if precision := precision_warning(row=row, link=link, middle=middle, observed=observed):
+        return precision, ROWS
+    return (
+        reviewed_warning(row=row, link=link, receipt=receipt, middle=middle, observed=observed),
+        observed,
+    )

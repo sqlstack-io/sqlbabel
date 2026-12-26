@@ -531,7 +531,11 @@ pub(super) fn percentile(
     if fraction > MAX_FRACTION
         || !matches_formula(
             node,
-            &guarded_percentile(&qualified(column)?, &over, fraction),
+            &guarded_percentile(
+                &format!("CAST({} AS DOUBLE)", qualified(column)?),
+                &over,
+                fraction,
+            ),
         )?
     {
         return Err(invalid());

@@ -162,6 +162,17 @@ fn input_column(payload: &Value, columns: &Input) -> Result<(String, DuckdbType)
     Ok((format!("{prefix}`{item}`"), ty))
 }
 
+/// Repeating a window inside each zero-divisor branch expands nested quotients exponentially.
+pub(super) fn contains_window(node: &Value) -> bool {
+    match node {
+        Value::Object(fields) => {
+            fields.contains_key("window_function") || fields.values().any(contains_window)
+        }
+        Value::Array(items) => items.iter().any(contains_window),
+        _ => false,
+    }
+}
+
 fn binary(
     kind: &str,
     payload: &Value,
@@ -207,6 +218,9 @@ fn binary(
     }
     let left = emit(field(pair, "left"))?;
     let right = emit(field(pair, "right"))?;
+    if matches!(kind, "div") && log.step_calls() && contains_window(payload) {
+        return arithmetic("window_div", &left, &right, log);
+    }
     if matches!(kind, "div") && !columns.small_decimals.is_empty() {
         let operand = |side, (sql, ty): (String, DuckdbType)| {
             if let Ok((key, DuckdbType::Decimal { .. })) =
@@ -299,6 +313,7 @@ pub(super) fn expression(
     let emit = |item: &Value| expression(item, columns, log);
     match kind {
         "column" => input_column(payload, columns),
+        "window_function" if log.step_calls() => super::aggregates::analytic(payload, columns, log),
         "at_time_zone" => {
             let fields = understood(payload, kind, &["this", "zone"])?;
             timezone(field(fields, "zone"), field(fields, "this"), columns, log)
@@ -700,6 +715,7 @@ pub(super) fn case(
                 target,
             )
         } else if (guarded_lambda
+            || log.step_calls()
             || matches!(
                 node_kind(field(fields, "else_")),
                 Some(("column" | "div", _))
@@ -719,6 +735,16 @@ pub(super) fn case(
             (DuckdbType::INTEGER, DuckdbType::BIGINT) | (DuckdbType::BIGINT, DuckdbType::INTEGER)
         ) {
             ty = DuckdbType::BIGINT;
+        } else if log.step_calls()
+            && matches!(
+                (ty, other),
+                (DuckdbType::Decimal { .. }, DuckdbType::Double)
+                    | (DuckdbType::Double, DuckdbType::Decimal { .. })
+            )
+        {
+            cast_type(ty, DuckdbType::Double)?;
+            cast_type(other, DuckdbType::Double)?;
+            ty = DuckdbType::Double;
         } else if other != DuckdbType::Null && other != ty {
             return Err(outside(
                 CASE_KIND,

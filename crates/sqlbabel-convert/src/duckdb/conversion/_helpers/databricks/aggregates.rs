@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 
 use serde_json::Value;
+use sqlbabel_blocks::steps::constants::STEP_CALL;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_policy::policy::constants::{
@@ -34,11 +35,12 @@ use crate::duckdb::conversion::_helpers::databricks::ordering::{
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
 use crate::duckdb::conversion::_helpers::databricks::sketches::percentile;
 use crate::duckdb::conversion::_helpers::databricks::spatial::shape_projection;
+use crate::duckdb::conversion::_helpers::databricks::step_calls::{aggregate_call, step_call};
 use crate::duckdb::conversion::_helpers::databricks::unions::union_projection;
 use crate::duckdb::conversion::_helpers::databricks::variants::variant_projection;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, flag, list, node_kind, outside, refused, understood,
+    Payload, field, flag, list, node_kind, outside, refused, understood,
 };
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, CAST_RULE, MAX_DECIMAL_PRECISION, WINDOW_RULE,
@@ -452,6 +454,10 @@ pub(super) fn projection(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
+    if log.step_calls() && node.get("paren").is_some() && super::expressions::contains_window(node)
+    {
+        return expression(node, input, log);
+    }
     if let Ok((name, args)) = scalar(&node["function"])
         && matches!(name.as_str(), "list_zip")
     {
@@ -508,6 +514,7 @@ pub(super) fn projection(
         guarded_median,
         guarded_mode,
         centered,
+        unique_choice,
     ] {
         if let Some(result) = project(node, input, log)? {
             return Ok(result);
@@ -515,9 +522,6 @@ pub(super) fn projection(
     }
     if let Some(sql) = paired(node, input, log)? {
         return Ok((sql, DuckdbType::Double));
-    }
-    if let Some(result) = unique_choice(node, input, log)? {
-        return Ok(result);
     }
     if let Some(cast) = node.get("cast").or_else(|| node.get("try_cast"))
         && let Some(result) = text_projection(cast, node.get("try_cast").is_some(), input, log)?
@@ -636,6 +640,13 @@ fn aggregate_projection(
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     use DuckdbType::{Boolean, Double, Interval, Signed};
+    if let Some(call) = node["function"].as_object()
+        && call.get("name").and_then(Value::as_str) == Some(STEP_CALL)
+        && log.step_calls()
+        && aggregate_call(list(call, "args"))
+    {
+        return step_call(list(call, "args"), Some(""), input, log);
+    }
     if let Some(value) = node["paren"]["this"]["case"]["whens"][0][1]["literal"]["value"].as_str()
         && matches_formula(
             node,
@@ -1104,7 +1115,52 @@ fn window_order(order: &[Value], input: &Input) -> Result<(Vec<String>, bool), R
     Ok((ordered, total))
 }
 
-fn analytic(
+/// Check the grid and magnitude of each ordinary DOUBLE sum inside a stepped expression.
+fn reduction_expression(
+    (name, args): (&str, &[Value]),
+    window: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
+    let [arg] = args else { return Ok(None) };
+    if arg.get("case").is_none() || !matches!(name, "count" | "bool_and" | "max" | "sum") {
+        return Ok(None);
+    }
+    if matches!(name, "max") {
+        let case = &arg["case"];
+        if !case["else_"].is_null()
+            || !case["whens"].as_array().is_some_and(|branches| {
+                branches.iter().all(|branch| {
+                    scalar(&branch[1]["function"])
+                        .is_ok_and(|(op, args)| matches!(op.as_str(), "abs") && args.len() == 1)
+                })
+            })
+        {
+            return Err(outside(
+                name,
+                "a DOUBLE maximum may tie on signed zero".to_owned(),
+            ));
+        }
+    }
+    let over = format!(" {}", full_partition(window, input)?);
+    let _rule = log.rule(WINDOW_RULE);
+    let (value, ty) = expression(arg, input, log)?;
+    Ok(Some(match (name, ty) {
+        ("count", _) => (format!("COUNT({value}){over}"), DuckdbType::BIGINT),
+        ("bool_and", DuckdbType::Boolean) | ("max", DuckdbType::Double) => {
+            (format!("{name}({value}){over}"), ty)
+        }
+        ("sum", DuckdbType::Double) => {
+            log.divergence(FLOAT_SUM_ORDER, name);
+            let error = format!("RAISE_ERROR('{FLOAT_SUM_ORDER}: inexact DOUBLE sum')");
+            (super::moments::exact_sum(&value, &over, &error), ty)
+        }
+        _ => return Err(outside(name, "unsupported reduction operand".to_owned())),
+    }))
+}
+
+pub(super) fn analytic(
     window: &Value,
     input: &Input,
     log: &ProvenanceLog,
@@ -1133,6 +1189,12 @@ fn analytic(
         .as_str()
         .unwrap_or_default()
         .to_ascii_uppercase();
+    if log.step_calls()
+        && field(call, "ignore_nulls").is_null()
+        && let Some(result) = step_window(call, window, input, log)?
+    {
+        return Ok(result);
+    }
     if !matches!(
         name.as_str(),
         "RANK"
@@ -1302,4 +1364,40 @@ fn analytic(
         }
         _ => Err(invalid()),
     }
+}
+
+/// Lower a partitioned aggregate step or a reduction in its enclosing expression.
+fn step_window(
+    call: &Payload,
+    window: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let name = field(call, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if name != STEP_CALL {
+        return reduction_expression((&name, list(call, "args")), window, input, log);
+    }
+    let over = understood(
+        &window["over"],
+        "over",
+        &["partition_by", "order_by", "frame"],
+    )?;
+    if !list(over, "order_by").is_empty() || !field(over, "frame").is_null() {
+        return Err(outside(
+            "window",
+            "a step's window takes partitions only".to_owned(),
+        ));
+    }
+    let mut keys: Vec<String> = Vec::new();
+    for item in list(over, "partition_by") {
+        keys.push(key(item, input)?);
+    }
+    let window = match keys.is_empty() {
+        true => " OVER ()".to_owned(),
+        false => format!(" OVER (PARTITION BY {})", keys.join(", ")),
+    };
+    step_call(list(call, "args"), Some(&window), input, log).map(Some)
 }

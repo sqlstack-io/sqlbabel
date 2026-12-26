@@ -83,13 +83,13 @@
   ],
   "translation/functions/covar-pop.covar-pop.toml#t007_decimal": [
     {
-      "sha256": "ebacbc6ff05d3476c2c50a4862bd2aef92227201c925902ea0fe502ccc6ffe9e",
+      "sha256": "7f085d33fe9242698c4f890962546a81d24a93df86c3ed270070f760dc06fa0e",
       "warning": "COVAR_POP returns 0.23749999999999996 instead of 0.23749999999999835 in DuckDB and BigQuery."
     }
   ],
   "translation/functions/covar-samp.covar-samp.toml#t007_decimal": [
     {
-      "sha256": "34fbc54c9f86579c7bbb10f8242dd55e739d955d99548ca787c425627c7253bd",
+      "sha256": "923a8078e3661b290ce98b7e50ef5864e2ed1a80349ea31cad1b554762a68f84",
       "warning": "COVAR_SAMP returns 0.35624999999999996 instead of 0.3562499999999975 in DuckDB and BigQuery."
     }
   ],

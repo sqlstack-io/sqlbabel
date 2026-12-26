@@ -1796,6 +1796,13 @@ fn given_step_calls_when_converting_for_bigquery_or_databricks_then_only_placed_
     let query = "WITH t AS (SELECT CAST('[1,2]' AS JSON) AS j) SELECT sqlbabel_step('snowflake.array_size', j) AS r FROM t";
     let test_cases = [
         StepCallTestCase {
+            description: "BigQuery raises the reader's tagged failure only in the selected CASE arm",
+            writer: Dialect::BigQuery,
+            query: "SELECT CASE WHEN false THEN CAST(CAST('guard#0123456789ab: invalid' AS INTEGER) AS \"NULL\") ELSE 1 END AS r",
+            placed: true,
+            expected_mention: "THEN ERROR('guard#0123456789ab: invalid') ELSE",
+        },
+        StepCallTestCase {
             description: "BigQuery lowers a placed ARRAY_SIZE call over its VARIANT operand as its proof ran",
             writer: Dialect::BigQuery,
             query,
@@ -1808,6 +1815,34 @@ fn given_step_calls_when_converting_for_bigquery_or_databricks_then_only_placed_
             query,
             placed: false,
             expected_mention: "sqlbabel_step",
+        },
+        StepCallTestCase {
+            description: "a stepped DOUBLE maximum cannot choose between opposite signed zeros",
+            writer: Dialect::Databricks,
+            query: "WITH t AS (SELECT 0.0::DOUBLE AS x UNION ALL SELECT -0.0::DOUBLE) SELECT (1 / max(CASE WHEN x IS NOT NULL THEN x END) OVER ()) AS r FROM t",
+            placed: true,
+            expected_mention: "a DOUBLE maximum may tie on signed zero",
+        },
+        StepCallTestCase {
+            description: "stepped CASE promotion preserves the decimal precision limit",
+            writer: Dialect::Databricks,
+            query: "WITH t AS (SELECT CAST(9007199254740993 AS DECIMAL(38,0)) AS x) SELECT CASE WHEN x IS NOT NULL THEN x ELSE 1::DOUBLE END AS r FROM t",
+            placed: true,
+            expected_mention: "no Databricks cast from Decimal",
+        },
+        StepCallTestCase {
+            description: "a Databricks quotient keeps the count in the sum's partition",
+            writer: Dialect::Databricks,
+            query: "WITH t AS (SELECT 2 AS k, 1.25::DOUBLE AS x) SELECT (sqlbabel_step('snowflake.float_sum', CASE WHEN x IS NOT NULL THEN x END, 'g#?: a') OVER (PARTITION BY k) / count(CASE WHEN x IS NOT NULL THEN x END) OVER (PARTITION BY k)) AS r FROM t",
+            placed: true,
+            expected_mention: "COUNT(CASE WHEN (`x` IS NOT NULL) THEN `x` END) OVER (PARTITION BY `k`)",
+        },
+        StepCallTestCase {
+            description: "nesting an aggregate step does not allow an ordered window",
+            writer: Dialect::Databricks,
+            query: "WITH t AS (SELECT 2 AS k, 1.25::DOUBLE AS x) SELECT (sqlbabel_step('snowflake.float_sum', x, 'g#?: a') OVER (ORDER BY k) / 2) AS r FROM t",
+            placed: true,
+            expected_mention: "a step's window takes partitions only",
         },
         StepCallTestCase {
             description: "Databricks lowers a placed ARRAY_SIZE call over its VARIANT operand as its proof ran",

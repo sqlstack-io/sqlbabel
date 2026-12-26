@@ -78,6 +78,7 @@ def route_forms(
             state = CANDIDATE
         result[key] = {
             "reader_state": entry["state"],
+            "linked_cases": sorted(linked),
             "state": state,
             "nonempty": witnesses,
             "missing_obligations": missing,

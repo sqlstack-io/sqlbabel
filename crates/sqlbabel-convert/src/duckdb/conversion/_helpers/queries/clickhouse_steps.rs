@@ -4,13 +4,22 @@ use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
-use sqlbabel_blocks::steps::constants::STEP_CALL;
+use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
+use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_policy::policy::constants::UNPROVEN_STEP_CLASS;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::duckdb::conversion::_helpers::support::step_operands::{number_result, step_operand};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_step_moments::float_sum;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_step_numbers::number_step;
+use crate::duckdb::conversion::_helpers::support::step_operands::{
+    number_family, number_result, operand_column, pair_step, proven_class, step_operand,
+};
+use sqlbabel_blocks::steps::main::exact_float_text::exact_float_text;
+use sqlbabel_blocks::steps::main::proof_grouping::proof_grouping;
+use sqlbabel_blocks::steps::models::FloatSpelling;
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, literal, scalar, typed, unsupported,
@@ -18,10 +27,27 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
 use crate::duckdb::conversion::_helpers::support::tree::{field, identifier, list, understood};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, StepInputs};
 
+/// The name ClickHouse's step proofs and storage widths go by.
+const CLICKHOUSE_WRITER: &str = "clickhouse";
+
+/// How ClickHouse spells the exact text of a Float64.
+const CLICKHOUSE_FLOAT: FloatSpelling = FloatSpelling {
+    nan: "isNaN",
+    log2: "log2({a})",
+    integer: "Int64",
+    text: "String",
+};
+
 /// ClickHouse's lowering of step `id`, or `None` when it has none.
 pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
+    }
+    if let Some(sql) = pair_step(id, "min(", " * 1e0", "toFloat64(throwIf(1, {guard.0}))") {
+        return Some(sql);
+    }
+    if id == FLOAT_SUM_ID {
+        return Some(float_sum());
     }
     match id {
         "snowflake.array_size" => {
@@ -62,6 +88,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
         "snowflake.json_output" => Some(DuckdbType::Json),
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
+        FLOAT_SUM_ID => Some(DuckdbType::Double),
         _ => None,
     }
 }
@@ -70,13 +97,15 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
 fn operand_type(family: &str) -> Option<DuckdbType> {
     match family {
         "variant" => Some(DuckdbType::Json),
+        "float" => Some(DuckdbType::Double),
         _ => None,
     }
 }
 
-/// A call of a step a reader's site table placed in the writer's input: `args` are the quoted step id and its operands. Refused unless the conversion allows step calls, so a call in a query never becomes one.
+/// A call of a step a reader's site table placed in the writer's input: `args` are the quoted step id and its operands but an aggregate step's window, which `over` gives when the call is windowed. Refused unless the conversion allows step calls, so a call in a query never becomes one.
 pub(crate) fn step_call(
     args: &[Value],
+    over: Option<&str>,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
@@ -87,10 +116,13 @@ pub(crate) fn step_call(
     let step = all_steps()
         .iter()
         .find(|step| step.id == id)
-        .filter(|step| step.operands.len() + step.guards.len() == operands.len())
-        .filter(|step| clickhouse_step(step.id, &[]).is_some())
+        .filter(|step| called(step) + step.guards.len() == operands.len())
         .ok_or_else(|| unsupported("step call"))?;
-    let (operands, guards) = operands.split_at(step.operands.len());
+    let aggregate = called(step) < step.operands.len();
+    if over.is_some() && !aggregate {
+        return Err(unsupported("windowed step call"));
+    }
+    let (operands, guards) = operands.split_at(called(step));
     let operands = operands
         .iter()
         .map(|node| scalar(node, input, log))
@@ -99,7 +131,20 @@ pub(crate) fn step_call(
         .iter()
         .map(|node| text(node, log))
         .collect::<Result<Vec<_>, _>>()?;
-    lowered(&id, &operands, &guards, log)
+    lowered(
+        &id,
+        (&operands, aggregate.then(|| over.unwrap_or(""))),
+        &guards,
+        log,
+    )
+}
+
+/// How many operands a call of `step` takes as arguments: all but an aggregate step's window.
+fn called(step: &Step) -> usize {
+    step.operands
+        .iter()
+        .filter(|operand| operand.ty != OperandType::Window)
+        .count()
 }
 
 /// A step the reader applies to one output column of the query it wraps.
@@ -177,7 +222,13 @@ pub(crate) fn output_step(
     else {
         return Ok(None);
     };
-    lowered(&step.id, std::slice::from_ref(item), &step.guards, log).map(Some)
+    lowered(
+        &step.id,
+        (std::slice::from_ref(item), None),
+        &step.guards,
+        log,
+    )
+    .map(Some)
 }
 
 /// Whether a star replacement is a step call.
@@ -205,19 +256,26 @@ fn text(node: &Value, log: &ProvenanceLog) -> Result<String, Refusal> {
 /// ClickHouse's lowering of step `id` over converted `operands` with guard messages `guards`, recorded as a site the conversion lowered.
 fn lowered(
     id: &str,
-    operands: &[(String, DuckdbType)],
+    (operands, over): (&[(String, DuckdbType)], Option<&str>),
     guards: &[String],
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     let step = all_steps()
         .iter()
         .find(|step| step.id == id)
-        .filter(|step| step.operands.len() == operands.len() && step.guards.len() == guards.len())
+        .filter(|step| called(step) == operands.len() && step.guards.len() == guards.len())
         .ok_or_else(|| unsupported("step call"))?;
     let mut values: Vec<(String, String)> = Vec::with_capacity(operands.len() + guards.len());
     let mut families: Vec<String> = Vec::with_capacity(operands.len());
     let mut types: Vec<SnowflakeType> = Vec::new();
-    for (operand, (value, ty)) in step.operands.iter().zip(operands) {
+    if let Some(over) = over {
+        values.push(("over".to_owned(), over.to_owned()));
+    }
+    let called_operands = step
+        .operands
+        .iter()
+        .filter(|operand| operand.ty != OperandType::Window);
+    for (operand, (value, ty)) in called_operands.zip(operands) {
         let family = operand.ty.family();
         let fixed = operand_type(&family);
         let Some((family, number)) = step_operand(family, *ty, fixed) else {
@@ -234,16 +292,29 @@ fn lowered(
     for (k, message) in guards.iter().enumerate() {
         values.push((format!("guard.{k}"), quoted(message)));
     }
+    if step.types == StepTypes::Numbers && !proven_class(CLICKHOUSE_WRITER, step, &types, &lowering)
+    {
+        log.divergence(UNPROVEN_STEP_CLASS, "fn:sqlbabel_step");
+    }
+    if over.is_some() {
+        families.push(WINDOW_FAMILY.to_owned());
+    }
     log.step_site(id, families);
     Ok((typed(&filled(&lowering, &values), result)?, result))
 }
 
 /// The ClickHouse column type holding an operand of `family`, or why ClickHouse cannot take one yet.
-fn column_type(family: &str) -> Result<&'static str, String> {
+fn column_type(family: &str) -> Result<String, String> {
     match family {
-        "variant" => Ok("Nullable(String)"),
-        other => Err(format!(
-            "ClickHouse takes no step operand of family {other} yet"
+        "variant" => return Ok("Nullable(String)".to_owned()),
+        "float" => return Ok("Nullable(Float64)".to_owned()),
+        WINDOW_FAMILY => return Ok("Int64".to_owned()),
+        _ => {}
+    }
+    match number_family(family) {
+        Some((precision, scale)) => Ok(format!("Nullable(Decimal({precision}, {scale}))")),
+        None => Err(format!(
+            "ClickHouse takes no step operand of family {family} yet"
         )),
     }
 }
@@ -262,12 +333,14 @@ pub(crate) fn clickhouse_step_script(
         operands,
         rows,
         guards,
+        scale,
+        float,
     } = *inputs;
     let mut columns: Vec<String> = vec!["ordinal UInt32".to_owned()];
     let mut bound = lowering.to_owned();
     for (k, (name, family)) in operands.iter().enumerate() {
         columns.push(format!("c{k} {}", column_type(family)?));
-        bound = bound.replace(&format!("{{{name}}}"), &format!("c{k}"));
+        bound = bound.replace(&format!("{{{name}}}"), &operand_column(k, family));
     }
     for (k, message) in guards.iter().enumerate() {
         bound = bound.replace(&format!("{{guard.{k}}}"), &quoted(message));
@@ -289,14 +362,23 @@ pub(crate) fn clickhouse_step_script(
         true => String::new(),
         false => format!(" SETTINGS {}", settings.join(", ")),
     };
-    Ok(format!(
-        "SELECT toString({bound}) FROM values({}, {}) ORDER BY ordinal{settings} FORMAT JSONCompactEachRow",
+    let from = format!(
+        "values({}, {})",
         quoted(&columns.join(", ")),
         values.join(", ")
+    );
+    let (group, key) = proof_grouping(operands);
+    if float {
+        return Ok(format!(
+            "SELECT {} FROM (SELECT {bound} AS v, {key} AS k FROM {from}{group}) ORDER BY k{settings} FORMAT JSONCompactEachRow",
+            exact_float_text("v", &CLICKHOUSE_FLOAT)
+        ));
+    }
+    let text = match scale {
+        Some(scale) => format!("toDecimalString({bound}, {scale})"),
+        None => format!("toString({bound})"),
+    };
+    Ok(format!(
+        "SELECT {text} FROM {from}{group} ORDER BY {key}{settings} FORMAT JSONCompactEachRow"
     ))
-}
-
-/// This writer's lowering of NUMBER step `id` over operands of `types`; it lowers none yet, so each is refused by name in its step proofs.
-fn number_step(_: &str, _: &[SnowflakeType]) -> Option<String> {
-    None
 }

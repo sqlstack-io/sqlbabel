@@ -1,4 +1,4 @@
-//! The steps over NUMBER operands: exact `+`, `-`, `*` and `/`.
+//! The steps over NUMBER operands: exact `+`, `-`, `*` and `/`, and the cast to FLOAT.
 
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::main::numeric_add_subtract::numeric_add_subtract;
@@ -6,7 +6,8 @@ use sqlbabel_semantics::snowflake::typing::main::numeric_divide::numeric_divide;
 use sqlbabel_semantics::snowflake::typing::main::numeric_multiply::numeric_multiply;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::blocks::constants::{DECIMAL_ARITHMETIC, EXACT_DECIMAL_DIVIDE};
+use crate::blocks::constants::{CAST, DECIMAL_ARITHMETIC, EXACT_DECIMAL_DIVIDE};
+use crate::blocks::main::cast::cast;
 use crate::blocks::main::decimal_arithmetic::decimal_arithmetic;
 use crate::blocks::main::exact_decimal_divide::exact_decimal_divide;
 use crate::blocks::models::Divisor;
@@ -81,6 +82,42 @@ pub(crate) const DIVIDE: Step = Step {
     }],
     properties: EXACT,
 };
+
+/// `CAST(n AS FLOAT)` of a NUMBER: the nearest double.
+pub(crate) const NUMBER_TO_FLOAT: Step = Step {
+    id: "snowflake.number_to_float",
+    meaning: "CAST(n AS FLOAT) of a NUMBER(p,s): the double nearest its exact value, a value halfway between two doubles to the even one",
+    operands: &[Operand {
+        name: "value",
+        ty: OperandType::Scalar("number"),
+    }],
+    block: CAST,
+    types: StepTypes::Numbers,
+    lowering: to_float,
+    result: float_result,
+    guards: &[],
+    properties: EXACT,
+};
+
+/// The cast of one NUMBER operand to FLOAT.
+fn to_float(
+    operands: &[String],
+    types: &[SnowflakeType],
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    match (operands, types) {
+        ([value], [SnowflakeType::Number { .. }]) => cast(value, SnowflakeType::Float, log),
+        _ => Err("the step takes one NUMBER operand".to_owned()),
+    }
+}
+
+/// FLOAT, for one NUMBER operand.
+fn float_result(types: &[SnowflakeType]) -> Result<SnowflakeType, String> {
+    match types {
+        [SnowflakeType::Number { .. }] => Ok(SnowflakeType::Float),
+        _ => Err("the step takes one NUMBER operand".to_owned()),
+    }
+}
 
 /// Each operand's precision and scale, for two NUMBER operands.
 fn parts(types: &[SnowflakeType]) -> Result<[(u8, u8); 2], String> {
