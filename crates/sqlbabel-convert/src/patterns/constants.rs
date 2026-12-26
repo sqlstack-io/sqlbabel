@@ -4,6 +4,12 @@
 pub const RE2_REPEAT_LIMIT: u32 = 1000;
 /// PostgreSQL's largest repetition count in a bound, `DUPMAX`.
 pub const ARE_REPEAT_LIMIT: u32 = 255;
+/// How many digits of an escape PostgreSQL reads when it decides whether the escape is a backreference, also `DUPMAX`.
+pub const ARE_ESCAPE_DIGITS: usize = 255;
+/// How many octal digits PostgreSQL reads in an octal character entry such as `\101`.
+pub const OCTAL_ENTRY_DIGITS: usize = 3;
+/// The largest value an octal character entry takes: past it, PostgreSQL reads one digit fewer.
+pub const OCTAL_ENTRY_LIMIT: u32 = 0xFF;
 /// The characters the regex crate reads as syntax, each written escaped where it is text.
 pub const REGEX_META_CHARACTERS: &str = r"\.+*?()|[]{}^$#&-~";
 /// The POSIX classes PostgreSQL names in a bracket expression; in its C locale each matches ASCII only, as the regex crate's do, but `cntrl`.

@@ -3,10 +3,30 @@
 use crate::patterns::tests::helpers::compared_with_postgres;
 use crate::patterns::tests::test_types::RecordedOperatorTestCase;
 
-/// The patterns PostgreSQL reads that the reader refuses: each for a construct it does not read, and `a,1234`, whose number past RE2's repetition limit `re2_subset` reads as a count.
+/// The patterns PostgreSQL reads that the reader refuses: each for a construct it does not read, such as a backreference or an escape of digits in a bracket expression, and `a,1234`, whose number past RE2's repetition limit `re2_subset` reads as a count.
 const UNSUPPORTED: &[&str] = &[
-    "(?!a)", "(?#c)a", "(?=a)", "(?i)a", "(a)\\1", "***:a", "***=a.", "[[.a.]]", "[[:<:]]b",
-    "[[:>:]]", "[[=a=]]", "[\\D]", "\\cA", "\\m", "\\u0041", "\\x41", "\\y", "a,1234",
+    "(?!a)",
+    "(?#c)a",
+    "(?=a)",
+    "(?i)a",
+    "(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)\\10",
+    "(a)\\1",
+    "(a)\\4294967297",
+    "***:a",
+    "***=a.",
+    "[[.a.]]",
+    "[[:<:]]b",
+    "[[:>:]]",
+    "[[=a=]]",
+    "[\\101]",
+    "[\\12]",
+    "[\\D]",
+    "\\cA",
+    "\\m",
+    "\\u0041",
+    "\\x41",
+    "\\y",
+    "a,1234",
 ];
 
 #[test]

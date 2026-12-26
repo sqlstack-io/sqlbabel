@@ -2,8 +2,9 @@
 
 use crate::patterns::_helpers::brackets::{class_escape, escaped_character, literal};
 use crate::patterns::constants::{
-    ARE_REPEAT_LIMIT, BACKREFERENCE_NUMBER, INVALID_ESCAPE, QUANTIFIER_OPERAND, REPETITION_COUNT,
-    UNBALANCED_BRACES, UNBALANCED_PARENTHESES,
+    ARE_ESCAPE_DIGITS, ARE_REPEAT_LIMIT, BACKREFERENCE_NUMBER, INVALID_ESCAPE, OCTAL_ENTRY_DIGITS,
+    OCTAL_ENTRY_LIMIT, QUANTIFIER_OPERAND, REPETITION_COUNT, UNBALANCED_BRACES,
+    UNBALANCED_PARENTHESES,
 };
 use crate::patterns::models::Unread;
 
@@ -214,11 +215,8 @@ impl Reader {
             self.write(&written, Last::Atom);
             return Ok(());
         }
-        if escaped
-            .to_digit(10)
-            .is_some_and(|group| group > self.groups)
-        {
-            return Err(Unread::Invalid(BACKREFERENCE_NUMBER));
+        if escaped.is_ascii_digit() {
+            return self.numeric_escape(escaped);
         }
         match escaped {
             'A' => self.write(r"\A", Last::Anchor),
@@ -229,6 +227,47 @@ impl Reader {
                 self.write(&text, Last::Atom);
             }
         }
+        Ok(())
+    }
+
+    /// An escape of digits once its `\` and `first` digit are read, as PostgreSQL's lexer reads one. A single digit other than `0` is a backreference, and so is a longer run whose decimal value, counted in 32 bits as PostgreSQL counts it, names a group opened so far. Any other run is an octal character entry of up to three octal digits, one fewer when three pass 0xFF, and the digits after it are text: `\12` is a newline, `\18` is U+0001 then `8`, and `\400` is a space then `0`.
+    fn numeric_escape(&mut self, first: char) -> Result<(), Unread> {
+        let start: usize = self.at - 1;
+        let digits: Vec<u32> = self.characters[start..]
+            .iter()
+            .take(ARE_ESCAPE_DIGITS)
+            .map_while(|digit| digit.to_digit(10))
+            .collect();
+        let number: u32 = digits.iter().fold(0, |number: u32, digit| {
+            number.wrapping_mul(10).wrapping_add(*digit)
+        });
+        let names_group: bool =
+            i32::try_from(number).is_ok_and(|number| number > 0) && number <= self.groups;
+        if first != '0' && (digits.len() == 1 || names_group) {
+            return Err(match names_group {
+                true => Unread::Unsupported("a backreference"),
+                false => Unread::Invalid(BACKREFERENCE_NUMBER),
+            });
+        }
+        let octal: Vec<u32> = self.characters[start..]
+            .iter()
+            .take(OCTAL_ENTRY_DIGITS)
+            .map_while(|digit| digit.to_digit(8))
+            .collect();
+        if octal.is_empty() {
+            return Err(Unread::Invalid(INVALID_ESCAPE));
+        }
+        let value: u32 = octal.iter().fold(0, |value, digit| value * 8 + digit);
+        let (value, read): (u32, usize) = match value > OCTAL_ENTRY_LIMIT {
+            true => (value >> 3, octal.len() - 1),
+            false => (value, octal.len()),
+        };
+        self.at = start + read;
+        let text: String = match char::from_u32(value) {
+            Some(letter) if letter.is_ascii_alphabetic() => self.folded(letter),
+            _ => format!(r"\x{value:02X}"),
+        };
+        self.write(&text, Last::Atom);
         Ok(())
     }
 
