@@ -213,6 +213,7 @@ def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
                 ["fn:ARRAY_CONSTRUCT", "fn:PARSE_JSON"],
                 ["fn:ARRAY_CONTAINS"],
                 ["fn:ARRAY_CONTAINS", "node:cast"],
+                ["fn:CHECK_JSON"],
             ],
         ),
     ):
