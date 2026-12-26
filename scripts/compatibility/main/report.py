@@ -41,11 +41,12 @@ def _write_cases(*, path: Path, fixture: Row, opened: Row) -> None:
                             "reader_state": details["reader_state"],
                             "nonempty": details["nonempty"],
                             "obligations": details["obligations"],
-                            "missing_obligations": details["missing_obligations"],
-                            "unproven_steps": details.get("unproven_steps", []),
+                            "missing_obligations": len(details["missing_obligations"]),
+                            "unproven_steps": len(details.get("unproven_steps", [])),
                             "case": ref,
                             "case_passed": case.get("reason") in (ROWS, EMPTY, MATCHING_ERROR),
                             "reason": case.get("reason", "no_linked_case"),
+                            "mismatch": result[mode]["mismatches"].get(ref),
                             "case_credit": credit(linked={ref}, cases=cases, blocks=blocks)
                             if ref
                             else None,
