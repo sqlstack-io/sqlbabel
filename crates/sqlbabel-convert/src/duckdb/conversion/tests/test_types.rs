@@ -94,6 +94,14 @@ pub(crate) struct StepCallTestCase {
     pub(crate) expected_mention: &'static str,
 }
 
+/// Whether each input mode accepts a query.
+pub(crate) struct InputFactsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: String,
+    pub(crate) expected_fixture: bool,
+    pub(crate) expected_open: bool,
+}
+
 /// A writer's conversion of a query that relies on its fixture's rows, and its ending under open input, or `None` where open input refuses it.
 pub(crate) struct OpenInputTestCase {
     pub(crate) description: &'static str,
