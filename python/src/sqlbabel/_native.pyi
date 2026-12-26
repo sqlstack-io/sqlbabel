@@ -9,4 +9,7 @@ def convert_json(sql: str, request: str, path: str) -> str:
     """``{"report": <convert --json report>, "rendered": <text>}``; ``ValueError`` on exit 2."""
 
 def _convert_open_input(sql: str, request: str, path: str) -> str:
-    """``convert_json`` with writers that read nothing of a query's closed inputs; the route report's open-input credit."""
+    """``convert_json`` with writers that read nothing of a query's closed inputs.
+
+    The route report's open-input credit; no public option sets it.
+    """

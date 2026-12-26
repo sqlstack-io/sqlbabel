@@ -248,12 +248,13 @@ jobs:
         run: uv sync --locked --no-group recorder
       - name: Prepare signed H3 for offline Snowflake replay
         run: uv run python -c "import duckdb; duckdb.sql('SET autoinstall_known_extensions=false; INSTALL h3 FROM community; LOAD h3')"
-      # Open-input credit is the headline: it holds for any input rows. The table goes on the run's
-      # summary page; any mismatch fails the job.
+      # Open-input credit is the headline: it holds for any input rows. Any mismatch fails the job.
       - name: Report each writer's route credit
-        run: |
-          set -o pipefail
-          make route-credit | tee -a "${GITHUB_STEP_SUMMARY}"
+        run: make route-credit
+      # Only the table goes on the run's summary page; the full log exceeds the page's size limit.
+      - name: Put the route credit table on the summary page
+        if: always()
+        run: test ! -f target/route-credit.md || cat target/route-credit.md >> "${GITHUB_STEP_SUMMARY}"
 
   verify:
     name: Verify

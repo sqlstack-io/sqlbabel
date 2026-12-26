@@ -138,17 +138,19 @@ evidence-pin-check:
 
 # Each writer's route report over the reader's contracts, with open-input credit (writers that read
 # nothing of a case's closed inputs, so the credit holds for any input rows) beside the credit that
-# includes forms holding only on the fixture's rows. Prints the table; fails on any mismatch.
+# includes forms holding only on the fixture's rows. Prints the table and writes it to
+# target/route-credit.md; fails on any mismatch.
 ROUTE_WRITERS ?= databricks bigquery clickhouse
 route-credit: reader-contracts
 	@for writer in $(ROUTE_WRITERS); do \
-	  LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(VERIFY_PYTHON) -m scripts.index_writer $$writer \
+	  PYTHONPATH=$(abspath python/src) LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(VERIFY_PYTHON) -m scripts.index_writer $$writer \
 	    --receipts $(call evidence_root,snowflake)/routes/snowflake/v1/receipts > target/route-$$writer-index.json || exit 1; \
-	  LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(VERIFY_PYTHON) -m scripts.report_compatibility snowflake --route $$writer \
+	  PYTHONPATH=$(abspath python/src) LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(VERIFY_PYTHON) -m scripts.report_compatibility snowflake --route $$writer \
 	    --receipts $(call evidence_root,snowflake)/routes/snowflake/v1/receipts > target/route-$$writer.json; \
 	  test -s target/route-$$writer.json || exit 1; \
 	done
-	$(VERIFY_PYTHON) -m scripts.report_route_credit $(foreach writer,$(ROUTE_WRITERS),target/route-$(writer).json)
+	$(VERIFY_PYTHON) -m scripts.report_route_credit $(foreach writer,$(ROUTE_WRITERS),target/route-$(writer).json) \
+	  > target/route-credit.md; status=$$?; cat target/route-credit.md; exit $$status
 
 # Fails when a route observation or Databricks control shard that the merge base with BASE holds is
 # deleted, renamed or edited without an entry in coverage/translation-duckdb/retired-shards.toml, when
