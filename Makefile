@@ -102,7 +102,7 @@ instruction-baseline: gate-build
 
 # The same probe on a debug build, whose larger frames fail at shallower depths; not in check-ci.
 depth-probe-debug:
-	cargo build --locked -p sqlbabel-coverage-check --bin syntax-coverage
+	cargo build --locked -p sqlbabel-coverage-check --bin syntax-coverage --bin analysis-worker
 	$(or $(CARGO_TARGET_DIR),target)/debug/syntax-coverage depth-probe --profile dev
 
 # $(call evidence_root,<dialect>): the snapshot of the commit evidence.toml pins for that dialect,

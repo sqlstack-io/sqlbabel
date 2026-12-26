@@ -36,6 +36,8 @@ pub enum LocalFailure {
     Crash,
     /// The parse ran past the time bound.
     Timeout,
+    /// The parse and its analysis allocated past the allocation bound.
+    Allocation,
     /// A complexity guard refused the input; never a syntax verdict.
     Guard,
     /// The root's dialect has no local parser yet.

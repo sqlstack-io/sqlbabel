@@ -31,8 +31,8 @@ fn read_allowlist(path: &Path) -> Result<Allowlist, ExitCode> {
         })
 }
 
-/// Every construct, and analysed construct, of every probed parser, on `jobs` threads.
-fn probe_all(binary: &Path, jobs: usize) -> Vec<ConstructResult> {
+/// Every construct of every probed parser on `jobs` threads, analysed ones in the counting analysis worker.
+fn probe_all(binaries: (&Path, &Path), jobs: usize) -> Vec<ConstructResult> {
     let mut tasks: Vec<(LocalParser, Construct, bool)> = Vec::new();
     for parser in PROBED_PARSERS {
         for construct in probed_constructs(parser) {
@@ -54,7 +54,7 @@ fn probe_all(binary: &Path, jobs: usize) -> Vec<ConstructResult> {
                     };
                     let mut worker: Worker = Worker::new(
                         worker_command(
-                            binary.to_path_buf(),
+                            if analyse { binaries.1 } else { binaries.0 }.to_path_buf(),
                             parser,
                             (Some(PROBE_STACK_BYTES), analyse),
                         ),
@@ -114,8 +114,17 @@ pub(crate) fn depth_probe(
         ));
         ExitCode::FAILURE
     })?;
+    let counting: PathBuf =
+        binary.with_file_name(format!("analysis-worker{}", std::env::consts::EXE_SUFFIX));
+    if !counting.is_file() {
+        say(&format!(
+            "FAILED, no analysis worker at {}; build the analysis-worker binary with this one",
+            counting.display()
+        ));
+        return Err(ExitCode::FAILURE);
+    }
     let started: Instant = Instant::now();
-    let results: Vec<ConstructResult> = probe_all(&binary, jobs);
+    let results: Vec<ConstructResult> = probe_all((&binary, &counting), jobs);
     let mut report: DepthReport = compare_allowlist(&results, &known, profile);
     let expected: usize = PROBED_PARSERS
         .iter()

@@ -34,6 +34,14 @@ fn given_a_parser_that_fails_past_some_depth_when_probing_then_the_first_failing
             expected_parses: 5,
         },
         ProbeTestCase {
+            description: "an analysis past the allocation bound counts as a failure",
+            threshold: 3_000,
+            deep: failed(LocalFailure::Allocation),
+            shallow: accepted(),
+            expected_failed_at: Some((3_000, LocalFailure::Allocation)),
+            expected_parses: 4,
+        },
+        ProbeTestCase {
             description: "a complexity guard's refusal ends cleanly at every depth",
             threshold: 0,
             deep: failed(LocalFailure::Guard),
