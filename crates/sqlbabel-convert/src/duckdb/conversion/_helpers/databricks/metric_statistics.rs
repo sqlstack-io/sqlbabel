@@ -256,6 +256,18 @@ fn numeric(
             "SELECT COUNT(*) / NULLIF(CAST(SUM(CAST(ROUND((1D / CAST(v AS DOUBLE)) * 1E6, 0) / 1E6 AS DECIMAL(18,6))) AS DOUBLE), 0) FROM {target} WHERE v <> 0"
         ))));
     }
+    if matches_formula(
+        node,
+        &measured(&format!(
+            "SELECT exp(avg(ln(CASE WHEN v > 0 THEN v END))) FROM {source}"
+        )),
+    )? {
+        let logs = ordered("LN(CASE WHEN v > 0 THEN CAST(v AS DOUBLE) END)");
+        let Some(avg) = statistic("list_avg", &logs, DuckdbType::Double) else {
+            return Ok(None);
+        };
+        return Ok(Some(rounded(&format!("SELECT EXP({avg}) FROM {target}"))));
+    }
     let centered = format!(
         "(SELECT i, CAST((v - MIN(v) OVER ()) * 100 AS DOUBLE) AS cents FROM {target}) AS centered"
     );
