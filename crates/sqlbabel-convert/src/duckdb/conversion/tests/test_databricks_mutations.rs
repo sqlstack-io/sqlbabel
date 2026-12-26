@@ -332,25 +332,6 @@ fn given_a_private_inventory_when_writing_then_require_closed_dependencies() {
             expected_sql: None,
         },
         CatalogueTestCase {
-            description: "a swap becomes three renames through a free name",
-            statements: &[
-                r#"CREATE TABLE "OLD" ("ID" DECIMAL(38,0), "QTY" DECIMAL(38,0))"#,
-                r#"BEGIN TRANSACTION; ALTER TABLE "ITEMS" RENAME TO __sqlbabel_swap; ALTER TABLE "OLD" RENAME TO "ITEMS"; ALTER TABLE __sqlbabel_swap RENAME TO "OLD"; COMMIT"#,
-            ],
-            probes: &[("tables", ""), ("table", "items")],
-            expected_sql: Some("ALTER TABLE `sqb_swap` RENAME TO `OLD`"),
-        },
-        CatalogueTestCase {
-            description: "a swap cannot move a table a view reads",
-            statements: &[
-                r#"CREATE TABLE "OLD" ("ID" DECIMAL(38,0), "QTY" DECIMAL(38,0))"#,
-                r#"CREATE VIEW "SEEN" AS SELECT * FROM "OLD""#,
-                r#"BEGIN TRANSACTION; ALTER TABLE "ITEMS" RENAME TO __sqlbabel_swap; ALTER TABLE "OLD" RENAME TO "ITEMS"; ALTER TABLE __sqlbabel_swap RENAME TO "OLD"; COMMIT"#,
-            ],
-            probes: &[("tables", ""), ("table", "items")],
-            expected_sql: None,
-        },
-        CatalogueTestCase {
             description: "an upsert on the first column merges the second",
             statements: &[
                 r#"CREATE TABLE "OLD" ("ID" DECIMAL(38,0), "QTY" DECIMAL(38,0))"#,
@@ -389,61 +370,6 @@ fn given_a_private_inventory_when_writing_then_require_closed_dependencies() {
             .map(|s| s.to_string())
             .collect::<Vec<_>>();
         let result = analyze_catalogue_effect((&setup, &statements), test_case.probes).ok();
-        assert_eq!(
-            result
-                .as_ref()
-                .and_then(|p| p.statements.last())
-                .map(String::as_str),
-            test_case.expected_sql,
-            "{}",
-            test_case.description
-        );
-    }
-}
-
-#[test]
-fn given_a_renamed_table_function_when_writing_then_require_the_same_body() {
-    let rename = |create: &str, drop: &str| {
-        format!(r#"BEGIN TRANSACTION; {create}; DROP MACRO {drop}; COMMIT"#)
-    };
-    let body = r#"(x DECIMAL(38,0)) AS TABLE SELECT (x + 5)::DECIMAL(38,0) AS "QTY""#;
-    let call = r#"INSERT INTO "ITEMS" SELECT 4, "QTY" FROM "NEXT"(4)"#.to_owned();
-    let test_cases = [
-        ScriptTestCase {
-            description: "the renamed function replaces the original before its calls",
-            statements: vec![
-                rename(&format!(r#"CREATE MACRO "NEXT"{body}"#), r#"TABLE "CALC""#),
-                call.clone(),
-            ],
-            expected_sql: Some("INSERT INTO `ITEMS` SELECT 4, `QTY` FROM `sqb_NEXT`(4)"),
-        },
-        ScriptTestCase {
-            description: "a rename that changes the body is a new definition",
-            statements: vec![
-                rename(
-                    r#"CREATE MACRO "NEXT"(x DECIMAL(38,0)) AS TABLE SELECT (x + 6)::DECIMAL(38,0) AS "QTY""#,
-                    r#"TABLE "CALC""#,
-                ),
-                call.clone(),
-            ],
-            expected_sql: None,
-        },
-        ScriptTestCase {
-            description: "a rename must drop the original table function",
-            statements: vec![
-                rename(&format!(r#"CREATE MACRO "NEXT"{body}"#), r#""CALC""#),
-                call,
-            ],
-            expected_sql: None,
-        },
-    ];
-    for test_case in test_cases {
-        let setup = [
-            r#"CREATE TABLE "ITEMS" ("ID" DECIMAL(38,0), "QTY" DECIMAL(38,0))"#.to_owned(),
-            format!(r#"CREATE MACRO "CALC"{body}"#),
-        ];
-        let result =
-            analyze_catalogue_effect((&setup, &test_case.statements), &[("table", "items")]).ok();
         assert_eq!(
             result
                 .as_ref()

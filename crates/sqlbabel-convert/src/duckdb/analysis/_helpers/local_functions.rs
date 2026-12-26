@@ -80,41 +80,30 @@ pub(super) fn local_functions(
 ) -> Option<ConvertedEffect> {
     let mut setup = vec![create];
     let mut statements: Vec<String> = Vec::new();
-    let (steps, (name, column, before_calls)) = match (initial, steps) {
-        ([], [function, rest @ ..]) => (rest, declaration(function)?),
-        ([prior], [step, rest @ ..]) => {
-            let (old, column, definition) = declaration(prior)?;
-            setup.push(definition.clone());
-            if let Some(renamed) = step.strip_prefix("BEGIN TRANSACTION; ") {
-                let kind = if column.is_some() { "TABLE " } else { "" };
-                let create =
-                    renamed.strip_suffix(&format!("; DROP MACRO {kind}\"{old}\"; COMMIT"))?;
-                let (name, same, renamed) = declaration(create)?;
-                let moved =
-                    definition.replacen(&format!("`sqb_{old}`"), &format!("`sqb_{name}`"), 1);
-                if name == old || same != column || renamed != moved {
-                    return None;
-                }
-                statements.push(renamed);
-                (rest, (name, column, format!("DROP FUNCTION `sqb_{old}`")))
-            } else {
-                let [function, rest @ ..] = rest else {
-                    return None;
-                };
-                if column.is_some() || *step != format!("DROP MACRO \"{old}\"") {
-                    return None;
-                }
-                statements.push(format!("DROP FUNCTION `sqb_{old}`"));
-                (rest, declaration(function)?)
+    let steps = match (initial, steps) {
+        ([], rest) => rest,
+        ([prior], [drop, rest @ ..]) => {
+            let (old, None, definition) = declaration(prior)? else {
+                return None;
+            };
+            if *drop != format!("DROP MACRO \"{old}\"") {
+                return None;
             }
+            setup.push(definition);
+            statements.push(format!("DROP FUNCTION `sqb_{old}`"));
+            rest
         }
         _ => return None,
     };
-    if steps.is_empty() {
+    let [function, calls @ ..] = steps else {
+        return None;
+    };
+    if calls.is_empty() {
         return None;
     }
-    statements.push(before_calls);
-    for call in steps {
+    let (name, column, definition) = declaration(function)?;
+    statements.push(definition);
+    for call in calls {
         statements.push(insert(call, table, name, column)?);
     }
     Some(ConvertedEffect {

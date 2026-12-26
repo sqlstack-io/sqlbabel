@@ -125,31 +125,6 @@ fn change(mut relations: Relations, sql: &str) -> Option<(Relations, String)> {
 fn translate(mut relations: Relations, steps: &[String]) -> Option<(Relations, Vec<String>)> {
     let mut output: Vec<String> = Vec::new();
     for step in steps {
-        if let Some([first, second, renamed, back]) = fields(
-            step,
-            r#"BEGIN TRANSACTION; ALTER TABLE "([A-Z_]+)" RENAME TO __sqlbabel_swap; ALTER TABLE "([A-Z_]+)" RENAME TO "([A-Z_]+)"; ALTER TABLE __sqlbabel_swap RENAME TO "([A-Z_]+)"; COMMIT"#,
-        ) {
-            let (a, b) = (relations.remove(first)?, relations.remove(second)?);
-            if first == second
-                || relations.contains_key("SQB_SWAP")
-                || (renamed, back) != (first, second)
-                || a.2.is_some()
-                || b.2.is_some()
-                || relations
-                    .values()
-                    .any(|v| v.2.as_deref().is_some_and(|d| [first, second].contains(&d)))
-            {
-                return None;
-            }
-            relations.insert(first.to_owned(), b);
-            relations.insert(second.to_owned(), a);
-            output.extend([
-                format!("ALTER TABLE `{first}` RENAME TO `sqb_swap`"),
-                format!("ALTER TABLE `{second}` RENAME TO `{first}`"),
-                format!("ALTER TABLE `sqb_swap` RENAME TO `{second}`"),
-            ]);
-            continue;
-        }
         let sql = if let Some(single) = step.strip_prefix("BEGIN TRANSACTION; ") {
             let create = single.strip_suffix("; COMMIT")?;
             if !create.starts_with("CREATE TABLE ") || create.contains(';') {
