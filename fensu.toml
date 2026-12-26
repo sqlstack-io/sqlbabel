@@ -220,6 +220,7 @@ formula_matchers = [
     "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/ip_addresses.rs",
     "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/json.rs",
     "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/json_arrays.rs",
+    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/json_checks.rs",
     "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/json_containers.rs",
     "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/json_kinds.rs",
     "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/json_types.rs",
