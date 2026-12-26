@@ -208,6 +208,13 @@ fn given_snowflake_sql_when_converting_then_duckdb_sql_or_named_refusals_are_pri
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
+            description: "an invalid compact offset spanning a multibyte character uses the timestamp text reader",
+            sql: "SELECT '2020-01-01 00:00:00 +😀'::TIMESTAMP_TZ AS d",
+            flags: &[],
+            mention: "timestamp_tz_offset",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
             description: "a declared-UTC TIMESTAMP_TZ column's date converts naming its assumption",
             sql: PLACED_DATE,
             flags: &["--project", DECLARED_PROJECT],
