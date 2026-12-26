@@ -11,6 +11,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_bits::bit_aggregate;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_orders::order_key;
+use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, list, node_kind, refused, understood,
 };
@@ -311,8 +312,11 @@ pub(crate) fn aggregate(
     }
 }
 
-/// Whether the DECIMAL values `arg` reads add up, by magnitude, to fewer than 38 digits, so no sum of any of them overflows ClickHouse's Decimal128 or DuckDB's DECIMAL(38).
+/// Whether the absolute DECIMAL values sum to less than 10^38. Even a literal repeats once per input row.
 fn bounded_sum(arg: &Value, input: &Input, log: &ProvenanceLog) -> bool {
+    if input_open() {
+        return false;
+    }
     let Ok(values) = input.values(arg, log) else {
         return false;
     };

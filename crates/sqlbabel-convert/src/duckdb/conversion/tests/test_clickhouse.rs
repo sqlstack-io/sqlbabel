@@ -1250,6 +1250,24 @@ fn given_open_input_when_converting_then_no_writer_reads_the_fixture_rows() {
             expected_ending: None,
         },
         OpenInputTestCase {
+            description: "ClickHouse cannot assume the pair of order keys is unique",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t(i,g,x) AS (VALUES (1,'p',2),(2,'p',1),(3,'a',2)) SELECT i FROM t ORDER BY g, x LIMIT 1",
+            expected_ending: None,
+        },
+        OpenInputTestCase {
+            description: "ClickHouse cannot bound a sum of a wide literal without a row count",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t(i) AS (VALUES (1)) SELECT sum(CAST(99999999999999999999999999999999999999 AS DECIMAL(38,0))) AS r FROM t",
+            expected_ending: None,
+        },
+        OpenInputTestCase {
+            description: "ClickHouse cannot assume a grand total has input rows",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t(g) AS (VALUES ('a'),('b')) SELECT g, count(*) AS n FROM t GROUP BY ROLLUP(g)",
+            expected_ending: None,
+        },
+        OpenInputTestCase {
             description: "ClickHouse bounds no sum by its operands' values",
             convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
             query: "WITH t AS (SELECT 1 AS x) SELECT x + 1 AS r FROM t",

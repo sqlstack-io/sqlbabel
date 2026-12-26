@@ -13,6 +13,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_orders::positioned;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_results::holds_aggregate;
+use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::scope::Scope;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, identifier, list, node_kind, understood,
@@ -200,7 +201,7 @@ impl Grouping {
         if shadowed.iter().any(|name| self.is_key(name)) {
             return Err(unsupported("shadowed group key"));
         }
-        if self.totals() && (input.rows.is_empty() || filtered) {
+        if self.totals() && (input_open() || input.rows.is_empty() || filtered) {
             return Err(unsupported("grand total over no rows"));
         }
         let mut conditions: Vec<String> = Vec::new();
