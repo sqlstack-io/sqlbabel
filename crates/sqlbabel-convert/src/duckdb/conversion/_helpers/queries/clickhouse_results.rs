@@ -261,7 +261,10 @@ fn operands(
     let window_call = node.get("window_function");
     if window_call.is_some() || is_aggregate(&node) {
         let ((sql, ty), values) = match window_call {
-            Some(payload) => (window(payload, input, log)?, rank_values(payload, input)),
+            Some(payload) => (
+                window(payload, input, log)?,
+                rank_values(payload, input).or(count_values(&payload["this"], input, log)?),
+            ),
             None => (
                 aggregate(&node, input, log, "")?,
                 count_values(&node, input, log)?,
