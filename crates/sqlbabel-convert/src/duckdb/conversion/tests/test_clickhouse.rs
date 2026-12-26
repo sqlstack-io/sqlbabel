@@ -25,6 +25,16 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: " QUALIFY toBool((CAST((toInt64(row_number() OVER (PARTITION BY `src`.`g` ORDER BY `src`.`x` DESC NULLS LAST))) AS Nullable(Decimal(18, 0))) = CAST('1' AS Nullable(Decimal(1, 0))))) ORDER BY `src`.`g` ASC NULLS LAST",
         },
         ConvertTestCase {
+            description: "a ROLLUP is written out as grouping sets, the grand total kept by a HAVING no group fails, and the grouping bit orders subtotals apart from detail rows",
+            query: "WITH t(i,g) AS (VALUES (1,'a'),(2,'b'),(3,'a')) SELECT g, grouping_id(g) AS m, count(*) AS n FROM t GROUP BY ROLLUP(g) ORDER BY grouping_id(g), g",
+            expected_sql: " GROUP BY GROUPING SETS ((`src`.`g`), ()) HAVING count() >= 0 ORDER BY `m` ASC NULLS LAST, `src`.`g` ASC NULLS LAST SETTINGS group_by_use_nulls = 1, force_grouping_standard_compatibility = 1",
+        },
+        ConvertTestCase {
+            description: "ORDER BY positions read the input columns their items name, and keys that each tie order the rows together",
+            query: "WITH t(i,g,x) AS (VALUES (1,'p',2),(2,'p',1),(3,'a',2)) SELECT g, x FROM t ORDER BY 1, 2",
+            expected_sql: " ORDER BY `src`.`g` ASC NULLS LAST, `src`.`x` ASC NULLS LAST",
+        },
+        ConvertTestCase {
             description: "a computed DECIMAL widened at its scale keeps every value",
             query: "WITH t(i,x) AS (VALUES (1,1.25::DECIMAL(10,2)),(2,-3.5::DECIMAL(10,2))) SELECT CAST(ceil(x) AS DECIMAL(11,0)) AS r FROM t ORDER BY i",
             expected_sql: "CAST(CAST(ceil(`src`.`x`) AS Nullable(Decimal(10, 0))) AS Nullable(Decimal(11, 0))) AS `r`",
@@ -814,8 +824,23 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             expected_reason: "regular expression",
         },
         RefuseTestCase {
-            description: "a sum of DECIMAL(38, 2), which can overflow Decimal128 where DuckDB's sum raises",
-            query: "WITH t(x) AS (VALUES (CAST(1 AS DECIMAL(38,2)))) SELECT sum(x) AS r FROM t",
+            description: "a grand total a WHERE may leave without rows, where DuckDB still returns a row and ClickHouse may not",
+            query: "WITH t(i,g) AS (VALUES (1,'a'),(2,'b')) SELECT g, count(*) AS n FROM t WHERE i > 2 GROUP BY ROLLUP(g) ORDER BY grouping_id(g), g",
+            expected_reason: "grand total over no rows",
+        },
+        RefuseTestCase {
+            description: "a ROLLUP ordered by its key alone, whose grand total ties a detail row with a NULL key",
+            query: "WITH t(i,g) AS (VALUES (1,'a'),(2,NULL)) SELECT g, count(*) AS n FROM t GROUP BY ROLLUP(g) ORDER BY g",
+            expected_reason: "order_by",
+        },
+        RefuseTestCase {
+            description: "an ORDER BY position naming a computed item, which no input column orders",
+            query: "WITH t(i,s) AS (VALUES (1,'a'),(2,'b')) SELECT upper(s) AS u FROM t ORDER BY 1",
+            expected_reason: "position",
+        },
+        RefuseTestCase {
+            description: "a sum of DECIMAL(38, 2) values whose magnitudes reach 38 digits, which can overflow Decimal128 where DuckDB's sum raises",
+            query: "WITH t(x) AS (VALUES (CAST(999999999999999999999999999999999999.99 AS DECIMAL(38,2))), (CAST(0.01 AS DECIMAL(38,2)))) SELECT sum(x) AS r FROM t",
             expected_reason: "sum",
         },
         RefuseTestCase {

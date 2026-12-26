@@ -7,10 +7,10 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::temporal::naive_instant;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
-    Input, column_of, literal, order_key, predicate, quoted, scalar, temporal_text, typed,
-    unsupported,
+    Input, column_of, literal, predicate, quoted, scalar, temporal_text, typed, unsupported,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_bits::bit_aggregate;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_orders::order_key;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, list, node_kind, refused, understood,
 };
@@ -295,7 +295,7 @@ pub(crate) fn aggregate(
                 DuckdbType::Hugeint,
             )),
             DuckdbType::Decimal { precision, scale }
-                if *precision <= CLICKHOUSE_DECIMAL_PRECISION =>
+                if *precision <= CLICKHOUSE_DECIMAL_PRECISION || bounded_sum(arg, input, log) =>
             {
                 Ok((
                     format!("sumOrNull(toDecimal128({sql}, {scale})){over}"),
@@ -309,6 +309,19 @@ pub(crate) fn aggregate(
         },
         _ => Err(unsupported(name)),
     }
+}
+
+/// Whether the DECIMAL values `arg` reads add up, by magnitude, to fewer than 38 digits, so no sum of any of them overflows ClickHouse's Decimal128 or DuckDB's DECIMAL(38).
+fn bounded_sum(arg: &Value, input: &Input, log: &ProvenanceLog) -> bool {
+    let Ok(values) = input.values(arg, log) else {
+        return false;
+    };
+    let total = values.iter().try_fold(0_i128, |total, value| match value {
+        Constant::Decimal(n) => total.checked_add(n.checked_abs()?),
+        Constant::Null => Some(total),
+        _ => None,
+    });
+    total.is_some_and(|total| total < 10_i128.pow(38))
 }
 
 /// Whether both engines compare and order values of `ty` alike; DOUBLE is left out, since ClickHouse hashes -0 and 0 apart where DuckDB counts them once.

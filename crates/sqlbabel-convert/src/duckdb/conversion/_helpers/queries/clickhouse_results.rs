@@ -10,6 +10,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
 use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
     aggregate, is_aggregate, window,
 };
+use crate::duckdb::conversion::_helpers::queries::clickhouse_grouping::Grouping;
 use crate::duckdb::conversion::_helpers::support::scope::Scope;
 use crate::duckdb::conversion::_helpers::support::tree::{field, list, node_kind};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
@@ -31,22 +32,21 @@ struct Operand {
     values: Option<Vec<Constant>>,
 }
 
-/// A projected item other than a bare aggregate or window call, as `scalar` converts it, or else, ungrouped and holding aggregates or window calls but not both, with each result read alone; with how many aggregate items it is.
+/// A projected item other than a bare aggregate or window call, as `scalar` converts it, or else, holding aggregates or, ungrouped, window calls but not both, with each result read alone; with how many aggregate items it is. A grouped item reads no column but its keys outside aggregates.
 pub(crate) fn projected(
     value: &Value,
-    key: Option<&String>,
+    group: Option<&Grouping>,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType, usize), Refusal> {
-    if let Some(key) = key
-        && &column_of(value, &input.scope, unsupported)?.0 != key
-    {
+    if group.is_some_and(|group| !group.reads_keys(value, &input.scope)) {
         return Err(unsupported("group_by"));
     }
     let aggregates = holds_aggregate(value);
+    let windows = holds_window(value);
     match scalar(value, input, log) {
         Ok((sql, ty)) => Ok((sql, ty, 0)),
-        Err(_) if key.is_none() && aggregates != holds_window(value) => {
+        Err(_) if aggregates != windows && (group.is_none() || !windows) => {
             let (sql, ty) = result_expression(value, input, log)?;
             Ok((sql, ty, usize::from(aggregates)))
         }
@@ -124,7 +124,7 @@ fn holds_window(node: &Value) -> bool {
 }
 
 /// Whether `node` holds an aggregate of the input outside any window call or subquery.
-fn holds_aggregate(node: &Value) -> bool {
+pub(crate) fn holds_aggregate(node: &Value) -> bool {
     if is_aggregate(node) {
         return true;
     }
