@@ -43,6 +43,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
     numeric_operator, wider,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_raises::{case, guarded_read};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_results::projected;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_stars::written_out;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_steps::{
@@ -60,6 +61,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_times::{
 };
 use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::guard_tests::guarded_value;
+use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Limits, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -323,6 +325,9 @@ impl Input {
                 .ok_or_else(|| unsupported("literal"))?;
             return Ok(vec![value; self.rows.len().max(1)]);
         }
+        if input_open() {
+            return Err(unsupported("column"));
+        }
         if struct_read(node, self) {
             return self.fields(node);
         }
@@ -337,30 +342,6 @@ impl Input {
             .iter()
             .map(|row| row[i].constant.clone().ok_or_else(|| unsupported("column")))
             .collect()
-    }
-
-    /// Each row's value of the STRUCT field `x.a` names, matched ignoring case as DuckDB does.
-    fn fields(&self, node: &Value) -> Result<Vec<Constant>, Refusal> {
-        let record = identifier(&node["column"]["table"])?;
-        let name = identifier(&node["column"]["name"])?;
-        let i = self
-            .scope
-            .columns
-            .iter()
-            .position(|(c, _)| c.eq_ignore_ascii_case(&record))
-            .ok_or_else(|| unsupported("struct"))?;
-        let mut values: Vec<Constant> = Vec::new();
-        for row in &self.rows {
-            let Some(Constant::Struct(known)) = &row[i].constant else {
-                return Err(unsupported("struct"));
-            };
-            let Some((_, _, value)) = known.iter().find(|(n, _, _)| n.eq_ignore_ascii_case(&name))
-            else {
-                return Err(unsupported("struct field"));
-            };
-            values.push(value.clone());
-        }
-        Ok(values)
     }
 }
 
@@ -1839,12 +1820,9 @@ fn projection(
         } else if key.is_none() && is_row(value) {
             row_tuple(value, input, log)?
         } else {
-            if let Some(key) = key
-                && &column_of(value, &input.scope, unsupported)?.0 != key
-            {
-                return Err(unsupported("group_by"));
-            }
-            scalar(value, input, log)?
+            let (sql, ty, counted) = projected(value, key, input, log)?;
+            aggregates += counted;
+            (sql, ty)
         };
         if ty == DuckdbType::Bit {
             return Err(unsupported("BIT result"));

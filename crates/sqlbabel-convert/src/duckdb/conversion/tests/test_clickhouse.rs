@@ -1,11 +1,15 @@
 //! Typed closed queries keep column names, cardinality and a deterministic LIMIT.
 
+use crate::duckdb::analysis::main::analyze::analyze;
 use crate::duckdb::analysis::main::analyze_clickhouse::analyze_clickhouse;
 use crate::duckdb::analysis::main::analyze_clickhouse_effect::analyze_clickhouse_effect;
+use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::analysis::main::analyze_project::analyze_project;
+use crate::duckdb::conversion::main::open_input::open_input;
 use crate::duckdb::conversion::models::DuckdbOptions;
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, EffectRefuseTestCase, EffectTestCase, RefuseTestCase, StepCallTestCase,
+    ConvertTestCase, EffectRefuseTestCase, EffectTestCase, OpenInputTestCase, RefuseTestCase,
+    StepCallTestCase,
 };
 use serde_json::Map;
 use sqlbabel_syntax::tokens::models::Dialect;
@@ -19,6 +23,21 @@ const EFFECT_SETUP: [&str; 2] = [
 #[test]
 fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
     let test_cases = [
+        ConvertTestCase {
+            description: "an expression over a count reads the count alone, then the expression over its result",
+            query: "WITH t(i,x) AS (VALUES (1,10),(2,20)) SELECT count(*) * 100 AS r FROM t",
+            expected_sql: "SELECT CAST(multiply((toInt64(count(*))), CAST(100 AS Nullable(Int32))) AS Nullable(Int64)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a count of a CASE whose every branch is a value counts the rows where some WHEN holds",
+            query: "WITH t(i,s) AS (VALUES (1,'a'),(2,'b')) SELECT count(CASE WHEN s = 'a' THEN 1 END) AS r FROM t",
+            expected_sql: "toInt64(countIf((((`src`.`s` = CAST('a' AS Nullable(String)))))))",
+        },
+        ConvertTestCase {
+            description: "lag with a column default reads the default on the current row, as both engines do",
+            query: "WITH t(i,x,d) AS (VALUES (1,10,100),(2,20,200)) SELECT lag(x, 1, d) OVER (ORDER BY i) AS r FROM t ORDER BY i",
+            expected_sql: "lagInFrame(`src`.`x`, 1, `src`.`d`) OVER (ORDER BY `src`.`i` ASC NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)",
+        },
         ConvertTestCase {
             description: "min of DOUBLE values holding NaN skips the NaN, which DuckDB orders above every value and ClickHouse keeps when it meets it first",
             query: "WITH t(i,x) AS (VALUES (1,'nan'::DOUBLE),(2,'-inf'::DOUBLE)) SELECT min(x) AS r FROM t",
@@ -358,6 +377,26 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
 #[test]
 fn given_unproven_inputs_when_converting_then_refuse() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a cast that can fail on a sum's value refuses, since the writer knows no aggregate's value",
+            query: "WITH t(i,x) AS (VALUES (1,10),(2,20)) SELECT CAST(sum(x) AS DECIMAL(2,0)) AS r FROM t",
+            expected_reason: "column",
+        },
+        RefuseTestCase {
+            description: "the max of a computed DOUBLE refuses, since it may meet zeros of both signs, of which DuckDB returns either",
+            query: "WITH t(i,x,y) AS (VALUES (1,0.0::DOUBLE,1.0::DOUBLE),(2,0.0::DOUBLE,-1.0::DOUBLE),(3,1.0::DOUBLE,-5.0::DOUBLE)) SELECT max(x * y) AS r FROM t",
+            expected_reason: "either signed zero",
+        },
+        RefuseTestCase {
+            description: "an expression over results whose text holds a result's column name refuses, since that name is replaced by the result's SQL",
+            query: "WITH t(i,x) AS (VALUES (1,10),(2,20)) SELECT count(*) || '`__sqlbabel_result_0`' AS r FROM t",
+            expected_reason: "aggregate values",
+        },
+        RefuseTestCase {
+            description: "a count's value is any number up to its rows, so dividing by it refuses where zero rows remain possible",
+            query: "WITH t(i,x) AS (VALUES (1,10),(2,20)) SELECT 7 // count(*) AS r FROM t WHERE x > 50",
+            expected_reason: "integer division",
+        },
         RefuseTestCase {
             description: "DuckDB casts a UNION ALL column after unifying its types, which casting each cell would skip",
             query: r#"WITH "INPUT" AS (SELECT * REPLACE (CAST("X" AS VARCHAR) AS "X") FROM (SELECT 1 AS "ORDINAL", 1 AS "X" UNION ALL SELECT 2, 0.5)) SELECT "INPUT"."X" AS "X" FROM "INPUT" ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST"#,
@@ -1074,6 +1113,69 @@ fn given_step_calls_when_converting_then_only_those_a_site_table_placed_are_lowe
         assert!(
             outcome.contains(test_case.expected_mention),
             "{}: {outcome}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_open_input_when_converting_then_no_writer_reads_the_fixture_rows() {
+    let test_cases = [
+        OpenInputTestCase {
+            description: "Databricks reads no literal value",
+            convert: |sql| analyze_databricks(sql).map(|c| c.sql),
+            query: "WITH t AS (SELECT 0.5::DECIMAL(4,1) AS x) SELECT cos(x::DOUBLE) AS r FROM t",
+            expected_ending: None,
+        },
+        OpenInputTestCase {
+            description: "Databricks narrows no nanosecond column because its rows are whole microseconds",
+            convert: |sql| analyze_databricks(sql).map(|c| c.sql),
+            query: "WITH \"INPUT\" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS \"ORDINAL\", \
+                    CAST('2000-01-01' AS DATE) AS \"D\", \
+                    CAST('2000-01-01 00:00:00' AS TIMESTAMP_NS) AS \"T\") \
+                    SELECT (\"INPUT\".\"D\" = CAST('2000-01-01' AS DATE)) AS \"B\", \
+                    (\"INPUT\".\"T\" = CAST('2000-01-01' AS TIMESTAMP_NS)) AS \"E\" \
+                    FROM \"INPUT\" ORDER BY \"INPUT\".\"ORDINAL\" ASC NULLS LAST",
+            expected_ending: None,
+        },
+        OpenInputTestCase {
+            description: "ClickHouse bounds no sum by its operands' values",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t AS (SELECT 1 AS x) SELECT x + 1 AS r FROM t",
+            expected_ending: None,
+        },
+        OpenInputTestCase {
+            description: "BigQuery knows no key is never NULL",
+            convert: |sql| analyze(sql, DuckdbOptions::default()).map(|c| c.sql),
+            query: "WITH t AS (SELECT 2 AS x UNION ALL SELECT 1) SELECT x FROM t ORDER BY x",
+            expected_ending: Some("ORDER BY x NULLS LAST"),
+        },
+    ];
+    for test_case in test_cases {
+        let fixture = (test_case.convert)(test_case.query);
+        let opened = open_input(|| (test_case.convert)(test_case.query));
+        assert!(
+            fixture.is_ok(),
+            "{}: converts on the fixture",
+            test_case.description
+        );
+        assert_eq!(
+            opened.is_ok(),
+            test_case.expected_ending.is_some(),
+            "{}: {opened:?}",
+            test_case.description
+        );
+        assert!(
+            test_case
+                .expected_ending
+                .is_none_or(|ending| opened.as_ref().is_ok_and(|sql| sql.ends_with(ending))),
+            "{}: {opened:?}",
+            test_case.description
+        );
+        assert_eq!(
+            (test_case.convert)(test_case.query),
+            fixture,
+            "{}: open input ends with its conversion",
             test_case.description
         );
     }

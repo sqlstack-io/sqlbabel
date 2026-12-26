@@ -707,6 +707,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "error('argument rejected: Invalid time zone: PST')",
         },
         ConvertTestCase {
+            description: "a multibyte character across the compact offset split keeps the invalid zone error",
+            query: "SELECT DATETIME(TIMESTAMP '2016-07-30 12:00:00+00', '+😀') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('argument rejected: Invalid time zone: +😀')",
+        },
+        ConvertTestCase {
             description: "a compact offset of three digits reads as hours and one minute digit",
             query: "SELECT TIMESTAMP '2016-07-30 12:34:56+055' AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56+05:05' AS \"r\"",

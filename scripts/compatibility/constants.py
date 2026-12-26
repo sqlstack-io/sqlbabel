@@ -14,6 +14,17 @@ STEPS: str = "steps"
 STEP_PROOF_RECEIPT: str = "receipt.json"
 STEP_SITES: str = "sites.jsonl"
 STEP_REFUSALS: str = "refusals.toml"
+STEP_DEFINITIONS: str = "crates/sqlbabel-blocks/src/steps/_helpers"
+STEP_LITERAL: str = ": Step = Step {"
+BLOCK_SOURCES: str = "crates/sqlbabel-blocks/src"
+STEP_ID: str = r'\bid:\s*"([^"]+)"(?:(?!\bid:\s*").)*?\bblock:\s*([A-Z][A-Z0-9_]*)\b'
+BLOCK_ID: str = r'\bpub const ([A-Z][A-Z0-9_]*): &str = "(duckdb\.[a-z0-9_]+)";'
+SPELLING_BLOCKS: frozenset[str] = frozenset(
+    {"duckdb.type", "duckdb.quoted_identifier", "duckdb.string_literal"}
+)
+NATIVE: str = "native"
+STEPPED: str = "stepped"
+EMULATED: str = "emulated"
 SYNTAX_FORMAT: str = "sqlbabel-syntax-coverage-snapshot/1"
 RESULTS_FORMAT: str = "sqlbabel-translation-results/1"
 EXTERNAL_RECEIPT: str = "convert/snowflake/external_tables/receipts/observations.json"
@@ -542,6 +553,10 @@ DUCKDB_RAISED: str = (
 DUCKDB_ERRORS: tuple[tuple[str, str], ...] = (
     (r"Invalid Input Error: Division by zero in expression ", "22012"),
     (r"Conversion Error: Casting value .* failed: value is out of range", "22003"),
+    (
+        r"Conversion Error: Type \S+ with value .* can't be cast because the value is out of range",
+        "22003",
+    ),
     (r"Out of Range Error: Overflow in ", "22003"),
     (r"Conversion Error: Could not convert string '.*' to ", "22018"),
 )

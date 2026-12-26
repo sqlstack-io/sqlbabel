@@ -43,6 +43,7 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteArrayTestCase,
     RouteCellRefusalTestCase,
     RouteCellTestCase,
+    RouteCreditTestCase,
     RouteDifferenceTestCase,
     RouteErroredSiteTestCase,
     RouteErrorTestCase,
@@ -1023,7 +1024,11 @@ def test_given_reviewed_difference_when_replayed_then_only_exact_opt_in_rows_are
     key: str = difference_key(
         row=row, link=link, receipt={"metadata_sha256": "b"}, middle="a", observed="reader_mismatch"
     )
-    monkeypatch.setitem(_reviews(), "example", {"sha256": key, "warning": "rounding"})
+    reviews: list[Row] = [
+        {"sha256": "another program", "warning": "another program's difference"},
+        {"sha256": key, "warning": "rounding"},
+    ]
+    monkeypatch.setitem(_reviews(), "example", reviews)
     warning: str | None = reviewed_warning(
         row=row,
         link=link,
@@ -1116,6 +1121,15 @@ RAISED_READER: str = f"SELECT CAST('{RAISED}' AS INTEGER)"
             "22003",
             "[NUMERIC_VALUE_OUT_OF_RANGE] 99999.99 cannot be represented. SQLSTATE: 22003",
             "SELECT CAST(99999.99 AS DECIMAL(5,2))",
+            "matching_error",
+            "22003",
+        ),
+        RouteErrorTestCase(
+            "an integer cast out of range, as DuckDB 2.0.1 spells it",
+            "databricks",
+            "22003",
+            "[NUMERIC_VALUE_OUT_OF_RANGE] -9007199254740993 cannot be represented. SQLSTATE: 22003",
+            "SELECT CAST(CAST(-9007199254740993 AS BIGINT) AS INTEGER)",
             "matching_error",
             "22003",
         ),
@@ -2124,3 +2138,60 @@ def test_given_step_sites_when_composing_then_only_forms_using_proven_steps_are_
     assert tuple(form.get("unproven_steps", ())) == test_case.expected_unproven, (
         test_case.description
     )
+
+
+SPELLING: tuple[str, ...] = ("duckdb.quoted_identifier", "duckdb.type")
+DIVIDE: tuple[str, ...] = ("s.divide(number(10,2),number(5,0))",)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteCreditTestCase("only DuckDB spelling", (SPELLING, ()), ((), ()), "native"),
+        RouteCreditTestCase(
+            "a typed step call carries its block",
+            (("duckdb.exact_decimal_divide", *SPELLING), DIVIDE),
+            ((), ()),
+            "stepped",
+        ),
+        RouteCreditTestCase(
+            "a step's block without the case calling it",
+            (("duckdb.exact_decimal_divide",), ()),
+            ((), ()),
+            "emulated",
+        ),
+        RouteCreditTestCase(
+            "one linked case still emulates",
+            (("duckdb.exact_decimal_divide",), DIVIDE),
+            (("duckdb.cast",), ()),
+            "emulated",
+        ),
+        RouteCreditTestCase(
+            "a block beside the stepped one",
+            (("duckdb.exact_decimal_divide", "duckdb.list_median"), DIVIDE),
+            ((), ()),
+            "emulated",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_case_blocks_when_composing_then_forms_say_whether_steps_carry_their_meaning(
+    test_case: RouteCreditTestCase,
+) -> None:
+    index: Row = {
+        "catalogue": [{"id": "f", "state": "matching", "statements": 2}],
+        "states": {},
+        "forms": {"a": ["f"], "b": ["f"]},
+        "obligations": [],
+    }
+    cases: dict[str, Row] = {
+        ref: {"reason": "rows", "blocks": list(blocks), "steps": list(steps)}
+        for ref, (blocks, steps) in (("a", test_case.first), ("b", test_case.second))
+    }
+    form: Row = route_forms(
+        index=index,
+        cases=cases,
+        proven=frozenset(DIVIDE),
+        blocks={"s.divide": "duckdb.exact_decimal_divide"},
+    )["f"]
+    assert form["credit"] == test_case.expected_credit, test_case.description

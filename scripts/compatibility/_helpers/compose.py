@@ -9,7 +9,7 @@ from pathlib import Path
 
 import duckdb
 
-from scripts.compatibility._helpers.inputs import pinned_snapshot, proven_steps
+from scripts.compatibility._helpers.inputs import pinned_snapshot, proven_steps, step_blocks
 from scripts.compatibility._helpers.receipts import (
     backfill,
     control_receipt,
@@ -664,7 +664,7 @@ def _effect_link(
     return bound, replay_effect(row=row, program=program, receipt=effects[key], results=results)
 
 
-def compose(*, directory: Path, root: Path, target: str) -> Row:
+def compose(*, directory: Path, root: Path, target: str, open_input: bool = False) -> Row:
     pin: Row = tomllib.loads(Path("evidence.toml").read_text())["pins"][SNOWFLAKE]
     results: Path = pinned_snapshot(dialect=SNOWFLAKE, pin=pin) / "convert/snowflake/results"
     links: Path = directory / "reader-links.json"
@@ -696,7 +696,9 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         pins=tomllib.loads(Path("evidence.toml").read_text())["pins"], target=target
     )
     setups: dict[tuple[str, str], Row] = (
-        setup_programs(contracts=directory / "reader-contracts.jsonl", target=target)
+        setup_programs(
+            contracts=directory / "reader-contracts.jsonl", target=target, open_input=open_input
+        )
         if target in (DATABRICKS, CLICKHOUSE)
         else {}
     )
@@ -709,11 +711,13 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         (directory / f"writer-{target}.jsonl").open() as stream,
     ):
         for row, line in zip(rows, stream, strict=True):
-            link: Row = json.loads(line)
-            expected: Row = writer_link(row=row, writer=writer, receipts=hashes)
+            expected: Row = writer_link(
+                row=row, writer=writer, receipts=hashes, open_input=open_input
+            )
             expected = attach_supplements(link=expected, extra=extra)
-            if row["pin"] != pin or link != expected:
+            if row["pin"] != pin or (not open_input and json.loads(line) != expected):
                 raise InputMismatch(f"stale route: {row['ref']}")
+            link: Row = expected
             identity: tuple[str, str] = row["mode"], row["ref"]
             if identity in setups and not row["effect"]:
                 link = {
@@ -801,6 +805,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                 "metadata_sha256": link.get("metadata_sha256"),
                 "refusals": link.get("program", {}).get("refusals", []),
                 **({"steps": sorted(steps)} if (steps := row["conversion"].get("steps")) else {}),
+                "blocks": row["conversion"].get("provenance", {}).get("building_blocks", []),
             }
     report: Row = {
         "method": "composed",
@@ -815,10 +820,27 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         "history": history_diff(root=root, target=target, keys=set(receipts), cases=cases),
         **_mode_reports(root=root, target=target, index=index, cases=cases, programs=programs),
     }
-    report["sample"] = route_sample(
-        report=report, index=index, directory=directory, source_results=results
+    report["sample"] = (
+        None
+        if open_input
+        else route_sample(report=report, index=index, directory=directory, source_results=results)
     )
     return report
+
+
+def open_input_report(*, report: Row, opened: Row) -> Row:
+    """Return the open-input run's summary, credited forms, mismatches and test-input-only forms."""
+    modes: Row = {
+        mode: {
+            "candidates": opened[mode]["candidates"],
+            "mismatches": opened[mode]["mismatches"],
+            "test_input_only": sorted(
+                set(report[mode]["candidates"]) - set(opened[mode]["candidates"])
+            ),
+        }
+        for mode in ("default", ALLOWED)
+    }
+    return {"summary": opened["summary"], **modes}
 
 
 def _mode_reports(
@@ -832,11 +854,16 @@ def _mode_reports(
     report: Row = {}
     pins: Row = tomllib.loads(Path("evidence.toml").read_text())["pins"]
     proven: frozenset[str] = proven_steps(pins=pins, target=target)
+    blocks: dict[str, str] = step_blocks()
     candidates: dict[str, set[str]] = {}
+    credit: dict[str, Counter[str]] = {}
     for mode in ("default", ALLOWED):
         current: dict[str, Row] = {ref: r for (m, ref), r in cases.items() if m == mode}
-        forms: dict[str, Row] = route_forms(index=index, cases=current, proven=proven)
+        forms: dict[str, Row] = route_forms(
+            index=index, cases=current, proven=proven, blocks=blocks
+        )
         candidates[mode] = {f for f, item in forms.items() if item["state"] == CANDIDATE}
+        credit[mode] = Counter(forms[f]["credit"] for f in candidates[mode])
         report[mode] = {
             "counts": Counter(r["reason"] for r in current.values()),
             "known_differences": {
@@ -870,6 +897,7 @@ def _mode_reports(
             "matching_errors": report[mode]["counts"][MATCHING_ERROR],
             "known_differences": len(report[mode]["known_differences"]),
             "mismatches": len(report[mode]["mismatches"]),
+            "credit": dict(credit[mode]),
         }
         for mode, keys in candidates.items()
     }

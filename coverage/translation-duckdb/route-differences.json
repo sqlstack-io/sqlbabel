@@ -1,58 +1,102 @@
 {
-  "aggregate/aggregates_batch2.toml#any_value_null_beside_value": {
-    "sha256": "c70f4ad28c1bfd77e0ab3312bdb37d8966f4c87907ad3724785153ea27a1efd0",
-    "warning": "ANY_VALUE of a group holding NULL and 'open' returns NULL in Snowflake and 'open' in DuckDB and ClickHouse; both are values of the group."
-  },
-  "aggregate/next_swathe_aggregates.toml#sum_float_grouped": {
-    "sha256": "799aafea9ce473865309b417e81988c18a173c76efb1c1893f64554c77decd06",
-    "warning": "Grouped FLOAT SUM returns 0.6000000000000001 instead of 0.6 in DuckDB and BigQuery."
-  },
-  "aggregate/next_swathe_aggregates.toml#sum_float_window": {
-    "sha256": "beeda9677e48b7cf6f8db67d11feee673db09b0920b0287a363f5a6a8d4900fd",
-    "warning": "Windowed FLOAT SUM rounds 0.6 to 0.6000000000000001 in DuckDB."
-  },
-  "generated/hazards/named_aggregates__aggregate.toml#fn_any_value_group_null_beside_value": {
-    "sha256": "b1ba335d0e865c09ae2db8a79d64ad6fdd3b543405375838eab09fd2705b2e65",
-    "warning": "ANY_VALUE of a group holding NULL and 1 returns NULL in Snowflake and 1 in DuckDB and ClickHouse; both are values of the group."
-  },
-  "generated/hazards/sum_float__window.toml#node_window_function_1_0_float_large_integers": {
-    "sha256": "12d12c54fdcd8fcd4deb9df0e2d14bc937ec8d6fae78c9081bf984bfb3d5c26a",
-    "warning": "BigQuery FLOAT SUM over large integers returns 28014398509481988 instead of 28014398509481984."
-  },
-  "relational/alias_resolution.toml#order_by_bare_alias_shadows_column": {
-    "sha256": "f10554075110cfbf0e5e60b480d5b9cd50bd751935a0b6c484591a58b555b462",
-    "warning": "Values agree, but BigQuery NUMERIC has different precision or scale."
-  },
-  "relational/alias_resolution.toml#qualify_alias_shadows_column": {
-    "sha256": "1890a88f30ea44f0202485a7d2aab5bc48f6982c2847f2f0d689c944f97b4f24",
-    "warning": "Values agree, but BigQuery NUMERIC has different precision or scale."
-  },
-  "relational/alias_resolution.toml#qualify_filter_alias_shadows_column": {
-    "sha256": "68a291c9c0d4c660e9be5308bb77361bc6f90631ab8d772efd57901cbc523b46",
-    "warning": "Values agree, but BigQuery NUMERIC has different precision or scale."
-  },
-  "translation/functions/avg.avg.toml#t003_float": {
-    "sha256": "63fe55d7d0481b7375dcf1887ca0ca177ca41b0033942a6d533f136f21586bbe",
-    "warning": "FLOAT AVG returns 0.19999999999999998 in Snowflake, 0.20000000000000004 in DuckDB and 0.2 in BigQuery."
-  },
-  "translation/functions/cbrt.toml#t001_float": {
-    "sha256": "31a3b962b20f5e7dbf1da3d19423bea7c515b2ccd99427c6f6d7d1765d5d3c97",
-    "warning": "BigQuery rounds CBRT(27) to 3 instead of 3.0000000000000004."
-  },
-  "translation/functions/cbrt.toml#t002_fixed": {
-    "sha256": "27704b11fd7051a68e287e095957b0b4755b927de375ad57667d2e934c5d7475",
-    "warning": "BigQuery rounds CBRT(-27) to -3 instead of -3.0000000000000004."
-  },
-  "translation/functions/covar-pop.covar-pop.toml#t007_decimal": {
-    "sha256": "ebacbc6ff05d3476c2c50a4862bd2aef92227201c925902ea0fe502ccc6ffe9e",
-    "warning": "COVAR_POP returns 0.23749999999999996 instead of 0.23749999999999835 in DuckDB and BigQuery."
-  },
-  "translation/functions/covar-samp.covar-samp.toml#t007_decimal": {
-    "sha256": "34fbc54c9f86579c7bbb10f8242dd55e739d955d99548ca787c425627c7253bd",
-    "warning": "COVAR_SAMP returns 0.35624999999999996 instead of 0.3562499999999975 in DuckDB and BigQuery."
-  },
-  "window/value_frames.toml#running_float_sum_frames": {
-    "sha256": "5a54de171333d90e2ed9a7a872472489f059fa09e3bbdbd05b7e89a305f4cf7c",
-    "warning": "FLOAT cancellation changes a sliding sum from -0.3 to 0 in DuckDB and 1 in BigQuery. BigQuery also returns 2.3 instead of 0.7 for the whole partition."
-  }
+  "aggregate/aggregates_batch2.toml#any_value_null_beside_value": [
+    {
+      "sha256": "c70f4ad28c1bfd77e0ab3312bdb37d8966f4c87907ad3724785153ea27a1efd0",
+      "warning": "ANY_VALUE of a group holding NULL and 'open' returns NULL in Snowflake and 'open' in DuckDB and ClickHouse; both are values of the group."
+    }
+  ],
+  "aggregate/next_swathe_aggregates.toml#sum_float_grouped": [
+    {
+      "sha256": "799aafea9ce473865309b417e81988c18a173c76efb1c1893f64554c77decd06",
+      "warning": "Grouped FLOAT SUM returns 0.6000000000000001 instead of 0.6 in DuckDB and BigQuery."
+    },
+    {
+      "sha256": "facf8d1ae9b86aa0323041bf111faa4abd4d8be832f35f9c822f70675e2c24f2",
+      "warning": "Grouped FLOAT SUM returns 0.6000000000000001 instead of 0.6 in DuckDB and BigQuery."
+    }
+  ],
+  "aggregate/next_swathe_aggregates.toml#sum_float_window": [
+    {
+      "sha256": "beeda9677e48b7cf6f8db67d11feee673db09b0920b0287a363f5a6a8d4900fd",
+      "warning": "Windowed FLOAT SUM rounds 0.6 to 0.6000000000000001 in DuckDB."
+    }
+  ],
+  "generated/hazards/named_aggregates__aggregate.toml#fn_any_value_group_null_beside_value": [
+    {
+      "sha256": "b1ba335d0e865c09ae2db8a79d64ad6fdd3b543405375838eab09fd2705b2e65",
+      "warning": "ANY_VALUE of a group holding NULL and 1 returns NULL in Snowflake and 1 in DuckDB and ClickHouse; both are values of the group."
+    }
+  ],
+  "generated/hazards/sum_float__window.toml#node_window_function_1_0_float_large_integers": [
+    {
+      "sha256": "12d12c54fdcd8fcd4deb9df0e2d14bc937ec8d6fae78c9081bf984bfb3d5c26a",
+      "warning": "BigQuery FLOAT SUM over large integers returns 28014398509481988 instead of 28014398509481984."
+    },
+    {
+      "sha256": "66d0fef9e77b219cf28c6bcda6cbe74b51253e12abe874d62f56b5208cb30bb0",
+      "warning": "BigQuery FLOAT SUM over large integers returns 28014398509481988 instead of 28014398509481984."
+    }
+  ],
+  "relational/alias_resolution.toml#order_by_bare_alias_shadows_column": [
+    {
+      "sha256": "f10554075110cfbf0e5e60b480d5b9cd50bd751935a0b6c484591a58b555b462",
+      "warning": "Values agree, but BigQuery NUMERIC has different precision or scale."
+    }
+  ],
+  "relational/alias_resolution.toml#qualify_alias_shadows_column": [
+    {
+      "sha256": "1890a88f30ea44f0202485a7d2aab5bc48f6982c2847f2f0d689c944f97b4f24",
+      "warning": "Values agree, but BigQuery NUMERIC has different precision or scale."
+    }
+  ],
+  "relational/alias_resolution.toml#qualify_filter_alias_shadows_column": [
+    {
+      "sha256": "68a291c9c0d4c660e9be5308bb77361bc6f90631ab8d772efd57901cbc523b46",
+      "warning": "Values agree, but BigQuery NUMERIC has different precision or scale."
+    }
+  ],
+  "translation/functions/avg.avg.toml#t003_float": [
+    {
+      "sha256": "63fe55d7d0481b7375dcf1887ca0ca177ca41b0033942a6d533f136f21586bbe",
+      "warning": "FLOAT AVG returns 0.19999999999999998 in Snowflake, 0.20000000000000004 in DuckDB and 0.2 in BigQuery."
+    }
+  ],
+  "translation/functions/cbrt.toml#t001_float": [
+    {
+      "sha256": "31a3b962b20f5e7dbf1da3d19423bea7c515b2ccd99427c6f6d7d1765d5d3c97",
+      "warning": "BigQuery rounds CBRT(27) to 3 instead of 3.0000000000000004."
+    },
+    {
+      "sha256": "72ccfcb74c1d8cc2a07637682fac1d12387b546f6d9b4f26f32681f1949c5575",
+      "warning": "BigQuery rounds CBRT(27) to 3 instead of 3.0000000000000004."
+    }
+  ],
+  "translation/functions/cbrt.toml#t002_fixed": [
+    {
+      "sha256": "27704b11fd7051a68e287e095957b0b4755b927de375ad57667d2e934c5d7475",
+      "warning": "BigQuery rounds CBRT(-27) to -3 instead of -3.0000000000000004."
+    },
+    {
+      "sha256": "66f3cda9bce830f64c84ffd5bd5cb2391d31b3b226a7ecb2c5e1a46c112ebb24",
+      "warning": "BigQuery rounds CBRT(-27) to -3 instead of -3.0000000000000004."
+    }
+  ],
+  "translation/functions/covar-pop.covar-pop.toml#t007_decimal": [
+    {
+      "sha256": "ebacbc6ff05d3476c2c50a4862bd2aef92227201c925902ea0fe502ccc6ffe9e",
+      "warning": "COVAR_POP returns 0.23749999999999996 instead of 0.23749999999999835 in DuckDB and BigQuery."
+    }
+  ],
+  "translation/functions/covar-samp.covar-samp.toml#t007_decimal": [
+    {
+      "sha256": "34fbc54c9f86579c7bbb10f8242dd55e739d955d99548ca787c425627c7253bd",
+      "warning": "COVAR_SAMP returns 0.35624999999999996 instead of 0.3562499999999975 in DuckDB and BigQuery."
+    }
+  ],
+  "window/value_frames.toml#running_float_sum_frames": [
+    {
+      "sha256": "5a54de171333d90e2ed9a7a872472489f059fa09e3bbdbd05b7e89a305f4cf7c",
+      "warning": "FLOAT cancellation changes a sliding sum from -0.3 to 0 in DuckDB and 1 in BigQuery. BigQuery also returns 2.3 instead of 0.7 for the whole partition."
+    }
+  ]
 }
