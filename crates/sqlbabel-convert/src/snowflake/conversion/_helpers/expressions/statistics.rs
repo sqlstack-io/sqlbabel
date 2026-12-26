@@ -9,7 +9,9 @@ use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
 use sqlbabel_blocks::floats::main::exact_float_moments::exact_float_moments;
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_diagnostics::classification::models::Construct;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
@@ -181,7 +183,7 @@ pub(crate) fn statistic(
                 let x = (x, as_float(x, (construct, context))?);
                 let y = (y, as_float(y, (construct, context))?);
                 return Ok(Emitted::new(
-                    pair_statistic(x, y, over, name),
+                    pair_statistic(x, y, (name, over), context.log),
                     SnowflakeType::Float,
                 ));
             }
@@ -452,12 +454,12 @@ fn float_covariance(
     ))
 }
 
-/// Complete pairs only. Preserve the recorded order of rounding for each statistic.
+/// Fractional NUMBERs require the original decimal grid test before rounding to FLOAT.
 fn pair_statistic(
     (original_x, x): (&Emitted, String),
     (original_y, y): (&Emitted, String),
-    over: &str,
-    name: &str,
+    (name, over): (&str, &str),
+    log: &ProvenanceLog,
 ) -> String {
     let grid = |original: &Emitted| match original.data_type {
         SnowflakeType::Number { scale: 1, .. } => {
@@ -468,6 +470,17 @@ fn pair_statistic(
         }
         _ => None,
     };
+    if grid(original_x).is_none()
+        && grid(original_y).is_none()
+        && let Ok(sql) = marked(
+            &format!("snowflake.{}", name.to_ascii_lowercase()),
+            &[&x, &y, over],
+            &[],
+            log,
+        )
+    {
+        return sql;
+    }
     let error = raised(&format!("{CORRELATION_RANGE}: inexact pair moments"));
     pair_moments(
         (&x, grid(original_x)),
