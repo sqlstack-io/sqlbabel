@@ -310,6 +310,36 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "CAST('1.23456789012345678' AS Nullable(Decimal(18, 17))) AS `x`",
         },
         ConvertTestCase {
+            description: "a DECIMAL(38, 0) column, Snowflake's default NUMBER, is a ClickHouse Decimal128 of its own type",
+            query: "WITH t(i,x) AS (VALUES (1,CAST(-12345678901234567890123456789 AS DECIMAL(38,0)))) SELECT x AS r FROM t ORDER BY i",
+            expected_sql: "CAST('-12345678901234567890123456789' AS Nullable(Decimal(38, 0))) AS `x`",
+        },
+        ConvertTestCase {
+            description: "a wide DECIMAL compares with an integer exactly where their digits fit DuckDB's 38",
+            query: "WITH t(i,x) AS (VALUES (1,CAST(0 AS DECIMAL(38,0)))) SELECT NOT (round(x) <> 0) AS r FROM t ORDER BY i",
+            expected_sql: "(CAST(round(`src`.`x`, 0) AS Nullable(Decimal(38, 0))) != CAST(0 AS Nullable(Int32)))",
+        },
+        ConvertTestCase {
+            description: "a wide DECIMAL of known values under 2^53 units reads as the DOUBLE DuckDB casts it to",
+            query: "WITH t(i,x) AS (VALUES (1,CAST(1.5 AS DECIMAL(38,10)))) SELECT CAST(x AS DOUBLE) AS r FROM t ORDER BY i",
+            expected_sql: "CAST(toFloat64(`src`.`x`) AS Nullable(Float64)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "the last TIMESTAMP_NS DuckDB holds is a ClickHouse DateTime64(9) of the same nanosecond",
+            query: "WITH t(i,x) AS (VALUES (1,CAST('2262-04-11 23:47:16.854775806' AS TIMESTAMP_NS))) SELECT x AS r FROM t ORDER BY i",
+            expected_sql: "CAST('2262-04-11 23:47:16.854775806' AS Nullable(DateTime64(9, 'UTC'))) AS `x`",
+        },
+        ConvertTestCase {
+            description: "the first instant ClickHouse holds reads its nanoseconds since the epoch",
+            query: "WITH t(i,x) AS (VALUES (1,CAST('1900-01-01 00:00:00' AS TIMESTAMP_NS))) SELECT epoch_ns(x) AS r FROM t ORDER BY i",
+            expected_sql: "toUnixTimestamp64Nano(`src`.`x`)",
+        },
+        ConvertTestCase {
+            description: "a TIME_NS minute reads the microseconds ClickHouse truncates from Time64(9), cast to a DECIMAL that raises past its digits",
+            query: "WITH t(i,x) AS (VALUES (1,CAST('23:59:59.999999999' AS TIME_NS))) SELECT CAST(minute(x) AS DECIMAL(2,0)) AS r FROM t ORDER BY i",
+            expected_sql: "throwIf(abs(toInt128(CAST(toInt64(intDiv(toInt64(CAST(`src`.`x` AS Decimal64(6)) * 1000000), 60000000) % 60) AS Nullable(Int64)))) >= 100",
+        },
+        ConvertTestCase {
             description: "an input whose star casts a column of UNION ALL rows holds each cell cast",
             query: r#"WITH "INPUT" AS (SELECT * REPLACE (CAST("ORDINAL" AS DECIMAL(1,0)) AS "ORDINAL") FROM (SELECT 1 AS "ORDINAL", 'a' AS "G" UNION ALL SELECT 2, NULL)) SELECT "INPUT"."G" AS "G" FROM "INPUT" ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST"#,
             expected_sql: "(SELECT CAST('1' AS Nullable(Decimal(1, 0))) AS `ORDINAL`, CAST('a' AS Nullable(String)) AS `G` UNION ALL SELECT CAST('2' AS Nullable(Decimal(1, 0))) AS `ORDINAL`, CAST(NULL AS Nullable(String)) AS `G`) AS `src` ORDER BY `src`.`ORDINAL` ASC NULLS LAST",
@@ -717,6 +747,61 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "a word boundary the regex crate reads in \\<, which RE2 reads as an angle bracket",
             query: "WITH t(i,s) AS (VALUES (1,'<a')) SELECT regexp_matches(s, '\\<a') AS r FROM t ORDER BY i",
             expected_reason: "regular expression",
+        },
+        RefuseTestCase {
+            description: "a sum of DECIMAL(38, 2), which can overflow Decimal128 where DuckDB's sum raises",
+            query: "WITH t(x) AS (VALUES (CAST(1 AS DECIMAL(38,2)))) SELECT sum(x) AS r FROM t",
+            expected_reason: "sum",
+        },
+        RefuseTestCase {
+            description: "a product of DECIMAL(38, 0) values, past the operand width ClickHouse multiplies as DuckDB does",
+            query: "WITH t(i,x) AS (VALUES (1,CAST(3 AS DECIMAL(38,0)))) SELECT x * x AS r FROM t ORDER BY i",
+            expected_reason: "mul",
+        },
+        RefuseTestCase {
+            description: "an average of DECIMAL(38, 4)",
+            query: "WITH t(x) AS (VALUES (CAST(1 AS DECIMAL(38,4)))) SELECT avg(x) AS r FROM t",
+            expected_reason: "avg",
+        },
+        RefuseTestCase {
+            description: "a round of DECIMAL(38, 2) that drops a digit and can carry",
+            query: "WITH t(i,x) AS (VALUES (1,CAST(1.25 AS DECIMAL(38,2)))) SELECT round(x, 1) AS r FROM t ORDER BY i",
+            expected_reason: "round",
+        },
+        RefuseTestCase {
+            description: "a wide DECIMAL past 2^53 units, which a DOUBLE cannot hold exactly",
+            query: "WITH t(i,x) AS (VALUES (1,CAST(99999999999999999999 AS DECIMAL(38,0)))) SELECT CAST(x AS DOUBLE) AS r FROM t ORDER BY i",
+            expected_reason: "operand",
+        },
+        RefuseTestCase {
+            description: "a DECIMAL with more than 22 places, whose power of ten a DOUBLE cannot hold exactly",
+            query: "WITH t(i,x) AS (VALUES (1,CAST(0.5 AS DECIMAL(38,23)))) SELECT CAST(x AS DOUBLE) AS r FROM t ORDER BY i",
+            expected_reason: "operand",
+        },
+        RefuseTestCase {
+            description: "a DECIMAL(38, 37) beside an integer, which DuckDB compares in DOUBLE",
+            query: "WITH t(i,x) AS (VALUES (1,CAST(0.5 AS DECIMAL(38,37)))) SELECT x < 1 AS r FROM t ORDER BY i",
+            expected_reason: "lt",
+        },
+        RefuseTestCase {
+            description: "a TIMESTAMP_NS before 1900, which ClickHouse moves into 1900",
+            query: "WITH t(i,x) AS (VALUES (1,CAST('1899-12-31 23:59:59.999999999' AS TIMESTAMP_NS))) SELECT x AS r FROM t ORDER BY i",
+            expected_reason: "timestamp range",
+        },
+        RefuseTestCase {
+            description: "the nanosecond after DuckDB's last TIMESTAMP_NS, which DuckDB rejects and ClickHouse holds",
+            query: "WITH t(i,x) AS (VALUES (1,CAST('2262-04-11 23:47:16.854775807' AS TIMESTAMP_NS))) SELECT x AS r FROM t ORDER BY i",
+            expected_reason: "timestamp range",
+        },
+        RefuseTestCase {
+            description: "a TIME_NS of midnight at the day's end",
+            query: "WITH t(i,x) AS (VALUES (1,CAST('24:00:00' AS TIME_NS))) SELECT x AS r FROM t ORDER BY i",
+            expected_reason: "timestamp range",
+        },
+        RefuseTestCase {
+            description: "a TIMESTAMP_NS formatted with a fraction, which ClickHouse would print to the microsecond",
+            query: "WITH t(i,x) AS (VALUES (1,CAST('2024-01-01 00:00:00.123456789' AS TIMESTAMP_NS))) SELECT strftime(x, '%f') AS r FROM t ORDER BY i",
+            expected_reason: "strftime",
         },
         RefuseTestCase {
             description: "DuckDB's catalog functions read DuckDB's own state",

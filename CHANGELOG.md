@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.157.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.156.0...v0.157.0) (2026-12-26)
+
+
+### Features
+
+* **clickhouse:** convert DECIMALs up to 38 digits and nanosecond timestamps ([#1035](https://github.com/sqlstack-io/sqlbabel/issues/1035)) ([8b3d891](https://github.com/sqlstack-io/sqlbabel/commit/8b3d89159e0f9381867683916a8c571ffd081449))
+* **steps:** mark Databricks step sites in unproven type classes as unverified ([#1038](https://github.com/sqlstack-io/sqlbabel/issues/1038)) ([2401928](https://github.com/sqlstack-io/sqlbabel/commit/2401928823dba40067eba1773cffced850496cfa))
+
+
+### Bug Fixes
+
+* **syntax:** read FROM values AS v as the table values on Databricks and BigQuery ([#1041](https://github.com/sqlstack-io/sqlbabel/issues/1041)) ([2872f38](https://github.com/sqlstack-io/sqlbabel/commit/2872f386009c68018883eca46dbb5d900ea63931))
+
 ## [0.156.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.155.0...v0.156.0) (2026-12-26)
 
 

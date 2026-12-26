@@ -113,6 +113,16 @@ duckdb = "TIME"
 reason = "Both hold a time of day in microseconds, through 24:00:00."
 
 [[comparator.type_equality]]
+snowflake = "DATETIME64(9)"
+duckdb = "TIMESTAMP_NS"
+reason = "The UTC session preserves all nine digits of the local timestamp."
+
+[[comparator.type_equality]]
+snowflake = "TIME64(9)"
+duckdb = "TIME_NS"
+reason = "Both hold a time of day in nanoseconds."
+
+[[comparator.type_equality]]
 snowflake = "TUPLE<MONTHS INT64, DAYS INT64, MICROS INT64>"
 duckdb = "INTERVAL"
 reason = "The writer holds an interval as its months, days and microseconds, compared field by field as DuckDB holds them."

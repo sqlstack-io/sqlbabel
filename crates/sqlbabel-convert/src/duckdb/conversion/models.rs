@@ -99,6 +99,10 @@ pub enum DuckdbType {
     TimestampTz,
     /// `TIME`, a time of day to the microsecond.
     Time,
+    /// `TIMESTAMP_NS`, a date and time of day to the nanosecond, without a zone, from 1677 to 2262.
+    TimestampNs,
+    /// `TIME_NS`, a time of day to the nanosecond.
+    TimeNs,
     /// `INTERVAL`: months, days and microseconds, each apart.
     Interval,
     /// A bare `NULL`, which takes the type its context gives it.
@@ -146,6 +150,8 @@ impl Element {
             DuckdbType::Null => (14, 0, 0),
             DuckdbType::Uuid => (15, 0, 0),
             DuckdbType::Float => (16, 0, 0),
+            DuckdbType::TimestampNs => (17, 0, 0),
+            DuckdbType::TimeNs => (18, 0, 0),
             DuckdbType::Uhugeint
             | DuckdbType::Bit
             | DuckdbType::List(_)
@@ -179,6 +185,8 @@ impl Element {
             13 => DuckdbType::Interval,
             15 => DuckdbType::Uuid,
             16 => DuckdbType::Float,
+            17 => DuckdbType::TimestampNs,
+            18 => DuckdbType::TimeNs,
             _ => DuckdbType::Null,
         }
     }
@@ -227,6 +235,8 @@ impl DuckdbType {
             Self::Timestamp => "TIMESTAMP".to_owned(),
             Self::TimestampTz => "TIMESTAMPTZ".to_owned(),
             Self::Time => "TIME".to_owned(),
+            Self::TimestampNs => "TIMESTAMP_NS".to_owned(),
+            Self::TimeNs => "TIME_NS".to_owned(),
             Self::Interval => "INTERVAL".to_owned(),
             Self::Null => "NULL".to_owned(),
             Self::List(element) => format!("{}[]", element.get().name()),
@@ -260,9 +270,9 @@ impl DuckdbType {
             Self::Varchar | Self::Json | Self::Uuid | Self::Bit => "STRING",
             Self::Blob => "BYTES",
             Self::Date => "DATE",
-            Self::Timestamp => "DATETIME",
+            Self::Timestamp | Self::TimestampNs => "DATETIME",
             Self::TimestampTz => "TIMESTAMP",
-            Self::Time => "TIME",
+            Self::Time | Self::TimeNs => "TIME",
             Self::Interval => "INTERVAL",
             Self::List(element) | Self::Array { element, .. } => match element.get() {
                 Self::Boolean => "ARRAY<BOOL>",

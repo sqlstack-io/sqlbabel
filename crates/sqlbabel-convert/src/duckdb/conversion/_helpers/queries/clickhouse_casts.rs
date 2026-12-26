@@ -172,7 +172,7 @@ fn date(text: &str) -> bool {
 }
 
 /// The text after a `YYYY-MM-DD HH:MM:SS` timestamp with at most `places` fractional digits, or `None` when `text` does not start with one; a zoned instant moves at most a day, so it must fall a year inside the range.
-fn timestamp(text: &str, places: usize) -> Option<&str> {
+pub(crate) fn timestamp(text: &str, places: usize) -> Option<&str> {
     if !text.is_ascii() {
         return None;
     }
