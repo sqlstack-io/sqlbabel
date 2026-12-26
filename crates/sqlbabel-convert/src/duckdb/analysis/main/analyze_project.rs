@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::tokens::models::Dialect;
 
-use crate::duckdb::analysis::main::_analyze_with::analyze_with;
+use crate::duckdb::analysis::_helpers::analyze_with::analyze_with;
 #[cfg(feature = "databricks")]
 use crate::duckdb::analysis::main::_databricks_query::databricks_query;
 #[cfg(feature = "clickhouse")]
