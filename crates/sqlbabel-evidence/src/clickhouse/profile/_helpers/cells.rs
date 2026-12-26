@@ -5,7 +5,8 @@ use std::sync::Arc;
 use arrow::array::{
     Array, ArrayRef, AsArray, BinaryArray, BooleanArray, Date32Array, Decimal128Array,
     Decimal256Array, Float32Array, Float64Array, IntervalMonthDayNanoArray, ListArray, StringArray,
-    StructArray, Time64MicrosecondArray, TimestampMicrosecondArray,
+    StructArray, Time64MicrosecondArray, Time64NanosecondArray, TimestampMicrosecondArray,
+    TimestampNanosecondArray,
 };
 use arrow::buffer::OffsetBuffer;
 use arrow::compute::kernels::cast::{CastOptions, cast_with_options};
@@ -22,8 +23,8 @@ use crate::clickhouse::profile::constants::{
     DATETIME_TYPE, DATETIME_ZONED_START, DATETIME64_START, DECIMAL_POINT, DECIMAL_START,
     FALSE_TEXT, FEBRUARY, FIXED_STRING_START, FLOAT_MARKS, HOURS_PER_DAY, INT128_TYPE,
     INTERVAL_FIELDS, INTERVAL_RECORDED_TYPE, INTERVAL_TUPLE_TYPE, ISO_TIME_START, ISO_UTC_END,
-    MAX_DECIMAL_DIGITS, MICROS_PER_DAY, MICROS_PER_SECOND, MICROSECOND_DIGITS, MINUTES_PER_HOUR,
-    NANOS_PER_MICRO, NOTHING_TYPE, NULLABLE_ELEMENT_START, SECONDS_PER_MINUTE, SPECIAL_FLOATS,
+    MAX_DECIMAL_DIGITS, MICROS_PER_SECOND, MICROSECOND_DIGITS, MINUTES_PER_HOUR, NANOS_PER_MICRO,
+    NANOSECOND_DIGITS, NOTHING_TYPE, NULLABLE_ELEMENT_START, SECONDS_PER_MINUTE, SPECIAL_FLOATS,
     TEXT_TYPES, TIME64_START, TRUE_TEXT, TUPLE_START, UINT128_DIGITS, UINT128_TYPE, UNNAMED_FIELD,
 };
 use crate::errors::EvidenceError;
@@ -313,12 +314,12 @@ fn cells(canonical: &str) -> Cells {
         return Cells::Text;
     }
     if let Some(Ok(digits)) = arguments(canonical, DATETIME64_START).map(str::parse::<usize>)
-        && digits <= MICROSECOND_DIGITS
+        && digits <= NANOSECOND_DIGITS
     {
         return Cells::Timestamp { digits };
     }
     if let Some(Ok(digits)) = arguments(canonical, TIME64_START).map(str::parse::<usize>)
-        && digits <= MICROSECOND_DIGITS
+        && digits <= NANOSECOND_DIGITS
     {
         return Cells::Time { digits };
     }
@@ -328,7 +329,7 @@ fn cells(canonical: &str) -> Cells {
     if let Some((Ok(digits), true)) = arguments(canonical, DATETIME64_START)
         .and_then(|arguments| arguments.split_once(','))
         .map(|(digits, quoted)| (digits.parse::<usize>(), zone(quoted)))
-        && digits <= MICROSECOND_DIGITS
+        && digits <= NANOSECOND_DIGITS
     {
         return Cells::Instant { digits };
     }
@@ -370,9 +371,11 @@ fn data_type(kind: &Cells) -> DataType {
         Cells::Decimal(precision, scale) => DataType::Decimal128(*precision, *scale),
         Cells::Boolean => DataType::Boolean,
         Cells::Date => DataType::Date32,
-        Cells::Timestamp { .. } => DataType::Timestamp(TimeUnit::Microsecond, None),
-        Cells::Instant { .. } => DataType::Timestamp(TimeUnit::Microsecond, Some(ARROW_UTC.into())),
-        Cells::Time { .. } => DataType::Time64(TimeUnit::Microsecond),
+        Cells::Timestamp { digits } => DataType::Timestamp(clock_unit(*digits).0, None),
+        Cells::Instant { digits } => {
+            DataType::Timestamp(clock_unit(*digits).0, Some(ARROW_UTC.into()))
+        }
+        Cells::Time { digits } => DataType::Time64(clock_unit(*digits).0),
         Cells::Interval => DataType::Interval(IntervalUnit::MonthDayNano),
         Cells::Text | Cells::Nothing => DataType::Utf8,
         Cells::List(kind) => DataType::List(Arc::new(Field::new("item", data_type(kind), true))),
@@ -404,18 +407,15 @@ fn decoded(array: &dyn Array, kind: &Cells) -> Result<ArrayRef, String> {
         )?,
         Cells::Boolean => Arc::new(each(texts, boolean)?.into_iter().collect::<BooleanArray>()),
         Cells::Date => Arc::new(Date32Array::from(each(texts, date_days)?)),
-        Cells::Timestamp { digits } => {
-            Arc::new(TimestampMicrosecondArray::from(each(texts, |text| {
-                timestamp_micros(text, *digits)
-            })?))
+        Cells::Timestamp { digits } => timestamps(texts, *digits, None)?,
+        Cells::Instant { digits } => timestamps(texts, *digits, Some(ARROW_UTC))?,
+        Cells::Time { digits } => {
+            let units = each(texts, |text| time_units(text, *digits))?;
+            match clock_unit(*digits).0 {
+                TimeUnit::Nanosecond => Arc::new(Time64NanosecondArray::from(units)),
+                _ => Arc::new(Time64MicrosecondArray::from(units)),
+            }
         }
-        Cells::Instant { digits } => Arc::new(
-            TimestampMicrosecondArray::from(each(texts, |text| timestamp_micros(text, *digits))?)
-                .with_timezone(ARROW_UTC),
-        ),
-        Cells::Time { digits } => Arc::new(Time64MicrosecondArray::from(each(texts, |text| {
-            time_micros(text, *digits)
-        })?)),
         Cells::Interval => Arc::new(IntervalMonthDayNanoArray::from(
             each(texts, interval)?
                 .into_iter()
@@ -723,8 +723,41 @@ fn date_days(text: &str) -> Result<i32, String> {
     i32::try_from(era * 146_097 + day_of_era - 719_468).map_err(|_| unreadable())
 }
 
-/// A `Time64` cell's microseconds since midnight; DuckDB's TIME reaches `24:00:00`, the day's end, and nothing past it.
-fn time_micros(text: &str, digits: usize) -> Result<i64, String> {
+/// The Arrow unit a clock with `digits` fraction digits is held in, its fraction digits and its units per second: microseconds through six digits, nanoseconds past them.
+fn clock_unit(digits: usize) -> (TimeUnit, usize, i64) {
+    match digits > MICROSECOND_DIGITS {
+        true => (
+            TimeUnit::Nanosecond,
+            NANOSECOND_DIGITS,
+            MICROS_PER_SECOND * NANOS_PER_MICRO,
+        ),
+        false => (TimeUnit::Microsecond, MICROSECOND_DIGITS, MICROS_PER_SECOND),
+    }
+}
+
+/// `DateTime64` cells with `digits` fraction digits as Arrow timestamps in their unit, in `zone` when given.
+fn timestamps(texts: &StringArray, digits: usize, zone: Option<&str>) -> Result<ArrayRef, String> {
+    let units = each(texts, |text| timestamp_units(text, digits))?;
+    Ok(match clock_unit(digits).0 {
+        TimeUnit::Nanosecond => {
+            let array = TimestampNanosecondArray::from(units);
+            match zone {
+                Some(zone) => Arc::new(array.with_timezone(zone)),
+                None => Arc::new(array),
+            }
+        }
+        _ => {
+            let array = TimestampMicrosecondArray::from(units);
+            match zone {
+                Some(zone) => Arc::new(array.with_timezone(zone)),
+                None => Arc::new(array),
+            }
+        }
+    })
+}
+
+/// A `Time64` cell's units since midnight in its `clock_unit`; DuckDB's TIME reaches `24:00:00`, the day's end, and nothing past it.
+fn time_units(text: &str, digits: usize) -> Result<i64, String> {
     let unreadable =
         || format!("`{text}` is not a time of day ClickHouse writes with {digits} fraction digits");
     let (clock, fraction) = match digits {
@@ -740,20 +773,21 @@ fn time_micros(text: &str, digits: usize) -> Result<i64, String> {
     let field =
         |range: std::ops::Range<usize>| clock[range].parse::<i64>().map_err(|_| unreadable());
     let (hour, minute, second) = (field(0..2)?, field(3..5)?, field(6..8)?);
-    let micro: i64 = format!("{fraction:0<MICROSECOND_DIGITS$}")
+    let (_, places, per_second) = clock_unit(digits);
+    let part: i64 = format!("{fraction:0<places$}")
         .parse()
         .map_err(|_| unreadable())?;
-    let micros = ((hour * MINUTES_PER_HOUR + minute) * SECONDS_PER_MINUTE + second)
-        * MICROS_PER_SECOND
-        + micro;
-    if minute >= MINUTES_PER_HOUR || second >= SECONDS_PER_MINUTE || micros > MICROS_PER_DAY {
+    let units =
+        ((hour * MINUTES_PER_HOUR + minute) * SECONDS_PER_MINUTE + second) * per_second + part;
+    let day = HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * per_second;
+    if minute >= MINUTES_PER_HOUR || second >= SECONDS_PER_MINUTE || units > day {
         return Err(unreadable());
     }
-    Ok(micros)
+    Ok(units)
 }
 
-/// A `YYYY-MM-DDThh:mm:ssZ` instant in UTC with exactly `digits` fraction digits before the `Z`, as microseconds since 1970-01-01 00:00 UTC.
-fn timestamp_micros(text: &str, digits: usize) -> Result<i64, String> {
+/// A `YYYY-MM-DDThh:mm:ssZ` instant in UTC with exactly `digits` fraction digits before the `Z`, as units of its `clock_unit` since 1970-01-01 00:00 UTC.
+fn timestamp_units(text: &str, digits: usize) -> Result<i64, String> {
     let unreadable =
         || format!("`{text}` is not a timestamp ClickHouse writes with {digits} fraction digits");
     let (date, time) = text
@@ -777,14 +811,14 @@ fn timestamp_micros(text: &str, digits: usize) -> Result<i64, String> {
     if hour >= HOURS_PER_DAY || minute >= MINUTES_PER_HOUR || second >= SECONDS_PER_MINUTE {
         return Err(unreadable());
     }
-    let micro: i64 = format!("{fraction:0<MICROSECOND_DIGITS$}")
+    let (_, places, per_second) = clock_unit(digits);
+    let part: i64 = format!("{fraction:0<places$}")
         .parse()
         .map_err(|_| unreadable())?;
-    let clock = ((hour * MINUTES_PER_HOUR + minute) * SECONDS_PER_MINUTE + second)
-        * MICROS_PER_SECOND
-        + micro;
+    let clock =
+        ((hour * MINUTES_PER_HOUR + minute) * SECONDS_PER_MINUTE + second) * per_second + part;
     i64::from(days)
-        .checked_mul(MICROS_PER_DAY)
+        .checked_mul(HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * per_second)
         .and_then(|day| day.checked_add(clock))
         .ok_or_else(unreadable)
 }

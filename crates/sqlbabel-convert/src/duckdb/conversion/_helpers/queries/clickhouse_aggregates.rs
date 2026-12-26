@@ -14,8 +14,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, list, node_kind, understood,
 };
 use crate::duckdb::conversion::constants::{
-    AGGREGATE_RULE, CURRENT_ROW_BOUND, DOUBLE_ZERO, UNBOUNDED_FOLLOWING, UNBOUNDED_PRECEDING,
-    WINDOW_RULE,
+    AGGREGATE_RULE, CLICKHOUSE_DECIMAL_PRECISION, CURRENT_ROW_BOUND, DOUBLE_ZERO,
+    UNBOUNDED_FOLLOWING, UNBOUNDED_PRECEDING, WINDOW_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
@@ -227,13 +227,17 @@ pub(crate) fn aggregate(
                 format!("sumOrNull(toInt128({sql})){over}"),
                 DuckdbType::Hugeint,
             )),
-            DuckdbType::Decimal { scale, .. } => Ok((
-                format!("sumOrNull(toDecimal128({sql}, {scale})){over}"),
-                DuckdbType::Decimal {
-                    precision: 38,
-                    scale: *scale,
-                },
-            )),
+            DuckdbType::Decimal { precision, scale }
+                if *precision <= CLICKHOUSE_DECIMAL_PRECISION =>
+            {
+                Ok((
+                    format!("sumOrNull(toDecimal128({sql}, {scale})){over}"),
+                    DuckdbType::Decimal {
+                        precision: 38,
+                        scale: *scale,
+                    },
+                ))
+            }
             _ => Err(unsupported(name)),
         },
         _ => Err(unsupported(name)),

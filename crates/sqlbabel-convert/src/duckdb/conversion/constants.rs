@@ -401,7 +401,7 @@ pub const MICROS_PER_MILLISECOND: i64 = 1_000;
 pub const NANOSECOND_DIGITS: usize = 9;
 /// Microseconds in a day.
 pub const MICROS_PER_DAY: i64 = 86_400_000_000;
-/// Widest ClickHouse decimal the writer casts to: one digit over an operand, for a sum or difference.
+/// Widest DuckDB decimal a ClickHouse sum, rounding or product takes: one digit over an operand of a sum or difference. A wider one is read, compared and cast in Decimal128, where a computation could overflow differently from DuckDB's.
 pub const CLICKHOUSE_DECIMAL_PRECISION: u8 = 19;
 /// Widest ClickHouse decimal operand: products stay within this precision as well.
 pub const CLICKHOUSE_DECIMAL_OPERAND_PRECISION: u8 = 18;
@@ -679,6 +679,8 @@ pub const DOUBLE_ONE: f64 = 1.0;
 pub const GAMMA_LIMIT: f64 = 171.0;
 /// 2^53: from here a DOUBLE skips integers, so ClickHouse's pow and DECIMAL reads can round to the other neighbour.
 pub const EXACT_DOUBLE_LIMIT: f64 = 9_007_199_254_740_992.0;
+/// Most digits after the point of a DECIMAL read as DOUBLE: 10^22 is the largest power of ten a DOUBLE holds exactly, so both engines divide exact operands once.
+pub const EXACT_DOUBLE_SCALE: u8 = 22;
 /// Why DuckDB math functions ClickHouse rounds differently stay refused.
 pub const INEXACT_MATH: &str = "ClickHouse computes this function with its own math library, whose results differ from DuckDB's in the last digits for some inputs";
 /// The fewest CASE or IF branches that may be zero whose zeros BigQuery can merge.
