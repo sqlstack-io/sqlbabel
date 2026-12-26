@@ -2,8 +2,8 @@
 
 use crate::patterns::_helpers::are::Reader;
 use crate::patterns::constants::{
-    CHARACTER_CLASS, CHARACTER_RANGE, CONTROL_RANGES, INVALID_ESCAPE, POSIX_CLASSES,
-    REGEX_META_CHARACTERS, UNBALANCED_BRACKETS,
+    CHARACTER_CLASS, CHARACTER_RANGE, CONTROL_ENTRY_BITS, CONTROL_RANGES, INVALID_ESCAPE,
+    POSIX_CLASSES, REGEX_META_CHARACTERS, UNBALANCED_BRACKETS,
 };
 use crate::patterns::models::Unread;
 
@@ -43,7 +43,7 @@ impl Reader {
                                 "a negated class escape inside a bracket expression",
                             ));
                         }
-                        None => Member::Character(escaped_character(escaped)?),
+                        None => Member::Character(self.escaped_character(escaped)?),
                     }
                 }
                 other => Member::Character(other),
@@ -105,6 +105,30 @@ impl Reader {
         }
     }
 
+    /// The character an escape other than a class escape or an anchor stands for once its `\` and `escaped` are read: a character entry such as `\n` or `\b`, which is a backspace in PostgreSQL, `\B`, a backslash, a control entry `\cX`, the code of whichever character X follows it ANDed with 0o37 as PostgreSQL's lexer reads it, or the escaped character itself when it is not a letter or digit. Backreferences, octal, hexadecimal and Unicode entries and word-boundary escapes are not read; any other letter or digit is refused as PostgreSQL refuses it.
+    pub(crate) fn escaped_character(&mut self, escaped: char) -> Result<char, Unread> {
+        match escaped {
+            'n' => Ok('\n'),
+            't' => Ok('\t'),
+            'r' => Ok('\r'),
+            'f' => Ok('\u{0C}'),
+            'v' => Ok('\u{0B}'),
+            'a' => Ok('\u{07}'),
+            'e' => Ok('\u{1B}'),
+            'b' => Ok('\u{08}'),
+            'B' => Ok('\\'),
+            'c' => self
+                .next()
+                .and_then(|code| char::from_u32(u32::from(code) & CONTROL_ENTRY_BITS))
+                .ok_or(Unread::Invalid(INVALID_ESCAPE)),
+            '0'..='9' => Err(Unread::Unsupported("a backreference or octal escape")),
+            'm' | 'M' | 'y' | 'Y' => Err(Unread::Unsupported("a word-boundary escape")),
+            'x' | 'u' | 'U' => Err(Unread::Unsupported("a character-code escape")),
+            letter if letter.is_ascii_alphanumeric() => Err(Unread::Invalid(INVALID_ESCAPE)),
+            other => Ok(other),
+        }
+    }
+
     /// The character a range ends at once its `-` is read.
     fn range_end(&mut self) -> Result<char, Unread> {
         match self.next() {
@@ -113,7 +137,7 @@ impl Reader {
                 let escaped: char = self.next().ok_or(Unread::Invalid(INVALID_ESCAPE))?;
                 match class_escape(escaped) {
                     Some(_) => Err(Unread::Invalid(CHARACTER_RANGE)),
-                    None => escaped_character(escaped),
+                    None => self.escaped_character(escaped),
                 }
             }
             Some('[') if matches!(self.peek(), Some(':' | '.' | '=')) => Err(Unread::Unsupported(
@@ -166,26 +190,6 @@ pub(crate) fn class_escape(letter: char) -> Option<&'static str> {
         's' => Some("space"),
         'w' => Some("word"),
         _ => None,
-    }
-}
-
-/// The character an escape other than a class escape or an anchor stands for once its `\` is read: a character entry such as `\n` or `\b`, which is a backspace in PostgreSQL, `\B`, a backslash, or the escaped character itself when it is not a letter or digit. Backreferences, octal, hexadecimal and Unicode entries, control letters and word-boundary escapes are not read; any other letter or digit is refused as PostgreSQL refuses it.
-pub(crate) fn escaped_character(escaped: char) -> Result<char, Unread> {
-    match escaped {
-        'n' => Ok('\n'),
-        't' => Ok('\t'),
-        'r' => Ok('\r'),
-        'f' => Ok('\u{0C}'),
-        'v' => Ok('\u{0B}'),
-        'a' => Ok('\u{07}'),
-        'e' => Ok('\u{1B}'),
-        'b' => Ok('\u{08}'),
-        'B' => Ok('\\'),
-        '0'..='9' => Err(Unread::Unsupported("a backreference or octal escape")),
-        'm' | 'M' | 'y' | 'Y' => Err(Unread::Unsupported("a word-boundary escape")),
-        'x' | 'u' | 'U' | 'c' => Err(Unread::Unsupported("a character-code escape")),
-        letter if letter.is_ascii_alphanumeric() => Err(Unread::Invalid(INVALID_ESCAPE)),
-        other => Ok(other),
     }
 }
 
