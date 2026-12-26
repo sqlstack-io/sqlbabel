@@ -230,6 +230,8 @@ GROUPED_PATH: str = "/grouped/"
 ERROR: str = "error"
 REFUSAL: str = "refusal"
 ALLOWED: str = "allowed"
+PRECISION_ONLY: str = "values_equal_different_precision_scale"
+NUMERIC_RESULT_PRECISION: str = "numeric_result_precision"
 DATABRICKS: str = "databricks"
 CLICKHOUSE: str = "clickhouse"
 THROW_IF: str = "throwIf("
@@ -255,7 +257,7 @@ CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "86e28041efe803df5a9d8f61fda97e105bef73e4142beeed97c5d7b1fb2ae9b6"
+ROUTE_REPLAY: str = "fd742597197e0b4c70ef4b7068cb9fcd0358c4f00b0ce0b09dee1a8b6110c641"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"

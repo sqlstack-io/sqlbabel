@@ -31,13 +31,13 @@ from scripts.compatibility._helpers.route_rows import (
     closed_sites,
     closing,
     compare_rows,
+    disclosed,
     effect_key,
     effect_receipts,
     masked,
     raised_message,
     replay_connection,
     replay_effect,
-    reviewed_warning,
 )
 from scripts.compatibility._helpers.writers import (
     attach_supplements,
@@ -733,7 +733,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                     receipt=receipt,
                     results=results,
                 )
-                warning = reviewed_warning(
+                warning, observed = disclosed(
                     row=replay,
                     link=link,
                     receipt=receipt,

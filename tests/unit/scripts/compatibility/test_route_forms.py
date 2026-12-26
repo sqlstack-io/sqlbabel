@@ -25,6 +25,7 @@ from scripts.compatibility._helpers.route_rows import (
     closed_sites,
     compare_rows,
     difference_key,
+    precision_warning,
     reviewed_warning,
     same_rows,
 )
@@ -39,6 +40,7 @@ from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
     ClickhouseNanTestCase,
+    PrecisionWarningTestCase,
     RouteArrayTestCase,
     RouteCellRefusalTestCase,
     RouteCellTestCase,
@@ -2048,3 +2050,57 @@ def test_given_step_sites_when_composing_then_only_forms_using_proven_steps_are_
     assert tuple(form.get("unproven_steps", ())) == test_case.expected_unproven, (
         test_case.description
     )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        PrecisionWarningTestCase(
+            "BigQuery allowed",
+            "allowed",
+            "bigquery",
+            "m",
+            "values_equal_different_precision_scale",
+            True,
+        ),
+        PrecisionWarningTestCase(
+            "BigQuery default",
+            "default",
+            "bigquery",
+            "m",
+            "values_equal_different_precision_scale",
+            False,
+        ),
+        PrecisionWarningTestCase(
+            "an unverified replay",
+            "allowed",
+            "bigquery",
+            None,
+            "values_equal_different_precision_scale",
+            False,
+        ),
+        PrecisionWarningTestCase(
+            "different values", "allowed", "bigquery", "m", "target_mismatch", False
+        ),
+        PrecisionWarningTestCase(
+            "ClickHouse",
+            "allowed",
+            "clickhouse",
+            "m",
+            "values_equal_different_precision_scale",
+            False,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_bigquery_decimal_parameters_dropped_when_allowed_then_warn_once_by_policy(
+    test_case: PrecisionWarningTestCase,
+) -> None:
+    warning: str | None = precision_warning(
+        row={"mode": test_case.mode},
+        link={"writer": {"target": test_case.target}},
+        middle=test_case.middle,
+        observed=test_case.observed,
+    )
+    assert (warning is not None) is test_case.expected_warned, test_case.description
+    assert warning is None or "NUMERIC has precision 38 and scale 9" in warning

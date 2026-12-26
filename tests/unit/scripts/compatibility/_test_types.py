@@ -325,3 +325,13 @@ class ProvenStepsTestCase:
     proofs: tuple[str, ...]
     expected_steps: frozenset[str]
     refusals: str = ""
+
+
+@dataclass(frozen=True)
+class PrecisionWarningTestCase:
+    description: str
+    mode: str
+    target: str
+    middle: str | None
+    observed: str
+    expected_warned: bool
