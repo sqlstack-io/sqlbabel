@@ -92,9 +92,8 @@ impl Parser {
         quoted: bool,
     ) -> Result<Expression> {
         let saved = self.current;
-        if let Some((expr, end)) = self.faithful_calls.get(&saved) {
-            let expr = expr.clone();
-            self.current = *end;
+        if let Some((expr, end)) = self.faithful_calls.remove(&saved) {
+            self.current = end;
             return Ok(expr);
         }
         let comments = self.call_comments(saved);
