@@ -755,6 +755,8 @@ fn arithmetic(
 }
 
 /// DuckDB binary arithmetic of operands `a` and `b`, written as an operator or a function.
+/// A step may produce a DOUBLE the writer cannot enumerate. The four basic operations
+/// on it and another DOUBLE or signed integer use IEEE arithmetic in both engines.
 fn binary(
     (kind, op): (&str, Arith),
     (a, b): (&Value, &Value),
@@ -816,7 +818,18 @@ fn binary(
             Arith::Mod => "modulo",
             Arith::Pow => "pow",
         };
-        return float_arithmetic(func, (&ops.left, ty), (&right, other), &ops.pairs()?);
+        let ieee = log.step_calls()
+            && matches!(op, Arith::Add | Arith::Sub | Arith::Mul | Arith::Div)
+            && (ty == DuckdbType::Double || other == DuckdbType::Double)
+            && [ty, other]
+                .iter()
+                .all(|t| matches!(t, DuckdbType::Double | DuckdbType::Signed { .. }));
+        let pairs = match ops.pairs() {
+            Ok(pairs) => pairs,
+            Err(_) if ieee => Vec::new(),
+            Err(reason) => return Err(reason),
+        };
+        return float_arithmetic(func, (&ops.left, ty), (&right, other), &pairs);
     }
     if let DuckdbType::Decimal { precision, scale } = ty
         && ty == other

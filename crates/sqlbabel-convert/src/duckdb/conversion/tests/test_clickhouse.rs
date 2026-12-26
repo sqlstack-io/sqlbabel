@@ -1099,6 +1099,20 @@ fn given_step_calls_when_converting_then_only_those_a_site_table_placed_are_lowe
     let test_cases = [
         StepCallTestCase {
             writer: Dialect::ClickHouse,
+            description: "a grouped sum of complete pairs divided by their count keeps the NULL arm",
+            query: "WITH t(i,x) AS (VALUES (1,2::DOUBLE),(1,NULL)) SELECT i, CASE WHEN count(x) < 1 THEN NULL ELSE sqlbabel_step('snowflake.float_sum', CASE WHEN i IS NOT NULL THEN x END, 'g#?: a') / count(x) END AS r FROM t GROUP BY i ORDER BY i",
+            placed: true,
+            expected_mention: "divide(",
+        },
+        StepCallTestCase {
+            writer: Dialect::ClickHouse,
+            description: "a windowed step keeps its partition inside arithmetic",
+            query: "WITH t(i,x) AS (VALUES (1,2::DOUBLE),(2,NULL)) SELECT i, sqlbabel_step('snowflake.float_sum', x, 'g#?: a') OVER (PARTITION BY i) / count(x) OVER (PARTITION BY i) AS r FROM t ORDER BY i",
+            placed: true,
+            expected_mention: "sum((`src`.`x`)) OVER (PARTITION BY `src`.`i`)",
+        },
+        StepCallTestCase {
+            writer: Dialect::ClickHouse,
             description: "a placed ARRAY_SIZE call lowers over its VARIANT operand under the setting its proof ran with",
             query: "WITH t(i,j) AS (VALUES (1,'[1,2]'::JSON),(2,NULL)) SELECT sqlbabel_step('snowflake.array_size', j) AS r FROM t ORDER BY i",
             placed: true,
