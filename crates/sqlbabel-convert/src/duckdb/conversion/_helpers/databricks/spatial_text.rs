@@ -9,10 +9,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{bound_column, string_literal};
 use crate::duckdb::conversion::_helpers::databricks::json_kinds::guard_tag;
-use crate::duckdb::conversion::_helpers::databricks::moments::{
-    formula, matches_formula, qualified,
-};
+use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
 use crate::duckdb::conversion::_helpers::databricks::spatial::normalized;
+use crate::duckdb::conversion::_helpers::support::recognition::formula;
 use crate::duckdb::conversion::_helpers::support::tree::outside;
 use crate::duckdb::conversion::constants::MAX_DECIMAL_PRECISION;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};

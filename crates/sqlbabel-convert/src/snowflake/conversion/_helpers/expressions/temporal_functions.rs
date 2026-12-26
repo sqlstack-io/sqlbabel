@@ -8,6 +8,7 @@ use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::blocks::models::Divisor;
 use sqlbabel_blocks::blocks::models::TextFailure;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::temporal::constants::DATE_FORMATS;
 use sqlbabel_blocks::temporal::main::date_add_amount::date_add_amount;
 use sqlbabel_blocks::temporal::main::date_add_value::date_add_value;
@@ -34,13 +35,12 @@ use sqlbabel_blocks::times::main::time_add_value::time_add_value;
 use sqlbabel_blocks::times::main::time_diff_value::time_diff_value;
 use sqlbabel_blocks::times::main::timestamp_time::timestamp_time;
 use sqlbabel_blocks::times::models::TimeFormat;
-use sqlbabel_blocks::weekdays::main::weekday_shift::weekday_shift;
 use sqlbabel_blocks::zones::main::text_to_zoned::text_to_zoned;
 use sqlbabel_blocks::zones::main::utc_zoned::utc_zoned;
 use sqlbabel_diagnostics::classification::models::Construct;
-use sqlbabel_diagnostics::failures::constants::INVALID_WEEKDAY;
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::constants::{
@@ -516,7 +516,7 @@ pub(crate) fn calendar_name(
 /// NEXT_DAY and PREVIOUS_DAY always move at least one day, even on the requested weekday.
 pub(crate) fn weekday(
     (value, day): (&Value, &Value),
-    direction: &str,
+    step: &str,
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
@@ -535,12 +535,9 @@ pub(crate) fn weekday(
         }
         _ => operand.sql,
     };
-    let invalid = raised(&tagged_message(
-        INVALID_WEEKDAY,
-        "Weekday is not recognized",
-    ));
     Ok(Emitted::new(
-        weekday_shift(&date, &day.sql, direction, &invalid),
+        marked(step, &[&date, &day.sql], &[], site.context.log)
+            .map_err(|reason| missing(construct.clone(), reason))?,
         SnowflakeType::Date,
     ))
 }

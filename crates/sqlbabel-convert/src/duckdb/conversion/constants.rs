@@ -8,7 +8,6 @@ pub(crate) const VARIANCE_ROWS: usize = 1000;
 /// With at most 1,000 rows, the squared sum in half units is below 2^42.
 #[cfg(feature = "databricks")]
 pub(crate) const VARIANCE_WHOLE_DIGITS: usize = 3;
-#[cfg(feature = "databricks")]
 pub(crate) const QUOTIENT_SITE_DIGITS: usize = 12;
 /// DuckDB counts leading zeros when binding a JSON path index.
 #[cfg(feature = "databricks")]
@@ -37,10 +36,6 @@ pub(crate) const STEP_HOLES: [&str; 4] = [
     "sqlbabel_step_2",
     "sqlbabel_step_3",
 ];
-/// The operator a reader weekday shift uses toward later dates.
-pub(crate) const FOLLOWING_DIRECTION: &str = "+";
-/// The operator a reader weekday shift uses toward earlier dates.
-pub(crate) const PRECEDING_DIRECTION: &str = "-";
 /// DuckDB's list map, whose one-element form applies a lambda to a single value.
 pub(crate) const LIST_TRANSFORM: &str = "list_transform";
 /// DuckDB's longitude of an H3 cell centre; its sibling reads the latitude.

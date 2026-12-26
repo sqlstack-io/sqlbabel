@@ -7,9 +7,8 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, string_literal};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::texts;
-use crate::duckdb::conversion::_helpers::databricks::moments::{
-    formula, matches_formula, qualified, same,
-};
+use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
+use crate::duckdb::conversion::_helpers::support::recognition::{formula, same};
 use crate::duckdb::conversion::constants::TEXT_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 

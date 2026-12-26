@@ -13,155 +13,25 @@ use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::spatial::constants::{H3_COMPACT_CELLS, H3_WKT_COORD, LEVEL, PENTAGON_BASE};
 use sqlbabel_blocks::spatial::main::decoded::decoded;
 use sqlbabel_blocks::spatial::main::valid::valid;
-use sqlbabel_blocks::weekdays::main::weekday_shift::weekday_shift;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::cells::cell_decoder;
 use crate::duckdb::conversion::_helpers::databricks::checked_maps;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    expression, guard_failure, name, string_literal,
+    expression, guard_failure, string_literal,
 };
-use crate::duckdb::conversion::_helpers::databricks::moments::{formula, same};
-use crate::duckdb::conversion::constants::{
-    FOLLOWING_DIRECTION, LIST_RULE, PRECEDING_DIRECTION, QUOTIENT_SITE_DIGITS, STEP_HOLES,
-    TEMPORAL_RULE,
-};
+use crate::duckdb::conversion::_helpers::support::recognition::{identified, operands};
+use crate::duckdb::conversion::constants::{LIST_RULE, STEP_HOLES};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 type Scalar = (String, DuckdbType);
-type Bound<'a> = [Option<&'a Value>; STEP_HOLES.len()];
 
 const CELL_GUARD: &str = "Expected a valid H3 cell";
 const CHILD_LEVELS_GUARD: &str = "Expected at most two H3 child levels";
 pub(super) const RESOLUTION_GUARD: &str = "sqlbabel:100415#?: Invalid H3 target resolution";
 const DISK_GUARD: &str = "Unproven H3 grid traversal";
 const POLYGON_GUARD: &str = "Expected a small triangular or rectangular H3 polygon";
-
-fn hole(template: &Value) -> Option<usize> {
-    let column = template.get("column")?;
-    if !column["table"].is_null() {
-        return None;
-    }
-    let Ok(label) = name(&column["name"]) else {
-        return None;
-    };
-    STEP_HOLES.iter().position(|hole| *hole == label)
-}
-
-/// `bound` extended so that `node` matches `template`, or None when it cannot.
-fn bind<'a>(node: &'a Value, template: &Value, bound: Bound<'a>) -> Option<Bound<'a>> {
-    if let Some(index) = hole(template) {
-        return match bound[index] {
-            Some(earlier) => same(earlier, node).then_some(bound),
-            None => {
-                let mut next = bound;
-                next[index] = Some(node);
-                Some(next)
-            }
-        };
-    }
-    match (node, template) {
-        (Value::Object(x), Value::Object(y)) if x.len() == y.len() => {
-            x.iter().try_fold(bound, |next, (k, v)| match y.get(k) {
-                Some(_) if matches!(k.as_str(), "span") => Some(next),
-                Some(w) => bind(v, w, next),
-                None => None,
-            })
-        }
-        (Value::Array(x), Value::Array(y)) if x.len() == y.len() => x
-            .iter()
-            .zip(y)
-            .try_fold(bound, |next, (v, w)| bind(v, w, next)),
-        (Value::String(x), Value::String(y)) => (x == y || identified(x, y)).then_some(bound),
-        _ => (node == template).then_some(bound),
-    }
-}
-
-/// Whether `text` is the template's `<tag>#?: <message>` raise with its site identified.
-fn identified(text: &str, template: &str) -> bool {
-    let Some((tag, message)) = template.split_once("#?: ") else {
-        return false;
-    };
-    text.strip_prefix(tag)
-        .and_then(|rest| rest.strip_prefix('#'))
-        .and_then(|rest| rest.split_at_checked(QUOTIENT_SITE_DIGITS))
-        .is_some_and(|(id, rest)| {
-            id.bytes().all(|b| b.is_ascii_hexdigit()) && rest.strip_prefix(": ") == Some(message)
-        })
-}
-
-/// The operands `node` gives a reader block whose formula over `STEP_HOLES` is `template`.
-pub(super) fn operands<'a>(node: &'a Value, template: &str) -> Result<Option<Bound<'a>>, Refusal> {
-    let expected = formula(template)?;
-    if expected.is_null() {
-        return Ok(None);
-    }
-    Ok(bind(node, &expected, [None; STEP_HOLES.len()]))
-}
-
-/// A date operand: an expression the writer types as DATE.
-fn date_operand(
-    node: &Value,
-    input: &Input,
-    log: &ProvenanceLog,
-) -> Result<Option<String>, Refusal> {
-    Ok(match expression(node, input, log)? {
-        (sql, DuckdbType::Date) => Some(sql),
-        _ => None,
-    })
-}
-
-/// The date operand of the reader's weekday shift `node`, when it is one.
-pub(super) fn weekday_date(node: &Value) -> Result<Option<&Value>, Refusal> {
-    for direction in [FOLLOWING_DIRECTION, PRECEDING_DIRECTION] {
-        let template = weekday_shift(STEP_HOLES[0], STEP_HOLES[1], direction, STEP_HOLES[2]);
-        if let Some([date @ Some(_), ..]) = operands(node, &template)? {
-            return Ok(date);
-        }
-    }
-    Ok(None)
-}
-
-/// NEXT_DAY and PREVIOUS_DAY as the reader's weekday shift, on Databricks' NEXT_DAY.
-pub(super) fn weekday(
-    node: &Value,
-    input: &Input,
-    log: &ProvenanceLog,
-) -> Result<Option<Scalar>, Refusal> {
-    for direction in [FOLLOWING_DIRECTION, PRECEDING_DIRECTION] {
-        let template = weekday_shift(STEP_HOLES[0], STEP_HOLES[1], direction, STEP_HOLES[2]);
-        let Some([Some(date), Some(day), Some(invalid), _]) = operands(node, &template)? else {
-            continue;
-        };
-        let Some(message) = guard_failure(invalid)? else {
-            return Ok(None);
-        };
-        let Some(date) = date_operand(date, input, log)? else {
-            return Ok(None);
-        };
-        let (day, DuckdbType::Varchar | DuckdbType::Null) = expression(day, input, log)? else {
-            return Ok(None);
-        };
-        let (message, _) = expression(message, input, log)?;
-        let _rule = log.rule(TEMPORAL_RULE);
-        let start = if direction == FOLLOWING_DIRECTION {
-            "a.d".to_owned()
-        } else {
-            "DATE_SUB(a.d, 8)".to_owned()
-        };
-        return Ok(Some((
-            format!(
-                "TRANSFORM(ARRAY(NAMED_STRUCT('d', {date}, 'w', LOWER(LEFT(LTRIM({day}), 2)))), a -> \
-                CASE WHEN a.d IS NULL OR a.w IS NULL THEN NULL \
-                WHEN NOT ARRAY_CONTAINS(ARRAY('mo', 'tu', 'we', 'th', 'fr', 'sa', 'su'), a.w) \
-                THEN CAST(RAISE_ERROR({message}) AS DATE) ELSE NEXT_DAY({start}, a.w) END)[0]"
-            ),
-            DuckdbType::Date,
-        )));
-    }
-    Ok(None)
-}
 
 /// The message SQL a reader guard raises, when `node` is one.
 fn raised_text(

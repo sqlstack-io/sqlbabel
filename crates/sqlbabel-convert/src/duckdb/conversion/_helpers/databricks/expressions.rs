@@ -30,6 +30,7 @@ use crate::duckdb::conversion::_helpers::databricks::math::math_call;
 use crate::duckdb::conversion::_helpers::databricks::positions;
 use crate::duckdb::conversion::_helpers::databricks::records::member;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
+use crate::duckdb::conversion::_helpers::databricks::step_calls::step_call;
 use crate::duckdb::conversion::_helpers::databricks::steps;
 use crate::duckdb::conversion::_helpers::databricks::subqueries::subquery;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{
@@ -43,6 +44,7 @@ use crate::duckdb::conversion::_helpers::expressions::literals::number;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
     naive_instant, time_micros, zoned_instant,
 };
+use crate::duckdb::conversion::_helpers::support::recognition::weekday;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Limits};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -1438,8 +1440,10 @@ fn subscript(
     columns: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
+    if let Some(args) = weekday(node) {
+        return step_call(&args, None, columns, log);
+    }
     for convert in [
-        steps::weekday,
         steps::h3_cells,
         steps::h3_ordered,
         steps::h3_polygon,

@@ -21,9 +21,7 @@ use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::enum_projection;
 use crate::duckdb::conversion::_helpers::databricks::json::{json_call, numeric_path};
 use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
-use crate::duckdb::conversion::_helpers::databricks::moments::{
-    formula as formula_tree, matches_formula, qualified, same,
-};
+use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::databricks::variants::variant_projection;
@@ -31,6 +29,7 @@ use crate::duckdb::conversion::_helpers::expressions::casts::{
     decimal_text_value, integer_text, target_type,
 };
 use crate::duckdb::conversion::_helpers::expressions::json_numbers::printed_double;
+use crate::duckdb::conversion::_helpers::support::recognition::{formula as formula_tree, same};
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, understood};
 use crate::duckdb::conversion::constants::{
     BYTE_DECIMAL_DIGITS, BYTE_HEX_DIGITS, CAST_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS,

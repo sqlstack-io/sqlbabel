@@ -7,10 +7,10 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, string_literal};
-use crate::duckdb::conversion::_helpers::databricks::moments::{formula, same};
 use crate::duckdb::conversion::_helpers::databricks::spatial::{invalid, vertices};
 use crate::duckdb::conversion::_helpers::databricks::spatial_boxes::shape;
 use crate::duckdb::conversion::_helpers::databricks::spatial_text::tagged;
+use crate::duckdb::conversion::_helpers::support::recognition::{formula, same};
 use crate::duckdb::conversion::constants::MAX_DECIMAL_PRECISION;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 

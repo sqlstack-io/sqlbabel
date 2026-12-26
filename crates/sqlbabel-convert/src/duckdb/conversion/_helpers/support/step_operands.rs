@@ -26,19 +26,21 @@ pub(crate) fn pair_step(id: &str, every: &str, double: &str, error: &str) -> Opt
     Some(sql.replace("bool_and(", every).replace("::DOUBLE", double))
 }
 
-/// The family a site records for an operand of step family `family` that the writer holds as `ty`, and its NUMBER type: `number(p,s)` for a DECIMAL operand of a NUMBER step, else `family` itself when `ty` is the writer's type `fixed` for it; `None` for an operand of another type.
+/// Validate the shared DuckDB operand family and preserve a NUMBER operand's precision and scale.
 pub(crate) fn step_operand(
     family: String,
     ty: DuckdbType,
-    fixed: Option<DuckdbType>,
 ) -> Option<(String, Option<SnowflakeType>)> {
     match (family.as_str(), ty) {
         ("number", DuckdbType::Decimal { precision, scale }) => Some((
             format!("number({precision},{scale})"),
             Some(SnowflakeType::Number { precision, scale }),
         )),
-        ("number", _) => None,
-        _ => (fixed == Some(ty)).then_some((family, None)),
+        ("variant", DuckdbType::Json)
+        | ("float", DuckdbType::Double)
+        | ("date", DuckdbType::Date | DuckdbType::Null)
+        | ("text", DuckdbType::Varchar | DuckdbType::Null) => Some((family, None)),
+        _ => None,
     }
 }
 

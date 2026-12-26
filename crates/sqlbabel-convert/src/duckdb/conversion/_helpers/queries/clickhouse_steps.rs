@@ -14,6 +14,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse_step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_step_numbers::number_step;
+use crate::duckdb::conversion::_helpers::support::recognition::nanosecond_date;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
     number_family, number_result, operand_column, pair_step, proven_class, step_operand,
 };
@@ -48,6 +49,19 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     }
     if id == FLOAT_SUM_ID {
         return Some(float_sum());
+    }
+    if matches!(id, "snowflake.next_day" | "snowflake.previous_day") {
+        let sign = match id {
+            "snowflake.next_day" => "+",
+            _ => "-",
+        };
+        let index = r"toInt32(indexOf(['mo','tu','we','th','fr','sa','su'], lowerUTF8(leftUTF8(replaceRegexpOne({day}, '^\\p{Zs}+', ''), 2))))";
+        let days = format!("(1 + modulo(6 {sign} ({index} - toInt32(toDayOfWeek({{date}}))), 7))");
+        return Some(format!(
+            "if({{date}} IS NULL OR {{day}} IS NULL, NULL, addDays({{date}}, 0 {sign} {days} + \
+             throwIf({index} = 0, {{guard.0}}) + throwIf(toInt32({{date}}) {sign} {days} NOT BETWEEN \
+             toInt32(toDate32('1900-01-01')) AND toInt32(toDate32('2299-12-31')), 'Date32 out of range')))"
+        ));
     }
     match id {
         "snowflake.array_size" => {
@@ -89,15 +103,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.json_output" => Some(DuckdbType::Json),
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
-        _ => None,
-    }
-}
-
-/// The DuckDB type of an operand of `family`, as the writer holds it.
-fn operand_type(family: &str) -> Option<DuckdbType> {
-    match family {
-        "variant" => Some(DuckdbType::Json),
-        "float" => Some(DuckdbType::Double),
+        "snowflake.next_day" | "snowflake.previous_day" => Some(DuckdbType::Date),
         _ => None,
     }
 }
@@ -125,7 +131,16 @@ pub(crate) fn step_call(
     let (operands, guards) = operands.split_at(called(step));
     let operands = operands
         .iter()
-        .map(|node| scalar(node, input, log))
+        .zip(step.operands)
+        .map(|(node, operand)| {
+            if matches!(operand.ty, OperandType::Scalar("date"))
+                && let Some(timestamp) = nanosecond_date(node)
+                && let (sql, DuckdbType::TimestampNs) = scalar(timestamp, input, log)?
+            {
+                return Ok((format!("toDate32({sql})"), DuckdbType::Date));
+            }
+            scalar(node, input, log)
+        })
         .collect::<Result<Vec<_>, _>>()?;
     let guards = guards
         .iter()
@@ -277,8 +292,7 @@ fn lowered(
         .filter(|operand| operand.ty != OperandType::Window);
     for (operand, (value, ty)) in called_operands.zip(operands) {
         let family = operand.ty.family();
-        let fixed = operand_type(&family);
-        let Some((family, number)) = step_operand(family, *ty, fixed) else {
+        let Some((family, number)) = step_operand(family, *ty) else {
             return Err(unsupported("step operand"));
         };
         values.push((operand.name.to_owned(), format!("({value})")));
@@ -306,8 +320,9 @@ fn lowered(
 /// The ClickHouse column type holding an operand of `family`, or why ClickHouse cannot take one yet.
 fn column_type(family: &str) -> Result<String, String> {
     match family {
-        "variant" => return Ok("Nullable(String)".to_owned()),
+        "variant" | "text" => return Ok("Nullable(String)".to_owned()),
         "float" => return Ok("Nullable(Float64)".to_owned()),
+        "date" => return Ok("Nullable(Date32)".to_owned()),
         WINDOW_FAMILY => return Ok("Int64".to_owned()),
         _ => {}
     }

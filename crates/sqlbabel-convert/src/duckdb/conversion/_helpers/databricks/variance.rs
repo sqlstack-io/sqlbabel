@@ -14,12 +14,13 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::integer_quotient::integer_quotient;
 use crate::duckdb::conversion::_helpers::databricks::moments::{
-    matches_formula, partition, qualified, same,
+    matches_formula, partition, qualified,
 };
 use crate::duckdb::conversion::_helpers::databricks::query::{
     bind_input, order_and_limit, order_term,
 };
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
+use crate::duckdb::conversion::_helpers::support::recognition::same;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, list, outside, understood,

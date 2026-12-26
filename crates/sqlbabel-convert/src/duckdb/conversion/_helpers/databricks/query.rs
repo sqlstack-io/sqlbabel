@@ -28,7 +28,6 @@ use crate::duckdb::conversion::_helpers::databricks::json_kinds::literal_kinds;
 use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::databricks::math::rounded_result;
 use crate::duckdb::conversion::_helpers::databricks::metrics::metric;
-use crate::duckdb::conversion::_helpers::databricks::moments::same;
 use crate::duckdb::conversion::_helpers::databricks::ordering::ordered_projection;
 use crate::duckdb::conversion::_helpers::databricks::pivots::{rotated, rotation};
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
@@ -42,6 +41,7 @@ use crate::duckdb::conversion::_helpers::databricks::value_rows::{
 };
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
 use crate::duckdb::conversion::_helpers::queries::nested_lists::normalized_lists;
+use crate::duckdb::conversion::_helpers::support::recognition::same;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, list, node_kind, outside, refused, refused_function, understood,

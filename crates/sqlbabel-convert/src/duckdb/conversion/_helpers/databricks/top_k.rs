@@ -11,13 +11,14 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
 use crate::duckdb::conversion::_helpers::databricks::moments::{
-    matches_formula, partition, qualified, same,
+    matches_formula, partition, qualified,
 };
 use crate::duckdb::conversion::_helpers::databricks::query::{
     bind_input, fixture_rows, order_and_limit,
 };
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::variant_documents::invalid;
+use crate::duckdb::conversion::_helpers::support::recognition::same;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{Payload, field, list, understood};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};

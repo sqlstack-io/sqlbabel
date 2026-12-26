@@ -50,6 +50,18 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     if id == FLOAT_SUM_ID {
         return Some(float_sum());
     }
+    if matches!(id, "snowflake.next_day" | "snowflake.previous_day") {
+        let start = match id {
+            "snowflake.next_day" => "a.d",
+            _ => "DATE_SUB(a.d, 8)",
+        };
+        return Some(format!(
+            "TRANSFORM(ARRAY(NAMED_STRUCT('d', {{date}}, 'w', LOWER(LEFT(REGEXP_REPLACE({{day}}, r'^\\p{{Zs}}+', ''), 2)))), a -> \
+             CASE WHEN a.d IS NULL OR a.w IS NULL THEN NULL \
+             WHEN NOT ARRAY_CONTAINS(ARRAY('mo', 'tu', 'we', 'th', 'fr', 'sa', 'su'), a.w) \
+             THEN CAST(RAISE_ERROR({{guard.0}}) AS DATE) ELSE NEXT_DAY({start}, a.w) END)[0]"
+        ));
+    }
     match id {
         "snowflake.array_size" => Some("CAST(JSON_ARRAY_LENGTH({array}) AS DECIMAL(9,0))"),
         "snowflake.array_contains" => Some(
@@ -76,15 +88,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
         "snowflake.json_output" => Some(DuckdbType::Json),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
-        _ => None,
-    }
-}
-
-/// The DuckDB type of an operand of `family`, as the writer holds it.
-fn operand_type(family: &str) -> Option<DuckdbType> {
-    match family {
-        "variant" => Some(DuckdbType::Json),
-        "float" => Some(DuckdbType::Double),
+        "snowflake.next_day" | "snowflake.previous_day" => Some(DuckdbType::Date),
         _ => None,
     }
 }
@@ -125,14 +129,17 @@ pub(super) fn step_call(
             Some(text) => (text, DuckdbType::Json),
             None => expression(node, columns, log)?,
         };
-        let fixed = operand_type(&family);
-        let Some((family, number)) = step_operand(family, ty, fixed) else {
+        let Some((family, number)) = step_operand(family, ty) else {
             return Err(refused_function(
                 "sqlbabel_step",
                 "the step operand has another type".to_owned(),
             ));
         };
-        values.push((operand.name.to_owned(), format!("({value})")));
+        let sql = match family.as_str() {
+            "date" | "text" => value,
+            _ => format!("({value})"),
+        };
+        values.push((operand.name.to_owned(), sql));
         families.push(family);
         types.extend(number);
     }
@@ -180,8 +187,9 @@ fn called(step: &Step) -> Vec<&Operand> {
 /// The Databricks column type holding an operand of `family`, or why Databricks cannot take one yet.
 fn column_type(family: &str) -> Result<String, String> {
     match family {
-        "variant" => return Ok("STRING".to_owned()),
+        "variant" | "text" => return Ok("STRING".to_owned()),
         "float" => return Ok("DOUBLE".to_owned()),
+        "date" => return Ok("DATE".to_owned()),
         WINDOW_FAMILY => return Ok("BIGINT".to_owned()),
         _ => {}
     }

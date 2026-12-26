@@ -12,10 +12,11 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     bound_column, guard_failure, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::moments::{
-    matches_formula, partition, qualified, same,
+    matches_formula, partition, qualified,
 };
 use crate::duckdb::conversion::_helpers::databricks::query::set_key;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::support::recognition::same;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{Payload, list};
 use crate::duckdb::conversion::constants::{DOUBLE_ZERO, WINDOW_RULE};

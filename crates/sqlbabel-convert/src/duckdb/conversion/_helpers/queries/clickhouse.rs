@@ -62,6 +62,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_times::{
 use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::guard_tests::guarded_value;
 use crate::duckdb::conversion::_helpers::support::open_input::input_open;
+use crate::duckdb::conversion::_helpers::support::recognition::weekday;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Limits, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -1314,7 +1315,12 @@ pub(crate) fn scalar(
             let sql = predicate(node, input, log)?;
             return Ok((format!("toBool({sql})"), DuckdbType::Boolean));
         }
-        Some(("subscript", payload)) => return subscript(payload, input, log),
+        Some(("subscript", payload)) => {
+            return match weekday(node) {
+                Some(args) => step_call(&args, None, input, log),
+                None => subscript(payload, input, log),
+            };
+        }
         Some(("array_slice", payload))
             if matches!(
                 scalar(&payload["this"], input, log),

@@ -51,6 +51,18 @@ pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String>
     if id == FLOAT_SUM_ID {
         return Some(float_sum());
     }
+    if matches!(id, "snowflake.next_day" | "snowflake.previous_day") {
+        let sign = match id {
+            "snowflake.next_day" => "+",
+            _ => "-",
+        };
+        return Some(format!(
+            "CASE WHEN {{date}} IS NULL OR {{day}} IS NULL THEN NULL ELSE {{date}} {sign} (1 + MOD(6 {sign} \
+             ((CASE LOWER(LEFT(REGEXP_REPLACE({{day}}, r'^\\p{{Zs}}+', ''), 2)) WHEN 'mo' THEN 1 WHEN 'tu' THEN 2 WHEN 'we' THEN 3 \
+             WHEN 'th' THEN 4 WHEN 'fr' THEN 5 WHEN 'sa' THEN 6 WHEN 'su' THEN 7 ELSE ERROR({{guard.0}}) END) \
+             - (1 + MOD(EXTRACT(DAYOFWEEK FROM {{date}}) + 5, 7))), 7)) END"
+        ));
+    }
     match id {
         "snowflake.array_size" => Some(
             "CAST(ARRAY_LENGTH(JSON_QUERY_ARRAY(PARSE_JSON({array}, wide_number_mode => 'round'))) AS NUMERIC)",
@@ -83,15 +95,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.json_output" => Some(DuckdbType::Json),
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
-        _ => None,
-    }
-}
-
-/// The DuckDB type of an operand of `family`, as the writer holds it.
-fn operand_type(family: &str) -> Option<DuckdbType> {
-    match family {
-        "variant" => Some(DuckdbType::Json),
-        "float" => Some(DuckdbType::Double),
+        "snowflake.next_day" | "snowflake.previous_day" => Some(DuckdbType::Date),
         _ => None,
     }
 }
@@ -137,8 +141,7 @@ pub(super) fn step_call(
     for (operand, node) in called(step).into_iter().zip(operands) {
         let family = operand.ty.family();
         let value = expression(node, inner)?;
-        let fixed = operand_type(&family);
-        let Some((family, number)) = step_operand(family, value.data_type, fixed) else {
+        let Some((family, number)) = step_operand(family, value.data_type) else {
             return Err(refused_function(
                 "sqlbabel_step",
                 "the step operand has another type".to_owned(),
@@ -193,8 +196,9 @@ pub(crate) fn aggregate_step(call: &Value) -> bool {
 /// The BigQuery column type holding an operand of `family`, or why BigQuery cannot take one yet.
 fn column_type(family: &str) -> Result<&'static str, String> {
     match (family, number_family(family)) {
-        ("variant", _) => Ok("STRING"),
+        ("variant" | "text", _) => Ok("STRING"),
         ("float", _) => Ok("FLOAT64"),
+        ("date", _) => Ok("DATE"),
         (WINDOW_FAMILY, _) => Ok("INT64"),
         (_, Some(_)) => Ok("NUMERIC"),
         _ => Err(format!(

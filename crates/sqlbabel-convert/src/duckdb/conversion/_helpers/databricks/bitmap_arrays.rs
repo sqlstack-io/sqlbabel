@@ -10,11 +10,11 @@ use crate::duckdb::conversion::_helpers::databricks::bitmap_positions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::expressions::{name, string_literal};
 use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
-use crate::duckdb::conversion::_helpers::databricks::moments::same;
 use crate::duckdb::conversion::_helpers::databricks::query::fixture_rows;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::databricks::variant_documents::invalid;
+use crate::duckdb::conversion::_helpers::support::recognition::same;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{list, understood};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};

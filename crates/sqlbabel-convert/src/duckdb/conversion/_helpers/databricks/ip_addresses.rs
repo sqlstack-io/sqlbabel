@@ -8,10 +8,10 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     bound_column, expression, string_literal,
 };
-use crate::duckdb::conversion::_helpers::databricks::moments::formula;
 use crate::duckdb::conversion::_helpers::databricks::spatial::{invalid, normalized};
 use crate::duckdb::conversion::_helpers::databricks::spatial_cells::unify;
 use crate::duckdb::conversion::_helpers::databricks::spatial_text::tagged;
+use crate::duckdb::conversion::_helpers::support::recognition::formula;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 /// The placeholders the reader's formula is matched against: the address text and the prefix.

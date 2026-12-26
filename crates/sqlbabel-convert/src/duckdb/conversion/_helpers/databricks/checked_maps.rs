@@ -15,10 +15,12 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::json_containers::{checked, kind_cast};
 use crate::duckdb::conversion::_helpers::databricks::json_types::{site, supported};
-use crate::duckdb::conversion::_helpers::databricks::moments::{formula, matches_formula, same};
-use crate::duckdb::conversion::_helpers::databricks::steps::{operands, site_message};
+use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
+use crate::duckdb::conversion::_helpers::databricks::steps::site_message;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
+use crate::duckdb::conversion::_helpers::support::recognition::operands;
+use crate::duckdb::conversion::_helpers::support::recognition::{formula, same};
 use crate::duckdb::conversion::_helpers::support::tree::{outside, understood};
 use crate::duckdb::conversion::constants::{CARDINALITY, LIST_RULE, MAP_EXTRACT_VALUE, STEP_HOLES};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
