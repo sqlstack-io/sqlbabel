@@ -31,11 +31,34 @@ enum NumberVariant {
 
 /// BigQuery's lowering of NUMBER step `id` over `types`, or `None` when it has none for them.
 pub(crate) fn number_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
+    if id == TO_FLOAT {
+        return float_cast(types, "CAST({value} AS FLOAT64)");
+    }
     number_lowering(id, types, NumberVariant::Exact)
+}
+
+/// The step that casts a NUMBER to FLOAT.
+const TO_FLOAT: &str = "snowflake.number_to_float";
+
+/// `lowering` of `snowflake.number_to_float` for one NUMBER operand, `None` for other types.
+fn float_cast(types: &[SnowflakeType], lowering: &str) -> Option<String> {
+    matches!(types, [SnowflakeType::Number { .. }]).then(|| lowering.to_owned())
 }
 
 /// The mutations of BigQuery's lowering of NUMBER step `id` over `types`, each by name: those that change the result for these types. Half to even is one only where a tie of the operand types exists ([`number_ties`]).
 pub(crate) fn number_mutations(id: &str, types: &[SnowflakeType]) -> Vec<(&'static str, String)> {
+    if id == TO_FLOAT {
+        return [
+            (
+                "one double too far",
+                "CAST({value} AS FLOAT64) * (1 + POW(2, -52))",
+            ),
+            ("result negated", "-CAST({value} AS FLOAT64)"),
+        ]
+        .into_iter()
+        .filter_map(|(name, lowering)| Some((name, float_cast(types, lowering)?)))
+        .collect();
+    }
     let ties = match number_result(id, types) {
         Some(DuckdbType::Decimal { scale, .. }) => !number_ties(id, types, scale).is_empty(),
         _ => false,

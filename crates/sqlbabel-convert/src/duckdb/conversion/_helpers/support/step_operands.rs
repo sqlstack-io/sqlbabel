@@ -30,10 +30,13 @@ pub(crate) fn number_result(id: &str, types: &[SnowflakeType]) -> Option<DuckdbT
     if step.types != StepTypes::Numbers {
         return None;
     }
-    let Ok(SnowflakeType::Number { precision, scale }) = (step.result)(types) else {
-        return None;
-    };
-    Some(DuckdbType::Decimal { precision, scale })
+    match (step.result)(types) {
+        Ok(SnowflakeType::Number { precision, scale }) => {
+            Some(DuckdbType::Decimal { precision, scale })
+        }
+        Ok(SnowflakeType::Float) => Some(DuckdbType::Double),
+        _ => None,
+    }
 }
 
 /// The precision and scale of a site's `number(p,s)` operand family; `None` for any other family.
