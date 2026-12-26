@@ -5137,6 +5137,172 @@
       }
     ]
   },
+  "55b761587d9675160413166f4fbaf7a2411d0f179997737494295e69e54e3c72": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 4,
+        "rows": [
+          [
+            "2",
+            "2147483647"
+          ],
+          [
+            "4",
+            "-8"
+          ],
+          [
+            "5",
+            "0"
+          ],
+          [
+            "1",
+            null
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 5,
+        "rows": [
+          [
+            "2",
+            "2147483647"
+          ],
+          [
+            "4",
+            "-8"
+          ],
+          [
+            "5",
+            "0"
+          ],
+          [
+            "1",
+            null
+          ],
+          [
+            "3",
+            "17"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 4,
+        "rows": [
+          [
+            "2",
+            "2147483647"
+          ],
+          [
+            "4",
+            "-8"
+          ],
+          [
+            "5",
+            "0"
+          ],
+          [
+            "1",
+            null
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 4,
+        "rows": [
+          [
+            "1",
+            "33"
+          ],
+          [
+            "3",
+            "17"
+          ],
+          [
+            "5",
+            "1"
+          ],
+          [
+            "4",
+            "0"
+          ]
+        ]
+      }
+    ],
+    "case_hash": "c7f3c13317af2f947a6893fa208f3875bd87c40df0bcf5019a99b1b0795e3ad4",
+    "statements": [
+      {
+        "affected_rows": 4,
+        "command": "MERGE",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
   "56ac5ae8a090f3b540c7901f6f132c4782d401ea2fae9167eb0403c1b5dc595f": {
     "after": [
       {
