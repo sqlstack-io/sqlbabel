@@ -23,7 +23,9 @@ pub fn inlined_query(setup: &str, sql: &str) -> Option<String> {
             .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
         || !body.starts_with("SELECT ")
         || body.contains(';')
-        || body.contains(" FROM \"")
+        || body
+            .match_indices(" FROM ")
+            .any(|(at, from)| !body[at + from.len()..].starts_with('('))
         || sql.contains(&format!("\"{name}\" AS ("))
     {
         return None;

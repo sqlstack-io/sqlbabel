@@ -7,6 +7,9 @@ mod test_aggregates;
 #[cfg(feature = "clickhouse")]
 #[path = "tests/test_clickhouse.rs"]
 mod test_clickhouse;
+#[cfg(any(feature = "databricks", feature = "clickhouse"))]
+#[path = "tests/test_closed_queries.rs"]
+mod test_closed_queries;
 #[path = "tests/test_convert.rs"]
 mod test_convert;
 #[cfg(feature = "databricks")]
