@@ -1093,6 +1093,17 @@ fn given_open_input_when_converting_then_no_writer_reads_the_fixture_rows() {
             expected_ending: None,
         },
         OpenInputTestCase {
+            description: "Databricks narrows no nanosecond column because its rows are whole microseconds",
+            convert: |sql| analyze_databricks(sql).map(|c| c.sql),
+            query: "WITH \"INPUT\" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS \"ORDINAL\", \
+                    CAST('2000-01-01' AS DATE) AS \"D\", \
+                    CAST('2000-01-01 00:00:00' AS TIMESTAMP_NS) AS \"T\") \
+                    SELECT (\"INPUT\".\"D\" = CAST('2000-01-01' AS DATE)) AS \"B\", \
+                    (\"INPUT\".\"T\" = CAST('2000-01-01' AS TIMESTAMP_NS)) AS \"E\" \
+                    FROM \"INPUT\" ORDER BY \"INPUT\".\"ORDINAL\" ASC NULLS LAST",
+            expected_ending: None,
+        },
+        OpenInputTestCase {
             description: "ClickHouse bounds no sum by its operands' values",
             convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
             query: "WITH t AS (SELECT 1 AS x) SELECT x + 1 AS r FROM t",
