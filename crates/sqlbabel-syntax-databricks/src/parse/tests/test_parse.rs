@@ -147,6 +147,11 @@ fn given_sql_when_parsing_then_the_verdict_is_databricks() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
+            description: "a multibyte letter is not a TABLESAMPLE byte unit",
+            sql: "SELECT * FROM t TABLESAMPLE (café)",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "INSERT REPLACE WHERE takes a query",
             sql: "INSERT INTO t REPLACE WHERE d = '2024-01-01' SELECT * FROM s",
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },

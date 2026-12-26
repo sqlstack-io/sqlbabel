@@ -104,6 +104,14 @@ class ScriptTestCase:
 
 
 @dataclass(frozen=True)
+class OpenInputTestCase:
+    description: str
+    target: str
+    sql: str
+    expected_ending: str
+
+
+@dataclass(frozen=True)
 class WriterTestCase:
     description: str
     target: str
@@ -283,6 +291,13 @@ class RouteCellRefusalTestCase:
 
 
 @dataclass(frozen=True)
+class RouteSnapshotTestCase:
+    description: str
+    target_row: tuple[str | None, ...]
+    expected_match: bool
+
+
+@dataclass(frozen=True)
 class RouteDifferenceTestCase:
     description: str
     mode: str
@@ -316,6 +331,22 @@ class RouteStepTestCase:
     proven: frozenset[str]
     expected_state: str
     expected_unproven: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class RouteCreditTestCase:
+    description: str
+    first: tuple[tuple[str, ...], tuple[str, ...]]
+    second: tuple[tuple[str, ...], tuple[str, ...]]
+    expected_credit: str
+    scripted: bool = False
+
+
+@dataclass(frozen=True)
+class ScriptedTestCase:
+    description: str
+    conversion: dict[str, object]
+    expected_scripted: bool
 
 
 @dataclass(frozen=True)

@@ -12,6 +12,7 @@ use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
     naive_instant, time_micros, unit_type,
 };
+use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, list, node_kind, outside, understood,
 };
@@ -193,8 +194,10 @@ fn submicro_inputs(node: &Value) -> Option<Payload> {
             }
         }
     }
-    let Ok(Some(mut rows)) = positional_rows(&cte["this"]) else {
-        return None;
+    let mut rows = match positional_rows(&cte["this"]) {
+        Ok(Some(rows)) => rows,
+        Ok(None) if cte["this"]["select"]["expressions"].is_array() => cte["this"].clone(),
+        _ => return None,
     };
     let mut stack = vec![&mut rows];
     while let Some(row) = stack.pop() {
@@ -392,6 +395,9 @@ fn narrowed(node: &Value) -> Option<Payload> {
                     else {
                         return None;
                     };
+                    if input_open() {
+                        return submicro_inputs(node);
+                    }
                     let source = &cast["this"];
                     if source.get("null").is_none() {
                         let Ok(text) = literal(source) else {

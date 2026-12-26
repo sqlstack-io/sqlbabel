@@ -3,14 +3,17 @@
 use std::collections::BTreeMap;
 
 use crate::duckdb::analysis::_helpers::catalogue::{STAGE_GUARD, fields};
+use crate::duckdb::analysis::_helpers::declared_keys::{KEYS, declared_keys};
 use crate::duckdb::analysis::_helpers::local_functions::local_functions;
 use crate::duckdb::analysis::_helpers::sequence_state::sequence_state;
 use crate::duckdb::analysis::_helpers::stage_pairs::stage_pairs;
 use crate::duckdb::conversion::models::ConvertedEffect;
 
+const TABLE: &str = "table";
+
 type Relations = BTreeMap<String, (String, String, Option<String>)>;
 
-const INVENTORY: &str = "SELECT LOWER(table_name) AS `NAME`, CASE table_type WHEN 'MANAGED' THEN 'base table' ELSE LOWER(table_type) END AS `KIND` FROM information_schema.tables WHERE table_catalog = current_catalog() AND table_schema = current_schema() ORDER BY 1, 2";
+pub(super) const INVENTORY: &str = "SELECT LOWER(table_name) AS `NAME`, CASE table_type WHEN 'MANAGED' THEN 'base table' ELSE LOWER(table_type) END AS `KIND` FROM information_schema.tables WHERE table_catalog = current_catalog() AND table_schema = current_schema() ORDER BY 1, 2";
 
 fn create(mut relations: Relations, sql: &str) -> Option<(Relations, String)> {
     if let Some([table, first, second]) = fields(
@@ -81,6 +84,20 @@ fn change(mut relations: Relations, sql: &str) -> Option<(Relations, String)> {
             format!("UPDATE `{table}` SET `{column}` = {value} WHERE `{key}` = {id}"),
         ));
     }
+    if let Some([target, source]) = fields(sql, r#"MERGE INTO "([A-Z_]+)" USING "([A-Z_]+)" .+"#) {
+        let (key, column, view) = relations.get(target)?;
+        if target == source || view.is_some() || relations.get(source)? != relations.get(target)? {
+            return None;
+        }
+        let upsert = format!(
+            r#"MERGE INTO "{target}" USING "{source}" ON "{target}"."{key}" = "{source}"."{key}" WHEN MATCHED THEN UPDATE SET "{column}" = "{source}"."{column}" WHEN NOT MATCHED THEN INSERT ("{key}", "{column}") VALUES ("{source}"."{key}", "{source}"."{column}")"#
+        );
+        if sql != upsert {
+            return None;
+        }
+        let merge = upsert.replace('"', "`");
+        return Some((relations, merge));
+    }
     let [operation, kind, name, suffix] =
         fields(sql, r#"(DROP|ALTER) (TABLE|VIEW) "([A-Z_]+)"(.*)"#)?;
     let entry = relations.remove(name)?;
@@ -129,6 +146,9 @@ pub(crate) fn inventory(
     statements: &[String],
     probes: &[(&str, &str)],
 ) -> Option<ConvertedEffect> {
+    if setup.first()?.starts_with(KEYS) {
+        return declared_keys(setup, statements, probes);
+    }
     if setup.first()?.starts_with(STAGE_GUARD) {
         return stage_pairs(setup, statements, probes);
     }
@@ -151,7 +171,8 @@ pub(crate) fn inventory(
         relations.get(&table)?;
         return sequence_state(initial, &setup[boundary..], statements, (names, &table));
     }
-    if !probes.contains(&("tables", "")) || statements.is_empty() {
+    let tables = probes.iter().all(|&(kind, _)| kind == TABLE) && probes.len() > 1;
+    if !(tables || probes.contains(&("tables", ""))) || statements.is_empty() {
         return None;
     }
     let (before, setup) = translate(Relations::new(), setup)?;

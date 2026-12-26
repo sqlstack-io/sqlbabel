@@ -314,3 +314,29 @@ pub(crate) fn tuple(known: &[(String, DuckdbType, Constant)]) -> Result<String, 
         schema.join(", ")
     ))
 }
+
+impl Input {
+    /// Each row's value of the STRUCT field `x.a` names, matched ignoring case as DuckDB does.
+    pub(crate) fn fields(&self, node: &Value) -> Result<Vec<Constant>, Refusal> {
+        let record = identifier(&node["column"]["table"])?;
+        let name = identifier(&node["column"]["name"])?;
+        let i = self
+            .scope
+            .columns
+            .iter()
+            .position(|(c, _)| c.eq_ignore_ascii_case(&record))
+            .ok_or_else(|| unsupported("struct"))?;
+        let mut values: Vec<Constant> = Vec::new();
+        for row in &self.rows {
+            let Some(Constant::Struct(known)) = &row[i].constant else {
+                return Err(unsupported("struct"));
+            };
+            let Some((_, _, value)) = known.iter().find(|(n, _, _)| n.eq_ignore_ascii_case(&name))
+            else {
+                return Err(unsupported("struct field"));
+            };
+            values.push(value.clone());
+        }
+        Ok(values)
+    }
+}
