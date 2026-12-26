@@ -1817,6 +1817,20 @@ fn given_step_calls_when_converting_for_bigquery_or_databricks_then_only_placed_
             expected_mention: "sqlbabel_step",
         },
         StepCallTestCase {
+            description: "a Databricks quotient keeps the count in the sum's partition",
+            writer: Dialect::Databricks,
+            query: "WITH t AS (SELECT 2 AS k, 1.25::DOUBLE AS x) SELECT (sqlbabel_step('snowflake.float_sum', CASE WHEN x IS NOT NULL THEN x END, 'g#?: a') OVER (PARTITION BY k) / count(CASE WHEN x IS NOT NULL THEN x END) OVER (PARTITION BY k)) AS r FROM t",
+            placed: true,
+            expected_mention: "COUNT(CASE WHEN (`x` IS NOT NULL) THEN `x` END) OVER (PARTITION BY `k`)",
+        },
+        StepCallTestCase {
+            description: "nesting an aggregate step does not allow an ordered window",
+            writer: Dialect::Databricks,
+            query: "WITH t AS (SELECT 2 AS k, 1.25::DOUBLE AS x) SELECT (sqlbabel_step('snowflake.float_sum', x, 'g#?: a') OVER (ORDER BY k) / 2) AS r FROM t",
+            placed: true,
+            expected_mention: "a step's window takes partitions only",
+        },
+        StepCallTestCase {
             description: "Databricks lowers a placed ARRAY_SIZE call over its VARIANT operand as its proof ran",
             writer: Dialect::Databricks,
             query,

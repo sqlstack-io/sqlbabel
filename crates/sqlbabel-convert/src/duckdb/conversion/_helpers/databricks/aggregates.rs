@@ -454,6 +454,9 @@ pub(super) fn projection(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
+    if log.step_calls() && node.get("paren").is_some() {
+        return expression(node, input, log);
+    }
     if let Ok((name, args)) = scalar(&node["function"])
         && matches!(name.as_str(), "list_zip")
     {
@@ -1113,7 +1116,37 @@ fn window_order(order: &[Value], input: &Input) -> Result<(Vec<String>, bool), R
     Ok((ordered, total))
 }
 
-fn analytic(
+/// A reduction inside a reader expression. Unlike a FLOAT_SUM step, an ordinary
+/// DOUBLE sum has no order guarantee, so check its grid and magnitude at runtime.
+pub(super) fn reduction_expression(
+    name: &str,
+    arg: &Value,
+    over: &str,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
+    let _rule = log.rule(if over.is_empty() {
+        AGGREGATE_RULE
+    } else {
+        WINDOW_RULE
+    });
+    let (value, ty) = expression(arg, input, log)?;
+    match (name, ty) {
+        ("count", _) => Ok((format!("COUNT({value}){over}"), DuckdbType::BIGINT)),
+        ("bool_and", DuckdbType::Boolean) | ("max", DuckdbType::Double) => {
+            Ok((format!("{name}({value}){over}"), ty))
+        }
+        ("sum", DuckdbType::Double) => {
+            log.divergence(FLOAT_SUM_ORDER, name);
+            let error = format!("RAISE_ERROR('{FLOAT_SUM_ORDER}: inexact DOUBLE sum')");
+            Ok((super::moments::exact_sum(&value, over, &error), ty))
+        }
+        _ => Err(outside(name, "unsupported reduction operand".to_owned())),
+    }
+}
+
+pub(super) fn analytic(
     window: &Value,
     input: &Input,
     log: &ProvenanceLog,
@@ -1144,6 +1177,15 @@ fn analytic(
         .to_ascii_uppercase();
     if name.eq_ignore_ascii_case(STEP_CALL) && log.step_calls() {
         return step_window(call, field(fields, "over"), input, log);
+    }
+    if matches!(name.as_str(), "COUNT" | "BOOL_AND" | "MAX" | "SUM")
+        && log.step_calls()
+        && field(call, "ignore_nulls").is_null()
+        && let [arg] = list(call, "args")
+        && arg.get("case").is_some()
+    {
+        let over = format!(" {}", full_partition(window, input)?);
+        return reduction_expression(&name.to_ascii_lowercase(), arg, &over, input, log);
     }
     if !matches!(
         name.as_str(),

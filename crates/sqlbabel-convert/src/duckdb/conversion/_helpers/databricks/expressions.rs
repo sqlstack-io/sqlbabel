@@ -299,6 +299,7 @@ pub(super) fn expression(
     let emit = |item: &Value| expression(item, columns, log);
     match kind {
         "column" => input_column(payload, columns),
+        "window_function" if log.step_calls() => super::aggregates::analytic(payload, columns, log),
         "at_time_zone" => {
             let fields = understood(payload, kind, &["this", "zone"])?;
             timezone(field(fields, "zone"), field(fields, "this"), columns, log)
@@ -700,6 +701,7 @@ pub(super) fn case(
                 target,
             )
         } else if (guarded_lambda
+            || log.step_calls()
             || matches!(
                 node_kind(field(fields, "else_")),
                 Some(("column" | "div", _))
@@ -719,6 +721,14 @@ pub(super) fn case(
             (DuckdbType::INTEGER, DuckdbType::BIGINT) | (DuckdbType::BIGINT, DuckdbType::INTEGER)
         ) {
             ty = DuckdbType::BIGINT;
+        } else if log.step_calls()
+            && matches!(
+                (ty, other),
+                (DuckdbType::Decimal { .. }, DuckdbType::Double)
+                    | (DuckdbType::Double, DuckdbType::Decimal { .. })
+            )
+        {
+            ty = DuckdbType::Double;
         } else if other != DuckdbType::Null && other != ty {
             return Err(outside(
                 CASE_KIND,

@@ -249,16 +249,25 @@ pub(super) fn arithmetic(
         return shift(kind, left, right, *a);
     }
     let _rule = log.rule(ARITHMETIC_RULE);
-    if matches!(kind, "add" | "mul" | "multiply")
+    if matches!(kind, "add" | "sub" | "mul" | "multiply")
         && matches!(
             (*a, *b),
-            (Double, DuckdbType::INTEGER | Decimal { .. })
-                | (DuckdbType::INTEGER | Decimal { .. }, Double)
+            (
+                Double,
+                DuckdbType::INTEGER | DuckdbType::BIGINT | Decimal { .. }
+            ) | (
+                DuckdbType::INTEGER | DuckdbType::BIGINT | Decimal { .. },
+                Double
+            )
         )
     {
         cast_type(*a, Double)?;
         cast_type(*b, Double)?;
-        let symbol = if matches!(kind, "add") { "+" } else { "*" };
+        let symbol = match kind {
+            "add" => "+",
+            "sub" => "-",
+            _ => "*",
+        };
         return Ok((
             format!("(CAST({left} AS DOUBLE) {symbol} CAST({right} AS DOUBLE))"),
             Double,
@@ -305,6 +314,15 @@ pub(super) fn arithmetic(
             cast_type(*b, Double)?;
             let x = format!("CAST({left} AS DOUBLE)");
             let y = format!("CAST({right} AS DOUBLE)");
+            if kind == "div" && log.step_calls() {
+                // Bind both operands outside the lambda: a nested quotient would
+                // otherwise duplicate each aggregate at every branch of the guard.
+                let result = quotient("q.x", "q.y");
+                return Ok((
+                    format!("transform(array(named_struct('x', {x}, 'y', {y})), q -> {result})[0]"),
+                    Double,
+                ));
+            }
             let q = quotient(&x, &y);
             if matches!(kind, "div") {
                 return Ok((q, Double));
