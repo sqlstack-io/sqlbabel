@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import subprocess
 import tempfile
 import tomllib
@@ -9,6 +10,8 @@ from functools import cache
 from pathlib import Path
 
 from scripts.compatibility.constants import (
+    BLOCK_ID,
+    BLOCK_SOURCES,
     DRIVER_DIGEST,
     DRIVER_RECEIPT,
     EXCLUDED,
@@ -49,6 +52,9 @@ from scripts.compatibility.constants import (
     STAGE_OBSERVATIONS,
     STAGE_RECEIPT,
     STAGE_REFUSALS,
+    STEP_DEFINITIONS,
+    STEP_ID,
+    STEP_LITERAL,
     STEP_PROOF_RECEIPT,
     STEP_REFUSALS,
     STEP_SITES,
@@ -417,6 +423,21 @@ def versions(*, syntax: Path, root: Path, policy: Path, pin: Row) -> Row:
             ["git", "rev-parse", f"HEAD:{root}"], text=True
         ).strip(),
     }
+
+
+def step_blocks() -> dict[str, str]:
+    """Return the building block each registered step stands for, by step id."""
+    blocks: dict[str, str] = {}
+    for path in Path(BLOCK_SOURCES).rglob("*.rs"):
+        blocks.update(re.findall(BLOCK_ID, path.read_text(encoding="utf-8")))
+    steps: dict[str, str] = {}
+    for path in sorted(Path(STEP_DEFINITIONS).glob("*.rs")):
+        source: str = path.read_text(encoding="utf-8")
+        found: list[tuple[str, str]] = re.findall(STEP_ID, source, flags=re.S)
+        if len(found) != source.count(STEP_LITERAL):
+            raise InputMismatch(f"unreadable step definition in {path}")
+        steps.update((step, blocks[name]) for step, name in found)
+    return steps
 
 
 def proven_steps(*, pins: Row, target: str) -> frozenset[str]:

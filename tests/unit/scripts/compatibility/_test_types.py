@@ -326,6 +326,14 @@ class RouteStepTestCase:
 
 
 @dataclass(frozen=True)
+class RouteCreditTestCase:
+    description: str
+    first: tuple[tuple[str, ...], tuple[str, ...]]
+    second: tuple[tuple[str, ...], tuple[str, ...]]
+    expected_credit: str
+
+
+@dataclass(frozen=True)
 class ProvenStepsTestCase:
     description: str
     pins: dict[str, dict[str, str]]

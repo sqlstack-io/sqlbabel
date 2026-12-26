@@ -43,6 +43,7 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteArrayTestCase,
     RouteCellRefusalTestCase,
     RouteCellTestCase,
+    RouteCreditTestCase,
     RouteDifferenceTestCase,
     RouteErroredSiteTestCase,
     RouteErrorTestCase,
@@ -2124,3 +2125,60 @@ def test_given_step_sites_when_composing_then_only_forms_using_proven_steps_are_
     assert tuple(form.get("unproven_steps", ())) == test_case.expected_unproven, (
         test_case.description
     )
+
+
+SPELLING: tuple[str, ...] = ("duckdb.quoted_identifier", "duckdb.type")
+DIVIDE: tuple[str, ...] = ("s.divide(number(10,2),number(5,0))",)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteCreditTestCase("only DuckDB spelling", (SPELLING, ()), ((), ()), "native"),
+        RouteCreditTestCase(
+            "a typed step call carries its block",
+            (("duckdb.exact_decimal_divide", *SPELLING), DIVIDE),
+            ((), ()),
+            "stepped",
+        ),
+        RouteCreditTestCase(
+            "a step's block without the case calling it",
+            (("duckdb.exact_decimal_divide",), ()),
+            ((), ()),
+            "emulated",
+        ),
+        RouteCreditTestCase(
+            "one linked case still emulates",
+            (("duckdb.exact_decimal_divide",), DIVIDE),
+            (("duckdb.cast",), ()),
+            "emulated",
+        ),
+        RouteCreditTestCase(
+            "a block beside the stepped one",
+            (("duckdb.exact_decimal_divide", "duckdb.list_median"), DIVIDE),
+            ((), ()),
+            "emulated",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_case_blocks_when_composing_then_forms_say_whether_steps_carry_their_meaning(
+    test_case: RouteCreditTestCase,
+) -> None:
+    index: Row = {
+        "catalogue": [{"id": "f", "state": "matching", "statements": 2}],
+        "states": {},
+        "forms": {"a": ["f"], "b": ["f"]},
+        "obligations": [],
+    }
+    cases: dict[str, Row] = {
+        ref: {"reason": "rows", "blocks": list(blocks), "steps": list(steps)}
+        for ref, (blocks, steps) in (("a", test_case.first), ("b", test_case.second))
+    }
+    form: Row = route_forms(
+        index=index,
+        cases=cases,
+        proven=frozenset(DIVIDE),
+        blocks={"s.divide": "duckdb.exact_decimal_divide"},
+    )["f"]
+    assert form["credit"] == test_case.expected_credit, test_case.description
