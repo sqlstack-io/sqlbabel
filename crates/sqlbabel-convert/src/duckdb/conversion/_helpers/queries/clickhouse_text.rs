@@ -4,12 +4,13 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::expressions::patterns::{re2_subset, regex_groups};
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, compared, literal, scalar, unsupported,
 };
 use crate::duckdb::conversion::_helpers::support::tree::{field, flag, node_kind, understood};
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
+use crate::patterns::main::re2_subset::re2_subset;
+use crate::patterns::main::regex_groups::regex_groups;
 use unicode_segmentation::UnicodeSegmentation;
 
 /// The longest result the writer lets repeat, lpad or rpad build, so neither engine runs out of memory first.
