@@ -636,7 +636,7 @@ fn key(name: &str) -> String {
 
 /// Where BigQuery's `path` would read an object member as an array item or the reverse: each `[n]` step must meet an array and each all-digit key an object, as DuckDB requires; `None` when no step can be misread.
 fn conflation_guard(x: &str, path: &str) -> Option<String> {
-    let mut checks = Vec::new();
+    let mut checks: Vec<String> = Vec::new();
     let mut rest = path.strip_prefix('$')?;
     let mut prefix = String::from("$");
     while !rest.is_empty() {
