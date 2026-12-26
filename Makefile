@@ -146,8 +146,9 @@ route-credit: reader-contracts
 	  PYTHONPATH=$(abspath python/src) LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(VERIFY_PYTHON) -m scripts.index_writer $$writer \
 	    --receipts $(call evidence_root,snowflake)/routes/snowflake/v1/receipts > target/route-$$writer-index.json || exit 1; \
 	  PYTHONPATH=$(abspath python/src) LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(VERIFY_PYTHON) -m scripts.report_compatibility snowflake --route $$writer \
+	    --case-report target/route-cases-$$writer.jsonl \
 	    --receipts $(call evidence_root,snowflake)/routes/snowflake/v1/receipts > target/route-$$writer.json; \
-	  test -s target/route-$$writer.json || exit 1; \
+	  test -s target/route-$$writer.json && test -s target/route-cases-$$writer.jsonl || exit 1; \
 	done
 	$(VERIFY_PYTHON) -m scripts.report_route_credit $(foreach writer,$(ROUTE_WRITERS),target/route-$(writer).json) \
 	  > target/route-credit.md; status=$$?; cat target/route-credit.md; exit $$status

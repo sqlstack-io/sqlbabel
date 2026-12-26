@@ -215,7 +215,7 @@ pub(super) fn call(
     }
     let (name, raw) = scalar(payload)?;
     if name == STEP_CALL && log.step_calls() {
-        return step_call(raw, columns, log);
+        return step_call(raw, None, columns, log);
     }
     if let Some(result) = checked_maps::map_read(payload, columns, log)? {
         return Ok(result);

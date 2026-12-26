@@ -48,6 +48,7 @@ use crate::snowflake::conversion::_helpers::support::scope::{
     Context, Emitted, Literal, VariantRoot,
 };
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
+use crate::snowflake::conversion::_helpers::support::steps::float_operand;
 use crate::snowflake::conversion::_helpers::support::tree::{
     field, node_construct, payload_object, require_understood,
 };
@@ -273,7 +274,12 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
             SnowflakeType::Number { .. },
         ) => exact_arithmetic(operator, (&left, &right), result, site.context).map_err(refuse),
         (_, _, SnowflakeType::Float) => Ok(Emitted::new(
-            double_arithmetic(operator.symbol(), &left.sql, &right.sql, log),
+            double_arithmetic(
+                operator.symbol(),
+                &float_operand(&left.sql, left.data_type, log),
+                &float_operand(&right.sql, right.data_type, log),
+                log,
+            ),
             SnowflakeType::Float,
         )),
         _ => Err(refuse(format!(

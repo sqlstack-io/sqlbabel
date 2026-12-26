@@ -3,7 +3,7 @@
 use crate::aggregates::constants::MEDIAN_THOUSANDTHS;
 use crate::raises::main::raised::raised;
 
-/// Preserve exact quarter steps and bound the number of observations before interpolation.
+/// Preserve exact quarter steps and bound the number of DOUBLE observations before interpolation.
 pub fn guarded_percentile(value: &str, over: &str, fraction: u32) -> String {
     let overflow = raised("Percentile exceeds six uncompressed observations");
     let inexact = raised("Percentile requires exactly representable quarter steps within 2^50");
@@ -18,10 +18,9 @@ pub fn guarded_percentile(value: &str, over: &str, fraction: u32) -> String {
         )
     };
     format!(
-        "list_transform([list_filter(list(CAST({} AS DOUBLE)){over}, lambda x: x IS NOT NULL)], \
+        "list_transform([list_filter(list({value}){over}, lambda x: x IS NOT NULL)], \
          lambda xs: CASE WHEN len(xs) > 6 THEN {overflow} \
          WHEN list_bool_or(list_transform(xs, lambda x: abs(x) > 1125899906842624 OR x * 4 <> trunc(x * 4))) THEN {inexact} \
-         ELSE {quantile} END)[1]",
-        value
+         ELSE {quantile} END)[1]"
     )
 }

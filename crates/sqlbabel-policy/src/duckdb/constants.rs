@@ -136,6 +136,15 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Value,
     },
     KnownDifference {
+        name: "unproven_step_class",
+        title: "Some exact decimal arithmetic is not yet verified",
+        differs: "BigQuery computes this NUMBER arithmetic at Snowflake's result type, but no recorded proof covers these operand precisions and scales yet.",
+        details: None,
+        fine_when: "You accept a result built to match that has not been checked on BigQuery.",
+        wrong_when: "You need every decimal result checked: BigQuery can return another value, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "sample_different_rows",
         title: "BigQuery samples different rows",
         differs: "BigQuery draws a new sample. A percentage samples individual rows even when DuckDB samples whole blocks.",

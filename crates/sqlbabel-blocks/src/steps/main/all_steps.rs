@@ -1,6 +1,9 @@
 //! `all_steps`: every registered step.
 
-use crate::steps::_helpers::numbers::{ADD, DIVIDE, MULTIPLY, SUBTRACT};
+use crate::steps::_helpers::moments::{
+    CORR, FLOAT_SUM, REGR_INTERCEPT, REGR_R2, REGR_SLOPE, REGR_SXX, REGR_SXY, REGR_SYY,
+};
+use crate::steps::_helpers::numbers::{ADD, DIVIDE, MULTIPLY, NUMBER_TO_FLOAT, SUBTRACT};
 use crate::steps::_helpers::variants::{ARRAY_CONTAINS, ARRAY_SIZE, VARIANT_OUTPUT, VARIANT_TEXT};
 use crate::steps::models::Step;
 
@@ -15,5 +18,14 @@ pub fn all_steps() -> &'static [Step] {
         SUBTRACT,
         MULTIPLY,
         DIVIDE,
+        NUMBER_TO_FLOAT,
+        FLOAT_SUM,
+        CORR,
+        REGR_R2,
+        REGR_SLOPE,
+        REGR_INTERCEPT,
+        REGR_SXX,
+        REGR_SXY,
+        REGR_SYY,
     ]
 }
