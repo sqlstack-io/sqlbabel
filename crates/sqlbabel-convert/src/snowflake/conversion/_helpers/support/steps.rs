@@ -4,10 +4,21 @@ use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_blocks::semi_structured::constants::VARIANT_CHAIN_TYPE;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
 use sqlbabel_blocks::steps::main::marked::marked;
+use sqlbabel_blocks::steps::main::marked_as::marked_as;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+
+/// Mark the same NUMBER conversion in implicit FLOAT operands and explicit casts.
+pub(crate) fn float_operand(value: &str, from: SnowflakeType, log: &ProvenanceLog) -> String {
+    let sql = format!("CAST({value} AS DOUBLE)");
+    if !matches!(from, SnowflakeType::Number { .. }) {
+        return sql;
+    }
+    marked_as("snowflake.number_to_float", (&[value], &[from]), &sql, log).unwrap_or(sql)
+}
 
 /// Whether the statement has read a chained VARIANT, whose upstream spelling no VARIANT step proves.
 pub(crate) fn chained_read(log: &ProvenanceLog) -> bool {
