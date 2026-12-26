@@ -1198,6 +1198,36 @@ fn given_step_calls_when_converting_then_only_those_a_site_table_placed_are_lowe
 fn given_open_clickhouse_input_when_rows_change_then_order_and_count_proofs_stay_fixed() {
     let test_cases = [
         InputFactsTestCase {
+            description: "NaN precedes finite values in DuckDB's descending order even with NULLs last",
+            query: "WITH t(x,i) AS (VALUES ('NaN'::DOUBLE,1),(2.0::DOUBLE,2)) SELECT x,count(*) AS n FROM t GROUP BY 1 ORDER BY 1 DESC NULLS LAST LIMIT 1".into(),
+            expected_fixture: false,
+            expected_open: false,
+        },
+        InputFactsTestCase {
+            description: "NaN follows finite values in DuckDB's ascending order even with NULLs first",
+            query: "WITH t(x,i) AS (VALUES ('NaN'::DOUBLE,1),(2.0::DOUBLE,2)) SELECT x FROM t ORDER BY 1 ASC NULLS FIRST LIMIT 1".into(),
+            expected_fixture: false,
+            expected_open: false,
+        },
+        InputFactsTestCase {
+            description: "case-insensitive ordering is not binary string ordering",
+            query: "WITH t(k,x) AS (VALUES ('A',1),('a',2)) SELECT x FROM t ORDER BY k COLLATE nocase".into(),
+            expected_fixture: false,
+            expected_open: false,
+        },
+        InputFactsTestCase {
+            description: "signed zeros cannot establish a floating presentation order",
+            query: "WITH t(k,x) AS (VALUES ('-0'::DOUBLE,1),(0::DOUBLE,2)) SELECT x FROM t ORDER BY k".into(),
+            expected_fixture: false,
+            expected_open: false,
+        },
+        InputFactsTestCase {
+            description: "a window result still requires a total outer order",
+            query: "WITH t(k,x) AS (VALUES (1,10),(2,20)) SELECT count(*) OVER (PARTITION BY x) AS r FROM t ORDER BY k".into(),
+            expected_fixture: true,
+            expected_open: false,
+        },
+        InputFactsTestCase {
             description: "only the fixture has a unique limit key",
             query: "WITH t(k,x) AS (VALUES (1,10),(2,20)) SELECT x FROM t ORDER BY k LIMIT 1".into(),
             expected_fixture: true,
@@ -1269,6 +1299,18 @@ fn given_open_input_when_converting_then_no_writer_reads_the_fixture_rows() {
             convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
             query: "WITH t(x) AS (VALUES (1),(2)) SELECT list(x ORDER BY x) AS r FROM t",
             expected_ending: None,
+        },
+        OpenInputTestCase {
+            description: "plain presentation leaves tied values in either order and spells out NULL placement",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t(k,x) AS (VALUES (1,'a'),(1,'b'),(NULL,'c')) SELECT x FROM t ORDER BY k DESC NULLS FIRST",
+            expected_ending: Some("ORDER BY `src`.`k` DESC NULLS FIRST"),
+        },
+        OpenInputTestCase {
+            description: "tied rows agree on every projected key, even without a unique input key",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t(g,x) AS (VALUES ('a',2),('a',2),(NULL,1)) SELECT g,x FROM t ORDER BY 1 DESC NULLS FIRST, 2 ASC NULLS LAST",
+            expected_ending: Some("ORDER BY `src`.`g` DESC NULLS FIRST, `src`.`x` ASC NULLS LAST"),
         },
         OpenInputTestCase {
             description: "ClickHouse cannot assume the pair of order keys is unique",

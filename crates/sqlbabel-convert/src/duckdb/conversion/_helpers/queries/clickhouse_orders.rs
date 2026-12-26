@@ -1,4 +1,4 @@
-//! One SELECT's ORDER BY: keys read as input columns, SELECT positions or grouped SELECT items, held to an order both engines make total.
+//! One SELECT's ORDER BY: distinguish final presentation from orders that can change which rows survive.
 
 use std::collections::BTreeSet;
 
@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, column_of, quoted, unsupported,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_grouping::{Grouping, grouping_args};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_results::holds_window;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_stars::written_out;
 use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope};
@@ -34,8 +35,8 @@ pub(crate) struct Ordering<'a> {
 }
 
 impl Ordering<'_> {
-    /// The ORDER BY clause, refused unless it orders every row apart from rows equal in full. Under grouping sets a key distinct over the input may still tie, since a set leaves its other keys NULL, so only the sets decide.
-    pub(crate) fn clause(&self, order: &Value) -> Result<String, Refusal> {
+    /// Only a plain final SELECT can leave ties unspecified. Grouping sets can introduce ties by replacing keys with NULL.
+    pub(crate) fn clause(&self, order: &Value, top_level: bool) -> Result<String, Refusal> {
         if !order["all"].is_null() {
             return order_all(order, self.columns);
         }
@@ -73,7 +74,25 @@ impl Ordering<'_> {
             }
             None => !input_open() && unique_keys(self.input, &names),
         };
-        if !unique || (self.aggregates != 0 && self.group.is_none()) {
+        let presentation = top_level
+            && self.group.is_none()
+            && !self.distinct
+            && ["limit", "offset", "qualify"]
+                .iter()
+                .all(|key| field(self.select, key).is_null())
+            && self.input.scope.columns.iter().all(|(name, ty)| {
+                !names.contains(name)
+                    || matches!(
+                        ty,
+                        DuckdbType::Signed { .. }
+                            | DuckdbType::Decimal { .. }
+                            | DuckdbType::Boolean
+                            | DuckdbType::Varchar
+                            | DuckdbType::Date
+                    )
+            })
+            && !holds_window(field(self.select, "expressions"));
+        if (!unique && !presentation) || (self.aggregates != 0 && self.group.is_none()) {
             return Err(unsupported("order_by"));
         }
         Ok(format!(" ORDER BY {}", keys.join(", ")))
@@ -237,7 +256,10 @@ fn direction(ordered: &Payload) -> &'static str {
 /// An ORDER BY entry on an input column: its name and the sort key.
 pub(crate) fn order_key(entry: &Value, scope: &Scope) -> Result<(String, String), Refusal> {
     let ordered = understood(entry, "ordered", &["this", "desc", "nulls_first"])?;
-    let (name, _) = column_of(field(ordered, "this"), scope, unsupported)?;
+    let (name, ty) = column_of(field(ordered, "this"), scope, unsupported)?;
+    if matches!(ty, DuckdbType::Double | DuckdbType::Float) {
+        return Err(unsupported("floating order key"));
+    }
     Ok((
         name.clone(),
         format!("`src`.{}{}", quoted(name)?, direction(ordered)),
@@ -249,7 +271,10 @@ pub(crate) fn order_all(order: &Value, columns: &Columns) -> Result<String, Refu
     let order = understood(order, "order_by", &["all"])?;
     understood(field(order, "all"), "all", &[])?;
     let mut keys: Vec<String> = Vec::new();
-    for (name, _) in columns {
+    for (name, ty) in columns {
+        if matches!(ty, DuckdbType::Double | DuckdbType::Float) {
+            return Err(unsupported("floating order key"));
+        }
         keys.push(format!("{} ASC NULLS LAST", quoted(name)?));
     }
     Ok(format!(" ORDER BY {}", keys.join(", ")))
