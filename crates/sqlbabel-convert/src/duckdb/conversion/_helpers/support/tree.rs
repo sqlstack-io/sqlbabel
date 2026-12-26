@@ -8,7 +8,7 @@ use sqlbabel_diagnostics::refusals::main::unresolved::unresolved;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 /// Fields that only record how the source was spelled or where it was.
-const COSMETIC_FIELDS: &[&str] = &[
+pub(crate) const COSMETIC_FIELDS: &[&str] = &[
     "span",
     "keyword_span",
     "comma_spans",

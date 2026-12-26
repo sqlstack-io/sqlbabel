@@ -7,9 +7,11 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::temporal::naive_instant;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
-    Input, column_of, literal, order_key, predicate, quoted, temporal_text, typed, unsupported,
+    Input, column_of, literal, order_key, predicate, quoted, scalar, temporal_text, typed,
+    unsupported,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_bits::bit_aggregate;
+use crate::duckdb::conversion::_helpers::support::scope::Scope;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, list, node_kind, understood,
 };
@@ -17,7 +19,13 @@ use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, CLICKHOUSE_DECIMAL_PRECISION, CURRENT_ROW_BOUND, DOUBLE_ZERO,
     UNBOUNDED_FOLLOWING, UNBOUNDED_PRECEDING, WINDOW_RULE,
 };
-use crate::duckdb::conversion::models::{Constant, DuckdbType};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
+
+/// The prefix of the column each aggregate's result takes inside an expression over aggregates.
+const AGGREGATE_RESULT: &str = "__sqlbabel_aggregate_";
+
+/// The most combinations of aggregate values an expression over aggregates is checked against.
+const MAX_RESULT_COMBINATIONS: usize = 4096;
 
 /// Half a value, the one weight besides 0 and 1 a continuous quantile at an exact level applies.
 const HALF: f64 = 0.5;
@@ -79,12 +87,222 @@ pub(crate) fn cast_aggregate(
     if !is_aggregate(&payload["this"]) {
         return Ok(None);
     }
-    let (sql, ty) = aggregate(&payload["this"], input, log, "")?;
-    let dest = target_type(&payload["to"])?;
-    if (ty, dest) != (DuckdbType::Bit, DuckdbType::Varchar) {
-        return Err(unsupported("cast of an aggregate"));
+    if target_type(&payload["to"])? != DuckdbType::Varchar {
+        return Ok(None);
     }
-    Ok(Some((typed(&sql, dest)?, dest)))
+    let (sql, ty) = aggregate(&payload["this"], input, log, "")?;
+    if ty != DuckdbType::Bit {
+        return Ok(None);
+    }
+    Ok(Some((
+        typed(&sql, DuckdbType::Varchar)?,
+        DuckdbType::Varchar,
+    )))
+}
+
+/// Whether `node` holds an aggregate of the input outside any window or subquery.
+pub(crate) fn holds_aggregate(node: &Value) -> bool {
+    if is_aggregate(node) {
+        return true;
+    }
+    match node {
+        Value::Object(fields) => fields.iter().any(|(key, value)| {
+            !matches!(key.as_str(), "window_function" | "subquery" | "select")
+                && holds_aggregate(value)
+        }),
+        Value::Array(items) => items.iter().any(holds_aggregate),
+        _ => false,
+    }
+}
+
+/// An expression over aggregates of the input: each aggregate converted alone, then the expression over their results as typed values the writer does not know.
+pub(crate) fn aggregate_expression(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let mut tree = node.clone();
+    let mut results: Vec<AggregateResult> = Vec::new();
+    aggregate_results(&mut tree, input, log, &mut results)?;
+    // Each row is one combination of values the aggregates can take, so a check over every row holds for the one result row.
+    let mut rows: Vec<Vec<Emitted>> = vec![Vec::new()];
+    for result in &results {
+        let options = result.values.as_deref().unwrap_or(&[]);
+        let combinations = rows.len() * options.len().max(1);
+        if combinations > MAX_RESULT_COMBINATIONS {
+            return Err(unsupported("aggregate values"));
+        }
+        let mut next = Vec::with_capacity(combinations);
+        for row in &rows {
+            let mut cells = vec![unknown(&result.sql, result.ty)];
+            if !options.is_empty() {
+                cells = options
+                    .iter()
+                    .map(|value| Emitted {
+                        constant: Some(value.clone()),
+                        ..unknown(&result.sql, result.ty)
+                    })
+                    .collect();
+            }
+            for cell in cells {
+                let mut row = row.clone();
+                row.push(cell);
+                next.push(row);
+            }
+        }
+        rows = next;
+    }
+    let after = Input {
+        scope: Scope {
+            columns: results.iter().map(|r| (r.name.clone(), r.ty)).collect(),
+            ..Scope::default()
+        },
+        rows,
+        bare: true,
+        ..Input::default()
+    };
+    let (mut sql, ty) = scalar(&tree, &after, log)?;
+    for AggregateResult {
+        name,
+        sql: aggregate_sql,
+        ..
+    } in &results
+    {
+        sql = sql.replace(&quoted(name)?, &format!("({aggregate_sql})"));
+    }
+    Ok((sql, ty))
+}
+
+/// A value of type `ty` the writer reads as `sql` and knows nothing more about.
+fn unknown(sql: &str, ty: DuckdbType) -> Emitted {
+    Emitted {
+        sql: sql.to_owned(),
+        data_type: ty,
+        constant: None,
+        atomic: false,
+        integer_literal: false,
+        json_read: None,
+        list_null: ListNull::Unknown,
+        fields: Vec::new(),
+    }
+}
+
+/// When a counted CASE is not NULL: some WHEN holds, for a CASE whose every branch is a non-NULL literal and that has no ELSE.
+fn counted_case(
+    arg: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<String>, Refusal> {
+    let Some(("case", payload)) = node_kind(arg) else {
+        return Ok(None);
+    };
+    let Ok(case) = understood(payload, "case", &["whens"]) else {
+        return Ok(None);
+    };
+    let mut tests = Vec::new();
+    for when in list(case, "whens") {
+        let Some([condition, result]) = when.as_array().map(Vec::as_slice) else {
+            return Ok(None);
+        };
+        let literal_value = match node_kind(result) {
+            Some(("neg", negated)) => node_kind(&negated["this"]),
+            kind => kind,
+        };
+        if !matches!(literal_value, Some(("literal" | "boolean", _))) {
+            return Ok(None);
+        }
+        tests.push(format!("({})", predicate(condition, input, log)?));
+    }
+    Ok((!tests.is_empty()).then(|| format!("({})", tests.join(" OR "))))
+}
+
+/// One aggregate inside an expression: the column standing for it, its SQL and type, and every value it can take when those are known.
+struct AggregateResult {
+    name: String,
+    sql: String,
+    ty: DuckdbType,
+    values: Option<Vec<Constant>>,
+}
+
+/// The values a count can take over the input: exactly the rows it counts, or with a filter or an expression argument any number up to the rows.
+fn count_values(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<Vec<Constant>>, Refusal> {
+    let Some(payload) = node_kind(node).and_then(|(_, payload)| payload.as_object()) else {
+        return Ok(None);
+    };
+    let name = field(payload, "name").as_str().unwrap_or_default();
+    if !name.eq_ignore_ascii_case("count") || field(payload, "set_quantifier") != "none" {
+        return Ok(None);
+    }
+    let [arg] = list(payload, "args") else {
+        return Ok(None);
+    };
+    let (counted, exact) = if arg.get("star").is_some() {
+        (input.rows.len(), true)
+    } else if arg.get("column").is_some() {
+        let values = input.values(arg, log)?;
+        (
+            values.iter().filter(|v| **v != Constant::Null).count(),
+            true,
+        )
+    } else {
+        (input.rows.len(), false)
+    };
+    let counted = i128::try_from(counted).map_err(|_| unsupported("count"))?;
+    Ok(Some(if exact && field(payload, "filter").is_null() {
+        vec![Constant::Int(counted)]
+    } else {
+        (0..=counted).map(Constant::Int).collect()
+    }))
+}
+
+/// Replace each aggregate in `node` with a column naming its converted result.
+fn aggregate_results(
+    node: &mut Value,
+    input: &Input,
+    log: &ProvenanceLog,
+    results: &mut Vec<AggregateResult>,
+) -> Result<(), Refusal> {
+    if is_aggregate(node) {
+        let (sql, ty) = aggregate(node, input, log, "")?;
+        let values = count_values(node, input, log)?;
+        let name = format!("{AGGREGATE_RESULT}{}", results.len());
+        if input
+            .scope
+            .columns
+            .iter()
+            .any(|(column, _)| column.eq_ignore_ascii_case(&name))
+        {
+            return Err(unsupported("aggregate result name"));
+        }
+        *node = serde_json::json!({"column": {"name": {"name": name, "quoted": true}}});
+        results.push(AggregateResult {
+            name,
+            sql,
+            ty,
+            values,
+        });
+        return Ok(());
+    }
+    match node {
+        Value::Object(fields) => {
+            for (key, value) in fields.iter_mut() {
+                if !matches!(key.as_str(), "window_function" | "subquery" | "select") {
+                    aggregate_results(value, input, log, results)?;
+                }
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                aggregate_results(item, input, log, results)?;
+            }
+        }
+        _ => {}
+    }
+    Ok(())
 }
 
 pub(crate) fn aggregate(
@@ -172,6 +390,20 @@ pub(crate) fn aggregate(
             None => "count(*)".to_owned(),
         };
         return Ok((format!("toInt64({count}{over})"), DuckdbType::BIGINT));
+    }
+    if name == "count" && arg.get("column").is_none() && !distinct {
+        let present = match counted_case(arg, input, log)? {
+            Some(test) => test,
+            None => format!("({}) IS NOT NULL", scalar(arg, input, log)?.0),
+        };
+        let test = match &filter {
+            Some(test) => format!("({test}) AND {present}"),
+            None => present,
+        };
+        return Ok((
+            format!("toInt64(countIf({test}){over})"),
+            DuckdbType::BIGINT,
+        ));
     }
     let (column, ty) = column_of(arg, &input.scope, unsupported)?;
     let mut sql = format!("`src`.{}", quoted(column)?);

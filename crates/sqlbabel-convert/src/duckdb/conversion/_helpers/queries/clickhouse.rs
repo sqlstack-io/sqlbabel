@@ -12,7 +12,8 @@ use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, unit_type};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
-    aggregate, cast_aggregate, is_aggregate, window, within_group,
+    aggregate, aggregate_expression, cast_aggregate, holds_aggregate, is_aggregate, window,
+    within_group,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_bits::{
     bit_call, bit_cast, bit_operator, is_bit,
@@ -1831,6 +1832,9 @@ fn projection(
         } else if value.get("within_group").is_some() {
             aggregates += 1;
             within_group(value, input, log)?
+        } else if key.is_none() && holds_aggregate(value) {
+            aggregates += 1;
+            aggregate_expression(value, input, log)?
         } else if let Some(payload) = value.get("window_function") {
             if key.is_some() {
                 return Err(unsupported("grouped window"));

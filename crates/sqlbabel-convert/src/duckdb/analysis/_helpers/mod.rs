@@ -7,6 +7,8 @@ pub(super) mod in_memory;
 pub(super) mod inventory;
 #[cfg(feature = "databricks")]
 mod local_functions;
+#[cfg(feature = "clickhouse")]
+pub(super) mod metric_input;
 pub(super) mod one_statement;
 #[cfg(any(feature = "databricks", feature = "clickhouse"))]
 mod relations;

@@ -9,6 +9,7 @@ use sqlbabel_blocks::macros::constants::CREATE_HELPER_SCHEMA;
 use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_convert::duckdb::analysis::main::analyze_catalogue_effect::analyze_catalogue_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_clickhouse::analyze_clickhouse;
+use sqlbabel_convert::duckdb::analysis::main::analyze_clickhouse_metric::analyze_clickhouse_metric;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
@@ -112,7 +113,7 @@ fn clickhouse_link(row: &Value) -> Option<Value> {
     Some(link)
 }
 
-/// The ClickHouse program of a case whose setup only builds a closed input its query reads: a snapshot or a catalogue.
+/// The ClickHouse program of a case whose setup only builds a closed input its query reads: a snapshot, a catalogue or a temporary table of literal rows.
 fn clickhouse_closed(row: &Value) -> Option<Value> {
     let source = &row["conversion"];
     if !row["effect"].is_null() || !source["python"].is_null() || row["overrides"] != json!([]) {
@@ -127,8 +128,12 @@ fn clickhouse_closed(row: &Value) -> Option<Value> {
         return None;
     }
     let sql = source["sql"].as_str()?;
-    let query = closed_query(&setup.join(";\n"), sql)?;
-    let program = analyze_clickhouse(&query).ok()?;
+    let program = match (closed_query(&setup.join(";\n"), sql), setup.as_slice()) {
+        (Some(query), _) => analyze_clickhouse(&query),
+        (None, [input]) => analyze_clickhouse_metric(input, sql)?,
+        (None, _) => return None,
+    }
+    .ok()?;
     if !program.setup.is_empty() || program.warning.is_some() {
         return None;
     }
