@@ -7,12 +7,9 @@ use sqlbabel_blocks::blocks::main::exact_decimal_divide::exact_decimal_divide;
 use sqlbabel_blocks::blocks::models::Divisor;
 use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
 use sqlbabel_blocks::floats::main::exact_float_moments::exact_float_moments;
-use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_diagnostics::classification::models::Construct;
-use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
@@ -23,6 +20,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::snowflake::conversion::_helpers::expressions::casts::cast_to;
 use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
+use crate::snowflake::conversion::_helpers::support::steps::float_sum;
 use crate::snowflake::conversion::constants::{
     COVARIANCE_RULE, FLOAT_SUM_ANY_ORDER, HIGHER_MOMENT, KURTOSIS_NAME, REGR_COUNT, REGR_R2,
     REGRESSION_PAIR, VARIANCE_FLOAT_RULE, VARIANCE_RULE,
@@ -194,7 +192,7 @@ pub(crate) fn statistic(
             };
             let value = as_float(value, (construct, context))?;
             let paired = format!("CASE WHEN {} IS NOT NULL THEN {value} END", partner.sql);
-            let sum = exact_float_sum(&paired, "", over, context.log);
+            let sum = float_sum(&paired, over, context.log);
             Ok(Emitted::new(
                 format!("({sum} / count({paired}){over})"),
                 SnowflakeType::Float,
@@ -419,8 +417,8 @@ fn float_variance(
     }
     Ok(variance(
         &format!("count({value}){over}"),
-        &exact_float_sum(value, "", over, log),
-        &exact_float_sum(&format!("({value}) * ({value})"), "", over, log),
+        &float_sum(value, over, log),
+        &float_sum(&format!("({value}) * ({value})"), over, log),
     ))
 }
 
@@ -438,20 +436,12 @@ fn float_covariance(
         return Ok(format!("covar_{kind}({y}, {x}){}", shape.over));
     }
     diverge(context, FLOAT_SUM_ORDER, construct)?;
-    if (y_sql, x_sql) == (y.as_str(), x.as_str()) {
-        let step = match shape.population {
-            true => "snowflake.covar_pop",
-            false => "snowflake.covar_samp",
-        };
-        return marked(step, &[&y, &x, shape.over], &[], log)
-            .map_err(|reason| missing(construct.clone(), reason));
-    }
     let over = shape.over;
     let complete = format!("{y_sql} IS NOT NULL AND {x_sql} IS NOT NULL");
     let kept = |sql: &str| format!("CASE WHEN {complete} THEN {sql} END");
     let count = format!("count({}){over}", kept("1"));
     let values = format!("CAST({count} AS DOUBLE)");
-    let sum = |sql: &str| exact_float_sum(&kept(sql), "", over, log);
+    let sum = |sql: &str| float_sum(&kept(sql), over, log);
     Ok(format!(
         "(CASE WHEN {count} < {} THEN NULL ELSE ({} - {} * {} / {values}) / {} END)",
         shape.fewest(),

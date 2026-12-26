@@ -14,7 +14,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, string_literal};
 use crate::duckdb::conversion::_helpers::databricks::json_containers::checked_integer;
-use crate::duckdb::conversion::_helpers::databricks::step_moments::covariance;
+use crate::duckdb::conversion::_helpers::databricks::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::databricks::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
     number_family, number_result, operand_column, proven_class, step_operand,
@@ -39,10 +39,8 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
     }
-    match id {
-        "snowflake.covar_pop" => return Some(covariance(true)),
-        "snowflake.covar_samp" => return Some(covariance(false)),
-        _ => {}
+    if id == "snowflake.float_sum" {
+        return Some(float_sum());
     }
     match id {
         "snowflake.array_size" => Some("CAST(JSON_ARRAY_LENGTH({array}) AS DECIMAL(9,0))"),
@@ -69,7 +67,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         }),
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
         "snowflake.json_output" => Some(DuckdbType::Json),
-        "snowflake.covar_pop" | "snowflake.covar_samp" => Some(DuckdbType::Double),
+        "snowflake.float_sum" => Some(DuckdbType::Double),
         _ => None,
     }
 }

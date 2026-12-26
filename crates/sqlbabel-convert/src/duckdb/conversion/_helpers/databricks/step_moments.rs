@@ -1,4 +1,4 @@
-//! How Databricks lowers the aggregate steps over FLOAT pairs: every sum exact in each order of addition, or the step's raise. `{over}` stands for the window after each aggregate, `{guard.0}` for the raise.
+//! How Databricks lowers the aggregate step over FLOAT values: the sum when every order of addition gives it exactly, or the step's raise. `{over}` stands for the window after each aggregate, `{guard.0}` for the raise.
 
 use sqlbabel_blocks::floats::constants::{DOMINANCE_MARGIN, EXACT_SUM_SCALES, EXACT_SUM_UNITS};
 
@@ -11,22 +11,9 @@ const SMALLEST_NORMAL: &str = "2.2250738585072014E-308D";
 /// The subnormal step, 2^-1074.
 const SUBNORMAL_STEP: &str = "4.9E-324D";
 
-/// Databricks's lowering of `snowflake.covar_pop` (`population`) or `snowflake.covar_samp`: (Σxy − Σx·Σy / n) / d over complete pairs.
-pub(super) fn covariance(population: bool) -> String {
-    let kept =
-        |sql: &str| format!("CASE WHEN {{y}} IS NOT NULL AND {{x}} IS NOT NULL THEN {sql} END");
-    let count = format!("count({}){OVER}", kept("1"));
-    let values = format!("CAST({count} AS DOUBLE)");
-    let (fewest, divisor) = match population {
-        true => (1, values.clone()),
-        false => (2, format!("({values} - 1D)")),
-    };
-    format!(
-        "CASE WHEN {count} < {fewest} THEN CAST(NULL AS DOUBLE) ELSE ({} - {} * {} / {values}) / {divisor} END",
-        exact_sum(&kept("({y}) * ({x})")),
-        exact_sum(&kept("{x}")),
-        exact_sum(&kept("{y}")),
-    )
+/// Databricks's lowering of `snowflake.float_sum` over `{value}`.
+pub(super) fn float_sum() -> String {
+    exact_sum("{value}")
 }
 
 /// The sum of the DOUBLE `value` over the window, NULL for no value and NaN for a NaN, when every order of addition gives it exactly; otherwise the step's raise.
