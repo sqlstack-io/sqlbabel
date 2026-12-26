@@ -984,6 +984,10 @@ pub(crate) fn written(plan: &ProofPlan<'_>, out: &Path) -> Result<String, String
         write_text(out, &format!("mutation-{k}.sql"), mutation)?;
         runs.push((format!("mutation-{k}"), mutation.as_str()));
     }
+    let scale = match (step.result)(&plan.types) {
+        Ok(SnowflakeType::Number { scale, .. }) if !plan.types.is_empty() => Some(scale),
+        _ => None,
+    };
     let script = |lowering: &str, rows: &[Vec<Option<String>>]| {
         step_script(
             plan.writer,
@@ -992,6 +996,7 @@ pub(crate) fn written(plan: &ProofPlan<'_>, out: &Path) -> Result<String, String
                 operands: &named,
                 rows,
                 guards: &messages,
+                scale,
             },
         )
     };

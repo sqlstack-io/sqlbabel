@@ -6,17 +6,25 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 use sqlbabel_blocks::steps::constants::STEP_CALL;
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
+use sqlbabel_blocks::steps::models::StepTypes;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_policy::policy::constants::UNPROVEN_STEP_CLASS;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::duckdb::conversion::_helpers::support::step_operands::{number_result, step_operand};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_step_numbers::number_step;
+use crate::duckdb::conversion::_helpers::support::step_operands::{
+    number_family, number_result, proven_class, step_operand,
+};
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, literal, scalar, typed, unsupported,
 };
 use crate::duckdb::conversion::_helpers::support::tree::{field, identifier, list, understood};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, StepInputs};
+
+/// The name ClickHouse's step proofs and storage widths go by.
+const CLICKHOUSE_WRITER: &str = "clickhouse";
 
 /// ClickHouse's lowering of step `id`, or `None` when it has none.
 pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
@@ -88,7 +96,6 @@ pub(crate) fn step_call(
         .iter()
         .find(|step| step.id == id)
         .filter(|step| step.operands.len() + step.guards.len() == operands.len())
-        .filter(|step| clickhouse_step(step.id, &[]).is_some())
         .ok_or_else(|| unsupported("step call"))?;
     let (operands, guards) = operands.split_at(step.operands.len());
     let operands = operands
@@ -234,16 +241,23 @@ fn lowered(
     for (k, message) in guards.iter().enumerate() {
         values.push((format!("guard.{k}"), quoted(message)));
     }
+    if step.types == StepTypes::Numbers && !proven_class(CLICKHOUSE_WRITER, step, &types, &lowering)
+    {
+        log.divergence(UNPROVEN_STEP_CLASS, "fn:sqlbabel_step");
+    }
     log.step_site(id, families);
     Ok((typed(&filled(&lowering, &values), result)?, result))
 }
 
 /// The ClickHouse column type holding an operand of `family`, or why ClickHouse cannot take one yet.
-fn column_type(family: &str) -> Result<&'static str, String> {
-    match family {
-        "variant" => Ok("Nullable(String)"),
-        other => Err(format!(
-            "ClickHouse takes no step operand of family {other} yet"
+fn column_type(family: &str) -> Result<String, String> {
+    if matches!(family, "variant") {
+        return Ok("Nullable(String)".to_owned());
+    }
+    match number_family(family) {
+        Some((precision, scale)) => Ok(format!("Nullable(Decimal({precision}, {scale}))")),
+        None => Err(format!(
+            "ClickHouse takes no step operand of family {family} yet"
         )),
     }
 }
@@ -262,6 +276,7 @@ pub(crate) fn clickhouse_step_script(
         operands,
         rows,
         guards,
+        scale,
     } = *inputs;
     let mut columns: Vec<String> = vec!["ordinal UInt32".to_owned()];
     let mut bound = lowering.to_owned();
@@ -289,14 +304,13 @@ pub(crate) fn clickhouse_step_script(
         true => String::new(),
         false => format!(" SETTINGS {}", settings.join(", ")),
     };
+    let text = match scale {
+        Some(scale) => format!("toDecimalString({bound}, {scale})"),
+        None => format!("toString({bound})"),
+    };
     Ok(format!(
-        "SELECT toString({bound}) FROM values({}, {}) ORDER BY ordinal{settings} FORMAT JSONCompactEachRow",
+        "SELECT {text} FROM values({}, {}) ORDER BY ordinal{settings} FORMAT JSONCompactEachRow",
         quoted(&columns.join(", ")),
         values.join(", ")
     ))
-}
-
-/// This writer's lowering of NUMBER step `id` over operands of `types`; it lowers none yet, so each is refused by name in its step proofs.
-fn number_step(_: &str, _: &[SnowflakeType]) -> Option<String> {
-    None
 }
