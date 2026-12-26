@@ -25,6 +25,7 @@ from scripts.compatibility._helpers.receipts import (
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
 from scripts.compatibility._helpers.route_rows import (
+    _rules,
     branches,
     call,
     cell_output_site,
@@ -68,9 +69,11 @@ from scripts.compatibility.constants import (
     BIGQUERY,
     CANDIDATE,
     CASE_MAPPING,
+    CHECK_JSON_SITE,
     CLICKHOUSE,
     CLOCK,
     CLOSED_SETUP,
+    CLOSED_TEXT_ELSE,
     CURRENT_TIME,
     DATABRICKS,
     DIRECT_ONLY,
@@ -91,6 +94,8 @@ from scripts.compatibility.constants import (
     MAP_OUTPUT,
     MATCH,
     MATCHING_ERROR,
+    NUMERIC_RESULT_PRECISION,
+    PRECISION_ONLY,
     RAISED,
     REVIEWED_JSON,
     REVIEWED_NUMERIC_RANGE,
@@ -211,6 +216,7 @@ def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
                 ["fn:ARRAY_CONSTRUCT", "fn:PARSE_JSON"],
                 ["fn:ARRAY_CONTAINS"],
                 ["fn:ARRAY_CONTAINS", "node:cast"],
+                ["fn:CHECK_JSON"],
             ],
         ),
     ):
@@ -323,6 +329,16 @@ def address_sites(sql: str) -> set[str]:
     for head in re.finditer(re.escape(ADDRESS_HEAD), sql):
         end: int = closing(text=sql, start=head.start() + len(LIST_TRANSFORM))
         proved.update(_formula_sites(expr=sql[head.start() : end + 1], rows=rows))
+    return {tag for tag, count in proved.items() if sql.count("#" + tag) == count}
+
+
+def checked_json_sites(*, sql: str, target: str) -> set[str]:
+    """CHECK_JSON read raises the replay rules out on a column the writer maps text by text."""
+    if not sql.startswith(JSON_INPUT) or CLOSED_TEXT_ELSE not in target:
+        return set()
+    proved: Counter[str] = Counter()
+    for site in re.finditer(CHECK_JSON_SITE, sql):
+        proved.update(tag for tag in site.groups() if tag)
     return {tag for tag, count in proved.items() if sql.count("#" + tag) == count}
 
 
@@ -515,6 +531,11 @@ def _policy_gap(
         ),
         closed=closed_sites(row=row, program=program, observed=observed)
         | address_sites(conversion.get("sql", ""))
+        | (
+            checked_json_sites(sql=conversion.get("sql", ""), target=program.get("sql", ""))
+            if observed == ROWS
+            else set()
+        )
         | set(link.get(STEPPED_GUARDS, ())),
     )
     if guard:
@@ -679,7 +700,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
     )
     setups: dict[tuple[str, str], Row] = (
         setup_programs(contracts=directory / "reader-contracts.jsonl", target=target)
-        if target in (DATABRICKS, CLICKHOUSE)
+        if target in (DATABRICKS, CLICKHOUSE, BIGQUERY)
         else {}
     )
     observations_by_sql: dict[tuple[str, str, str], Row] = backfill(root=root, target=target)
@@ -733,7 +754,7 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                     receipt=receipt,
                     results=results,
                 )
-                warning = reviewed_warning(
+                warning, observed = disclosed(
                     row=replay,
                     link=link,
                     receipt=receipt,
@@ -856,3 +877,27 @@ def _mode_reports(
         for mode, keys in candidates.items()
     }
     return report
+
+
+def precision_warning(*, row: Row, link: Row, middle: str | None, observed: str) -> str | None:
+    """BigQuery's dropped decimal parameters, allowed by policy for equal, replayed values."""
+    if (
+        middle is None
+        or observed != PRECISION_ONLY
+        or row["mode"] != ALLOWED
+        or link["writer"]["target"] != BIGQUERY
+    ):
+        return None
+    return _rules("policy-duckdb.toml")[NUMERIC_RESULT_PRECISION]["reason"]
+
+
+def disclosed(
+    *, row: Row, link: Row, receipt: Row, middle: str | None, observed: str
+) -> tuple[str | None, str]:
+    """A replay's warning and observation: BigQuery's dropped decimal parameters, or a review."""
+    if precision := precision_warning(row=row, link=link, middle=middle, observed=observed):
+        return precision, ROWS
+    return (
+        reviewed_warning(row=row, link=link, receipt=receipt, middle=middle, observed=observed),
+        observed,
+    )

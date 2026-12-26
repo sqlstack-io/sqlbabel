@@ -7,6 +7,7 @@ use sqlbabel_blocks::arrays::main::json_array_sort::json_array_sort;
 use sqlbabel_blocks::arrays::main::json_arrays_zip::json_arrays_zip;
 use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
+use sqlbabel_blocks::text::main::json_check::json_check;
 use sqlbabel_blocks::variants::main::json_array_cat::json_array_cat;
 use sqlbabel_blocks::variants::main::json_array_construct::json_array_construct;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -332,6 +333,126 @@ fn given_checked_arrays_when_zipping_then_keep_null_slots_and_reject_changed_gua
             description: "missing reader refuses",
             setup: None,
             query: format!("{writer};{query}"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query);
+        assert_eq!(
+            actual.ok().map(|result| result.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_checked_vectors_when_truncating_then_write_the_readers_exponent_text() {
+    let query = r#"SELECT * REPLACE (CAST(sqlbabel.variant_json_text_v2('#123456789abc', "r") AS JSON) AS "r") FROM (WITH t AS (SELECT CAST(1 AS DECIMAL(1,0)) AS n, '[3,-4.5,12]' AS a)
+        SELECT list_transform([list_transform([list_transform([
+        sqlbabel.json_checked_v7('#0123456789ab', CAST("t"."a" AS VARCHAR), false, CAST([] AS VARCHAR[]), ['$'])
+        ], lambda j: (CASE WHEN j IS NULL OR json_type(j) = 'NULL' THEN NULL WHEN json_type(j) <> 'ARRAY' THEN CAST(json_array(j) AS JSON) ELSE j END))[1]],
+        lambda a: CASE WHEN a IS NULL THEN NULL WHEN json_type(a) = 'ARRAY' AND json_array_length(a) = 3
+        AND list_count(list_filter(CAST(a AS JSON[]), lambda x: json_type(x) IN ('BIGINT','UBIGINT','DOUBLE') AND isfinite(try_cast(x AS FLOAT)))) = 3
+        THEN CAST(CAST(a AS FLOAT[]) AS DOUBLE[]) ELSE CAST(CAST('VECTOR requires the declared number of finite numeric elements in range' AS INTEGER) AS "NULL") END)[1]],
+        lambda v: CASE WHEN v IS NULL THEN NULL ELSE CAST('[' || array_to_string(list_transform(v[:2], lambda x: printf('%.15e', x)), ',') || ']' AS JSON) END)[1] AS r FROM t) AS result"#;
+    let program = format!("{};{query}", helper_statements(&[query]).join(";"));
+    let test_cases = [
+        MetricTestCase {
+            description: "the first two components keep the reader's exponent text",
+            setup: None,
+            query: program.clone(),
+            expected_sql: Some(
+                "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `n`, '[3,-4.5,12]' AS `a`) SELECT CASE WHEN `t`.`a` IS NULL THEN NULL ELSE CONCAT('[', ARRAY_JOIN(TRANSFORM(SLICE(FROM_JSON(`t`.`a`, 'ARRAY<DOUBLE>'), 1, 2), v -> FORMAT_STRING('%.15e', v)), ','), ']') END AS `r` FROM `t`",
+            ),
+        },
+        MetricTestCase {
+            description: "a component FLOAT rounds refuses",
+            setup: None,
+            query: program.replace("[3,-4.5,12]", "[3,-4.1,12]"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a vector of another dimension refuses",
+            setup: None,
+            query: program.replace("[3,-4.5,12]", "[3,-4.5]"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "another number format refuses",
+            setup: None,
+            query: program.replace("%.15e", "%.6e"),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let actual = analyze_databricks(&test_case.query);
+        assert_eq!(
+            actual.ok().map(|result| result.sql).as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_closed_json_texts_when_checking_then_map_each_text_to_the_readers_verdict() {
+    let parsed = "sqlbabel.json_checked_v7('#0123456789ab', CAST(src AS VARCHAR), true, CAST([] AS VARCHAR[]), ['$'])";
+    let check = json_check(r#""t"."a""#, parsed);
+    let rows = [
+        r#"'[1,]'"#,
+        r#"'{"a":}'"#,
+        r#"'{"a":[1,2]}'"#,
+        "'[1'",
+        "'<x>'",
+        "NULL",
+    ];
+    let input = rows
+        .iter()
+        .enumerate()
+        .map(|(i, text)| {
+            format!(
+                "SELECT CAST({} AS DECIMAL(1,0)) AS n, CAST({text} AS VARCHAR) AS a",
+                i + 1
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" UNION ALL ");
+    let query = format!("WITH t AS ({input}) SELECT ({check} IS NULL) AS ok FROM t");
+    let program = format!("{};{query}", helper_statements(&[&query]).join(";"));
+    let test_cases = [
+        MetricTestCase {
+            description: "trailing commas, missing values, documents, open brackets and markup",
+            setup: None,
+            query: program.clone(),
+            expected_sql: Some(
+                r#"WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `n`, CAST('[1,]' AS STRING) AS `a` UNION ALL SELECT CAST(CAST('2' AS INT) AS DECIMAL(1,0)) AS `n`, CAST('{"a":}' AS STRING) AS `a` UNION ALL SELECT CAST(CAST('3' AS INT) AS DECIMAL(1,0)) AS `n`, CAST('{"a":[1,2]}' AS STRING) AS `a` UNION ALL SELECT CAST(CAST('4' AS INT) AS DECIMAL(1,0)) AS `n`, CAST('[1' AS STRING) AS `a` UNION ALL SELECT CAST(CAST('5' AS INT) AS DECIMAL(1,0)) AS `n`, CAST('<x>' AS STRING) AS `a` UNION ALL SELECT CAST(CAST('6' AS INT) AS DECIMAL(1,0)) AS `n`, CAST(NULL AS STRING) AS `a`) SELECT (CASE WHEN `a` IS NULL THEN CAST(NULL AS BOOLEAN) WHEN `a` = '[1,]' THEN CAST(NULL AS BOOLEAN) WHEN `a` = '{"a":}' THEN TRUE WHEN `a` = '{"a":[1,2]}' THEN CAST(NULL AS BOOLEAN) WHEN `a` = '[1' THEN TRUE WHEN `a` = '<x>' THEN TRUE ELSE CAST(RAISE_ERROR('a text outside the closed input') AS BOOLEAN) END IS NULL) AS `ok` FROM `t`"#,
+            ),
+        },
+        MetricTestCase {
+            description: "a leading-zero number refuses",
+            setup: None,
+            query: program.replace("[1,2]", "[007]"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a second key refuses",
+            setup: None,
+            query: program.replace(r#"{"a":[1,2]}"#, r#"{"a":1,"b":2}"#),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "text the reader cannot read refuses",
+            setup: None,
+            query: program.replace("'[1'", "'[1]]'"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "a read that does not try refuses",
+            setup: None,
+            query: program.replace("CAST(src AS VARCHAR), true", "CAST(src AS VARCHAR), false"),
             expected_sql: None,
         },
     ];

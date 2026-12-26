@@ -157,13 +157,13 @@ pub struct StepProveArguments {
     /// The writer to prove it for, such as `clickhouse`.
     #[arg(long)]
     pub writer: String,
-    /// The inputs, one JSON array a line holding each operand's value as text, or null.
+    /// The inputs, one JSON array a line holding each operand's value as text, or null; an aggregate step's window operand holds the row's group id, and each group gives one result.
     #[arg(long)]
     pub inputs: PathBuf,
     /// The mutations, a TOML file of `[[mutation]]` tables, each with a `name` and the mutated `lowering`.
     #[arg(long)]
     pub mutations: PathBuf,
-    /// For a step with guards, its guard rows: one JSON object a line naming the `guard` the row fires, or null for a near miss that must give a value, and its operands' values as `row`. Each runs alone.
+    /// For a step with guards, its guard rows: one JSON object a line naming the `guard` the row fires, or null for a near miss that must give a value, and its operands' values as `row`. Each runs alone; for an aggregate step, whose window operand holds a group id, each runs with the guard rows of its group.
     #[arg(long)]
     pub guards: Option<PathBuf>,
     /// The proof directory to write, `steps/<writer>/<step>/` in the evidence.

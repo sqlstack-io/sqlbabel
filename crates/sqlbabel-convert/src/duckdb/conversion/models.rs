@@ -514,4 +514,6 @@ pub struct StepInputs<'a> {
     pub guards: &'a [&'a str],
     /// A NUMBER step's result scale, which the text of each result shows in full; `None` for a step of fixed types.
     pub scale: Option<u8>,
+    /// Whether the step's result is a FLOAT, whose text each engine writes as its exact binary value.
+    pub float: bool,
 }

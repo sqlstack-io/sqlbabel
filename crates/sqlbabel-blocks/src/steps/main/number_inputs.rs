@@ -2,11 +2,11 @@
 
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::steps::_helpers::number_values::{number_text, operand_values};
+use crate::steps::_helpers::number_values::{double_ties, number_text, operand_values};
 use crate::steps::main::number_ties::number_ties;
 use crate::steps::models::{NumberInputs, Step};
 
-/// The inputs a proof of NUMBER step `step` over operand `types` runs: every pair of each operand's values ([`operand_values`]), each operand NULL against the other's, and the [`number_ties`] at `result_scale`. A step with a guard takes no zero divisor among them: its guard rows fire it on zero divisors and miss it on the least unit, one row each.
+/// The inputs a proof of NUMBER step `step` over operand `types` runs. One operand: each of its values ([`operand_values`]), NULL, and for a FLOAT result the values a cast to the nearest double ties on ([`double_ties`]). Two operands: every pair of each operand's values ([`operand_values`]), each operand NULL against the other's, and the [`number_ties`] at `result_scale`. A step with a guard takes no zero divisor among them: its guard rows fire it on zero divisors and miss it on the least unit, one row each.
 pub fn number_inputs(step: &Step, types: &[SnowflakeType], result_scale: u8) -> NumberInputs {
     let values: Vec<Vec<String>> = types
         .iter()
@@ -15,6 +15,22 @@ pub fn number_inputs(step: &Step, types: &[SnowflakeType], result_scale: u8) -> 
             _ => Vec::new(),
         })
         .collect();
+    if let ([only], [SnowflakeType::Number { precision, scale }]) = (values.as_slice(), types) {
+        let mut rows: Vec<Vec<Option<String>>> =
+            only.iter().map(|value| vec![Some(value.clone())]).collect();
+        rows.push(vec![None]);
+        if (step.result)(types) == Ok(SnowflakeType::Float) {
+            rows.extend(
+                double_ties(*precision, *scale)
+                    .into_iter()
+                    .map(|t| vec![Some(t)]),
+            );
+        }
+        return NumberInputs {
+            rows,
+            guard_rows: Vec::new(),
+        };
+    }
     let [left, right] = values.as_slice() else {
         return NumberInputs::default();
     };
