@@ -12,11 +12,11 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_bits::bit_aggregate;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    Payload, field, flag, list, node_kind, understood,
+    Payload, field, flag, list, node_kind, refused, understood,
 };
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, CLICKHOUSE_DECIMAL_PRECISION, CURRENT_ROW_BOUND, DOUBLE_ZERO,
-    UNBOUNDED_FOLLOWING, UNBOUNDED_PRECEDING, WINDOW_RULE,
+    UNBOUNDED_FOLLOWING, UNBOUNDED_PRECEDING, WINDOW_RULE, ZERO_SIGN_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
@@ -254,16 +254,18 @@ pub(crate) fn aggregate(
         }
         return Ok((typed(&format!("any({sql})"), *ty)?, *ty));
     }
+    if computed && *ty == DuckdbType::Double && matches!(name, "min" | "max") {
+        return Err(refused(name, ZERO_SIGN_ERROR.to_owned()));
+    }
     match name {
         "count" => Ok((format!("toInt64(count({sql}){over})"), DuckdbType::BIGINT)),
         "min" | "max"
             if *ty == DuckdbType::Double
-                && (computed
-                    || input.values(arg, log).is_ok_and(|values| {
-                        values
-                            .iter()
-                            .any(|value| matches!(value, Constant::Double(n) if n.is_nan()))
-                    })) =>
+                && input.values(arg, log).is_ok_and(|values| {
+                    values
+                        .iter()
+                        .any(|value| matches!(value, Constant::Double(n) if n.is_nan()))
+                }) =>
         {
             Ok((nan_greatest(name, &sql, over), *ty))
         }
