@@ -23,36 +23,14 @@ fn given_a_marked_step_beside_a_subquery_when_scanning_lambdas_then_conversion_s
 
 #[test]
 fn given_unicode_sql_when_parsing_checking_and_converting_then_each_input_has_a_verdict() {
-    let test_cases = [
-        UnicodeSqlTestCase {
-            description: "accented letter",
-            value: "é",
-            expected_failures: vec![],
-        },
-        UnicodeSqlTestCase {
-            description: "four-byte emoji",
-            value: "😀",
-            expected_failures: vec![],
-        },
-        UnicodeSqlTestCase {
-            description: "private-use character",
-            value: "\u{e234}",
-            expected_failures: vec![],
-        },
-        UnicodeSqlTestCase {
-            description: "step marker pair",
-            value: "\u{e000}0123456789abcdefs0\u{e001}",
-            expected_failures: vec![],
-        },
-        UnicodeSqlTestCase {
-            description: "unmatched step marker",
-            value: "\u{e001}",
-            expected_failures: vec![],
-        },
-    ];
+    let test_cases = [UnicodeSqlTestCase {
+        description: "generated SQL must convert or return a diagnostic",
+        seed: 0,
+        expected_failures: vec![],
+    }];
     for test_case in test_cases {
         assert_eq!(
-            unicode_failures(test_case.value),
+            unicode_failures(test_case.seed),
             test_case.expected_failures,
             "{}",
             test_case.description

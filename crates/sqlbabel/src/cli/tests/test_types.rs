@@ -9,7 +9,7 @@ pub(crate) struct MarkerTestCase {
 
 pub(crate) struct UnicodeSqlTestCase {
     pub(crate) description: &'static str,
-    pub(crate) value: &'static str,
+    pub(crate) seed: u64,
     pub(crate) expected_failures: Vec<String>,
 }
 
