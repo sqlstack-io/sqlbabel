@@ -38,7 +38,7 @@ fn exact_sum(value: &str) -> String {
     )
 }
 
-/// Whether every order of adding the window's values gives one result: two values or fewer; three whose three first pairs agree; four multiples of 512 bounded by 2^60; or one value whose half gap to the next double toward zero exceeds all the others together.
+/// Whether every order of adding the window's values gives one result: two values or fewer; three whose three orders agree, each added in an array so Spark cannot treat the orders as one expression; four multiples of 512 bounded by 2^60; or one value whose half gap to the next double toward zero exceeds all the others together.
 fn stable(value: &str) -> String {
     let top = format!("slice(sort_array(collect_list(abs({value})){OVER}, false), 1, 2)");
     let triple = format!("slice(sort_array(collect_list({value}){OVER}, false), 1, 3)");
@@ -47,13 +47,22 @@ fn stable(value: &str) -> String {
     let a2 = "try_element_at(s.a, 2)";
     let v = |k: u8| format!("try_element_at(s.v, {k})");
     let (v1, v2, v3) = (v(1), v(2), v(3));
+    let added = |order: [&str; 3]| {
+        format!(
+            "aggregate(array({}, {}, {}), 0D, (t, x) -> t + x)",
+            order[0], order[1], order[2]
+        )
+    };
+    let first = added([&v1, &v2, &v3]);
     format!(
         "transform(array(named_struct('n', count({value}){OVER}, 'a', {top}, 'v', {triple}, 'g', {aligned})), \
          s -> s.n <= 2 \
-         OR (s.n = 3 AND {v1} + {v2} + {v3} = {v1} + {v3} + {v2} AND {v1} + {v2} + {v3} = {v2} + {v3} + {v1}) \
+         OR (s.n = 3 AND {first} = {} AND {first} = {}) \
          OR (s.n <= 4 AND s.g AND {a1} <= 1152921504606846976D) \
          OR CASE WHEN NOT ({a1} < double('infinity') AND {a1} > {a2}) THEN FALSE \
          ELSE (s.n - 1) * {a2} * {DOMINANCE_MARGIN}D < {} / 2D END)[0]",
+        added([&v1, &v3, &v2]),
+        added([&v2, &v3, &v1]),
         gap(a1)
     )
 }

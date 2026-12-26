@@ -36,7 +36,7 @@ pub(super) fn float_sum() -> String {
     )
 }
 
-/// Whether every order of adding the values gives one result: two values or fewer; three whose three first pairs agree; four multiples of 512 bounded by 2^60; or one value whose half gap to the next double toward zero exceeds all the others together.
+/// Whether every order of adding the values gives one result: two values or fewer; three whose three orders agree, NaN agreeing with NaN as in DuckDB; four multiples of 512 bounded by 2^60; or one value whose half gap to the next double toward zero exceeds all the others together.
 fn stable() -> String {
     let n = format!("count({VALUE}){OVER}");
     let top = |k: u8| format!("arrayReverseSort(groupArray(abs({VALUE})){OVER})[{k}]");
@@ -45,12 +45,17 @@ fn stable() -> String {
     let (v1, v2, v3) = (v(1), v(2), v(3));
     let aligned =
         format!("min(isFinite({VALUE}) AND ({VALUE}) = 512 * trunc(({VALUE}) / 512)){OVER} = 1");
+    let first = format!("{v1} + {v2} + {v3}");
+    let same =
+        |other: String| format!("({first} = {other} OR (isNaN({first}) AND isNaN({other})))");
     format!(
         "({n} <= 2 \
-         OR ({n} = 3 AND {v1} + {v2} + {v3} = {v1} + {v3} + {v2} AND {v1} + {v2} + {v3} = {v2} + {v3} + {v1}) \
+         OR ({n} = 3 AND {} AND {}) \
          OR ({n} <= 4 AND {aligned} AND {a1} <= 1152921504606846976) \
          OR ({n} >= 2 AND isFinite({a1}) AND {a1} > {a2} \
          AND ({n} - 1) * {a2} * {DOMINANCE_MARGIN} < {} / 2))",
+        same(format!("{v1} + {v3} + {v2}")),
+        same(format!("{v2} + {v3} + {v1}")),
         gap(&a1)
     )
 }
