@@ -68,9 +68,11 @@ from scripts.compatibility.constants import (
     BIGQUERY,
     CANDIDATE,
     CASE_MAPPING,
+    CHECK_JSON_SITE,
     CLICKHOUSE,
     CLOCK,
     CLOSED_SETUP,
+    CLOSED_TEXT_ELSE,
     CURRENT_TIME,
     DATABRICKS,
     DIRECT_ONLY,
@@ -326,6 +328,16 @@ def address_sites(sql: str) -> set[str]:
     return {tag for tag, count in proved.items() if sql.count("#" + tag) == count}
 
 
+def checked_json_sites(*, sql: str, target: str) -> set[str]:
+    """CHECK_JSON read raises the replay rules out on a column the writer maps text by text."""
+    if not sql.startswith(JSON_INPUT) or CLOSED_TEXT_ELSE not in target:
+        return set()
+    proved: Counter[str] = Counter()
+    for site in re.finditer(CHECK_JSON_SITE, sql):
+        proved.update(tag for tag in site.groups() if tag)
+    return {tag for tag, count in proved.items() if sql.count("#" + tag) == count}
+
+
 def _formula_sites(*, expr: str, rows: list[dict[str, str | int | None]] | None) -> list[str]:
     outer: list[str] | None = call(expr=expr, name=LIST_TRANSFORM)
     if not outer or len(outer) != LAMBDA_ARITY or expr.count(ADDRESS_BINDING) != 1:
@@ -515,6 +527,11 @@ def _policy_gap(
         ),
         closed=closed_sites(row=row, program=program, observed=observed)
         | address_sites(conversion.get("sql", ""))
+        | (
+            checked_json_sites(sql=conversion.get("sql", ""), target=program.get("sql", ""))
+            if observed == ROWS
+            else set()
+        )
         | set(link.get(STEPPED_GUARDS, ())),
     )
     if guard:

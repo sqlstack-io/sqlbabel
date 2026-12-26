@@ -58,7 +58,8 @@ fn helper_program(sql: &str) -> Option<(&str, &'static str)> {
     } else if matches!(
         helper,
         JSON_EXPONENT_V1 | VARIANT_FLOAT_V1 | VARIANT_FLOAT_V2
-    ) || (helper == VARIANT_JSON_TEXT_V2 && sql.contains(JSON_CHECKED_V7))
+    ) || (matches!(helper, VARIANT_JSON_TEXT_V2 | VARIANT_TEXT_V2)
+        && sql.contains(JSON_CHECKED_V7))
     {
         calls.push_str(&format!("sqlbabel.{JSON_CHECKED_V7}("));
     }

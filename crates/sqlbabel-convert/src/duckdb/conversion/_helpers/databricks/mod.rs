@@ -38,6 +38,7 @@ pub(crate) mod ip_addresses;
 pub(crate) mod joined_mutations;
 pub(crate) mod json;
 pub(crate) mod json_arrays;
+pub(crate) mod json_checks;
 pub(crate) mod json_containers;
 pub(crate) mod json_kinds;
 pub(crate) mod json_pairs;

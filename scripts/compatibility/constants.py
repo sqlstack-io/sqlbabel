@@ -483,6 +483,15 @@ FOLD_INPUT: str = r"(?:'[\x20-\x26\x28-\x7e\n\xc0-\xde\xe0-\xff]*'|CAST\(NULL AS
 VARIANCE_GUARD: str = "float_sum_order#"
 VARIANCE_SQUARES: str = "SUM(CAST(`X` AS DOUBLE) * CAST(`X` AS DOUBLE))"
 CLOSED_TEXT_ELSE: str = "ELSE CAST(RAISE_ERROR('a text outside the closed input') AS "
+CHECK_JSON_SITE: str = (
+    r"list_transform\(\[(?:\"INPUT\"\.\"\w+\"|sqlbabel\.variant_text_v2\('#([a-f0-9]{12})', "
+    r"to_json\(\"INPUT\"\.\"\w+\"\)\))\], lambda src: CASE\s+WHEN src IS NULL OR "
+    r"regexp_full_match\(src, '\\s\*'\) THEN NULL\s+WHEN regexp_full_match\(src, "
+    r"'\\s\*\\\[\(\\s\*-\?\[0-9\]\+\\s\*,\)\+\\s\*\\\]\\s\*'\) THEN NULL\s+WHEN "
+    r"regexp_full_match\(src, '\\s\*\\\{\\s\*\"\[\^\"\\\\\]\*\"\\s\*:\\s\*\\\}\\s\*'\) "
+    r"THEN TRUE\s+WHEN sqlbabel\.json_checked_v7\('#([a-f0-9]{12})', CAST\(src AS VARCHAR\), "
+    r"true, CAST\(\[\] AS VARCHAR\[\]\), \['\$'\]\) IS NULL THEN TRUE END\)\[1\]"
+)
 PARSE_LAMBDAS: tuple[str, ...] = ("number_trimmed", "float_trimmed")
 PARSE_INPUT: str = r"list_transform\(\[trim\((.*?), \(' ' \|\| chr\(9\)"
 LITERAL_TEXT: str = r"'(?:[^']|'')*'"

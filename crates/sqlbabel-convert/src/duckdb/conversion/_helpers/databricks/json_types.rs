@@ -11,9 +11,12 @@ use sqlbabel_blocks::steps::models::Step;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, guard_failure, name};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    expression, guard_failure, name,
+};
 use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
 use crate::duckdb::conversion::_helpers::databricks::json_arrays::array_projection;
+use crate::duckdb::conversion::_helpers::databricks::json_checks::checked_json;
 use crate::duckdb::conversion::_helpers::databricks::json_kinds::literal_kinds;
 use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
 use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit, query};
@@ -252,7 +255,11 @@ pub(crate) fn json_query(
         return Ok(result);
     }
     if helper == VARIANT_TEXT_V2 {
-        return writer_query(node, true, log);
+        let refusal = match writer_query(node, true, log) {
+            Ok(result) => return Ok(result),
+            Err(refusal) => refusal,
+        };
+        return column_query(node, helper, log).map_err(|_| refusal);
     }
     if helper == VARIANT_JSON_TEXT_V2
         && let Ok(result) = writer_query(node, false, log)
@@ -265,6 +272,15 @@ pub(crate) fn json_query(
     {
         return query(inner, log);
     }
+    column_query(node, helper, log)
+}
+
+/// One projection over a closed column of JSON text, read through `helper`.
+fn column_query(
+    node: &Value,
+    helper: &str,
+    log: &ProvenanceLog,
+) -> Result<(String, Columns), Refusal> {
     let node = if helper == VARIANT_JSON_TEXT_V2 {
         let (inner, keys) = wrapped_query(node, log)?;
         if keys != [name(&inner["select"]["expressions"][0]["alias"]["alias"])?] {
@@ -368,6 +384,13 @@ pub(crate) fn json_query(
                 scale: 0,
             },
         )
+    } else if helper == JSON_CHECKED_V7
+        && let Some(found) = checked_json(expr, (&source, tag), (key, values))?
+    {
+        found
+    } else if helper == VARIANT_TEXT_V2 {
+        let read = format!("sqlbabel.variant_text_v2('{tag}', to_json({source}))");
+        checked_json(expr, (&read, tag), (key, values))?.ok_or_else(invalid)?
     } else if !values.iter().all(|v| supported(v, exponent)) {
         return Err(outside(
             "json_type",
