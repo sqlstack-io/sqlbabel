@@ -24,14 +24,25 @@ fn effect_link(row: &Value) -> Option<Value> {
     let names;
     let mut state = row["effect"]["state"].as_array()?.as_slice();
     if let [probe, rest @ ..] = state
-        && let Some(kind @ ("sequences" | "stages")) = probe["catalogue"].as_str()
+        && let Some(kind @ ("sequences" | "stages" | "file_formats")) = probe["catalogue"].as_str()
     {
-        let pair: [String; 2] = serde_json::from_value(probe["names"].clone()).ok()?;
-        if *probe != json!({"catalogue":kind,"names":pair}) {
+        let pair: Vec<String> = serde_json::from_value(probe["names"].clone()).ok()?;
+        if !(1..=2).contains(&pair.len()) || *probe != json!({"catalogue":kind,"names":pair}) {
             return None;
         }
         names = pair.join(",");
         probes.push((kind, names.as_str()));
+        state = rest;
+    } else if let [probe, rest @ ..] = state
+        && probe["catalogue"] == "constraints"
+    {
+        let [key]: [String; 1] = serde_json::from_value(probe["names"].clone()).ok()?;
+        let table = probe["table"].as_str()?;
+        if *probe != json!({"catalogue":"constraints","names":[key],"table":table}) {
+            return None;
+        }
+        names = format!("{table},{key}");
+        probes.push(("constraints", names.as_str()));
         state = rest;
     }
     for probe in state {
