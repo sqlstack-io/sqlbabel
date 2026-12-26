@@ -11,6 +11,8 @@ pub mod clickhouse;
 pub mod databricks;
 #[cfg(feature = "duckdb")]
 pub mod duckdb;
+#[cfg(feature = "patterns")]
+pub mod patterns;
 #[cfg(feature = "postgres")]
 pub mod postgres;
 #[cfg(feature = "snowflake")]

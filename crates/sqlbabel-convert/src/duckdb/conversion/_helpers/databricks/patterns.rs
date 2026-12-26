@@ -13,10 +13,10 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
-use crate::duckdb::conversion::_helpers::expressions::patterns::regex_groups;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::constants::TEXT_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType, Element};
+use crate::patterns::main::regex_groups::regex_groups;
 
 /// RE2 whitespace. Java's `\s` also matches a vertical tab.
 const SPACE: &str = r"\t\n\f\r ";

@@ -30,12 +30,15 @@ def add(root: Path, directory: str, data: bytes, suffix: str) -> Path:
     return path
 
 
-def controls(observations: dict[str, object], writer: str = "w", result: str = "d") -> bytes:
+def controls(
+    observations: dict[str, object], writer: str = "w", result: str = "d", duckdb_sql: str = "q"
+) -> bytes:
     """A Databricks control shard for the running DuckDB: one control of `writer` and `result`."""
+    control: dict[str, str] = {"reader": "r", "writer": writer, "databricks": result}
     fixture: dict[str, object] = {
         "engine": duckdb.__version__,
         "profile": "p",
-        "controls": [{"reader": "r", "writer": writer, "databricks": result}],
+        "controls": [{**control, "duckdb": duckdb_sql}],
         "observations": observations,
     }
     return json.dumps(fixture).encode()
@@ -103,3 +106,28 @@ def overlap(root: Path, rows: tuple[object, object] = ([[1]], [[2]])) -> None:
             "source": source,
         }
         add(root, OBSERVATION_SHARDS, (json.dumps(again) + "\n").encode(), ".jsonl")
+
+
+def twice(root: Path) -> None:
+    """One observation shard recording the same Databricks reader and writer with two results."""
+    lines: str = "".join(
+        json.dumps({**OBSERVATION, "target": "databricks", "rows": rows}) + "\n"
+        for rows in ([[1]], [[2]])
+    )
+    add(root, OBSERVATION_SHARDS, lines.encode(), ".jsonl")
+
+
+def control_twice(root: Path) -> None:
+    """One control shard holding one control twice with other DuckDB SQL."""
+    fixture: dict[str, object] = json.loads(controls({}))
+    control: dict[str, str] = {"reader": "r", "writer": "w", "databricks": "d", "duckdb": "q"}
+    fixture["controls"] = [control, {**control, "duckdb": "q2"}]
+    add(root, CONTROL_SHARDS, json.dumps(fixture).encode(), ".json")
+
+
+def named_twice(root: Path) -> None:
+    """One control shard whose observations name `d` twice; plain JSON loading keeps the last."""
+    text: str = (
+        controls({"d": "result"}).decode().replace('"d": "result"', '"d": "result", "d": "x"')
+    )
+    add(root, CONTROL_SHARDS, text.encode(), ".json")

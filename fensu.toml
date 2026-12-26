@@ -117,6 +117,17 @@ rule = "FPRSL105"
 path = "crates/sqlbabel-parse/src/parsing/main/parse_type.rs"
 reason = "the standalone type reader for SQLBuild's type checks, which import it from outside this repository"
 
+# SQLMetric's engine, outside this workspace, reads PostgreSQL patterns through these two entries.
+[[targets.rust.rule_exceptions]]
+rule = "FPRSL105"
+path = "crates/sqlbabel-convert/src/patterns/main/are_match_pattern.rs"
+reason = "SQLMetric's engine imports this entry from outside the root cargo workspace, where FPRSL105 cannot see the importer"
+
+[[targets.rust.rule_exceptions]]
+rule = "FPRSL105"
+path = "crates/sqlbabel-convert/src/patterns/main/similar_to_are.rs"
+reason = "SQLMetric's engine imports this entry from outside the root cargo workspace, where FPRSL105 cannot see the importer"
+
 # The evidence policy sits at the crate root, where `cargo package` keeps it and the evidence commands
 # read it, so the constant that compiles it in reaches outside src/policy/.
 [[targets.rust.rule_exceptions]]

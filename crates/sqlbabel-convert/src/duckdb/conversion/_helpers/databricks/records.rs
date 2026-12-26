@@ -15,13 +15,13 @@ use crate::duckdb::conversion::_helpers::expressions::json_literals::{
     Node, document, located, written,
 };
 use crate::duckdb::conversion::_helpers::expressions::json_numbers::printed_double;
-use crate::duckdb::conversion::_helpers::expressions::patterns::regex_groups;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
     bare_column, field, list, outside, understood,
 };
 use crate::duckdb::conversion::constants::{JSON_NULL, JSON_RULE, STRUCT_RULE, TEXT_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+use crate::patterns::main::regex_groups::regex_groups;
 
 pub(super) struct RecordProjection {
     pub(super) sql: String,
