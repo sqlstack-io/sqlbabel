@@ -13,7 +13,23 @@ pub const OPERAND_TAG: char = 'o';
 /// What precedes the tag of a closing marker.
 pub const CLOSING: char = '/';
 /// The writers that lower steps, each with its own proofs under `steps/<writer>/` in the evidence.
-pub const STEP_WRITERS: &[&str] = &["bigquery", "clickhouse", "databricks"];
+pub const STEP_WRITERS: &[&str] = &["bigquery", "clickhouse", DATABRICKS_WRITER];
+/// The name Databricks's step proofs and storage widths go by.
+pub const DATABRICKS_WRITER: &str = "databricks";
+/// The type classes of each typed step with a recorded proof, by writer, step id and proof directory; a writer marks a site of any other class unverified, and `step-proofs` checks the list against the pinned evidence.
+pub const PROVEN_CLASSES: &[(&str, &str, &str)] = &[
+    (DATABRICKS_WRITER, "snowflake.add", "9d97178b0d6d25d4"),
+    (DATABRICKS_WRITER, "snowflake.divide", "0bc251b6370b8ed1"),
+    (DATABRICKS_WRITER, "snowflake.divide", "1bacd648423c83e1"),
+    (DATABRICKS_WRITER, "snowflake.divide", "7fa7976cc208c3b8"),
+    (DATABRICKS_WRITER, "snowflake.divide", "a05f863e63cd9849"),
+    (DATABRICKS_WRITER, "snowflake.divide", "c6041e8af5cf93ec"),
+    (DATABRICKS_WRITER, "snowflake.divide", "d5b7d96090d27872"),
+    (DATABRICKS_WRITER, "snowflake.divide", "da000c10453d4332"),
+    (DATABRICKS_WRITER, "snowflake.divide", "f28b07751773f0d7"),
+    (DATABRICKS_WRITER, "snowflake.multiply", "4a7ea788b1f2b694"),
+    (DATABRICKS_WRITER, "snowflake.subtract", "a8293ec4fbfc5c9c"),
+];
 /// The function a writer's input calls in place of a site it lowers: the step id as a string, then the operands in the step's order.
 pub const STEP_CALL: &str = "sqlbabel_step";
 /// Where each writer, with DuckDB, changes how it stores a NUMBER: DuckDB at 4, 9, 18 and 38 digits (16 to 128 bits), Databricks past 18 (a long to a big decimal), ClickHouse at 9, 18 and 38 (Decimal32 to Decimal256) and BigQuery past 29 digits or scale 9 (NUMERIC to BIGNUMERIC).
@@ -42,3 +58,5 @@ pub const STEP_WIDTHS: &[(&str, crate::steps::models::WidthThresholds)] = &[
 ];
 /// The most digits a NUMBER holds.
 pub const NUMBER_DIGITS: u8 = 38;
+/// How many hex digits of a type class key's SHA-256 name the class's proof directory.
+pub const CLASS_DIR_DIGITS: usize = 16;

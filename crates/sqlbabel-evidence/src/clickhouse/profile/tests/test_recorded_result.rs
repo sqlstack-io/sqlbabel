@@ -434,14 +434,66 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             expected_decoded: None,
         },
         RecordedCellsTestCase {
-            description: "a DateTime64(9), finer than DuckDB's microseconds, is kept as text under its own name",
-            type_name: "DateTime64(9)",
-            cells: &[Some("2024-01-02 03:04:05.123456789")],
+            description: "a DateTime64(9) keeps nanoseconds, DuckDB's TIMESTAMP_NS, through its range's ends",
+            type_name: "Nullable(DateTime64(9, 'UTC'))",
+            cells: &[
+                Some("2024-01-02T03:04:05.123456789Z"),
+                Some("1900-01-01T00:00:00.000000001Z"),
+                Some("2262-04-11T23:47:16.854775807Z"),
+                None,
+            ],
             expected_decoded: decoded(
                 "DATETIME64(9)",
-                DataType::Utf8,
-                vec![text("2024-01-02 03:04:05.123456789")],
+                DataType::Timestamp(TimeUnit::Nanosecond, None),
+                vec![
+                    naive(1_704_164_645_123_456_789),
+                    naive(-2_208_988_799_999_999_999),
+                    naive(9_223_372_036_854_775_807),
+                    CanonicalValue::Null,
+                ],
             ),
+        },
+        RecordedCellsTestCase {
+            description: "a DateTime64(7) is read in nanoseconds, its digits padded",
+            type_name: "DateTime64(7, 'Asia/Kolkata')",
+            cells: &[Some("2024-03-05T07:04:56.7890001Z")],
+            expected_decoded: decoded(
+                "DATETIME64(7,'ASIA/KOLKATA')",
+                DataType::Timestamp(TimeUnit::Nanosecond, Some("UTC".into())),
+                vec![utc(1_709_622_296_789_000_100)],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a DateTime64(9) past 2262-04-11, beyond nanoseconds in 64 bits, fails",
+            type_name: "DateTime64(9)",
+            cells: &[Some("2262-04-11T23:47:17.000000000Z")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a DateTime64(9) as ClickHouse's default text, without the ISO T and Z, fails",
+            type_name: "DateTime64(9)",
+            cells: &[Some("2024-01-02 03:04:05.123456789")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a Time64(9) is the time of day in nanoseconds, DuckDB's TIME_NS",
+            type_name: "Nullable(Time64(9))",
+            cells: &[Some("23:59:59.999999999"), Some("00:00:00.000000001"), None],
+            expected_decoded: decoded(
+                "TIME64(9)",
+                DataType::Time64(TimeUnit::Nanosecond),
+                vec![
+                    CanonicalValue::Time(86_399_999_999_999),
+                    CanonicalValue::Time(1),
+                    CanonicalValue::Null,
+                ],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a Time64(9) past the day's end fails",
+            type_name: "Time64(9)",
+            cells: &[Some("24:00:00.000000001")],
+            expected_decoded: None,
         },
         RecordedCellsTestCase {
             description: "a UUID is its text",

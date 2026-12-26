@@ -4,9 +4,13 @@ use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
+use sqlbabel_blocks::steps::constants::{DATABRICKS_WRITER, PROVEN_CLASSES, STEP_WIDTHS};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
+use sqlbabel_blocks::steps::main::class_dir::class_dir;
+use sqlbabel_blocks::steps::models::{Step, StepTypes};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_policy::policy::constants::UNPROVEN_STEP_CLASS;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, string_literal};
@@ -103,8 +107,21 @@ pub(super) fn step_call(
         let message = node["literal"]["value"].as_str().ok_or_else(refusal)?;
         values.push((format!("guard.{k}"), string_literal(message)));
     }
+    if step.types == StepTypes::Numbers && !proven(step, &types, &lowering) {
+        log.divergence(UNPROVEN_STEP_CLASS, "fn:sqlbabel_step");
+    }
     log.step_site(id, families);
     Ok((filled(&lowering, &values), result))
+}
+
+/// Whether a Databricks proof covers the class of `step` over `types` that the writer lowers to `lowering`.
+fn proven(step: &Step, types: &[SnowflakeType], lowering: &str) -> bool {
+    let widths = STEP_WIDTHS
+        .iter()
+        .find(|(writer, _)| *writer == DATABRICKS_WRITER);
+    widths
+        .and_then(|(_, widths)| class_dir(step, types, lowering, widths))
+        .is_some_and(|dir| PROVEN_CLASSES.contains(&(DATABRICKS_WRITER, step.id, dir.as_str())))
 }
 
 /// The Databricks column type holding an operand of `family`, or why Databricks cannot take one yet.

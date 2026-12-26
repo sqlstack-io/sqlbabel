@@ -26,6 +26,7 @@ extensions = ["bundled"]
 [dependencies]
 duckdb = { workspace = true, optional = true }
 serde_json.workspace = true
+sha2.workspace = true
 sqlbabel-diagnostics.workspace = true
 sqlbabel-format.workspace = true
 sqlbabel-semantics = { workspace = true, features = ["snowflake"] }

@@ -112,6 +112,13 @@ default = "refuse"
 failure = "value"
 reason = "Databricks uses different sketches for cardinalities, quantiles and frequent items. Top-k ties can change order. The list conversion counts distinct non-NULL elements exactly."
 
+[divergences.unproven_step_class]
+constructs = ["fn:sqlbabel_step"]
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "Snowflake NUMBER arithmetic lowers by type class, and no step proof covers this site's class yet, for example a 38-digit product whose operand scales sum past 6. The lowering keeps Snowflake's result type within the step's bounds, but it is unverified until a proof of the class is recorded."
+
 [divergences.unordered_pick]
 constructs = ["fn:first", "fn:last", "fn:arbitrary", "fn:any_value"]
 replay = "warn"

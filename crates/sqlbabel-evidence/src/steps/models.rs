@@ -213,4 +213,6 @@ pub struct CurrentSteps {
     pub lowering: fn(&str, &str) -> Option<StepLowering>,
     /// A writer's type classes of a typed step, or `None` for a step of fixed types; empty when the writer lowers no tuple of it.
     pub classes: CurrentClasses,
+    /// The proof directories a writer lists as proven for a typed step, whose sites it lowers without marking them unverified.
+    pub listed: fn(&str, &str) -> Vec<String>,
 }

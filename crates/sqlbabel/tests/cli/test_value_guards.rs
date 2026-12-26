@@ -412,3 +412,52 @@ fn given_a_typed_number_step_the_databricks_writer_cannot_lower_in_place_when_co
         );
     }
 }
+
+#[test]
+fn given_a_typed_number_step_in_a_class_with_no_databricks_proof_when_converting_then_strict_refuses_it_and_the_default_names_it_unverified()
+ {
+    let unproven = "WITH input AS (SELECT CAST(1.5 AS NUMBER(20,4)) AS x, CAST(2.25 AS NUMBER(18,4)) AS y) SELECT x * y AS p FROM input";
+    let test_cases = [
+        ConvertTestCase {
+            description: "--strict refuses a 38-digit product whose operand scales sum past 6",
+            sql: unproven,
+            flags: &[
+                "--dialect",
+                "snowflake",
+                "--target",
+                "databricks",
+                "--strict",
+            ],
+            mention: "`unproven_step_class`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "the default converts the product and names it unverified",
+            sql: unproven,
+            flags: &["--dialect", "snowflake", "--target", "databricks"],
+            mention: "unproven_step_class",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "--strict converts a product in a class with a proof",
+            sql: "WITH input AS (SELECT CAST(1.5 AS NUMBER(10,2)) AS x, CAST(2.25 AS NUMBER(10,2)) AS y) SELECT x * y AS p FROM input",
+            flags: &[
+                "--dialect",
+                "snowflake",
+                "--target",
+                "databricks",
+                "--strict",
+            ],
+            mention: "sqlbabel convert: done, converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+    }
+}

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.156.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.155.0...v0.156.0) (2026-12-26)
+
+
+### Features
+
+* **compatibility:** compare multi-key objects whose keys are sorted ([#1037](https://github.com/sqlstack-io/sqlbabel/issues/1037)) ([9a54872](https://github.com/sqlstack-io/sqlbabel/commit/9a54872a0164e0f33dc0ecd426f93172c8ebb875))
+* **steps:** prove NUMBER arithmetic by type class and lower it on Databricks ([#1028](https://github.com/sqlstack-io/sqlbabel/issues/1028)) ([9309cdc](https://github.com/sqlstack-io/sqlbabel/commit/9309cdc20b9d8829dbace815ba92047a3cd6f427))
+
+
+### Bug Fixes
+
+* **syntax:** read Snowflake FROM only o as the table only, not table o under ONLY ([#1033](https://github.com/sqlstack-io/sqlbabel/issues/1033)) ([037ba79](https://github.com/sqlstack-io/sqlbabel/commit/037ba799f3086d16b71f000acf9d74d25587efda))
+
 ## [0.155.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.154.0...v0.155.0) (2026-12-25)
 
 

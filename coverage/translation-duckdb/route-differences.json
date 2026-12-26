@@ -11,6 +11,10 @@
     "sha256": "beeda9677e48b7cf6f8db67d11feee673db09b0920b0287a363f5a6a8d4900fd",
     "warning": "Windowed FLOAT SUM rounds 0.6 to 0.6000000000000001 in DuckDB."
   },
+  "generated/hazards/named_aggregates__aggregate.toml#fn_any_value_group_null_beside_value": {
+    "sha256": "b1ba335d0e865c09ae2db8a79d64ad6fdd3b543405375838eab09fd2705b2e65",
+    "warning": "ANY_VALUE of a group holding NULL and 1 returns NULL in Snowflake and 1 in DuckDB and ClickHouse; both are values of the group."
+  },
   "generated/hazards/sum_float__window.toml#node_window_function_1_0_float_large_integers": {
     "sha256": "12d12c54fdcd8fcd4deb9df0e2d14bc937ec8d6fae78c9081bf984bfb3d5c26a",
     "warning": "BigQuery FLOAT SUM over large integers returns 28014398509481988 instead of 28014398509481984."
