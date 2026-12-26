@@ -229,6 +229,10 @@ CASE_REFUSALS: dict[str, str] = {
 }
 BIGQUERY: str = "bigquery"
 PAIR_CONTROL: str = "pair_control"
+DATABRICKS_PAIR_NOTICES: tuple[set[str], dict[str, list[str]]] = (
+    {"correlation_range"},
+    {"float_sum_order": ["sum"]},
+)
 WRITER_BINARY: str = "binary_sha256"
 PAIR_NOTICES: tuple[tuple[set[str], set[str]], ...] = (
     ({"correlation_range"}, {"float_raise", "float_sum_order", "zero_sign_ties"}),

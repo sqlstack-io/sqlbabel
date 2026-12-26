@@ -454,7 +454,8 @@ pub(super) fn projection(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
-    if log.step_calls() && node.get("paren").is_some() {
+    if log.step_calls() && node.get("paren").is_some() && super::expressions::contains_window(node)
+    {
         return expression(node, input, log);
     }
     if let Ok((name, args)) = scalar(&node["function"])
@@ -513,6 +514,7 @@ pub(super) fn projection(
         guarded_median,
         guarded_mode,
         centered,
+        unique_choice,
     ] {
         if let Some(result) = project(node, input, log)? {
             return Ok(result);
@@ -520,9 +522,6 @@ pub(super) fn projection(
     }
     if let Some(sql) = paired(node, input, log)? {
         return Ok((sql, DuckdbType::Double));
-    }
-    if let Some(result) = unique_choice(node, input, log)? {
-        return Ok(result);
     }
     if let Some(cast) = node.get("cast").or_else(|| node.get("try_cast"))
         && let Some(result) = text_projection(cast, node.get("try_cast").is_some(), input, log)?
@@ -1116,34 +1115,33 @@ fn window_order(order: &[Value], input: &Input) -> Result<(Vec<String>, bool), R
     Ok((ordered, total))
 }
 
-/// A reduction inside a reader expression. Unlike a FLOAT_SUM step, an ordinary
-/// DOUBLE sum has no order guarantee, so check its grid and magnitude at runtime.
-pub(super) fn reduction_expression(
-    name: &str,
-    arg: &Value,
-    over: &str,
+/// Check the grid and magnitude of each ordinary DOUBLE sum inside a stepped expression.
+fn reduction_expression(
+    (name, args): (&str, &[Value]),
+    window: &Value,
     input: &Input,
     log: &ProvenanceLog,
-) -> Result<(String, DuckdbType), Refusal> {
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
     use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
-    let _rule = log.rule(if over.is_empty() {
-        AGGREGATE_RULE
-    } else {
-        WINDOW_RULE
-    });
+    let [arg] = args else { return Ok(None) };
+    if arg.get("case").is_none() || !matches!(name, "count" | "bool_and" | "max" | "sum") {
+        return Ok(None);
+    }
+    let over = format!(" {}", full_partition(window, input)?);
+    let _rule = log.rule(WINDOW_RULE);
     let (value, ty) = expression(arg, input, log)?;
-    match (name, ty) {
-        ("count", _) => Ok((format!("COUNT({value}){over}"), DuckdbType::BIGINT)),
+    Ok(Some(match (name, ty) {
+        ("count", _) => (format!("COUNT({value}){over}"), DuckdbType::BIGINT),
         ("bool_and", DuckdbType::Boolean) | ("max", DuckdbType::Double) => {
-            Ok((format!("{name}({value}){over}"), ty))
+            (format!("{name}({value}){over}"), ty)
         }
         ("sum", DuckdbType::Double) => {
             log.divergence(FLOAT_SUM_ORDER, name);
             let error = format!("RAISE_ERROR('{FLOAT_SUM_ORDER}: inexact DOUBLE sum')");
-            Ok((super::moments::exact_sum(&value, over, &error), ty))
+            (super::moments::exact_sum(&value, &over, &error), ty)
         }
-        _ => Err(outside(name, "unsupported reduction operand".to_owned())),
-    }
+        _ => return Err(outside(name, "unsupported reduction operand".to_owned())),
+    }))
 }
 
 pub(super) fn analytic(
@@ -1175,17 +1173,11 @@ pub(super) fn analytic(
         .as_str()
         .unwrap_or_default()
         .to_ascii_uppercase();
-    if name.eq_ignore_ascii_case(STEP_CALL) && log.step_calls() {
-        return step_window(call, field(fields, "over"), input, log);
-    }
-    if matches!(name.as_str(), "COUNT" | "BOOL_AND" | "MAX" | "SUM")
-        && log.step_calls()
+    if log.step_calls()
         && field(call, "ignore_nulls").is_null()
-        && let [arg] = list(call, "args")
-        && arg.get("case").is_some()
+        && let Some(result) = step_window(call, window, input, log)?
     {
-        let over = format!(" {}", full_partition(window, input)?);
-        return reduction_expression(&name.to_ascii_lowercase(), arg, &over, input, log);
+        return Ok(result);
     }
     if !matches!(
         name.as_str(),
@@ -1358,14 +1350,25 @@ pub(super) fn analytic(
     }
 }
 
-/// A windowed call of an aggregate step: its window, partitions only, after each of the step's aggregates.
+/// Lower a partitioned aggregate step or a reduction in its enclosing expression.
 fn step_window(
     call: &Payload,
-    spec: &Value,
+    window: &Value,
     input: &Input,
     log: &ProvenanceLog,
-) -> Result<(String, DuckdbType), Refusal> {
-    let over = understood(spec, "over", &["partition_by", "order_by", "frame"])?;
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let name = field(call, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if name != STEP_CALL {
+        return reduction_expression((&name, list(call, "args")), window, input, log);
+    }
+    let over = understood(
+        &window["over"],
+        "over",
+        &["partition_by", "order_by", "frame"],
+    )?;
     if !list(over, "order_by").is_empty() || !field(over, "frame").is_null() {
         return Err(outside(
             "window",
@@ -1380,5 +1383,5 @@ fn step_window(
         true => " OVER ()".to_owned(),
         false => format!(" OVER (PARTITION BY {})", keys.join(", ")),
     };
-    step_call(list(call, "args"), Some(&window), input, log)
+    step_call(list(call, "args"), Some(&window), input, log).map(Some)
 }

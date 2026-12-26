@@ -162,6 +162,17 @@ fn input_column(payload: &Value, columns: &Input) -> Result<(String, DuckdbType)
     Ok((format!("{prefix}`{item}`"), ty))
 }
 
+/// Repeating a window inside each zero-divisor branch expands nested quotients exponentially.
+pub(super) fn contains_window(node: &Value) -> bool {
+    match node {
+        Value::Object(fields) => {
+            fields.contains_key("window_function") || fields.values().any(contains_window)
+        }
+        Value::Array(items) => items.iter().any(contains_window),
+        _ => false,
+    }
+}
+
 fn binary(
     kind: &str,
     payload: &Value,
@@ -207,6 +218,9 @@ fn binary(
     }
     let left = emit(field(pair, "left"))?;
     let right = emit(field(pair, "right"))?;
+    if matches!(kind, "div") && log.step_calls() && contains_window(payload) {
+        return arithmetic("window_div", &left, &right, log);
+    }
     if matches!(kind, "div") && !columns.small_decimals.is_empty() {
         let operand = |side, (sql, ty): (String, DuckdbType)| {
             if let Ok((key, DuckdbType::Decimal { .. })) =

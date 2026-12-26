@@ -215,15 +215,7 @@ pub(super) fn call(
     }
     let (name, raw) = scalar(payload)?;
     if name == STEP_CALL && log.step_calls() {
-        let over = super::step_calls::aggregate_call(raw).then_some("");
-        return step_call(raw, over, columns, log);
-    }
-    if log.step_calls()
-        && matches!(name.as_str(), "count" | "bool_and" | "max" | "sum")
-        && let [arg] = raw
-        && arg.get("case").is_some()
-    {
-        return super::aggregates::reduction_expression(&name, arg, "", columns, log);
+        return step_call(raw, None, columns, log);
     }
     if let Some(result) = checked_maps::map_read(payload, columns, log)? {
         return Ok(result);
