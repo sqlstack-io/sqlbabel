@@ -25,6 +25,8 @@ pub mod analyze_databricks_setup;
 pub mod analyze_effect;
 pub mod analyze_project;
 pub mod analyze_snowflake;
+#[cfg(any(feature = "databricks", feature = "clickhouse"))]
+pub mod closed_query;
 pub mod step_lowering;
 pub mod step_mutations;
 pub mod step_script;
