@@ -1,7 +1,9 @@
 //! Checked, fixed-width numeric arrays with exact half-unit components.
 
 use serde_json::Value;
-use sqlbabel_blocks::macros::constants::{JSON_CHECKED_V7, VARIANT_FLOAT_V1, VARIANT_FLOAT_V2};
+use sqlbabel_blocks::macros::constants::{
+    JSON_CHECKED_V7, VARIANT_FLOAT_V1, VARIANT_FLOAT_V2, VARIANT_JSON_TEXT_V2,
+};
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -132,23 +134,15 @@ fn normalize(
     expr: &Value,
     array: &str,
     (x, values): (&str, &[String]),
-    float: Option<&str>,
+    helper: &str,
 ) -> Result<(String, DuckdbType), Refusal> {
+    let float = matches!(helper, VARIANT_FLOAT_V1 | VARIANT_FLOAT_V2).then_some(helper);
+    if helper == VARIANT_JSON_TEXT_V2 {
+        return truncated(expr, array, (x, values));
+    }
     let zero = raised("VECTOR_NORMALIZE requires a nonzero norm");
     let tag = site(expr).ok_or_else(invalid)?;
-    let size = find(expr, |v| {
-        matches!(
-            v["left"]["function"]["name"].as_str(),
-            Some("json_array_length")
-        )
-    })
-    .and_then(|v| v["right"]["literal"]["value"].as_str())
-    .ok_or_else(invalid)?
-    .parse::<usize>()
-    .map_err(|_| invalid())?;
-    if !(1..=MAX_COMPONENTS).contains(&size) {
-        return Err(invalid());
-    }
+    let size = declared_size(expr)?;
     for integer in [false, true] {
         let input = vector(array, size, integer);
         let normalized = format!(
@@ -158,6 +152,12 @@ fn normalize(
             if matches_formula(expr, &format!("({normalized} IS NULL)"))? {
                 validate(values, size, integer, true)?;
                 return Ok((format!("({x} IS NULL)"), DuckdbType::Boolean));
+            }
+            for kept in 1..=size {
+                if matches_formula(expr, &format!("({} IS NULL)", prefix(&input, kept)))? {
+                    validate(values, size, integer, false)?;
+                    return Ok((format!("({x} IS NULL)"), DuckdbType::Boolean));
+                }
             }
             continue;
         };
@@ -188,6 +188,55 @@ fn normalize(
         }
     }
     Err(invalid())
+}
+
+/// The reader's VECTOR_TRUNCATE to the first `kept` components, as JSON text of `%.15e` numbers.
+fn prefix(vector: &str, kept: usize) -> String {
+    format!(
+        "list_transform([{vector}], lambda v: CASE WHEN v IS NULL THEN NULL ELSE CAST('[' || array_to_string(list_transform(v[:{kept}], lambda x: printf('%.15e', x)), ',') || ']' AS JSON) END)[1]"
+    )
+}
+
+/// VECTOR_TRUNCATE output under the reader's JSON text wrapper, which keeps its `%.15e` text unchanged.
+fn truncated(
+    expr: &Value,
+    array: &str,
+    (x, values): (&str, &[String]),
+) -> Result<(String, DuckdbType), Refusal> {
+    let size = declared_size(expr)?;
+    for integer in [false, true] {
+        let input = vector(array, size, integer);
+        for kept in 1..=size {
+            if matches_formula(expr, &prefix(&input, kept))? {
+                validate(values, size, integer, false)?;
+                return Ok((
+                    format!(
+                        "CASE WHEN {x} IS NULL THEN NULL ELSE CONCAT('[', ARRAY_JOIN(TRANSFORM(SLICE(FROM_JSON({x}, 'ARRAY<DOUBLE>'), 1, {kept}), v -> FORMAT_STRING('%.15e', v)), ','), ']') END"
+                    ),
+                    DuckdbType::Json,
+                ));
+            }
+        }
+    }
+    Err(invalid())
+}
+
+/// The component count the reader's VECTOR check compares `json_array_length` with.
+fn declared_size(expr: &Value) -> Result<usize, Refusal> {
+    let size = find(expr, |v| {
+        matches!(
+            v["left"]["function"]["name"].as_str(),
+            Some("json_array_length")
+        )
+    })
+    .and_then(|v| v["right"]["literal"]["value"].as_str())
+    .ok_or_else(invalid)?
+    .parse::<usize>()
+    .map_err(|_| invalid())?;
+    if !(1..=MAX_COMPONENTS).contains(&size) {
+        return Err(invalid());
+    }
+    Ok(size)
 }
 
 fn find(node: &Value, matches: fn(&Value) -> bool) -> Option<&Value> {
@@ -267,12 +316,7 @@ pub(super) fn vector_query(
         let (sql, ty) = if aggregate {
             reduction(expr, &array, &x, values)?
         } else {
-            normalize(
-                expr,
-                &array,
-                (&x, values),
-                matches!(helper, VARIANT_FLOAT_V1 | VARIANT_FLOAT_V2).then_some(helper),
-            )?
+            normalize(expr, &array, (&x, values), helper)?
         };
         terms.push(format!("{sql} AS `{output}`"));
         columns.push((output, ty));

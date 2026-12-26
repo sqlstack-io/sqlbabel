@@ -1,6 +1,8 @@
 pub(super) mod analyze_with;
 #[cfg(any(feature = "databricks", feature = "clickhouse"))]
 pub(super) mod catalogue;
+#[cfg(feature = "databricks")]
+mod declared_keys;
 #[cfg(any(feature = "databricks", feature = "clickhouse"))]
 pub(super) mod in_memory;
 #[cfg(feature = "databricks")]

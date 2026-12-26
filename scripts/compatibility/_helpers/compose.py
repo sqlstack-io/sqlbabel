@@ -9,7 +9,7 @@ from pathlib import Path
 
 import duckdb
 
-from scripts.compatibility._helpers.inputs import pinned_snapshot, proven_steps
+from scripts.compatibility._helpers.inputs import pinned_snapshot, proven_steps, step_blocks
 from scripts.compatibility._helpers.receipts import (
     backfill,
     control_receipt,
@@ -22,7 +22,7 @@ from scripts.compatibility._helpers.receipts import (
     route_controls,
     supplements,
 )
-from scripts.compatibility._helpers.route_forms import route_forms
+from scripts.compatibility._helpers.route_forms import route_forms, scripted
 from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
 from scripts.compatibility._helpers.route_rows import (
     branches,
@@ -68,9 +68,11 @@ from scripts.compatibility.constants import (
     BIGQUERY,
     CANDIDATE,
     CASE_MAPPING,
+    CHECK_JSON_SITE,
     CLICKHOUSE,
     CLOCK,
     CLOSED_SETUP,
+    CLOSED_TEXT_ELSE,
     CURRENT_TIME,
     DATABRICKS,
     DIRECT_ONLY,
@@ -211,6 +213,7 @@ def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
                 ["fn:ARRAY_CONSTRUCT", "fn:PARSE_JSON"],
                 ["fn:ARRAY_CONTAINS"],
                 ["fn:ARRAY_CONTAINS", "node:cast"],
+                ["fn:CHECK_JSON"],
             ],
         ),
     ):
@@ -323,6 +326,16 @@ def address_sites(sql: str) -> set[str]:
     for head in re.finditer(re.escape(ADDRESS_HEAD), sql):
         end: int = closing(text=sql, start=head.start() + len(LIST_TRANSFORM))
         proved.update(_formula_sites(expr=sql[head.start() : end + 1], rows=rows))
+    return {tag for tag, count in proved.items() if sql.count("#" + tag) == count}
+
+
+def checked_json_sites(*, sql: str, target: str) -> set[str]:
+    """CHECK_JSON read raises the replay rules out on a column the writer maps text by text."""
+    if not sql.startswith(JSON_INPUT) or CLOSED_TEXT_ELSE not in target:
+        return set()
+    proved: Counter[str] = Counter()
+    for site in re.finditer(CHECK_JSON_SITE, sql):
+        proved.update(tag for tag in site.groups() if tag)
     return {tag for tag, count in proved.items() if sql.count("#" + tag) == count}
 
 
@@ -515,6 +528,11 @@ def _policy_gap(
         ),
         closed=closed_sites(row=row, program=program, observed=observed)
         | address_sites(conversion.get("sql", ""))
+        | (
+            checked_json_sites(sql=conversion.get("sql", ""), target=program.get("sql", ""))
+            if observed == ROWS
+            else set()
+        )
         | set(link.get(STEPPED_GUARDS, ())),
     )
     if guard:
@@ -646,7 +664,7 @@ def _effect_link(
     return bound, replay_effect(row=row, program=program, receipt=effects[key], results=results)
 
 
-def compose(*, directory: Path, root: Path, target: str) -> Row:
+def compose(*, directory: Path, root: Path, target: str, open_input: bool = False) -> Row:
     pin: Row = tomllib.loads(Path("evidence.toml").read_text())["pins"][SNOWFLAKE]
     results: Path = pinned_snapshot(dialect=SNOWFLAKE, pin=pin) / "convert/snowflake/results"
     links: Path = directory / "reader-links.json"
@@ -678,7 +696,9 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         pins=tomllib.loads(Path("evidence.toml").read_text())["pins"], target=target
     )
     setups: dict[tuple[str, str], Row] = (
-        setup_programs(contracts=directory / "reader-contracts.jsonl", target=target)
+        setup_programs(
+            contracts=directory / "reader-contracts.jsonl", target=target, open_input=open_input
+        )
         if target in (DATABRICKS, CLICKHOUSE)
         else {}
     )
@@ -691,11 +711,13 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         (directory / f"writer-{target}.jsonl").open() as stream,
     ):
         for row, line in zip(rows, stream, strict=True):
-            link: Row = json.loads(line)
-            expected: Row = writer_link(row=row, writer=writer, receipts=hashes)
+            expected: Row = writer_link(
+                row=row, writer=writer, receipts=hashes, open_input=open_input
+            )
             expected = attach_supplements(link=expected, extra=extra)
-            if row["pin"] != pin or link != expected:
+            if row["pin"] != pin or (not open_input and json.loads(line) != expected):
                 raise InputMismatch(f"stale route: {row['ref']}")
+            link: Row = expected
             identity: tuple[str, str] = row["mode"], row["ref"]
             if identity in setups and not row["effect"]:
                 link = {
@@ -783,6 +805,8 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                 "metadata_sha256": link.get("metadata_sha256"),
                 "refusals": link.get("program", {}).get("refusals", []),
                 **({"steps": sorted(steps)} if (steps := row["conversion"].get("steps")) else {}),
+                "blocks": row["conversion"].get("provenance", {}).get("building_blocks", []),
+                "scripted": scripted(row["conversion"]),
             }
     report: Row = {
         "method": "composed",
@@ -797,10 +821,27 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
         "history": history_diff(root=root, target=target, keys=set(receipts), cases=cases),
         **_mode_reports(root=root, target=target, index=index, cases=cases, programs=programs),
     }
-    report["sample"] = route_sample(
-        report=report, index=index, directory=directory, source_results=results
+    report["sample"] = (
+        None
+        if open_input
+        else route_sample(report=report, index=index, directory=directory, source_results=results)
     )
     return report
+
+
+def open_input_report(*, report: Row, opened: Row) -> Row:
+    """Return the open-input run's summary, credited forms, mismatches and test-input-only forms."""
+    modes: Row = {
+        mode: {
+            "candidates": opened[mode]["candidates"],
+            "mismatches": opened[mode]["mismatches"],
+            "test_input_only": sorted(
+                set(report[mode]["candidates"]) - set(opened[mode]["candidates"])
+            ),
+        }
+        for mode in ("default", ALLOWED)
+    }
+    return {"summary": opened["summary"], **modes}
 
 
 def _mode_reports(
@@ -814,11 +855,16 @@ def _mode_reports(
     report: Row = {}
     pins: Row = tomllib.loads(Path("evidence.toml").read_text())["pins"]
     proven: frozenset[str] = proven_steps(pins=pins, target=target)
+    blocks: dict[str, str] = step_blocks()
     candidates: dict[str, set[str]] = {}
+    credit: dict[str, Counter[str]] = {}
     for mode in ("default", ALLOWED):
         current: dict[str, Row] = {ref: r for (m, ref), r in cases.items() if m == mode}
-        forms: dict[str, Row] = route_forms(index=index, cases=current, proven=proven)
+        forms: dict[str, Row] = route_forms(
+            index=index, cases=current, proven=proven, blocks=blocks
+        )
         candidates[mode] = {f for f, item in forms.items() if item["state"] == CANDIDATE}
+        credit[mode] = Counter(forms[f]["credit"] for f in candidates[mode])
         report[mode] = {
             "counts": Counter(r["reason"] for r in current.values()),
             "known_differences": {
@@ -852,6 +898,7 @@ def _mode_reports(
             "matching_errors": report[mode]["counts"][MATCHING_ERROR],
             "known_differences": len(report[mode]["known_differences"]),
             "mismatches": len(report[mode]["mismatches"]),
+            "credit": dict(credit[mode]),
         }
         for mode, keys in candidates.items()
     }

@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.160.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.159.0...v0.160.0) (2026-12-26)
+
+
+### Features
+
+* **convert:** write Databricks file formats, primary keys, upserts and stage settings for closed scripts ([#1043](https://github.com/sqlstack-io/sqlbabel/issues/1043)) ([ff62f55](https://github.com/sqlstack-io/sqlbabel/commit/ff62f555233cbccf326bdedbb015d11f8dac8098))
+
+
+### Bug Fixes
+
+* **convert:** read BigQuery JSON path indexes only from arrays and digit keys only from objects ([#1054](https://github.com/sqlstack-io/sqlbabel/issues/1054)) ([0bdb374](https://github.com/sqlstack-io/sqlbabel/commit/0bdb3747b3410fc2df33034268becfd3d802f35e))
+
+
+### Performance Improvements
+
+* **syntax:** take a faithful call's memo entry instead of cloning it ([#1050](https://github.com/sqlstack-io/sqlbabel/issues/1050)) ([ad6c548](https://github.com/sqlstack-io/sqlbabel/commit/ad6c548f2a72ddc717c6a8c204ea262c9e85957c))
+
+## [0.159.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.158.0...v0.159.0) (2026-12-26)
+
+
+### Features
+
+* **compatibility:** give the ClickHouse route closed setups ([#1046](https://github.com/sqlstack-io/sqlbabel/issues/1046)) ([57931ce](https://github.com/sqlstack-io/sqlbabel/commit/57931ce7b0a4ab6e0ea0e6eb9a5ffcd7bda40ed3))
+* **convert:** read PostgreSQL regular expressions as patterns the regex crate and RE2 match alike ([#1047](https://github.com/sqlstack-io/sqlbabel/issues/1047)) ([527fd87](https://github.com/sqlstack-io/sqlbabel/commit/527fd870fb684d0b0d1ec0bfff5cd7caddc1f8d7))
+* **coverage:** budget what each depth-probe analysis allocates ([#1049](https://github.com/sqlstack-io/sqlbabel/issues/1049)) ([f6f0390](https://github.com/sqlstack-io/sqlbabel/commit/f6f03909ebeded9c2d9bd45bfa600d27e621f932))
+
+
+### Bug Fixes
+
+* **compatibility:** refuse route records that disagree within one shard ([#1045](https://github.com/sqlstack-io/sqlbabel/issues/1045)) ([9ff8210](https://github.com/sqlstack-io/sqlbabel/commit/9ff821009ac6a22f16ae0ebdd42f3663b034bbc6))
+* **semantics:** share each FROM source's query across narrowed scopes ([#1048](https://github.com/sqlstack-io/sqlbabel/issues/1048)) ([4b09262](https://github.com/sqlstack-io/sqlbabel/commit/4b09262affed04c141b98808ff3ffe30e845cb3d))
+
 ## [0.158.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.157.0...v0.158.0) (2026-12-26)
 
 

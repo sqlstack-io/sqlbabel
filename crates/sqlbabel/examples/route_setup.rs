@@ -1,4 +1,4 @@
-//! Check the same closed temporary inputs as the Databricks evidence writer, or with `clickhouse`, the ClickHouse programs of cases whose reader placed step calls or whose setup builds a closed input.
+//! Check the same closed temporary inputs as the Databricks evidence writer, or with `clickhouse`, the ClickHouse programs of cases whose reader placed step calls or whose setup builds a closed input. With `--open-input`, the writers read nothing of those closed inputs.
 
 use std::error::Error;
 use std::io::{self, BufRead, Write};
@@ -14,6 +14,7 @@ use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
 use sqlbabel_convert::duckdb::analysis::main::analyze_project::analyze_project;
 use sqlbabel_convert::duckdb::analysis::main::closed_query::closed_query;
+use sqlbabel_convert::duckdb::conversion::main::open_input::open_input;
 use sqlbabel_convert::duckdb::conversion::models::{Converted, DuckdbOptions};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::tokens::models::Dialect;
@@ -24,14 +25,25 @@ fn effect_link(row: &Value) -> Option<Value> {
     let names;
     let mut state = row["effect"]["state"].as_array()?.as_slice();
     if let [probe, rest @ ..] = state
-        && let Some(kind @ ("sequences" | "stages")) = probe["catalogue"].as_str()
+        && let Some(kind @ ("sequences" | "stages" | "file_formats")) = probe["catalogue"].as_str()
     {
-        let pair: [String; 2] = serde_json::from_value(probe["names"].clone()).ok()?;
-        if *probe != json!({"catalogue":kind,"names":pair}) {
+        let pair: Vec<String> = serde_json::from_value(probe["names"].clone()).ok()?;
+        if !(1..=2).contains(&pair.len()) || *probe != json!({"catalogue":kind,"names":pair}) {
             return None;
         }
         names = pair.join(",");
         probes.push((kind, names.as_str()));
+        state = rest;
+    } else if let [probe, rest @ ..] = state
+        && probe["catalogue"] == "constraints"
+    {
+        let [key]: [String; 1] = serde_json::from_value(probe["names"].clone()).ok()?;
+        let table = probe["table"].as_str()?;
+        if *probe != json!({"catalogue":"constraints","names":[key],"table":table}) {
+            return None;
+        }
+        names = format!("{table},{key}");
+        probes.push(("constraints", names.as_str()));
         state = rest;
     }
     for probe in state {
@@ -176,7 +188,16 @@ fn step_link(row: &Value) -> Option<Value> {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let clickhouse = std::env::args().nth(1).as_deref() == Some("clickhouse");
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    let clickhouse = arguments.iter().any(|argument| argument == "clickhouse");
+    match arguments.iter().any(|argument| argument == "--open-input") {
+        true => open_input(|| programs(clickhouse)),
+        false => programs(clickhouse),
+    }
+}
+
+/// Writes the program of each reader row on standard input that has one, ClickHouse's when `clickhouse`.
+fn programs(clickhouse: bool) -> Result<(), Box<dyn Error>> {
     let mut out = io::BufWriter::new(io::stdout().lock());
     for line in io::stdin().lock().lines() {
         let row: Value = serde_json::from_str(&line?)?;

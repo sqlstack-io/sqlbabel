@@ -909,6 +909,137 @@
       }
     ]
   },
+  "109fc32c6d0ccb98fd1615266807d44b1afb730e03c533b9c641c2962d16737f": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "CONSTRAINT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "ENFORCED",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "2",
+            "2147483647"
+          ],
+          [
+            "1",
+            null
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "CONSTRAINT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "ENFORCED",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "orders_key",
+            "PRIMARY KEY",
+            "NO"
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "2",
+            "2147483647"
+          ],
+          [
+            "1",
+            null
+          ]
+        ]
+      }
+    ],
+    "case_hash": "724936322716d9c50aa0487927f6429466b5e87b43e57583c5a1743d0611de8b",
+    "statements": [
+      {
+        "command": "ALTER",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
   "1683af886a56d5bcc797f4a1ed59e40f82505c4850c397267a086bef943ff73d": {
     "after": [
       {
@@ -1002,6 +1133,172 @@
       },
       {
         "command": "ROLLBACK",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
+  "193b1cb90b52c31f523e86fbabbf0cfa65de49926e9d97ed1f836662c1763331": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FILE_FORMAT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FIELD_DELIMITER",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "SKIP_HEADER",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "COMMENT",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "bar_in",
+            "CSV",
+            ",",
+            "0",
+            null
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "7",
+            "-3"
+          ],
+          [
+            "2",
+            "11"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FILE_FORMAT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FIELD_DELIMITER",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "SKIP_HEADER",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "COMMENT",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "csv_in",
+            "CSV",
+            ",",
+            "0",
+            null
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      }
+    ],
+    "case_hash": "a85e2106f5f191e881f9455e777d8a667c9372fdf24ea362b8735120d06ac5b5",
+    "statements": [
+      {
+        "affected_rows": 1,
+        "command": "UPDATE",
+        "state": "SUCCEEDED"
+      },
+      {
+        "affected_rows": 2,
+        "command": "INSERT",
         "state": "SUCCEEDED"
       }
     ]
@@ -1465,6 +1762,133 @@
       }
     ]
   },
+  "272d8276676899f475845ebfd656ba16ebff71832b0f0d9577e2cd23cc825ba9": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "STAGE_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "COMMENT",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "inbox",
+            "Internal Named",
+            null
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "7",
+            "-3"
+          ],
+          [
+            "2",
+            "11"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "STAGE_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "COMMENT",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      }
+    ],
+    "case_hash": "d088c484099da09b4e14f83b5866d328cc16096c39e64476aa0c82809c58b322",
+    "statements": [
+      {
+        "command": "ALTER",
+        "state": "SUCCEEDED"
+      },
+      {
+        "affected_rows": 2,
+        "command": "INSERT",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
   "2bbeb07d0a76bf60dbb09f4c6793ce9010a298acc20324ec730924b6fdb56f1a": {
     "after": [
       {
@@ -1747,6 +2171,138 @@
     "statements": [
       {
         "affected_rows": 1,
+        "command": "INSERT",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
+  "2fd507d1756e7aa3506d605bff32e23ee87fc45024c775f5825a165a3ef93d60": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "CONSTRAINT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "ENFORCED",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "orders_key",
+            "PRIMARY KEY",
+            "NO"
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "KIND",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "archived",
+            "base table"
+          ],
+          [
+            "orders",
+            "base table"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "CONSTRAINT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "ENFORCED",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      },
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "KIND",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "archived",
+            "base table"
+          ]
+        ]
+      }
+    ],
+    "case_hash": "e66b7528c955150a2a00026d5a6d586fdbe9a8e9e8f653e5c7613a7586986966",
+    "statements": [
+      {
+        "command": "CREATE",
+        "state": "SUCCEEDED"
+      },
+      {
+        "affected_rows": 2,
         "command": "INSERT",
         "state": "SUCCEEDED"
       }
@@ -2080,6 +2636,65 @@
         "command": "ALTER",
         "state": "SUCCEEDED"
       },
+      {
+        "affected_rows": 1,
+        "command": "INSERT",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
+  "3549fc340680c558624be1921a83d742e3931744bbcbe03aadf842d35474e0df": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "5",
+            "-12"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      }
+    ],
+    "case_hash": "28480283b67984d349b47379683d9b12e6c387552739ec13ebe49daa1018cb44",
+    "statements": [
       {
         "affected_rows": 1,
         "command": "INSERT",
@@ -2927,6 +3542,152 @@
       {
         "affected_rows": 1,
         "command": "INSERT",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
+  "438d8f977b48d9b6962a8b72ea4d0b831741552bfede31edfad697d7a0a48385": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 3,
+        "rows": [
+          [
+            "2",
+            "-2"
+          ],
+          [
+            "1",
+            "4"
+          ],
+          [
+            "4",
+            "12"
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 4,
+        "rows": [
+          [
+            "2",
+            "-2"
+          ],
+          [
+            "4",
+            "12"
+          ],
+          [
+            "1",
+            "4"
+          ],
+          [
+            "3",
+            "17"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 3,
+        "rows": [
+          [
+            "2",
+            "-2"
+          ],
+          [
+            "1",
+            "4"
+          ],
+          [
+            "4",
+            "12"
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "3",
+            "17"
+          ],
+          [
+            "1",
+            "33"
+          ]
+        ]
+      }
+    ],
+    "case_hash": "a92a8285656fdb2d2531a229cdee660ccfedbe44c222e4aa9098f021a20fa176",
+    "statements": [
+      {
+        "affected_rows": 3,
+        "command": "MERGE",
         "state": "SUCCEEDED"
       }
     ]
@@ -3878,6 +4639,138 @@
       }
     ]
   },
+  "4d74b1b0f8c890a19531d030664be443b92e35d211a804abcb161f04b84275a4": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "CONSTRAINT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "ENFORCED",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "orders_key",
+            "PRIMARY KEY",
+            "NO"
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "KIND",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "archived",
+            "base table"
+          ],
+          [
+            "orders",
+            "base table"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "CONSTRAINT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "ENFORCED",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      },
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "KIND",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "archived",
+            "base table"
+          ]
+        ]
+      }
+    ],
+    "case_hash": "a3b5405f7c34162725e451efb31b30b959a048bc654556ed0d589bc6fd6e8d41",
+    "statements": [
+      {
+        "command": "CREATE",
+        "state": "SUCCEEDED"
+      },
+      {
+        "affected_rows": 2,
+        "command": "INSERT",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
   "4ff163368f8e3a101f56a5c4df113714054bee8401875a8f070eb322eae207fa": {
     "after": [
       {
@@ -4244,6 +5137,303 @@
       }
     ]
   },
+  "55b761587d9675160413166f4fbaf7a2411d0f179997737494295e69e54e3c72": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 4,
+        "rows": [
+          [
+            "2",
+            "2147483647"
+          ],
+          [
+            "4",
+            "-8"
+          ],
+          [
+            "5",
+            "0"
+          ],
+          [
+            "1",
+            null
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 5,
+        "rows": [
+          [
+            "2",
+            "2147483647"
+          ],
+          [
+            "4",
+            "-8"
+          ],
+          [
+            "5",
+            "0"
+          ],
+          [
+            "1",
+            null
+          ],
+          [
+            "3",
+            "17"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 4,
+        "rows": [
+          [
+            "2",
+            "2147483647"
+          ],
+          [
+            "4",
+            "-8"
+          ],
+          [
+            "5",
+            "0"
+          ],
+          [
+            "1",
+            null
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 4,
+        "rows": [
+          [
+            "1",
+            "33"
+          ],
+          [
+            "3",
+            "17"
+          ],
+          [
+            "5",
+            "1"
+          ],
+          [
+            "4",
+            "0"
+          ]
+        ]
+      }
+    ],
+    "case_hash": "c7f3c13317af2f947a6893fa208f3875bd87c40df0bcf5019a99b1b0795e3ad4",
+    "statements": [
+      {
+        "affected_rows": 4,
+        "command": "MERGE",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
+  "56ac5ae8a090f3b540c7901f6f132c4782d401ea2fae9167eb0403c1b5dc595f": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "CONSTRAINT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "ENFORCED",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "1",
+            "4"
+          ],
+          [
+            "2",
+            "-2"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "CONSTRAINT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "ENFORCED",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "orders_key",
+            "PRIMARY KEY",
+            "NO"
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "1",
+            "4"
+          ],
+          [
+            "2",
+            "-2"
+          ]
+        ]
+      }
+    ],
+    "case_hash": "e153694bea7ab7d9ab48c90b25507caf4195fe6a956ee8cc7a52881b60e5f609",
+    "statements": [
+      {
+        "command": "ALTER",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
   "57c06b7686a893080f03466bb8a55fc554ba50587a31473de113f908a3067729": {
     "after": [
       {
@@ -4369,6 +5559,164 @@
       },
       {
         "affected_rows": 1,
+        "command": "INSERT",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
+  "5cca47284f5cd016961a6974b97e34ab83f0d52da1f0ad3ba90e83297dc073a6": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FILE_FORMAT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FIELD_DELIMITER",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "SKIP_HEADER",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "COMMENT",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "csv_in",
+            "CSV",
+            ",",
+            "0",
+            null
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "7",
+            "-3"
+          ],
+          [
+            "2",
+            "11"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FILE_FORMAT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FIELD_DELIMITER",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "SKIP_HEADER",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "COMMENT",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      }
+    ],
+    "case_hash": "fd260ed8a909ea04e67bed14b2b0e89df625a7ea0efa7d5a46ae81ac8c2792c4",
+    "statements": [
+      {
+        "affected_rows": 1,
+        "command": "INSERT",
+        "state": "SUCCEEDED"
+      },
+      {
+        "affected_rows": 2,
         "command": "INSERT",
         "state": "SUCCEEDED"
       }
@@ -4549,6 +5897,69 @@
       {
         "affected_rows": 2,
         "command": "DELETE",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
+  "653858fd2dc59d3225a58aab0c398b83866875a7c74db88910263126d5e9bc9f": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "4",
+            "-11"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      }
+    ],
+    "case_hash": "9d83cc5298bab0b5048b2006c8a7666144244cde50ed35283e0d9bf1397c46a7",
+    "statements": [
+      {
+        "command": "ALTER",
+        "state": "SUCCEEDED"
+      },
+      {
+        "affected_rows": 1,
+        "command": "INSERT",
         "state": "SUCCEEDED"
       }
     ]
@@ -6452,6 +7863,138 @@
       }
     ]
   },
+  "8250b7d7d6fe74ea7bdc5100f5750ddc385b12cfbe3447f939470a9acae53f5a": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "CONSTRAINT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "ENFORCED",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "orders_key",
+            "PRIMARY KEY",
+            "NO"
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "KIND",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "archived",
+            "base table"
+          ],
+          [
+            "orders",
+            "base table"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "CONSTRAINT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "ENFORCED",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      },
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "KIND",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "archived",
+            "base table"
+          ]
+        ]
+      }
+    ],
+    "case_hash": "7d9339405f00153b13c87c593b52c8df67f92cb3502e15608946dc20c888f7e4",
+    "statements": [
+      {
+        "command": "CREATE",
+        "state": "SUCCEEDED"
+      },
+      {
+        "affected_rows": 2,
+        "command": "INSERT",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
   "8256b92149a8c3932a4adc3b13cf85fe7730e7d20f73df7a14f0d7e83ef2da85": {
     "after": [
       {
@@ -6538,6 +8081,177 @@
       {
         "affected_rows": 1,
         "command": "UPDATE",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
+  "82bb768948e192908ad9344877609561099003b5f74ff0f34ded9e5ca69dedd2": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FILE_FORMAT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FIELD_DELIMITER",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "SKIP_HEADER",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "COMMENT",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "csv_in",
+            "CSV",
+            ",",
+            "0",
+            null
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "7",
+            "-3"
+          ],
+          [
+            "2",
+            "11"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FILE_FORMAT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FIELD_DELIMITER",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "SKIP_HEADER",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "COMMENT",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "csv_in",
+            "CSV",
+            "|",
+            "0",
+            null
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      }
+    ],
+    "case_hash": "e09225f514a9222ef1fb8ef8b5b5bcacd4031bb8e1d235d745a9954a99a26a56",
+    "statements": [
+      {
+        "affected_rows": 1,
+        "command": "DELETE",
+        "state": "SUCCEEDED"
+      },
+      {
+        "affected_rows": 1,
+        "command": "INSERT",
+        "state": "SUCCEEDED"
+      },
+      {
+        "affected_rows": 2,
+        "command": "INSERT",
         "state": "SUCCEEDED"
       }
     ]
@@ -6880,6 +8594,137 @@
       }
     ]
   },
+  "8ae1fdd41595b872ad40d12016f86fcd8d1e204d4b474fc674c4e62cf1736b5c": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "CONSTRAINT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "ENFORCED",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "orders_key",
+            "PRIMARY KEY",
+            "NO"
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "1",
+            "4"
+          ],
+          [
+            "2",
+            "-2"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "CONSTRAINT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "ENFORCED",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "1",
+            "4"
+          ],
+          [
+            "2",
+            "-2"
+          ]
+        ]
+      }
+    ],
+    "case_hash": "b770d9a04756a6d8847ecd2b077f86063316ea10d611dd28c5f7e205b725b793",
+    "statements": [
+      {
+        "command": "ALTER",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
   "8c52c2c2840cf97455483266803149a2f0d796579728fdf59a6735661a450e39": {
     "after": [
       {
@@ -7018,6 +8863,164 @@
       },
       {
         "command": "ALTER",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
+  "95a5e88d79d35bc9be2d9ebd44efbe0d54da0980a6d94cfc0c7e072d0ce2dff6": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FILE_FORMAT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FIELD_DELIMITER",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "SKIP_HEADER",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "COMMENT",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "csv_in",
+            "CSV",
+            ",",
+            "0",
+            null
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "7",
+            "-3"
+          ],
+          [
+            "2",
+            "11"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FILE_FORMAT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FIELD_DELIMITER",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "SKIP_HEADER",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "COMMENT",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      }
+    ],
+    "case_hash": "4787302a7bfddccc7c4acf12585db387ed3196309dc1c4875dca0699a1a722c7",
+    "statements": [
+      {
+        "affected_rows": 1,
+        "command": "INSERT",
+        "state": "SUCCEEDED"
+      },
+      {
+        "affected_rows": 2,
+        "command": "INSERT",
         "state": "SUCCEEDED"
       }
     ]
@@ -7315,6 +9318,138 @@
       }
     ]
   },
+  "993b6e4aa1ee1a361f00a5aecfb266ecae529495abbbf215f831a66f76925c2b": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "CONSTRAINT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "ENFORCED",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "orders_key",
+            "PRIMARY KEY",
+            "NO"
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "KIND",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "archived",
+            "base table"
+          ],
+          [
+            "orders",
+            "base table"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "CONSTRAINT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "ENFORCED",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      },
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "KIND",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "archived",
+            "base table"
+          ]
+        ]
+      }
+    ],
+    "case_hash": "e16a8ffc2b60f4b8a354375d137c3fe7c6607ce104b22ab704c42971a831c9b7",
+    "statements": [
+      {
+        "command": "CREATE",
+        "state": "SUCCEEDED"
+      },
+      {
+        "affected_rows": 2,
+        "command": "INSERT",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
   "998960064cecd99a3e58a25014c0817e8b197f72890c34aef6c76d8b3f7f8242": {
     "after": [
       {
@@ -7445,6 +9580,78 @@
       {
         "affected_rows": 1,
         "command": "UPDATE",
+        "state": "SUCCEEDED"
+      },
+      {
+        "affected_rows": 1,
+        "command": "INSERT",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
+  "9b3426b843558dd4fba659ed5069fde5d72c003e76daaf87ef5ab114df6f00d8": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "3",
+            "-10"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      }
+    ],
+    "case_hash": "6ff5cebae603ca6326535fc606a49a4406e20e88dcf937ec6f19b92f6c82e329",
+    "statements": [
+      {
+        "command": "ALTER",
+        "state": "SUCCEEDED"
+      },
+      {
+        "affected_rows": 1,
+        "command": "INSERT",
+        "state": "SUCCEEDED"
+      },
+      {
+        "command": "ALTER",
         "state": "SUCCEEDED"
       },
       {
@@ -8429,6 +10636,172 @@
       {
         "affected_rows": 2,
         "command": "INSERT",
+        "state": "SUCCEEDED"
+      },
+      {
+        "affected_rows": 2,
+        "command": "INSERT",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
+  "afb9432df30a19acff7493d7f08bf033268e9ebb38fe2ada4cb4a0ceae241942": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FILE_FORMAT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FIELD_DELIMITER",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "SKIP_HEADER",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "COMMENT",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "csv_in",
+            "CSV",
+            "|",
+            "0",
+            null
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "7",
+            "-3"
+          ],
+          [
+            "2",
+            "11"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FILE_FORMAT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "FIELD_DELIMITER",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "SKIP_HEADER",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "COMMENT",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "csv_in",
+            "CSV",
+            ",",
+            "0",
+            null
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      }
+    ],
+    "case_hash": "11336cb35ab4439a8e94044ab231a436f5e5ea012a10978d512f7fcc15e2cc58",
+    "statements": [
+      {
+        "affected_rows": 1,
+        "command": "UPDATE",
         "state": "SUCCEEDED"
       },
       {
@@ -10852,6 +13225,270 @@
       {
         "affected_rows": 1,
         "command": "UPDATE",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
+  "df638810cc3fb98dc94db1664433f2cd9e2653e20f21ba3b9e3631aed259d038": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "CONSTRAINT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "ENFORCED",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "orders_key",
+            "PRIMARY KEY",
+            "NO"
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "2",
+            "2147483647"
+          ],
+          [
+            "1",
+            null
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "CONSTRAINT_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "ENFORCED",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "2",
+            "2147483647"
+          ],
+          [
+            "1",
+            null
+          ]
+        ]
+      }
+    ],
+    "case_hash": "250fe906d73a6aeec7d5da58e458a3f9b3ea4076a8c68a0eb6183686ff0eccca",
+    "statements": [
+      {
+        "command": "ALTER",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
+  "e002bfa7c77efc75af054f72f37d42a37ad8ea40bca2639028632052cf8e9209": {
+    "after": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "STAGE_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "COMMENT",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "inbox",
+            "Internal Named",
+            null
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 2,
+        "rows": [
+          [
+            "7",
+            "-3"
+          ],
+          [
+            "2",
+            "11"
+          ]
+        ]
+      }
+    ],
+    "before": [
+      {
+        "columns": [
+          {
+            "name": "NAME",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "STAGE_TYPE",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          },
+          {
+            "name": "COMMENT",
+            "type_name": "STRING",
+            "type_precision": null,
+            "type_scale": null,
+            "type_text": "STRING"
+          }
+        ],
+        "row_count": 1,
+        "rows": [
+          [
+            "inbox",
+            "Internal Named",
+            null
+          ]
+        ]
+      },
+      {
+        "columns": [
+          {
+            "name": "ID",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          },
+          {
+            "name": "UNITS",
+            "type_name": "DECIMAL",
+            "type_precision": 38,
+            "type_scale": 0,
+            "type_text": "DECIMAL(38,0)"
+          }
+        ],
+        "row_count": 0,
+        "rows": []
+      }
+    ],
+    "case_hash": "170a8b352e8dc29d30b436d54f6792c6831f7d0ba5bc0e264c1d2bae98900503",
+    "statements": [
+      {
+        "command": "ALTER",
+        "state": "SUCCEEDED"
+      },
+      {
+        "affected_rows": 2,
+        "command": "INSERT",
         "state": "SUCCEEDED"
       }
     ]
