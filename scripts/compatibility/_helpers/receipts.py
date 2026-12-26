@@ -29,7 +29,7 @@ from scripts.compatibility.constants import (
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from scripts.route_shards._helpers.shards import shards
-from scripts.route_shards.constants import CONTROL_SHARDS, OBSERVATION_SHARDS
+from scripts.route_shards.constants import CONTROL_SHARDS, OBSERVATION_SHARDS, PROVENANCE
 from scripts.route_shards.exceptions import ShardMismatch
 
 
@@ -184,28 +184,41 @@ def _shards(directory: str) -> tuple[bytes, ...]:
         raise InputMismatch(str(error)) from error
 
 
-def _overlap(key: tuple[str, str, str]) -> InputMismatch:
-    """Two shards record `key`, so which one is read would rest on their digests."""
-    return InputMismatch(f"two route shards record {'/'.join(key)}; retire the older one")
+def _agree(
+    *,
+    seen: dict[tuple[str, str, str], tuple[int, str]],
+    key: tuple[str, str, str],
+    held: tuple[int, str],
+) -> dict[tuple[str, str, str], tuple[int, str]]:
+    """Refuse `key` from a second shard with another result: which is read rests on digests."""
+    first: tuple[int, str] = seen.setdefault(key, held)
+    if first[0] != held[0] and first[1] != held[1]:
+        raise InputMismatch(
+            f"two route shards record {'/'.join(key)} differently; retire the older one"
+        )
+    return seen
 
 
 def route_controls(target: str) -> dict[tuple[str, str, str], list[Row]]:
     """Each route control and observation for `target`, from shards read in name order."""
     pairs: dict[tuple[str, str, str], list[Row]] = defaultdict(list)
-    owners: dict[tuple[str, str, str], int] = {}
+    seen: dict[tuple[str, str, str], tuple[int, str]] = {}
     profile: str = ROUTE_PROFILES[target]
     for shard, data in enumerate(_shards(OBSERVATION_SHARDS)):
         for record in map(json.loads, data.splitlines()):
             if record["target"] == target:
                 key: tuple[str, str, str] = profile, record["reader"], record["writer"]
-                if owners.setdefault(key, shard) != shard:
-                    raise _overlap(key)
+                result: str = json.dumps(
+                    {name: value for name, value in record.items() if name not in PROVENANCE},
+                    sort_keys=True,
+                )
+                seen = _agree(seen=seen, key=key, held=(shard, result))
                 pairs[key].append({"ordinary": record})
     if target != DATABRICKS:
         return pairs
     observations: Row = {}
     controls: list[tuple[str, Row]] = []
-    control_owners: dict[tuple[str, str, str], int] = {}
+    control_seen: dict[tuple[str, str, str], tuple[int, str]] = {}
     for shard, data in enumerate(_shards(CONTROL_SHARDS)):
         fixture: Row = json.loads(data)
         if fixture["engine"] != duckdb.__version__:
@@ -215,8 +228,8 @@ def route_controls(target: str) -> dict[tuple[str, str, str], list[Row]]:
                 raise InputMismatch(f"two Databricks control shards record {name} differently")
         for item in fixture["controls"]:
             held: tuple[str, str, str] = fixture["profile"], item["reader"], item["writer"]
-            if control_owners.setdefault(held, shard) != shard:
-                raise _overlap(held)
+            item_text: str = json.dumps(item, sort_keys=True)
+            control_seen = _agree(seen=control_seen, key=held, held=(shard, item_text))
             controls.append((fixture["profile"], item))
     for control_profile, item in controls:
         pair: tuple[str, str, str] = control_profile, item["reader"], item["writer"]

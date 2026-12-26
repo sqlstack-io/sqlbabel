@@ -26,3 +26,10 @@ class CheckTestCase:
     description: str
     change: Callable[[Path], object]
     expected_exit: int
+
+
+@dataclass(frozen=True)
+class AppendTestCase:
+    description: str
+    rows: tuple[object, object]
+    expected_records: int

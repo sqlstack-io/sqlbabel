@@ -11,7 +11,12 @@ from scripts.compatibility.constants import ROUTE_PROFILES
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.route_shards.constants import CONTROL_SHARDS, OBSERVATION_SHARDS, RETIRED_SHARDS_FILE
 from scripts.route_shards.main.check import run_shard_check
-from tests.unit.scripts.route_shards._test_types import CheckTestCase, JoinTestCase, LoadTestCase
+from tests.unit.scripts.route_shards._test_types import (
+    AppendTestCase,
+    CheckTestCase,
+    JoinTestCase,
+    LoadTestCase,
+)
 from tests.unit.scripts.route_shards.helpers import (
     add,
     base_commit,
@@ -81,13 +86,13 @@ def test_given_shards_when_loading_then_controls_read_every_shards_observations(
             "record d differently",
         ),
         LoadTestCase(
-            "two observation shards recording one reader and writer",
+            "two observation shards recording one reader and writer with other rows",
             overlap,
             "two route shards record",
         ),
         LoadTestCase(
-            "two control shards holding one control",
-            lambda root: add(root, CONTROL_SHARDS, controls({}), ".json"),
+            "two control shards holding one control differently",
+            lambda root: add(root, CONTROL_SHARDS, controls({}, result="d2"), ".json"),
             "two route shards record",
         ),
         LoadTestCase("a shard that is a symbolic link", link, "a shard is a regular file"),
@@ -154,3 +159,17 @@ def test_given_a_branch_when_checking_shards_then_main_shards_leave_only_by_reti
     test_case.change(tmp_path)
     exit_code: int = run_shard_check(["--base", "HEAD", "--repository", str(tmp_path)])
     assert exit_code == test_case.expected_exit, test_case.description
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (AppendTestCase("a second source observing the same rows", ([[1]], [[1]]), 2),),
+    ids=lambda case: case.description,
+)
+def test_given_shards_agreeing_on_a_pair_when_loading_then_both_records_load(
+    test_case: AppendTestCase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    overlap(tmp_path, test_case.rows)
+    monkeypatch.chdir(tmp_path)
+    loaded: dict[tuple[str, str, str], list[dict[str, object]]] = route_controls("databricks")
+    assert len(loaded[ROUTE_PROFILES["databricks"], "r1", "w1"]) == test_case.expected_records

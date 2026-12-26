@@ -10,3 +10,4 @@ RETIRED_KEY: str = "retired"
 RETIRED_FIELDS: frozenset[str] = frozenset({"directory", "sha256", "reason", "replaced_by"})
 REQUIRED_FIELDS: frozenset[str] = frozenset({"directory", "sha256", "reason"})
 DIGEST_PATTERN: str = r"[0-9a-f]{64}"
+PROVENANCE: frozenset[str] = frozenset({"source", "source_context"})

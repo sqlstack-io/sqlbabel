@@ -30,12 +30,12 @@ def add(root: Path, directory: str, data: bytes, suffix: str) -> Path:
     return path
 
 
-def controls(observations: dict[str, object], writer: str = "w") -> bytes:
-    """A Databricks control shard for the running DuckDB, one control reading `writer` and `d`."""
+def controls(observations: dict[str, object], writer: str = "w", result: str = "d") -> bytes:
+    """A Databricks control shard for the running DuckDB: one control of `writer` and `result`."""
     fixture: dict[str, object] = {
         "engine": duckdb.__version__,
         "profile": "p",
-        "controls": [{"reader": "r", "writer": writer, "databricks": "d"}],
+        "controls": [{"reader": "r", "writer": writer, "databricks": result}],
         "observations": observations,
     }
     return json.dumps(fixture).encode()
@@ -93,8 +93,13 @@ def link(root: Path) -> None:
     (folder / f"{hashlib.sha256(outside.read_bytes()).hexdigest()}.jsonl").symlink_to(outside)
 
 
-def overlap(root: Path) -> None:
-    """Two observation shards recording the same Databricks reader and writer."""
-    for rows in ([[1]], [[2]]):
-        again: dict[str, object] = {**OBSERVATION, "target": "databricks", "rows": rows}
+def overlap(root: Path, rows: tuple[object, object] = ([[1]], [[2]])) -> None:
+    """Two observation shards recording the same Databricks reader and writer from two sources."""
+    for source, shard_rows in zip(("s1", "s2"), rows, strict=True):
+        again: dict[str, object] = {
+            **OBSERVATION,
+            "target": "databricks",
+            "rows": shard_rows,
+            "source": source,
+        }
         add(root, OBSERVATION_SHARDS, (json.dumps(again) + "\n").encode(), ".jsonl")
