@@ -4,9 +4,9 @@ use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
-use sqlbabel_blocks::steps::constants::DATABRICKS_WRITER;
+use sqlbabel_blocks::steps::constants::{DATABRICKS_WRITER, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
-use sqlbabel_blocks::steps::models::StepTypes;
+use sqlbabel_blocks::steps::models::{Operand, OperandType, Step, StepTypes};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_policy::policy::constants::UNPROVEN_STEP_CLASS;
@@ -14,18 +14,35 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, string_literal};
 use crate::duckdb::conversion::_helpers::databricks::json_containers::checked_integer;
+use crate::duckdb::conversion::_helpers::databricks::step_moments::covariance;
 use crate::duckdb::conversion::_helpers::databricks::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    number_family, number_result, proven_class, step_operand,
+    number_family, number_result, operand_column, proven_class, step_operand,
 };
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{DuckdbType, StepInputs};
+use sqlbabel_blocks::steps::main::exact_float_text::exact_float_text;
+use sqlbabel_blocks::steps::main::proof_grouping::proof_grouping;
+use sqlbabel_blocks::steps::models::FloatSpelling;
+
+/// How Databricks spells the exact text of a DOUBLE.
+const DATABRICKS_FLOAT: FloatSpelling = FloatSpelling {
+    nan: "isnan",
+    log2: "log2({a})",
+    integer: "BIGINT",
+    text: "STRING",
+};
 
 /// Databricks's lowering of step `id`, or `None` when it has none.
 pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
+    }
+    match id {
+        "snowflake.covar_pop" => return Some(covariance(true)),
+        "snowflake.covar_samp" => return Some(covariance(false)),
+        _ => {}
     }
     match id {
         "snowflake.array_size" => Some("CAST(JSON_ARRAY_LENGTH({array}) AS DECIMAL(9,0))"),
@@ -52,6 +69,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         }),
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
         "snowflake.json_output" => Some(DuckdbType::Json),
+        "snowflake.covar_pop" | "snowflake.covar_samp" => Some(DuckdbType::Double),
         _ => None,
     }
 }
@@ -60,6 +78,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
 fn operand_type(family: &str) -> Option<DuckdbType> {
     match family {
         "variant" => Some(DuckdbType::Json),
+        "float" => Some(DuckdbType::Double),
         _ => None,
     }
 }
@@ -67,6 +86,7 @@ fn operand_type(family: &str) -> Option<DuckdbType> {
 /// A call of a step a reader's site table placed in the writer's input: `args` are the quoted step id and its operands. Refused unless the conversion allows step calls, so a call in a query never becomes one.
 pub(super) fn step_call(
     args: &[Value],
+    over: Option<&str>,
     columns: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
@@ -78,12 +98,22 @@ pub(super) fn step_call(
     let step = all_steps()
         .iter()
         .find(|step| step.id == id)
-        .filter(|step| step.operands.len() + step.guards.len() == operands.len())
+        .filter(|step| called(step).len() + step.guards.len() == operands.len())
         .ok_or_else(refusal)?;
+    let aggregate = called(step).len() < step.operands.len();
+    if aggregate != over.is_some() {
+        return Err(refused_function(
+            "sqlbabel_step",
+            "an aggregate step is called as an aggregate, any other as a scalar".to_owned(),
+        ));
+    }
     let mut values: Vec<(String, String)> = Vec::with_capacity(operands.len());
     let mut families: Vec<String> = Vec::with_capacity(operands.len());
     let mut types: Vec<SnowflakeType> = Vec::new();
-    for (operand, node) in step.operands.iter().zip(operands) {
+    if let Some(over) = over {
+        values.push(("over".to_owned(), over.to_owned()));
+    }
+    for (operand, node) in called(step).into_iter().zip(operands) {
         let family = operand.ty.family();
         let (value, ty) = match checked_integer(node, columns, log)? {
             Some(text) => (text, DuckdbType::Json),
@@ -104,7 +134,7 @@ pub(super) fn step_call(
     else {
         return Err(refusal());
     };
-    for (k, node) in operands[step.operands.len()..].iter().enumerate() {
+    for (k, node) in operands[called(step).len()..].iter().enumerate() {
         let message = node["literal"]["value"].as_str().ok_or_else(refusal)?;
         values.push((format!("guard.{k}"), string_literal(message)));
     }
@@ -112,14 +142,42 @@ pub(super) fn step_call(
     {
         log.divergence(UNPROVEN_STEP_CLASS, "fn:sqlbabel_step");
     }
+    if aggregate {
+        families.push(WINDOW_FAMILY.to_owned());
+    }
     log.step_site(id, families);
     Ok((filled(&lowering, &values), result))
 }
 
+/// Whether `args`, a step call's arguments, call a registered aggregate step.
+pub(super) fn aggregate_call(args: &[Value]) -> bool {
+    let Some(id) = args.first().and_then(|id| id["literal"]["value"].as_str()) else {
+        return false;
+    };
+    all_steps()
+        .iter()
+        .find(|step| step.id == id)
+        .is_some_and(|step| called(step).len() < step.operands.len())
+}
+
+/// The operands of `step` a call takes as arguments: all but an aggregate step's window.
+fn called(step: &Step) -> Vec<&Operand> {
+    let mut called: Vec<&Operand> = Vec::new();
+    for operand in step.operands {
+        if operand.ty != OperandType::Window {
+            called.push(operand);
+        }
+    }
+    called
+}
+
 /// The Databricks column type holding an operand of `family`, or why Databricks cannot take one yet.
 fn column_type(family: &str) -> Result<String, String> {
-    if matches!(family, "variant") {
-        return Ok("STRING".to_owned());
+    match family {
+        "variant" => return Ok("STRING".to_owned()),
+        "float" => return Ok("DOUBLE".to_owned()),
+        WINDOW_FAMILY => return Ok("BIGINT".to_owned()),
+        _ => {}
     }
     match number_family(family) {
         Some((precision, scale)) => Ok(format!("DECIMAL({precision},{scale})")),
@@ -141,6 +199,7 @@ pub(crate) fn databricks_step_script(
         operands,
         rows,
         guards,
+        float,
         ..
     } = *inputs;
     let mut names: Vec<String> = vec!["ordinal".to_owned()];
@@ -149,7 +208,7 @@ pub(crate) fn databricks_step_script(
     for (k, (name, family)) in operands.iter().enumerate() {
         names.push(format!("c{k}"));
         typed.push(format!("CAST(c{k} AS {}) AS c{k}", column_type(family)?));
-        bound = bound.replace(&format!("{{{name}}}"), &format!("c{k}"));
+        bound = bound.replace(&format!("{{{name}}}"), &operand_column(k, family));
     }
     for (k, message) in guards.iter().enumerate() {
         bound = bound.replace(&format!("{{guard.{k}}}"), &string_literal(message));
@@ -163,10 +222,18 @@ pub(crate) fn databricks_step_script(
         );
         values.push(format!("({})", cells.join(", ")));
     }
-    Ok(format!(
-        "SELECT CAST({bound} AS STRING) FROM (SELECT {} FROM VALUES {} AS t({})) ORDER BY ordinal",
+    let from = format!(
+        "(SELECT {} FROM VALUES {} AS t({}))",
         typed.join(", "),
         values.join(", "),
         names.join(", ")
-    ))
+    );
+    let (group, key) = proof_grouping(operands);
+    Ok(match float {
+        true => format!(
+            "SELECT {} FROM (SELECT {bound} AS v, {key} AS k FROM {from}{group}) ORDER BY k",
+            exact_float_text("v", &DATABRICKS_FLOAT)
+        ),
+        false => format!("SELECT CAST({bound} AS STRING) FROM {from}{group} ORDER BY {key}"),
+    })
 }

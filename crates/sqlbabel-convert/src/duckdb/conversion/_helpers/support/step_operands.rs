@@ -1,6 +1,6 @@
 //! What a writer's step call holds for each operand, and the result type of a NUMBER step.
 
-use sqlbabel_blocks::steps::constants::{PROVEN_CLASSES, STEP_WIDTHS};
+use sqlbabel_blocks::steps::constants::{PROVEN_CLASSES, STEP_WIDTHS, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::main::class_dir::class_dir;
 use sqlbabel_blocks::steps::models::{Step, StepTypes};
@@ -56,4 +56,12 @@ pub(crate) fn proven_class(
         .find(|(name, _)| *name == writer)
         .and_then(|(_, widths)| class_dir(step, types, lowering, widths))
         .is_some_and(|dir| PROVEN_CLASSES.contains(&(writer, step.id, dir.as_str())))
+}
+
+/// The column a proof binds operand `k` of `family` to: none for an aggregate step's window, whose inputs are group ids, so each aggregate runs over its group.
+pub(crate) fn operand_column(k: usize, family: &str) -> String {
+    match family == WINDOW_FAMILY {
+        true => String::new(),
+        false => format!("c{k}"),
+    }
 }

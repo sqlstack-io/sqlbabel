@@ -247,7 +247,7 @@ pub(crate) fn statistic(
                 as_float(x, (construct, context))?,
             );
             Ok(Emitted::new(
-                float_covariance(pair, shape, (construct, context))?,
+                float_covariance((&y.sql, &x.sql), pair, shape, (construct, context))?,
                 SnowflakeType::Float,
             ))
         }
@@ -426,6 +426,7 @@ fn float_variance(
 
 /// The covariance of FLOAT pairs, as (Σxy − Σx·Σy / n) / d with exact sums over complete pairs.
 fn float_covariance(
+    (y_sql, x_sql): (&str, &str),
     (y, x): (String, String),
     shape: Shape<'_>,
     (construct, context): (&Construct, &Context<'_>),
@@ -437,12 +438,28 @@ fn float_covariance(
         return Ok(format!("covar_{kind}({y}, {x}){}", shape.over));
     }
     diverge(context, FLOAT_SUM_ORDER, construct)?;
-    let step = match shape.population {
-        true => "snowflake.covar_pop",
-        false => "snowflake.covar_samp",
-    };
-    marked(step, &[&y, &x, shape.over], &[], log)
-        .map_err(|reason| missing(construct.clone(), reason))
+    if (y_sql, x_sql) == (y.as_str(), x.as_str()) {
+        let step = match shape.population {
+            true => "snowflake.covar_pop",
+            false => "snowflake.covar_samp",
+        };
+        return marked(step, &[&y, &x, shape.over], &[], log)
+            .map_err(|reason| missing(construct.clone(), reason));
+    }
+    let over = shape.over;
+    let complete = format!("{y_sql} IS NOT NULL AND {x_sql} IS NOT NULL");
+    let kept = |sql: &str| format!("CASE WHEN {complete} THEN {sql} END");
+    let count = format!("count({}){over}", kept("1"));
+    let values = format!("CAST({count} AS DOUBLE)");
+    let sum = |sql: &str| exact_float_sum(&kept(sql), "", over, log);
+    Ok(format!(
+        "(CASE WHEN {count} < {} THEN NULL ELSE ({} - {} * {} / {values}) / {} END)",
+        shape.fewest(),
+        sum(&format!("({y}) * ({x})")),
+        sum(&x),
+        sum(&y),
+        degrees(&values, shape)
+    ))
 }
 
 /// Complete pairs only. Preserve the recorded order of rounding for each statistic.

@@ -4,7 +4,7 @@ use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
-use sqlbabel_blocks::steps::constants::STEP_CALL;
+use sqlbabel_blocks::steps::constants::{STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::StepTypes;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -14,8 +14,11 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse_step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    number_family, number_result, proven_class, step_operand,
+    number_family, number_result, operand_column, proven_class, step_operand,
 };
+use sqlbabel_blocks::steps::main::exact_float_text::exact_float_text;
+use sqlbabel_blocks::steps::main::proof_grouping::proof_grouping;
+use sqlbabel_blocks::steps::models::FloatSpelling;
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, literal, scalar, typed, unsupported,
@@ -25,6 +28,14 @@ use crate::duckdb::conversion::models::{Constant, DuckdbType, StepInputs};
 
 /// The name ClickHouse's step proofs and storage widths go by.
 const CLICKHOUSE_WRITER: &str = "clickhouse";
+
+/// How ClickHouse spells the exact text of a Float64.
+const CLICKHOUSE_FLOAT: FloatSpelling = FloatSpelling {
+    nan: "isNaN",
+    log2: "log2({a})",
+    integer: "Int64",
+    text: "String",
+};
 
 /// ClickHouse's lowering of step `id`, or `None` when it has none.
 pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
@@ -251,8 +262,11 @@ fn lowered(
 
 /// The ClickHouse column type holding an operand of `family`, or why ClickHouse cannot take one yet.
 fn column_type(family: &str) -> Result<String, String> {
-    if matches!(family, "variant") {
-        return Ok("Nullable(String)".to_owned());
+    match family {
+        "variant" => return Ok("Nullable(String)".to_owned()),
+        "float" => return Ok("Nullable(Float64)".to_owned()),
+        WINDOW_FAMILY => return Ok("Int64".to_owned()),
+        _ => {}
     }
     match number_family(family) {
         Some((precision, scale)) => Ok(format!("Nullable(Decimal({precision}, {scale}))")),
@@ -277,12 +291,13 @@ pub(crate) fn clickhouse_step_script(
         rows,
         guards,
         scale,
+        float,
     } = *inputs;
     let mut columns: Vec<String> = vec!["ordinal UInt32".to_owned()];
     let mut bound = lowering.to_owned();
     for (k, (name, family)) in operands.iter().enumerate() {
         columns.push(format!("c{k} {}", column_type(family)?));
-        bound = bound.replace(&format!("{{{name}}}"), &format!("c{k}"));
+        bound = bound.replace(&format!("{{{name}}}"), &operand_column(k, family));
     }
     for (k, message) in guards.iter().enumerate() {
         bound = bound.replace(&format!("{{guard.{k}}}"), &quoted(message));
@@ -304,13 +319,23 @@ pub(crate) fn clickhouse_step_script(
         true => String::new(),
         false => format!(" SETTINGS {}", settings.join(", ")),
     };
+    let from = format!(
+        "values({}, {})",
+        quoted(&columns.join(", ")),
+        values.join(", ")
+    );
+    let (group, key) = proof_grouping(operands);
+    if float {
+        return Ok(format!(
+            "SELECT {} FROM (SELECT {bound} AS v, {key} AS k FROM {from}{group}) ORDER BY k{settings} FORMAT JSONCompactEachRow",
+            exact_float_text("v", &CLICKHOUSE_FLOAT)
+        ));
+    }
     let text = match scale {
         Some(scale) => format!("toDecimalString({bound}, {scale})"),
         None => format!("toString({bound})"),
     };
     Ok(format!(
-        "SELECT {text} FROM values({}, {}) ORDER BY ordinal{settings} FORMAT JSONCompactEachRow",
-        quoted(&columns.join(", ")),
-        values.join(", ")
+        "SELECT {text} FROM {from}{group} ORDER BY {key}{settings} FORMAT JSONCompactEachRow"
     ))
 }

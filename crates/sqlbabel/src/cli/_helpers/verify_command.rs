@@ -1,9 +1,13 @@
 //! `sqlbabel verify` and `sqlbabel compare`.
 
-use sqlbabel_blocks::steps::constants::{PROVEN_CLASSES, STEP_WIDTHS, STEP_WRITERS};
+use sqlbabel_blocks::steps::constants::{
+    DUCKDB_FLOAT, PROVEN_CLASSES, STEP_WIDTHS, STEP_WRITERS, WINDOW_FAMILY,
+};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::main::block_lowering::block_lowering;
+use sqlbabel_blocks::steps::main::exact_float_text::exact_float_text;
 use sqlbabel_blocks::steps::main::number_inputs::number_inputs;
+use sqlbabel_blocks::steps::main::proof_grouping::proof_grouping;
 use sqlbabel_blocks::steps::main::site_types::site_types;
 use sqlbabel_blocks::steps::main::step_classes::step_classes;
 use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes, TypeClass};
@@ -984,10 +988,12 @@ pub(crate) fn written(plan: &ProofPlan<'_>, out: &Path) -> Result<String, String
         write_text(out, &format!("mutation-{k}.sql"), mutation)?;
         runs.push((format!("mutation-{k}"), mutation.as_str()));
     }
-    let scale = match (step.result)(&plan.types) {
+    let result = (step.result)(&plan.types);
+    let scale = match result {
         Ok(SnowflakeType::Number { scale, .. }) if !plan.types.is_empty() => Some(scale),
         _ => None,
     };
+    let float = matches!(result, Ok(SnowflakeType::Float));
     let script = |lowering: &str, rows: &[Vec<Option<String>>]| {
         step_script(
             plan.writer,
@@ -997,13 +1003,14 @@ pub(crate) fn written(plan: &ProofPlan<'_>, out: &Path) -> Result<String, String
                 rows,
                 guards: &messages,
                 scale,
+                float,
             },
         )
     };
     for (stem, lowering) in &runs {
         write_text(out, &format!("{stem}.run.sql"), &script(lowering, &rows)?)?;
         for (i, guard_row) in guard_rows.iter().enumerate() {
-            let query = script(lowering, std::slice::from_ref(&guard_row.row))?;
+            let query = script(lowering, &guard_group(&guard_rows, guard_row, &named))?;
             write_text(out, &format!("{stem}.guard-{i}.run.sql"), &query)?;
         }
     }
@@ -1018,7 +1025,7 @@ pub(crate) fn written(plan: &ProofPlan<'_>, out: &Path) -> Result<String, String
     if !guard_rows.is_empty() {
         let mut outcomes = String::new();
         for guard_row in &guard_rows {
-            let result = duckdb_values(typed, &named, std::slice::from_ref(&guard_row.row))
+            let result = duckdb_values(typed, &named, &guard_group(&guard_rows, guard_row, &named))
                 .map(|(_, values)| values.into_iter().next().flatten());
             let outcome = guard_outcome(result.as_ref().map_err(String::as_str).cloned(), &guards);
             outcomes += &serde_json::to_string(&outcome).map_err(|error| error.to_string())?;
@@ -1050,6 +1057,25 @@ fn number_family(ty: SnowflakeType) -> String {
     match ty {
         SnowflakeType::Number { precision, scale } => format!("number({precision},{scale})"),
         other => other.to_string(),
+    }
+}
+
+/// The rows a guard row's run takes: the row alone, or for an aggregate step every guard row of its group, so the run gives the group's one outcome.
+fn guard_group(
+    rows: &[GuardRow],
+    row: &GuardRow,
+    operands: &[(&str, &str)],
+) -> Vec<Vec<Option<String>>> {
+    match operands
+        .iter()
+        .position(|(_, family)| *family == WINDOW_FAMILY)
+    {
+        Some(k) => rows
+            .iter()
+            .filter(|other| other.row[k] == row.row[k])
+            .map(|other| other.row.clone())
+            .collect(),
+        None => vec![row.row.clone()],
     }
 }
 
@@ -1101,7 +1127,7 @@ fn family(ty: OperandType) -> Result<String, String> {
     match ty {
         OperandType::Scalar(family) => Ok(family.to_owned()),
         OperandType::List(family) => Err(format!("no prover takes list<{family}> inputs yet")),
-        OperandType::Window => Err("no prover takes an aggregate step's window yet".to_owned()),
+        OperandType::Window => Ok(WINDOW_FAMILY.to_owned()),
     }
 }
 
@@ -1160,6 +1186,8 @@ fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
     }
     match family {
         "variant" => Ok(format!("CAST({quoted} AS JSON)")),
+        "float" => Ok(format!("CAST({quoted} AS DOUBLE)")),
+        WINDOW_FAMILY => Ok(format!("CAST({quoted} AS BIGINT)")),
         other => Err(format!(
             "DuckDB takes no step operand of family {other} yet"
         )),
@@ -1188,7 +1216,16 @@ fn duckdb_values(
     rows: &[Vec<Option<String>>],
 ) -> Result<(String, Vec<Option<String>>), String> {
     let columns: Vec<String> = (0..operands.len()).map(|k| format!("c{k}")).collect();
-    let lowered = (step.lowering)(&columns, types, &ProvenanceLog::default())?;
+    let bound: Vec<String> = columns
+        .iter()
+        .zip(operands)
+        .map(|(column, (_, family))| match *family == WINDOW_FAMILY {
+            true => String::new(),
+            false => column.clone(),
+        })
+        .collect();
+    let lowered = (step.lowering)(&bound, types, &ProvenanceLog::default())?;
+    let (group, key) = proof_grouping(operands);
     let mut values: Vec<String> = Vec::with_capacity(rows.len());
     for (ordinal, row) in rows.iter().enumerate() {
         let mut cells: Vec<String> = vec![ordinal.to_string()];
@@ -1197,15 +1234,26 @@ fn duckdb_values(
         }
         values.push(format!("({})", cells.join(", ")));
     }
-    let text = match types.is_empty() {
-        true => format!("CAST({lowered} AS VARCHAR)"),
-        false => format!("regexp_replace(CAST({lowered} AS VARCHAR), '^(-?)[.]', '\\10.')"),
-    };
-    let query = format!(
-        "SELECT {text} FROM (VALUES {}) AS t(ordinal, {}) ORDER BY ordinal",
+    let from = format!(
+        "(VALUES {}) AS t(ordinal, {})",
         values.join(", "),
         columns.join(", ")
     );
+    let query = match (step.result)(types) {
+        Ok(SnowflakeType::Float) => format!(
+            "SELECT {} FROM (SELECT {lowered} AS v, {key} AS k FROM {from}{group}) ORDER BY k",
+            exact_float_text("v", &DUCKDB_FLOAT)
+        ),
+        _ => {
+            let text = match types.is_empty() {
+                true => format!("CAST({lowered} AS VARCHAR)"),
+                false => {
+                    format!("regexp_replace(CAST({lowered} AS VARCHAR), '^(-?)[.]', '\\10.')")
+                }
+            };
+            format!("SELECT {text} FROM {from}{group} ORDER BY {key}")
+        }
+    };
     let db = duckdb::Connection::open_in_memory().map_err(|error| error.to_string())?;
     let version: String = db
         .query_row("SELECT version()", [], |row| row.get(0))

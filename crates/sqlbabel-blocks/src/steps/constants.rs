@@ -1,5 +1,7 @@
 //! How converted SQL marks the steps it computes until the markers are stripped.
 
+use crate::steps::models::FloatSpelling;
+
 /// What opens a step marker; a private-use character no converted SQL holds once markers are stripped.
 pub const MARKER_OPEN: char = '\u{E000}';
 /// The hex digits of the nonce every step marker carries after its opening delimiter.
@@ -82,3 +84,11 @@ pub const CLASS_DIR_DIGITS: usize = 16;
 
 /// The family of an aggregate step's window operand, the ` OVER (...)` text after each of its aggregates.
 pub const WINDOW_FAMILY: &str = "window";
+
+/// How DuckDB spells a step proof's exact FLOAT text.
+pub const DUCKDB_FLOAT: FloatSpelling = FloatSpelling {
+    nan: "isnan",
+    log2: "log2({a})",
+    integer: "BIGINT",
+    text: "VARCHAR",
+};

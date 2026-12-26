@@ -72,6 +72,7 @@ pub(crate) mod spatial_text;
 pub(crate) mod spatial_transforms;
 pub(crate) mod statistics;
 pub(crate) mod step_calls;
+pub(crate) mod step_moments;
 pub(crate) mod step_numbers;
 pub(crate) mod steps;
 pub(crate) mod subqueries;

@@ -4,6 +4,7 @@ use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
+use sqlbabel_blocks::steps::constants::WINDOW_FAMILY;
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::StepTypes;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -15,14 +16,25 @@ use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    number_family, number_result, proven_class, step_operand,
+    number_family, number_result, operand_column, proven_class, step_operand,
 };
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, StepInputs};
+use sqlbabel_blocks::steps::main::exact_float_text::exact_float_text;
+use sqlbabel_blocks::steps::main::proof_grouping::proof_grouping;
+use sqlbabel_blocks::steps::models::FloatSpelling;
 
 /// The name BigQuery's step proofs and storage widths go by.
 const BIGQUERY_WRITER: &str = "bigquery";
+
+/// How BigQuery spells the exact text of a FLOAT64.
+const BIGQUERY_FLOAT: FloatSpelling = FloatSpelling {
+    nan: "IS_NAN",
+    log2: "LOG({a}, 2)",
+    integer: "INT64",
+    text: "STRING",
+};
 
 /// BigQuery's lowering of step `id`, or `None` when it has none. `wide_number_mode => 'round'` reads integers past 64 bits as the writer's other JSON reads do.
 pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
@@ -124,6 +136,8 @@ pub(super) fn step_call(args: &[Value], site: Site<'_>) -> Result<Emitted, Refus
 fn column_type(family: &str) -> Result<&'static str, String> {
     match (family, number_family(family)) {
         ("variant", _) => Ok("STRING"),
+        ("float", _) => Ok("FLOAT64"),
+        (WINDOW_FAMILY, _) => Ok("INT64"),
         (_, Some(_)) => Ok("NUMERIC"),
         _ => Err(format!(
             "BigQuery takes no step operand of family {family} yet"
@@ -144,12 +158,13 @@ pub(crate) fn bigquery_step_script(
         rows,
         guards,
         scale,
+        float,
     } = *inputs;
     let mut types: Vec<&str> = Vec::with_capacity(operands.len());
     let mut bound = lowering.to_owned();
     for (k, (name, family)) in operands.iter().enumerate() {
         types.push(column_type(family)?);
-        bound = bound.replace(&format!("{{{name}}}"), &format!("c{k}"));
+        bound = bound.replace(&format!("{{{name}}}"), &operand_column(k, family));
     }
     for (k, message) in guards.iter().enumerate() {
         bound = bound.replace(&format!("{{guard.{k}}}"), &string_literal(message));
@@ -166,12 +181,17 @@ pub(crate) fn bigquery_step_script(
             format!("STRUCT({})", fields.join(", "))
         })
         .collect();
+    let from = format!("UNNEST([{}])", structs.join(", "));
+    let (group, key) = proof_grouping(operands);
+    if float {
+        return Ok(format!(
+            "SELECT {} FROM (SELECT {bound} AS v, {key} AS k FROM {from}{group}) ORDER BY k",
+            exact_float_text("v", &BIGQUERY_FLOAT)
+        ));
+    }
     let text = match scale {
         Some(scale) => format!("FORMAT('%.{scale}f', {bound})"),
         None => format!("CAST({bound} AS STRING)"),
     };
-    Ok(format!(
-        "SELECT {text} FROM UNNEST([{}]) ORDER BY ordinal",
-        structs.join(", ")
-    ))
+    Ok(format!("SELECT {text} FROM {from}{group} ORDER BY {key}"))
 }

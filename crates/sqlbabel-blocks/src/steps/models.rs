@@ -7,6 +7,19 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::steps::constants::WINDOW_FAMILY;
 use crate::steps::types::StepBlock;
 
+/// How an engine spells what a step proof's exact FLOAT text calls: its NaN test, its base-2 logarithm of `{a}`, and its 64-bit integer and text types.
+#[derive(Clone, Copy, Debug)]
+pub struct FloatSpelling {
+    /// The NaN test's function name.
+    pub nan: &'static str,
+    /// The base-2 logarithm of `{a}`.
+    pub log2: &'static str,
+    /// The 64-bit integer type.
+    pub integer: &'static str,
+    /// The text type.
+    pub text: &'static str,
+}
+
 /// The type of a step's operand: one value of a type family, or a list of them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OperandType {

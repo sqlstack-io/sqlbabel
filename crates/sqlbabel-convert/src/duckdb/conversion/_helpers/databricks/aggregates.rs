@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 
 use serde_json::Value;
+use sqlbabel_blocks::steps::constants::STEP_CALL;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_policy::policy::constants::{
@@ -34,11 +35,12 @@ use crate::duckdb::conversion::_helpers::databricks::ordering::{
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
 use crate::duckdb::conversion::_helpers::databricks::sketches::percentile;
 use crate::duckdb::conversion::_helpers::databricks::spatial::shape_projection;
+use crate::duckdb::conversion::_helpers::databricks::step_calls::{aggregate_call, step_call};
 use crate::duckdb::conversion::_helpers::databricks::unions::union_projection;
 use crate::duckdb::conversion::_helpers::databricks::variants::variant_projection;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, flag, list, node_kind, outside, refused, understood,
+    Payload, field, flag, list, node_kind, outside, refused, understood,
 };
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, CAST_RULE, MAX_DECIMAL_PRECISION, WINDOW_RULE,
@@ -636,6 +638,13 @@ fn aggregate_projection(
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     use DuckdbType::{Boolean, Double, Interval, Signed};
+    if let Some(call) = node["function"].as_object()
+        && call.get("name").and_then(Value::as_str) == Some(STEP_CALL)
+        && log.step_calls()
+        && aggregate_call(list(call, "args"))
+    {
+        return step_call(list(call, "args"), Some(""), input, log);
+    }
     if let Some(value) = node["paren"]["this"]["case"]["whens"][0][1]["literal"]["value"].as_str()
         && matches_formula(
             node,
@@ -1133,6 +1142,9 @@ fn analytic(
         .as_str()
         .unwrap_or_default()
         .to_ascii_uppercase();
+    if name.eq_ignore_ascii_case(STEP_CALL) && log.step_calls() {
+        return step_window(call, field(fields, "over"), input, log);
+    }
     if !matches!(
         name.as_str(),
         "RANK"
@@ -1302,4 +1314,29 @@ fn analytic(
         }
         _ => Err(invalid()),
     }
+}
+
+/// A windowed call of an aggregate step: its window, partitions only, after each of the step's aggregates.
+fn step_window(
+    call: &Payload,
+    spec: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let over = understood(spec, "over", &["partition_by", "order_by", "frame"])?;
+    if !list(over, "order_by").is_empty() || !field(over, "frame").is_null() {
+        return Err(outside(
+            "window",
+            "a step's window takes partitions only".to_owned(),
+        ));
+    }
+    let mut keys: Vec<String> = Vec::new();
+    for item in list(over, "partition_by") {
+        keys.push(key(item, input)?);
+    }
+    let window = match keys.is_empty() {
+        true => " OVER ()".to_owned(),
+        false => format!(" OVER (PARTITION BY {})", keys.join(", ")),
+    };
+    step_call(list(call, "args"), Some(&window), input, log)
 }
