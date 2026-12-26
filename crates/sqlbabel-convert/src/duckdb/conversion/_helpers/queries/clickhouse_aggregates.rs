@@ -12,11 +12,11 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_bits::bit_aggregate;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    Payload, field, flag, list, node_kind, understood,
+    Payload, field, flag, list, node_kind, refused, understood,
 };
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, CLICKHOUSE_DECIMAL_PRECISION, CURRENT_ROW_BOUND, DOUBLE_ZERO,
-    UNBOUNDED_FOLLOWING, UNBOUNDED_PRECEDING, WINDOW_RULE,
+    UNBOUNDED_FOLLOWING, UNBOUNDED_PRECEDING, WINDOW_RULE, ZERO_SIGN_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
@@ -122,6 +122,24 @@ fn counted_case(
     Ok((!tests.is_empty()).then(|| format!("({})", tests.join(" OR "))))
 }
 
+/// The SQL and type of an aggregate's argument: a column, or a computed value, whose min and max refuse where it is a DOUBLE, since a computed DOUBLE may hold zeros of both signs, which an input column never does, and DuckDB returns whichever it reaches.
+fn argument(
+    arg: &Value,
+    name: &str,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    if arg.get("column").is_some() {
+        let (column, ty) = column_of(arg, &input.scope, unsupported)?;
+        return Ok((format!("`src`.{}", quoted(column)?), *ty));
+    }
+    let (sql, ty) = scalar(arg, input, log)?;
+    if ty == DuckdbType::Double && matches!(name, "min" | "max") {
+        return Err(refused(name, ZERO_SIGN_ERROR.to_owned()));
+    }
+    Ok((format!("({sql})"), ty))
+}
+
 pub(crate) fn aggregate(
     node: &Value,
     input: &Input,
@@ -222,14 +240,7 @@ pub(crate) fn aggregate(
             DuckdbType::BIGINT,
         ));
     }
-    let computed = arg.get("column").is_none();
-    let (mut sql, ty) = if computed {
-        let (sql, ty) = scalar(arg, input, log)?;
-        (format!("({sql})"), ty)
-    } else {
-        let (column, ty) = column_of(arg, &input.scope, unsupported)?;
-        (format!("`src`.{}", quoted(column)?), *ty)
-    };
+    let (mut sql, ty) = argument(arg, name, input, log)?;
     let ty = &ty;
     if let Some(test) = &filter {
         sql = format!("if({test}, {sql}, NULL)");
@@ -258,12 +269,11 @@ pub(crate) fn aggregate(
         "count" => Ok((format!("toInt64(count({sql}){over})"), DuckdbType::BIGINT)),
         "min" | "max"
             if *ty == DuckdbType::Double
-                && (computed
-                    || input.values(arg, log).is_ok_and(|values| {
-                        values
-                            .iter()
-                            .any(|value| matches!(value, Constant::Double(n) if n.is_nan()))
-                    })) =>
+                && input.values(arg, log).is_ok_and(|values| {
+                    values
+                        .iter()
+                        .any(|value| matches!(value, Constant::Double(n) if n.is_nan()))
+                }) =>
         {
             Ok((nan_greatest(name, &sql, over), *ty))
         }

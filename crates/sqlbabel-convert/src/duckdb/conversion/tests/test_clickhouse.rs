@@ -45,11 +45,6 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
             expected_sql: "toInt64(countIf((((`src`.`s` = CAST('a' AS Nullable(String)))))))",
         },
         ConvertTestCase {
-            description: "the max of a computed DOUBLE keeps DuckDB's NaN order, since the writer knows none of its values",
-            query: "WITH t(i,f) AS (VALUES (1,1.5::DOUBLE),(2,-2.0::DOUBLE)) SELECT max(abs(f)) AS r FROM t",
-            expected_sql: "if(countIf(isNaN((abs(`src`.`f`)))) > 0, nan, maxOrNull((abs(`src`.`f`))))",
-        },
-        ConvertTestCase {
             description: "lag with a column default reads the default on the current row, as both engines do",
             query: "WITH t(i,x,d) AS (VALUES (1,10,100),(2,20,200)) SELECT lag(x, 1, d) OVER (ORDER BY i) AS r FROM t ORDER BY i",
             expected_sql: "lagInFrame(`src`.`x`, 1, `src`.`d`) OVER (ORDER BY `src`.`i` ASC NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)",
@@ -412,6 +407,11 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "after QUALIFY only the partition column is unique, so ordering by another column refuses",
             query: "WITH t(i,g,x) AS (VALUES (1,'a',10),(2,'b',10),(3,'b',5)) SELECT g, x FROM t QUALIFY row_number() OVER (PARTITION BY g ORDER BY i) = 1 ORDER BY x",
             expected_reason: "order_by",
+        },
+        RefuseTestCase {
+            description: "the max of a computed DOUBLE refuses, since it may meet zeros of both signs, of which DuckDB returns either",
+            query: "WITH t(i,x,y) AS (VALUES (1,0.0::DOUBLE,1.0::DOUBLE),(2,0.0::DOUBLE,-1.0::DOUBLE),(3,1.0::DOUBLE,-5.0::DOUBLE)) SELECT max(x * y) AS r FROM t",
+            expected_reason: "either signed zero",
         },
         RefuseTestCase {
             description: "an expression over results whose text holds a result's column name refuses, since that name is replaced by the result's SQL",
