@@ -646,7 +646,11 @@ fn conflation_guard(x: &str, path: &str) -> Option<String> {
             (&rest[..end], &rest[end..], digits(key).then_some("object"))
         } else if let Some(after) = rest.strip_prefix('.') {
             let end = after.find(['.', '[']).unwrap_or(after.len()) + 1;
-            (&rest[..end], &rest[end..], digits(&rest[1..end]).then_some("object"))
+            (
+                &rest[..end],
+                &rest[end..],
+                digits(&rest[1..end]).then_some("object"),
+            )
         } else {
             let end = rest.find(']')? + 1;
             (&rest[..end], &rest[end..], Some("array"))
