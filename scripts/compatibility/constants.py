@@ -229,10 +229,6 @@ CASE_REFUSALS: dict[str, str] = {
 }
 BIGQUERY: str = "bigquery"
 PAIR_CONTROL: str = "pair_control"
-DATABRICKS_PAIR_NOTICES: tuple[set[str], dict[str, list[str]]] = (
-    {"correlation_range"},
-    {"float_sum_order": ["sum"]},
-)
 WRITER_BINARY: str = "binary_sha256"
 PAIR_NOTICES: tuple[tuple[set[str], set[str]], ...] = (
     ({"correlation_range"}, {"float_raise", "float_sum_order", "zero_sign_ties"}),
@@ -280,13 +276,12 @@ CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "ab253a57c8311a55bdce97dda74b9bf7e02c2006f93abf0863fa12e6f5cdb1e7"
+ROUTE_REPLAY: str = "242ac0d9672713e38c92418919e2904e1193819a1f364cbb6088fc74176e7106"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"
 FROZEN_PERCENTILE: str = "f28f371438c4ac88435dab591cd461cc9b47957ee669ee1e53538d62616ccba3"
 REVIEWED_PERCENTILE: str = "f4c1d15b3802f94d3a2095589ccb74dfda0e7e98c886f9b117ecbea20c58943c"
-REVIEWED_DATABRICKS_SUM: str = "ecffd7f45a8a7273f26cf6a3afe1b51a863e5a3a6426fe2c5723a077b2f7373c"
 FROZEN_JSON: str = "977ced605f361ae9fd7a768bbb0b446693388bc21edfe786a2ec808f901821e0"
 REVIEWED_JSON: str = "d0bce08a3ddfcfb880f0b22270cbdbd74a8c9f3b4b3583ce9d53bcc3c764fdb3"
 FROZEN_NUMERIC_RANGE: str = "4f075d25e1542f75b759568b01508b70893d818eb1e913bb690d7c8b76dbfe27"

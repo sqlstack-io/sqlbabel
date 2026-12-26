@@ -77,7 +77,6 @@ from scripts.compatibility.constants import (
     CLOSED_TEXT_ELSE,
     CURRENT_TIME,
     DATABRICKS,
-    DATABRICKS_PAIR_NOTICES,
     DIRECT_ONLY,
     FIRST_ITEM,
     FRACTIONAL_TYPE,
@@ -101,7 +100,6 @@ from scripts.compatibility.constants import (
     PAIR_NOTICES,
     PRECISION_ONLY,
     RAISED,
-    REVIEWED_DATABRICKS_SUM,
     REVIEWED_JSON,
     REVIEWED_NUMERIC_RANGE,
     REVIEWED_PERCENTILE,
@@ -184,7 +182,6 @@ def _unchanged_rules(*, path: Path, frozen: bytes) -> Row:
     historical: Row = tomllib.loads(frozen.decode()).get("divergences", {})
     rules: Row = {k: rule for k, rule in current.items() if historical.get(k) == rule}
     for name, before, after, uses in (
-        ("float_sum_order", fingerprint({}), REVIEWED_DATABRICKS_SUM, [["sum"]]),
         ("percentile_interpolation", FROZEN_PERCENTILE, REVIEWED_PERCENTILE, [["fn:MEDIAN"]]),
         ("array_sort_order", FROZEN_SORT, REVIEWED_SORT, [["fn:ARRAY_SORT"]]),
         (
@@ -545,18 +542,12 @@ def pair_policy_key(*, row: Row, program: Row, receipt: Row, rules: tuple[Row, R
 
 
 def _pair_reviewed(*, row: Row, program: Row, receipt: Row, rules: tuple[Row, Row]) -> bool:
-    """Only reviewed loud guards of stepped pair statistics may compose."""
-    if not receipt.get("rechecked"):
+    """Only the reviewed loud guards of BigQuery's stepped pair statistics may compose."""
+    if program.get("profile") != ROUTE_PROFILES[BIGQUERY] or not receipt.get("rechecked"):
         return False
     first: Row = row["conversion"]["provenance"]["divergences"]
     second: Row = program["provenance"]["divergences"]
-    if program.get("profile") == ROUTE_PROFILES[DATABRICKS]:
-        if (set(first), second) != DATABRICKS_PAIR_NOTICES:
-            return False
-    elif (
-        program.get("profile") != ROUTE_PROFILES[BIGQUERY]
-        or (set(first), set(second)) not in PAIR_NOTICES
-    ):
+    if (set(first), set(second)) not in PAIR_NOTICES:
         return False
     for notices, policies in zip((first, second), rules, strict=True):
         for name in notices:

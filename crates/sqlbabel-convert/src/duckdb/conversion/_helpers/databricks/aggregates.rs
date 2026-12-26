@@ -454,7 +454,9 @@ pub(super) fn projection(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
-    if log.step_calls() && node.get("paren").is_some() && super::expressions::contains_window(node)
+    if log.step_calls()
+        && node.get("paren").is_some()
+        && super::expressions::contains_step_window(node)
     {
         return expression(node, input, log);
     }
@@ -1115,51 +1117,6 @@ fn window_order(order: &[Value], input: &Input) -> Result<(Vec<String>, bool), R
     Ok((ordered, total))
 }
 
-/// Check the grid and magnitude of each ordinary DOUBLE sum inside a stepped expression.
-fn reduction_expression(
-    (name, args): (&str, &[Value]),
-    window: &Value,
-    input: &Input,
-    log: &ProvenanceLog,
-) -> Result<Option<(String, DuckdbType)>, Refusal> {
-    use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
-    let [arg] = args else { return Ok(None) };
-    if arg.get("case").is_none() || !matches!(name, "count" | "bool_and" | "max" | "sum") {
-        return Ok(None);
-    }
-    if matches!(name, "max") {
-        let case = &arg["case"];
-        if !case["else_"].is_null()
-            || !case["whens"].as_array().is_some_and(|branches| {
-                branches.iter().all(|branch| {
-                    scalar(&branch[1]["function"])
-                        .is_ok_and(|(op, args)| matches!(op.as_str(), "abs") && args.len() == 1)
-                })
-            })
-        {
-            return Err(outside(
-                name,
-                "a DOUBLE maximum may tie on signed zero".to_owned(),
-            ));
-        }
-    }
-    let over = format!(" {}", full_partition(window, input)?);
-    let _rule = log.rule(WINDOW_RULE);
-    let (value, ty) = expression(arg, input, log)?;
-    Ok(Some(match (name, ty) {
-        ("count", _) => (format!("COUNT({value}){over}"), DuckdbType::BIGINT),
-        ("bool_and", DuckdbType::Boolean) | ("max", DuckdbType::Double) => {
-            (format!("{name}({value}){over}"), ty)
-        }
-        ("sum", DuckdbType::Double) => {
-            log.divergence(FLOAT_SUM_ORDER, name);
-            let error = format!("RAISE_ERROR('{FLOAT_SUM_ORDER}: inexact DOUBLE sum')");
-            (super::moments::exact_sum(&value, &over, &error), ty)
-        }
-        _ => return Err(outside(name, "unsupported reduction operand".to_owned())),
-    }))
-}
-
 pub(super) fn analytic(
     window: &Value,
     input: &Input,
@@ -1191,9 +1148,11 @@ pub(super) fn analytic(
         .to_ascii_uppercase();
     if log.step_calls()
         && field(call, "ignore_nulls").is_null()
-        && let Some(result) = step_window(call, window, input, log)?
+        && (name.eq_ignore_ascii_case(STEP_CALL)
+            || matches!(name.as_str(), "COUNT")
+                && matches!(list(call, "args"), [arg] if arg.get("case").is_some()))
     {
-        return Ok(result);
+        return step_window(call, window, input, log);
     }
     if !matches!(
         name.as_str(),
@@ -1366,25 +1325,23 @@ pub(super) fn analytic(
     }
 }
 
-/// Lower a partitioned aggregate step or a reduction in its enclosing expression.
+/// A windowed call of an aggregate step: its window, partitions only, after each of the step's aggregates.
 fn step_window(
     call: &Payload,
     window: &Value,
     input: &Input,
     log: &ProvenanceLog,
-) -> Result<Option<(String, DuckdbType)>, Refusal> {
-    let name = field(call, "name")
-        .as_str()
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    if name != STEP_CALL {
-        return reduction_expression((&name, list(call, "args")), window, input, log);
+) -> Result<(String, DuckdbType), Refusal> {
+    if let [arg] = list(call, "args")
+        && arg.get("case").is_some()
+    {
+        let over = full_partition(window, input)?;
+        let _rule = log.rule(WINDOW_RULE);
+        let (value, _) = expression(arg, input, log)?;
+        return Ok((format!("COUNT({value}) {over}"), DuckdbType::BIGINT));
     }
-    let over = understood(
-        &window["over"],
-        "over",
-        &["partition_by", "order_by", "frame"],
-    )?;
+    let spec = &window["over"];
+    let over = understood(spec, "over", &["partition_by", "order_by", "frame"])?;
     if !list(over, "order_by").is_empty() || !field(over, "frame").is_null() {
         return Err(outside(
             "window",
@@ -1399,5 +1356,5 @@ fn step_window(
         true => " OVER ()".to_owned(),
         false => format!(" OVER (PARTITION BY {})", keys.join(", ")),
     };
-    step_call(list(call, "args"), Some(&window), input, log).map(Some)
+    step_call(list(call, "args"), Some(&window), input, log)
 }
