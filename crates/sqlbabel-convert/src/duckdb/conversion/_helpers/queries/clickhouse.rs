@@ -1565,8 +1565,8 @@ fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
             &["left", "right", "all", "distinct", "with", "order_by"],
         )?;
         let with = field(op, "with");
-        let (left, columns) = block(field(op, "left"), with, &[], log)?;
-        let (right, other) = block(field(op, "right"), with, &[], log)?;
+        let (left, columns) = block(field(op, "left"), Some(with), &[], log)?;
+        let (right, other) = block(field(op, "right"), Some(with), &[], log)?;
         if columns.iter().map(|c| c.1).ne(other.iter().map(|c| c.1)) {
             return Err(unsupported("union types"));
         }
@@ -1578,9 +1578,9 @@ fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
         return Ok((sql, columns));
     }
     if let Some((query, steps)) = output_steps(node, log)? {
-        return block(query, &Value::Null, &steps, log);
+        return block(query, None, &steps, log);
     }
-    block(node, &Value::Null, &[], log)
+    block(node, None, &[], log)
 }
 
 fn joined(node: &Value, input: &Input, source: &str) -> Result<(String, Columns), Refusal> {
@@ -1803,10 +1803,10 @@ fn projection(
     })
 }
 
-/// One SELECT, with `steps` applied to the output columns they name.
+/// One SELECT, with the enclosing UNION's WITH clause, if any, and `steps` applied to their output columns.
 fn block(
     node: &Value,
-    inherited: &Value,
+    union_with: Option<&Value>,
     steps: &[OutputStep],
     log: &ProvenanceLog,
 ) -> Result<(String, Columns), Refusal> {
@@ -1828,7 +1828,7 @@ fn block(
             "offset",
         ],
     )?;
-    let with = match (field(select, "with"), inherited) {
+    let with = match (field(select, "with"), union_with.unwrap_or(&Value::Null)) {
         (own, Value::Null) => own,
         (Value::Null, parent) => parent,
         _ => return Err(unsupported("nested with")),
@@ -1900,7 +1900,7 @@ fn block(
         aggregates,
         having,
     };
-    tail.push_str(&ordering.clause(order)?);
+    tail.push_str(&ordering.clause(order, union_with.is_none() && steps.is_empty())?);
     let open =
         order.is_null() && (aggregates == 0 || key.is_some()) && input.scope.relation.is_some();
     tail.push_str(&bounds(select, open, log)?);
