@@ -189,14 +189,14 @@ pub(crate) fn depth_probe(
         .filter_map(|result| Some((key(result), result.allocated?)))
         .collect();
     match (update, budget.profile == profile) {
-        (true, _) => record(
-            allocations,
-            &AllocationBudget {
-                profile: profile.to_owned(),
-                ..budget
-            },
-            &peaks,
-        )?,
+        (true, true) => record(allocations, &budget, &peaks)?,
+        (true, false) => {
+            say(&format!(
+                "FAILED, the peaks are recorded in profile {}, not {profile}; record them in that profile",
+                budget.profile
+            ));
+            return Err(ExitCode::FAILURE);
+        }
         (false, true) => report.allocations = compare_allocations(&budget, &peaks),
         (false, false) => say(&format!(
             "allocations not checked: they are recorded in profile {}",
