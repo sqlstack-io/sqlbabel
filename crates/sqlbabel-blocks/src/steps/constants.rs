@@ -79,3 +79,6 @@ pub const STEP_WIDTHS: &[(&str, crate::steps::models::WidthThresholds)] = &[
 pub const NUMBER_DIGITS: u8 = 38;
 /// How many hex digits of a type class key's SHA-256 name the class's proof directory.
 pub const CLASS_DIR_DIGITS: usize = 16;
+
+/// The family of an aggregate step's window operand, the ` OVER (...)` text after each of its aggregates.
+pub const WINDOW_FAMILY: &str = "window";

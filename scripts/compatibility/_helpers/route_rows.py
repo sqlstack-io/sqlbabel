@@ -102,7 +102,6 @@ from scripts.compatibility.constants import (
     NORM_CHECK,
     NULL_NUMBER_COLUMN,
     NUMERIC,
-    NUMERIC_RESULT_PRECISION,
     OBJECT_OUTPUT,
     OBJECT_TYPES,
     ORDERED,
@@ -596,30 +595,6 @@ def difference_key(*, row: Row, link: Row, receipt: Row, middle: str, observed: 
             "receipt": receipt.get("sha256") or receipt["metadata_sha256"],
             "observation": observed,
         }
-    )
-
-
-def precision_warning(*, row: Row, link: Row, middle: str | None, observed: str) -> str | None:
-    """BigQuery's dropped decimal parameters, allowed by policy for equal, replayed values."""
-    if (
-        middle is None
-        or observed != PRECISION_ONLY
-        or row["mode"] != ALLOWED
-        or link["writer"]["target"] != BIGQUERY
-    ):
-        return None
-    return _rules("policy-duckdb.toml")[NUMERIC_RESULT_PRECISION]["reason"]
-
-
-def disclosed(
-    *, row: Row, link: Row, receipt: Row, middle: str | None, observed: str
-) -> tuple[str | None, str]:
-    """A replay's warning and observation: BigQuery's dropped decimal parameters, or a review."""
-    if precision := precision_warning(row=row, link=link, middle=middle, observed=observed):
-        return precision, ROWS
-    return (
-        reviewed_warning(row=row, link=link, receipt=receipt, middle=middle, observed=observed),
-        observed,
     )
 
 

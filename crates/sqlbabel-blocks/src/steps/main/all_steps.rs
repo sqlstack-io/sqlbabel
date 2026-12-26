@@ -1,5 +1,6 @@
 //! `all_steps`: every registered step.
 
+use crate::steps::_helpers::moments::{COVAR_POP, COVAR_SAMP};
 use crate::steps::_helpers::numbers::{ADD, DIVIDE, MULTIPLY, SUBTRACT};
 use crate::steps::_helpers::variants::{ARRAY_CONTAINS, ARRAY_SIZE, VARIANT_OUTPUT, VARIANT_TEXT};
 use crate::steps::models::Step;
@@ -15,5 +16,7 @@ pub fn all_steps() -> &'static [Step] {
         SUBTRACT,
         MULTIPLY,
         DIVIDE,
+        COVAR_POP,
+        COVAR_SAMP,
     ]
 }

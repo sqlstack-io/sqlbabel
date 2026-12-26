@@ -14,6 +14,7 @@ from scripts.compatibility._helpers.compose import (
     _policy_gap,
     _replay_inputs,
     _stepped_guards,
+    precision_warning,
 )
 from scripts.compatibility._helpers.receipts import control_receipt, digest, fingerprint
 from scripts.compatibility._helpers.route_forms import route_forms
@@ -25,7 +26,6 @@ from scripts.compatibility._helpers.route_rows import (
     closed_sites,
     compare_rows,
     difference_key,
-    precision_warning,
     reviewed_warning,
     same_rows,
 )

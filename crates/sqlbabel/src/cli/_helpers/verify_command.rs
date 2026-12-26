@@ -1101,6 +1101,7 @@ fn family(ty: OperandType) -> Result<String, String> {
     match ty {
         OperandType::Scalar(family) => Ok(family.to_owned()),
         OperandType::List(family) => Err(format!("no prover takes list<{family}> inputs yet")),
+        OperandType::Window => Err("no prover takes an aggregate step's window yet".to_owned()),
     }
 }
 

@@ -25,19 +25,20 @@ from scripts.compatibility._helpers.receipts import (
 from scripts.compatibility._helpers.route_forms import route_forms
 from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
 from scripts.compatibility._helpers.route_rows import (
+    _rules,
     branches,
     call,
     cell_output_site,
     closed_sites,
     closing,
     compare_rows,
-    disclosed,
     effect_key,
     effect_receipts,
     masked,
     raised_message,
     replay_connection,
     replay_effect,
+    reviewed_warning,
 )
 from scripts.compatibility._helpers.writers import (
     attach_supplements,
@@ -91,6 +92,8 @@ from scripts.compatibility.constants import (
     MAP_OUTPUT,
     MATCH,
     MATCHING_ERROR,
+    NUMERIC_RESULT_PRECISION,
+    PRECISION_ONLY,
     RAISED,
     REVIEWED_JSON,
     REVIEWED_NUMERIC_RANGE,
@@ -856,3 +859,27 @@ def _mode_reports(
         for mode, keys in candidates.items()
     }
     return report
+
+
+def precision_warning(*, row: Row, link: Row, middle: str | None, observed: str) -> str | None:
+    """BigQuery's dropped decimal parameters, allowed by policy for equal, replayed values."""
+    if (
+        middle is None
+        or observed != PRECISION_ONLY
+        or row["mode"] != ALLOWED
+        or link["writer"]["target"] != BIGQUERY
+    ):
+        return None
+    return _rules("policy-duckdb.toml")[NUMERIC_RESULT_PRECISION]["reason"]
+
+
+def disclosed(
+    *, row: Row, link: Row, receipt: Row, middle: str | None, observed: str
+) -> tuple[str | None, str]:
+    """A replay's warning and observation: BigQuery's dropped decimal parameters, or a review."""
+    if precision := precision_warning(row=row, link=link, middle=middle, observed=observed):
+        return precision, ROWS
+    return (
+        reviewed_warning(row=row, link=link, receipt=receipt, middle=middle, observed=observed),
+        observed,
+    )
