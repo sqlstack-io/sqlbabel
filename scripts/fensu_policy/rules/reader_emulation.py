@@ -36,9 +36,7 @@ from scripts.fensu_policy.constants import (
 def reader_unregistered_emulation(*, project: Project, ctx: RuleContext) -> list[Fault]:
     del project
     sources: dict[str, str] = {
-        str(facts.file.path): facts.source
-        for facts in ctx.rust.files
-        if not facts.test and str(facts.file.path).startswith(BLOCKS_CRATE_PATH)
+        str(facts.file.path): facts.source for facts in ctx.rust.files if not facts.test
     }
     blocks: frozenset[str] = recorded_blocks(sources=sources) - step_blocks(sources=sources)
     macros: frozenset[str] = helper_macro_versions(sources=sources)

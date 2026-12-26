@@ -67,6 +67,11 @@ from tests.unit.scripts.fensu_policy._test_types import FormulaMatchingTestCase
             'let m = "DuckDB reads only `lambda c: ...`";\n',
             (),
         ),
+        FormulaMatchingTestCase(
+            "a quoted column does not hide the surrounding formula",
+            'let sql = "list_sort(`items`)";\n',
+            (1,),
+        ),
     ],
     ids=lambda case: case.description,
 )

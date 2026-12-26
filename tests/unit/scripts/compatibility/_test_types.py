@@ -339,6 +339,14 @@ class RouteCreditTestCase:
     first: tuple[tuple[str, ...], tuple[str, ...]]
     second: tuple[tuple[str, ...], tuple[str, ...]]
     expected_credit: str
+    scripted: bool = False
+
+
+@dataclass(frozen=True)
+class ScriptedTestCase:
+    description: str
+    conversion: dict[str, object]
+    expected_scripted: bool
 
 
 @dataclass(frozen=True)
