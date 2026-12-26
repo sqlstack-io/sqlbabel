@@ -19,9 +19,7 @@ from scripts.compatibility.constants import (
     ERROR,
     GROUPED_PATH,
     NAN_TEXT,
-    ROUTE_CONTROLS,
     ROUTE_MANIFEST,
-    ROUTE_OBSERVATIONS,
     ROUTE_PROFILES,
     ROWS,
     SIGNED_NAN,
@@ -30,6 +28,9 @@ from scripts.compatibility.constants import (
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
+from scripts.route_shards._helpers.shards import shards
+from scripts.route_shards.constants import CONTROL_SHARDS, OBSERVATION_SHARDS, PROVENANCE
+from scripts.route_shards.exceptions import ShardMismatch
 
 
 def digest(data: bytes) -> str:
@@ -176,27 +177,75 @@ def backfill(*, root: Path, target: str) -> dict[tuple[str, str, str], Row]:
     return records
 
 
+def _shards(directory: str) -> tuple[bytes, ...]:
+    try:
+        return tuple(shards(root=Path.cwd(), directory=directory).values())
+    except ShardMismatch as error:
+        raise InputMismatch(str(error)) from error
+
+
+def _agree(
+    *, seen: dict[tuple[str, ...], str], key: tuple[str, ...], result: str
+) -> dict[tuple[str, ...], str]:
+    """Refuse a second record of `key` with another result, in the same shard or another."""
+    if seen.setdefault(key, result) != result:
+        raise InputMismatch(
+            f"two route records disagree on {'/'.join(key)}; retire the older shard"
+        )
+    return seen
+
+
+def _unique(pairs: list[tuple[str, object]]) -> Row:
+    """A JSON object, refusing a name it holds twice: plain loading keeps only the last."""
+    names: Row = {}
+    for name, value in pairs:
+        if name in names:
+            raise InputMismatch(f"a route control shard names {name} twice")
+        names[name] = value
+    return names
+
+
 def route_controls(target: str) -> dict[tuple[str, str, str], list[Row]]:
+    """Each route control and observation for `target`, from shards read in name order."""
     pairs: dict[tuple[str, str, str], list[Row]] = defaultdict(list)
-    data: bytes = Path("coverage/translation-duckdb/route-observations.jsonl").read_bytes()
-    if digest(data) != ROUTE_OBSERVATIONS:
-        raise InputMismatch("changed route observations")
+    seen: dict[tuple[str, ...], str] = {}
     profile: str = ROUTE_PROFILES[target]
-    for record in map(json.loads, data.splitlines()):
-        if record["target"] == target:
-            pairs[profile, record["reader"], record["writer"]].append({"ordinary": record})
+    for data in _shards(OBSERVATION_SHARDS):
+        for record in map(json.loads, data.splitlines()):
+            if record["target"] == target:
+                key: tuple[str, str, str] = profile, record["reader"], record["writer"]
+                result: str = json.dumps(
+                    {name: value for name, value in record.items() if name not in PROVENANCE},
+                    sort_keys=True,
+                )
+                seen = _agree(seen=seen, key=key, result=result)
+                pairs[key].append({"ordinary": record})
     if target != DATABRICKS:
         return pairs
-    data: bytes = Path("coverage/translation-duckdb/databricks/route-controls.json").read_bytes()
-    if digest(data) != ROUTE_CONTROLS:
-        raise InputMismatch("changed Databricks controls")
-    fixture: Row = json.loads(data)
-    if fixture["engine"] != duckdb.__version__:
-        return pairs
-    observations: Row = fixture["observations"]
-    for item in fixture["controls"]:
-        key: tuple[str, str, str] = fixture["profile"], item["reader"], item["writer"]
-        pairs[key].append(
+    observations: Row = {}
+    controls: list[tuple[str, Row]] = []
+    control_seen: dict[tuple[str, ...], str] = {}
+    for data in _shards(CONTROL_SHARDS):
+        fixture: Row = json.loads(data, object_pairs_hook=_unique)
+        if fixture["engine"] != duckdb.__version__:
+            continue
+        for name, value in fixture["observations"].items():
+            if observations.setdefault(name, value) != value:
+                raise InputMismatch(f"two Databricks control shards record {name} differently")
+        for item in fixture["controls"]:
+            held: tuple[str, ...] = (
+                fixture["profile"],
+                item["reader"],
+                item["writer"],
+                item.get("databricks") or "",
+            )
+            control_seen = _agree(
+                seen=control_seen, key=held, result=json.dumps(item, sort_keys=True)
+            )
+            controls.append((fixture["profile"], item))
+    for control_profile, item in controls:
+        pair: tuple[str, str, str] = control_profile, item["reader"], item["writer"]
+        pairs[pair].append(
             {
                 **item,
                 "result": observations.get(item.get("databricks")),

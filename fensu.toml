@@ -73,6 +73,11 @@ rule = "FPRSL105"
 path = "crates/sqlbabel-convert/src/duckdb/analysis/main/analyze_catalogue_effect.rs"
 reason = "crates/sqlbabel/examples/route_setup.rs imports this entry, but FPRSL105 does not count Cargo example targets as importers"
 
+[[targets.rust.rule_exceptions]]
+rule = "FPRSL105"
+path = "crates/sqlbabel-convert/src/duckdb/analysis/main/closed_query.rs"
+reason = "crates/sqlbabel/examples/route_setup.rs imports this entry, but FPRSL105 does not count Cargo example targets as importers"
+
 # The playground engine, website/wasm, imports these two Snowflake conversion entries. fensu reads
 # only the root cargo workspace, and website/wasm keeps its own, so FPRSL105 cannot see that importer.
 # Drop both entries once the playground engine moves onto the Snowflake pipeline's `analyze`.
@@ -113,6 +118,17 @@ reason = "imported by SQLClean's lint engine (crates/sqlclean-lint/src/lint/_hel
 rule = "FPRSL105"
 path = "crates/sqlbabel-parse/src/parsing/main/parse_type.rs"
 reason = "the standalone type reader for SQLBuild's type checks, which import it from outside this repository"
+
+# SQLMetric's engine, outside this workspace, reads PostgreSQL patterns through these two entries.
+[[targets.rust.rule_exceptions]]
+rule = "FPRSL105"
+path = "crates/sqlbabel-convert/src/patterns/main/are_match_pattern.rs"
+reason = "SQLMetric's engine imports this entry from outside the root cargo workspace, where FPRSL105 cannot see the importer"
+
+[[targets.rust.rule_exceptions]]
+rule = "FPRSL105"
+path = "crates/sqlbabel-convert/src/patterns/main/similar_to_are.rs"
+reason = "SQLMetric's engine imports this entry from outside the root cargo workspace, where FPRSL105 cannot see the importer"
 
 # The evidence policy sits at the crate root, where `cargo package` keeps it and the evidence commands
 # read it, so the constant that compiles it in reaches outside src/policy/.

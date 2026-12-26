@@ -1,6 +1,6 @@
 //! `analyze`: parse DuckDB SQL, then convert its one statement to BigQuery or refuse.
 
-use crate::duckdb::analysis::main::_analyze_with::analyze_with;
+use crate::duckdb::analysis::_helpers::analyze_with::analyze_with;
 use crate::duckdb::conversion::main::_convert_statement::convert_statement;
 use crate::duckdb::conversion::models::{Converted, DuckdbOptions};
 use sqlbabel_diagnostics::refusals::models::Refusal;

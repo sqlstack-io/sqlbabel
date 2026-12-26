@@ -9,7 +9,7 @@ use crate::duckdb::conversion::_helpers::expressions::lists::{
 };
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::patterns::{
-    capturing_only, flagged, matches_empty, options_of, regex_groups, regex_literal,
+    capturing_only, flagged, matches_empty, options_of, regex_literal,
 };
 use crate::duckdb::conversion::_helpers::expressions::strings::{
     is_null, known_integer, known_text,
@@ -20,6 +20,7 @@ use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::constants::{LIST_RULE, NUL_TEXT_DIVERGENCE, NUL_TEXT_ERROR};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+use crate::patterns::main::regex_groups::regex_groups;
 
 /// The character a regex split writes in place of each match, which text to split must not hold.
 const NUL: &str = "\0";

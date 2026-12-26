@@ -41,6 +41,8 @@ jobs:
 
       - uses: actions/checkout@v4
         if: github.event_name != 'merge_group'
+        with:
+          fetch-depth: 0
       - name: Resolve pull request metadata
         if: github.event_name != 'merge_group'
         env:
@@ -60,6 +62,15 @@ jobs:
         env:
           PR_METADATA_PATH: ${{ runner.temp }}/pull-request.json
         run: python -m scripts.validate_pr_metadata --metadata-file "${PR_METADATA_PATH}"
+
+      # Route shards are only ever added: one that the base holds must stay unchanged or be retired
+      # in coverage/translation-duckdb/retired-shards.toml. This runs here, in a protected workflow,
+      # so a branch cannot drop the check along with a shard.
+      - name: Keep recorded route shards
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python -m scripts.check_route_shards --base "${BASE_SHA}"
 
       # A pull request that changes a file coverage/protected-paths.toml lists, under its new or old
       # name, needs a comment from an account with write access opening with

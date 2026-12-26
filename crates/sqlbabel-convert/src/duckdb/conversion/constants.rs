@@ -450,8 +450,6 @@ pub const SECONDS_PER_MONTH: i64 = 2_592_000;
 pub const SECONDS_PER_DAY: i64 = 86_400;
 /// The Julian day number of 1970-01-01, which DuckDB's julian adds to a date's day count.
 pub const JULIAN_DAY_OF_UNIX_EPOCH: i64 = 2_440_588;
-/// The largest count RE2 accepts in a counted repetition such as `a{1000}`.
-pub const RE2_REPEAT_LIMIT: u32 = 1000;
 /// The hexadecimal digits of the site id in a reader raise's message, `<tag>#<id>: <message>`.
 pub const RAISE_ID_DIGITS: usize = 12;
 /// The error a converted list function raises on a NULL input, for which DuckDB returns a NULL list and ClickHouse has no NULL array.

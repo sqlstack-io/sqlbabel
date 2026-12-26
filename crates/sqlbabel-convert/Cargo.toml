@@ -18,17 +18,20 @@ rust-version.workspace = true
 # `bigquery`: the BigQuery-to-DuckDB rules and pipeline.
 # `duckdb`: the DuckDB-to-BigQuery rules and pipeline, the one conversion with another target.
 # `clickhouse`: the ClickHouse-to-DuckDB rules and pipeline.
+# `patterns`: the readers of regular expressions the regex crate and RE2 match alike, which the
+# DuckDB and PostgreSQL rules and SQLMetric's engine share.
 [features]
 default = []
 bigquery = ["sqlbabel-parse/bigquery", "sqlbabel-semantics/duckdb"]
 duckdb = [
-  "sqlbabel-parse/bigquery", "sqlbabel-parse/duckdb", "dep:percent-encoding", "dep:regex", "dep:regex-syntax", "dep:strsim",
+  "patterns", "sqlbabel-parse/bigquery", "sqlbabel-parse/duckdb", "dep:percent-encoding", "dep:regex", "dep:regex-syntax", "dep:strsim",
   "dep:unicode-case-mapping", "dep:unicode-normalization", "dep:unicode-segmentation",
 ]
 # Databricks refusals name casts with the classifier's type names, which sqlbabel-diagnostics keeps
 # under its `snowflake` feature; that feature adds no dependency.
 databricks = ["sqlbabel-diagnostics/snowflake", "sqlbabel-parse/databricks"]
 postgres = [
+  "patterns",
   "sqlbabel-parse/postgres",
   "sqlbabel-semantics/duckdb",
   "sqlbabel-semantics/postgres",
@@ -36,6 +39,7 @@ postgres = [
 clickhouse = ["sqlbabel-parse/clickhouse"]
 sqlite = ["sqlbabel-parse/sqlite"]
 engine = ["sqlbabel-blocks/engine"]
+patterns = ["dep:regex"]
 snowflake = [
   "dep:num-bigint",
   "sqlbabel-diagnostics/snowflake",
