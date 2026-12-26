@@ -9,6 +9,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, literal, scalar, typed, unsupported,
 };
+use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::tree::{field, refused, understood};
 use crate::duckdb::conversion::constants::{
     CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_DECIMAL_PRECISION, DOUBLE_ONE, DOUBLE_ZERO,
@@ -65,6 +66,9 @@ fn special(x: f64) -> bool {
 
 /// Whether some known input cell is NaN or infinite, the only source of a NaN that a function computes, whose sign the engines set differently; the finite domains refuse the rest.
 fn holds_non_finite(input: &Input) -> bool {
+    if input_open() {
+        return true;
+    }
     input
         .rows
         .iter()

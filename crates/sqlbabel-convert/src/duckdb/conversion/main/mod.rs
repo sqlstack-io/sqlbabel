@@ -26,3 +26,4 @@ pub(in crate::duckdb) mod _convert_table_comments;
 pub(in crate::duckdb) mod _statement_calls;
 pub(in crate::duckdb) mod _step_lowering;
 pub(in crate::duckdb) mod _step_script;
+pub mod open_input;

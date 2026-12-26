@@ -26,6 +26,7 @@ pyo3.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sqlbabel.workspace = true
+sqlbabel-convert.workspace = true
 sqlbabel-diagnostics.workspace = true
 sqlbabel-parse.workspace = true
 sqlbabel-policy.workspace = true

@@ -1,4 +1,4 @@
-//! Check the same closed temporary inputs as the Databricks evidence writer; with `clickhouse`, the ClickHouse programs of cases whose reader placed step calls or whose setup builds a closed input; with `bigquery`, the BigQuery programs of cases whose reader placed step calls.
+//! Emit stepped programs for Databricks, ClickHouse and BigQuery, and closed setups for Databricks and ClickHouse. With `--open-input`, writers read nothing of those closed inputs.
 
 use std::error::Error;
 use std::io::{self, BufRead, Write};
@@ -14,6 +14,7 @@ use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
 use sqlbabel_convert::duckdb::analysis::main::analyze_project::analyze_project;
 use sqlbabel_convert::duckdb::analysis::main::closed_query::closed_query;
+use sqlbabel_convert::duckdb::conversion::main::open_input::open_input;
 use sqlbabel_convert::duckdb::conversion::models::{Converted, DuckdbOptions};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::tokens::models::Dialect;
@@ -186,11 +187,23 @@ fn step_link(row: &Value) -> Option<Value> {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let target = std::env::args().nth(1);
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    let target = arguments
+        .iter()
+        .find(|arg| *arg != "--open-input")
+        .map(String::as_str);
+    match arguments.iter().any(|argument| argument == "--open-input") {
+        true => open_input(|| programs(target)),
+        false => programs(target),
+    }
+}
+
+/// Writes each reader row's program for the requested writer, defaulting to Databricks.
+fn programs(target: Option<&str>) -> Result<(), Box<dyn Error>> {
     let mut out = io::BufWriter::new(io::stdout().lock());
     for line in io::stdin().lock().lines() {
         let row: Value = serde_json::from_str(&line?)?;
-        let link = match target.as_deref() {
+        let link = match target {
             Some("clickhouse") => target_link(
                 &row,
                 ("clickhouse", Dialect::ClickHouse, "clickhouse-utc-v1"),
