@@ -1,0 +1,11 @@
+# Route shards removed from coverage/translation-duckdb/route-observations and
+# coverage/translation-duckdb/databricks/route-controls. A shard is never edited: a re-record adds a new
+# shard and retires the old one here, with its folder, sha256, the reason and, when there is one, the
+# shard that replaces it. Entries are never changed or removed, and `make route-shards` fails on a shard
+# that main holds and the branch drops without an entry.
+#
+# [[retired]]
+# directory = "coverage/translation-duckdb/route-observations"
+# sha256 = "<the retired shard's sha256>"
+# reason = "<why it no longer holds>"
+# replaced_by = "<the replacing shard's sha256>"
