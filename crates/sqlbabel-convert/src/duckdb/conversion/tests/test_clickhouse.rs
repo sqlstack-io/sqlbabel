@@ -20,6 +20,21 @@ const EFFECT_SETUP: [&str; 2] = [
 fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
     let test_cases = [
         ConvertTestCase {
+            description: "an expression over a count reads the count alone, then the expression over its result",
+            query: "WITH t(i,x) AS (VALUES (1,10),(2,20)) SELECT count(*) * 100 AS r FROM t",
+            expected_sql: "SELECT CAST(multiply((toInt64(count(*))), CAST(100 AS Nullable(Int32))) AS Nullable(Int64)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a count of a CASE whose every branch is a value counts the rows where some WHEN holds",
+            query: "WITH t(i,s) AS (VALUES (1,'a'),(2,'b')) SELECT count(CASE WHEN s = 'a' THEN 1 END) AS r FROM t",
+            expected_sql: "toInt64(countIf((((`src`.`s` = CAST('a' AS Nullable(String)))))))",
+        },
+        ConvertTestCase {
+            description: "lag with a column default reads the default on the current row, as both engines do",
+            query: "WITH t(i,x,d) AS (VALUES (1,10,100),(2,20,200)) SELECT lag(x, 1, d) OVER (ORDER BY i) AS r FROM t ORDER BY i",
+            expected_sql: "lagInFrame(`src`.`x`, 1, `src`.`d`) OVER (ORDER BY `src`.`i` ASC NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)",
+        },
+        ConvertTestCase {
             description: "min of DOUBLE values holding NaN skips the NaN, which DuckDB orders above every value and ClickHouse keeps when it meets it first",
             query: "WITH t(i,x) AS (VALUES (1,'nan'::DOUBLE),(2,'-inf'::DOUBLE)) SELECT min(x) AS r FROM t",
             expected_sql: "if(countIf(NOT isNaN(`src`.`x`)) = 0 AND countIf(isNaN(`src`.`x`)) > 0, nan, minOrNull(if(isNaN(`src`.`x`), NULL, `src`.`x`)))",
@@ -358,6 +373,26 @@ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
 #[test]
 fn given_unproven_inputs_when_converting_then_refuse() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a cast that can fail on a sum's value refuses, since the writer knows no aggregate's value",
+            query: "WITH t(i,x) AS (VALUES (1,10),(2,20)) SELECT CAST(sum(x) AS DECIMAL(2,0)) AS r FROM t",
+            expected_reason: "column",
+        },
+        RefuseTestCase {
+            description: "the max of a computed DOUBLE refuses, since it may meet zeros of both signs, of which DuckDB returns either",
+            query: "WITH t(i,x,y) AS (VALUES (1,0.0::DOUBLE,1.0::DOUBLE),(2,0.0::DOUBLE,-1.0::DOUBLE),(3,1.0::DOUBLE,-5.0::DOUBLE)) SELECT max(x * y) AS r FROM t",
+            expected_reason: "either signed zero",
+        },
+        RefuseTestCase {
+            description: "an expression over results whose text holds a result's column name refuses, since that name is replaced by the result's SQL",
+            query: "WITH t(i,x) AS (VALUES (1,10),(2,20)) SELECT count(*) || '`__sqlbabel_result_0`' AS r FROM t",
+            expected_reason: "aggregate values",
+        },
+        RefuseTestCase {
+            description: "a count's value is any number up to its rows, so dividing by it refuses where zero rows remain possible",
+            query: "WITH t(i,x) AS (VALUES (1,10),(2,20)) SELECT 7 // count(*) AS r FROM t WHERE x > 50",
+            expected_reason: "integer division",
+        },
         RefuseTestCase {
             description: "DuckDB casts a UNION ALL column after unifying its types, which casting each cell would skip",
             query: r#"WITH "INPUT" AS (SELECT * REPLACE (CAST("X" AS VARCHAR) AS "X") FROM (SELECT 1 AS "ORDINAL", 1 AS "X" UNION ALL SELECT 2, 0.5)) SELECT "INPUT"."X" AS "X" FROM "INPUT" ORDER BY "INPUT"."ORDINAL" ASC NULLS LAST"#,

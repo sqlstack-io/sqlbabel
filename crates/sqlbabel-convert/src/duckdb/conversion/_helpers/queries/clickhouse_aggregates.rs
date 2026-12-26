@@ -7,15 +7,16 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::temporal::naive_instant;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
-    Input, column_of, literal, order_key, predicate, quoted, temporal_text, typed, unsupported,
+    Input, column_of, literal, order_key, predicate, quoted, scalar, temporal_text, typed,
+    unsupported,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_bits::bit_aggregate;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    Payload, field, flag, list, node_kind, understood,
+    Payload, field, flag, list, node_kind, refused, understood,
 };
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, CLICKHOUSE_DECIMAL_PRECISION, CURRENT_ROW_BOUND, DOUBLE_ZERO,
-    UNBOUNDED_FOLLOWING, UNBOUNDED_PRECEDING, WINDOW_RULE,
+    UNBOUNDED_FOLLOWING, UNBOUNDED_PRECEDING, WINDOW_RULE, ZERO_SIGN_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
@@ -79,12 +80,64 @@ pub(crate) fn cast_aggregate(
     if !is_aggregate(&payload["this"]) {
         return Ok(None);
     }
-    let (sql, ty) = aggregate(&payload["this"], input, log, "")?;
-    let dest = target_type(&payload["to"])?;
-    if (ty, dest) != (DuckdbType::Bit, DuckdbType::Varchar) {
-        return Err(unsupported("cast of an aggregate"));
+    if target_type(&payload["to"])? != DuckdbType::Varchar {
+        return Ok(None);
     }
-    Ok(Some((typed(&sql, dest)?, dest)))
+    let (sql, ty) = aggregate(&payload["this"], input, log, "")?;
+    if ty != DuckdbType::Bit {
+        return Ok(None);
+    }
+    Ok(Some((
+        typed(&sql, DuckdbType::Varchar)?,
+        DuckdbType::Varchar,
+    )))
+}
+
+/// When a counted CASE is not NULL: some WHEN holds, for a CASE whose every branch is a non-NULL literal and that has no ELSE.
+fn counted_case(
+    arg: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<String>, Refusal> {
+    let Some(("case", payload)) = node_kind(arg) else {
+        return Ok(None);
+    };
+    let Ok(case) = understood(payload, "case", &["whens"]) else {
+        return Ok(None);
+    };
+    let mut tests: Vec<String> = Vec::new();
+    for when in list(case, "whens") {
+        let Some([condition, result]) = when.as_array().map(Vec::as_slice) else {
+            return Ok(None);
+        };
+        let literal_value = match node_kind(result) {
+            Some(("neg", negated)) => node_kind(&negated["this"]),
+            kind => kind,
+        };
+        if !matches!(literal_value, Some(("literal" | "boolean", _))) {
+            return Ok(None);
+        }
+        tests.push(format!("({})", predicate(condition, input, log)?));
+    }
+    Ok((!tests.is_empty()).then(|| format!("({})", tests.join(" OR "))))
+}
+
+/// The SQL and type of an aggregate's argument: a column, or a computed value, whose min and max refuse where it is a DOUBLE, since a computed DOUBLE may hold zeros of both signs, which an input column never does, and DuckDB returns whichever it reaches.
+fn argument(
+    arg: &Value,
+    name: &str,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    if arg.get("column").is_some() {
+        let (column, ty) = column_of(arg, &input.scope, unsupported)?;
+        return Ok((format!("`src`.{}", quoted(column)?), *ty));
+    }
+    let (sql, ty) = scalar(arg, input, log)?;
+    if ty == DuckdbType::Double && matches!(name, "min" | "max") {
+        return Err(refused(name, ZERO_SIGN_ERROR.to_owned()));
+    }
+    Ok((format!("({sql})"), ty))
 }
 
 pub(crate) fn aggregate(
@@ -173,8 +226,22 @@ pub(crate) fn aggregate(
         };
         return Ok((format!("toInt64({count}{over})"), DuckdbType::BIGINT));
     }
-    let (column, ty) = column_of(arg, &input.scope, unsupported)?;
-    let mut sql = format!("`src`.{}", quoted(column)?);
+    if matches!(name, "count") && arg.get("column").is_none() && !distinct {
+        let present = match counted_case(arg, input, log)? {
+            Some(test) => test,
+            None => format!("({}) IS NOT NULL", scalar(arg, input, log)?.0),
+        };
+        let test = match &filter {
+            Some(test) => format!("({test}) AND {present}"),
+            None => present,
+        };
+        return Ok((
+            format!("toInt64(countIf({test}){over})"),
+            DuckdbType::BIGINT,
+        ));
+    }
+    let (mut sql, ty) = argument(arg, name, input, log)?;
+    let ty = &ty;
     if let Some(test) = &filter {
         sql = format!("if({test}, {sql}, NULL)");
     }
@@ -813,7 +880,15 @@ fn shifted_value(
             _ => return Err(unsupported(name)),
         }
     }
-    if let Some(default) = default {
+    if let Some(default) = default
+        && default.get("column").is_some()
+    {
+        let (other, other_ty) = column_of(default, &input.scope, unsupported)?;
+        if other_ty != ty {
+            return Err(unsupported(name));
+        }
+        extra.push_str(&format!(", {}", input.column_sql(other)?));
+    } else if let Some(default) = default {
         let value = literal(default, log)?;
         let fits = match (&value.constant, value.data_type, *ty) {
             (Some(Constant::Null), _, _) => true,
