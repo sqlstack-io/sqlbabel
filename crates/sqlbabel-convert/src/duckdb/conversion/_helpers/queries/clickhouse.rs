@@ -18,13 +18,16 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_bits::{
     bit_call, bit_cast, bit_operator, is_bit,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_blobs::{blob_call, bytes_literal};
-use crate::duckdb::conversion::_helpers::queries::clickhouse_casts::{list_cast, text_cast};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_casts::{
+    computed_cast, list_cast, text_cast,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     at_time_zone, boundaries, bucketed, calendar_name, epoch_ms, epoch_ns, extract, finite,
     formatted, interval_cell, interval_part, interval_sum, last_day, month_days, parsed, shifted,
     truncated, utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_grouping::{Grouping, grouping_call};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_json::{
     json_call, json_constant, json_read,
 };
@@ -39,11 +42,13 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_nanos::{
     nano_call, nano_literal, nano_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
-    exact_decimal_comparison, float_arithmetic, integer_decimal, numeric_call, numeric_cast,
-    numeric_operator, wider,
+    exact_decimal_comparison, float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
 };
+use crate::duckdb::conversion::_helpers::queries::clickhouse_orders::{Ordering, order_all};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_raises::{case, guarded_read};
-use crate::duckdb::conversion::_helpers::queries::clickhouse_results::projected;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_results::{
+    first_per_partition, projected, qualified,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_stars::written_out;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_steps::{
@@ -68,7 +73,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, refused, understood,
 };
 use crate::duckdb::conversion::constants::{
-    CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_JOIN_SETTINGS, CLICKHOUSE_PRECISE_FLOATS,
+    CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_GROUPING_CALL, CLICKHOUSE_GROUPING_SETS,
+    CLICKHOUSE_GROUPING_SETTINGS, CLICKHOUSE_JOIN_SETTINGS, CLICKHOUSE_PRECISE_FLOATS,
     CLICKHOUSE_TEXT_DOUBLE, CUSTOM_FIELD, DUCKDB_STATE_FUNCTIONS, DUCKDB_STATE_REASON,
     MAX_DECIMAL_PRECISION, MICROS_PER_DAY, NOT_IMATCH_OPERATOR, QUERY_RULE, TRY_STRPTIME_FUNCTION,
 };
@@ -871,33 +877,6 @@ fn table_function_limit(name: &str) -> Refusal {
     }
 }
 
-/// A cast of a computed value, whose values are unknown, so only a cast that keeps every value or raises where DuckDB raises converts: an integer narrowed by ClickHouse's raising `accurateCast`, and a UUID's lowercase text.
-fn computed_cast(
-    payload: &Value,
-    input: &Input,
-    log: &ProvenanceLog,
-) -> Result<(String, DuckdbType), Refusal> {
-    let node = understood(payload, "cast", &["this", "to"])?;
-    if unit_type(field(node, "to")).is_some() {
-        return Err(unsupported("timestamp precision"));
-    }
-    let (sql, ty) = scalar(field(node, "this"), input, log)?;
-    let dest = target_type(field(node, "to"))?;
-    let sql = match (ty, dest) {
-        _ if ty == dest => sql,
-        (DuckdbType::Signed { .. } | DuckdbType::Unsigned { .. }, DuckdbType::Signed { bits }) => {
-            format!("accurateCast({sql}, 'Nullable(Int{bits})')")
-        }
-        (DuckdbType::Uuid, DuckdbType::Varchar) => format!("toString({sql})"),
-        (DuckdbType::Signed { .. }, DuckdbType::Decimal { precision, scale }) => {
-            integer_decimal(&sql, precision, scale)?
-        }
-        (DuckdbType::Bit, DuckdbType::Varchar) => sql,
-        _ => return Err(unsupported("cast")),
-    };
-    Ok((typed(&sql, dest)?, dest))
-}
-
 /// A cast of an input column, with every input value checked against the target range.
 fn cast(
     kind: &str,
@@ -1018,6 +997,7 @@ fn call(
         .collect::<Result<Vec<_>, _>>()?;
     let text = DuckdbType::Varchar;
     match (name.as_str(), args.as_slice()) {
+        ("grouping" | "grouping_id", _) => grouping_call(list(call, "args"), input),
         (
             "strftime",
             [
@@ -1524,21 +1504,6 @@ pub(crate) fn compared(kind: &str, left: &str, right: &str) -> String {
     format!("({left} {op} {right})")
 }
 
-pub(crate) fn order_key(entry: &Value, scope: &Scope) -> Result<(String, String), Refusal> {
-    let ordered = understood(entry, "ordered", &["this", "desc", "nulls_first"])?;
-    let (name, _) = column_of(field(ordered, "this"), scope, unsupported)?;
-    let direction = if flag(ordered, "desc") { "DESC" } else { "ASC" };
-    let nulls = if flag(ordered, "nulls_first") {
-        "FIRST"
-    } else {
-        "LAST"
-    };
-    Ok((
-        name.clone(),
-        format!("`src`.{} {direction} NULLS {nulls}", quoted(name)?),
-    ))
-}
-
 /// Whether any SELECT in the tree joins, so the statement must set ClickHouse's join_use_nulls itself.
 fn joins(node: &Value) -> bool {
     match node {
@@ -1565,6 +1530,11 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     if sql.contains(CLICKHOUSE_TEXT_DOUBLE) {
         sql.push_str(if set { ", " } else { " SETTINGS " });
         sql.push_str(CLICKHOUSE_PRECISE_FLOATS);
+        set = true;
+    }
+    if sql.contains(CLICKHOUSE_GROUPING_SETS) || sql.contains(CLICKHOUSE_GROUPING_CALL) {
+        sql.push_str(if set { ", " } else { " SETTINGS " });
+        sql.push_str(CLICKHOUSE_GROUPING_SETTINGS);
         set = true;
     }
     let steps: BTreeSet<(&str, &str)> = log
@@ -1611,16 +1581,6 @@ fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
         return block(query, &Value::Null, &steps, log);
     }
     block(node, &Value::Null, &[], log)
-}
-
-fn order_all(order: &Value, columns: &Columns) -> Result<String, Refusal> {
-    let order = understood(order, "order_by", &["all"])?;
-    understood(field(order, "all"), "all", &[])?;
-    let mut keys: Vec<String> = Vec::new();
-    for (name, _) in columns {
-        keys.push(format!("{} ASC NULLS LAST", quoted(name)?));
-    }
-    Ok(format!(" ORDER BY {}", keys.join(", ")))
 }
 
 fn joined(node: &Value, input: &Input, source: &str) -> Result<(String, Columns), Refusal> {
@@ -1720,20 +1680,6 @@ fn joined(node: &Value, input: &Input, source: &str) -> Result<(String, Columns)
     Ok((sql, columns))
 }
 
-/// HAVING one aggregate above an integer literal.
-fn having_clause(having: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
-    let clause = understood(having, "having", &["this"])?;
-    let cmp = understood(&field(clause, "this")["gt"], "gt", &["left", "right"])?;
-    let (sql, ty) = aggregate(field(cmp, "left"), input, log, "")?;
-    let Some(Constant::Int(n)) = literal(field(cmp, "right"), log)?.constant else {
-        return Err(unsupported("having"));
-    };
-    if !matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Hugeint) || i64::try_from(n).is_err() {
-        return Err(unsupported("having"));
-    }
-    Ok(format!(" HAVING {sql} > {n}"))
-}
-
 /// LIMIT and OFFSET literals; refused over an unordered relation, whose rows have no fixed order.
 fn bounds(select: &Payload, open: bool, log: &ProvenanceLog) -> Result<String, Refusal> {
     let mut tail = String::new();
@@ -1762,11 +1708,11 @@ struct Projection {
     aggregates: usize,
 }
 
-/// Convert each SELECT item, keeping grouped items to the key or aggregates.
+/// Convert each SELECT item, keeping grouped items to the keys or aggregates.
 fn projection(
     select: &Payload,
     input: &Input,
-    (key, steps): (Option<&String>, &[OutputStep]),
+    (key, steps): (Option<&Grouping>, &[OutputStep]),
     log: &ProvenanceLog,
 ) -> Result<Projection, Refusal> {
     let mut stepped: usize = 0;
@@ -1875,6 +1821,7 @@ fn block(
             "where_clause",
             "group_by",
             "having",
+            "qualify",
             "distinct",
             "order_by",
             "limit",
@@ -1904,15 +1851,11 @@ fn block(
         format!(" FROM {from} AS `src`")
     };
     let group = field(select, "group_by");
-    let key = if group.is_null() {
-        None
-    } else {
-        let group = understood(group, "group_by", &["expressions"])?;
-        let [node] = list(group, "expressions") else {
-            return Err(unsupported("group_by"));
-        };
-        Some(&column_of(node, &input.scope, unsupported)?.0)
+    let grouping = match group.is_null() {
+        true => None,
+        false => Some(Grouping::of(group, select, &input.scope)?),
     };
+    let key = grouping.as_ref();
     let distinct = flag(select, "distinct");
     let Projection {
         columns,
@@ -1926,49 +1869,38 @@ fn block(
         let sql = predicate(field(filter, "this"), &input, log)?;
         tail.push_str(&format!(" WHERE {sql}"));
     }
-    if let Some(key) = key {
-        if shadowed.iter().any(|n| n.eq_ignore_ascii_case(key)) {
-            return Err(unsupported("shadowed group key"));
-        }
-        tail.push_str(&format!(" GROUP BY `src`.{}", quoted(key)?));
-    }
     let having = field(select, "having");
-    if !having.is_null() {
-        if key.is_none() {
-            return Err(unsupported("having"));
+    match key {
+        Some(group) => {
+            tail.push_str(&group.tail((having, !filter.is_null()), &shadowed, &input, log)?)
         }
-        tail.push_str(&having_clause(having, &input, log)?);
+        None if !having.is_null() => return Err(unsupported("having")),
+        None => {}
+    }
+    let qualify = field(select, "qualify");
+    let mut first = None;
+    if !qualify.is_null() {
+        if key.is_some() || aggregates != 0 {
+            return Err(unsupported("qualify"));
+        }
+        let qualify = understood(qualify, "qualify", &["this"])?;
+        let sql = qualified(field(qualify, "this"), &input, log)?;
+        tail.push_str(&format!(" QUALIFY {sql}"));
+        first = first_per_partition(field(qualify, "this"), &input, log)?;
     }
     let order = field(select, "order_by");
-    if !order["all"].is_null() {
-        tail.push_str(&order_all(order, &columns)?);
-    } else if !order.is_null() {
-        let order = understood(order, "order_by", &["expressions"])?;
-        let mut keys: Vec<String> = Vec::new();
-        let mut unique = false;
-        for entry in list(order, "expressions") {
-            let (name, sql) = order_key(entry, &input.scope)?;
-            if shadowed.iter().any(|n| n.eq_ignore_ascii_case(&name)) {
-                return Err(unsupported("shadowed order key"));
-            }
-            if let Some(group) = key
-                && group != &name
-            {
-                return Err(unsupported("group order"));
-            }
-            if distinct && !columns.iter().any(|(n, _)| n.eq_ignore_ascii_case(&name)) {
-                return Err(unsupported("distinct order"));
-            }
-            unique |= key.is_some()
-                || input.scope.distinct.contains(&name)
-                || (distinct && columns.len() == 1);
-            keys.push(sql);
-        }
-        if !unique || (aggregates != 0 && key.is_none()) {
-            return Err(unsupported("order_by"));
-        }
-        tail.push_str(&format!(" ORDER BY {}", keys.join(", ")));
-    }
+    let ordering = Ordering {
+        select,
+        input: &input,
+        columns: &columns,
+        shadowed: &shadowed,
+        group: key,
+        distinct,
+        first: first.as_ref(),
+        aggregates,
+        having,
+    };
+    tail.push_str(&ordering.clause(order)?);
     let open =
         order.is_null() && (aggregates == 0 || key.is_some()) && input.scope.relation.is_some();
     tail.push_str(&bounds(select, open, log)?);
