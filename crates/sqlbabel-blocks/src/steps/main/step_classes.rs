@@ -6,12 +6,9 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::steps::_helpers::classes::class_key;
 use crate::steps::_helpers::classes::class_members;
-use crate::steps::constants::NUMBER_DIGITS;
+use crate::steps::constants::{FLOAT_RESULT, NUMBER_DIGITS};
 use crate::steps::models::{Step, StepTypes, TypeClass, WidthThresholds};
 use crate::steps::types::TypeTuple;
-
-/// How a tuple holds a FLOAT result, which has no precision or scale.
-const FLOAT_RESULT: (u8, u8) = (0, 0);
 
 /// The type classes of NUMBER step `step` for a writer whose lowering over operand types is `writer` and whose storage changes at `widths`, the writer's thresholds and DuckDB's together. The domain is every tuple of NUMBER(p,s) operands, 1 ≤ p ≤ 38 and 0 ≤ s ≤ p, that the step's DuckDB lowering and the writer both accept; a tuple either refuses has no class, so no site of it is credited. Each tuple, its operands and then its result, falls in the class its key names: the step id, both lowerings' structure and the widths. A FLOAT result stands in a tuple as `(0, 0)`, having no precision or scale. Refuses a step of fixed types or a tuple whose result is neither a NUMBER nor a FLOAT.
 pub fn step_classes(

@@ -4,7 +4,7 @@ use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
-use sqlbabel_blocks::steps::constants::{STEP_CALL, WINDOW_FAMILY};
+use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -43,7 +43,7 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
     }
-    if id == "snowflake.float_sum" {
+    if id == FLOAT_SUM_ID {
         return Some(float_sum());
     }
     match id {
@@ -85,7 +85,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
         "snowflake.json_output" => Some(DuckdbType::Json),
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
-        "snowflake.float_sum" => Some(DuckdbType::Double),
+        FLOAT_SUM_ID => Some(DuckdbType::Double),
         _ => None,
     }
 }
@@ -130,8 +130,7 @@ pub(crate) fn step_call(
         .collect::<Result<Vec<_>, _>>()?;
     lowered(
         &id,
-        &operands,
-        aggregate.then(|| over.unwrap_or("")),
+        (&operands, aggregate.then(|| over.unwrap_or(""))),
         &guards,
         log,
     )
@@ -222,8 +221,7 @@ pub(crate) fn output_step(
     };
     lowered(
         &step.id,
-        std::slice::from_ref(item),
-        None,
+        (std::slice::from_ref(item), None),
         &step.guards,
         log,
     )
@@ -255,8 +253,7 @@ fn text(node: &Value, log: &ProvenanceLog) -> Result<String, Refusal> {
 /// ClickHouse's lowering of step `id` over converted `operands` with guard messages `guards`, recorded as a site the conversion lowered.
 fn lowered(
     id: &str,
-    operands: &[(String, DuckdbType)],
-    over: Option<&str>,
+    (operands, over): (&[(String, DuckdbType)], Option<&str>),
     guards: &[String],
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {

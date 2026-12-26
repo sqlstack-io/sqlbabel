@@ -9,7 +9,7 @@ use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Ste
 
 /// `SUM(value)` over FLOAT values, exact in every order of addition.
 pub(crate) const FLOAT_SUM: Step = Step {
-    id: "snowflake.float_sum",
+    id: crate::steps::constants::FLOAT_SUM_ID,
     meaning: "SUM(value) over FLOAT values: NULL for no non-NULL value, NaN when one is NaN, else the sum when every order of addition gives the same double; a sum whose value depends on the order of addition raises",
     operands: &[
         Operand {

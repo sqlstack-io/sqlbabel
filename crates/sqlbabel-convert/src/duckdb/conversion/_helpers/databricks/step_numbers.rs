@@ -32,6 +32,9 @@ pub(crate) enum NumberVariant {
     UnguardedZero,
 }
 
+/// The step that casts a NUMBER to FLOAT.
+const TO_FLOAT: &str = "snowflake.number_to_float";
+
 /// Databricks's lowering of NUMBER step `id` over `types`, or `None` when it has none for them.
 pub(crate) fn number_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     if id == TO_FLOAT {
@@ -39,9 +42,6 @@ pub(crate) fn number_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     }
     number_lowering(id, types, NumberVariant::Exact)
 }
-
-/// The step that casts a NUMBER to FLOAT.
-const TO_FLOAT: &str = "snowflake.number_to_float";
 
 /// `lowering` of `snowflake.number_to_float` for one NUMBER operand, `None` for other types.
 fn float_cast(types: &[SnowflakeType], lowering: &str) -> Option<String> {
@@ -57,6 +57,7 @@ pub(crate) fn number_mutations(id: &str, types: &[SnowflakeType]) -> Vec<(&'stat
                 "CAST({value} AS DOUBLE) * (1D + POW(2D, -52))",
             ),
             ("result negated", "-CAST({value} AS DOUBLE)"),
+            ("NULL becomes zero", "COALESCE(CAST({value} AS DOUBLE), 0D)"),
         ]
         .into_iter()
         .filter_map(|(name, lowering)| Some((name, float_cast(types, lowering)?)))

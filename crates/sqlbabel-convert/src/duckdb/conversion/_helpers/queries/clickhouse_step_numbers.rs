@@ -32,6 +32,9 @@ enum NumberVariant {
     UnguardedZero,
 }
 
+/// The step that casts a NUMBER to FLOAT.
+const TO_FLOAT: &str = "snowflake.number_to_float";
+
 /// ClickHouse's lowering of NUMBER step `id` over `types`, or `None` when it has none for them.
 pub(crate) fn number_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     if id == TO_FLOAT {
@@ -39,9 +42,6 @@ pub(crate) fn number_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     }
     number_lowering(id, types, NumberVariant::Exact)
 }
-
-/// The step that casts a NUMBER to FLOAT.
-const TO_FLOAT: &str = "snowflake.number_to_float";
 
 /// `lowering` of `snowflake.number_to_float` for one NUMBER operand, `None` for other types.
 fn float_cast(types: &[SnowflakeType], lowering: &str) -> Option<String> {
@@ -57,6 +57,10 @@ pub(crate) fn number_mutations(id: &str, types: &[SnowflakeType]) -> Vec<(&'stat
                 "toFloat64(toString({value})) * (1 + pow(2, -52))",
             ),
             ("result negated", "-toFloat64(toString({value}))"),
+            (
+                "NULL becomes zero",
+                "coalesce(toFloat64(toString({value})), 0.)",
+            ),
         ]
         .into_iter()
         .filter_map(|(name, lowering)| Some((name, float_cast(types, lowering)?)))

@@ -4,7 +4,7 @@ use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
-use sqlbabel_blocks::steps::constants::{STEP_CALL, WINDOW_FAMILY};
+use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes};
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -42,7 +42,7 @@ pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String>
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
     }
-    if id == "snowflake.float_sum" {
+    if id == FLOAT_SUM_ID {
         return Some(float_sum());
     }
     match id {
@@ -76,7 +76,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
         "snowflake.json_output" => Some(DuckdbType::Json),
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
-        "snowflake.float_sum" => Some(DuckdbType::Double),
+        FLOAT_SUM_ID => Some(DuckdbType::Double),
         _ => None,
     }
 }

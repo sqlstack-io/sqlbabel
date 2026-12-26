@@ -4,7 +4,7 @@ use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
-use sqlbabel_blocks::steps::constants::{DATABRICKS_WRITER, WINDOW_FAMILY};
+use sqlbabel_blocks::steps::constants::{DATABRICKS_WRITER, FLOAT_SUM_ID, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{Operand, OperandType, Step, StepTypes};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -39,7 +39,7 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
     }
-    if id == "snowflake.float_sum" {
+    if id == FLOAT_SUM_ID {
         return Some(float_sum());
     }
     match id {
@@ -67,7 +67,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         }),
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
         "snowflake.json_output" => Some(DuckdbType::Json),
-        "snowflake.float_sum" => Some(DuckdbType::Double),
+        FLOAT_SUM_ID => Some(DuckdbType::Double),
         _ => None,
     }
 }
