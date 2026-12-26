@@ -217,6 +217,12 @@ CASE_REFUSALS: dict[str, str] = {
     "sf.functions.hll-import.hll-import-over": WINDOW_ERROR,
 }
 BIGQUERY: str = "bigquery"
+PAIR_CONTROL: str = "pair_control"
+WRITER_BINARY: str = "binary_sha256"
+PAIR_NOTICES: tuple[tuple[set[str], set[str]], ...] = (
+    ({"correlation_range"}, {"float_raise", "float_sum_order", "zero_sign_ties"}),
+    ({"float_sum_order"}, {"float_raise"}),
+)
 CLICKHOUSE_FLOAT: str = "Float64"
 SIGNED_NAN: str = "-nan"
 NAN_TEXT: str = "nan"

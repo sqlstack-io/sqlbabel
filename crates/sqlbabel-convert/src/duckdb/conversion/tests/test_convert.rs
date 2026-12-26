@@ -1796,6 +1796,13 @@ fn given_step_calls_when_converting_for_bigquery_or_databricks_then_only_placed_
     let query = "WITH t AS (SELECT CAST('[1,2]' AS JSON) AS j) SELECT sqlbabel_step('snowflake.array_size', j) AS r FROM t";
     let test_cases = [
         StepCallTestCase {
+            description: "BigQuery raises the reader's tagged failure only in the selected CASE arm",
+            writer: Dialect::BigQuery,
+            query: "SELECT CASE WHEN false THEN CAST(CAST('guard#0123456789ab: invalid' AS INTEGER) AS \"NULL\") ELSE 1 END AS r",
+            placed: true,
+            expected_mention: "THEN ERROR('guard#0123456789ab: invalid') ELSE",
+        },
+        StepCallTestCase {
             description: "BigQuery lowers a placed ARRAY_SIZE call over its VARIANT operand as its proof ran",
             writer: Dialect::BigQuery,
             query,

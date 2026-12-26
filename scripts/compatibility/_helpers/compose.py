@@ -5,6 +5,7 @@ import re
 import tomllib
 from collections import Counter
 from collections.abc import Iterator
+from functools import cache
 from pathlib import Path
 
 import duckdb
@@ -95,6 +96,8 @@ from scripts.compatibility.constants import (
     MATCH,
     MATCHING_ERROR,
     NUMERIC_RESULT_PRECISION,
+    PAIR_CONTROL,
+    PAIR_NOTICES,
     PRECISION_ONLY,
     RAISED,
     REVIEWED_JSON,
@@ -117,6 +120,7 @@ from scripts.compatibility.constants import (
     UTC_ASSUMPTION,
     UTC_PROFILE,
     WRAPPED_COLUMN,
+    WRITER_BINARY,
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
@@ -491,7 +495,7 @@ def _observed_trigger(*, link: Row, observed: str, receipt: Row) -> Row:
         raised_message(json.loads(receipt["metadata"])) if observed == MATCHING_ERROR else None
     )
     if raised is None:
-        return link
+        return {**link, "receipt": receipt}
     key: str = link.get("key") or digest(link["program"]["sql"].encode())
     return {**link, "controls": {**link.get("controls", {}), raised: key}, RAISED: raised}
 
@@ -511,6 +515,47 @@ def _policies(*, root: Path, target: str, suffix: str) -> tuple[Row, Row]:
             else writer.read_bytes(),
         ),
     )
+
+
+@cache
+def _pair_reviews() -> Row:
+    return json.loads(Path("coverage/translation-duckdb/pair-policies.json").read_bytes())
+
+
+def pair_policy_key(*, row: Row, program: Row, receipt: Row, rules: tuple[Row, Row]) -> str:
+    """Bind a review to both programs, the effective notices and policies, and the target run."""
+    reader, writer = rules
+    first: Row = row["conversion"]["provenance"]["divergences"]
+    second: Row = program["provenance"]["divergences"]
+    return fingerprint(
+        {
+            "source": row["hash"],
+            "expected": row["expected"],
+            "engine": duckdb.__version__,
+            "reader": row["conversion"],
+            "writer": {k: v for k, v in program.items() if k != WRITER_BINARY},
+            "reader_policy": {k: reader.get(k) for k in first},
+            "writer_policy": {k: writer.get(k) for k in second},
+            "receipt": receipt["sha256"],
+        }
+    )
+
+
+def _pair_reviewed(*, row: Row, program: Row, receipt: Row, rules: tuple[Row, Row]) -> bool:
+    """Only the reviewed loud guards of BigQuery's stepped pair statistics may compose."""
+    if program.get("profile") != ROUTE_PROFILES[BIGQUERY] or not receipt.get("rechecked"):
+        return False
+    first: Row = row["conversion"]["provenance"]["divergences"]
+    second: Row = program["provenance"]["divergences"]
+    if (set(first), set(second)) not in PAIR_NOTICES:
+        return False
+    for notices, policies in zip((first, second), rules, strict=True):
+        for name in notices:
+            rule: Row = policies.get(name, {})
+            if rule.get("failure") != LOUD or rule.get("default") != ALLOW:
+                return False
+    key: str = pair_policy_key(row=row, program=program, receipt=receipt, rules=rules)
+    return key in _pair_reviews().get(row["ref"], [])
 
 
 def _policy_gap(
@@ -555,7 +600,12 @@ def _policy_gap(
         row["overrides"]
         or row["expected_divergence"]
         or any(program.get(field) for field in ("warnings", "assumptions", "overrides"))
-        or program.get("provenance", {}).get("divergences")
+    ):
+        return "combined_policy_unproved"
+    if program.get("provenance", {}).get("divergences") and not (
+        observed == ROWS
+        and not second
+        and _pair_reviewed(row=row, program=program, receipt=link.get("receipt", {}), rules=rules)
     ):
         return "combined_policy_unproved"
     if first and second:
@@ -612,6 +662,39 @@ def _policy_gap(
     return "combined_policy_unproved"
 
 
+def _pair_control(
+    *, connection: duckdb.DuckDBPyConnection, reader: str, program: Row, control: Row
+) -> Row:
+    """Replay the same two out-of-range pairs on both legs, changing only the input relation."""
+    if program["profile"] != ROUTE_PROFILES[BIGQUERY] or not reader.startswith('WITH "INPUT" AS ('):
+        raise InputMismatch("expected a BigQuery pair control")
+    queries: list[str] = []
+    for sql, number, double in (
+        (reader, "DECIMAL(38,0)", "DOUBLE"),
+        (program["sql"], "NUMERIC", "FLOAT64"),
+    ):
+        start: int = sql.index("(")
+        end: int = closing(text=sql, start=start)
+        if end < 0 or not sql[end + 1 :].startswith(" SELECT "):
+            raise InputMismatch("expected one input relation for the pair control")
+        y: str = double if control["float_y"] else number
+        values: str = (
+            f"SELECT -2 AS ORDINAL, 'p' AS G, CAST(1 AS {y}) AS Y, CAST(9000000 AS {number}) AS X "
+            "UNION ALL SELECT -1, 'p', 2, 9000001"
+        )
+        queries.append(sql[: start + 1] + values + sql[end:])
+    if [digest(q.encode()) for q in queries] != [control["reader"], control["writer"]]:
+        raise InputMismatch("changed pair control")
+    message: str = control["error"]["message"]
+    try:
+        with connection.cursor() as isolated:
+            isolated.execute(queries[0]).fetchall()
+    except duckdb.ConversionException as exc:
+        if f"'{message}'" in str(exc).splitlines()[0] and _raises(message=message, program=program):
+            return {message: control["writer"]}
+    raise InputMismatch("pair control did not raise the same error on both legs")
+
+
 def _replay_inputs(
     *,
     connection: duckdb.DuckDBPyConnection,
@@ -647,6 +730,15 @@ def _replay_inputs(
         return row, link, supplemental
     proof: Row = replay_controls(connection=connection, row=row, program=program, controls=probes)
     if ordinary := (bound or probes)[0]["ordinary"]:
+        if bound and PAIR_CONTROL in ordinary:
+            proof.update(
+                _pair_control(
+                    connection=connection,
+                    reader=reader,
+                    program=program,
+                    control=ordinary[PAIR_CONTROL],
+                )
+            )
         supplemental = control_receipt(result=ordinary, source=ordinary.get("source", row["hash"]))
         if setup:
             supplemental[setup_key] = setup
@@ -794,7 +886,8 @@ def compose(*, directory: Path, root: Path, target: str) -> Row:
                 "reader_outcome": row["baseline_statement"]["outcome"],
                 "guards": sorted(row["conversion"].get("raises", {})),
                 "reader_notices": row["conversion"].get("provenance", {}).get("divergences", {}),
-                "writer_notices": link.get("program", {}).get("divergences", {}),
+                "writer_notices": link.get("program", {}).get("divergences", {})
+                or link.get("program", {}).get("provenance", {}).get("divergences", {}),
                 "supplement_sha256": supplemental["sha256"] if supplemental else None,
                 "reason": reason,
                 "writer_state": link["state"],
