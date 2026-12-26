@@ -237,7 +237,10 @@ fn direction(ordered: &Payload) -> &'static str {
 /// An ORDER BY entry on an input column: its name and the sort key.
 pub(crate) fn order_key(entry: &Value, scope: &Scope) -> Result<(String, String), Refusal> {
     let ordered = understood(entry, "ordered", &["this", "desc", "nulls_first"])?;
-    let (name, _) = column_of(field(ordered, "this"), scope, unsupported)?;
+    let (name, ty) = column_of(field(ordered, "this"), scope, unsupported)?;
+    if matches!(ty, DuckdbType::Double | DuckdbType::Float) {
+        return Err(unsupported("floating order key"));
+    }
     Ok((
         name.clone(),
         format!("`src`.{}{}", quoted(name)?, direction(ordered)),
@@ -249,7 +252,10 @@ pub(crate) fn order_all(order: &Value, columns: &Columns) -> Result<String, Refu
     let order = understood(order, "order_by", &["all"])?;
     understood(field(order, "all"), "all", &[])?;
     let mut keys: Vec<String> = Vec::new();
-    for (name, _) in columns {
+    for (name, ty) in columns {
+        if matches!(ty, DuckdbType::Double | DuckdbType::Float) {
+            return Err(unsupported("floating order key"));
+        }
         keys.push(format!("{} ASC NULLS LAST", quoted(name)?));
     }
     Ok(format!(" ORDER BY {}", keys.join(", ")))

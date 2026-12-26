@@ -1177,6 +1177,18 @@ fn given_step_calls_when_converting_then_only_those_a_site_table_placed_are_lowe
 fn given_open_clickhouse_input_when_rows_change_then_order_and_count_proofs_stay_fixed() {
     let test_cases = [
         InputFactsTestCase {
+            description: "NaN precedes finite values in DuckDB's descending order even with NULLs last",
+            query: "WITH t(x,i) AS (VALUES ('NaN'::DOUBLE,1),(2.0::DOUBLE,2)) SELECT x,count(*) AS n FROM t GROUP BY 1 ORDER BY 1 DESC NULLS LAST LIMIT 1".into(),
+            expected_fixture: false,
+            expected_open: false,
+        },
+        InputFactsTestCase {
+            description: "NaN follows finite values in DuckDB's ascending order even with NULLs first",
+            query: "WITH t(x,i) AS (VALUES ('NaN'::DOUBLE,1),(2.0::DOUBLE,2)) SELECT x FROM t ORDER BY 1 ASC NULLS FIRST LIMIT 1".into(),
+            expected_fixture: false,
+            expected_open: false,
+        },
+        InputFactsTestCase {
             description: "only the fixture has a unique limit key",
             query: "WITH t(k,x) AS (VALUES (1,10),(2,20)) SELECT x FROM t ORDER BY k LIMIT 1".into(),
             expected_fixture: true,
