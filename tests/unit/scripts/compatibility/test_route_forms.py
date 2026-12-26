@@ -31,6 +31,7 @@ from scripts.compatibility._helpers.route_rows import (
     same_rows,
 )
 from scripts.compatibility.constants import (
+    BIGQUERY,
     CLICKHOUSE,
     ROUTE_PROFILES,
     SORTED_KEYS_HEAD,
@@ -1465,18 +1466,35 @@ STEP_MESSAGE: str = "sqlbabel: value #0123456789ab: out of range"
     (
         RouteSteppedGuardTestCase(
             "a proven step's raised guard is covered",
+            CLICKHOUSE,
             "snowflake.array_contains",
             f"SELECT throwIf(x > 1, '{STEP_MESSAGE}')",
             ["0123456789ab"],
         ),
         RouteSteppedGuardTestCase(
+            "BigQuery raises the proven step's guard",
+            BIGQUERY,
+            "snowflake.float_sum",
+            f"SELECT IF(x > 1, ERROR('{STEP_MESSAGE}'), x)",
+            ["0123456789ab"],
+        ),
+        RouteSteppedGuardTestCase(
+            "a similarly named function cannot prove a BigQuery guard",
+            BIGQUERY,
+            "snowflake.float_sum",
+            f"SELECT OTHER_ERROR('{STEP_MESSAGE}')",
+            [],
+        ),
+        RouteSteppedGuardTestCase(
             "an unproven step covers nothing",
+            CLICKHOUSE,
             "snowflake.json_output",
             f"SELECT throwIf(x > 1, '{STEP_MESSAGE}')",
             [],
         ),
         RouteSteppedGuardTestCase(
             "a guard the program never raises is not covered",
+            CLICKHOUSE,
             "snowflake.array_contains",
             f"SELECT throwIf(x > 1, 'other'), '{STEP_MESSAGE}'",
             [],
@@ -1488,13 +1506,13 @@ def test_given_a_stepped_guard_when_composing_then_only_a_proven_raised_guard_cl
     test_case: RouteSteppedGuardTestCase,
 ) -> None:
     step_sql: str = f"SELECT sqlbabel_step('{test_case.step}', has(a, 1), '{STEP_MESSAGE}')"
-    row: Row = {"conversion": {"step_sql": {CLICKHOUSE: step_sql}}}
-    program: Row = {"sql": test_case.program, "profile": ROUTE_PROFILES[CLICKHOUSE]}
+    row: Row = {"conversion": {"step_sql": {test_case.target: step_sql}}}
+    program: Row = {"sql": test_case.program, "profile": ROUTE_PROFILES[test_case.target]}
     tags: list[str] = _stepped_guards(
         row=row,
         program=program,
-        target=CLICKHOUSE,
-        proven=frozenset({"snowflake.array_contains"}),
+        target=test_case.target,
+        proven=frozenset({"snowflake.array_contains", "snowflake.float_sum"}),
     )
     assert tags == test_case.expected_tags
 

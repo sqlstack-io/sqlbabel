@@ -1,4 +1,4 @@
-//! How BigQuery lowers the NUMBER steps exactly at Snowflake's result type, with `{left}`, `{right}` and `{guard.0}` for the operands and zero-divisor message. BigQuery holds a NUMBER as NUMERIC, so it lowers only steps whose operands and result fit NUMERIC; it computes on BIGNUMERIC, whose 38 places hold every product of two NUMERICs exactly.
+//! BigQuery lowers NUMBER arithmetic when the operands and result fit NUMERIC. It computes on BIGNUMERIC, whose 38 places hold every product of two NUMERICs exactly. A cast to FLOAT takes the full NUMBER domain on BIGNUMERIC.
 
 use sqlbabel_blocks::steps::main::number_ties::number_ties;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
@@ -35,15 +35,14 @@ const TO_FLOAT: &str = "snowflake.number_to_float";
 /// BigQuery's lowering of NUMBER step `id` over `types`, or `None` when it has none for them.
 pub(crate) fn number_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     if id == TO_FLOAT {
-        return float_cast(types, "CAST({value} AS FLOAT64)");
+        return float_cast(types, "CAST(CAST({value} AS BIGNUMERIC) AS FLOAT64)");
     }
     number_lowering(id, types, NumberVariant::Exact)
 }
 
 /// `lowering` of `snowflake.number_to_float` for one NUMBER operand, `None` for other types.
 fn float_cast(types: &[SnowflakeType], lowering: &str) -> Option<String> {
-    matches!(*types, [SnowflakeType::Number { precision, scale }] if numeric((precision, scale)))
-        .then(|| lowering.to_owned())
+    matches!(types, [SnowflakeType::Number { .. }]).then(|| lowering.to_owned())
 }
 
 /// The mutations of BigQuery's lowering of NUMBER step `id` over `types`, each by name: those that change the result for these types. Half to even is one only where a tie of the operand types exists ([`number_ties`]).

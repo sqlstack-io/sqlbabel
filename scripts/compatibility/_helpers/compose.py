@@ -276,8 +276,11 @@ def _errored_site(*, row: Row, program: Row, raised: str | None) -> str | None:
 
 
 def _raises(*, message: str, program: Row) -> bool:
-    """Whether a program raises `message` itself: on ClickHouse as a throwIf message."""
+    """Whether a program raises `message` itself with the writer's error function."""
     sql: str = program.get("sql", "")
+    if program.get("profile") == ROUTE_PROFILES[BIGQUERY]:
+        literal: str = f"'{message}'"
+        return sql.count(literal) == len(re.findall(rf"\bERROR\({re.escape(literal)}\)", sql)) > 0
     if program.get("profile") != ROUTE_PROFILES[CLICKHOUSE]:
         return f"RAISE_ERROR('{message}')" in sql
     text: str = message.replace("\\", "\\\\").replace("'", "\\'")

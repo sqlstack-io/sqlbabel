@@ -33,7 +33,7 @@ pub const PROVEN_CLASSES: &[(&str, &str, &str)] = &[
     ("bigquery", "snowflake.divide", "ed6853ad0d405a08"),
     ("bigquery", "snowflake.divide", "f7be94fea2e97db9"),
     ("bigquery", "snowflake.multiply", "40c954a4aa99c3ed"),
-    ("bigquery", "snowflake.number_to_float", "44bb4c25f496cf00"),
+    ("bigquery", "snowflake.number_to_float", "64deda95fe81a964"),
     ("bigquery", "snowflake.subtract", "ed902b066840231f"),
     ("clickhouse", "snowflake.add", "334c7b79c134b40c"),
     ("clickhouse", "snowflake.divide", "45529ca54b6b4130"),

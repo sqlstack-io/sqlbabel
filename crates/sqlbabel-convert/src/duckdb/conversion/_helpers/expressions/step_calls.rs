@@ -215,7 +215,12 @@ pub(crate) fn bigquery_step_script(
     let mut types: Vec<&str> = Vec::with_capacity(operands.len());
     let mut bound = lowering.to_owned();
     for (k, (name, family)) in operands.iter().enumerate() {
-        types.push(column_type(family)?);
+        // NUMBER to FLOAT is defined over the full NUMBER domain, including 38 whole digits.
+        types.push(if float && number_family(family).is_some() {
+            "BIGNUMERIC"
+        } else {
+            column_type(family)?
+        });
         bound = bound.replace(&format!("{{{name}}}"), &operand_column(k, family));
     }
     for (k, message) in guards.iter().enumerate() {
