@@ -589,7 +589,7 @@ fn failed(message: Option<&str>, sql_type: &str) -> String {
 }
 
 /// Each distinct text of a closed input column maps to its own proven result.
-fn closed_table(key: &str, rows: &[(&str, String)], sql_type: &str) -> String {
+pub(super) fn closed_table(key: &str, rows: &[(&str, String)], sql_type: &str) -> String {
     let mut sql = format!("CASE WHEN `{key}` IS NULL THEN CAST(NULL AS {sql_type})");
     for (text, result) in rows {
         sql.push_str(&format!(
