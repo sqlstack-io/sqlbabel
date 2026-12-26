@@ -22,6 +22,7 @@ pub mod analyze_databricks_returning;
 #[cfg(feature = "databricks")]
 pub mod analyze_databricks_setup;
 pub mod analyze_effect;
+pub mod analyze_metric;
 pub mod analyze_project;
 pub mod analyze_snowflake;
 #[cfg(any(feature = "databricks", feature = "clickhouse"))]
