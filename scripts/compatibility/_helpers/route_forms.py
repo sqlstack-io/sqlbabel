@@ -6,12 +6,16 @@ from scripts.compatibility.constants import (
     CANDIDATE,
     EFFECT,
     EMPTY,
+    EMULATED,
     EXCLUDED,
     MATCH,
     MATCHING_ERROR,
     MET,
+    NATIVE,
     REJECTION,
     ROWS,
+    SPELLING_BLOCKS,
+    STEPPED,
     UNMEASURED,
 )
 from scripts.compatibility.exceptions import InputMismatch
@@ -19,7 +23,11 @@ from scripts.compatibility.types import Row
 
 
 def route_forms(
-    *, index: Row, cases: dict[str, Row], proven: frozenset[str] = frozenset()
+    *,
+    index: Row,
+    cases: dict[str, Row],
+    proven: frozenset[str] = frozenset(),
+    blocks: dict[str, str] | None = None,
 ) -> dict[str, Row]:
     required: dict[str, list[Row]] = defaultdict(list)
     refs: dict[str, set[str]] = defaultdict(set)
@@ -73,6 +81,7 @@ def route_forms(
             "missing_obligations": missing,
             "unmet_cases": gaps,
             "obligations": len(required[key]),
+            "credit": credit(linked=linked, cases=cases, blocks=blocks or {}),
             **({"unproven_steps": unproven} if unproven else {}),
         }
     return result
@@ -84,3 +93,19 @@ def unproven_steps(*, linked: set[str], cases: dict[str, Row], proven: frozenset
     for ref in linked:
         used.update(cases[ref].get("steps", ()))
     return sorted(used - proven)
+
+
+def credit(*, linked: set[str], cases: dict[str, Row], blocks: dict[str, str]) -> str:
+    """Whether the linked cases' non-spelling blocks are none, all their own steps', or not."""
+    emulated: bool = False
+    for ref in linked:
+        meaning: set[str] = set(cases[ref].get("blocks", ())) - SPELLING_BLOCKS
+        stepped: set[str] = {
+            blocks[name]
+            for step in cases[ref].get("steps", ())
+            if (name := step.split("(")[0]) in blocks
+        }
+        if meaning - stepped:
+            return EMULATED
+        emulated = emulated or bool(meaning)
+    return STEPPED if emulated else NATIVE
