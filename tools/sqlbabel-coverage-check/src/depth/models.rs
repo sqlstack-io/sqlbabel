@@ -1,5 +1,7 @@
 //! Nested constructs, the allowlist of known failures, and what one probe run found.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::check::models::LocalFailure;
@@ -43,6 +45,21 @@ pub struct ConstructResult {
     pub construct: String,
     /// The shallowest failing ladder depth and how it failed; none when every depth ends cleanly.
     pub failed_at: Option<(usize, LocalFailure)>,
+    /// The most bytes one analysis of an analysed construct allocated, over its ladder.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub allocated: Option<u64>,
+}
+
+/// `coverage/analysis-allocations.toml`: each analysed construct's peak allocation in one profile.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AllocationBudget {
+    /// The Cargo profile the peaks were recorded in; other profiles are not checked.
+    pub profile: String,
+    /// How many bytes a peak may move either way from its record.
+    pub margin_bytes: u64,
+    /// Each `parser construct` peak, in bytes.
+    pub peaks: BTreeMap<String, u64>,
 }
 
 /// A probe run held against the allowlist; the gate passes only when every list is empty.
@@ -54,4 +71,6 @@ pub struct DepthReport {
     pub stale: Vec<String>,
     /// Entries naming a construct the probe does not run, or naming one twice.
     pub problems: Vec<String>,
+    /// Analysed constructs whose peak allocation moved past the margin, or has no record.
+    pub allocations: Vec<String>,
 }

@@ -30,7 +30,7 @@ PYTHON_TYPED := scripts tests/unit/scripts python/src $(PYTHON_API_TESTS)
 PYTHON_TESTS := tests/unit/scripts $(PYTHON_API_TESTS)
 endif
 
-.PHONY: distribution-notices python-runtime-copy format rust-lint python-check fensu syntax-coverage website-figures website-figures-update website-examples depth-probe depth-probe-debug instruction-counts instruction-baseline gate-build engine-free bundled-extensions crate-pins dialect-builds generate-cases generated-cases dialect-rule-codes dialect-rule-codes-check generate-syntax-cases syntax-obligations syntax-cases dialect-cases dialect-validate check-postgres-hand-receipts corpus-rerecord corpus-verdicts corpus-verdicts-baseline generate-referee-cases referee-cases referee-pending translation-files translation-results help pending check-syntax record-syntax check-convert record-convert sql-sizes sql-size-baseline sql-benchmark check-ci check-merge test test-rust test-python python-build python-module python-api python-wheel verify-recorded verify-dialect verify-changed replay-scope test-crate check-pr-metadata evidence-clone evidence-refresh evidence-pin evidence-pin-check route-shards clutter-guard census-duckshop fuzz-smoke gate gate-parallel census duckshop-compiled duckshop-measure
+.PHONY: distribution-notices python-runtime-copy format rust-lint python-check fensu syntax-coverage website-figures website-figures-update website-examples depth-probe depth-probe-debug allocation-budget instruction-counts instruction-baseline gate-build engine-free bundled-extensions crate-pins dialect-builds generate-cases generated-cases dialect-rule-codes dialect-rule-codes-check generate-syntax-cases syntax-obligations syntax-cases dialect-cases dialect-validate check-postgres-hand-receipts corpus-rerecord corpus-verdicts corpus-verdicts-baseline generate-referee-cases referee-cases referee-pending translation-files translation-results help pending check-syntax record-syntax check-convert record-convert sql-sizes sql-size-baseline sql-benchmark check-ci check-merge test test-rust test-python python-build python-module python-api python-wheel verify-recorded verify-dialect verify-changed replay-scope test-crate check-pr-metadata evidence-clone evidence-refresh evidence-pin evidence-pin-check route-shards clutter-guard census-duckshop fuzz-smoke gate gate-parallel census duckshop-compiled duckshop-measure
 
 format:
 	cargo fmt --all
@@ -97,12 +97,16 @@ instruction-counts: gate-build
 
 # Records the counts instruction-counts checks, with the arch and rustc they hold for. Run it in the
 # change that moves them; a rust-toolchain.toml bump always does.
+# Record each analysed construct's peak allocation after a change moves it on purpose.
+allocation-budget: gate-build
+	$(GATE_DIR)/syntax-coverage depth-probe --profile $(GATE_PROFILE) --update-allocations
+
 instruction-baseline: gate-build
 	$(GATE_DIR)/syntax-coverage instruction-counts --update
 
 # The same probe on a debug build, whose larger frames fail at shallower depths; not in check-ci.
 depth-probe-debug:
-	cargo build --locked -p sqlbabel-coverage-check --bin syntax-coverage
+	cargo build --locked -p sqlbabel-coverage-check --bin syntax-coverage --bin analysis-worker
 	$(or $(CARGO_TARGET_DIR),target)/debug/syntax-coverage depth-probe --profile dev
 
 # $(call evidence_root,<dialect>): the snapshot of the commit evidence.toml pins for that dialect,

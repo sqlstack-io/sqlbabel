@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use clap::ValueEnum;
 use serde_json::{Value, json};
+use stats_alloc::{INSTRUMENTED_SYSTEM, Region};
 
 use crate::check::main::check_coverage::check_coverage;
 use crate::check::main::validation_problems::validation_problems;
@@ -684,7 +685,7 @@ fn on_thread(
     })
 }
 
-/// Reads one JSON string of SQL per line and prints the local verdict on each, flushed.
+/// Reads one JSON string of SQL per line and prints the local verdict on each, flushed, with analyses' allocations.
 pub(crate) fn parse_worker(
     parser: LocalParser,
     thread_stack: Option<usize>,
@@ -699,11 +700,16 @@ pub(crate) fn parse_worker(
     for line in std::io::stdin().lock().lines() {
         let line: String = line.map_err(|_| ExitCode::FAILURE)?;
         let sql: String = serde_json::from_str(&line).map_err(|_| ExitCode::FAILURE)?;
+        let region = Region::new(&INSTRUMENTED_SYSTEM);
         let verdict: LocalVerdict = match thread_stack {
             None => verdict_of(&sql),
             Some(bytes) => on_thread(bytes, verdict_of, &sql)?,
         };
-        let verdict: String = serde_json::to_string(&verdict).map_err(|_| ExitCode::FAILURE)?;
+        let allocated: usize = region.change().bytes_allocated;
+        let mut verdict: Value = serde_json::to_value(&verdict).map_err(|_| ExitCode::FAILURE)?;
+        if let (true, Some(fields)) = (analyse, verdict.as_object_mut()) {
+            fields.insert("allocated".to_owned(), allocated.into());
+        }
         let mut out = stdout.lock();
         writeln!(out, "{verdict}")
             .and_then(|()| out.flush())
