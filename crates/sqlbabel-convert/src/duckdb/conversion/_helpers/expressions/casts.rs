@@ -275,7 +275,7 @@ pub(crate) fn converted(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     if wide_whole(target) {
-        if site.log.step_calls() && value.data_type == target {
+        if site.options.steps && value.data_type == target {
             return Ok(value);
         }
         let whole = match &value.constant {
