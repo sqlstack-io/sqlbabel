@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::expressions::aggregates::holds_aggregate;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
 use crate::duckdb::conversion::_helpers::expressions::lists::{
     Rows, list_element, list_type, unless_null,
@@ -75,6 +76,12 @@ fn applied(
     apply: Apply,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
+    if site.options.steps && holds_aggregate(items) {
+        return Err(refused_function(
+            name,
+            "BigQuery cannot aggregate the input inside a lambda's UNNEST".to_owned(),
+        ));
+    }
     let column = items.get("column").is_some();
     let items = expression(items, site)?;
     let Some(("lambda", lambda)) = node_kind(function) else {

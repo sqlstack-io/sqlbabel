@@ -253,10 +253,19 @@ jobs:
       # Open-input credit is the headline: it holds for any input rows. Any mismatch fails the job.
       - name: Report each writer's route credit
         run: make route-credit
+      - name: Archive per-case route credit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: route-credit-cases
+          path: target/route-cases-*.jsonl
+          if-no-files-found: error
       # Only the table goes on the run's summary page; the full log exceeds the page's size limit.
       - name: Put the route credit table on the summary page
         if: always()
-        run: test ! -f target/route-credit.md || cat target/route-credit.md >> "${GITHUB_STEP_SUMMARY}"
+        run: |
+          test ! -f target/route-credit.md || cat target/route-credit.md >> "${GITHUB_STEP_SUMMARY}"
+          echo 'Per-case results: download the `route-credit-cases` artifact. Count distinct credited forms by writer, input and mode.' >> "${GITHUB_STEP_SUMMARY}"
 
   verify:
     name: Verify

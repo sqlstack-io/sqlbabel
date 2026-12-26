@@ -42,3 +42,32 @@ pub(crate) fn operand_values(precision: u8, scale: u8) -> Vec<String> {
     }
     values
 }
+
+/// The NUMBER(precision, scale) values exactly halfway between two doubles, (2^53 + 1)·2^-k and (2^53 + 3)·2^-k for the least and the greatest k ≤ scale that fit, each also negated: where rounding to the nearest double ties, so a cast that rounds twice, or not to even, gives another double. Empty when no such value fits.
+pub(crate) fn double_ties(precision: u8, scale: u8) -> Vec<String> {
+    let limit = 10_u128.pow(u32::from(precision));
+    let units = |odd: u128, k: u8| {
+        odd.checked_mul(5_u128.checked_pow(u32::from(k))?)?
+            .checked_mul(10_u128.checked_pow(u32::from(scale - k))?)
+            .filter(|units| *units < limit)
+    };
+    let below = 1_u128 << 53;
+    let fitting: Vec<u8> = (0..=scale)
+        .filter(|&k| units(below + 1, k).is_some())
+        .collect();
+    let mut values: Vec<String> = Vec::new();
+    for k in [fitting.first(), fitting.last()].into_iter().flatten() {
+        for odd in [below + 1, below + 3] {
+            let Some(units) = units(odd, *k) else {
+                continue;
+            };
+            for minus in [false, true] {
+                let text = number_text(units, minus, scale);
+                if !values.contains(&text) {
+                    values.push(text);
+                }
+            }
+        }
+    }
+    values
+}

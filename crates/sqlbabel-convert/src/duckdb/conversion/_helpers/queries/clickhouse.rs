@@ -970,7 +970,7 @@ fn call(
         return Err(unsupported(&name));
     }
     if name == STEP_CALL && log.step_calls() {
-        return step_call(list(call, "args"), input, log);
+        return step_call(list(call, "args"), None, input, log);
     }
     let name = ungraphemed(name, list(call, "args").first(), input, log)?;
     if let Some(converted) = struct_search(&name, list(call, "args"), input, log) {

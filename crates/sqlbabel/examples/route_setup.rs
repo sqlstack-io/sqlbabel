@@ -1,4 +1,4 @@
-//! Check the same closed temporary inputs as the Databricks evidence writer, or with `clickhouse`, the ClickHouse programs of cases whose reader placed step calls or whose setup builds a closed input. With `--open-input`, the writers read nothing of those closed inputs.
+//! Emit stepped programs for Databricks, ClickHouse and BigQuery, and closed setups for Databricks and ClickHouse. With `--open-input`, writers read nothing of those closed inputs.
 
 use std::error::Error;
 use std::io::{self, BufRead, Write};
@@ -91,13 +91,13 @@ fn stepped(sql: &str) -> Result<Converted, Refusal> {
     analyze_project(sql, &serde_json::Map::new(), (Dialect::Databricks, options))
 }
 
-/// The ClickHouse program of a case whose reader placed step calls ClickHouse lowers, when its setup is at most the helpers its SQL calls, which the lowered calls replace.
-fn clickhouse_link(row: &Value) -> Option<Value> {
+/// The `target` program of a case whose reader placed step calls the target lowers, when its setup is at most the helpers its SQL calls, which the lowered calls replace.
+fn target_link(row: &Value, (target, dialect, profile): (&str, Dialect, &str)) -> Option<Value> {
     let source = &row["conversion"];
     if !row["effect"].is_null() || !source["python"].is_null() || row["overrides"] != json!([]) {
         return None;
     }
-    let sql = source["step_sql"]["clickhouse"].as_str()?;
+    let sql = source["step_sql"][target].as_str()?;
     let setup = source["setup"].as_array()?;
     let registered = setup.iter().any(|s| s == CREATE_HELPER_SCHEMA)
         && *setup == helper_statements(&[source["sql"].as_str()?]);
@@ -108,15 +108,14 @@ fn clickhouse_link(row: &Value) -> Option<Value> {
         steps: true,
         ..DuckdbOptions::default()
     };
-    let program =
-        analyze_project(sql, &serde_json::Map::new(), (Dialect::ClickHouse, options)).ok()?;
+    let program = analyze_project(sql, &serde_json::Map::new(), (dialect, options)).ok()?;
     if !program.setup.is_empty() || program.warning.is_some() {
         return None;
     }
     let mut link = json!({
         "mode": row["mode"], "ref": row["ref"], "sql": program.sql,
         "setup": program.setup, "provenance": program.provenance,
-        "profile": "clickhouse-utc-v1",
+        "profile": profile,
     });
     if registered {
         link["registered_setup"] = source["setup"].clone();
@@ -189,20 +188,34 @@ fn step_link(row: &Value) -> Option<Value> {
 
 fn main() -> Result<(), Box<dyn Error>> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    let clickhouse = arguments.iter().any(|argument| argument == "clickhouse");
+    let target = arguments
+        .iter()
+        .find(|arg| *arg != "--open-input")
+        .map(String::as_str);
     match arguments.iter().any(|argument| argument == "--open-input") {
-        true => open_input(|| programs(clickhouse)),
-        false => programs(clickhouse),
+        true => open_input(|| programs(target)),
+        false => programs(target),
     }
 }
 
-/// Writes the program of each reader row on standard input that has one, ClickHouse's when `clickhouse`.
-fn programs(clickhouse: bool) -> Result<(), Box<dyn Error>> {
+/// Writes each reader row's program for the requested writer, defaulting to Databricks.
+fn programs(target: Option<&str>) -> Result<(), Box<dyn Error>> {
     let mut out = io::BufWriter::new(io::stdout().lock());
     for line in io::stdin().lock().lines() {
         let row: Value = serde_json::from_str(&line?)?;
-        if clickhouse {
-            if let Some(link) = clickhouse_link(&row).or_else(|| clickhouse_closed(&row)) {
+        let link = match target {
+            Some("clickhouse") => target_link(
+                &row,
+                ("clickhouse", Dialect::ClickHouse, "clickhouse-utc-v1"),
+            )
+            .or_else(|| clickhouse_closed(&row)),
+            Some("bigquery") => {
+                target_link(&row, ("bigquery", Dialect::BigQuery, "bigquery-default-v1"))
+            }
+            _ => None,
+        };
+        if target.is_some() {
+            if let Some(link) = link {
                 writeln!(out, "{link}")?;
             }
             continue;

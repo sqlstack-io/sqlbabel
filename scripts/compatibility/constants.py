@@ -232,6 +232,12 @@ CASE_REFUSALS: dict[str, str] = {
     "sf.functions.hll-import.hll-import-over": WINDOW_ERROR,
 }
 BIGQUERY: str = "bigquery"
+PAIR_CONTROL: str = "pair_control"
+WRITER_BINARY: str = "binary_sha256"
+PAIR_NOTICES: tuple[tuple[set[str], set[str]], ...] = (
+    ({"correlation_range"}, {"float_raise", "float_sum_order", "zero_sign_ties"}),
+    ({"float_sum_order"}, {"float_raise"}),
+)
 CLICKHOUSE_FLOAT: str = "Float64"
 SIGNED_NAN: str = "-nan"
 NAN_TEXT: str = "nan"
@@ -245,6 +251,8 @@ GROUPED_PATH: str = "/grouped/"
 ERROR: str = "error"
 REFUSAL: str = "refusal"
 ALLOWED: str = "allowed"
+PRECISION_ONLY: str = "values_equal_different_precision_scale"
+NUMERIC_RESULT_PRECISION: str = "numeric_result_precision"
 DATABRICKS: str = "databricks"
 CLICKHOUSE: str = "clickhouse"
 THROW_IF: str = "throwIf("
@@ -272,7 +280,7 @@ CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "3d9de64ae51948f7ccc453a84cf17ae93f511e5ae00323d43f8927be78480eba"
+ROUTE_REPLAY: str = "ab253a57c8311a55bdce97dda74b9bf7e02c2006f93abf0863fa12e6f5cdb1e7"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"

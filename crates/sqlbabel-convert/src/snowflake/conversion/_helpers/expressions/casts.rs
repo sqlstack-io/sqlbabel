@@ -18,6 +18,7 @@ use sqlbabel_blocks::floats::main::float_to_decimal::float_to_decimal;
 use sqlbabel_blocks::floats::main::float_to_text::float_to_text;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
+use sqlbabel_blocks::steps::main::marked_as::marked_as;
 use sqlbabel_blocks::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
 use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
 use sqlbabel_blocks::temporal::main::utc_to_zone::utc_to_zone;
@@ -946,7 +947,18 @@ fn strict_cast(
             let _rule = cast_rule(CAST_SAME_TYPE, log);
             cast(&operand.sql, to, log)
         }
-        (SnowflakeType::Number { .. }, SnowflakeType::Number { .. } | SnowflakeType::Float)
+        (SnowflakeType::Number { .. }, SnowflakeType::Float) => {
+            let _rule = cast_rule(CAST_NUMERIC, log);
+            let sql = cast(&operand.sql, to, log)?;
+            Ok(marked_as(
+                "snowflake.number_to_float",
+                (&[operand.sql.as_str()], &[from]),
+                &sql,
+                log,
+            )
+            .unwrap_or(sql))
+        }
+        (SnowflakeType::Number { .. }, SnowflakeType::Number { .. })
         | (SnowflakeType::Float, SnowflakeType::Number { scale: 0, .. }) => {
             let _rule = cast_rule(CAST_NUMERIC, log);
             cast(&operand.sql, to, log)
