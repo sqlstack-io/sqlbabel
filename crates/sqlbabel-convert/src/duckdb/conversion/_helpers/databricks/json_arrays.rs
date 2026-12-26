@@ -428,6 +428,110 @@ pub(super) fn repeated_size(
     ))
 }
 
+/// The closed JSON array column the reader's ARRAY_CAT reads after `left`, whose node is at the JSON pointer `at` and written as `s` in `left`, with the whole expression the reader's `wrap` of that ARRAY_CAT: the column and its array texts, each as Databricks writes it.
+fn cat_before_column<'a>(
+    expr: &Value,
+    (at, left, wrap): (&str, &str, fn(&str) -> String),
+    input: &'a DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<(String, &'a [String]), Refusal> {
+    let (relation, _) = input.relation.as_ref().ok_or_else(invalid)?;
+    let raised = expr.to_string();
+    let (_, tagged) = raised.split_once("sqlbabel:100098#").ok_or_else(invalid)?;
+    let id = tagged.get(..12).ok_or_else(invalid)?;
+    let (cat, ids) = identify_raises(&json_array_cat((left, "b"), log));
+    let [placeholder] = ids.as_slice() else {
+        return Err(invalid());
+    };
+    let expected = wrap(&cat.replace(placeholder.as_str(), id));
+    for (key, values) in &input.text_values {
+        let col = format!(r#""{relation}"."{key}""#);
+        let read = |node: &Value| {
+            site(node)
+                .is_some_and(|tag| matches_formula(node, &checked(tag, &col)).unwrap_or(false))
+        };
+        let Some(right) = find(expr, String::new(), &read) else {
+            continue;
+        };
+        let mut shape = expr.clone();
+        *shape.pointer_mut(at).ok_or_else(invalid)? = formula("s")?;
+        *shape.pointer_mut(&right).ok_or_else(invalid)? = formula("b")?;
+        if !matches_formula(&shape, &expected)?
+            || !input.columns.contains(&(key.clone(), DuckdbType::Varchar))
+            || !values.iter().all(|v| written_json(v) && v.starts_with('['))
+        {
+            return Err(invalid());
+        }
+        return Ok((format!("`{relation}`.`{key}`"), values.as_slice()));
+    }
+    Err(invalid())
+}
+
+fn size_of(array: &str) -> String {
+    format!(
+        "list_transform([{array}], lambda a: (CASE WHEN json_type(a) = 'ARRAY' THEN CAST(json_array_length(a) AS DECIMAL(9,0)) END))[1]"
+    )
+}
+
+/// ARRAY_PREPEND of one element to a closed JSON array column: the element's undefined raise comes before the array's NULL check, as the reader evaluates both arguments first.
+pub(super) fn prepended(
+    expr: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let at = find(expr, String::new(), &is_single).ok_or_else(invalid)?;
+    let (id, text, undefined) = single(expr.pointer(&at).ok_or_else(invalid)?, input, log)?;
+    let (x, values) = cat_before_column(expr, (&at, "s", str::to_owned), input, log)?;
+    let mut cases = format!(
+        "CASE WHEN {undefined} THEN {} WHEN {x} IS NULL THEN NULL",
+        undefined_raise(&id)
+    );
+    for v in values {
+        let rest = &v[1..v.len() - 1];
+        let joined = if rest.is_empty() {
+            format!("CONCAT('[', {text}, ']')")
+        } else {
+            format!(
+                "CONCAT('[', {text}, {})",
+                string_literal(&format!(",{rest}]"))
+            )
+        };
+        cases.push_str(&format!(" WHEN {x} = {} THEN {joined}", string_literal(v)));
+    }
+    Ok(format!("{cases} END"))
+}
+
+/// ARRAY_SIZE of ARRAY_PREPEND of one element to a closed JSON array column: one more than the array's size, since the element counts even when undefined.
+pub(super) fn prepended_size(
+    expr: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let counted = |node: &Value| {
+        scalar(&node["function"]).is_ok_and(|(op, args)| {
+            op == TO_JSON
+                && matches!(args, [one] if one["array"]["expressions"].as_array().is_some_and(|e| e.len() == 1))
+        })
+    };
+    let wrap = find(expr, String::new(), &counted).ok_or_else(invalid)?;
+    let item_at = format!("{wrap}/function/args/0/array/expressions/0/cast/this");
+    element(expr.pointer(&item_at).ok_or_else(invalid)?, input, log)?;
+    let left = "CAST(to_json([CAST(s AS JSON)]) AS JSON)";
+    let (x, values) = cat_before_column(expr, (&item_at, left, size_of), input, log)?;
+    let mut cases = format!("CASE {x}");
+    for v in values {
+        let items = serde_json::from_str::<Vec<Value>>(v)
+            .map_err(|_| invalid())?
+            .len();
+        cases.push_str(&format!(
+            " WHEN {} THEN CAST({} AS DECIMAL(9,0))",
+            string_literal(v),
+            items + 1
+        ));
+    }
+    Ok(format!("{cases} END"))
+}
+
 /// Keep each value as JSON text. A common array element type would coerce mixed scalars.
 pub(super) fn appended(expr: &Value, input: &DatabricksInput) -> Result<String, Refusal> {
     let (relation, _) = input.relation.as_ref().ok_or_else(invalid)?;

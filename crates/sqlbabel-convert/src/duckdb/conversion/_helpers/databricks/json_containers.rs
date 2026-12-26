@@ -11,7 +11,8 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, string_literal};
 use crate::duckdb::conversion::_helpers::databricks::json_arrays::{
-    appended, array_projection, constructed, repeated, repeated_size, singleton,
+    appended, array_projection, constructed, prepended, prepended_size, repeated, repeated_size,
+    singleton,
 };
 use crate::duckdb::conversion::_helpers::databricks::json_types::{site, supported};
 use crate::duckdb::conversion::_helpers::databricks::map_cat::map_cat;
@@ -205,7 +206,7 @@ pub(super) fn checked_container(
 ) -> Result<(String, DuckdbType), Refusal> {
     let (relation, _) = input.relation.as_ref().ok_or_else(invalid)?;
     let columns = &input.text_values;
-    if let Ok(sql) = repeated_size(expr, input, log) {
+    if let Ok(sql) = repeated_size(expr, input, log).or_else(|_| prepended_size(expr, input, log)) {
         let ty = DuckdbType::Decimal {
             precision: 9,
             scale: 0,
@@ -217,6 +218,7 @@ pub(super) fn checked_container(
         .or_else(|_| singleton(expr, input))
         .or_else(|_| constructed(expr, input, log))
         .or_else(|_| repeated(expr, input, log))
+        .or_else(|_| prepended(expr, input, log))
     {
         return Ok((sql, DuckdbType::Json));
     }

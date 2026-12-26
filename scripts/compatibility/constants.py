@@ -431,6 +431,12 @@ BASE64_LITERAL_SITE: str = (
     r"regexp_full_match\(base64_text, '([^']*)'\) THEN hex\(from_base64\(base64_text\)\) END\)"
     r"\[1\], CAST\(CAST\(CAST\('sqlbabel:100114#([a-f0-9]{12}): "
 )
+LITERAL_SINGLETON_SITE: str = (
+    r"list_transform\(\[\[CAST\((?:to_json\('(?:[^']|'')*'\)|json\(CAST\(CAST\(-?\d+ AS "
+    r"DECIMAL\(\d+,0\)\) AS VARCHAR\)\)) AS JSON\)\]\], lambda a: \(CASE WHEN len\(list_filter\(a, "
+    r"lambda e: e IS NULL\)\) > 0 THEN CAST\(CAST\(CAST\('json_fidelity#([a-f0-9]{12}): an array "
+    r"element Snowflake keeps as undefined' "
+)
 ADDRESS_HEAD: str = "list_transform([row(lower("
 ADDRESS_ROW: str = (
     r"""\[row\(lower\((?:'((?:[^'\\]|'')*)'|"INPUT"\."(\w+)")\), """
