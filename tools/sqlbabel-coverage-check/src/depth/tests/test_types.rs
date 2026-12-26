@@ -37,3 +37,10 @@ pub(crate) struct AnalysisTestCase {
     pub(crate) sql: fn() -> String,
     pub(crate) expected_verdict: LocalVerdict,
 }
+
+/// Measured `parser construct` peaks, and the start of each problem the comparison must report.
+pub(crate) struct AllocationsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) measured: Vec<(&'static str, u64)>,
+    pub(crate) expected_problems: Vec<&'static str>,
+}

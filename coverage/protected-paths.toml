@@ -9,6 +9,7 @@ paths = [
   "coverage/sql-size/allowances.toml",
   "coverage/instruction-counts.toml",
   "coverage/deep-nesting.toml",
+  "coverage/analysis-allocations.toml",
   "crates/sqlbabel-policy/policy*.toml",
   "fensu.toml",
   "evidence.toml",

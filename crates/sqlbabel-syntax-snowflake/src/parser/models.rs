@@ -451,7 +451,7 @@ pub(crate) struct Parser {
     /// Prior results available as relations in the current Snowflake flow step.
     pub(crate) flow_results: usize,
     pub(crate) recursion: Arc<ParserRecursion>,
-    /// SQLBabel: faithful calls parsed so far, by argument start token, with the token after them.
+    /// SQLBabel: faithful calls awaiting the enclosing call's reparse, by argument start token, with the token after them.
     pub(crate) faithful_calls: HashMap<usize, (Expression, usize)>,
     /// SQLBabel: trailing commas a list's grammar admits, by token, so a statement may end in one of them.
     pub(crate) admitted_trailing_commas: HashSet<usize>,

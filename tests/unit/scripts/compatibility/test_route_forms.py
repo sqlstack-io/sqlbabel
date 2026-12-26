@@ -21,6 +21,7 @@ from scripts.compatibility._helpers.route_rows import (
     _cell,
     _reviews,
     _same_engine_or_replayed,
+    _snapshot,
     _text_parse_sites,
     closed_sites,
     compare_rows,
@@ -58,6 +59,7 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteRaiseTestCase,
     RouteReplayTestCase,
     RouteShapeTestCase,
+    RouteSnapshotTestCase,
     RouteSortedKeysTestCase,
     RouteSourceTestCase,
     RouteSteppedGuardTestCase,
@@ -944,6 +946,15 @@ def test_given_singleton_text_when_closing_sites_then_require_the_exact_path(
         RouteCellTestCase("zip", "ARRAY", '[{ "$1": true }]', '[{"$1":true}]', True),
         RouteCellTestCase("zip boolean", "ARRAY", '[{"$1":true}]', '[{"$1":1}]', False),
         RouteCellTestCase("zip object", "ARRAY", '[{"$1":1}]', '[[["$1","int",1]]]', False),
+        RouteCellTestCase(
+            "exponent layout",
+            "ARRAY",
+            "[3.000000e+00, -4.5]",
+            "[3.000000000000000e+00,-4.5e0]",
+            True,
+        ),
+        RouteCellTestCase("exponent value", "ARRAY", "[3.5e+00]", "[3.25e+00]", False),
+        RouteCellTestCase("float is not integer", "ARRAY", "[3.0]", "[3]", False),
         RouteCellTestCase("map entries", "ARRAY", ENTRIES, ENTRIES, True),
         RouteCellTestCase("entry value", "ARRAY", ENTRIES, ENTRIES.replace("1", "2"), False),
         RouteCellTestCase(
@@ -1485,6 +1496,71 @@ def test_given_a_stepped_guard_when_composing_then_only_a_proven_raised_guard_cl
         proven=frozenset({"snowflake.array_contains"}),
     )
     assert tags == test_case.expected_tags
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteSnapshotTestCase("same format", ("csv_in", "CSV", "|", "0", None), True),
+        RouteSnapshotTestCase("other header count", ("csv_in", "CSV", "|", "1", None), False),
+        RouteSnapshotTestCase("other delimiter", ("csv_in", "CSV", ",", "0", None), False),
+        RouteSnapshotTestCase("header count as text", ("csv_in", "CSV", "|", "0.5", None), False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_file_format_catalogue_when_snapshotting_then_compare_text_and_numeric_fields(
+    test_case: RouteSnapshotTestCase, tmp_path: Path
+) -> None:
+    table: pa.Table = pa.table(
+        {
+            "NAME": ["csv_in"],
+            "FILE_FORMAT_TYPE": ["CSV"],
+            "FIELD_DELIMITER": ["|"],
+            "SKIP_HEADER": pa.array([0], type=pa.decimal128(38, 0)),
+            "COMMENT": pa.array([None], type=pa.string()),
+        }
+    )
+    with pa.ipc.new_file(str(tmp_path / "case.arrow"), table.schema) as writer:
+        writer.write_table(table)
+    text: Row = {"type_name": "TEXT"}
+    number: Row = {"type_name": "FIXED", "precision": 38, "scale": 0}
+    source: Row = {
+        "arrow_sha256": digest((tmp_path / "case.arrow").read_bytes()),
+        "row_count": 1,
+        "columns": [
+            {"name": "NAME", **text},
+            {"name": "FILE_FORMAT_TYPE", **text},
+            {"name": "FIELD_DELIMITER", **text},
+            {"name": "SKIP_HEADER", **number},
+            {"name": "COMMENT", **text},
+        ],
+    }
+    string: Row = {"type_text": "STRING"}
+    decimal: Row = {"type_text": "DECIMAL(38,0)", "type_precision": 38, "type_scale": 0}
+    target: Row = {
+        "columns": [
+            {"name": "NAME", **string},
+            {"name": "FILE_FORMAT_TYPE", **string},
+            {"name": "FIELD_DELIMITER", **string},
+            {"name": "SKIP_HEADER", **decimal},
+            {"name": "COMMENT", **string},
+        ],
+        "row_count": 1,
+        "rows": [list(test_case.target_row)],
+    }
+    with duckdb.connect() as connection:
+        cursor: duckdb.DuckDBPyConnection = connection.execute(
+            "SELECT 'csv_in' AS name, 'CSV' AS file_format_type, '|' AS field_delimiter, "
+            "CAST(0 AS DECIMAL(38,0)) AS skip_header, CAST(NULL AS VARCHAR) AS comment"
+        )
+        matched: bool = _snapshot(
+            cursor=cursor,
+            data=(tmp_path / "case.arrow").read_bytes(),
+            source=source,
+            target=target,
+            catalogue="file_formats",
+        )
+    assert matched is test_case.expected_match
 
 
 @pytest.mark.parametrize(

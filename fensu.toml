@@ -66,6 +66,13 @@ rule = "FPRSL306"
 path = "crates/sqlbabel-diagnostics/Cargo.toml"
 reason = "crates.io needs a dev-dependency published first, and sqlbabel-syntax-snowflake and sqlbabel-parse depend on this crate, so packaging needs them path-only: cargo publish then drops them"
 
+# A global allocator applies to the binary that declares it, so the depth probe's counting worker
+# declares its own; syntax-coverage keeps the system allocator, whose instruction counts are guarded.
+[[targets.rust.rule_exceptions]]
+rule = "FPRSR701"
+path = "tools/sqlbabel-coverage-check/src/bin/analysis-worker.rs"
+reason = "declares the counting global allocator, which must sit in the binary it counts"
+
 [[targets.rust.rule_exceptions]]
 rule = "FPRSL105"
 path = "crates/sqlbabel-convert/src/duckdb/analysis/main/analyze_catalogue_effect.rs"

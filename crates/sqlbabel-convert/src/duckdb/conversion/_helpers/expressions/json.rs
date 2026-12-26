@@ -300,6 +300,7 @@ pub(crate) fn json_read(
             data_type,
         ));
     }
+    let guard = conflation_guard(&x.sql, &path);
     let path = string_literal(&path);
     let document = match x.constant {
         Some(_) => x.sql.clone(),
@@ -345,8 +346,9 @@ pub(crate) fn json_read(
             error = string_literal(JSON_SURROGATE_ERROR),
         ),
     };
+    let sql = guarded(guard.as_deref(), sql);
     Ok(Emitted {
-        json_read: Some((sql.clone(), query)),
+        json_read: Some((sql.clone(), guarded(guard.as_deref(), query))),
         ..computed(sql, data_type, true)
     })
 }
@@ -428,19 +430,22 @@ fn typed(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusa
         _ => return Err(arity(name, args.len())),
     };
     let (x, path) = match document_at(name, x, path, site)? {
-        Document::At(x, path) => (*x, string_literal(&path)),
+        Document::At(x, path) => (*x, path),
         Document::Null => return Ok(constant(Constant::Null, DuckdbType::Varchar)),
         Document::DuckdbOnly => return Ok(unparsed(DuckdbType::Varchar)),
     };
+    let guard = conflation_guard(&x.sql, &path);
+    let path = string_literal(&path);
     let value = queried(&parsed(&x.sql), &path);
     let written = format!("JSON_QUERY({}, {path})", x.sql);
+    let sql = format!(
+        "CASE JSON_TYPE({value}) WHEN 'number' THEN CASE WHEN REGEXP_CONTAINS({written}, r'[.eE]') THEN 'DOUBLE' \
+         WHEN STARTS_WITH({written}, '-') THEN IF(SAFE_CAST({written} AS INT64) IS NULL, 'DOUBLE', 'BIGINT') \
+         WHEN SAFE_CAST({written} AS BIGNUMERIC) <= {UBIGINT_MAX} THEN 'UBIGINT' ELSE 'DOUBLE' END \
+         WHEN 'string' THEN 'VARCHAR' ELSE UPPER(JSON_TYPE({value})) END"
+    );
     Ok(computed(
-        format!(
-            "CASE JSON_TYPE({value}) WHEN 'number' THEN CASE WHEN REGEXP_CONTAINS({written}, r'[.eE]') THEN 'DOUBLE' \
-             WHEN STARTS_WITH({written}, '-') THEN IF(SAFE_CAST({written} AS INT64) IS NULL, 'DOUBLE', 'BIGINT') \
-             WHEN SAFE_CAST({written} AS BIGNUMERIC) <= {UBIGINT_MAX} THEN 'UBIGINT' ELSE 'DOUBLE' END \
-             WHEN 'string' THEN 'VARCHAR' ELSE UPPER(JSON_TYPE({value})) END"
-        ),
+        guarded(guard.as_deref(), sql),
         DuckdbType::Varchar,
         true,
     ))
@@ -452,11 +457,17 @@ fn exists(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refus
         return Err(arity(name, args.len()));
     };
     let (x, path) = match document_at(name, x, Some(path), site)? {
-        Document::At(x, path) => (*x, string_literal(&path)),
+        Document::At(x, path) => (*x, path),
         Document::Null => return Ok(constant(Constant::Null, DuckdbType::Boolean)),
         Document::DuckdbOnly => return Ok(unparsed(DuckdbType::Boolean)),
     };
+    let guard = conflation_guard(&x.sql, &path);
+    let path = string_literal(&path);
     let found = format!("{} IS NOT NULL", queried(&parsed(&x.sql), &path));
+    let found = match guard {
+        Some(guard) => format!("IFNULL({guard}, FALSE) AND {found}"),
+        None => found,
+    };
     let sql = match x.constant {
         Some(_) => found,
         None => format!("IF({} IS NULL, NULL, {found})", x.sql),
@@ -473,16 +484,15 @@ fn array_length(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted,
     };
     let unsigned = DuckdbType::Unsigned { bits: 64 };
     let (x, path) = match document_at(name, x, path, site)? {
-        Document::At(x, path) => (*x, string_literal(&path)),
+        Document::At(x, path) => (*x, path),
         Document::Null => return Ok(constant(Constant::Null, unsigned)),
         Document::DuckdbOnly => return Ok(unparsed(unsigned)),
     };
-    let value = queried(&parsed(&x.sql), &path);
-    Ok(computed(
-        format!("IFNULL(ARRAY_LENGTH(JSON_QUERY_ARRAY({value})), IF({value} IS NULL, NULL, 0))"),
-        unsigned,
-        true,
-    ))
+    let guard = conflation_guard(&x.sql, &path);
+    let value = queried(&parsed(&x.sql), &string_literal(&path));
+    let sql =
+        format!("IFNULL(ARRAY_LENGTH(JSON_QUERY_ARRAY({value})), IF({value} IS NULL, NULL, 0))");
+    Ok(computed(guarded(guard.as_deref(), sql), unsigned, true))
 }
 
 /// `json_valid(text)`: whether DuckDB reads the text as JSON; it raises where only DuckDB's parser does.
@@ -621,6 +631,50 @@ fn key(name: &str) -> String {
     match !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
         true => name.to_owned(),
         false => format!("\"{name}\""),
+    }
+}
+
+/// Where BigQuery's `path` would read an object member as an array item or the reverse: each `[n]` step must meet an array and each all-digit key an object, as DuckDB requires; `None` when no step can be misread.
+fn conflation_guard(x: &str, path: &str) -> Option<String> {
+    let mut checks: Vec<String> = Vec::new();
+    let mut rest = path.strip_prefix('$')?;
+    let mut prefix = String::from("$");
+    while !rest.is_empty() {
+        let (step, after, kind) = if let Some(after) = rest.strip_prefix(".\"") {
+            let end = after.find('"')? + 3;
+            let key = &rest[2..end - 1];
+            (&rest[..end], &rest[end..], digits(key).then_some("object"))
+        } else if let Some(after) = rest.strip_prefix('.') {
+            let end = after.find(['.', '[']).unwrap_or(after.len()) + 1;
+            (
+                &rest[..end],
+                &rest[end..],
+                digits(&rest[1..end]).then_some("object"),
+            )
+        } else {
+            let end = rest.find(']')? + 1;
+            (&rest[..end], &rest[end..], Some("array"))
+        };
+        if let Some(kind) = kind {
+            let parent = queried(&parsed(x), &string_literal(&prefix));
+            checks.push(format!("JSON_TYPE({parent}) = '{kind}'"));
+        }
+        prefix.push_str(step);
+        rest = after;
+    }
+    (!checks.is_empty()).then(|| checks.join(" AND "))
+}
+
+/// Whether `key` is all ASCII digits, a key BigQuery also reads as an array index.
+fn digits(key: &str) -> bool {
+    !key.is_empty() && key.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+/// `sql` where `guard` holds, NULL otherwise.
+fn guarded(guard: Option<&str>, sql: String) -> String {
+    match guard {
+        Some(guard) => format!("IF({guard}, {sql}, NULL)"),
+        None => sql,
     }
 }
 
