@@ -78,12 +78,12 @@ fn dominant() -> String {
     )
 }
 
-/// The gap between the positive finite double `a` and the next double toward zero; `SAFE.POW` keeps 2^1024 from raising.
+/// The gap between the positive finite double `a` and the next double toward zero. LOG rounds up to 1024 at the largest double; no finite exponent exceeds 1023.
 fn gap(a: &str) -> String {
     format!(
         "IF({a} <= {SMALLEST_NORMAL}, {SUBNORMAL_STEP}, \
          (SELECT POW(2, e - 52) * IF({a} = POW(2, e), 0.5, 1) \
          FROM (SELECT e0 - IF(SAFE.POW(2, e0) > {a}, 1, 0) + IF(SAFE.POW(2, e0 + 1) <= {a}, 1, 0) AS e \
-         FROM (SELECT FLOOR(SAFE.LOG({a}, 2)) AS e0))))"
+         FROM (SELECT LEAST(1023, FLOOR(SAFE.LOG({a}, 2))) AS e0))))"
     )
 }

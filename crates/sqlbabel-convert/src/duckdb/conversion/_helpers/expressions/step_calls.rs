@@ -29,10 +29,10 @@ use sqlbabel_blocks::steps::models::FloatSpelling;
 /// The name BigQuery's step proofs and storage widths go by.
 const BIGQUERY_WRITER: &str = "bigquery";
 
-/// How BigQuery spells the exact text of a FLOAT64.
+/// BigQuery raises on 2^1024. Start at most at 1022 so the prover can test the next power and recover exponent 1023 without overflow.
 const BIGQUERY_FLOAT: FloatSpelling = FloatSpelling {
     nan: "IS_NAN",
-    log2: "LOG({a}, 2)",
+    log2: "LEAST(1022, LOG({a}, 2))",
     integer: "INT64",
     text: "STRING",
 };
