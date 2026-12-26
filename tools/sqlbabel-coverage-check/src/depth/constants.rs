@@ -6,6 +6,8 @@ use crate::formats::models::LocalParser;
 
 /// The known failures of today's parsers, relative to the repository.
 pub const ALLOWLIST_FILE: &str = "coverage/deep-nesting.toml";
+/// Each analysed construct's recorded peak allocation, relative to the repository.
+pub const ALLOCATIONS_FILE: &str = "coverage/analysis-allocations.toml";
 /// The nesting depths each construct is parsed at, shallowest first; a construct stops at its first failure.
 pub const DEPTH_LADDER: [usize; 6] = [50, 200, 1_000, 3_000, 10_000, 100_000];
 /// The time one probe parse may take before it fails as a timeout.

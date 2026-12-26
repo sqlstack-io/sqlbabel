@@ -33,3 +33,10 @@ class AppendTestCase:
     description: str
     rows: tuple[object, object]
     expected_records: int
+
+
+@dataclass(frozen=True)
+class ControlTestCase:
+    description: str
+    shard: bytes
+    expected_results: list[str]

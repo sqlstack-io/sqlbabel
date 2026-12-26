@@ -283,6 +283,13 @@ class RouteCellRefusalTestCase:
 
 
 @dataclass(frozen=True)
+class RouteSnapshotTestCase:
+    description: str
+    target_row: tuple[str | None, ...]
+    expected_match: bool
+
+
+@dataclass(frozen=True)
 class RouteDifferenceTestCase:
     description: str
     mode: str

@@ -22,6 +22,8 @@ pub(crate) struct Worker {
     command: Box<dyn Fn() -> Command>,
     bound: Duration,
     running: Option<Running>,
+    /// The bytes the last verdict's analysis allocated, when the worker reported them.
+    allocated: Option<u64>,
 }
 
 fn failed(failure: LocalFailure) -> LocalVerdict {
@@ -70,11 +72,18 @@ impl Worker {
             command,
             bound,
             running: None,
+            allocated: None,
         }
+    }
+
+    /// The bytes the last verdict's analysis allocated, when the worker counts allocations.
+    pub(crate) fn allocated(&self) -> Option<u64> {
+        self.allocated
     }
 
     /// The worker's verdict on `sql`, or how the worker failed to give one.
     pub(crate) fn verdict(&mut self, sql: &str) -> LocalVerdict {
+        self.allocated = None;
         let Some(mut running) = self.running.take().or_else(|| start(&self.command)) else {
             return failed(LocalFailure::Crash);
         };
@@ -83,8 +92,13 @@ impl Worker {
             return failed(stop(running));
         }
         match running.lines.recv_timeout(self.bound) {
-            Ok(line) => match serde_json::from_str::<LocalVerdict>(&line) {
-                Ok(verdict) => {
+            Ok(line) => match serde_json::from_str::<serde_json::Value>(&line).and_then(|value| {
+                let allocated: Option<u64> =
+                    value.get("allocated").and_then(|bytes| bytes.as_u64());
+                serde_json::from_value::<LocalVerdict>(value).map(|verdict| (verdict, allocated))
+            }) {
+                Ok((verdict, allocated)) => {
+                    self.allocated = allocated;
                     self.running = Some(running);
                     verdict
                 }

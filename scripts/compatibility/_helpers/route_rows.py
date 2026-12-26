@@ -281,7 +281,7 @@ def _cell(*, value: object, kind: str) -> object:
             raise InputMismatch("expected a JSON object")
         return json.dumps(document, allow_nan=False)
     if kind == ARRAY and isinstance(value, str):
-        return _array(json.loads(value, object_pairs_hook=_zip_object))
+        return _array(json.loads(value, parse_float=Decimal, object_pairs_hook=_zip_object))
     if kind == APPENDED_ARRAY and isinstance(value, str):
         return _array(json.loads(value, parse_float=Decimal, object_pairs_hook=_singleton_object))
     if kind == MAP_OUTPUT and isinstance(value, str):
@@ -1892,9 +1892,7 @@ def _snapshot(
     catalogue: str | None,
 ) -> bool:
     original: pyarrow.Table = _table(data=data, metadata=source)
-    if len(source["columns"]) != len(target["columns"]) or len(cursor.description) != len(
-        source["columns"]
-    ):
+    if not len(source["columns"]) == len(target["columns"]) == len(cursor.description):
         return False
     fields: tuple[str, ...] | None = CATALOGUE_FIELDS.get(catalogue) if catalogue else None
     if catalogue not in (None, STAGE_ROWS) and (
@@ -1904,7 +1902,7 @@ def _snapshot(
     for position, (first, middle, last) in enumerate(
         zip(source["columns"], cursor.description, target["columns"], strict=True)
     ):
-        if fields:
+        if fields and first["type_name"] != FIXED:
             if not (
                 first["name"] == last["name"] == fields[position]
                 and middle[0] == fields[position].lower()
@@ -1913,20 +1911,21 @@ def _snapshot(
                 return False
             continue
         physical: str = f"DECIMAL({first['precision']},{first['scale']})"
+        lowered: bool = bool(fields) or catalogue == STAGE_ROWS
         if not (
-            first["name"] == last["name"]
-            and middle[0] == (first["name"].lower() if catalogue == STAGE_ROWS else first["name"])
+            first["name"] == last["name"] == (fields[position] if fields else last["name"])
+            and middle[0] == (first["name"].lower() if lowered else first["name"])
             and first["type_name"] == FIXED
             and physical == str(middle[1]) == last["type_text"]
             and first["precision"] == last["type_precision"]
             and first["scale"] == last["type_scale"]
         ):
             return False
+    numeric: list[bool] = [column["type_name"] == FIXED for column in source["columns"]]
     actual: list[tuple] = []
     for record in target["rows"]:
-        actual.append(
-            tuple(record) if fields else tuple(None if v is None else Decimal(v) for v in record)
-        )
+        values: zip = zip(record, numeric, strict=True)
+        actual.append(tuple(Decimal(v) if v is not None and n else v for v, n in values))
     expected: list[tuple] = _values(original)
     return (
         len(actual) == target["row_count"]

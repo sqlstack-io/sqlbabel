@@ -27,6 +27,7 @@ use sqlbabel_blocks::semi_structured::main::json_scalar::json_scalar;
 use sqlbabel_blocks::semi_structured::main::json_serialized::json_serialized;
 use sqlbabel_blocks::semi_structured::main::json_zoned_wall::json_zoned_wall;
 use sqlbabel_blocks::semi_structured::models::{JsonCheck, JsonPath, PathStep, TypedSource};
+use sqlbabel_blocks::text::main::json_check::json_check;
 use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
 use sqlbabel_blocks::variants::main::json_type_name::json_type_name;
 use sqlbabel_blocks::variants::main::json_typed_text::json_typed_text;
@@ -111,13 +112,7 @@ pub(crate) fn parse_json(
     if construct.name == CHECK_JSON_NAME {
         let parsed = json_guarded("src", true, JsonCheck::Snowflake(None), site.context.log);
         return Ok(Emitted::new(
-            format!(
-                r#"list_transform([{text}], lambda src: CASE
-                    WHEN src IS NULL OR regexp_full_match(src, '\s*') THEN NULL
-                    WHEN regexp_full_match(src, '\s*\[(\s*-?[0-9]+\s*,)+\s*\]\s*') THEN NULL
-                    WHEN regexp_full_match(src, '\s*\{{\s*"[^"\\]*"\s*:\s*\}}\s*') THEN TRUE
-                    WHEN {parsed} IS NULL THEN TRUE END)[1]"#
-            ),
+            json_check(&text, &parsed),
             SnowflakeType::Boolean,
         ));
     }

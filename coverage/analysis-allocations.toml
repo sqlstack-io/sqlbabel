@@ -1,0 +1,54 @@
+# The bytes each analysed construct of the depth probe allocates at most, over its analysis ladder.
+#
+# `syntax-coverage depth-probe` runs every analysis in the analysis-worker binary, which counts each
+# allocation, and fails when a construct's peak moves more than `margin_bytes` either way from its
+# record here. Counts are the same on every run of one build, so a quadratic analysis fails on its
+# own construct long before it nears another construct's peak. After a change moves a peak on
+# purpose, record the new peaks with `make allocation-budget` and say why in the change.
+#
+# `profile` is the Cargo profile the peaks were recorded in; other profiles skip the check.
+
+profile = "gate"
+margin_bytes = 65536
+
+[peaks]
+"duckdb analysed_arithmetic" = 783948
+"duckdb analysed_case" = 2616544
+"duckdb analysed_cte_chain" = 20738053
+"duckdb analysed_derived_tables" = 1881625
+"duckdb analysed_filtered_derived_tables" = 3302885
+"duckdb analysed_function_calls" = 1362282
+"duckdb analysed_joins" = 36056201
+"duckdb analysed_parenthesised_unions" = 4425703
+"duckdb analysed_scalar_subqueries" = 2208599
+"duckdb analysed_union_chain" = 4226103
+"postgres analysed_arithmetic" = 2941033
+"postgres analysed_case" = 6507303
+"postgres analysed_cte_chain" = 20667606
+"postgres analysed_derived_tables" = 5453607
+"postgres analysed_filtered_derived_tables" = 7792179
+"postgres analysed_function_calls" = 7098542
+"postgres analysed_joins" = 36244607
+"postgres analysed_parenthesised_unions" = 5699167
+"postgres analysed_scalar_subqueries" = 5137595
+"postgres analysed_union_chain" = 5458745
+"snowflake analysed_arithmetic" = 1346076
+"snowflake analysed_case" = 5725862
+"snowflake analysed_cte_chain" = 20267837
+"snowflake analysed_derived_tables" = 3910850
+"snowflake analysed_filtered_derived_tables" = 5582022
+"snowflake analysed_function_calls" = 12490094
+"snowflake analysed_joins" = 16796657
+"snowflake analysed_parenthesised_unions" = 4113897
+"snowflake analysed_scalar_subqueries" = 5050069
+"snowflake analysed_union_chain" = 3624789
+"sqlite analysed_arithmetic" = 3385001
+"sqlite analysed_case" = 8805081
+"sqlite analysed_cte_chain" = 18200350
+"sqlite analysed_derived_tables" = 35443987
+"sqlite analysed_filtered_derived_tables" = 43320768
+"sqlite analysed_function_calls" = 4628793
+"sqlite analysed_joins" = 18382644
+"sqlite analysed_parenthesised_unions" = 3117575
+"sqlite analysed_scalar_subqueries" = 11514830
+"sqlite analysed_union_chain" = 62981847

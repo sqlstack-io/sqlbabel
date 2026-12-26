@@ -1,9 +1,5 @@
 //! DuckDB's pattern matching written as BigQuery matches alike: LIKE, ILIKE, GLOB, SIMILAR TO and the regular-expression functions, all RE2 on both engines.
 
-use std::iter::Peekable;
-use std::num::IntErrorKind;
-use std::str::Chars;
-
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -17,10 +13,10 @@ use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, refused_function, understood,
 };
-use crate::duckdb::conversion::constants::{
-    ILIKE_KIND, PATTERN_QUOTE_DIVERGENCE, RE2_REPEAT_LIMIT, TEXT_RULE,
-};
+use crate::duckdb::conversion::constants::{ILIKE_KIND, PATTERN_QUOTE_DIVERGENCE, TEXT_RULE};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+use crate::patterns::main::named_class::named_class;
+use crate::patterns::main::regex_groups::regex_groups;
 
 /// The highest group number DuckDB's regexp_extract takes.
 const DUCKDB_MAX_GROUP: u8 = 9;
@@ -443,110 +439,6 @@ pub(crate) fn options_of(
         .rev()
         .find(|option| matches!(option, 'c' | 'i'));
     Ok(insensitive == Some('i'))
-}
-
-/// Whether a known pattern is of the syntax RE2 and the regex crate read alike: no class set operators, which RE2 reads as literals, no nested class or `\<` and `\>`, no count past RE2's limit, balanced unnamed groups, and a pattern the regex crate accepts.
-pub(crate) fn re2_subset(pattern: &str) -> bool {
-    let rust_only = ["&&", "--", "~~"].iter().any(|set| pattern.contains(set))
-        || pattern
-            .split(['{', ',', '}'])
-            .any(|part| match part.parse::<u32>() {
-                Ok(count) => count > RE2_REPEAT_LIMIT,
-                Err(error) => matches!(error.kind(), IntErrorKind::PosOverflow),
-            });
-    if rust_only
-        || !unnested(pattern)
-        || regex_groups(pattern).is_none()
-        || regex::Regex::new(pattern).is_err()
-    {
-        return false;
-    }
-    true
-}
-
-/// Whether a pattern has no `[` inside a bracket expression other than a `[:name:]` class and no `\<` or `\>`, which the regex crate reads as a nested class and as word boundaries, and RE2 as a `[` and as angle brackets.
-fn unnested(pattern: &str) -> bool {
-    let mut characters = pattern.chars().peekable();
-    let mut in_class = false;
-    while let Some(character) = characters.next() {
-        match character {
-            '\\' if matches!(characters.next(), None | Some('<' | '>')) => return false,
-            '[' if !in_class => {
-                in_class = true;
-                characters.next_if_eq(&'^');
-                characters.next_if_eq(&']');
-            }
-            '[' => {
-                if characters.next_if_eq(&':').is_none() {
-                    return false;
-                }
-                characters.next_if_eq(&'^');
-                if characters.next_if(char::is_ascii_alphabetic).is_none() {
-                    return false;
-                }
-                while characters.next_if(char::is_ascii_alphabetic).is_some() {}
-                if characters.next_if_eq(&':').is_none() || characters.next_if_eq(&']').is_none() {
-                    return false;
-                }
-            }
-            ']' if in_class => in_class = false,
-            _ => {}
-        }
-    }
-    true
-}
-
-/// The capture groups of a known pattern whose parentheses balance outside classes and escapes; `None` for any other, or one naming its groups.
-pub(crate) fn regex_groups(pattern: &str) -> Option<usize> {
-    let mut groups = 0;
-    let mut depth: usize = 0;
-    let mut characters = pattern.chars().peekable();
-    let mut in_class = false;
-    while let Some(character) = characters.next() {
-        match character {
-            '\\' => {
-                characters.next()?;
-            }
-            '[' if !in_class => {
-                in_class = true;
-                if characters.peek() == Some(&'^') {
-                    characters.next();
-                }
-                if characters.peek() == Some(&']') {
-                    characters.next();
-                }
-            }
-            '[' if in_class && characters.peek() == Some(&':') && !named_class(&mut characters) => {
-                return None;
-            }
-            ']' if in_class => in_class = false,
-            '(' if !in_class => {
-                depth += 1;
-                if characters.peek() == Some(&'?') {
-                    characters.next();
-                    if matches!(characters.peek(), Some('P' | '<')) {
-                        return None;
-                    }
-                } else {
-                    groups += 1;
-                }
-            }
-            ')' if !in_class => depth = depth.checked_sub(1)?,
-            _ => {}
-        }
-    }
-    (depth == 0 && !in_class).then_some(groups)
-}
-
-/// Skips a class named inside a bracket expression, such as `[:alpha:]` once its `[` is read, so its `]` does not close the bracket; false where no letters and `:]` follow.
-fn named_class(characters: &mut Peekable<Chars<'_>>) -> bool {
-    characters.next();
-    characters.next_if_eq(&'^');
-    let mut letters = 0;
-    while characters.next_if(char::is_ascii_alphabetic).is_some() {
-        letters += 1;
-    }
-    letters > 0 && characters.next_if_eq(&':').is_some() && characters.next_if_eq(&']').is_some()
 }
 
 /// A known replacement with each `\N` group moved up by `shift`; `None` when it names a group past `groups` or escapes another character.

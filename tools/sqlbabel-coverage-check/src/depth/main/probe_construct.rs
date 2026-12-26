@@ -24,5 +24,6 @@ pub fn probe_construct(
         parser,
         construct: construct.name.to_owned(),
         failed_at,
+        allocated: None,
     }
 }

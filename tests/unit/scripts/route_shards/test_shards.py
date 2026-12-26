@@ -14,19 +14,23 @@ from scripts.route_shards.main.check import run_shard_check
 from tests.unit.scripts.route_shards._test_types import (
     AppendTestCase,
     CheckTestCase,
+    ControlTestCase,
     JoinTestCase,
     LoadTestCase,
 )
 from tests.unit.scripts.route_shards.helpers import (
     add,
     base_commit,
+    control_twice,
     controls,
     link,
+    named_twice,
     only,
     overlap,
     replace,
     retire,
     tree,
+    twice,
 )
 
 
@@ -88,13 +92,24 @@ def test_given_shards_when_loading_then_controls_read_every_shards_observations(
         LoadTestCase(
             "two observation shards recording one reader and writer with other rows",
             overlap,
-            "two route shards record",
+            "two route records disagree",
+        ),
+        LoadTestCase(
+            "one observation shard recording one reader and writer with other rows",
+            twice,
+            "two route records disagree",
         ),
         LoadTestCase(
             "two control shards holding one control differently",
-            lambda root: add(root, CONTROL_SHARDS, controls({}, result="d2"), ".json"),
-            "two route shards record",
+            lambda root: add(root, CONTROL_SHARDS, controls({}, duckdb_sql="q2"), ".json"),
+            "two route records disagree on p/r/w/d",
         ),
+        LoadTestCase(
+            "one control shard holding one control differently",
+            control_twice,
+            "two route records disagree on p/r/w/d",
+        ),
+        LoadTestCase("a control shard naming one observation twice", named_twice, "names d twice"),
         LoadTestCase("a shard that is a symbolic link", link, "a shard is a regular file"),
         LoadTestCase(
             "a retired-shards list that is not TOML",
@@ -173,3 +188,25 @@ def test_given_shards_agreeing_on_a_pair_when_loading_then_both_records_load(
     monkeypatch.chdir(tmp_path)
     loaded: dict[tuple[str, str, str], list[dict[str, object]]] = route_controls("databricks")
     assert len(loaded[ROUTE_PROFILES["databricks"], "r1", "w1"]) == test_case.expected_records
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ControlTestCase(
+            "a second shard adding another control of a recorded pair",
+            controls({"d2": "other"}, result="d2"),
+            ["other", "result"],
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_new_control_for_a_recorded_pair_when_loading_then_both_controls_load(
+    test_case: ControlTestCase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tree(tmp_path)
+    add(tmp_path, CONTROL_SHARDS, test_case.shard, ".json")
+    monkeypatch.chdir(tmp_path)
+    loaded: dict[tuple[str, str, str], list[dict[str, object]]] = route_controls("databricks")
+    read: list[str] = sorted(str(control["result"]) for control in loaded["p", "r", "w"])
+    assert read == test_case.expected_results, test_case.description

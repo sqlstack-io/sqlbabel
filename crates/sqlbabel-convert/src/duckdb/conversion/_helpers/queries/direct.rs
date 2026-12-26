@@ -7,7 +7,7 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expre
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::patterns::{
-    capturing_only, matches_empty, regex_groups, regex_literal,
+    capturing_only, matches_empty, regex_literal,
 };
 use crate::duckdb::conversion::_helpers::queries::query::hiding_aliases;
 use crate::duckdb::conversion::_helpers::support::guards::doubled;
@@ -21,6 +21,7 @@ use crate::duckdb::conversion::constants::{
     TEXT_RULE, TIME_WITH_OFFSET_AS_TEXT, WIDE_INTEGER_AS_TEXT,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
+use crate::patterns::main::regex_groups::regex_groups;
 
 /// Only a named, outermost result may use these rules. Sort by unrelated input columns only.
 pub(crate) fn direct_result(

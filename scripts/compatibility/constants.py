@@ -245,19 +245,21 @@ OBSERVED: str = "observed"
 CONTRACT: str = "contract"
 METADATA_HASH: str = "metadata_sha256"
 ROUTE_MANIFEST: str = "d5fdc219341c4bb0d744bcd6d1a7e485ad5229ce05b16955c73bf88e34fb193e"
-ROUTE_EFFECTS: str = "a3b15a162c4f22d3c48a5573eaeec71daf6fa9156d520a1b6c5c384ab60bbd02"
+ROUTE_EFFECTS: str = "df23c5a94918838eb94adc4e275b8a1386639cb515c6aba8397c474eea8a5bfe"
 EFFECT_DONE: str = "done"
 BEFORE: str = "before"
 AFFECTED_ROWS: str = "affected_rows"
 CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
     "comments": ("NAME", "DESCRIPTION"),
+    "constraints": ("NAME", "CONSTRAINT_TYPE", "ENFORCED"),
+    "file_formats": ("NAME", "FILE_FORMAT_TYPE", "FIELD_DELIMITER", "SKIP_HEADER", "COMMENT"),
     "sequences": ("NAME", "START_VALUE", "INCREMENT", "NEXT_VALUE", "ORDERED", "COMMENT"),
     "stages": ("NAME", "STAGE_TYPE", "COMMENT"),
     "tables": ("NAME", "KIND"),
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "fd742597197e0b4c70ef4b7068cb9fcd0358c4f00b0ce0b09dee1a8b6110c641"
+ROUTE_REPLAY: str = "ab253a57c8311a55bdce97dda74b9bf7e02c2006f93abf0863fa12e6f5cdb1e7"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"
@@ -481,6 +483,15 @@ FOLD_INPUT: str = r"(?:'[\x20-\x26\x28-\x7e\n\xc0-\xde\xe0-\xff]*'|CAST\(NULL AS
 VARIANCE_GUARD: str = "float_sum_order#"
 VARIANCE_SQUARES: str = "SUM(CAST(`X` AS DOUBLE) * CAST(`X` AS DOUBLE))"
 CLOSED_TEXT_ELSE: str = "ELSE CAST(RAISE_ERROR('a text outside the closed input') AS "
+CHECK_JSON_SITE: str = (
+    r"list_transform\(\[(?:\"INPUT\"\.\"\w+\"|sqlbabel\.variant_text_v2\('#([a-f0-9]{12})', "
+    r"to_json\(\"INPUT\"\.\"\w+\"\)\))\], lambda src: CASE\s+WHEN src IS NULL OR "
+    r"regexp_full_match\(src, '\\s\*'\) THEN NULL\s+WHEN regexp_full_match\(src, "
+    r"'\\s\*\\\[\(\\s\*-\?\[0-9\]\+\\s\*,\)\+\\s\*\\\]\\s\*'\) THEN NULL\s+WHEN "
+    r"regexp_full_match\(src, '\\s\*\\\{\\s\*\"\[\^\"\\\\\]\*\"\\s\*:\\s\*\\\}\\s\*'\) "
+    r"THEN TRUE\s+WHEN sqlbabel\.json_checked_v7\('#([a-f0-9]{12})', CAST\(src AS VARCHAR\), "
+    r"true, CAST\(\[\] AS VARCHAR\[\]\), \['\$'\]\) IS NULL THEN TRUE END\)\[1\]"
+)
 PARSE_LAMBDAS: tuple[str, ...] = ("number_trimmed", "float_trimmed")
 PARSE_INPUT: str = r"list_transform\(\[trim\((.*?), \(' ' \|\| chr\(9\)"
 LITERAL_TEXT: str = r"'(?:[^']|'')*'"

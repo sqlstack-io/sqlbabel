@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand};
 
-use crate::depth::constants::ALLOWLIST_FILE;
+use crate::depth::constants::{ALLOCATIONS_FILE, ALLOWLIST_FILE};
 use crate::formats::constants::COVERAGE_ROOT;
 use crate::formats::models::LocalParser;
 use crate::instructions::constants::BASELINE_FILE;
@@ -139,6 +139,12 @@ pub enum Command {
         /// The known failures.
         #[arg(long, default_value = ALLOWLIST_FILE)]
         allowlist: PathBuf,
+        /// Each analysed construct's recorded peak allocation.
+        #[arg(long, default_value = ALLOCATIONS_FILE)]
+        allocations: PathBuf,
+        /// Record the measured peaks in the allocations file instead of checking them.
+        #[arg(long)]
+        update_allocations: bool,
         /// Parse workers run at once.
         #[arg(long, default_value_t = 4)]
         jobs: usize,
