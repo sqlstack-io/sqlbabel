@@ -290,11 +290,12 @@ impl Parser<'_> {
         self.kw_in(0, &JOIN_WORDS)
     }
 
-    /// Whether `VALUES` at the cursor names a table: a name part follows it, or the relation can end after it or after a bare alias.
+    /// Whether `VALUES` at the cursor names a table: a name part follows it, or the relation can end after it or after an alias.
     fn values_names_table(&self) -> bool {
         self.char_at(1, '.')
             || self.relation_ends_at(1)
             || self.bare_alias_at(1, true) && self.relation_ends_at(2)
+            || self.kw_at(1, "AS") && self.bare_alias_at(2, false) && self.relation_ends_at(3)
     }
 
     /// Whether the relation can end at the token `offset` ahead: the item ends, or a clause, a join, ON or USING begins.

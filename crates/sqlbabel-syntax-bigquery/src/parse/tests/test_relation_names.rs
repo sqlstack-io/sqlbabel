@@ -17,6 +17,18 @@ fn given_values_as_a_table_name_when_a_bare_alias_or_join_condition_follows_then
             expected_json: "\"values\"",
         },
         ValueTestCase {
+            description: "VALUES before AS and an alias names a table, as BigQuery reads it",
+            sql: "SELECT v.x FROM values AS v",
+            pointer: "/0/select/from/expressions/0/table/name/name",
+            expected_json: "\"values\"",
+        },
+        ValueTestCase {
+            description: "VALUES joined before AS, an alias and ON names the joined table",
+            sql: "SELECT * FROM a JOIN values AS v ON TRUE",
+            pointer: "/0/select/joins/0/this/table/name/name",
+            expected_json: "\"values\"",
+        },
+        ValueTestCase {
             description: "VALUES joined before ON names the joined table",
             sql: "SELECT * FROM a JOIN values ON TRUE",
             pointer: "/0/select/joins/0/this/table/name/name",
