@@ -12,6 +12,10 @@ pub fn guard_outcome(
     match result {
         Ok(value) => GuardOutcome::Value(value),
         Err(error) => {
+            // ClickHouse quotes the expression even when an unrelated engine error raised.
+            let error = error
+                .split_once(": while executing ")
+                .map_or(error, |(message, _)| message);
             let mut first: Option<(usize, &String)> = None;
             for (name, message) in guards {
                 let Some(at) = error.find(message.as_str()) else {
