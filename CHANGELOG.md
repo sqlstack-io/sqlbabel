@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.160.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.159.0...v0.160.0) (2026-12-26)
+
+
+### Features
+
+* **convert:** write Databricks file formats, primary keys, upserts and stage settings for closed scripts ([#1043](https://github.com/sqlstack-io/sqlbabel/issues/1043)) ([ff62f55](https://github.com/sqlstack-io/sqlbabel/commit/ff62f555233cbccf326bdedbb015d11f8dac8098))
+
+
+### Bug Fixes
+
+* **convert:** read BigQuery JSON path indexes only from arrays and digit keys only from objects ([#1054](https://github.com/sqlstack-io/sqlbabel/issues/1054)) ([0bdb374](https://github.com/sqlstack-io/sqlbabel/commit/0bdb3747b3410fc2df33034268becfd3d802f35e))
+
+
+### Performance Improvements
+
+* **syntax:** take a faithful call's memo entry instead of cloning it ([#1050](https://github.com/sqlstack-io/sqlbabel/issues/1050)) ([ad6c548](https://github.com/sqlstack-io/sqlbabel/commit/ad6c548f2a72ddc717c6a8c204ea262c9e85957c))
+
 ## [0.159.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.158.0...v0.159.0) (2026-12-26)
 
 
