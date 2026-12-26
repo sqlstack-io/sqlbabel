@@ -3,12 +3,12 @@
 use serde_json::{Map, Value};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::expressions::patterns::re2_subset;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, understood,
 };
 use crate::duckdb::conversion::constants::RAISE_ID_DIGITS;
 use crate::duckdb::conversion::models::Constant;
+use crate::patterns::main::re2_subset::re2_subset;
 
 /// A test's value under SQL's three-valued logic.
 #[derive(Clone, Copy, PartialEq, Eq)]
