@@ -10,6 +10,7 @@ use sqlbabel_blocks::floats::main::exact_float_moments::exact_float_moments;
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::steps::main::marked::marked;
+use sqlbabel_blocks::steps::main::marked_covariance::marked_covariance;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -188,8 +189,10 @@ pub(crate) fn statistic(
                 ));
             }
             diverge(context, FLOAT_SUM_ORDER, construct)?;
-            let x = as_float(x, (construct, context))?;
-            let y = as_float(y, (construct, context))?;
+            let (x, y) = match name {
+                "REGR_AVGX" => (as_float(x, (construct, context))?, y.sql.clone()),
+                _ => (x.sql.clone(), as_float(y, (construct, context))?),
+            };
             let id = format!("snowflake.{}", name.to_ascii_lowercase());
             let sql = marked(&id, &[&x, &y, over], &[], context.log).map_err(refuse)?;
             Ok(Emitted::new(sql, SnowflakeType::Float))
@@ -241,7 +244,7 @@ pub(crate) fn statistic(
                 as_float(x, (construct, context))?,
             );
             Ok(Emitted::new(
-                float_covariance(pair, shape, (construct, context))?,
+                float_covariance(pair, (&x.sql, &y.sql), shape, (construct, context))?,
                 SnowflakeType::Float,
             ))
         }
@@ -421,6 +424,7 @@ fn float_variance(
 /// The covariance of FLOAT pairs, as (Σxy − Σx·Σy / n) / d with exact sums over complete pairs.
 fn float_covariance(
     (y, x): (String, String),
+    originals: (&str, &str),
     shape: Shape<'_>,
     (construct, context): (&Construct, &Context<'_>),
 ) -> Result<String, Refusal> {
@@ -431,12 +435,7 @@ fn float_covariance(
         return Ok(format!("covar_{kind}({y}, {x}){}", shape.over));
     }
     diverge(context, FLOAT_SUM_ORDER, construct)?;
-    let id = if shape.population {
-        "snowflake.covar_pop"
-    } else {
-        "snowflake.covar_samp"
-    };
-    marked(id, &[&x, &y, shape.over], &[], log)
+    marked_covariance(shape.population, [&x, &y, shape.over], originals, log)
         .map_err(|reason| outside_conditions(construct.clone(), reason))
 }
 

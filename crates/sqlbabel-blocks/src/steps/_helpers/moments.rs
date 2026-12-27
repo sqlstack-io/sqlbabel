@@ -126,7 +126,7 @@ pub(crate) const REGR_SYY: Step = Step {
 pub(crate) const COVAR_POP: Step = Step {
     id: "snowflake.covar_pop",
     meaning: "COVAR_POP(y,x) over complete pairs: population covariance, NULL for no pairs; order-dependent FLOAT sums raise",
-    lowering: |args, _, log| summed("COVAR_POP", args, log),
+    lowering: |args, _, log| summed("COVAR_POP", args, None, log),
     block: PAIR_SUMS,
     guards: FLOAT_SUM.guards,
     ..CORR
@@ -136,7 +136,7 @@ pub(crate) const COVAR_POP: Step = Step {
 pub(crate) const COVAR_SAMP: Step = Step {
     id: "snowflake.covar_samp",
     meaning: "COVAR_SAMP(y,x) over complete pairs: sample covariance, NULL for fewer than two pairs; order-dependent FLOAT sums raise",
-    lowering: |args, _, log| summed("COVAR_SAMP", args, log),
+    lowering: |args, _, log| summed("COVAR_SAMP", args, None, log),
     block: PAIR_SUMS,
     guards: FLOAT_SUM.guards,
     ..CORR
@@ -146,7 +146,7 @@ pub(crate) const COVAR_SAMP: Step = Step {
 pub(crate) const REGR_AVGX: Step = Step {
     id: "snowflake.regr_avgx",
     meaning: "REGR_AVGX(y,x) over complete pairs: mean of x, NULL for no pairs; order-dependent FLOAT sums raise",
-    lowering: |args, _, log| summed("REGR_AVGX", args, log),
+    lowering: |args, _, log| summed("REGR_AVGX", args, None, log),
     block: PAIR_SUMS,
     guards: FLOAT_SUM.guards,
     ..CORR
@@ -156,7 +156,7 @@ pub(crate) const REGR_AVGX: Step = Step {
 pub(crate) const REGR_AVGY: Step = Step {
     id: "snowflake.regr_avgy",
     meaning: "REGR_AVGY(y,x) over complete pairs: mean of y, NULL for no pairs; order-dependent FLOAT sums raise",
-    lowering: |args, _, log| summed("REGR_AVGY", args, log),
+    lowering: |args, _, log| summed("REGR_AVGY", args, None, log),
     block: PAIR_SUMS,
     guards: FLOAT_SUM.guards,
     ..CORR

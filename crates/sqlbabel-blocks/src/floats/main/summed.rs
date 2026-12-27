@@ -9,6 +9,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 pub(crate) fn summed(
     name: &str,
     operands: &[String],
+    originals: Option<(&str, &str)>,
     log: &ProvenanceLog,
 ) -> Result<String, String> {
     let [x, y, over] = operands else {
@@ -17,7 +18,7 @@ pub(crate) fn summed(
     log.building_block(PAIR_SUMS);
     Ok(pair_sums(
         name,
-        (x, y, over),
+        ((x, y), originals.unwrap_or((x, y)), over),
         ("DOUBLE", |a: &str, op, b: &str| format!("{a} {op} {b}")),
         |value| guarded_sum(value, "", over, "a FLOAT sum"),
     ))

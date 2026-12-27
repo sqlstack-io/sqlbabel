@@ -25,7 +25,7 @@ pub(crate) fn summed_pair(
     let lowering = float_sum();
     Some(pair_sums(
         &name,
-        ("{x}", "{y}", "{over}"),
+        (("{x}", "{y}"), ("{x}", "{y}"), "{over}"),
         (double, arithmetic),
         |value| lowering.replace("{value}", value),
     ))

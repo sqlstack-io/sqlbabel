@@ -203,6 +203,13 @@ pub(crate) fn rendered(sql: &str, range: Range<usize>, found: &[Occurrence]) -> 
             }
             arguments.push(match cast {
                 Some(ty) => format!("CAST({value} AS {ty})"),
+                None if matches!(
+                    (occurrence.step.as_str(), k),
+                    ("snowflake.regr_avgx", 1) | ("snowflake.regr_avgy", 0)
+                ) =>
+                {
+                    format!("CAST({value} AS DOUBLE)")
+                }
                 None => value,
             });
         }

@@ -3,7 +3,7 @@
 /// Apply the same pair filter and order of rounding to each engine's exact FLOAT sum.
 pub fn pair_sums(
     name: &str,
-    (x, y, over): (&str, &str, &str),
+    ((x, y), (raw_x, raw_y), over): ((&str, &str), (&str, &str), &str),
     (double, arithmetic): (&str, impl Fn(&str, char, &str) -> String),
     sum: impl Fn(&str) -> String,
 ) -> String {
@@ -16,7 +16,7 @@ pub fn pair_sums(
         let paired = format!("CASE WHEN {partner} IS NOT NULL THEN {value} END");
         return format!("({} / count({paired}){over})", sum(&paired));
     }
-    let complete = format!("{y} IS NOT NULL AND {x} IS NOT NULL");
+    let complete = format!("{raw_y} IS NOT NULL AND {raw_x} IS NOT NULL");
     let kept = |sql: &str| format!("CASE WHEN {complete} THEN {sql} END");
     let count = format!("count({}){over}", kept("1"));
     let values = format!("CAST({count} AS {double})");
