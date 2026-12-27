@@ -38,6 +38,11 @@ from tests.unit.scripts.fensu_policy._test_types import FormulaMatchingTestCase
             (1,),
         ),
         FormulaMatchingTestCase(
+            "a writer still binding formulas with the shared binder fails",
+            "use crate::duckdb::conversion::_helpers::support::recognition::{identified, operands};\n",
+            (1,),
+        ),
+        FormulaMatchingTestCase(
             "importing another item of the steps module passes",
             "use crate::duckdb::conversion::_helpers::databricks::steps::weekday;\n",
             (),

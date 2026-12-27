@@ -9,6 +9,7 @@ use sqlbabel_blocks::steps::constants::{PROVEN_CLASSES, STEP_WIDTHS, WINDOW_FAMI
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::main::class_dir::class_dir;
 use sqlbabel_blocks::steps::models::{Step, StepTypes};
+use sqlbabel_blocks::times::constants::TIME_DIFF;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::models::DuckdbType;
@@ -39,7 +40,8 @@ pub(crate) fn step_operand(
             format!("number({precision},{scale})"),
             Some(SnowflakeType::Number { precision, scale }),
         )),
-        ("bigint", DuckdbType::BIGINT)
+        ("time", DuckdbType::Time)
+        | ("bigint", DuckdbType::BIGINT)
         | (
             "number(38,0)",
             DuckdbType::Decimal {
@@ -65,6 +67,17 @@ pub(crate) fn date_shift(id: &str) -> Option<(&'static str, i64, i64)> {
         _ => DATE_ADD_MONTH_LIMIT,
     };
     Some((unit, per, limit / per))
+}
+
+/// The trusted unit and result width of a clock difference.
+pub(crate) fn clock_difference(id: &str) -> Option<(&'static str, u8)> {
+    let &(unit, _) = sqlbabel_blocks::steps::constants::CLOCK_DIFFERENCES
+        .iter()
+        .find(|(_, step)| *step == id)?;
+    let DuckdbType::Decimal { precision, .. } = number_result(id, &[])? else {
+        return None;
+    };
+    Some((unit, precision))
 }
 
 /// The registered calendar unit of a DATE truncation or difference, never caller SQL.
@@ -99,7 +112,7 @@ pub(crate) fn number_result(id: &str, types: &[SnowflakeType]) -> Option<DuckdbT
     if step.types != StepTypes::Numbers
         && !matches!(
             step.block,
-            PAIR_MOMENTS | DATE_PART | DATE_DIFF | DATE_ADD_AMOUNT
+            PAIR_MOMENTS | DATE_PART | DATE_DIFF | DATE_ADD_AMOUNT | TIME_DIFF
         )
     {
         return None;

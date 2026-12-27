@@ -1136,7 +1136,8 @@ pub(super) fn part(name: &str, (sql, ty): Scalar) -> Result<Scalar, Refusal> {
     Ok(result)
 }
 
-fn difference(
+/// Render a whole interval or a boundary count for direct calls and shared steps.
+pub(super) fn difference(
     unit: &str,
     whole: bool,
     (a, ty): Scalar,

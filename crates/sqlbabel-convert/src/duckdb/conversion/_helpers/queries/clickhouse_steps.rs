@@ -18,8 +18,8 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_step_moments::float
 use crate::duckdb::conversion::_helpers::queries::clickhouse_step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::recognition::nanosecond_date;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    date_boundary, date_part_step, date_shift, number_family, number_result, operand_column,
-    pair_step, proven_class, step_operand,
+    clock_difference, date_boundary, date_part_step, date_shift, number_family, number_result,
+    operand_column, pair_step, proven_class, step_operand,
 };
 use sqlbabel_blocks::steps::main::exact_float_text::exact_float_text;
 use sqlbabel_blocks::steps::main::proof_grouping::proof_grouping;
@@ -56,6 +56,15 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
             return None;
         };
         return Some(format!("CAST({sql} AS Nullable(Decimal({precision}, 0)))"));
+    }
+    if let Some((unit, precision)) = clock_difference(id) {
+        let clocks = ("assumeNotNull({start})", "assumeNotNull({end})");
+        let Ok((value, _)) = super::clickhouse_times::time_diff(unit, clocks, false) else {
+            return None;
+        };
+        return Some(format!(
+            "if(isNull({{start}}) OR isNull({{end}}), NULL, CAST({value} AS Nullable(Decimal({precision}, 0))))"
+        ));
     }
     if id == DATE_FROM_PARTS_ID {
         let first = "addMonths(makeDate32({year}, 1, 1), {month} - 1)";
@@ -374,6 +383,7 @@ fn column_type(family: &str) -> Result<String, String> {
     match family {
         "variant" | "text" => return Ok("Nullable(String)".to_owned()),
         "float" => return Ok("Nullable(Float64)".to_owned()),
+        "time" => return Ok("Nullable(Time64(6))".to_owned()),
         "date" => return Ok("Nullable(Date32)".to_owned()),
         "bigint" => return Ok("Nullable(Int64)".to_owned()),
         WINDOW_FAMILY => return Ok("Int64".to_owned()),

@@ -9,7 +9,12 @@ use crate::temporal::main::date_diff_value::date_diff_value;
 use crate::temporal::main::date_from_parts::date_from_parts;
 use crate::temporal::main::date_part_value::date_part_value;
 use crate::temporal::main::date_trunc_value::date_trunc_value;
+use crate::times::constants::TIME_DIFF;
+use crate::times::main::time_diff_value::time_diff_value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_semantics::snowflake::typing::constants::{
+    TIME_DIFF_MICROSECONDS_TYPE, TIME_DIFF_TYPE,
+};
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::raises::main::raised::raised;
@@ -382,6 +387,72 @@ pub(crate) const ADD_DAY: Step = Step {
     lowering: |args, _, log| added(args, "DAY", log),
     ..ADD_YEAR
 };
+
+/// Signed hour boundaries between two clock readings.
+pub(crate) const TIME_DIFF_HOUR: Step = Step {
+    id: "snowflake.time_diff_hour",
+    meaning: "DATEDIFF(HOUR, start, end): signed hour boundaries between TIMEs",
+    lowering: |args, _, log| clock_difference(args, "HOUR", TIME_DIFF_TYPE, log),
+    result: |_| Ok(TIME_DIFF_TYPE),
+    operands: &[
+        Operand {
+            name: "start",
+            ty: OperandType::Scalar("time"),
+        },
+        Operand {
+            name: "end",
+            ty: OperandType::Scalar("time"),
+        },
+    ],
+    block: TIME_DIFF,
+    ..DATE_YEAR
+};
+/// Signed minute boundaries between two clock readings.
+pub(crate) const TIME_DIFF_MINUTE: Step = Step {
+    id: "snowflake.time_diff_minute",
+    meaning: "DATEDIFF(MINUTE, start, end): signed minute boundaries between TIMEs",
+    lowering: |args, _, log| clock_difference(args, "MINUTE", TIME_DIFF_TYPE, log),
+    result: |_| Ok(TIME_DIFF_TYPE),
+    ..TIME_DIFF_HOUR
+};
+/// Signed second boundaries between two clock readings.
+pub(crate) const TIME_DIFF_SECOND: Step = Step {
+    id: "snowflake.time_diff_second",
+    meaning: "DATEDIFF(SECOND, start, end): signed second boundaries between TIMEs",
+    lowering: |args, _, log| clock_difference(args, "SECOND", TIME_DIFF_TYPE, log),
+    result: |_| Ok(TIME_DIFF_TYPE),
+    ..TIME_DIFF_HOUR
+};
+/// Signed millisecond boundaries between two clock readings.
+pub(crate) const TIME_DIFF_MILLISECOND: Step = Step {
+    id: "snowflake.time_diff_millisecond",
+    meaning: "DATEDIFF(MILLISECOND, start, end): signed millisecond boundaries between TIMEs",
+    lowering: |args, _, log| clock_difference(args, "MILLISECOND", TIME_DIFF_TYPE, log),
+    result: |_| Ok(TIME_DIFF_TYPE),
+    ..TIME_DIFF_HOUR
+};
+/// Signed microsecond boundaries between two clock readings.
+pub(crate) const TIME_DIFF_MICROSECOND: Step = Step {
+    id: "snowflake.time_diff_microsecond",
+    meaning: "DATEDIFF(MICROSECOND, start, end): signed microsecond boundaries between TIMEs",
+    lowering: |args, _, log| {
+        clock_difference(args, "MICROSECOND", TIME_DIFF_MICROSECONDS_TYPE, log)
+    },
+    result: |_| Ok(TIME_DIFF_MICROSECONDS_TYPE),
+    ..TIME_DIFF_HOUR
+};
+
+fn clock_difference(
+    args: &[String],
+    unit: &str,
+    ty: SnowflakeType,
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    let [start, end] = args else {
+        return Err("a clock difference takes two times".to_owned());
+    };
+    cast(&time_diff_value((start, end), unit, log)?, ty, log)
+}
 
 fn added(args: &[String], unit: &str, log: &ProvenanceLog) -> Result<String, String> {
     let [date, amount] = args else {

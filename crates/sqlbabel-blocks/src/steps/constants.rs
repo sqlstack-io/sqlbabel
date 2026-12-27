@@ -149,3 +149,12 @@ pub const DATE_SHIFTS: &[(&str, &str, i64)] = &[
     ("WEEK", temporal::ADD_WEEK.id, 7),
     ("DAY", temporal::ADD_DAY.id, 1),
 ];
+
+/// Clock boundary units and their shared TIME difference steps.
+pub const CLOCK_DIFFERENCES: &[(&str, &str)] = &[
+    ("HOUR", temporal::TIME_DIFF_HOUR.id),
+    ("MINUTE", temporal::TIME_DIFF_MINUTE.id),
+    ("SECOND", temporal::TIME_DIFF_SECOND.id),
+    ("MILLISECOND", temporal::TIME_DIFF_MILLISECOND.id),
+    ("MICROSECOND", temporal::TIME_DIFF_MICROSECOND.id),
+];

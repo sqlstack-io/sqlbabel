@@ -19,8 +19,8 @@ use crate::duckdb::conversion::_helpers::databricks::json_containers::checked_in
 use crate::duckdb::conversion::_helpers::databricks::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::databricks::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    date_boundary, date_part_step, date_shift, number_family, number_result, operand_column,
-    pair_step, proven_class, step_operand,
+    clock_difference, date_boundary, date_part_step, date_shift, number_family, number_result,
+    operand_column, pair_step, proven_class, step_operand,
 };
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::models::DatabricksInput as Input;
@@ -56,6 +56,17 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
             return None;
         };
         return Some(format!("CAST({sql} AS DECIMAL({precision},0))"));
+    }
+    if let Some((unit, precision)) = clock_difference(id) {
+        let Ok((value, _)) = super::temporal::difference(
+            &unit.to_ascii_lowercase(),
+            false,
+            ("{start}".to_owned(), DuckdbType::Time),
+            ("{end}".to_owned(), DuckdbType::Time),
+        ) else {
+            return None;
+        };
+        return Some(format!("CAST({value} AS DECIMAL({precision},0))"));
     }
     if id == DATE_FROM_PARTS_ID {
         return Some("DATE_ADD(ADD_MONTHS(MAKE_DATE(CAST({year} AS INT), 1, 1), CAST({month} - 1 AS INT)), CAST({day} - 1 AS INT))".to_owned());
@@ -270,7 +281,13 @@ pub(crate) fn databricks_step_script(
     let mut bound = lowering.to_owned();
     for (k, (name, family)) in operands.iter().enumerate() {
         names.push(format!("c{k}"));
-        typed.push(format!("CAST(c{k} AS {}) AS c{k}", column_type(family)?));
+        let cell = match *family {
+            "time" => format!(
+                "TIMESTAMPDIFF(MICROSECOND, TIMESTAMP_NTZ '2000-01-01 00:00:00', CAST(CONCAT('2000-01-01 ', c{k}) AS TIMESTAMP_NTZ))"
+            ),
+            _ => format!("CAST(c{k} AS {})", column_type(family)?),
+        };
+        typed.push(format!("{cell} AS c{k}"));
         bound = bound.replace(&format!("{{{name}}}"), &operand_column(k, family));
     }
     for (k, message) in guards.iter().enumerate() {

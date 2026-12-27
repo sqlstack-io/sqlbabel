@@ -226,7 +226,7 @@ FORMULA_MATCHERS: RuleOption[tuple[str, ...]] = RuleOption.string_list(
 FORMULA_CALL: re.Pattern[str] = re.compile(r"\b(?:matches_formula|formula_tree|formula)\s*\(")
 BINDER_DEFINITION: re.Pattern[str] = re.compile(r"\bfn\s+(?:operands|bind)\s*<'")
 BINDER_IMPORT: re.Pattern[str] = re.compile(
-    r"(?:^|::)steps::(?:\{[^}]*?\b)?(?:operands|site_message)\b"
+    r"(?:^|::)(?:steps|recognition)::(?:\{[^}]*?\b)?(?:operands|site_message)\b"
 )
 DUCKDB_IDIOM: re.Pattern[str] = re.compile(
     r"\blambda\s+\w+\s*:|\b(?:list_\w+|regexp_full_match)\s*\("

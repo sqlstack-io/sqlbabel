@@ -1178,6 +1178,7 @@ fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
         return Ok(match family {
             "bigint" => "CAST(NULL AS BIGINT)",
             "number(38,0)" => "CAST(NULL AS DECIMAL(38,0))",
+            "time" => "CAST(NULL AS TIME)",
             "date" => "CAST(NULL AS DATE)",
             "text" => "CAST(NULL AS VARCHAR)",
             _ => "NULL",
@@ -1194,6 +1195,7 @@ fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
     match family {
         "variant" => Ok(format!("CAST({quoted} AS JSON)")),
         "float" => Ok(format!("CAST({quoted} AS DOUBLE)")),
+        "time" => Ok(format!("CAST({quoted} AS TIME)")),
         "date" => Ok(format!("CAST({quoted} AS DATE)")),
         "text" => Ok(quoted),
         "bigint" | WINDOW_FAMILY => Ok(format!("CAST({quoted} AS BIGINT)")),

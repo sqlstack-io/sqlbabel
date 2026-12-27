@@ -19,8 +19,8 @@ use crate::duckdb::conversion::_helpers::expressions::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::expressions::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    date_boundary, date_part_step, date_shift, number_family, number_result, operand_column,
-    pair_step, proven_class, step_operand,
+    clock_difference, date_boundary, date_part_step, date_shift, number_family, number_result,
+    operand_column, pair_step, proven_class, step_operand,
 };
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
@@ -55,6 +55,11 @@ pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String>
         let date = computed("{date}".to_owned(), DuckdbType::Date, true);
         let (sql, _) = super::datetimes::calendar_part(unit, &date)?;
         return Some(format!("CAST({sql} AS NUMERIC)"));
+    }
+    if let Some((unit, _)) = clock_difference(id) {
+        return Some(format!(
+            "CAST(TIME_DIFF({{end}}, {{start}}, {unit}) AS NUMERIC)"
+        ));
     }
     if id == DATE_FROM_PARTS_ID {
         return Some("DATE_ADD(DATE_ADD(DATE({year}, 1, 1), INTERVAL ({month} - 1) MONTH), INTERVAL ({day} - 1) DAY)".to_owned());
@@ -233,6 +238,7 @@ fn column_type(family: &str) -> Result<&'static str, String> {
     match (family, number_family(family)) {
         ("variant" | "text", _) => Ok("STRING"),
         ("float", _) => Ok("FLOAT64"),
+        ("time", _) => Ok("TIME"),
         ("date", _) => Ok("DATE"),
         (WINDOW_FAMILY | "bigint", _) => Ok("INT64"),
         (_, Some(_)) => Ok("NUMERIC"),

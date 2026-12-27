@@ -9,6 +9,7 @@ use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::blocks::models::Divisor;
 use sqlbabel_blocks::blocks::models::TextFailure;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::steps::constants::CLOCK_DIFFERENCES;
 use sqlbabel_blocks::steps::constants::DATE_FROM_PARTS_ID;
 use sqlbabel_blocks::steps::constants::{CALENDAR_STEPS, CHECK_AMOUNT_ID, DATE_BOUNDARIES};
 use sqlbabel_blocks::steps::main::marked::marked;
@@ -34,7 +35,6 @@ use sqlbabel_blocks::times::constants::{NANOS_PER_DAY, NANOS_PER_SECOND};
 use sqlbabel_blocks::times::main::epoch_clock::epoch_clock;
 use sqlbabel_blocks::times::main::text_to_time::text_to_time;
 use sqlbabel_blocks::times::main::time_add_value::time_add_value;
-use sqlbabel_blocks::times::main::time_diff_value::time_diff_value;
 use sqlbabel_blocks::times::main::timestamp_time::timestamp_time;
 use sqlbabel_blocks::times::models::TimeFormat;
 use sqlbabel_blocks::zones::main::text_to_zoned::text_to_zoned;
@@ -966,13 +966,16 @@ fn date_diff_of(
         (start.data_type, end.data_type)
     {
         let _time = log.rule(TIME_ARITHMETIC);
-        let value = time_diff_value((&start.sql, &end.sql), &unit, log).map_err(refuse)?;
+        let (_, id) = CLOCK_DIFFERENCES
+            .iter()
+            .find(|(name, _)| *name == unit)
+            .ok_or_else(|| refuse(format!("DATEDIFF in {unit} of TIMEs has no recording")))?;
         let data_type = match unit.as_str() {
             "MICROSECOND" => TIME_DIFF_MICROSECONDS_TYPE,
             _ => TIME_DIFF_TYPE,
         };
         return Ok(Emitted::new(
-            cast(&value, data_type, log).map_err(refuse)?,
+            marked(id, &[&start.sql, &end.sql], &[], log).map_err(refuse)?,
             data_type,
         ));
     }
@@ -1808,19 +1811,23 @@ pub(crate) fn date_from_parts_call(
             "DATE_FROM_PARTS with these arguments".to_owned(),
         ));
     };
+    Ok(Emitted::new(
+        calendar_date([year, month, day], construct, site)?,
+        SnowflakeType::Date,
+    ))
+}
+
+fn calendar_date(
+    [year, month, day]: [&Value; 3],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
     let year = whole_part(year, construct, site)?;
     let month = whole_part(month, construct, site)?;
     let day = whole_part(day, construct, site)?;
-    Ok(Emitted::new(
-        marked(
-            DATE_FROM_PARTS_ID,
-            &[&year, &month, &day],
-            &[],
-            site.context.log,
-        )
-        .map_err(|reason| outside_conditions(construct.clone(), reason))?,
-        SnowflakeType::Date,
-    ))
+    let parts = [&*year, &*month, &*day];
+    marked(DATE_FROM_PARTS_ID, &parts, &[], site.context.log)
+        .map_err(|reason| outside_conditions(construct.clone(), reason))
 }
 
 /// TIME_FROM_PARTS carries signed parts through midnight without losing fractional seconds.
@@ -1911,17 +1918,7 @@ pub(crate) fn timestamp_from_parts_call(
             timestamp_from_parts(&date.sql, &format!("epoch_ns({})", time.sql), log)
         }
         [year, month, day, clock @ ..] => {
-            let date = marked(
-                DATE_FROM_PARTS_ID,
-                &[
-                    &whole_part(year, construct, site)?,
-                    &whole_part(month, construct, site)?,
-                    &whole_part(day, construct, site)?,
-                ],
-                &[],
-                log,
-            )
-            .map_err(refuse)?;
+            let date = calendar_date([year, month, day], construct, site)?;
             let nanos = clock_nanos(clock, construct, site)?;
             if zoned {
                 let micros = format!("(({nanos}) // 1000)::BIGINT");
