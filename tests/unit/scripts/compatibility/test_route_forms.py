@@ -30,6 +30,7 @@ from scripts.compatibility._helpers.route_rows import (
     reviewed_warning,
     same_rows,
 )
+from scripts.compatibility._helpers.writers import setup_link
 from scripts.compatibility.constants import (
     BIGQUERY,
     CLICKHOUSE,
@@ -2108,6 +2109,58 @@ def test_given_shape_only_when_replayed_then_require_nonempty_rows_and_verified_
         )
         == test_case.expected_gap
     )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RoutePolicyTestCase("unchanged notice", "rows", ("bounded dates",), None),
+        RoutePolicyTestCase("missing notice", "rows", (), "changed_writer_notice"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_stepped_program_when_replayed_then_require_the_same_writer_policy(
+    test_case: RoutePolicyTestCase,
+) -> None:
+    row: Row = {
+        "baseline_statement": {"outcome": "matching"},
+        "conversion": {"raises": {}, "provenance": {"divergences": {}}},
+        "overrides": [],
+        "expected_divergence": None,
+    }
+    notice: str = "temporal_range_raise"
+    uses: Row = {notice: ["add", "make_date"]}
+    rule: Row = {"default": "allow", "failure": "loud", "reason": "bounded dates"}
+    previous: Row = {"warnings": uses, "notes": [rule["reason"]], "assumptions": []}
+    target: Row = {
+        "sql": "SELECT DATE(2024, 1, 1)",
+        "profile": ROUTE_PROFILES[BIGQUERY],
+        "setup": [],
+    }
+    report: Row = {
+        **target,
+        "converted": True,
+        "refusals": [],
+        "divergences": uses,
+        "divergence_failures": {notice: "loud"},
+        "notes": list(test_case.notices),
+        "known_differences": [{"name": notice, "construct": op} for op in uses[notice]],
+    }
+    program: Row = {**target, "provenance": {"divergences": uses}}
+
+    def gap(value: Row) -> str | None:
+        return _policy_gap(
+            row=row,
+            link=setup_link(link={}, program=value),
+            previous=previous,
+            observed=test_case.observation,
+            rules=({}, {notice: rule}),
+        )
+
+    assert gap(program) == "combined_policy_unproved"
+    assert gap({**program, "policy_report": report}) == test_case.expected_gap
+    with pytest.raises(InputMismatch, match="policy report"):
+        gap({**program, "policy_report": {**report, "sql": "SELECT NULL"}})
 
 
 @pytest.mark.parametrize(
