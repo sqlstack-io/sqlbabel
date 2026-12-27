@@ -9,7 +9,9 @@ use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::floats::main::float_to_text::float_to_text;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
-use sqlbabel_blocks::steps::constants::{CONCAT_TEXT_ID, EDIT_DISTANCE_ID};
+use sqlbabel_blocks::steps::constants::{
+    CODE_POINT_ID, CONCAT_TEXT_ID, EDIT_DISTANCE_ID, HEX_TEXT_ID,
+};
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::text::constants::TEXT_SIMILARITY;
 use sqlbabel_blocks::text::constants::{
@@ -20,9 +22,7 @@ use sqlbabel_blocks::text::main::bytes_substring::bytes_substring;
 use sqlbabel_blocks::text::main::bytes_text::bytes_text;
 use sqlbabel_blocks::text::main::character_edit_distance::character_edit_distance;
 use sqlbabel_blocks::text::main::character_similarity::character_similarity;
-use sqlbabel_blocks::text::main::code_point_text::code_point_text;
 use sqlbabel_blocks::text::main::hex_decoded_text::hex_decoded_text;
-use sqlbabel_blocks::text::main::hex_text::hex_text;
 use sqlbabel_blocks::text::main::title_case::title_case;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::failures::constants::{
@@ -702,7 +702,8 @@ pub(crate) fn chr(
     }
     match code.data_type {
         SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Null => Ok(Emitted::new(
-            code_point_text(&code.sql, site.context.log),
+            marked(CODE_POINT_ID, &[&code.sql], &[], site.context.log)
+                .map_err(|reason| outside_conditions(construct.clone(), reason))?,
             SnowflakeType::Varchar,
         )),
         other => Err(outside_conditions(
@@ -769,11 +770,13 @@ pub(crate) fn hex_encode(
     };
     let digits = match binary_operand(text, site)? {
         Some(bytes) => bytes,
-        None => hex_text(
-            &text_operand(text, construct, site)?,
-            false,
+        None => marked(
+            HEX_TEXT_ID,
+            &[&text_operand(text, construct, site)?],
+            &[],
             site.context.log,
-        ),
+        )
+        .map_err(|reason| refuse(&reason))?,
     };
     let sql = match rest {
         [] => digits,

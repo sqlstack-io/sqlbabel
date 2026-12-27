@@ -10,6 +10,10 @@ pub const CONCAT_TEXT_ID: &str = crate::steps::_helpers::catalogue::strings::CON
 pub const EDIT_DISTANCE_ID: &str = crate::steps::_helpers::catalogue::strings::DISTANCE.id;
 /// Split by a literal or row-dependent delimiter.
 pub const SPLIT_PART_ID: &str = crate::steps::_helpers::catalogue::strings::SPLIT.id;
+/// Hexadecimal UTF-8 bytes of a string.
+pub const HEX_TEXT_ID: &str = crate::steps::_helpers::catalogue::strings::HEX.id;
+/// Character at a checked Unicode code point.
+pub const CODE_POINT_ID: &str = crate::steps::_helpers::catalogue::strings::CHR.id;
 
 /// Registered local catalogue programs, named by the setup each consumes.
 pub const CATALOGUE_TABLE: &str = crate::steps::_helpers::catalogue::closed::TABLE.id;

@@ -3,9 +3,12 @@
 use crate::blocks::constants::{NULL_PROPAGATING_CONCAT, SPLIT_TEXT_PART};
 use crate::blocks::main::null_propagating_concat::null_propagating_concat;
 use crate::blocks::main::split_text_part::split_text_part;
-use crate::steps::models::{Operand, OperandType, Property, Step, StepTypes};
-use crate::text::constants::CHARACTER_EDIT_DISTANCE;
+use crate::steps::constants::DECIMAL38_FAMILY;
+use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Step, StepTypes};
+use crate::text::constants::{CHARACTER_EDIT_DISTANCE, CODE_POINT_TEXT, HEX_TEXT};
 use crate::text::main::character_edit_distance::character_edit_distance;
+use crate::text::main::code_point_text::code_point_text;
+use crate::text::main::hex_text::hex_text;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 pub(crate) const CONCAT: Step = Step {
@@ -27,6 +30,45 @@ pub(crate) const CONCAT: Step = Step {
     result: |_| Ok(SnowflakeType::Varchar),
     guards: &[],
     properties: &[Property::NullPropagating, Property::Deterministic],
+};
+
+pub(crate) const HEX: Step = Step {
+    id: "snowflake.hex_text",
+    meaning: "HEX_ENCODE of UTF-8 text with uppercase digits",
+    block: HEX_TEXT,
+    operands: &[Operand {
+        name: "text",
+        ty: OperandType::Scalar("text"),
+    }],
+    lowering: |args, _, log| {
+        let [value] = args else {
+            return Err("HEX_ENCODE requires one text operand".to_owned());
+        };
+        Ok(hex_text(value, false, log))
+    },
+    ..CONCAT
+};
+
+pub(crate) const CHR: Step = Step {
+    id: "snowflake.code_point_text",
+    meaning: "CHR of an integer Unicode scalar, raising on surrogates and out-of-range values",
+    block: CODE_POINT_TEXT,
+    operands: &[Operand {
+        name: "code",
+        ty: OperandType::Scalar(DECIMAL38_FAMILY),
+    }],
+    lowering: |args, _, log| {
+        let [code] = args else {
+            return Err("CHR requires one code point".to_owned());
+        };
+        Ok(code_point_text(code, log))
+    },
+    guards: &[Guard {
+        name: "invalid Unicode scalar",
+        raises: "sqlbabel:100062#?: Invalid character code in the CHR input",
+        discharge: Discharge::Never,
+    }],
+    ..CONCAT
 };
 
 pub(crate) const SPLIT: Step = Step {
