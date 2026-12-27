@@ -4,7 +4,10 @@ use sqlbabel_blocks::macros::main::all_helper_macros::all_helper_macros;
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::main::block_lowering::block_lowering;
 
-use crate::test_types::{MacroProofTestCase, StepProofsTestCase, ThroughDuckdbTestCase};
+use crate::helpers::{convert_outcome, run_convert};
+use crate::test_types::{
+    ConvertTestCase, MacroProofTestCase, StepProofsTestCase, ThroughDuckdbTestCase,
+};
 
 /// ARRAY_SIZE inputs: an array, SQL NULL, JSON null, an empty array, an object and text that looks like an array.
 const INPUTS: &str =
@@ -178,6 +181,42 @@ fn given_step_proofs_arguments_when_running_then_each_mode_reports_its_outcome()
             ),
             (test_case.expected_exit, true, test_case.expected_duckdb),
             "{}: {text}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_auto_date_steps_when_writing_then_no_duckdb_helper_definition_blocks_conversion() {
+    let sql = "SELECT TO_DATE('31536000000000') AS d, TRY_TO_DATE('31536000000000000') AS t";
+    let test_cases = [
+        ConvertTestCase {
+            description: "Databricks lowers both date macros",
+            sql,
+            flags: &["--target", "databricks"],
+            mention: "converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "BigQuery lowers both date macros",
+            sql,
+            flags: &["--target", "bigquery"],
+            mention: "converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "ClickHouse lowers both date macros",
+            sql,
+            flags: &["--target", "clickhouse"],
+            mention: "converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
+            "{}",
             test_case.description
         );
     }

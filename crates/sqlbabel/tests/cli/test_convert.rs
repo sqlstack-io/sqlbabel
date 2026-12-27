@@ -31,13 +31,6 @@ const NAIVE_TO_ZONED: &str =
 fn given_snowflake_sql_when_converting_then_duckdb_sql_or_named_refusals_are_printed() {
     let test_cases = [
         ConvertTestCase {
-            description: "placed AUTO date calls leave no DuckDB helper definitions for Databricks to convert",
-            sql: "SELECT TO_DATE('31536000000000') AS d, TRY_TO_DATE('31536000000000000') AS t",
-            flags: &["--target", "databricks"],
-            mention: "converted",
-            expected_outcome: convert_outcome(0, true),
-        },
-        ConvertTestCase {
             description: "a result name repeated inside a subquery refuses with help to alias each column",
             sql: "SELECT 1 AS one FROM (SELECT 1, 1) AS t",
             flags: &[],
