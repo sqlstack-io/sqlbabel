@@ -11,6 +11,7 @@ use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::steps::main::marked_covariance::marked_covariance;
+use sqlbabel_blocks::steps::main::marked_partner::marked_partner;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -189,9 +190,11 @@ pub(crate) fn statistic(
                 ));
             }
             diverge(context, FLOAT_SUM_ORDER, construct)?;
+            let partner =
+                |v: &Emitted| marked_partner(&v.sql, v.data_type, context.log).map_err(refuse);
             let (x, y) = match name {
-                "REGR_AVGX" => (as_float(x, (construct, context))?, y.sql.clone()),
-                _ => (x.sql.clone(), as_float(y, (construct, context))?),
+                "REGR_AVGX" => (as_float(x, (construct, context))?, partner(y)?),
+                _ => (partner(x)?, as_float(y, (construct, context))?),
             };
             let id = format!("snowflake.{}", name.to_ascii_lowercase());
             let sql = marked(&id, &[&x, &y, over], &[], context.log).map_err(refuse)?;
