@@ -60,7 +60,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_times::{
     clock_text, time_diff, time_part, time_shift,
 };
 use crate::duckdb::conversion::_helpers::queries::typed_input;
-use crate::duckdb::conversion::_helpers::support::guard_tests::guarded_value;
+use crate::duckdb::conversion::_helpers::support::guard_tests::{group_guard, guarded_value};
 use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Limits, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
@@ -1723,7 +1723,12 @@ fn joined(node: &Value, input: &Input, source: &str) -> Result<(String, Columns)
 /// HAVING one aggregate above an integer literal.
 fn having_clause(having: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
     let clause = understood(having, "having", &["this"])?;
-    let cmp = understood(&field(clause, "this")["gt"], "gt", &["left", "right"])?;
+    let test = field(clause, "this");
+    let (prefix, predicate) = group_guard(test).unwrap_or((" HAVING ", Some(test)));
+    let Some(predicate) = predicate else {
+        return Ok(prefix.to_owned());
+    };
+    let cmp = understood(&predicate["gt"], "gt", &["left", "right"])?;
     let (sql, ty) = aggregate(field(cmp, "left"), input, log, "")?;
     let Some(Constant::Int(n)) = literal(field(cmp, "right"), log)?.constant else {
         return Err(unsupported("having"));
@@ -1731,7 +1736,7 @@ fn having_clause(having: &Value, input: &Input, log: &ProvenanceLog) -> Result<S
     if !matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Hugeint) || i64::try_from(n).is_err() {
         return Err(unsupported("having"));
     }
-    Ok(format!(" HAVING {sql} > {n}"))
+    Ok(format!("{prefix}{sql} > {n}"))
 }
 
 /// LIMIT and OFFSET literals; refused over an unordered relation, whose rows have no fixed order.
