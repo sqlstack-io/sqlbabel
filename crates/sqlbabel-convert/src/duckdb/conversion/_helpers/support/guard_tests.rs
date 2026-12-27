@@ -10,6 +10,43 @@ use crate::duckdb::conversion::constants::RAISE_ID_DIGITS;
 use crate::duckdb::conversion::models::Constant;
 use crate::patterns::main::re2_subset::re2_subset;
 
+/// Separate a leading nonempty-group guard from its optional parenthesized filter.
+pub(crate) fn group_guard(test: &Value) -> Option<(&'static str, Option<&Value>)> {
+    if nonempty_groups(test) {
+        return Some((" HAVING COUNT(*) > 0", None));
+    }
+    let Ok(both) = understood(&test["and"], "and", &["left", "right"]) else {
+        return None;
+    };
+    let Ok(right) = understood(&field(both, "right")["paren"], "paren", &["this"]) else {
+        return None;
+    };
+    nonempty_groups(field(both, "left"))
+        .then(|| (" HAVING COUNT(*) > 0 AND ", Some(field(right, "this"))))
+}
+
+/// The unfiltered COUNT(*) > 0, not COUNT(column) or a filtered count.
+fn nonempty_groups(test: &Value) -> bool {
+    let Ok(gt) = understood(&test["gt"], "gt", &["left", "right"]) else {
+        return false;
+    };
+    let Ok(count) = understood(
+        &field(gt, "left")["function"],
+        "function",
+        &["name", "args", "set_quantifier"],
+    ) else {
+        return false;
+    };
+    let zero = &field(gt, "right")["literal"];
+    field(count, "name")
+        .as_str()
+        .is_some_and(|s| s.eq_ignore_ascii_case("count"))
+        && matches!(field(count, "set_quantifier").as_str(), Some("none"))
+        && matches!(list(count, "args"), [arg] if understood(&arg["star"], "star", &[]).is_ok())
+        && matches!(zero["literal_type"].as_str(), Some("number"))
+        && matches!(zero["value"].as_str(), Some("0"))
+}
+
 /// A test's value under SQL's three-valued logic.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Truth {

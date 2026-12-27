@@ -1031,6 +1031,7 @@ fn rerecord(root: &std::path::Path, queries: &[EverydayQuery]) {
 /// `convert`'s arguments: the defaults alone, or with the repository's `sqlbabel.toml`.
 fn everyday_arguments(root: &std::path::Path, no_config: bool) -> ConvertArguments {
     ConvertArguments {
+        placed_steps: false,
         path: None,
         dialect: crate::cli::models::SourceDialect::Snowflake,
         target: crate::cli::models::TargetDialect::Duckdb,

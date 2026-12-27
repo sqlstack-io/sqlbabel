@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 
 use serde_json::Value;
+use sqlbabel_blocks::steps::models::SortOrder;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
@@ -134,7 +135,7 @@ impl Ordering<'_> {
             Some(args) => Some(key_names(args, &self.input.scope)?),
             None => None,
         };
-        Ok((format!("{}{}", quoted(&name)?, direction(ordered)), mark))
+        Ok((direction(ordered).term(&quoted(&name)?), mark))
     }
 }
 
@@ -225,12 +226,10 @@ fn spanless(node: &Value) -> Value {
 }
 
 /// An ORDER BY entry's direction and NULL placement, spelled out.
-fn direction(ordered: &Payload) -> &'static str {
-    match (flag(ordered, "desc"), flag(ordered, "nulls_first")) {
-        (true, true) => " DESC NULLS FIRST",
-        (true, false) => " DESC NULLS LAST",
-        (false, true) => " ASC NULLS FIRST",
-        (false, false) => " ASC NULLS LAST",
+fn direction(ordered: &Payload) -> SortOrder {
+    SortOrder {
+        descending: flag(ordered, "desc"),
+        first: flag(ordered, "nulls_first"),
     }
 }
 
@@ -243,7 +242,7 @@ pub(crate) fn order_key(entry: &Value, scope: &Scope) -> Result<(String, String)
     }
     Ok((
         name.clone(),
-        format!("`src`.{}{}", quoted(name)?, direction(ordered)),
+        direction(ordered).term(&format!("`src`.{}", quoted(name)?)),
     ))
 }
 

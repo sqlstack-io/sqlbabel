@@ -6,7 +6,7 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::tokens::models::SourceLines;
 
 use crate::snowflake::conversion::_helpers::queries::function_body::{
-    check_body, converted_body, held_types, parameters_joined, refused, require_declared_types,
+    check_body, converted_body, declared_outputs, held_types, parameters_joined, refused,
     selected_columns,
 };
 use crate::snowflake::conversion::_helpers::support::depth::positioned;
@@ -54,20 +54,21 @@ pub(in crate::snowflake) fn convert_function_body(
     };
     let (sql, columns) =
         converted_body(&tree, spec, &context).map_err(|refusal| locator.placed(refusal, &tree))?;
-    require_declared_types(&columns, &spec.returns)?;
+    let outputs = declared_outputs(&columns, &spec.returns)?;
     let names: Vec<String> = (1..=spec.arguments.len())
         .map(|index| format!("p{index}"))
         .collect();
     let held = held_types(&spec.arguments, &log)?;
-    let joined =
-        |values: &[String]| parameters_joined(values, (&spec.arguments, &held), &sql, &log);
-    let selected = selected_columns(&columns, &log);
+    let joined = |values: &[String]| {
+        parameters_joined(values, (&spec.arguments, &held), (&sql, &outputs), &log)
+    };
+    let selected = selected_columns(&outputs, &log);
     check_body(
         &format!(
             "SELECT {selected} FROM {}",
             joined(&vec!["NULL".to_owned(); held.len()])
         ),
-        (schema, options.skip_bind_check),
+        (schema, options),
     )?;
     let body = match &spec.returns {
         FunctionReturns::Scalar(_) => format!("(SELECT {selected} FROM {})", joined(&names)),

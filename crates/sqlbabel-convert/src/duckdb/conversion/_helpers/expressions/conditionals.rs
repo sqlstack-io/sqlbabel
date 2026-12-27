@@ -7,6 +7,7 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::functions::shared_type;
 use crate::duckdb::conversion::_helpers::expressions::operators::{boolean, compare, computed};
 use crate::duckdb::conversion::_helpers::expressions::subqueries::in_subquery;
+use crate::duckdb::conversion::_helpers::expressions::temporal::range_error;
 use crate::duckdb::conversion::_helpers::support::guard_tests::raise_message;
 use crate::duckdb::conversion::_helpers::support::guards::doubled;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
@@ -27,15 +28,13 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         Value::Null => None,
         operand => Some(expression(operand, site)?),
     };
-    let branch = |node: &Value| {
+    let mut raises: Vec<(usize, String)> = Vec::new();
+    let mut branch = |node: &Value, index: usize| {
         if site.options.steps
             && let Some(message) = raise_message(node)
         {
-            return Ok(computed(
-                format!("ERROR({})", string_literal(message)),
-                DuckdbType::Null,
-                true,
-            ));
+            raises.push((index, message.to_owned()));
+            return Ok(computed(String::new(), DuckdbType::Null, true));
         }
         expression(node, site)
     };
@@ -49,11 +48,11 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             ));
         };
         conditions.push(expression(condition, site)?);
-        results.push(branch(result)?);
+        results.push(branch(result, results.len())?);
     }
     let otherwise = field(node, "else_");
     if !otherwise.is_null() {
-        results.push(branch(otherwise)?);
+        results.push(branch(otherwise, results.len())?);
     }
     let mut mixed = false;
     if site.options.steps && results.iter().any(|r| r.data_type == DuckdbType::Double) {
@@ -65,6 +64,12 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         }
     }
     let data_type = shared_type("case", &results)?;
+    for (index, message) in raises {
+        results[index].sql = match data_type {
+            DuckdbType::Timestamp => range_error(data_type, &message),
+            _ => format!("ERROR({})", string_literal(&message)),
+        };
+    }
     let wrap = zero_signs_both(&results);
     if wrap && !mixed {
         return Err(outside(CASE_KIND, ZERO_SIGN_BRANCHES_REFUSAL.to_owned()));

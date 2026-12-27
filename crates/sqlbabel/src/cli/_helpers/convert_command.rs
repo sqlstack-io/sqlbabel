@@ -8,6 +8,7 @@ use std::process::ExitCode;
 
 use sqlbabel_blocks::layout::main::layout_sql::layout_sql;
 use sqlbabel_blocks::macros::main::explain_helper::explain_helper;
+use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_blocks::steps::main::rewritten::rewritten;
 use sqlbabel_blocks::steps::main::site_types::site_types;
 use sqlbabel_blocks::steps::models::StepSite;
@@ -370,6 +371,7 @@ fn run_printed(arguments: &RunArguments, palette: &Palette) -> RunPrinted {
         verdict: format!("sqlbabel run: failed: {error}\n"),
     };
     let convert = ConvertArguments {
+        placed_steps: false,
         path: arguments.path.clone(),
         dialect: SourceDialect::Snowflake,
         target: TargetDialect::Duckdb,
@@ -837,6 +839,7 @@ fn empty_report() -> ConvertReport {
         macros: Vec::new(),
         setup: Vec::new(),
         overrides: Vec::new(),
+        writer_provenance: Provenance::default(),
         reader_sites: Vec::new(),
     }
 }
@@ -1000,6 +1003,7 @@ pub(crate) fn analysis_report(
         macros,
         setup: Vec::new(),
         overrides: override_listings(options),
+        writer_provenance: Provenance::default(),
         reader_sites: match converted {
             true => analysis
                 .conversions
@@ -1133,7 +1137,7 @@ pub(crate) fn duckdb_report(
     arguments: &ConvertArguments,
     sql: &str,
 ) -> Result<ConvertReport, String> {
-    writer_report(arguments, sql, false)
+    writer_report(arguments, sql, arguments.placed_steps)
 }
 
 /// The report of DuckDB `sql`, whose step calls the writer lowers when `steps` says a reader's site table placed them.
@@ -1341,7 +1345,8 @@ fn dialect_report(
         &arguments.session,
         (reporting.dialect, policy, reporting.declared),
     )?;
-    let (converted_sql, divergences, refusals) = gated(convert()?, &choices);
+    let (converted_sql, writer_provenance, refusals) = gated(convert()?, &choices);
+    let divergences = writer_provenance.divergences.clone();
     let warnings = unconfirmed_assumptions(&choices, &divergences, (policy, reporting.declared));
     let mut known_differences: Vec<KnownDifferenceUse> = Vec::new();
     for (name, constructs) in &divergences {
@@ -1383,6 +1388,7 @@ fn dialect_report(
         sql: converted_sql,
         divergence_failures: divergence_failures(&divergences, policy),
         divergences: listed(divergences),
+        writer_provenance,
         known_differences,
         notes,
         warnings,
@@ -1413,13 +1419,13 @@ fn retitled(mut diagnostics: Vec<Diagnostic>, title: &str) -> Vec<Diagnostic> {
 fn gated(
     conversion: ScriptConversion,
     choices: &DialectChoices,
-) -> (String, BTreeMap<String, BTreeSet<String>>, Vec<Refusal>) {
+) -> (String, Provenance, Vec<Refusal>) {
     match conversion {
         Ok((sql, provenance)) => match refused_uses(choices, &provenance.divergences) {
-            refusals if refusals.is_empty() => (sql, provenance.divergences, refusals),
-            refusals => (String::new(), BTreeMap::new(), refusals),
+            refusals if refusals.is_empty() => (sql, provenance, refusals),
+            refusals => (String::new(), Provenance::default(), refusals),
         },
-        Err(refusal) => (String::new(), BTreeMap::new(), vec![refusal]),
+        Err(refusal) => (String::new(), Provenance::default(), vec![refusal]),
     }
 }
 
@@ -1750,11 +1756,27 @@ fn write_intermediate(
         .map(|(sql, _)| sql.as_str())
         .collect::<Vec<_>>()
         .join(";\n");
-    let plain = || writer_report(&writer, &writer_program(reader, &reader.sql), false);
+    let program = |query: &str, macros: &[String]| {
+        reader
+            .setup
+            .iter()
+            .chain(macros)
+            .map(String::as_str)
+            .chain([query])
+            .collect::<Vec<_>>()
+            .join(";\n")
+    };
+    let plain = || writer_report(&writer, &program(&reader.sql, &reader.macros), false);
     if lowered == unchanged {
         return plain();
     }
-    let stepped = writer_report(&writer, &writer_program(reader, &lowered), true)?;
+    let mut stepped = writer_report(&writer, &program(&lowered, &reader.macros), true)?;
+    if !stepped.converted && !reader.macros.is_empty() && reader.overrides.is_empty() {
+        let remaining = helper_statements(&[&lowered]);
+        if remaining != reader.macros {
+            stepped = writer_report(&writer, &program(&lowered, &remaining), true)?;
+        }
+    }
     if stepped.converted {
         return Ok(stepped);
     }
@@ -1764,18 +1786,6 @@ fn write_intermediate(
     } else {
         stepped
     })
-}
-
-/// The DuckDB program a writer converts: the reader's setup and macros, then `query`.
-fn writer_program(reader: &ConvertReport, query: &str) -> String {
-    reader
-        .setup
-        .iter()
-        .chain(&reader.macros)
-        .map(String::as_str)
-        .chain([query])
-        .collect::<Vec<_>>()
-        .join(";\n")
 }
 
 /// The family of each operand of `site`, in order.

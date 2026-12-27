@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.164.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.163.0...v0.164.0) (2026-12-27)
+
+
+### Features
+
+* **python:** convert SQL function bodies with sqlbabel.convert_function ([#1075](https://github.com/sqlstack-io/sqlbabel/issues/1075)) ([07f56bc](https://github.com/sqlstack-io/sqlbabel/commit/07f56bca98369da444833c46e3ea00e93655e7a4))
+
+
+### Bug Fixes
+
+* **routes:** retain verified receipts across unrelated evidence changes ([#1079](https://github.com/sqlstack-io/sqlbabel/issues/1079)) ([b9bc894](https://github.com/sqlstack-io/sqlbabel/commit/b9bc89444c6ae997d0ada3a4bad6e704b22d11cf))
+* **temporal:** widen AUTO date divisors and type BigQuery timestamp errors ([#1081](https://github.com/sqlstack-io/sqlbabel/issues/1081)) ([7cc1c22](https://github.com/sqlstack-io/sqlbabel/commit/7cc1c227fcbc7341ae15867604f7ea6025eedc2c))
+
+## [0.163.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.162.1...v0.163.0) (2026-12-27)
+
+
+### Features
+
+* **steps:** share eleven guarded pair statistics across three writers ([#1067](https://github.com/sqlstack-io/sqlbabel/issues/1067)) ([43b3822](https://github.com/sqlstack-io/sqlbabel/commit/43b3822e77c7224aa9402eb9771f853bc0b25d6c))
+
+
+### Bug Fixes
+
+* **function:** name a table function's columns by their declared position ([#1077](https://github.com/sqlstack-io/sqlbabel/issues/1077)) ([be562fa](https://github.com/sqlstack-io/sqlbabel/commit/be562fa5b948e521f0fb498bf6ec280c8eaf3f2e))
+
 ## [0.162.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.162.0...v0.162.1) (2026-12-27)
 
 

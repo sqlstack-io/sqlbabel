@@ -13,6 +13,7 @@ use crate::macros::_helpers::reading::{
 use crate::macros::_helpers::scalars::{
     number_body, quotient_body, quotient_body_v2, released_float_body, scalar_body,
 };
+use crate::macros::_helpers::temporal::date_body;
 use crate::macros::_helpers::temporal::{
     timestamp_body, utc_zoned_body, zone_name_body, zoned_body,
 };
@@ -33,10 +34,11 @@ use crate::macros::constants::{
     VARIANT_JSON_TEXT_V1, VARIANT_JSON_TEXT_V2, VARIANT_NUMBER_V1, VARIANT_ORDER_V1,
     VARIANT_TEXT_V1, VARIANT_TEXT_V2, VARIANT_TIMESTAMP_NTZ_V1, VARIANT_WRITTEN_V1, ZONED_TEXT_V1,
 };
+use crate::macros::constants::{DATE_TEXT_V2, TRY_DATE_TEXT_V2};
 use crate::macros::models::HelperMacro;
 
 /// The helper macros, dependencies first.
-pub(crate) fn helper_macros() -> [HelperMacro; 38] {
+pub(crate) fn helper_macros() -> [HelperMacro; 40] {
     [
         HelperMacro {
             name: VARIANT_ORDER_V1,
@@ -252,6 +254,18 @@ pub(crate) fn helper_macros() -> [HelperMacro; 38] {
                       read spelling, empty text, text without a digit and the spellings recorded \
                       reading as NULL are NULL. Text in a spelling no recording shows still raises \
                       date_text_spelling.",
+        },
+        HelperMacro {
+            name: DATE_TEXT_V2,
+            parameters: &[SITE_PARAMETER, TEXT_PARAMETER],
+            body: || date_body(TextFailure::Text),
+            explain: "Read AUTO dates as date_text_v1 does, including microsecond and nanosecond epoch counts without overflowing the day divisor.",
+        },
+        HelperMacro {
+            name: TRY_DATE_TEXT_V2,
+            parameters: &[SITE_PARAMETER, TEXT_PARAMETER],
+            body: || date_body(TextFailure::Null),
+            explain: "Read AUTO dates as date_text_v2 does, returning NULL for impossible dates and known rejections.",
         },
         HelperMacro {
             name: ZONED_TEXT_V1,

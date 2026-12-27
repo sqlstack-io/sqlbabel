@@ -8,7 +8,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from sqlbabel.api.exceptions import SqlBabelError
-from sqlbabel.api.models import Diagnostic, Span
+from sqlbabel.api.models import ConvertOptions, Diagnostic, Span
 
 
 def loaded(call: Callable[[], str]) -> dict[str, Any]:
@@ -39,3 +39,27 @@ def diagnostic(fields: Mapping[str, Any]) -> Diagnostic:
         notes=tuple(fields["notes"]),
         help=fields["help"],
     )
+
+
+def convert_request(options: ConvertOptions) -> dict[str, Any]:
+    """The native request for `options`, one key per command-line flag."""
+    return {
+        "project": path_argument(options.project),
+        "schema": None if options.schema is None else dict(options.schema),
+        "config": path_argument(options.config),
+        "no_config": options.no_config,
+        "session": dict(options.session),
+        "strict": options.strict,
+        "python_runtime": options.python_runtime,
+        "allow": dict(options.allow),
+        "allow_location": options.allow_location,
+        "overrides": path_argument(options.overrides),
+        "verified_overrides": dict(options.verified_overrides),
+        "bindings": dict(options.bindings),
+        "compact": options.compact,
+        "max_call_depth": options.max_call_depth,
+        "no_bind_check": not options.bind_check,
+        "dialect": options.dialect,
+        "target": options.target,
+        "view": options.view,
+    }

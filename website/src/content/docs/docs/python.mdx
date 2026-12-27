@@ -136,6 +136,49 @@ overrides and settings apply, and its `sqlbabel.toml` is read unless `config` or
 choose otherwise. Without `project`, the current folder is the project, as it is on
 the command line.
 
+## Converting SQL functions
+
+`convert_function(*, name, body, options=None, path="<string>")` converts the body of a
+[SQL function](/docs/project/#functions) into the body of a DuckDB macro, as
+[`sqlbabel function`](/docs/cli/function/) does. `name` is the function as `options` declares it,
+in its project or in `schema`. A converted query calls the function by that name, so create the
+macro under it before running the query:
+
+{/* example: no-inputs python */}
+```python
+import duckdb
+import sqlbabel
+
+number = "NUMBER(38,0)"
+add_one = {"language": "sql", "arguments": [["QTY", number]], "returns": number}
+options = sqlbabel.ConvertOptions(no_config=True, schema={"functions": {"ADD_ONE": add_one}})
+function = sqlbabel.convert_function(name="ADD_ONE", body="qty + 1", options=options)
+function.parameters  # ('p1',)
+connection = duckdb.connect()
+connection.execute(f'CREATE MACRO "ADD_ONE"({", ".join(function.parameters)}) AS {function.body}')
+query = sqlbabel.convert(sql="SELECT add_one(41) AS n", options=options)
+connection.execute(query.sql).fetchall()  # [(Decimal('42'),)]
+```
+
+It takes the same `ConvertOptions` as `convert`, so the body follows the same known differences,
+overrides and refusals as your queries. `bindings` and `view` apply only to queries, and
+`convert_function` raises `SqlBabelError` when either is set. It returns a `FunctionConversion`:
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `converted` | `bool` | Whether the body converted. |
+| `name` | `str` | The function's name, as given. |
+| `parameters` | `tuple[str, ...]` | The macro's parameters, one per declared argument. |
+| `body` | `str` | The macro's body after `AS`, empty on refusal. A table function's starts with `TABLE`. |
+| `macros` | `tuple[str, ...]` | Statements creating the DuckDB macros the body needs, [helper macros](/docs/helper-macros/) first, then the overrides it calls, to run in order first. |
+| `diagnostics` | `tuple[Diagnostic, ...]` | The refusals. |
+| `divergences` | `Mapping[str, tuple[str, ...]]` | Known differences relied on, with their constructs. |
+| `rendered` | `str` | The refusals as the command line prints them, naming `path`. |
+| `report` | `Mapping[str, Any]` | What `sqlbabel function` prints, with `converted`, `name` and `refusals`. |
+
+A function that is not declared, or a `dialect` other than Snowflake or a `target` other than
+DuckDB, raises `SqlBabelError`.
+
 ## Running Python functions
 
 `register_functions(*, connection, functions, handlers)` registers a project's

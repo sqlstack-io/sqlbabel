@@ -5,16 +5,11 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use serde::Serialize;
-use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
-use sqlbabel_convert::snowflake::conversion::models::ConvertedFunction;
 use sqlbabel_diagnostics::diagnostics::main::render_diagnostics::render_diagnostics;
 use sqlbabel_diagnostics::diagnostics::models::Diagnostic;
 
-use crate::census::main::resolve_references::resolve_references;
-use crate::cli::_helpers::project::project_choices;
-use crate::cli::models::{FunctionArguments, FunctionInputs};
-use sqlbabel_convert::snowflake::analysis::main::convert_function::convert_function;
-use sqlbabel_convert::snowflake::session::main::parse_session::parse_session;
+use crate::cli::main::function_report::function_report;
+use crate::cli::models::{ConvertedBody, FunctionArguments, RefusedBody};
 
 /// The path naming standard input.
 const STDIN_PATH: &str = "-";
@@ -32,14 +27,6 @@ enum Failure {
     },
 }
 
-/// What a converted `function` prints: the function and the helper macros its body calls.
-#[derive(Serialize)]
-struct FunctionOutput<'converted> {
-    #[serde(flatten)]
-    converted: &'converted ConvertedFunction,
-    macros: Vec<String>,
-}
-
 /// What `function` prints on standard output when the body is refused.
 #[derive(Serialize)]
 struct FunctionRefusal<'report> {
@@ -54,19 +41,13 @@ pub(crate) fn function_command(
     stderr: &mut dyn Write,
 ) -> ExitCode {
     let _ = writeln!(stderr, "sqlbabel function: converting {}…", arguments.name);
-    let converted = function_inputs(arguments)
-        .map_err(Failure::Usage)
-        .and_then(|inputs| convert(arguments, &inputs));
+    let converted = convert(arguments);
     match converted {
         Ok(converted) => {
             let _ = writeln!(
                 stdout,
                 "{}",
-                serde_json::to_string_pretty(&FunctionOutput {
-                    converted: &converted,
-                    macros: helper_statements(&[&converted.body]),
-                })
-                .unwrap_or_default()
+                serde_json::to_string_pretty(&converted).unwrap_or_default()
             );
             let _ = writeln!(
                 stderr,
@@ -101,16 +82,6 @@ pub(crate) fn function_command(
     }
 }
 
-/// The session parameters, schema and choices of the project and flags; an error is a usage error.
-fn function_inputs(arguments: &FunctionArguments) -> Result<FunctionInputs, String> {
-    let project = project_choices(&arguments.conversion, (None, &arguments.session, None))?;
-    Ok(FunctionInputs {
-        choices: project.choices,
-        parameters: parse_session(&project.session)?,
-        schema: project.schema,
-    })
-}
-
 /// How diagnostics name the body's file.
 fn shown_path(path: &Path) -> String {
     match path.as_os_str() == STDIN_PATH {
@@ -134,21 +105,14 @@ fn read_body(path: &Path) -> Result<String, String> {
     }
 }
 
-fn convert(
-    arguments: &FunctionArguments,
-    FunctionInputs {
-        choices,
-        parameters,
-        schema,
-    }: &FunctionInputs,
-) -> Result<ConvertedFunction, Failure> {
-    let spec = schema.functions.get(&arguments.name).ok_or_else(|| {
-        Failure::Usage(format!(
-            "no function {} is declared; declare it in the project's functions folder",
-            arguments.name
-        ))
-    })?;
-    let body = resolve_references(&read_body(&arguments.body).map_err(Failure::Usage)?);
-    convert_function((&body, spec), (choices, parameters), schema)
-        .map_err(|diagnostics| Failure::Refused { diagnostics, body })
+/// The converted body, or why it was refused or could not be converted.
+fn convert(arguments: &FunctionArguments) -> Result<ConvertedBody, Failure> {
+    let body = read_body(&arguments.body).map_err(Failure::Usage)?;
+    function_report(
+        (&arguments.conversion, None, &arguments.session),
+        (None, &[], false),
+        (&arguments.name, &body),
+    )
+    .map_err(Failure::Usage)?
+    .map_err(|RefusedBody { body, diagnostics }| Failure::Refused { body, diagnostics })
 }
