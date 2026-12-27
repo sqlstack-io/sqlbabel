@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.163.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.162.1...v0.163.0) (2026-12-27)
+
+
+### Features
+
+* **steps:** share eleven guarded pair statistics across three writers ([#1067](https://github.com/sqlstack-io/sqlbabel/issues/1067)) ([43b3822](https://github.com/sqlstack-io/sqlbabel/commit/43b3822e77c7224aa9402eb9771f853bc0b25d6c))
+
+
+### Bug Fixes
+
+* **function:** name a table function's columns by their declared position ([#1077](https://github.com/sqlstack-io/sqlbabel/issues/1077)) ([be562fa](https://github.com/sqlstack-io/sqlbabel/commit/be562fa5b948e521f0fb498bf6ec280c8eaf3f2e))
+
 ## [0.162.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.162.0...v0.162.1) (2026-12-27)
 
 
