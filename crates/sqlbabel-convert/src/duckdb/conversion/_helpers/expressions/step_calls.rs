@@ -13,7 +13,7 @@ use sqlbabel_blocks::steps::constants::RECORDED_ZONE_ID;
 use sqlbabel_blocks::steps::constants::SPLIT_CALENDAR_PARTS;
 use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
 use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, OFFSET_TEXT_ID};
-use sqlbabel_blocks::steps::constants::{CONCAT_TEXT_ID, EDIT_DISTANCE_ID};
+use sqlbabel_blocks::steps::constants::{CONCAT_TEXT_ID, EDIT_DISTANCE_ID, SPLIT_PART_ID};
 use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
@@ -56,6 +56,7 @@ const BIGQUERY_FLOAT: FloatSpelling = FloatSpelling {
 /// BigQuery rounds wide JSON numbers and caps pair coordinates beyond the guard bound to avoid overflow before the singleton CASE.
 pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     match id {
+        SPLIT_PART_ID => return Some(r"WITH(v AS STRUCT(CAST({text} AS STRING) AS s, CAST({delimiter} AS STRING) AS d, {part} AS n), parts AS SPLIT(REPLACE(REGEXP_REPLACE(TO_HEX(CAST(v.s AS BYTES)), r'(..)', r':\1'), REGEXP_REPLACE(TO_HEX(CAST(v.d AS BYTES)), r'(..)', r':\1'), '|'), '|'), CASE WHEN v.s IS NULL OR v.d IS NULL OR v.n IS NULL THEN NULL WHEN v.d = '' THEN IF(v.n BETWEEN -1 AND 1, v.s, '') ELSE CAST(FROM_HEX(REPLACE(IFNULL(parts[SAFE_ORDINAL(CASE WHEN v.n<0 THEN ARRAY_LENGTH(parts)+1+v.n WHEN v.n=0 THEN 1 ELSE v.n END)], ''), ':', '')) AS STRING) END)".to_owned()),
         CONCAT_TEXT_ID => return Some("CONCAT({a}, {b})".to_owned()),
         EDIT_DISTANCE_ID => {
             return Some(
@@ -224,7 +225,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
     match id {
         _ if clock_format(id).is_some() => Some(DuckdbType::Time),
         AUTO_DATE_ID | TRY_AUTO_DATE_ID => Some(DuckdbType::Date),
-        CONCAT_TEXT_ID => Some(DuckdbType::Varchar),
+        CONCAT_TEXT_ID | SPLIT_PART_ID => Some(DuckdbType::Varchar),
         EDIT_DISTANCE_ID => Some(DuckdbType::Decimal {
             precision: 9,
             scale: 0,
