@@ -3,6 +3,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::steps::main::marked::marked;
 use crate::steps::main::marked_partner::marked_partner;
+use crate::steps::main::query_order::query_order;
 use crate::steps::main::rewritten::rewritten;
 use crate::steps::main::sites::sites;
 use crate::steps::tests::helpers::{
@@ -15,6 +16,16 @@ use crate::variants::main::json_array_contains::json_array_contains;
 #[test]
 fn given_step_sites_when_rewriting_for_a_writer_then_each_site_it_lowers_becomes_a_step_call() {
     let test_cases = [
+        RewrittenTestCase {
+            description: "an order key keeps its direction and NULL placement around a nested call",
+            marked: |log| {
+                let key = marked_pair(log, "x.n", "['k']");
+                let term = query_order(&key, true, Some(false), log);
+                format!("SELECT * FROM x ORDER BY {term}")
+            },
+            lowers: true,
+            expected_sql: "SELECT * FROM x ORDER BY sqlbabel_step('test.pair', x.n, ['k']) DESC NULLS LAST".to_owned(),
+        },
         RewrittenTestCase {
             description: "one site, its operand used twice in the lowering, called once",
             marked: |log| format!("SELECT {} AS r", marked_pair(log, "x.n", "['k']")),

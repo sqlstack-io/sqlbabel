@@ -1,8 +1,8 @@
 //! WHERE-style conditions, GROUP BY, ORDER BY and LIMIT.
 
 use serde_json::Value;
-use sqlbabel_blocks::blocks::main::explicit_null_order::explicit_null_order;
 use sqlbabel_blocks::raises::main::may_raise::may_raise;
+use sqlbabel_blocks::steps::main::query_order::query_order;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -15,7 +15,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::snowflake::conversion::_helpers::expressions::operators::boolean_operand;
 use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
 use crate::snowflake::conversion::_helpers::expressions::windows::{
-    canonical_variant, grouping_key, order_item,
+    canonical_variant, grouping_key, order_key as sort_key,
 };
 use crate::snowflake::conversion::_helpers::queries::flatten::empty_path_order;
 use crate::snowflake::conversion::_helpers::queries::group_all::group_all_positions;
@@ -390,7 +390,7 @@ pub(crate) fn order_and_limit(
             }
             for ((_, value), position) in outputs.iter().zip(1_u64..) {
                 grouping_key(value.clone(), &construct)?;
-                items.push(explicit_null_order(
+                items.push(query_order(
                     &position.to_string(),
                     flag(all, "desc"),
                     all.get("nulls_first").and_then(Value::as_bool),
@@ -584,7 +584,7 @@ fn order_key(
             grouping_key(output.clone(), &node_construct("ordered"))?;
         }
         let position = position_sql;
-        return Ok(explicit_null_order(
+        return Ok(query_order(
             &position,
             flag(object, "desc"),
             object.get("nulls_first").and_then(Value::as_bool),
@@ -605,7 +605,7 @@ fn order_key(
     }
     let shadowing = shadowing_names(key, (site, outputs));
     if site.placement.suffixed && shadowing.is_empty() && names_sole_output(key, outputs) {
-        return Ok(explicit_null_order(
+        return Ok(query_order(
             "1",
             flag(object, "desc"),
             object.get("nulls_first").and_then(Value::as_bool),
@@ -613,7 +613,7 @@ fn order_key(
         ));
     }
     let Some(name) = shadowing.first() else {
-        return order_item(item, site);
+        return query_item(item, site);
     };
     if needs_unrecorded_resolution(key) {
         return Err(unresolved(format!(
@@ -629,7 +629,20 @@ fn order_key(
     }
     let mut aliases_first = site.scope.clone();
     aliases_first.aliases_first = true;
-    order_item(item, site.scoped(&aliases_first))
+    query_item(item, site.scoped(&aliases_first))
+}
+
+/// Sort a query result, leaving WITHIN GROUP and window keys to their own writers.
+fn query_item(item: &Value, site: Site<'_>) -> Result<String, Refusal> {
+    let construct = node_construct("ordered");
+    let object = payload_object(item, &construct)?;
+    require_understood(object, &["this", "desc", "nulls_first"], &construct)?;
+    Ok(query_order(
+        &sort_key(item, site)?,
+        flag(object, "desc"),
+        object.get("nulls_first").and_then(Value::as_bool),
+        site.context.log,
+    ))
 }
 
 /// Whether `expression` holds an aggregate, a window call or a subquery.

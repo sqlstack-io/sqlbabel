@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use std::num::FpCategory;
 
 use serde_json::Value;
+use sqlbabel_blocks::steps::models::SortOrder;
 use sqlbabel_diagnostics::diagnostics::constants::REPEATED_RESULT_NAME;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -1179,30 +1180,44 @@ fn keyed(
             .any(|name| site.scope.column_sql(name) == key.sql);
         let reversed = aggregate == Some(true);
         let (desc, nulls_first) = (flag(ordered, "desc") != reversed, nulls_first != reversed);
-        let direction = match desc {
-            true => " DESC",
-            false => "",
-        };
-        let mut text = if site.outputs
+        let text = if site.outputs
             && aggregate.is_none()
             && matches!(site.scope.grouping, Grouping::Keys(_))
             && let Some(position) = projected_subquery(&key, &site.scope.outputs, site.scope)
         {
-            format!("{position}{direction}")
+            position.to_string()
         } else {
-            format!("{}{direction}", key.sql)
+            key.sql.clone()
         };
-        match (never_null, aggregate.is_some(), nulls_first, desc) {
-            (true, _, _, _) | (false, _, false, true) | (false, true, true, false) => {}
-            (false, false, false, false) => text.push_str(" NULLS LAST"),
-            (false, false, true, _) => text.push_str(" NULLS FIRST"),
-            (false, true, false, false) => text = format!("{} IS NULL, {text}", key.operand()),
-            (false, true, true, true) => text = format!("{} IS NULL DESC, {text}", key.operand()),
-        }
-        keys.push(text);
+        let order = SortOrder {
+            descending: desc,
+            first: nulls_first,
+        };
+        let operand = aggregate.filter(|_| !never_null).map(|_| key.operand());
+        keys.push(bigquery_order(&text, order, never_null, operand.as_deref()));
         emitted.push(key);
     }
     Ok((keys.join(", "), emitted))
+}
+
+/// BigQuery omits ASC and defaults to NULLs last for DESC. Aggregates require a separate NULL key.
+pub(crate) fn bigquery_order(
+    key: &str,
+    order: SortOrder,
+    never_null: bool,
+    aggregate_operand: Option<&str>,
+) -> String {
+    let direction = if order.descending { " DESC" } else { "" };
+    let text = format!("{key}{direction}");
+    if never_null {
+        return text;
+    }
+    match (aggregate_operand, order.first, order.descending) {
+        (_, false, true) | (Some(_), true, false) => text,
+        (None, false, false) => format!("{text} NULLS LAST"),
+        (None, true, _) => format!("{text} NULLS FIRST"),
+        (Some(operand), _, _) => format!("{operand} IS NULL{direction}, {text}"),
+    }
 }
 
 /// The input fixture's CTE `input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL ...)`, or `input AS (SELECT * FROM (VALUES ...) AS input(ordinal, x1))`, as BigQuery reads it, its rows written as [`constant_relation`] writes them, and the relation it defines.
