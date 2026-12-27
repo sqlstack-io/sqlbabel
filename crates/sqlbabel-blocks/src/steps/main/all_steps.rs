@@ -46,6 +46,7 @@ pub fn all_steps() -> &'static [Step] {
         strings::CONCAT,
         strings::DISTANCE,
         strings::SPLIT,
+        strings::BASE64,
         strings::HEX,
         strings::HEX_DECODE,
         strings::TRY_HEX_DECODE,

@@ -3,8 +3,9 @@
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::steps::constants::BASE64_BYTES_ID;
+use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::text::constants::{HEX_DECODE_MESSAGE, HEX_PAIRS_PATTERN};
-use sqlbabel_blocks::text::main::base64_bytes::base64_bytes;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::failures::constants::{
     BASE64_DECODE_FAILED, HEX_DECODE_FAILED, INVALID_COMPRESSED_DATA,
@@ -412,7 +413,8 @@ pub(super) fn decode(
                 format!("translate(src, {custom}, '{STANDARD}!!!')")
             };
             (
-                base64_bytes(&normalized, site.context.log),
+                marked(BASE64_BYTES_ID, &[&normalized], &[], site.context.log)
+                    .map_err(|reason| outside_conditions(construct.clone(), reason))?,
                 BASE64_DECODE_FAILED,
                 "The following string is not a legal base64-encoded value",
             )

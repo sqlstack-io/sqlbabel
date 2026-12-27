@@ -10,14 +10,14 @@ use sqlbabel_blocks::floats::main::float_to_text::float_to_text;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::steps::constants::{
-    CODE_POINT_ID, CONCAT_TEXT_ID, EDIT_DISTANCE_ID, HEX_DECODE_ID, HEX_TEXT_ID, TRY_HEX_DECODE_ID,
+    BASE64_BYTES_ID, CODE_POINT_ID, CONCAT_TEXT_ID, EDIT_DISTANCE_ID, HEX_DECODE_ID, HEX_TEXT_ID,
+    TRY_HEX_DECODE_ID,
 };
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::text::constants::TEXT_SIMILARITY;
 use sqlbabel_blocks::text::constants::{
     HEX_LOWER_CASE, HEX_UPPER_CASE, INITCAP_DEFAULT_DELIMITERS, INITCAP_TEXT,
 };
-use sqlbabel_blocks::text::main::base64_bytes::base64_bytes;
 use sqlbabel_blocks::text::main::bytes_substring::bytes_substring;
 use sqlbabel_blocks::text::main::bytes_text::bytes_text;
 use sqlbabel_blocks::text::main::character_edit_distance::character_edit_distance;
@@ -876,7 +876,9 @@ pub(super) fn binary_operand(node: &Value, site: Site<'_>) -> Result<Option<Stri
                     let _rule = site.context.log.rule(BASE64_BINARY);
                     require_understood(payload, &["name", "args"], &construct)?;
                     let text = text_operand(text, &construct, site)?;
-                    Ok(Some(base64_bytes(&text, site.context.log)))
+                    marked(BASE64_BYTES_ID, &[&text], &[], site.context.log)
+                        .map(Some)
+                        .map_err(|reason| outside_conditions(construct, reason))
                 }
                 (
                     "MD5_BINARY"

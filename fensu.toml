@@ -250,7 +250,6 @@ formula_matchers = [
 # helper-macro versions. A new one must be a step; both lists only shrink.
 [targets.rust.rule_options.XSQ012]
 unregistered_blocks = [
-    "BASE64_BYTES",
     "BOOLEAN_NUMBER",
     "BYTES_SUBSTRING",
     "BYTES_TEXT",

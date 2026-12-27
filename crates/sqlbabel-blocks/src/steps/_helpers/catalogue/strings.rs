@@ -6,8 +6,9 @@ use crate::blocks::main::split_text_part::split_text_part;
 use crate::raises::main::raised::raised;
 use crate::steps::constants::DECIMAL38_FAMILY;
 use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Step, StepTypes};
-use crate::text::constants::{CHARACTER_EDIT_DISTANCE, CODE_POINT_TEXT, HEX_TEXT};
+use crate::text::constants::{BASE64_BYTES, CHARACTER_EDIT_DISTANCE, CODE_POINT_TEXT, HEX_TEXT};
 use crate::text::constants::{HEX_DECODE_MESSAGE, HEX_DECODED_TEXT};
+use crate::text::main::base64_bytes::base64_bytes;
 use crate::text::main::character_edit_distance::character_edit_distance;
 use crate::text::main::code_point_text::code_point_text;
 use crate::text::main::hex_decoded_text::hex_decoded_text;
@@ -52,6 +53,19 @@ pub(crate) const HEX: Step = Step {
         Ok(hex_text(value, false, log))
     },
     ..CONCAT
+};
+
+pub(crate) const BASE64: Step = Step {
+    id: "snowflake.base64_bytes",
+    meaning: "Decode padded base64 as uppercase hex bytes, ignoring LF and returning NULL for malformed input",
+    block: BASE64_BYTES,
+    lowering: |args, _, log| {
+        let [text] = args else {
+            return Err("Base64 decoding requires one text operand".to_owned());
+        };
+        Ok(base64_bytes(text, log))
+    },
+    ..HEX
 };
 
 pub(crate) const TRY_HEX_DECODE: Step = Step {
