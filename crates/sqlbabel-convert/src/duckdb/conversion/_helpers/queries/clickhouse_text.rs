@@ -473,7 +473,7 @@ fn first_code_point(s: &str) -> String {
 }
 
 /// Code point `n` encoded as UTF-8, since ClickHouse's char writes bytes.
-fn encoded(n: &str) -> String {
+pub(super) fn encoded(n: &str) -> String {
     format!(
         "multiIf({n} < 128, char({n}), {n} < 2048, char(192 + intDiv({n}, 64), 128 + {n} % 64), \
          {n} < 65536, char(224 + intDiv({n}, 4096), 128 + intDiv({n}, 64) % 64, 128 + {n} % 64), \

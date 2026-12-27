@@ -15,7 +15,9 @@ use sqlbabel_blocks::steps::constants::{
     CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, DISK_ID, DISK_STRINGS_ID, OFFSET_TEXT_ID, POLYGONS,
 };
 use sqlbabel_blocks::steps::constants::{CHILD_CONTAINS_ID, CHILD_COUNT_ID};
-use sqlbabel_blocks::steps::constants::{CONCAT_TEXT_ID, EDIT_DISTANCE_ID, SPLIT_PART_ID};
+use sqlbabel_blocks::steps::constants::{
+    CODE_POINT_ID, CONCAT_TEXT_ID, EDIT_DISTANCE_ID, HEX_TEXT_ID, SPLIT_PART_ID,
+};
 use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
@@ -176,6 +178,8 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     match id {
         SPLIT_PART_ID => return Some(r"arrayMap((s,d,n) -> multiIf(isNull(s) OR isNull(d) OR isNull(n), NULL, d = '', if(n BETWEEN -1 AND 1, s, ''), unhex(replaceAll(splitByString('|', replaceAll(replaceRegexpAll(hex(assumeNotNull(s)), '(..)', ':\\1'), replaceRegexpAll(hex(assumeNotNull(d)), '(..)', ':\\1'), '|'))[if(n=0, 1, assumeNotNull(n))], ':', ''))), [{text}], [{delimiter}], [{part}])[1]".to_owned()),
         CONCAT_TEXT_ID => return Some("concat({a}, {b})".to_owned()),
+        HEX_TEXT_ID => return Some("hex({text})".to_owned()),
+        CODE_POINT_ID => return Some(format!("arrayMap(n -> multiIf(isNull(n), NULL, n NOT BETWEEN 0 AND 1114111 OR n BETWEEN 55296 AND 57343, toString(throwIf(isNotNull(n), {{guard.0}})), arrayMap(u -> {}, [toUInt32(assumeNotNull(n))])[1]), [{{code}}])[1]", super::clickhouse_text::encoded("u"))),
         EDIT_DISTANCE_ID => return Some("CAST(multiIf({a} = '', lengthUTF8({b}), {b} = '', lengthUTF8({a}), editDistanceUTF8({a}, {b})) AS Nullable(Decimal(9,0)))".to_owned()),
         _ => {}
     }
@@ -340,7 +344,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
     match id {
         _ if clock_format(id).is_some() => Some(DuckdbType::Time),
         AUTO_DATE_ID | TRY_AUTO_DATE_ID => Some(DuckdbType::Date),
-        CONCAT_TEXT_ID | SPLIT_PART_ID => Some(DuckdbType::Varchar),
+        CONCAT_TEXT_ID | SPLIT_PART_ID | CODE_POINT_ID | HEX_TEXT_ID => Some(DuckdbType::Varchar),
         EDIT_DISTANCE_ID => Some(DuckdbType::Decimal {
             precision: 9,
             scale: 0,
