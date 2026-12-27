@@ -8,6 +8,7 @@ use std::process::ExitCode;
 
 use sqlbabel_blocks::layout::main::layout_sql::layout_sql;
 use sqlbabel_blocks::macros::main::explain_helper::explain_helper;
+use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_blocks::steps::main::rewritten::rewritten;
 use sqlbabel_blocks::steps::main::site_types::site_types;
 use sqlbabel_blocks::steps::models::StepSite;
@@ -1750,11 +1751,27 @@ fn write_intermediate(
         .map(|(sql, _)| sql.as_str())
         .collect::<Vec<_>>()
         .join(";\n");
-    let plain = || writer_report(&writer, &writer_program(reader, &reader.sql), false);
+    let program = |query: &str, macros: &[String]| {
+        reader
+            .setup
+            .iter()
+            .chain(macros)
+            .map(String::as_str)
+            .chain([query])
+            .collect::<Vec<_>>()
+            .join(";\n")
+    };
+    let plain = || writer_report(&writer, &program(&reader.sql, &reader.macros), false);
     if lowered == unchanged {
         return plain();
     }
-    let stepped = writer_report(&writer, &writer_program(reader, &lowered), true)?;
+    let mut stepped = writer_report(&writer, &program(&lowered, &reader.macros), true)?;
+    if !stepped.converted && !reader.macros.is_empty() && reader.overrides.is_empty() {
+        let remaining = helper_statements(&[&lowered]);
+        if remaining != reader.macros {
+            stepped = writer_report(&writer, &program(&lowered, &remaining), true)?;
+        }
+    }
     if stepped.converted {
         return Ok(stepped);
     }
@@ -1764,18 +1781,6 @@ fn write_intermediate(
     } else {
         stepped
     })
-}
-
-/// The DuckDB program a writer converts: the reader's setup and macros, then `query`.
-fn writer_program(reader: &ConvertReport, query: &str) -> String {
-    reader
-        .setup
-        .iter()
-        .chain(&reader.macros)
-        .map(String::as_str)
-        .chain([query])
-        .collect::<Vec<_>>()
-        .join(";\n")
 }
 
 /// The family of each operand of `site`, in order.

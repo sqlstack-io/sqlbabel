@@ -1,5 +1,6 @@
 //! `all_steps`: every registered step.
 
+use crate::steps::_helpers::auto_dates::{AUTO_DATE, TRY_AUTO_DATE};
 use crate::steps::_helpers::moments::{
     CORR, COVAR_POP, COVAR_SAMP, FLOAT_SUM, REGR_AVGX, REGR_AVGY, REGR_INTERCEPT, REGR_R2,
     REGR_SLOPE, REGR_SXX, REGR_SXY, REGR_SYY,
@@ -21,6 +22,8 @@ pub fn all_steps() -> &'static [Step] {
         DIVIDE,
         NUMBER_TO_FLOAT,
         FLOAT_SUM,
+        AUTO_DATE,
+        TRY_AUTO_DATE,
         CORR,
         COVAR_POP,
         COVAR_SAMP,

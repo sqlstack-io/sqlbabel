@@ -11,6 +11,71 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::models::DuckdbType;
 
+/// Normalize recorded AUTO spellings. A NULL spelling is unknown, an empty spelling is impossible.
+pub(crate) fn auto_date(
+    id: &str,
+    matches: impl Fn(&str) -> String,
+    (short_date, weekday, range): (&str, &str, &str),
+    (epoch, raise): (impl FnOnce(&str) -> String, impl Fn(&str) -> String),
+) -> (String, String) {
+    use sqlbabel_blocks::blocks::constants::{
+        DAY_MONTH_NAME_DATE_PATTERN, EPOCH_SCALE_LIMITS, EPOCH_TEXT_PATTERN, ISO_TIMESTAMP_PATTERN,
+        MONTH_ABBREVIATIONS, MONTH_FIRST_DATE_PATTERN, NULL_DATE_TEXT_PATTERN,
+        RFC_UTC_TIMESTAMP_PATTERN, SECONDS_PER_DAY, UNPADDED_TIMESTAMP_PATTERN,
+    };
+    let full = |pattern: &str| matches(&format!("^(?:{pattern})$"));
+    let iso = full(ISO_TIMESTAMP_PATTERN);
+    let short = full(UNPADDED_TIMESTAMP_PATTERN);
+    let valid_clock =
+        full("[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}(?: (?:[01]?[0-9]|2[0-3]):[0-5]?[0-9]:[0-5]?[0-9])?");
+    let us = full(MONTH_FIRST_DATE_PATTERN);
+    let named = full(DAY_MONTH_NAME_DATE_PATTERN);
+    let rfc = full(RFC_UTC_TIMESTAMP_PATTERN);
+    let valid_rfc = matches(" (?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9] [+]0000$");
+    let month = MONTH_ABBREVIATIONS
+        .iter()
+        .enumerate()
+        .map(|(i, m)| format!("WHEN '{m}' THEN '{:02}'", i + 1))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let day = "IF(substr(s,2,1)='-',concat('0',left(s,1)),left(s,2))";
+    let year = "IF(substr(s,length(s)-2,1)='-',concat('00',right(s,2)),right(s,4))";
+    let value = format!(
+        "CASE WHEN {iso} THEN substr(s,1,10) WHEN {us} THEN concat(substr(s,7,4),'-',substr(s,1,2),'-',substr(s,4,2)) \
+        WHEN {named} THEN concat({year},'-',CASE upper(substr(s,IF(substr(s,2,1)='-',3,4),3)) {month} END,'-',{day}) \
+        WHEN {short} THEN IF({valid_clock},{short_date},'') WHEN {rfc} AND {valid_rfc} THEN concat(substr(s,13,4),'-',CASE upper(substr(s,9,3)) {month} END,'-',substr(s,6,2)) END"
+    );
+    let digits = full(EPOCH_TEXT_PATTERN);
+    let [sec, ms, micros] = EPOCH_SCALE_LIMITS;
+    let scale = format!(
+        "CASE WHEN n<{sec} THEN {SECONDS_PER_DAY} WHEN n<{ms} THEN {} WHEN n<{micros} THEN {} ELSE {} END",
+        SECONDS_PER_DAY * 1000,
+        SECONDS_PER_DAY * 1000000,
+        SECONDS_PER_DAY * 1000000000
+    );
+    let epoch_date = epoch(&scale);
+    let spelling = raise("{guard.0}");
+    let outside = raise("'Date out of range'");
+    let (invalid, rejected) = if id == sqlbabel_blocks::steps::constants::TRY_AUTO_DATE_ID {
+        (
+            "NULL".to_owned(),
+            format!(
+                "WHEN NOT {} OR {} THEN NULL ",
+                matches("[0-9]"),
+                full(NULL_DATE_TEXT_PATTERN)
+            ),
+        )
+    } else {
+        (raise("{guard.1}"), String::new())
+    };
+    let body = format!(
+        "CASE WHEN s IS NULL THEN NULL WHEN {digits} THEN {epoch_date} {rejected}\
+        WHEN v IS NULL OR ({rfc} AND (d IS NULL OR {weekday}<>left(s,3))) THEN {spelling} \
+        WHEN d IS NULL THEN {invalid} WHEN {range} THEN {outside} ELSE d END"
+    );
+    (value, body)
+}
+
 /// Fill the registered pair calculation with the writer's already-proven exact sum.
 pub(crate) fn summed_pair(
     id: &str,

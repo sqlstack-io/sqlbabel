@@ -38,8 +38,9 @@ def reader_unregistered_emulation(*, project: Project, ctx: RuleContext) -> list
     sources: dict[str, str] = {
         str(facts.file.path): facts.source for facts in ctx.rust.files if not facts.test
     }
-    blocks: frozenset[str] = recorded_blocks(sources=sources) - step_blocks(sources=sources)
-    macros: frozenset[str] = helper_macro_versions(sources=sources)
+    registered: frozenset[str] = step_blocks(sources=sources)
+    blocks: frozenset[str] = recorded_blocks(sources=sources) - registered
+    macros: frozenset[str] = helper_macro_versions(sources=sources) - registered
     listed_blocks: frozenset[str] = frozenset(ctx.option(UNREGISTERED_BLOCKS))
     listed_macros: frozenset[str] = frozenset(ctx.option(HELPER_MACRO_VERSIONS))
     crate: Path = ctx.repo_root / BLOCKS_CRATE_PATH
