@@ -141,7 +141,7 @@ fn step_link(
             program = convert(&remaining)?;
         }
     }
-    if !program.converted || !program.setup.is_empty() {
+    if !program.converted {
         return Ok(None);
     }
     let mut link = json!({

@@ -5,7 +5,6 @@ import json
 import math
 import re
 import struct
-import tomllib
 from collections import Counter
 from decimal import Decimal
 from functools import cache
@@ -20,12 +19,12 @@ from scripts.compatibility._helpers.receipts import (
     fingerprint,
     observed_rows,
     physical_rows,
+    source_context,
     supported,
     table_rows,
 )
 from scripts.compatibility.constants import (
     AFFECTED_ROWS,
-    ALLOWED,
     APPEND_CALL,
     APPEND_USE,
     APPENDED_ARRAY,
@@ -50,7 +49,6 @@ from scripts.compatibility.constants import (
     CATALOGUE_TYPES,
     CHECKED_MAP_TEXT,
     CHECKED_MEMBER,
-    CLICKHOUSE,
     CLICKHOUSE_RAISED,
     CLOCK_INPUTS,
     CLOCK_OUTPUTS,
@@ -135,6 +133,7 @@ from scripts.compatibility.constants import (
     SORTED_KEYS_HEAD,
     SORTED_KEYS_TAIL,
     SORTED_OUTPUT,
+    SOURCE_CONTEXT,
     SQL_CLOSERS,
     SQL_COMMA,
     SQL_NULL,
@@ -548,64 +547,12 @@ def _compare(
     ):
         return "target_mismatch", digest(repr(actual).encode())
     if different_decimal:
-        verified: bool = bool(expected) and _same_engine_or_replayed(row=row, columns=columns)
+        verified: bool = _same_engine_or_replayed(row=row, columns=columns)
         middle_hash: str | None = digest(repr(actual).encode()) if verified else None
         return PRECISION_ONLY, middle_hash
     if not _same_engine_or_replayed(row=row, columns=columns):
         return "engine_changed", None
     return ROWS if expected else EMPTY, None
-
-
-@cache
-def _reviews() -> Row:
-    return json.loads(Path("coverage/translation-duckdb/route-differences.json").read_bytes())
-
-
-@cache
-def _rules(name: str) -> Row:
-    return tomllib.loads((Path("crates/sqlbabel-policy") / name).read_text())["divergences"]
-
-
-def _writer_policy(link: Row) -> str:
-    target: str = link["writer"]["target"]
-    return "policy-duckdb.toml" if target == BIGQUERY else f"policy-duckdb-{target}.toml"
-
-
-def difference_key(*, row: Row, link: Row, receipt: Row, middle: str, observed: str) -> str:
-    """Bind the reviewed observations and notices, not unrelated changes to other rules."""
-    reader: Row = row["conversion"]["provenance"]["divergences"]
-    writer: Row = link["program"]["divergences"]
-    return fingerprint(
-        {
-            "source": row["hash"],
-            "expected": row["expected"],
-            "order": row["order"],
-            "reader": row["conversion"],
-            "reader_policy": {k: _rules("policy.toml")[k] for k in reader},
-            "engine": duckdb.__version__,
-            "middle": middle,
-            "writer": link["program"],
-            "writer_policy": {k: _rules(_writer_policy(link))[k] for k in writer},
-            "receipt": receipt.get("sha256") or receipt["metadata_sha256"],
-            "observation": observed,
-        }
-    )
-
-
-def reviewed_warning(
-    *, row: Row, link: Row, receipt: Row, middle: str | None, observed: str
-) -> str | None:
-    if middle is None or not (
-        link["writer"]["target"] == BIGQUERY
-        and row["mode"] == ALLOWED
-        or link["writer"]["target"] == CLICKHOUSE
-    ):
-        return None
-    key: str = difference_key(row=row, link=link, receipt=receipt, middle=middle, observed=observed)
-    return next(
-        (review["warning"] for review in _reviews().get(row["ref"], []) if review["sha256"] == key),
-        None,
-    )
 
 
 def _bounded(value: object) -> bool:
@@ -1857,21 +1804,15 @@ def effect_receipts() -> dict[str, Row]:
     return json.loads(data)
 
 
-def effect_key(*, row: Row, program: Row) -> str:
+def effect_key(*, row: Row, program: Row, results: Path) -> str:
+    state: Path = results / f"{row['hash']}.effect.json"
     return fingerprint(
         {
-            "source": row["hash"],
-            "source_setup": row["source_setup"],
-            "source_profile": row["profile"],
-            "source_sql": row["source_sql"],
-            "source_policy": row["policy_sha256"],
-            "effect": row["effect"],
+            SOURCE_CONTEXT: source_context(row),
+            "state": digest(state.read_bytes()),
             "reader": row["conversion"],
             "profile": program["profile"],
             "writer": {k: program[k] for k in ("setup", "statements", "probes")},
-            "order": row["order"],
-            "parameters": row["parameters"],
-            "pin": row["pin"],
         }
     )
 

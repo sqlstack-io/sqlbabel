@@ -47,6 +47,29 @@ def fingerprint(data: Row) -> str:
     return digest(json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
 
 
+def source_context(row: Row) -> str:
+    """Bind a receipt to this source case and recording, independently of unrelated pin changes."""
+    fields: tuple[str, ...] = (
+        "source",
+        "ref",
+        "hash",
+        "source_setup",
+        "source_sql",
+        "profile",
+        "policy_sha256",
+        "parameters",
+        "pinned",
+        "order",
+        "bindings",
+        "clock",
+        "inputs",
+        "overrides",
+        "effect",
+        "expected",
+    )
+    return fingerprint({key: row[key] for key in fields})
+
+
 def frozen_files(root: Path) -> Row:
     manifest: bytes = (root / "manifest.json").read_bytes()
     if digest(manifest) != ROUTE_MANIFEST:

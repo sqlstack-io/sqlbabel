@@ -267,7 +267,7 @@ OBSERVED: str = "observed"
 CONTRACT: str = "contract"
 METADATA_HASH: str = "metadata_sha256"
 ROUTE_MANIFEST: str = "d5fdc219341c4bb0d744bcd6d1a7e485ad5229ce05b16955c73bf88e34fb193e"
-ROUTE_EFFECTS: str = "df23c5a94918838eb94adc4e275b8a1386639cb515c6aba8397c474eea8a5bfe"
+ROUTE_EFFECTS: str = "5aa229a0d125a47491e2d1abd009272cba8c3de02d1e2aa19fa7c02ed1cbdc9f"
 EFFECT_DONE: str = "done"
 BEFORE: str = "before"
 AFFECTED_ROWS: str = "affected_rows"
@@ -281,7 +281,7 @@ CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "ea2351860f15db616cf777b5dc61cf9c45caaab96542a7ad750111e2bff8109e"
+ROUTE_REPLAY: str = "0853448ecb4712bec2f69b6f518d9145f5200a247a83547de567198d7a7e20e8"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"
@@ -586,6 +586,7 @@ REAL: str = "REAL"
 BINARY: str = "BINARY"
 ARRAY: str = "ARRAY"
 DATABRICKS_ARRAY: tuple[str, str, str] = (ARRAY, "JSON", "STRING")
+SOURCE_CONTEXT: str = "source_context"
 SUPPLEMENT: str = "supplement"
 TIME_TYPE: str = "TIME"
 DATE_TYPE: str = "DATE"

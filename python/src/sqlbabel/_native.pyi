@@ -8,6 +8,9 @@ def check_json(sql: str, path: str, max_call_depth: int | None = None) -> str:
 def convert_json(sql: str, request: str, path: str) -> str:
     """``{"report": <convert --json report>, "rendered": <text>}``; ``ValueError`` on exit 2."""
 
+def convert_function_json(name: str, body: str, request: str, path: str) -> str:
+    """``{"report": <function report>, "rendered": <text>}``; ``ValueError`` on exit 2."""
+
 def _convert_open_input(sql: str, request: str, path: str) -> str:
     """``convert_json`` with writers that read nothing of a query's closed inputs.
 

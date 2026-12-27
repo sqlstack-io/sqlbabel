@@ -2,8 +2,10 @@
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
+from scripts.compatibility._helpers.route_forms import pin_losses
 from scripts.compatibility.constants import ALLOWED
 from scripts.compatibility.types import Row
 
@@ -12,6 +14,7 @@ def route_credit(argv: list[str] | None = None) -> int:
     """Print a Markdown table of the route reports; exit 1 when any reports a mismatch."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=route_credit.__doc__)
     parser.add_argument("reports", type=Path, nargs="+", help="route reports, one per writer")
+    parser.add_argument("--base-cases", type=Path, help="route-credit-cases before the pin change")
     args: argparse.Namespace = parser.parse_args(argv)
     lines: list[str] = [
         "| Writer | Open-input credit | Including test-input-only | Test-input-only | Mismatches |",
@@ -31,6 +34,11 @@ def route_credit(argv: list[str] | None = None) -> int:
         ]
         lines.append("| " + " | ".join(cells) + " |")
         failed = failed or bool(report["failed"])
+        if args.base_cases:
+            name: str = f"route-cases-{report['writer']['target']}.jsonl"
+            for loss in pin_losses(base=args.base_cases / name, head=path.parent / name):
+                print(f"{name}: lost credit without a changed source case: {loss}", file=sys.stderr)
+                failed = True
     lines.append("")
     lines.append(
         "Each figure is forms by default / with known differences allowed. Open-input credit holds"

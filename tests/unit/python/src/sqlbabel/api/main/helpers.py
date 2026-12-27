@@ -6,6 +6,7 @@ import json
 import os
 import sqlite3
 import subprocess
+from collections.abc import Mapping
 from operator import attrgetter
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,8 @@ from sqlbabel import CheckResult
 
 #: The release command line `make python-api` builds next to the module.
 COMMAND_ENV: str = "SQLBABEL_BIN"
+#: The fields a `convert_function` report adds to what `sqlbabel function` prints on success.
+REFUSAL_FIELDS: tuple[str, ...] = ("converted", "name", "refusals")
 
 #: A schema of one relation, as the `schema` option holds it in memory.
 SCHEMA: dict[str, list[list[str]]] = {
@@ -69,3 +72,16 @@ def typed(rows: list[tuple[Any, ...]]) -> list[tuple[tuple[str, Any], ...]]:
 def positions(result: CheckResult) -> tuple[tuple[int, int], ...]:
     """The line and column of each diagnostic of `result`."""
     return tuple(attrgetter("span.line", "span.column")(found) for found in result.diagnostics)
+
+
+def function_schema(functions: tuple[tuple[str, dict[str, Any], str], ...]) -> dict[str, Any]:
+    """A schema declaring each of `functions`, given as name, signature and body."""
+    return {"functions": {name: signature for name, signature, _body in functions}}
+
+
+def function_fields(report: Mapping[str, Any]) -> dict[str, Any]:
+    """A `convert_function` report without the fields `sqlbabel function` prints only on refusal."""
+    fields: dict[str, Any] = dict(report)
+    for key in REFUSAL_FIELDS:
+        del fields[key]
+    return fields

@@ -13,21 +13,22 @@ from scripts.compatibility._helpers.compose import (
     _observed_trigger,
     _policy_gap,
     _replay_inputs,
+    _reviews,
     _stepped_guards,
+    difference_key,
+    disclosed,
     precision_warning,
+    reviewed_warning,
 )
 from scripts.compatibility._helpers.receipts import control_receipt, digest, fingerprint
 from scripts.compatibility._helpers.route_forms import route_forms, scripted
 from scripts.compatibility._helpers.route_rows import (
     _cell,
-    _reviews,
     _same_engine_or_replayed,
     _snapshot,
     _text_parse_sites,
     closed_sites,
     compare_rows,
-    difference_key,
-    reviewed_warning,
     same_rows,
 )
 from scripts.compatibility._helpers.writers import setup_link
@@ -1043,6 +1044,21 @@ def test_given_reviewed_difference_when_replayed_then_only_exact_opt_in_rows_are
         observed="reader_mismatch",
     )
     assert warning == test_case.expected_warning
+    stepped: Row = {
+        "writer": link["writer"],
+        "program": {"provenance": {"divergences": {}}},
+        "policy_report": {"divergences": {}, "notes": []},
+    }
+    assert (
+        reviewed_warning(
+            row=row,
+            link=stepped,
+            receipt={"metadata_sha256": "b"},
+            middle="a",
+            observed="reader_mismatch",
+        )
+        is None
+    )
 
 
 @pytest.mark.parametrize(
@@ -2355,6 +2371,34 @@ def test_given_bigquery_decimal_parameters_dropped_when_allowed_then_warn_once_b
     )
     assert (warning is not None) is test_case.expected_warned, test_case.description
     assert warning is None or "NUMERIC has precision 38 and scale 9" in warning
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        PrecisionWarningTestCase(
+            "empty BigQuery result",
+            "allowed",
+            "bigquery",
+            "m",
+            "values_equal_different_precision_scale",
+            True,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_empty_precision_warning_when_allowed_then_it_is_not_a_row_witness(
+    test_case: PrecisionWarningTestCase,
+) -> None:
+    warning, outcome = disclosed(
+        row={"mode": test_case.mode, "expected": {"row_count": 0}},
+        link={"writer": {"target": test_case.target}},
+        receipt={},
+        middle=test_case.middle,
+        observed=test_case.observed,
+    )
+    assert (warning is not None) is test_case.expected_warned
+    assert outcome == "empty"
 
 
 SPELLING: tuple[str, ...] = ("duckdb.quoted_identifier", "duckdb.type")

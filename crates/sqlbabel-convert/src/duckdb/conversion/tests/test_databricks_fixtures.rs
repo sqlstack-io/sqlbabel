@@ -1402,6 +1402,11 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
             expected_sql: "SELECT (GET(TRANSFORM(ARRAY(NAMED_STRUCT('l', DATE '2024-01-01', 'r', DATE '2024-01-02')), p -> CASE WHEN (p.`l` < p.`r`) THEN NAMED_STRUCT('b', p.`l`, 'e', p.`r`) ELSE RAISE_ERROR('invalid endpoints') END), 0)).`e` AS `r`",
         },
         ConvertTestCase {
+            description: "only nonempty groups survive both the count guard and subtotal filter",
+            query: "WITH t AS (SELECT 1 AS a) SELECT a FROM t WHERE a > 5 GROUP BY ROLLUP(a) HAVING count(*) > 0 AND ((a IS NULL))",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `a`) SELECT `a` AS `a` FROM `t` WHERE (`a` > CAST('5' AS INT)) GROUP BY ROLLUP(`a`) HAVING COUNT(*) > 0 AND `a` IS NULL",
+        },
+        ConvertTestCase {
             description: "repeated rollup keys retain their bit positions when sorted by mask",
             query: "WITH t AS (SELECT 1 AS a, 2 AS b) SELECT a, b, CAST(grouping_id(b,a,a) AS DECIMAL(2,0)) AS m FROM t GROUP BY ROLLUP(a,b) ORDER BY CAST(grouping_id(b,a,a) AS DECIMAL(2,0)), a, b",
             expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `a`, CAST('2' AS INT) AS `b`) SELECT `a` AS `a`, `b` AS `b`, CAST(GROUPING(`b`) * 4L + GROUPING(`a`) * 2L + GROUPING(`a`) * 1L AS DECIMAL(2,0)) AS `m` FROM `t` GROUP BY ROLLUP(`a`, `b`) ORDER BY `m` ASC NULLS LAST, `a` ASC NULLS LAST, `b` ASC NULLS LAST",
@@ -1733,6 +1738,11 @@ fn given_incompatible_rows_when_converting_then_refuse_the_union() {
         RefuseTestCase {
             description: "a filter can remove every row before cube expansion",
             query: "WITH t AS (SELECT 1 AS a, 2 AS b) SELECT a,b,CAST(grouping_id(a,b) AS DECIMAL(1,0)) AS m FROM t WHERE a > 5 GROUP BY CUBE(a,b)",
+            expected_reason: "grand totals require a nonempty input",
+        },
+        RefuseTestCase {
+            description: "a disjunction can keep the grand total even when no rows reach the rollup",
+            query: "WITH t AS (SELECT 1 AS a) SELECT a FROM t WHERE a > 5 GROUP BY ROLLUP(a) HAVING count(*) > 0 OR (a IS NULL)",
             expected_reason: "grand totals require a nonempty input",
         },
         RefuseTestCase {

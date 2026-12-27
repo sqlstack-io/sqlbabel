@@ -42,6 +42,7 @@ use crate::duckdb::conversion::_helpers::databricks::value_rows::{
 };
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
 use crate::duckdb::conversion::_helpers::queries::nested_lists::normalized_lists;
+use crate::duckdb::conversion::_helpers::support::guard_tests::group_guard;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, list, node_kind, outside, refused, refused_function, understood,
@@ -222,7 +223,8 @@ pub(super) fn bind_input(
             {
                 let grand_total = matches!(kind, "cube" | "rollup")
                     || terms.iter().any(|t| t.get("tuple").is_some());
-                if grand_total && !nonempty_input(select) {
+                let test = &field(select, "having")["this"];
+                if grand_total && !nonempty_input(select) && group_guard(test).is_none() {
                     return Err(outside(
                         "group_by",
                         "grand totals require a nonempty input".to_owned(),
@@ -448,8 +450,16 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
 fn having_clause(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
     let invalid = || outside("having", "expected an integer sum comparison".to_owned());
     let having = understood(node, "having", &["this"])?;
+    let test = field(having, "this");
+    if !input.grouped {
+        return Err(invalid());
+    }
+    let (prefix, predicate) = group_guard(test).unwrap_or((" HAVING ", Some(test)));
+    let Some(predicate) = predicate else {
+        return Ok(prefix.to_owned());
+    };
     if !input.subtotal_keys.is_empty()
-        && let Some(paren) = field(having, "this").get("paren")
+        && let Some(paren) = predicate.get("paren")
     {
         let inner = understood(paren, "paren", &["this"])?;
         let test = understood(&field(inner, "this")["is_null"], "is_null", &["this"])?;
@@ -457,13 +467,12 @@ fn having_clause(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<Str
         if !input.subtotal_keys.contains(&key) {
             return Err(invalid());
         }
-        return Ok(format!(" HAVING `{key}` IS NULL"));
+        return Ok(format!("{prefix}`{key}` IS NULL"));
     }
-    let gt = understood(&field(having, "this")["gt"], "gt", &["left", "right"])?;
+    let gt = understood(&predicate["gt"], "gt", &["left", "right"])?;
     let left = field(gt, "left");
     let right = field(gt, "right");
-    if !input.grouped
-        || !matches!(scalar(&left["function"]), Ok((op, _)) if op == "sum")
+    if !matches!(scalar(&left["function"]), Ok((op, _)) if op == "sum")
         || right.get("literal").is_none()
     {
         return Err(invalid());
@@ -473,7 +482,7 @@ fn having_clause(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<Str
     if ty != DuckdbType::Hugeint || !other.is_integer() {
         return Err(invalid());
     }
-    Ok(format!(" HAVING {sum} > {bound}"))
+    Ok(format!("{prefix}{sum} > {bound}"))
 }
 
 fn first_per_key(select: &Payload, input: &Input, tail: &str) -> Result<String, Refusal> {

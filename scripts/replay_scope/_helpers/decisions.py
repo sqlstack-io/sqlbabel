@@ -9,7 +9,7 @@ from pathlib import Path
 from scripts.evidence_pin._helpers.pin_file import parsed_pins
 from scripts.evidence_pin.models import EvidencePins
 from scripts.replay_scope._helpers.crates import crate_dirs, manifest_dependencies, under
-from scripts.replay_scope._helpers.git import changed, tracked
+from scripts.replay_scope._helpers.git import changed, git_paths, tracked
 from scripts.replay_scope.constants import (
     BINARY_PACKAGE,
     CHECKED_DOCUMENTATION_FILES,
@@ -66,11 +66,21 @@ def change_plan(*, root: Path, base: str) -> dict[str, str]:
     binary_dirs: frozenset[str] = crate_dirs(root=root, packages=(BINARY_PACKAGE,))
     engine: tuple[str, ...] = tuple(manifest_dependencies(path=root / SITE_MANIFEST))
     site_dirs: frozenset[str] = crate_dirs(root=root, packages=engine)
-    return {
+    plan: dict[str, str] = {
         "replay": replay_scope(paths=paths, binary_dirs=binary_dirs),
         "code": str(needs_code_checks(paths=paths)).lower(),
         "site": str(needs_site(paths=paths, site_dirs=site_dirs)).lower(),
     }
+    if PIN_FILE in paths:
+        while not needs_code_checks(
+            paths=list(
+                git_paths(root=root, arguments=("diff", "-z", "--name-only", f"{base}^", base))
+            )
+        ):
+            base += "^"
+        (plan["route_base"],) = git_paths(root=root, arguments=("rev-parse", "--verify", base))
+        plan["route_base"] = plan["route_base"].strip()
+    return plan
 
 
 def scope_digest(*, root: Path, dialect: str | None = None) -> str:

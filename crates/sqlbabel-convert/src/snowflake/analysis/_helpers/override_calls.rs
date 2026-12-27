@@ -1,7 +1,7 @@
 //! User overrides, which converted SQL must apply to every call of the function they replace.
 
 use crate::snowflake::conversion::main::override_macro_name::override_macro_name;
-use crate::snowflake::conversion::models::{ConversionOptions, Converted};
+use crate::snowflake::conversion::models::ConversionOptions;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -10,14 +10,14 @@ use sqlbabel_syntax::Expression;
 
 use crate::snowflake::analysis::_helpers::volatile_calls::call_nodes;
 
-/// `converted`, or a refusal where a call of an overridden function does not reach the override.
+/// A refusal where `sql`, converted from `statement`, calls an override fewer times than `statement` calls the function it replaces.
 pub(crate) fn overrides_applied(
-    converted: Converted,
+    sql: &str,
     statement: &Expression,
     options: &ConversionOptions,
-) -> Result<Converted, Refusal> {
+) -> Result<(), Refusal> {
     if options.overrides.is_empty() {
-        return Ok(converted);
+        return Ok(());
     }
     let tree = serde_json::to_value(statement).unwrap_or_default();
     let log = ProvenanceLog::default();
@@ -27,10 +27,10 @@ pub(crate) fn overrides_applied(
             "{}(",
             quoted_identifier(&override_macro_name(&replacement.name), &log)
         );
-        converted.sql.matches(&macro_call).count() < written
+        sql.matches(&macro_call).count() < written
     });
     match skipped {
-        None => Ok(converted),
+        None => Ok(()),
         Some((replaces, replacement)) => Err(Refusal {
             construct: None,
             location: None,
