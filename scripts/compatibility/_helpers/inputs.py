@@ -431,7 +431,7 @@ def step_blocks() -> dict[str, str]:
     for path in Path(BLOCK_SOURCES).rglob("*.rs"):
         blocks.update(re.findall(BLOCK_ID, path.read_text(encoding="utf-8")))
     steps: dict[str, str] = {}
-    for path in sorted(Path(STEP_DEFINITIONS).glob("*.rs")):
+    for path in sorted(Path(STEP_DEFINITIONS).rglob("*.rs")):
         source: str = path.read_text(encoding="utf-8")
         found: list[tuple[str, str]] = re.findall(STEP_ID, source, flags=re.S)
         if len(found) != source.count(STEP_LITERAL):

@@ -158,18 +158,20 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
         return Some(offset_format());
     }
     if matches!(id, DATE_YMD_ID | TRY_DATE_YMD_ID) {
+        // The Gregorian calendar repeats every 400 years. Check validity before Date32 range.
+        let iso = "concat(toString(1900+(toInt32OrZero(p[1])+100)%400),'-',leftPad(p[2],2,'0'),'-',leftPad(p[3],2,'0'))";
         let sql = ymd(
             id,
             |invalid| {
                 format!(
-                    "multiIf(left(iso,4) NOT BETWEEN '1900' AND '2299',toDate32(throwIf(length(iso)>0,'Date32 out of range')),toString(toDate32OrNull(iso))=iso,toDate32OrNull(iso),{invalid})"
+                    "multiIf(ifNull(toString(toDate32OrNull(iso)),'')<>iso,{invalid},toInt32OrZero(p[1]) NOT BETWEEN 1900 AND 2299,toDate32(throwIf(length(iso)>0,'Date32 out of range')),toDate32OrNull(iso))"
                 )
             },
             |pattern| format!("match(s,{})", quoted(pattern)),
             |message| format!("toDate32(throwIf(length(iso)>0,{message}))"),
         );
         return Some(format!(
-            "arrayMap(s -> arrayMap(p -> arrayMap(iso -> {sql},[concat(leftPad(p[1],4,'0'),'-',leftPad(p[2],2,'0'),'-',leftPad(p[3],2,'0'))])[1],[splitByChar('-',trimRight(ifNull(s,'')))])[1],[{{text}}])[1]"
+            "arrayMap(s -> arrayMap(p -> arrayMap(iso -> {sql},[{iso}])[1],[splitByChar('-',trimRight(ifNull(s,'')))])[1],[{{text}}])[1]"
         ));
     }
     if id == DATE_FROM_PARTS_ID {
