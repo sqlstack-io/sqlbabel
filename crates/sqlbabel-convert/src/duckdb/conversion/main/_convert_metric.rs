@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::tokens::models::Dialect;
 
-use crate::duckdb::conversion::_helpers::support::metric_input::metric_query;
+use crate::duckdb::conversion::_helpers::queries::metric_input::metric_query;
 #[cfg(feature = "clickhouse")]
 use crate::duckdb::conversion::main::_convert_clickhouse::convert_clickhouse;
 #[cfg(feature = "databricks")]
