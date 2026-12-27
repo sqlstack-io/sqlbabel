@@ -191,6 +191,20 @@ fn given_placed_steps_when_writing_then_the_writer_gets_the_helpers_it_needs() {
     let sql = "SELECT TO_DATE('31536000000000') AS d, TRY_TO_DATE('31536000000000000') AS t";
     let test_cases = [
         ConvertTestCase {
+            description: "Databricks preserves the edit distance result type for a NULL operand",
+            sql: "SELECT EDITDISTANCE(NULL, 'bird') AS n",
+            flags: &["--target", "databricks"],
+            mention: "converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "ClickHouse takes the text type of bare NULLs from the shared operation",
+            sql: "SELECT CONCAT(NULL, NULL) AS c, EDITDISTANCE(NULL, 'bird') AS n",
+            flags: &["--target", "clickhouse"],
+            mention: "converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
             description: "Databricks recognizes the original JSON helper chain beside a placed array step",
             sql: "WITH input AS (SELECT 7 AS x) SELECT MAP_ENTRIES(MAP_CONSTRUCT('a', x)) AS one, ARRAY_SIZE(MAP_ENTRIES(MAP_CONSTRUCT('a', 1))) AS n FROM input",
             flags: &["--target", "databricks"],
