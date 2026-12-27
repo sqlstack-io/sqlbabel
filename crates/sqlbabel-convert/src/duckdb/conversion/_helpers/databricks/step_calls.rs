@@ -30,8 +30,8 @@ use crate::duckdb::conversion::_helpers::databricks::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::databricks::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
     clock_difference, clock_format, clock_mask, date_boundary, date_part_step, date_shift,
-    epoch_bounds, number_family, number_result, offset_format, operand_column, pair_step,
-    proven_class, step_operand, summed_pair,
+    epoch_bounds, iso_part, number_family, number_result, offset_format, operand_column, pair_step,
+    proven_class, step_operand, summed_pair, week_precision,
 };
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::models::DatabricksInput as Input;
@@ -81,6 +81,15 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
         "CAST(RAISE_ERROR({guard.0}) AS DOUBLE)",
     ) {
         return Some(sql);
+    }
+    if let Some((unit, ty)) = iso_part(id) {
+        let Ok((sql, _)) = super::temporal::part(unit, ("{date}".to_owned(), ty)) else {
+            return None;
+        };
+        return Some(sql);
+    }
+    if let Some(p) = week_precision(id) {
+        return Some(format!("CAST({{part}} AS DECIMAL({p},0))"));
     }
     if let Some((unit, precision)) = date_part_step(id) {
         let Ok((sql, _)) = super::temporal::part(unit, ("{date}".to_owned(), DuckdbType::Date))
@@ -366,6 +375,7 @@ fn column_type(family: &str) -> Result<String, String> {
         "variant" | "text" => return Ok("STRING".to_owned()),
         "float" => return Ok("DOUBLE".to_owned()),
         "date" => return Ok("DATE".to_owned()),
+        "timestamp" | "timestamp_ns" => return Ok("TIMESTAMP_NTZ".to_owned()),
         "boolean" => return Ok("BOOLEAN".to_owned()),
         "integer" => return Ok("INT".to_owned()),
         "bigint" | WINDOW_FAMILY => return Ok("BIGINT".to_owned()),
