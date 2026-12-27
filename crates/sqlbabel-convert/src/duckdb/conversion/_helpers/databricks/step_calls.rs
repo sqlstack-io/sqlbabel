@@ -40,7 +40,7 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
     }
-    if let Some(sql) = summed_pair(id, "DOUBLE", float_sum) {
+    if let Some(sql) = summed_pair(id, "DOUBLE", float_sum, |a, op, b| format!("{a} {op} {b}")) {
         return Some(sql);
     }
     if let Some(sql) = pair_step(

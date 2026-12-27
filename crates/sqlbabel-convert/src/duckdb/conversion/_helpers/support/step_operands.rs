@@ -12,7 +12,12 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::duckdb::conversion::models::DuckdbType;
 
 /// Fill the registered pair calculation with the writer's already-proven exact sum.
-pub(crate) fn summed_pair(id: &str, double: &str, float_sum: fn() -> String) -> Option<String> {
+pub(crate) fn summed_pair(
+    id: &str,
+    double: &str,
+    float_sum: fn() -> String,
+    arithmetic: fn(&str, char, &str) -> String,
+) -> Option<String> {
     let step = all_steps()
         .iter()
         .find(|s| s.id == id && s.block == PAIR_SUMS)?;
@@ -21,7 +26,7 @@ pub(crate) fn summed_pair(id: &str, double: &str, float_sum: fn() -> String) -> 
     Some(pair_sums(
         &name,
         ("{x}", "{y}", "{over}"),
-        double,
+        (double, arithmetic),
         |value| lowering.replace("{value}", value),
     ))
 }

@@ -4,7 +4,7 @@
 pub fn pair_sums(
     name: &str,
     (x, y, over): (&str, &str, &str),
-    double: &str,
+    (double, arithmetic): (&str, impl Fn(&str, char, &str) -> String),
     sum: impl Fn(&str) -> String,
 ) -> String {
     let coordinate = match name {
@@ -24,10 +24,8 @@ pub fn pair_sums(
         "COVAR_POP" => (1, values.clone()),
         _ => (2, format!("({values} - 1)")),
     };
-    format!(
-        "(CASE WHEN {count} < {fewest} THEN NULL ELSE ({} - {} * {} / {values}) / {divisor} END)",
-        sum(&kept(&format!("({y}) * ({x})"))),
-        sum(&kept(x)),
-        sum(&kept(y)),
-    )
+    let product = arithmetic(&format!("({y})"), '*', &format!("({x})"));
+    let totals = arithmetic(&sum(&kept(x)), '*', &sum(&kept(y)));
+    let centered = arithmetic(&sum(&kept(&product)), '-', &format!("{totals} / {values}"));
+    format!("(CASE WHEN {count} < {fewest} THEN NULL ELSE ({centered}) / {divisor} END)")
 }

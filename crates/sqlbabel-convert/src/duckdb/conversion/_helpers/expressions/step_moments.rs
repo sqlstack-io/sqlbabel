@@ -49,6 +49,15 @@ pub(super) fn float_sum() -> String {
     )
 }
 
+/// Covariance products and subtraction overflow to signed infinity in DuckDB.
+pub(super) fn float_arithmetic(left: &str, op: char, right: &str) -> String {
+    let operation = match op {
+        '*' => "COALESCE(SAFE_MULTIPLY(p.a, p.b), IEEE_DIVIDE(SIGN(p.a) * SIGN(p.b), 0.0))",
+        _ => "COALESCE(SAFE_SUBTRACT(p.a, p.b), IEEE_DIVIDE(p.a, 0.0))",
+    };
+    format!("WITH(p AS STRUCT({left} AS a, {right} AS b), {operation})")
+}
+
 /// A finite overflow gives a signed infinity in DuckDB, whereas BigQuery raises.
 fn add(left: &str, right: &str) -> String {
     format!("COALESCE(SAFE_ADD({left}, {right}), IEEE_DIVIDE({left}, 0.0))")

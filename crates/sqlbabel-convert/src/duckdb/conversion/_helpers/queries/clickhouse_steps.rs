@@ -44,7 +44,7 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
     }
-    if let Some(sql) = summed_pair(id, "Float64", float_sum) {
+    if let Some(sql) = summed_pair(id, "Float64", float_sum, |a, op, b| format!("{a} {op} {b}")) {
         return Some(sql);
     }
     if let Some(sql) = pair_step(id, "min(", " * 1e0", "toFloat64(throwIf(1, {guard.0}))") {

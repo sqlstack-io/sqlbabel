@@ -166,9 +166,12 @@ fn summed(name: &str, operands: &[String], log: &ProvenanceLog) -> Result<String
     let [x, y, over] = operands else {
         return Err("a pair statistic takes two coordinates and a window".to_owned());
     };
-    Ok(pair_sums(name, (x, y, over), "DOUBLE", |value| {
-        exact_float_sum(value, "", over, log)
-    }))
+    Ok(pair_sums(
+        name,
+        (x, y, over),
+        ("DOUBLE", |a: &str, op, b: &str| format!("{a} {op} {b}")),
+        |value| exact_float_sum(value, "", over, log),
+    ))
 }
 
 fn statistic(name: &str, operands: &[String]) -> Result<String, String> {
