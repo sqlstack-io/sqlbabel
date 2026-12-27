@@ -2,7 +2,6 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::cast::cast;
-use sqlbabel_blocks::blocks::main::split_text_part::split_text_part;
 use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::floats::main::float_to_text::float_to_text;
 use sqlbabel_blocks::raises::main::raised::raised;
@@ -281,7 +280,11 @@ pub(crate) fn split_part(
     let text = text_operand(text, construct, site)?;
     let delimiter = match convert_expression(delimiter, site)?.literal {
         Some(Literal::Text(delimiter)) => delimiter,
-        _ => return split_part_by_column((&text, delimiter, part), construct, site),
+        _ => {
+            let delimiter = text_operand(delimiter, construct, site)?;
+            let part = integer_operand(part, construct, site)?;
+            return split_step([&text, &delimiter, &part], construct, site);
+        }
     };
     if delimiter.is_empty() {
         return match convert_expression(part, site)?.literal {
@@ -298,14 +301,12 @@ pub(crate) fn split_part(
     }
     let literal = convert_expression(part, site)?.literal;
     let part = match literal.as_ref().map(literal_index) {
+        Some(Ok(0)) => "1".to_owned(),
         Some(Ok(index)) => index.to_string(),
         _ => integer_operand(part, construct, site)?,
     };
     let delimiter = string_literal(&delimiter, site.context.log);
-    Ok(Emitted::new(
-        split_text_part(&text, (&delimiter, &part), site.context.log),
-        SnowflakeType::Varchar,
-    ))
+    split_step([&text, &delimiter, &part], construct, site)
 }
 
 /// The integer a SPLIT_PART part literal spells, or why it is not one.
@@ -316,23 +317,20 @@ fn literal_index(literal: &Literal) -> Result<i64, String> {
     }
 }
 
-/// SPLIT_PART with a delimiter from a column: an empty delimiter leaves the text as its one part.
-fn split_part_by_column(
-    (text, delimiter, part): (&str, &Value, &Value),
+/// Keep all three operands visible to the writer, including a literal position.
+fn split_step(
+    operands: [&str; 3],
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
-    let delimiter = text_operand(delimiter, construct, site)?;
-    let part = integer_operand(part, construct, site)?;
-    let split = split_text_part("s['t']", ("s['d']", "s['n']"), site.context.log);
-    Ok(Emitted::new(
-        format!(
-            "list_transform([struct_pack(t := {text}, d := {delimiter}, n := {part})], lambda s: \
-             CASE WHEN s['d'] IS NULL THEN NULL WHEN s['d'] <> '' THEN {split} WHEN s['n'] IN (0, 1, -1) THEN s['t'] \
-             WHEN s['t'] IS NOT NULL AND s['n'] IS NOT NULL THEN '' END)[1]"
-        ),
-        SnowflakeType::Varchar,
-    ))
+    let sql = sqlbabel_blocks::steps::main::marked::marked(
+        sqlbabel_blocks::steps::constants::SPLIT_PART_ID,
+        &operands,
+        &[],
+        site.context.log,
+    )
+    .map_err(|reason| outside_conditions(construct.clone(), reason))?;
+    Ok(Emitted::new(sql, SnowflakeType::Varchar))
 }
 
 /// The function spellings take the same operands as the corresponding infix predicates.

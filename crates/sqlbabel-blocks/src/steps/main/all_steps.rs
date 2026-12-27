@@ -45,6 +45,7 @@ pub fn all_steps() -> &'static [Step] {
         closed::VARIABLE,
         strings::CONCAT,
         strings::DISTANCE,
+        strings::SPLIT,
         ARRAY_SIZE,
         ARRAY_CONTAINS,
         VARIANT_OUTPUT,

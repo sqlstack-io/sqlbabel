@@ -330,7 +330,6 @@ unregistered_blocks = [
     "NATURAL_LOGARITHM",
     "POWER_OF_TEN",
     "QUOTED_IDENTIFIER",
-    "SPLIT_TEXT_PART",
     "SPLIT_TO_ROWS",
     "SQUARE_ROOT",
     "STRING_LITERAL",

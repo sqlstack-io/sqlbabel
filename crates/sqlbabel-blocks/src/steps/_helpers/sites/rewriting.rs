@@ -215,6 +215,12 @@ pub(crate) fn rendered(sql: &str, range: Range<usize>, found: &[Occurrence]) -> 
             }
             arguments.push(match cast {
                 Some(ty) => format!("CAST({value} AS {ty})"),
+                None if types.get(k) == Some(&OperandType::Scalar("bigint")) => {
+                    match value.parse::<i64>() {
+                        Ok(index) => format!("CAST({index} AS BIGINT)"),
+                        Err(_) => value,
+                    }
+                }
                 None => value,
             });
         }

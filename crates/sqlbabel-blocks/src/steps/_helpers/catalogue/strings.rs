@@ -1,7 +1,8 @@
-//! Text operations on two strings, propagating NULL from either operand.
+//! Text operations that propagate NULL from any operand.
 
-use crate::blocks::constants::NULL_PROPAGATING_CONCAT;
+use crate::blocks::constants::{NULL_PROPAGATING_CONCAT, SPLIT_TEXT_PART};
 use crate::blocks::main::null_propagating_concat::null_propagating_concat;
+use crate::blocks::main::split_text_part::split_text_part;
 use crate::steps::models::{Operand, OperandType, Property, Step, StepTypes};
 use crate::text::constants::CHARACTER_EDIT_DISTANCE;
 use crate::text::main::character_edit_distance::character_edit_distance;
@@ -26,6 +27,45 @@ pub(crate) const CONCAT: Step = Step {
     result: |_| Ok(SnowflakeType::Varchar),
     guards: &[],
     properties: &[Property::NullPropagating, Property::Deterministic],
+};
+
+pub(crate) const SPLIT: Step = Step {
+    id: "snowflake.split_part",
+    meaning: "SPLIT_PART with zero counting as first and negatives from the end",
+    block: SPLIT_TEXT_PART,
+    operands: &[
+        Operand {
+            name: "text",
+            ty: OperandType::Scalar("text"),
+        },
+        Operand {
+            name: "delimiter",
+            ty: OperandType::Scalar("text"),
+        },
+        Operand {
+            name: "part",
+            ty: OperandType::Scalar("bigint"),
+        },
+    ],
+    lowering: |args, _, log| {
+        let [text, delimiter, part] = args else {
+            return Err("SPLIT_PART requires a string, a delimiter and a position".to_owned());
+        };
+        let (plain, _) = crate::steps::main::sites::sites(delimiter, log)?;
+        if let Some(value) = plain.strip_prefix('\'').and_then(|s| s.strip_suffix('\''))
+            && !value.is_empty()
+            && !value.replace("''", "").contains('\'')
+        {
+            return Ok(split_text_part(text, (delimiter, part), log));
+        }
+        let split = split_text_part("s['t']", ("s['d']", "s['n']"), log);
+        Ok(format!(
+            "list_transform([struct_pack(t := {text}, d := {delimiter}, n := {part})], lambda s: \
+             CASE WHEN s['d'] IS NULL THEN NULL WHEN s['d'] <> '' THEN {split} WHEN s['n'] IN (0, 1, -1) THEN s['t'] \
+             WHEN s['t'] IS NOT NULL AND s['n'] IS NOT NULL THEN '' END)[1]"
+        ))
+    },
+    ..CONCAT
 };
 
 pub(crate) const DISTANCE: Step = Step {
