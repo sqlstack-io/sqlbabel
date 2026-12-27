@@ -306,9 +306,10 @@ pub(crate) fn computed_cast(
             format!("accurateCast({sql}, 'Nullable(Int{bits})')")
         }
         (DuckdbType::Uuid, DuckdbType::Varchar) => format!("toString({sql})"),
-        (DuckdbType::Signed { .. }, DuckdbType::Decimal { precision, scale }) => {
-            integer_decimal(&sql, precision, scale)?
-        }
+        (
+            DuckdbType::Signed { .. } | DuckdbType::Hugeint,
+            DuckdbType::Decimal { precision, scale },
+        ) => integer_decimal(&sql, precision, scale)?,
         (DuckdbType::Bit, DuckdbType::Varchar) => sql,
         (DuckdbType::Decimal { scale: 0, .. }, DuckdbType::Signed { bits }) => {
             format!("accurateCast({sql}, 'Nullable(Int{bits})')")

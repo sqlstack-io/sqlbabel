@@ -115,7 +115,7 @@ fn unwrapped(mut node: &Value) -> &Value {
     node
 }
 
-/// Whether a final sort must break ties because a window is not a whole-partition count or guarded moment.
+/// Whether a final sort must break ties because a window is not a whole-partition count, bit aggregate or guarded moment.
 pub(super) fn requires_total_order(node: &Value) -> bool {
     any_window(node, |window| {
         let over = &window["over"];
@@ -130,7 +130,10 @@ pub(super) fn requires_total_order(node: &Value) -> bool {
             return true;
         };
         let name = call["name"].as_str().unwrap_or_default();
-        if name.eq_ignore_ascii_case("count") {
+        if matches!(
+            name.to_ascii_lowercase().as_str(),
+            "count" | "bit_and" | "bit_or" | "bit_xor"
+        ) {
             return false;
         }
         let id = call["args"][0]["literal"]["value"].as_str();

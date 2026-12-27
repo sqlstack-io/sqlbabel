@@ -1228,6 +1228,18 @@ fn given_open_clickhouse_input_when_rows_change_then_order_and_count_proofs_stay
             expected_open: true,
         },
         InputFactsTestCase {
+            description: "a partition bit aggregate keeps the upper half of a wide integer and checks the result precision",
+            query: "WITH t(k,x) AS (VALUES (1,18446744073709551617::DECIMAL(38,0)),(1,2::DECIMAL(38,0))) SELECT CAST(bit_or(x::HUGEINT) OVER (PARTITION BY k) AS DECIMAL(38,0)) AS r FROM t ORDER BY k".into(),
+            expected_fixture: false,
+            expected_open: true,
+        },
+        InputFactsTestCase {
+            description: "the final bit of a signed wide column is its sign",
+            query: "WITH t(x) AS (VALUES ((-1)::DECIMAL(38,0))) SELECT ((x::HUGEINT >> 127) & 1)::DECIMAL(38,0) AS b FROM t".into(),
+            expected_fixture: false,
+            expected_open: true,
+        },
+        InputFactsTestCase {
             description: "a first value depends on the order within a partition",
             query: "WITH t(k,x) AS (VALUES (1,10),(2,20)) SELECT first_value(x) OVER (PARTITION BY k) AS r FROM t ORDER BY k".into(),
             expected_fixture: true,

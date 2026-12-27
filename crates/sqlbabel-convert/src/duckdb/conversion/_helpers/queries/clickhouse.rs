@@ -912,7 +912,7 @@ fn cast(
     }
     if input_open()
         && !lenient
-        && matches!(ty, DuckdbType::Signed { .. })
+        && matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Hugeint)
         && let DuckdbType::Decimal { precision, scale } = dest
     {
         return Ok((
@@ -1400,6 +1400,9 @@ pub(crate) fn scalar(
     }
     if let Some(test) = node.get("is_null") {
         let test = understood(test, "is_null", &["this", "not"])?;
+        if field(test, "this").get("null").is_some() {
+            return Ok(((!flag(test, "not")).to_string(), DuckdbType::Boolean));
+        }
         let (sql, _) = scalar(field(test, "this"), input, log)?;
         let op = if flag(test, "not") {
             "IS NOT NULL"
