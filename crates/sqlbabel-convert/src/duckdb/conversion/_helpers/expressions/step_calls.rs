@@ -29,8 +29,8 @@ use crate::duckdb::conversion::_helpers::expressions::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
     clock_difference, clock_format, clock_mask, date_boundary, date_part_step, date_shift,
-    epoch_bounds, number_family, number_result, offset_format, operand_column, pair_step,
-    proven_class, step_operand, summed_pair,
+    epoch_bounds, iso_part, number_family, number_result, offset_format, operand_column, pair_step,
+    proven_class, step_operand, summed_pair, week_precision,
 };
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
@@ -89,6 +89,13 @@ pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String>
             sql.replace("{x}", "LEAST(16777217e0, GREATEST(-16777217e0, {x}))")
                 .replace("{y}", "LEAST(16777217e0, GREATEST(-16777217e0, {y}))"),
         );
+    }
+    if let Some((unit, ty)) = iso_part(id) {
+        return super::datetimes::calendar_part(unit, &computed("{date}".to_owned(), ty, true))
+            .map(|(sql, _)| sql);
+    }
+    if week_precision(id).is_some() {
+        return Some("CAST({part} AS NUMERIC)".to_owned());
     }
     if let Some((unit, _)) = date_part_step(id) {
         let date = computed("{date}".to_owned(), DuckdbType::Date, true);
@@ -344,6 +351,7 @@ fn column_type(family: &str) -> Result<&'static str, String> {
         ("float", _) => Ok("FLOAT64"),
         ("time", _) => Ok("TIME"),
         ("date", _) => Ok("DATE"),
+        ("timestamp" | "timestamp_ns", _) => Ok("DATETIME"),
         (WINDOW_FAMILY | "bigint", _) => Ok("INT64"),
         (_, Some(_)) => Ok("NUMERIC"),
         _ => Err(format!(
