@@ -739,7 +739,7 @@ fn arithmetic(
     binary((kind, op), (a, b), input, log)
 }
 
-/// DuckDB binary arithmetic of operands `a` and `b`, written as an operator or a function.
+/// DuckDB binary arithmetic, including IEEE arithmetic on DOUBLE step results whose values the writer cannot enumerate.
 fn binary(
     (kind, op): (&str, Arith),
     (a, b): (&Value, &Value),
@@ -801,7 +801,18 @@ fn binary(
             Arith::Mod => "modulo",
             Arith::Pow => "pow",
         };
-        return float_arithmetic(func, (&ops.left, ty), (&right, other), &ops.pairs()?);
+        let ieee = log.step_calls()
+            && matches!(op, Arith::Add | Arith::Sub | Arith::Mul | Arith::Div)
+            && (ty == DuckdbType::Double || other == DuckdbType::Double)
+            && [ty, other]
+                .iter()
+                .all(|t| matches!(t, DuckdbType::Double | DuckdbType::Signed { .. }));
+        let pairs = match ops.pairs() {
+            Ok(pairs) => pairs,
+            Err(_) if ieee => Vec::new(),
+            Err(reason) => return Err(reason),
+        };
+        return float_arithmetic(func, (&ops.left, ty), (&right, other), &pairs);
     }
     if let DuckdbType::Decimal { precision, scale } = ty
         && ty == other
@@ -906,6 +917,9 @@ fn cast(
             dest,
         ));
     }
+    if matches!(ty, DuckdbType::Signed { .. }) && dest == DuckdbType::Double {
+        return Ok((typed(&format!("toFloat64({sql})"), dest)?, dest));
+    }
     if let Some(converted) = numeric_cast((&sql, ty), dest, &input.values(arg, log)?)? {
         return Ok(converted);
     }
@@ -964,7 +978,7 @@ fn call(
         return Err(unsupported(&name));
     }
     if name == STEP_CALL && log.step_calls() {
-        return step_call(list(call, "args"), input, log);
+        return step_call(list(call, "args"), None, input, log);
     }
     let name = ungraphemed(name, list(call, "args").first(), input, log)?;
     if let Some(converted) = struct_search(&name, list(call, "args"), input, log) {

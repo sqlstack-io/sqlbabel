@@ -88,6 +88,7 @@ use crate::snowflake::conversion::_helpers::expressions::variants::variant_funct
 use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, SequenceInput};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
+use crate::snowflake::conversion::_helpers::support::steps::float_sum;
 use crate::snowflake::conversion::_helpers::support::tree::{
     Payload, field, flag, function_construct, integer_literal, list, node_construct, node_kind,
     payload_object, require_understood,
@@ -890,6 +891,9 @@ impl AggregateCall<'_> {
         diverge(context, FLOAT_SUM_ORDER, &construct)?;
         if name == AVG_NAME {
             return Ok(exact_float_average(argument, &self.over, context.log));
+        }
+        if self.distinct().is_empty() {
+            return Ok(float_sum(argument, &self.over, context.log));
         }
         Ok(exact_float_sum(
             argument,

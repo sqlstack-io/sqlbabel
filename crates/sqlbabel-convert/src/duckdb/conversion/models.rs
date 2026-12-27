@@ -512,4 +512,8 @@ pub struct StepInputs<'a> {
     pub rows: &'a [Vec<Option<String>>],
     /// The message each of the step's guards raises, in the step's order; `{guard.<k>}` in a lowering stands for guard `k`'s.
     pub guards: &'a [&'a str],
+    /// A NUMBER step's result scale, which the text of each result shows in full; `None` for a step of fixed types.
+    pub scale: Option<u8>,
+    /// Whether the step's result is a FLOAT, whose text each engine writes as its exact binary value.
+    pub float: bool,
 }

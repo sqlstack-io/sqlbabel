@@ -10,6 +10,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
+use crate::snowflake::conversion::_helpers::support::steps::float_operand;
 use crate::snowflake::conversion::_helpers::support::tree::{
     function_construct, integer_literal, list, node_kind, payload_object, require_understood,
 };
@@ -85,7 +86,11 @@ pub(super) fn percentile(
         return Err(refuse());
     }
     Ok(Emitted::new(
-        guarded_percentile(&value.sql, over, fraction),
+        guarded_percentile(
+            &float_operand(&value.sql, value.data_type, site.context.log),
+            over,
+            fraction,
+        ),
         SnowflakeType::Float,
     ))
 }

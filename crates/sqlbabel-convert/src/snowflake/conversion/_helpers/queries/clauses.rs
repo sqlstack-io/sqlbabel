@@ -175,8 +175,12 @@ pub(crate) fn grouping_columns(
     Ok(columns.join(", "))
 }
 
-/// GROUP BY positions or expressions over FROM columns.
-pub(crate) fn group_by(select: &Payload, site: Site<'_>, held: &[bool]) -> Result<String, Refusal> {
+/// GROUP BY and whether every item can contribute an empty set, producing a grand total.
+pub(crate) fn group_by(
+    select: &Payload,
+    site: Site<'_>,
+    held: &[bool],
+) -> Result<(String, bool), Refusal> {
     let construct = node_construct("group_by");
     let group = payload_object(field(select, "group_by", &construct)?, &construct)?;
     if group.get("all").and_then(Value::as_bool) == Some(true)
@@ -188,7 +192,7 @@ pub(crate) fn group_by(select: &Payload, site: Site<'_>, held: &[bool]) -> Resul
             .into_iter()
             .map(|position| position_key(position, held, "GROUP BY ALL"))
             .collect::<Result<Vec<String>, Refusal>>()?;
-        return Ok(format!(" GROUP BY {}", keys.join(", ")));
+        return Ok((format!(" GROUP BY {}", keys.join(", ")), false));
     }
     require_understood(group, &["expressions"], &construct)?;
     let names = select_alias_names(select);
@@ -196,6 +200,7 @@ pub(crate) fn group_by(select: &Payload, site: Site<'_>, held: &[bool]) -> Resul
     let without_aliases = Scope::new(site.scope.relations.clone(), site.scope.outer);
     let site = site.scoped(&without_aliases).placed(Placement::ROW);
     let mut keys: Vec<String> = Vec::new();
+    let mut grand_total = true;
     for key in list(group, "expressions") {
         if let Some((call, name)) = multidimensional_key(key) {
             let function = function_construct(&name);
@@ -204,6 +209,7 @@ pub(crate) fn group_by(select: &Payload, site: Site<'_>, held: &[bool]) -> Resul
             let args = list(payload, "args");
             let columns = if name == GROUPING_SETS {
                 let mut sets: Vec<String> = Vec::new();
+                let mut includes_empty = false;
                 for arg in args {
                     let Some(("tuple", tuple)) = node_kind(arg) else {
                         return Err(outside_conditions(
@@ -213,11 +219,13 @@ pub(crate) fn group_by(select: &Payload, site: Site<'_>, held: &[bool]) -> Resul
                     };
                     let members = list(payload_object(tuple, &function)?, "expressions");
                     if members.is_empty() {
+                        includes_empty = true;
                         sets.push("()".to_owned());
                     } else {
                         sets.push(format!("({})", grouping_columns(members, &function, site)?));
                     }
                 }
+                grand_total &= includes_empty;
                 sets.join(", ")
             } else {
                 grouping_columns(args, &function, site)?
@@ -225,6 +233,7 @@ pub(crate) fn group_by(select: &Payload, site: Site<'_>, held: &[bool]) -> Resul
             keys.push(format!("{name}({columns})"));
             continue;
         }
+        grand_total = false;
         let aliased = alias_position(key, select, site.scope);
         let _rule = aliased.map(|_| site.context.log.rule(GROUP_BY_ALIAS_RULE));
         match integer_literal(key).or(aliased) {
@@ -239,7 +248,7 @@ pub(crate) fn group_by(select: &Payload, site: Site<'_>, held: &[bool]) -> Resul
     if keys.is_empty() {
         return Err(missing(construct, "GROUP BY without keys".to_owned()));
     }
-    Ok(format!(" GROUP BY {}", keys.join(", ")))
+    Ok((format!(" GROUP BY {}", keys.join(", ")), grand_total))
 }
 
 /// A GROUP BY key; a JSON-held VARIANT groups by the text Snowflake writes for it.

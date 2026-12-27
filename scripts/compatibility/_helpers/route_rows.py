@@ -107,6 +107,7 @@ from scripts.compatibility.constants import (
     ORDERED,
     PARSE_INPUT,
     PARSE_LAMBDAS,
+    PRECISION_ONLY,
     RADIUS_SITE,
     RAISED_ERROR,
     RAISED_NULL,
@@ -555,7 +556,7 @@ def _compare(
     if different_decimal:
         verified: bool = bool(expected) and _same_engine_or_replayed(row=row, columns=columns)
         middle_hash: str | None = digest(repr(actual).encode()) if verified else None
-        return "values_equal_different_precision_scale", middle_hash
+        return PRECISION_ONLY, middle_hash
     if not _same_engine_or_replayed(row=row, columns=columns):
         return "engine_changed", None
     return ROWS if expected else EMPTY, None

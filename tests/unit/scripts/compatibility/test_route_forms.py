@@ -14,6 +14,7 @@ from scripts.compatibility._helpers.compose import (
     _policy_gap,
     _replay_inputs,
     _stepped_guards,
+    precision_warning,
 )
 from scripts.compatibility._helpers.receipts import control_receipt, digest, fingerprint
 from scripts.compatibility._helpers.route_forms import route_forms, scripted
@@ -30,6 +31,7 @@ from scripts.compatibility._helpers.route_rows import (
     same_rows,
 )
 from scripts.compatibility.constants import (
+    BIGQUERY,
     CLICKHOUSE,
     ROUTE_PROFILES,
     SORTED_KEYS_HEAD,
@@ -40,6 +42,7 @@ from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
     ClickhouseNanTestCase,
+    PrecisionWarningTestCase,
     RouteArrayTestCase,
     RouteCellRefusalTestCase,
     RouteCellTestCase,
@@ -1478,18 +1481,35 @@ STEP_MESSAGE: str = "sqlbabel: value #0123456789ab: out of range"
     (
         RouteSteppedGuardTestCase(
             "a proven step's raised guard is covered",
+            CLICKHOUSE,
             "snowflake.array_contains",
             f"SELECT throwIf(x > 1, '{STEP_MESSAGE}')",
             ["0123456789ab"],
         ),
         RouteSteppedGuardTestCase(
+            "BigQuery raises the proven step's guard",
+            BIGQUERY,
+            "snowflake.float_sum",
+            f"SELECT IF(x > 1, ERROR('{STEP_MESSAGE}'), x)",
+            ["0123456789ab"],
+        ),
+        RouteSteppedGuardTestCase(
+            "a similarly named function cannot prove a BigQuery guard",
+            BIGQUERY,
+            "snowflake.float_sum",
+            f"SELECT OTHER_ERROR('{STEP_MESSAGE}')",
+            [],
+        ),
+        RouteSteppedGuardTestCase(
             "an unproven step covers nothing",
+            CLICKHOUSE,
             "snowflake.json_output",
             f"SELECT throwIf(x > 1, '{STEP_MESSAGE}')",
             [],
         ),
         RouteSteppedGuardTestCase(
             "a guard the program never raises is not covered",
+            CLICKHOUSE,
             "snowflake.array_contains",
             f"SELECT throwIf(x > 1, 'other'), '{STEP_MESSAGE}'",
             [],
@@ -1501,13 +1521,13 @@ def test_given_a_stepped_guard_when_composing_then_only_a_proven_raised_guard_cl
     test_case: RouteSteppedGuardTestCase,
 ) -> None:
     step_sql: str = f"SELECT sqlbabel_step('{test_case.step}', has(a, 1), '{STEP_MESSAGE}')"
-    row: Row = {"conversion": {"step_sql": {CLICKHOUSE: step_sql}}}
-    program: Row = {"sql": test_case.program, "profile": ROUTE_PROFILES[CLICKHOUSE]}
+    row: Row = {"conversion": {"step_sql": {test_case.target: step_sql}}}
+    program: Row = {"sql": test_case.program, "profile": ROUTE_PROFILES[test_case.target]}
     tags: list[str] = _stepped_guards(
         row=row,
         program=program,
-        target=CLICKHOUSE,
-        proven=frozenset({"snowflake.array_contains"}),
+        target=test_case.target,
+        proven=frozenset({"snowflake.array_contains", "snowflake.float_sum"}),
     )
     assert tags == test_case.expected_tags
 
@@ -2139,6 +2159,60 @@ def test_given_step_sites_when_composing_then_only_forms_using_proven_steps_are_
     assert tuple(form.get("unproven_steps", ())) == test_case.expected_unproven, (
         test_case.description
     )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        PrecisionWarningTestCase(
+            "BigQuery allowed",
+            "allowed",
+            "bigquery",
+            "m",
+            "values_equal_different_precision_scale",
+            True,
+        ),
+        PrecisionWarningTestCase(
+            "BigQuery default",
+            "default",
+            "bigquery",
+            "m",
+            "values_equal_different_precision_scale",
+            False,
+        ),
+        PrecisionWarningTestCase(
+            "an unverified replay",
+            "allowed",
+            "bigquery",
+            None,
+            "values_equal_different_precision_scale",
+            False,
+        ),
+        PrecisionWarningTestCase(
+            "different values", "allowed", "bigquery", "m", "target_mismatch", False
+        ),
+        PrecisionWarningTestCase(
+            "ClickHouse",
+            "allowed",
+            "clickhouse",
+            "m",
+            "values_equal_different_precision_scale",
+            False,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_bigquery_decimal_parameters_dropped_when_allowed_then_warn_once_by_policy(
+    test_case: PrecisionWarningTestCase,
+) -> None:
+    warning: str | None = precision_warning(
+        row={"mode": test_case.mode},
+        link={"writer": {"target": test_case.target}},
+        middle=test_case.middle,
+        observed=test_case.observed,
+    )
+    assert (warning is not None) is test_case.expected_warned, test_case.description
+    assert warning is None or "NUMERIC has precision 38 and scale 9" in warning
 
 
 SPELLING: tuple[str, ...] = ("duckdb.quoted_identifier", "duckdb.type")

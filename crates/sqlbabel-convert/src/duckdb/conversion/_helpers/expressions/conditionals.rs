@@ -7,7 +7,10 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::functions::shared_type;
 use crate::duckdb::conversion::_helpers::expressions::operators::{boolean, compare, computed};
 use crate::duckdb::conversion::_helpers::expressions::subqueries::in_subquery;
+use crate::duckdb::conversion::_helpers::support::guard_tests::raise_message;
+use crate::duckdb::conversion::_helpers::support::guards::doubled;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
+use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, list, outside, refused, understood,
 };
@@ -16,7 +19,7 @@ use crate::duckdb::conversion::constants::{
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
-/// `CASE [operand] WHEN ... THEN ... [ELSE ...] END`: an operand's branches stay `CASE x WHEN v` where each comparison is plain `x = v`, and become `WHEN x = v` otherwise.
+/// Keep simple `CASE` for plain equality and select singleton arrays where BigQuery could fold a negative DOUBLE zero into a promoted decimal zero.
 pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let node = understood(payload, CASE_KIND, &["operand", "whens", "else_"])?;
     let _rule = site.log.rule(CONDITIONAL_RULE);
@@ -24,7 +27,20 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         Value::Null => None,
         operand => Some(expression(operand, site)?),
     };
-    let mut branches: Vec<(Emitted, Emitted)> = Vec::new();
+    let branch = |node: &Value| {
+        if site.options.steps
+            && let Some(message) = raise_message(node)
+        {
+            return Ok(computed(
+                format!("ERROR({})", string_literal(message)),
+                DuckdbType::Null,
+                true,
+            ));
+        }
+        expression(node, site)
+    };
+    let mut conditions: Vec<Emitted> = Vec::new();
+    let mut results: Vec<Emitted> = Vec::new();
     for when in list(node, "whens") {
         let Some([condition, result]) = when.as_array().map(Vec::as_slice) else {
             return Err(refused(
@@ -32,24 +48,30 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
                 "a WHEN branch is no condition and result".to_owned(),
             ));
         };
-        branches.push((expression(condition, site)?, expression(result, site)?));
+        conditions.push(expression(condition, site)?);
+        results.push(branch(result)?);
     }
-    let otherwise = match field(node, "else_") {
-        Value::Null => None,
-        otherwise => Some(expression(otherwise, site)?),
-    };
-    let results: Vec<Emitted> = branches
-        .iter()
-        .map(|(_, result)| result.clone())
-        .chain(otherwise.clone())
-        .collect();
+    let otherwise = field(node, "else_");
+    if !otherwise.is_null() {
+        results.push(branch(otherwise)?);
+    }
+    let mut mixed = false;
+    if site.options.steps && results.iter().any(|r| r.data_type == DuckdbType::Double) {
+        for value in &mut results {
+            if matches!(value.data_type, DuckdbType::Decimal { .. }) {
+                *value = doubled(CASE_KIND, value)?;
+                mixed = true;
+            }
+        }
+    }
     let data_type = shared_type("case", &results)?;
-    if zero_signs_both(&results) {
+    let wrap = zero_signs_both(&results);
+    if wrap && !mixed {
         return Err(outside(CASE_KIND, ZERO_SIGN_BRANCHES_REFUSAL.to_owned()));
     }
     let mut tests: Vec<String> = Vec::new();
     let mut plain = operand.is_some();
-    for (condition, _) in &branches {
+    for condition in &conditions {
         match &operand {
             Some(operand) => {
                 let test = compare("eq", operand, condition, site)?;
@@ -66,20 +88,31 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         (Some(operand), true) => format!("CASE {}", operand.sql),
         _ => "CASE".to_owned(),
     };
-    let whens: Vec<String> = branches
+    if wrap {
+        for result in &mut results {
+            result.sql = format!("ARRAY<FLOAT64>[{}]", result.sql);
+        }
+    }
+    let whens: Vec<String> = conditions
         .iter()
+        .zip(&results)
         .zip(&tests)
         .map(|((condition, result), test)| match plain {
             true => format!(" WHEN {} THEN {}", condition.sql, result.sql),
             false => format!(" WHEN {test} THEN {}", result.sql),
         })
         .collect();
-    let tail = match &otherwise {
+    let tail = match results.get(conditions.len()) {
         Some(otherwise) => format!(" ELSE {} END", otherwise.sql),
         None => " END".to_owned(),
     };
+    let sql = format!("{head}{}{tail}", whens.concat());
     Ok(computed(
-        format!("{head}{}{tail}", whens.concat()),
+        if wrap {
+            format!("({sql})[OFFSET(0)]")
+        } else {
+            sql
+        },
         data_type,
         true,
     ))
@@ -92,6 +125,7 @@ pub(crate) fn zero_signs_both(results: &[Emitted]) -> bool {
         .any(|result| matches!(result.data_type, DuckdbType::Double | DuckdbType::Struct));
     let zeros: Vec<Option<bool>> = results
         .iter()
+        .filter(|result| result.data_type != DuckdbType::Null)
         .filter_map(|result| match &result.constant {
             Some(Constant::Null) => None,
             Some(Constant::Double(number)) => {

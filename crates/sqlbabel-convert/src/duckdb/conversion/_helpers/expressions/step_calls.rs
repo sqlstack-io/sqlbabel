@@ -4,22 +4,65 @@ use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
+use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
+use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes};
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_policy::policy::constants::UNPROVEN_STEP_CLASS;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
-use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::expressions::operators::{
+    Arithmetic, computed, float_arithmetic,
+};
+use crate::duckdb::conversion::_helpers::expressions::step_moments::float_sum;
+use crate::duckdb::conversion::_helpers::expressions::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
-use crate::duckdb::conversion::_helpers::support::step_operands::{number_result, step_operand};
+use crate::duckdb::conversion::_helpers::support::step_operands::{
+    number_family, number_result, operand_column, pair_step, proven_class, step_operand,
+    summed_pair,
+};
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, StepInputs};
+use sqlbabel_blocks::steps::main::exact_float_text::exact_float_text;
+use sqlbabel_blocks::steps::main::proof_grouping::proof_grouping;
+use sqlbabel_blocks::steps::models::FloatSpelling;
 
-/// BigQuery's lowering of step `id`, or `None` when it has none. `wide_number_mode => 'round'` reads integers past 64 bits as the writer's other JSON reads do.
+/// The name BigQuery's step proofs and storage widths go by.
+const BIGQUERY_WRITER: &str = "bigquery";
+
+/// BigQuery raises on 2^1024. Start at most at 1022 so the prover can test the next power and recover exponent 1023 without overflow.
+const BIGQUERY_FLOAT: FloatSpelling = FloatSpelling {
+    nan: "IS_NAN",
+    log2: "LEAST(1022, LOG({a}, 2))",
+    integer: "INT64",
+    text: "STRING",
+};
+
+/// BigQuery rounds wide JSON numbers and caps pair coordinates beyond the guard bound to avoid overflow before the singleton CASE.
 pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
+    }
+    if let Some(sql) = summed_pair(id, "FLOAT64", float_sum, |left, op, right| {
+        let operator = if op == '*' {
+            Arithmetic::Multiply
+        } else {
+            Arithmetic::Subtract
+        };
+        float_arithmetic(left, operator, right)
+    }) {
+        return Some(sql);
+    }
+    if let Some(sql) = pair_step(id, "LOGICAL_AND(", " * 1e0", "ERROR({guard.0})") {
+        return Some(
+            sql.replace("{x}", "LEAST(16777217e0, GREATEST(-16777217e0, {x}))")
+                .replace("{y}", "LEAST(16777217e0, GREATEST(-16777217e0, {y}))"),
+        );
+    }
+    if id == FLOAT_SUM_ID {
+        return Some(float_sum());
     }
     match id {
         "snowflake.array_size" => Some(
@@ -52,6 +95,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
         "snowflake.json_output" => Some(DuckdbType::Json),
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
+        FLOAT_SUM_ID => Some(DuckdbType::Double),
         _ => None,
     }
 }
@@ -60,12 +104,17 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
 fn operand_type(family: &str) -> Option<DuckdbType> {
     match family {
         "variant" => Some(DuckdbType::Json),
+        "float" => Some(DuckdbType::Double),
         _ => None,
     }
 }
 
-/// A call of a step a reader's site table placed in the writer's input: `args` are the quoted step id and its operands. Only reached when the conversion allows step calls, so a call in a query never becomes one.
-pub(super) fn step_call(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+/// A call of a step a reader's site table placed in the writer's input: `args` are the quoted step id and its operands but an aggregate step's window, which `over` gives as ` OVER (...)` when the call is windowed and a grouped call leaves empty. Only reached when the conversion allows step calls, so a call in a query never becomes one.
+pub(super) fn step_call(
+    args: &[Value],
+    over: Option<&str>,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     let refusal = || refused_function("sqlbabel_step", "no placed step matches".to_owned());
     let [id, operands @ ..] = args else {
         return Err(refusal());
@@ -76,14 +125,39 @@ pub(super) fn step_call(args: &[Value], site: Site<'_>) -> Result<Emitted, Refus
     let step = all_steps()
         .iter()
         .find(|step| step.id == id)
-        .filter(|step| step.operands.len() + step.guards.len() == operands.len())
+        .filter(|step| called(step).len() + step.guards.len() == operands.len())
         .ok_or_else(refusal)?;
+    let aggregate = called(step).len() < step.operands.len();
+    if over.is_some() && !aggregate {
+        return Err(refused_function(
+            "sqlbabel_step",
+            "only an aggregate step is called over a window".to_owned(),
+        ));
+    }
+    let mut sum_scope;
+    let inner = match aggregate {
+        true => Site {
+            aggregates: false,
+            scope: if id == FLOAT_SUM_ID {
+                sum_scope = site.scope.clone();
+                sum_scope.float_sum_input = true;
+                &sum_scope
+            } else {
+                site.scope
+            },
+            ..site
+        },
+        false => site,
+    };
     let mut values: Vec<(String, String)> = Vec::with_capacity(operands.len());
     let mut families: Vec<String> = Vec::with_capacity(operands.len());
     let mut types: Vec<SnowflakeType> = Vec::new();
-    for (operand, node) in step.operands.iter().zip(operands) {
+    if aggregate {
+        values.push(("over".to_owned(), over.unwrap_or_default().to_owned()));
+    }
+    for (operand, node) in called(step).into_iter().zip(operands) {
         let family = operand.ty.family();
-        let value = expression(node, site)?;
+        let value = expression(node, inner)?;
         let fixed = operand_type(&family);
         let Some((family, number)) = step_operand(family, value.data_type, fixed) else {
             return Err(refused_function(
@@ -99,22 +173,53 @@ pub(super) fn step_call(args: &[Value], site: Site<'_>) -> Result<Emitted, Refus
     else {
         return Err(refusal());
     };
-    for (k, node) in operands[step.operands.len()..].iter().enumerate() {
+    for (k, node) in operands[called(step).len()..].iter().enumerate() {
         let Some(Constant::Text(message)) = expression(node, site)?.constant else {
             return Err(refusal());
         };
         values.push((format!("guard.{k}"), string_literal(&message)));
     }
+    if step.types == StepTypes::Numbers && !proven_class(BIGQUERY_WRITER, step, &types, &lowering) {
+        site.log.divergence(UNPROVEN_STEP_CLASS, "fn:sqlbabel_step");
+    }
+    if aggregate {
+        families.push(WINDOW_FAMILY.to_owned());
+    }
     site.log.step_site(&id, families);
     Ok(computed(filled(&lowering, &values), result, true))
 }
 
+/// The operands of `step` a call takes as arguments: all but an aggregate step's window.
+fn called(step: &Step) -> Vec<&sqlbabel_blocks::steps::models::Operand> {
+    step.operands
+        .iter()
+        .filter(|operand| operand.ty != OperandType::Window)
+        .collect()
+}
+
+/// Whether `call`, a function node's payload, calls a registered aggregate step.
+pub(crate) fn aggregate_step(call: &Value) -> bool {
+    let Some(id) = call["args"][0]["literal"]["value"].as_str() else {
+        return false;
+    };
+    call["name"]
+        .as_str()
+        .is_some_and(|name| name.eq_ignore_ascii_case(STEP_CALL))
+        && all_steps()
+            .iter()
+            .find(|step| step.id == id)
+            .is_some_and(|step| called(step).len() < step.operands.len())
+}
+
 /// The BigQuery column type holding an operand of `family`, or why BigQuery cannot take one yet.
 fn column_type(family: &str) -> Result<&'static str, String> {
-    match family {
-        "variant" => Ok("STRING"),
-        other => Err(format!(
-            "BigQuery takes no step operand of family {other} yet"
+    match (family, number_family(family)) {
+        ("variant", _) => Ok("STRING"),
+        ("float", _) => Ok("FLOAT64"),
+        (WINDOW_FAMILY, _) => Ok("INT64"),
+        (_, Some(_)) => Ok("NUMERIC"),
+        _ => Err(format!(
+            "BigQuery takes no step operand of family {family} yet"
         )),
     }
 }
@@ -131,12 +236,18 @@ pub(crate) fn bigquery_step_script(
         operands,
         rows,
         guards,
+        scale,
+        float,
     } = *inputs;
     let mut types: Vec<&str> = Vec::with_capacity(operands.len());
     let mut bound = lowering.to_owned();
     for (k, (name, family)) in operands.iter().enumerate() {
-        types.push(column_type(family)?);
-        bound = bound.replace(&format!("{{{name}}}"), &format!("c{k}"));
+        types.push(if float && number_family(family).is_some() {
+            "BIGNUMERIC"
+        } else {
+            column_type(family)?
+        });
+        bound = bound.replace(&format!("{{{name}}}"), &operand_column(k, family));
     }
     for (k, message) in guards.iter().enumerate() {
         bound = bound.replace(&format!("{{guard.{k}}}"), &string_literal(message));
@@ -153,13 +264,17 @@ pub(crate) fn bigquery_step_script(
             format!("STRUCT({})", fields.join(", "))
         })
         .collect();
-    Ok(format!(
-        "SELECT CAST({bound} AS STRING) FROM UNNEST([{}]) ORDER BY ordinal",
-        structs.join(", ")
-    ))
-}
-
-/// This writer's lowering of NUMBER step `id` over operands of `types`; it lowers none yet, so each is refused by name in its step proofs.
-fn number_step(_: &str, _: &[SnowflakeType]) -> Option<String> {
-    None
+    let from = format!("UNNEST([{}])", structs.join(", "));
+    let (group, key) = proof_grouping(operands);
+    if float {
+        return Ok(format!(
+            "SELECT {} FROM (SELECT {bound} AS v, {key} AS k FROM {from}{group}) ORDER BY k",
+            exact_float_text("v", &BIGQUERY_FLOAT)
+        ));
+    }
+    let text = match scale {
+        Some(scale) => format!("FORMAT('%.{scale}f', {bound})"),
+        None => format!("CAST({bound} AS STRING)"),
+    };
+    Ok(format!("SELECT {text} FROM {from}{group} ORDER BY {key}"))
 }

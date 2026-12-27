@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.162.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.162.0...v0.162.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **bigquery:** preserve FLOAT overflow around aggregate steps ([#1074](https://github.com/sqlstack-io/sqlbabel/issues/1074)) ([de1e48a](https://github.com/sqlstack-io/sqlbabel/commit/de1e48a94bf2187cd6390056b4b17a1ed644bedb))
+* **evidence:** ignore guards quoted in ClickHouse execution context ([#1069](https://github.com/sqlstack-io/sqlbabel/issues/1069)) ([71f1961](https://github.com/sqlstack-io/sqlbabel/commit/71f196125345453d8534f8dec48b43971364f8c4))
+* **snowflake:** omit grand totals over empty grouping inputs ([#1073](https://github.com/sqlstack-io/sqlbabel/issues/1073)) ([2a2571c](https://github.com/sqlstack-io/sqlbabel/commit/2a2571c99c700a23145e7a4b39dbbbd70de4a56c))
+
+## [0.162.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.161.0...v0.162.0) (2026-12-27)
+
+
+### Features
+
+* **steps:** share typed arithmetic, casts and exact FLOAT sums across writers ([#1052](https://github.com/sqlstack-io/sqlbabel/issues/1052)) ([d553eed](https://github.com/sqlstack-io/sqlbabel/commit/d553eed30ed6431ef800745717dfde0c88cb8c2e))
+
+
+### Bug Fixes
+
+* **clickhouse:** keep fixture keys and count bounds out of open-input checks ([#1066](https://github.com/sqlstack-io/sqlbabel/issues/1066)) ([1a58dfe](https://github.com/sqlstack-io/sqlbabel/commit/1a58dfe6f79eec887afbd7aa6d5b8d90ca91c6b6))
+
+## [0.161.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.160.0...v0.161.0) (2026-12-26)
+
+
+### Features
+
+* **conversion:** read aggregate and window results inside ClickHouse expressions ([#1055](https://github.com/sqlstack-io/sqlbabel/issues/1055)) ([3a1b339](https://github.com/sqlstack-io/sqlbabel/commit/3a1b339576d9e2147a14fe3962d769f140029eaf))
+* **fensu:** freeze per-dialect emulation and compute translation efficiency metrics ([#1053](https://github.com/sqlstack-io/sqlbabel/issues/1053)) ([2db905f](https://github.com/sqlstack-io/sqlbabel/commit/2db905fc71eb665f50242a42e67807de38a53d44))
+* **route:** report open-input credit in CI on every pull request ([#1057](https://github.com/sqlstack-io/sqlbabel/issues/1057)) ([706571b](https://github.com/sqlstack-io/sqlbabel/commit/706571b52057cc90ad40157c7669d7c18aa09e0a))
+
+
+### Bug Fixes
+
+* **bigquery:** prevent a panic on multibyte text in time zone offsets ([#1059](https://github.com/sqlstack-io/sqlbabel/issues/1059)) ([2164d82](https://github.com/sqlstack-io/sqlbabel/commit/2164d8277a41bafe9039e3d89e008558b00719a5))
+* **census:** avoid a panic on Unicode names around table function references ([#1063](https://github.com/sqlstack-io/sqlbabel/issues/1063)) ([8906d13](https://github.com/sqlstack-io/sqlbabel/commit/8906d133509e535d3699e29dd8f4a426017184b7))
+* **convert:** read PostgreSQL control entries such as \cA in regular expressions ([#1058](https://github.com/sqlstack-io/sqlbabel/issues/1058)) ([cf7bc8a](https://github.com/sqlstack-io/sqlbabel/commit/cf7bc8aaa37c6e26660a9f60c4f19ebc6c3b26ee))
+* **databricks:** reject multibyte TABLESAMPLE units without panicking ([#1062](https://github.com/sqlstack-io/sqlbabel/issues/1062)) ([4e2cc3a](https://github.com/sqlstack-io/sqlbabel/commit/4e2cc3a9a1ea6ffb5513df714d12bbfacaeecd4e))
+* **fensu:** check every reader and the full DuckDB writer tree for emulation ([#1065](https://github.com/sqlstack-io/sqlbabel/issues/1065)) ([9b345db](https://github.com/sqlstack-io/sqlbabel/commit/9b345db3d49843ddb3dc3d5dc458c7b3600d5112))
+* **snowflake:** prevent a panic on multibyte text in timestamp offsets ([#1060](https://github.com/sqlstack-io/sqlbabel/issues/1060)) ([aa1ce24](https://github.com/sqlstack-io/sqlbabel/commit/aa1ce2470f44678368175ecf4ab546268e6dbe35))
+
 ## [0.160.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.159.0...v0.160.0) (2026-12-26)
 
 
