@@ -1831,6 +1831,20 @@ fn given_step_calls_when_converting_for_bigquery_or_databricks_then_only_placed_
             expected_mention: "sqlbabel_step",
         },
         StepCallTestCase {
+            description: "a Databricks coordinate mean counts complete pairs in the same partition",
+            writer: Dialect::Databricks,
+            query: "WITH t AS (SELECT 2 AS k, 1.25::DOUBLE AS x, 2.5::DOUBLE AS y) SELECT sqlbabel_step('snowflake.regr_avgx', x, y, 'g#?: a') OVER (PARTITION BY k) AS r FROM t",
+            placed: true,
+            expected_mention: "count(CASE WHEN (`y`) IS NOT NULL THEN (`x`) END) OVER (PARTITION BY `k`)",
+        },
+        StepCallTestCase {
+            description: "a covariance step does not allow an ordered window",
+            writer: Dialect::Databricks,
+            query: "WITH t AS (SELECT 2 AS k, 1.25::DOUBLE AS x) SELECT sqlbabel_step('snowflake.covar_samp', x, x, 'g#?: a') OVER (ORDER BY k) AS r FROM t",
+            placed: true,
+            expected_mention: "a step's window takes partitions only",
+        },
+        StepCallTestCase {
             description: "Databricks lowers a placed ARRAY_SIZE call over its VARIANT operand as its proof ran",
             writer: Dialect::Databricks,
             query,

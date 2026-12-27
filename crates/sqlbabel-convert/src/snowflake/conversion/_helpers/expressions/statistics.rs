@@ -9,7 +9,11 @@ use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
 use sqlbabel_blocks::floats::main::exact_float_moments::exact_float_moments;
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::steps::main::marked::marked;
+use sqlbabel_blocks::steps::main::marked_covariance::marked_covariance;
+use sqlbabel_blocks::steps::main::marked_partner::marked_partner;
 use sqlbabel_diagnostics::classification::models::Construct;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
@@ -181,22 +185,20 @@ pub(crate) fn statistic(
                 let x = (x, as_float(x, (construct, context))?);
                 let y = (y, as_float(y, (construct, context))?);
                 return Ok(Emitted::new(
-                    pair_statistic(x, y, over, name),
+                    pair_statistic(x, y, (name, over), context.log),
                     SnowflakeType::Float,
                 ));
             }
             diverge(context, FLOAT_SUM_ORDER, construct)?;
-            let (value, partner) = match name {
-                "REGR_AVGX" => (x, y),
-                _ => (y, x),
+            let partner =
+                |v: &Emitted| marked_partner(&v.sql, v.data_type, context.log).map_err(refuse);
+            let (x, y) = match name {
+                "REGR_AVGX" => (as_float(x, (construct, context))?, partner(y)?),
+                _ => (partner(x)?, as_float(y, (construct, context))?),
             };
-            let value = as_float(value, (construct, context))?;
-            let paired = format!("CASE WHEN {} IS NOT NULL THEN {value} END", partner.sql);
-            let sum = float_sum(&paired, over, context.log);
-            Ok(Emitted::new(
-                format!("({sum} / count({paired}){over})"),
-                SnowflakeType::Float,
-            ))
+            let id = format!("snowflake.{}", name.to_ascii_lowercase());
+            let sql = marked(&id, &[&x, &y, over], &[], context.log).map_err(refuse)?;
+            Ok(Emitted::new(sql, SnowflakeType::Float))
         }
         (Some((_, population, root)), _, [value]) => {
             let shape = Shape {
@@ -245,7 +247,7 @@ pub(crate) fn statistic(
                 as_float(x, (construct, context))?,
             );
             Ok(Emitted::new(
-                float_covariance((&y.sql, &x.sql), pair, shape, (construct, context))?,
+                float_covariance(pair, (&x.sql, &y.sql), shape, (construct, context))?,
                 SnowflakeType::Float,
             ))
         }
@@ -424,8 +426,8 @@ fn float_variance(
 
 /// The covariance of FLOAT pairs, as (Σxy − Σx·Σy / n) / d with exact sums over complete pairs.
 fn float_covariance(
-    (y_sql, x_sql): (&str, &str),
     (y, x): (String, String),
+    originals: (&str, &str),
     shape: Shape<'_>,
     (construct, context): (&Construct, &Context<'_>),
 ) -> Result<String, Refusal> {
@@ -436,28 +438,16 @@ fn float_covariance(
         return Ok(format!("covar_{kind}({y}, {x}){}", shape.over));
     }
     diverge(context, FLOAT_SUM_ORDER, construct)?;
-    let over = shape.over;
-    let complete = format!("{y_sql} IS NOT NULL AND {x_sql} IS NOT NULL");
-    let kept = |sql: &str| format!("CASE WHEN {complete} THEN {sql} END");
-    let count = format!("count({}){over}", kept("1"));
-    let values = format!("CAST({count} AS DOUBLE)");
-    let sum = |sql: &str| float_sum(&kept(sql), over, log);
-    Ok(format!(
-        "(CASE WHEN {count} < {} THEN NULL ELSE ({} - {} * {} / {values}) / {} END)",
-        shape.fewest(),
-        sum(&format!("({y}) * ({x})")),
-        sum(&x),
-        sum(&y),
-        degrees(&values, shape)
-    ))
+    marked_covariance(shape.population, [&x, &y, shape.over], originals, log)
+        .map_err(|reason| outside_conditions(construct.clone(), reason))
 }
 
-/// Complete pairs only. Preserve the recorded order of rounding for each statistic.
+/// Fractional NUMBERs require the original decimal grid test before rounding to FLOAT.
 fn pair_statistic(
     (original_x, x): (&Emitted, String),
     (original_y, y): (&Emitted, String),
-    over: &str,
-    name: &str,
+    (name, over): (&str, &str),
+    log: &ProvenanceLog,
 ) -> String {
     let grid = |original: &Emitted| match original.data_type {
         SnowflakeType::Number { scale: 1, .. } => {
@@ -468,6 +458,17 @@ fn pair_statistic(
         }
         _ => None,
     };
+    if grid(original_x).is_none()
+        && grid(original_y).is_none()
+        && let Ok(sql) = marked(
+            &format!("snowflake.{}", name.to_ascii_lowercase()),
+            &[&x, &y, over],
+            &[],
+            log,
+        )
+    {
+        return sql;
+    }
     let error = raised(&format!("{CORRELATION_RANGE}: inexact pair moments"));
     pair_moments(
         (&x, grid(original_x)),

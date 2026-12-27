@@ -280,7 +280,7 @@ CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "ecbd8b5482f62211ca01ace77debd67be032473afe227e27cf3236d67fc661a6"
+ROUTE_REPLAY: str = "352bab9ec59163d9017be8acdb5e0c4d7e98bacd31db50a49e137bf66b79a9d0"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"
