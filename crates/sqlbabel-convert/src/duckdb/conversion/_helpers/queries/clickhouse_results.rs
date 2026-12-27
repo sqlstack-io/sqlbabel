@@ -1,6 +1,9 @@
 //! Projected expressions over aggregate or window results: each result converts alone, then the expression over them, as values the writer does not know apart from a count's range.
 
 use serde_json::Value;
+use sqlbabel_blocks::floats::constants::{PAIR_MOMENTS, PAIR_SUMS};
+use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL};
+use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -44,7 +47,7 @@ pub(crate) fn projected(
         return Err(unsupported("group_by"));
     }
     let aggregates = holds_aggregate(value);
-    let windows = holds_window(value);
+    let windows = any_window(value, |_| true);
     match scalar(value, input, log) {
         Ok((sql, ty)) => Ok((sql, ty, 0)),
         Err(_) if aggregates != windows && (group.is_none() || !windows) => {
@@ -64,7 +67,7 @@ pub(crate) fn qualified(
     if holds_aggregate(node) {
         return Err(unsupported("qualify"));
     }
-    if !holds_window(node) {
+    if !any_window(node, |_| true) {
         return predicate(node, input, log);
     }
     match result_expression(node, input, log)? {
@@ -112,14 +115,44 @@ fn unwrapped(mut node: &Value) -> &Value {
     node
 }
 
-/// Whether `node` holds a window call outside any subquery.
-pub(super) fn holds_window(node: &Value) -> bool {
+/// Whether a final sort must break ties because a window is not a whole-partition count, bit aggregate or guarded moment.
+pub(super) fn requires_total_order(node: &Value) -> bool {
+    any_window(node, |window| {
+        let over = &window["over"];
+        if !over["frame"].is_null()
+            || over["order_by"]
+                .as_array()
+                .is_some_and(|keys| !keys.is_empty())
+        {
+            return true;
+        }
+        let Some(("function" | "aggregate_function", call)) = node_kind(&window["this"]) else {
+            return true;
+        };
+        let name = call["name"].as_str().unwrap_or_default();
+        if matches!(
+            name.to_ascii_lowercase().as_str(),
+            "count" | "bit_and" | "bit_or" | "bit_xor"
+        ) {
+            return false;
+        }
+        let id = call["args"][0]["literal"]["value"].as_str();
+        !name.eq_ignore_ascii_case(STEP_CALL)
+            || !all_steps().iter().any(|step| {
+                Some(step.id) == id
+                    && (step.id == FLOAT_SUM_ID || matches!(step.block, PAIR_MOMENTS | PAIR_SUMS))
+            })
+    })
+}
+
+/// Whether `node` holds a matching window call outside any subquery.
+fn any_window(node: &Value, matches: fn(&Value) -> bool) -> bool {
     match node {
         Value::Object(fields) => fields.iter().any(|(kind, value)| {
-            matches!(kind.as_str(), "window_function")
-                || (!OTHER_SCOPES.contains(&kind.as_str()) && holds_window(value))
+            (matches!(kind.as_str(), "window_function") && matches(value))
+                || (!OTHER_SCOPES.contains(&kind.as_str()) && any_window(value, matches))
         }),
-        Value::Array(items) => items.iter().any(holds_window),
+        Value::Array(items) => items.iter().any(|item| any_window(item, matches)),
         _ => false,
     }
 }

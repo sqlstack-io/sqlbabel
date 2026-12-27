@@ -9,7 +9,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
     Input, column_of, quoted, unsupported,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_grouping::{Grouping, grouping_args};
-use crate::duckdb::conversion::_helpers::queries::clickhouse_results::holds_window;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_results::requires_total_order;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_stars::written_out;
 use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope};
@@ -91,7 +91,7 @@ impl Ordering<'_> {
                             | DuckdbType::Date
                     )
             })
-            && !holds_window(field(self.select, "expressions"));
+            && !requires_total_order(field(self.select, "expressions"));
         if (!unique && !presentation) || (self.aggregates != 0 && self.group.is_none()) {
             return Err(unsupported("order_by"));
         }
