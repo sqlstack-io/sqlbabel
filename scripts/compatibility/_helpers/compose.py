@@ -23,7 +23,7 @@ from scripts.compatibility._helpers.receipts import (
     route_controls,
     supplements,
 )
-from scripts.compatibility._helpers.route_forms import route_forms
+from scripts.compatibility._helpers.route_forms import route_forms, scripted
 from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
 from scripts.compatibility._helpers.route_rows import (
     _rules,
@@ -905,6 +905,7 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
                 "refusals": link.get("program", {}).get("refusals", []),
                 **({"steps": sorted(steps)} if (steps := row["conversion"].get("steps")) else {}),
                 "blocks": row["conversion"].get("provenance", {}).get("building_blocks", []),
+                "scripted": scripted(row["conversion"]),
             }
     report: Row = {
         "method": "composed",

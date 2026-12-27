@@ -34,6 +34,11 @@ fn given_sqlbuild_compiled_sql_when_rewriting_then_references_become_parseable_s
             expected_sql: "SELECT * FROM TABLE(__sqlbabel_table_fn__f(1))",
         },
         RewriteTestCase {
+            description: "a multibyte function name before the call is not TABLE",
+            sql: "SELECT éabcd(__table_fn(\"f\")(1))",
+            expected_sql: "SELECT éabcd(TABLE(__sqlbabel_table_fn__f(1)))",
+        },
+        RewriteTestCase {
             description: "cursor bounds become a column",
             sql: "SELECT * FROM t WHERE updated_at >= __cursor_start()",
             expected_sql: "SELECT * FROM t WHERE updated_at >= __sqlbabel_cursor",

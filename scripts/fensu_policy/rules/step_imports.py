@@ -5,7 +5,12 @@ from __future__ import annotations
 from fensu import AnalyzerId, Family, Fault, Project, RuleContext, rule
 
 from scripts.fensu_policy._helpers.step_imports import expansion_import_lines, expansion_modules
-from scripts.fensu_policy.constants import BLOCKS_CRATE_PATH, STEP_SHIMS, WRITER_ROOTS
+from scripts.fensu_policy.constants import (
+    BLOCKS_CRATE_PATH,
+    STEP_SHIMS,
+    WRITER_FIXTURES,
+    WRITER_ROOTS,
+)
 from scripts.fensu_policy.models import SourceLine
 
 
@@ -38,7 +43,11 @@ def writer_block_expansions(*, project: Project, ctx: RuleContext) -> list[Fault
     faults: list[Fault] = []
     for facts in ctx.rust.files:
         path: str = str(facts.file.path)
-        if facts.test or not any(path.startswith(f"{root}/") for root in roots):
+        if (
+            facts.test
+            or path.startswith(WRITER_FIXTURES)
+            or not any(path.startswith(f"{root}/") for root in roots)
+        ):
             continue
         lines: tuple[SourceLine, ...] = expansion_import_lines(source=facts.source, modules=modules)
         if not lines:

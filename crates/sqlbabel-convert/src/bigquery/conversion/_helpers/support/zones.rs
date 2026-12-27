@@ -824,7 +824,7 @@ pub(crate) fn offset_minutes(text: &str) -> Option<i64> {
     let (hours, minutes) = match body.split_once(':') {
         Some((hours, minutes)) => (digits(hours)?, digits(minutes)?),
         None if body.len() > HOUR_DIGITS => {
-            let (hours, minutes) = body.split_at(HOUR_DIGITS);
+            let (hours, minutes) = body.split_at_checked(HOUR_DIGITS)?;
             (digits(hours)?, digits(minutes)?)
         }
         None => (digits(body)?, 0),
