@@ -4,6 +4,21 @@ use crate::steps::_helpers::catalogue::temporal;
 use crate::steps::models::FloatSpelling;
 use crate::times::models::TimeFormat;
 
+/// Registered local catalogue programs, named by the setup each consumes.
+pub const CATALOGUE_TABLE: &str = crate::steps::_helpers::catalogue::closed::TABLE.id;
+/// Local database setup.
+pub const CATALOGUE_DATABASE: &str = crate::steps::_helpers::catalogue::closed::DATABASE.id;
+/// Local function setup.
+pub const CATALOGUE_MACRO: &str = crate::steps::_helpers::catalogue::closed::MACRO.id;
+/// Local sequence setup.
+pub const CATALOGUE_SEQUENCE: &str = crate::steps::_helpers::catalogue::closed::SEQUENCE.id;
+/// Local stage setup.
+pub const CATALOGUE_STAGE: &str = crate::steps::_helpers::catalogue::closed::STAGE.id;
+/// Local type setup.
+pub const CATALOGUE_TYPE: &str = crate::steps::_helpers::catalogue::closed::TYPE.id;
+/// Local variable setup.
+pub const CATALOGUE_VARIABLE: &str = crate::steps::_helpers::catalogue::closed::VARIABLE.id;
+
 /// How a tuple holds a FLOAT result, which has no precision or scale.
 pub(crate) const FLOAT_RESULT: (u8, u8) = (0, 0);
 /// Strict AUTO date parsing.
