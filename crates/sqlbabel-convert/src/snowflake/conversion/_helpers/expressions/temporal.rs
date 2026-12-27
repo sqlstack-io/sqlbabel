@@ -328,9 +328,8 @@ fn split_offset(rest: &str) -> Option<(&str, Option<&str>)> {
         if !candidate.starts_with(' ') || !matches!(sign, Some(b'+' | b'-')) {
             continue;
         }
-        let (hours, minutes) = candidate[2..]
-            .split_once(':')
-            .unwrap_or_else(|| candidate[2..].split_at(2));
+        let body = &candidate[2..];
+        let (hours, minutes) = body.split_once(':').or_else(|| body.split_at_checked(2))?;
         (digits(hours, 2)? <= MAX_OFFSET_HOURS && digits(minutes, 2)? < MINUTES_PER_HOUR)
             .then_some(())?;
         return Some((&rest[..start], Some(&candidate[1..])));

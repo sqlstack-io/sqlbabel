@@ -1,6 +1,18 @@
 use sqlbabel_evidence::verify::models::ErrorCheck;
 use sqlbabel_policy::policy::models::EvidenceDialect;
 
+pub(crate) struct MarkerTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_converted: bool,
+}
+
+pub(crate) struct UnicodeSqlTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) seed: u64,
+    pub(crate) expected_failures: Vec<String>,
+}
+
 pub(crate) struct ErrorNoteTestCase {
     pub(crate) description: &'static str,
     pub(crate) check: ErrorCheck,

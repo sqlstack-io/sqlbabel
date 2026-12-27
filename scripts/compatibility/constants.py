@@ -22,6 +22,10 @@ BLOCK_ID: str = r'\bpub const ([A-Z][A-Z0-9_]*): &str = "(duckdb\.[a-z0-9_]+)";'
 SPELLING_BLOCKS: frozenset[str] = frozenset(
     {"duckdb.type", "duckdb.quoted_identifier", "duckdb.string_literal"}
 )
+HELPER_SETUP: tuple[str, ...] = (
+    "CREATE SCHEMA IF NOT EXISTS sqlbabel",
+    "CREATE OR REPLACE MACRO sqlbabel.",
+)
 NATIVE: str = "native"
 STEPPED: str = "stepped"
 EMULATED: str = "emulated"

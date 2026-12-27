@@ -29,12 +29,15 @@ from tests.unit.scripts.fensu_policy._test_types import ReaderEmulationTestCase
                     "const DIVIDE: Step = Step {\n    block: EXACT_DIVIDE,\n};\n"
                 ),
                 "crates/sqlbabel-blocks/src/blocks/models.rs": "struct S {\n    block: NOT_A_STEP,\n}\n",
+                "crates/sqlbabel-convert/src/snowflake/conversion/main/read.rs": (
+                    "log.building_block(JSON_NULL);\n"
+                ),
                 "crates/sqlbabel-blocks/src/macros/_helpers/registry.rs": (
                     "HelperMacro {\n    name: DATE_TEXT_V1,\n    parameters: &[TEXT_PARAMETER],\n},\n"
                     "HelperMacro { name: DECIMAL_QUOTIENT_V2, body: b },\n"
                 ),
             },
-            frozenset({"EXACT_DIVIDE", "TITLE_CASE"}),
+            frozenset({"EXACT_DIVIDE", "TITLE_CASE", "JSON_NULL"}),
             frozenset({"EXACT_DIVIDE"}),
             frozenset({"DATE_TEXT_V1", "DECIMAL_QUOTIENT_V2"}),
         ),

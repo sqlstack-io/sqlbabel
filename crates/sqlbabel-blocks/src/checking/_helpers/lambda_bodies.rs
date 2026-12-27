@@ -1,5 +1,10 @@
 //! Lambda bodies in printed SQL, and the words they read, outside literals and quoted names.
 
+#![deny(
+    clippy::string_slice,
+    reason = "the scanner visits continuation bytes in step markers"
+)]
+
 use std::ops::Range;
 
 use crate::checking::constants::LAMBDA_KEYWORD;
@@ -108,11 +113,11 @@ struct Scan {
 impl Scan {
     /// Opens the body of the pending lambda after its colon at byte `colon` of `sql`.
     fn open_body(&mut self, sql: &str, colon: usize) {
-        if let Some((depth, start)) = self.pending.take() {
-            let parameters: Vec<String> = sql[start..colon]
-                .split(',')
-                .map(|name| name.trim().to_owned())
-                .collect();
+        if let Some((depth, start)) = self.pending.take()
+            && let Some(head) = sql.get(start..colon)
+        {
+            let parameters: Vec<String> =
+                head.split(',').map(|name| name.trim().to_owned()).collect();
             self.open.push((depth, colon + 1, parameters));
         }
     }

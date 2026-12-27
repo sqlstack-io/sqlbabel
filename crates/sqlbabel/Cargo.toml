@@ -48,7 +48,9 @@ walkdir.workspace = true
 [dev-dependencies]
 arrow.workspace = true
 duckdb.workspace = true
+fastrand.workspace = true
 libm.workspace = true
+sqlbabel-parse = { workspace = true, features = ["sqlserver"] }
 tempfile.workspace = true
 
 [lints]
