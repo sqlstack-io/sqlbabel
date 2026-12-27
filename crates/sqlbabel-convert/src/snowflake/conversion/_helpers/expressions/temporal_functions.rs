@@ -1214,7 +1214,7 @@ pub(crate) fn to_timestamp(
             let scale = scale.unwrap_or(0);
             diverge(site.context, TIMESTAMP_RANGE, construct)?;
             Ok(Emitted::new(
-                epoch_to_timestamp(&operand.sql, scale, log),
+                super::temporal::integer_epoch(&operand, scale, log).map_err(refuse)?,
                 SnowflakeType::TimestampNtz { precision: scale },
             ))
         }

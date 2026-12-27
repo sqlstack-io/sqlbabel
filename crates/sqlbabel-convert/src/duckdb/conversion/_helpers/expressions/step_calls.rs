@@ -19,8 +19,8 @@ use crate::duckdb::conversion::_helpers::expressions::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::expressions::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    clock_difference, date_boundary, date_part_step, date_shift, number_family, number_result,
-    offset_format, operand_column, pair_step, proven_class, step_operand,
+    clock_difference, date_boundary, date_part_step, date_shift, epoch_bounds, number_family,
+    number_result, offset_format, operand_column, pair_step, proven_class, step_operand,
 };
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
@@ -59,6 +59,11 @@ pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String>
     if let Some((unit, _)) = clock_difference(id) {
         return Some(format!(
             "CAST(TIME_DIFF({{end}}, {{start}}, {unit}) AS NUMERIC)"
+        ));
+    }
+    if let Some((low, high, factor)) = epoch_bounds(id) {
+        return Some(format!(
+            "DATETIME(TIMESTAMP_MICROS(IF({{units}} NOT BETWEEN {low} AND {high}, ERROR({{guard.0}}), CAST({{units}} AS INT64) * {factor})), 'UTC')"
         ));
     }
     if id == OFFSET_TEXT_ID {
@@ -135,6 +140,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.json_output" => Some(DuckdbType::Json),
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
+        _ if epoch_bounds(id).is_some() => Some(DuckdbType::Timestamp),
         OFFSET_TEXT_ID => Some(DuckdbType::Varchar),
         DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
         _ if date_shift(id).is_some() => Some(DuckdbType::Date),
@@ -266,11 +272,12 @@ pub(crate) fn bigquery_step_script(
         guards,
         scale,
         float,
+        timestamp,
     } = *inputs;
     let mut types: Vec<&str> = Vec::with_capacity(operands.len());
     let mut bound = lowering.to_owned();
     for (k, (name, family)) in operands.iter().enumerate() {
-        types.push(if float && number_family(family).is_some() {
+        types.push(if (float || timestamp) && number_family(family).is_some() {
             "BIGNUMERIC"
         } else {
             column_type(family)?
@@ -293,6 +300,9 @@ pub(crate) fn bigquery_step_script(
         })
         .collect();
     let from = format!("UNNEST([{}])", structs.join(", "));
+    if timestamp {
+        bound = format!("DATETIME_DIFF({bound}, DATETIME '1970-01-01 00:00:00', MICROSECOND)");
+    }
     let (group, key) = proof_grouping(operands);
     if float {
         return Ok(format!(

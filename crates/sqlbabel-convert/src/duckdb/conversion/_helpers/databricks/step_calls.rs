@@ -19,8 +19,8 @@ use crate::duckdb::conversion::_helpers::databricks::json_containers::checked_in
 use crate::duckdb::conversion::_helpers::databricks::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::databricks::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    clock_difference, date_boundary, date_part_step, date_shift, number_family, number_result,
-    offset_format, operand_column, pair_step, proven_class, step_operand,
+    clock_difference, date_boundary, date_part_step, date_shift, epoch_bounds, number_family,
+    number_result, offset_format, operand_column, pair_step, proven_class, step_operand,
 };
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::models::DatabricksInput as Input;
@@ -67,6 +67,11 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
             return None;
         };
         return Some(format!("CAST({value} AS DECIMAL({precision},0))"));
+    }
+    if let Some((low, high, factor)) = epoch_bounds(id) {
+        return Some(format!(
+            "CASE WHEN {{units}} NOT BETWEEN {low} AND {high} THEN CAST(RAISE_ERROR({{guard.0}}) AS TIMESTAMP_NTZ) ELSE TIMESTAMPADD(MICROSECOND, CAST({{units}} AS BIGINT) * {factor}L, TIMESTAMP_NTZ '1970-01-01 00:00:00') END"
+        ));
     }
     if id == OFFSET_TEXT_ID {
         return Some(offset_format());
@@ -148,6 +153,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
         "snowflake.json_output" => Some(DuckdbType::Json),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
+        _ if epoch_bounds(id).is_some() => Some(DuckdbType::Timestamp),
         OFFSET_TEXT_ID => Some(DuckdbType::Varchar),
         DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
         _ if date_shift(id).is_some() => Some(DuckdbType::Date),
@@ -278,6 +284,7 @@ pub(crate) fn databricks_step_script(
         rows,
         guards,
         float,
+        timestamp,
         ..
     } = *inputs;
     let mut names: Vec<String> = vec!["ordinal".to_owned()];
@@ -312,6 +319,9 @@ pub(crate) fn databricks_step_script(
         values.join(", "),
         names.join(", ")
     );
+    if timestamp {
+        bound = format!("TIMESTAMPDIFF(MICROSECOND, TIMESTAMP_NTZ '1970-01-01 00:00:00', {bound})");
+    }
     let (group, key) = proof_grouping(operands);
     Ok(match float {
         true => format!(

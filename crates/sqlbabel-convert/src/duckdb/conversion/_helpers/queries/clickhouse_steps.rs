@@ -18,8 +18,8 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_step_moments::float
 use crate::duckdb::conversion::_helpers::queries::clickhouse_step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::recognition::nanosecond_date;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    clock_difference, date_boundary, date_part_step, date_shift, number_family, number_result,
-    offset_format, operand_column, pair_step, proven_class, step_operand,
+    clock_difference, date_boundary, date_part_step, date_shift, epoch_bounds, number_family,
+    number_result, offset_format, operand_column, pair_step, proven_class, step_operand,
 };
 use sqlbabel_blocks::steps::main::exact_float_text::exact_float_text;
 use sqlbabel_blocks::steps::main::proof_grouping::proof_grouping;
@@ -64,6 +64,13 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
         };
         return Some(format!(
             "if(isNull({{start}}) OR isNull({{end}}), NULL, CAST({value} AS Nullable(Decimal({precision}, 0))))"
+        ));
+    }
+    if let Some((low, high, factor)) = epoch_bounds(id) {
+        let start = -2_208_988_800_000_000_i128 / factor;
+        let end = 10_413_792_000_000_000_i128 / factor - 1;
+        return Some(format!(
+            "fromUnixTimestamp64Micro(multiIf({{units}} IS NULL, NULL, {{units}} NOT BETWEEN {low} AND {high}, toInt64(throwIf(1, {{guard.0}})), {{units}} NOT BETWEEN {start} AND {end}, toInt64(throwIf(1, 'DateTime64 out of range')), toInt64({{units}}) * {factor}), 'UTC')"
         ));
     }
     if id == OFFSET_TEXT_ID {
@@ -164,6 +171,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.json_output" => Some(DuckdbType::Json),
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
+        _ if epoch_bounds(id).is_some() => Some(DuckdbType::Timestamp),
         OFFSET_TEXT_ID => Some(DuckdbType::Varchar),
         DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
         _ if date_shift(id).is_some() => Some(DuckdbType::Date),
@@ -417,6 +425,7 @@ pub(crate) fn clickhouse_step_script(
         guards,
         scale,
         float,
+        timestamp,
     } = *inputs;
     let mut columns: Vec<String> = vec!["ordinal UInt32".to_owned()];
     let mut bound = lowering.to_owned();
@@ -449,6 +458,9 @@ pub(crate) fn clickhouse_step_script(
         quoted(&columns.join(", ")),
         values.join(", ")
     );
+    if timestamp {
+        bound = format!("toUnixTimestamp64Micro({bound})");
+    }
     let (group, key) = proof_grouping(operands);
     if float {
         return Ok(format!(

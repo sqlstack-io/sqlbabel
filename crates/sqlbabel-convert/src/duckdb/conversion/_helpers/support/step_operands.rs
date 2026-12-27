@@ -5,7 +5,9 @@ use sqlbabel_blocks::blocks::constants::{
 };
 use sqlbabel_blocks::floats::constants::PAIR_MOMENTS;
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
-use sqlbabel_blocks::steps::constants::{PROVEN_CLASSES, STEP_WIDTHS, WINDOW_FAMILY};
+use sqlbabel_blocks::steps::constants::{
+    DECIMAL38_FAMILY, PROVEN_CLASSES, STEP_WIDTHS, WINDOW_FAMILY,
+};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::main::class_dir::class_dir;
 use sqlbabel_blocks::steps::models::{Step, StepTypes};
@@ -43,7 +45,7 @@ pub(crate) fn step_operand(
         ("time", DuckdbType::Time)
         | ("bigint", DuckdbType::BIGINT)
         | (
-            "number(38,0)",
+            DECIMAL38_FAMILY,
             DuckdbType::Decimal {
                 precision: 38,
                 scale: 0,
@@ -67,6 +69,20 @@ pub(crate) fn date_shift(id: &str) -> Option<(&'static str, i64, i64)> {
         _ => DATE_ADD_MONTH_LIMIT,
     };
     Some((unit, per, limit / per))
+}
+
+/// The inclusive bounds on an integral epoch count and its microseconds per unit.
+pub(crate) fn epoch_bounds(id: &str) -> Option<(i128, i128, i128)> {
+    use sqlbabel_blocks::blocks::constants::{EPOCH_SECONDS_MAX, EPOCH_SECONDS_MIN};
+    let &(scale, _) = sqlbabel_blocks::steps::constants::EPOCH_STEPS
+        .iter()
+        .find(|(_, step)| *step == id)?;
+    let per_second = 10_i128.pow(u32::from(scale));
+    Some((
+        EPOCH_SECONDS_MIN * per_second,
+        (EPOCH_SECONDS_MAX + 1) * per_second - 1,
+        1_000_000 / per_second,
+    ))
 }
 
 /// Preserve FF9 without rounding through a timestamp, trimming the space before a colonized offset.
@@ -134,8 +150,11 @@ pub(crate) fn number_result(id: &str, types: &[SnowflakeType]) -> Option<DuckdbT
     }
 }
 
-/// The precision and scale of a site's `number(p,s)` operand family; `None` for any other family.
+/// The precision and scale of a typed NUMBER or fixed DECIMAL operand.
 pub(crate) fn number_family(family: &str) -> Option<(&str, &str)> {
+    if family == DECIMAL38_FAMILY {
+        return Some(("38", "0"));
+    }
     family
         .strip_prefix("number(")?
         .strip_suffix(')')?

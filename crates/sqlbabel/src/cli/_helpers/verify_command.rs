@@ -1,7 +1,7 @@
 //! `sqlbabel verify` and `sqlbabel compare`.
 
 use sqlbabel_blocks::steps::constants::{
-    DUCKDB_FLOAT, PROVEN_CLASSES, STEP_WIDTHS, STEP_WRITERS, WINDOW_FAMILY,
+    DECIMAL38_FAMILY, DUCKDB_FLOAT, PROVEN_CLASSES, STEP_WIDTHS, STEP_WRITERS, WINDOW_FAMILY,
 };
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::main::block_lowering::block_lowering;
@@ -1004,6 +1004,7 @@ pub(crate) fn written(plan: &ProofPlan<'_>, out: &Path) -> Result<String, String
                 guards: &messages,
                 scale,
                 float,
+                timestamp: matches!(result, Ok(SnowflakeType::TimestampNtz { precision: 0..=6 })),
             },
         )
     };
@@ -1177,7 +1178,7 @@ fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
     let Some(value) = value else {
         return Ok(match family {
             "bigint" => "CAST(NULL AS BIGINT)",
-            "number(38,0)" => "CAST(NULL AS DECIMAL(38,0))",
+            DECIMAL38_FAMILY => "CAST(NULL AS DECIMAL(38,0))",
             "time" => "CAST(NULL AS TIME)",
             "date" => "CAST(NULL AS DATE)",
             "text" => "CAST(NULL AS VARCHAR)",
@@ -1193,6 +1194,7 @@ fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
         return Ok(format!("CAST({quoted} AS DECIMAL({number}))"));
     }
     match family {
+        DECIMAL38_FAMILY => Ok(format!("CAST({quoted} AS DECIMAL(38,0))")),
         "variant" => Ok(format!("CAST({quoted} AS JSON)")),
         "float" => Ok(format!("CAST({quoted} AS DOUBLE)")),
         "time" => Ok(format!("CAST({quoted} AS TIME)")),
@@ -1251,6 +1253,9 @@ fn duckdb_values(
         columns.join(", ")
     );
     let query = match (step.result)(types) {
+        Ok(SnowflakeType::TimestampNtz { precision: 0..=6 }) => {
+            format!("SELECT CAST(epoch_us({lowered}) AS VARCHAR) FROM {from}{group} ORDER BY {key}")
+        }
         Ok(SnowflakeType::Float) => format!(
             "SELECT {} FROM (SELECT {lowered} AS v, {key} AS k FROM {from}{group}) ORDER BY k",
             exact_float_text("v", &DUCKDB_FLOAT)

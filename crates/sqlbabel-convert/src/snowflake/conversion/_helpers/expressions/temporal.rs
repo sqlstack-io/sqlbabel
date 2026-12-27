@@ -9,6 +9,7 @@ use sqlbabel_blocks::blocks::models::TextFailure;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::temporal::constants::{DUCKDB_CURRENT_DATE, DUCKDB_CURRENT_TIMESTAMP};
+use sqlbabel_blocks::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
 use sqlbabel_blocks::temporal::main::submicro_check::submicro_check;
 use sqlbabel_blocks::temporal::main::truncate_timestamp::truncate_timestamp;
 use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
@@ -19,6 +20,7 @@ use sqlbabel_blocks::times::models::TimeFormat;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::diagnostics::constants::ZONED_LOCAL_TIME;
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -806,4 +808,25 @@ pub(crate) fn weekday(
             .map_err(|reason| missing(construct.clone(), reason))?,
         SnowflakeType::Date,
     ))
+}
+
+/// Mark only the exact operand type and integral scales covered by warehouse proofs.
+pub(super) fn integer_epoch(
+    operand: &Emitted,
+    scale: u8,
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    if matches!(
+        operand.data_type,
+        SnowflakeType::Number {
+            precision: 38,
+            scale: 0
+        }
+    ) && let Some((_, id)) = sqlbabel_blocks::steps::constants::EPOCH_STEPS
+        .iter()
+        .find(|(s, _)| *s == scale)
+    {
+        return marked(id, &[&operand.sql], &[], log);
+    }
+    Ok(epoch_to_timestamp(&operand.sql, scale, log))
 }

@@ -101,6 +101,8 @@ pub const CLASS_DIR_DIGITS: usize = 16;
 
 /// The family of an aggregate step's window operand, the ` OVER (...)` text after each of its aggregates.
 pub const WINDOW_FAMILY: &str = "window";
+/// One fixed DECIMAL(38,0), distinct from a polymorphic NUMBER site.
+pub const DECIMAL38_FAMILY: &str = "decimal38";
 
 /// How DuckDB spells a step proof's exact FLOAT text.
 pub const DUCKDB_FLOAT: FloatSpelling = FloatSpelling {
@@ -167,4 +169,11 @@ pub const STEP_HOLES: [&str; 4] = [
     "sqlbabel_step_1",
     "sqlbabel_step_2",
     "sqlbabel_step_3",
+];
+
+/// Integral epoch count scales and their timestamp steps.
+pub const EPOCH_STEPS: &[(u8, &str)] = &[
+    (0, temporal::EPOCH_SECONDS.id),
+    (3, temporal::EPOCH_MILLISECONDS.id),
+    (6, temporal::EPOCH_MICROSECONDS.id),
 ];

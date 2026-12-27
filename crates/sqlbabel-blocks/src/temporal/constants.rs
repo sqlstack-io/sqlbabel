@@ -220,3 +220,6 @@ pub const FORMAT_GROUPS: &str = "format_groups";
 
 /// Snowflake's two-letter weekday prefixes in ISO order, Monday first, as a DuckDB list.
 pub const WEEKDAY_PREFIXES: &str = "['mo','tu','we','th','fr','sa','su']";
+
+/// The next or previous occurrence of a weekday.
+pub const WEEKDAY_SHIFT: &str = "duckdb.weekday_shift";

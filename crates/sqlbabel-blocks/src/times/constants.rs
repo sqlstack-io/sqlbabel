@@ -52,3 +52,6 @@ pub const DAY_MICROSECONDS: i64 = 86_400_000_000;
 pub const TIME_GROUPS: &str = "time_groups";
 /// The lambda parameter holding a TIME text read's nanoseconds after midnight.
 pub const TIME_NANOS: &str = "time_nanos";
+
+/// A wall clock with its written offset.
+pub const WRITTEN_CLOCK_TEXT: &str = "duckdb.written_clock_text";

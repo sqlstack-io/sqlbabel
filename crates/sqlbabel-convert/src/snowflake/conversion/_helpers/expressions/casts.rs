@@ -405,16 +405,17 @@ fn temporal_pair(
     };
     let _rule = cast_rule(CAST_TEMPORAL, log);
     diverge(context, TIMESTAMP_RANGE, construct)?;
-    let units = if scale == 0 {
-        operand.sql.clone()
+    let epoch = if scale == 0 {
+        super::temporal::integer_epoch(operand, scale, log)
+            .map_err(|reason| outside_conditions(construct.clone(), reason))?
     } else {
-        format!(
+        let units = format!(
             "(CAST({} AS DECIMAL(38,{scale})) * {})",
             operand.sql,
             10_u64.pow(u32::from(scale))
-        )
+        );
+        epoch_to_timestamp(&units, scale, log)
     };
-    let epoch = epoch_to_timestamp(&units, scale, log);
     let data_type = match to {
         TimestampLtz { .. } => TimestampLtz { precision: scale },
         TimestampTz { .. } => TimestampTz { precision: scale },

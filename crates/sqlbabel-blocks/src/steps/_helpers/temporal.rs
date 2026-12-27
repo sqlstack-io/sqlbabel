@@ -1,15 +1,17 @@
 //! Calendar steps over dates and text.
 
+use crate::blocks::constants::EPOCH_TO_TIMESTAMP;
 use crate::blocks::constants::{DATE_ADD, DATE_ADD_AMOUNT, DATE_DIFF, DATE_PART, DATE_TRUNC};
 use crate::blocks::main::cast::cast;
-use crate::temporal::constants::DATE_FROM_PARTS;
+use crate::temporal::constants::{DATE_FROM_PARTS, WEEKDAY_SHIFT};
 use crate::temporal::main::date_add_amount::date_add_amount;
 use crate::temporal::main::date_add_value::date_add_value;
 use crate::temporal::main::date_diff_value::date_diff_value;
 use crate::temporal::main::date_from_parts::date_from_parts;
 use crate::temporal::main::date_part_value::date_part_value;
 use crate::temporal::main::date_trunc_value::date_trunc_value;
-use crate::times::constants::TIME_DIFF;
+use crate::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
+use crate::times::constants::{TIME_DIFF, WRITTEN_CLOCK_TEXT};
 use crate::times::main::time_diff_value::time_diff_value;
 use crate::times::main::written_clock_text::written_clock_text;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -19,11 +21,48 @@ use sqlbabel_semantics::snowflake::typing::constants::{
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::raises::main::raised::raised;
+use crate::steps::constants::DECIMAL38_FAMILY;
 use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Step, StepTypes};
 use crate::weekdays::main::weekday_shift::weekday_shift;
 
 const INVALID_DAY: &str = "sqlbabel:100059#?: Weekday is not recognized";
 
+/// An integral count of seconds since midnight on 1970-01-01.
+pub(crate) const EPOCH_SECONDS: Step = Step {
+    id: "snowflake.epoch_seconds",
+    meaning: "TO_TIMESTAMP_NTZ(integer, 0): seconds since 1970-01-01, within years 1 to 9999",
+    lowering: |args, _, log| epoch(args, 0, log),
+    result: |_| Ok(SnowflakeType::TimestampNtz { precision: 0 }),
+    operands: &[Operand {
+        name: "units",
+        ty: OperandType::Scalar(DECIMAL38_FAMILY),
+    }],
+    block: EPOCH_TO_TIMESTAMP,
+    guards: &[Guard {
+        name: "epoch outside years 1 to 9999",
+        raises: "timestamp_range#?: an epoch count outside the years 1 to 9999 or DuckDB's range",
+        discharge: Discharge::Never,
+    }],
+    ..DATE_YEAR
+};
+/// An integral count of milliseconds since midnight on 1970-01-01.
+pub(crate) const EPOCH_MILLISECONDS: Step = Step {
+    id: "snowflake.epoch_milliseconds",
+    meaning: "TO_TIMESTAMP_NTZ(integer, 3): milliseconds since 1970-01-01, within years 1 to 9999",
+    lowering: |args, _, log| epoch(args, 3, log),
+    result: |_| Ok(SnowflakeType::TimestampNtz { precision: 3 }),
+    block: EPOCH_TO_TIMESTAMP,
+    ..EPOCH_SECONDS
+};
+/// An integral count of microseconds since midnight on 1970-01-01.
+pub(crate) const EPOCH_MICROSECONDS: Step = Step {
+    id: "snowflake.epoch_microseconds",
+    meaning: "TO_TIMESTAMP_NTZ(integer, 6): microseconds since 1970-01-01, within years 1 to 9999",
+    lowering: |args, _, log| epoch(args, 6, log),
+    result: |_| Ok(SnowflakeType::TimestampNtz { precision: 6 }),
+    block: EPOCH_TO_TIMESTAMP,
+    ..EPOCH_SECONDS
+};
 /// Preserve all nine wall-clock digits of a validated, explicitly offset timestamp.
 pub(crate) const OFFSET_TEXT: Step = Step {
     id: "snowflake.offset_text",
@@ -32,9 +71,10 @@ pub(crate) const OFFSET_TEXT: Step = Step {
         name: "stamp",
         ty: OperandType::Scalar("text"),
     }],
-    block: "duckdb.offset_text",
+    block: WRITTEN_CLOCK_TEXT,
     types: StepTypes::Fixed,
-    lowering: |args, _, _| {
+    lowering: |args, _, log| {
+        log.building_block(WRITTEN_CLOCK_TEXT);
         let [text] = args else {
             return Err("expected one offset timestamp".to_owned());
         };
@@ -60,9 +100,9 @@ pub(crate) const NEXT_DAY: Step = Step {
             ty: OperandType::Scalar("text"),
         },
     ],
-    block: "duckdb.weekday_shift",
+    block: WEEKDAY_SHIFT,
     types: StepTypes::Fixed,
-    lowering: |args, _, _| shift(args, "+"),
+    lowering: |args, _, log| shift(args, log, "+"),
     result: |_| Ok(SnowflakeType::Date),
     guards: &[Guard {
         name: "unrecognized weekday with a non-NULL date",
@@ -76,7 +116,8 @@ pub(crate) const NEXT_DAY: Step = Step {
 pub(crate) const PREVIOUS_DAY: Step = Step {
     id: "snowflake.previous_day",
     meaning: "PREVIOUS_DAY(date, day): the last matching weekday strictly before date, using the first two letters after leading spaces",
-    lowering: |args, _, _| shift(args, "-"),
+    lowering: |args, _, log| shift(args, log, "-"),
+    block: WEEKDAY_SHIFT,
     ..NEXT_DAY
 };
 
@@ -112,6 +153,7 @@ pub(crate) const DATE_QUARTER: Step = Step {
             scale: 0,
         })
     },
+    block: DATE_PART,
     ..DATE_YEAR
 };
 
@@ -126,6 +168,7 @@ pub(crate) const DATE_MONTH: Step = Step {
             scale: 0,
         })
     },
+    block: DATE_PART,
     ..DATE_YEAR
 };
 
@@ -140,6 +183,7 @@ pub(crate) const DATE_DAY: Step = Step {
             scale: 0,
         })
     },
+    block: DATE_PART,
     ..DATE_YEAR
 };
 
@@ -154,6 +198,7 @@ pub(crate) const DATE_WEEK: Step = Step {
             scale: 0,
         })
     },
+    block: DATE_PART,
     ..DATE_YEAR
 };
 
@@ -168,6 +213,7 @@ pub(crate) const DATE_YEAROFWEEK: Step = Step {
             scale: 0,
         })
     },
+    block: DATE_PART,
     ..DATE_YEAR
 };
 
@@ -182,6 +228,7 @@ pub(crate) const DATE_DAYOFWEEK: Step = Step {
             scale: 0,
         })
     },
+    block: DATE_PART,
     ..DATE_YEAR
 };
 
@@ -196,6 +243,7 @@ pub(crate) const DATE_DAYOFWEEKISO: Step = Step {
             scale: 0,
         })
     },
+    block: DATE_PART,
     ..DATE_YEAR
 };
 
@@ -210,6 +258,7 @@ pub(crate) const DATE_DAYOFYEAR: Step = Step {
             scale: 0,
         })
     },
+    block: DATE_PART,
     ..DATE_YEAR
 };
 
@@ -250,6 +299,7 @@ pub(crate) const TRUNC_QUARTER: Step = Step {
     id: "snowflake.trunc_quarter",
     meaning: "DATE_TRUNC(QUARTER, date): the first day of the quarter",
     lowering: |args, _, log| truncated(args, "QUARTER", log),
+    block: DATE_TRUNC,
     ..TRUNC_YEAR
 };
 /// Signed quarter boundaries between DATEs.
@@ -257,6 +307,7 @@ pub(crate) const DIFF_QUARTER: Step = Step {
     id: "snowflake.diff_quarter",
     meaning: "DATEDIFF(QUARTER, start, end): signed quarter boundaries crossed",
     lowering: |args, _, log| difference(args, "QUARTER", log),
+    block: DATE_DIFF,
     ..DIFF_YEAR
 };
 /// The start of the month containing a DATE.
@@ -264,6 +315,7 @@ pub(crate) const TRUNC_MONTH: Step = Step {
     id: "snowflake.trunc_month",
     meaning: "DATE_TRUNC(MONTH, date): the first day of the month",
     lowering: |args, _, log| truncated(args, "MONTH", log),
+    block: DATE_TRUNC,
     ..TRUNC_YEAR
 };
 /// Signed month boundaries between DATEs.
@@ -271,6 +323,7 @@ pub(crate) const DIFF_MONTH: Step = Step {
     id: "snowflake.diff_month",
     meaning: "DATEDIFF(MONTH, start, end): signed month boundaries crossed",
     lowering: |args, _, log| difference(args, "MONTH", log),
+    block: DATE_DIFF,
     ..DIFF_YEAR
 };
 /// The start of the week containing a DATE.
@@ -278,6 +331,7 @@ pub(crate) const TRUNC_WEEK: Step = Step {
     id: "snowflake.trunc_week",
     meaning: "DATE_TRUNC(WEEK, date): the first day of the week starting Monday",
     lowering: |args, _, log| truncated(args, "WEEK", log),
+    block: DATE_TRUNC,
     ..TRUNC_YEAR
 };
 /// Signed week boundaries between DATEs.
@@ -285,6 +339,7 @@ pub(crate) const DIFF_WEEK: Step = Step {
     id: "snowflake.diff_week",
     meaning: "DATEDIFF(WEEK, start, end): signed week boundaries crossed (Monday starts a week)",
     lowering: |args, _, log| difference(args, "WEEK", log),
+    block: DATE_DIFF,
     ..DIFF_YEAR
 };
 /// The start of the day containing a DATE.
@@ -292,6 +347,7 @@ pub(crate) const TRUNC_DAY: Step = Step {
     id: "snowflake.trunc_day",
     meaning: "DATE_TRUNC(DAY, date): the first day of the day",
     lowering: |args, _, log| truncated(args, "DAY", log),
+    block: DATE_TRUNC,
     ..TRUNC_YEAR
 };
 /// Signed day boundaries between DATEs.
@@ -299,6 +355,7 @@ pub(crate) const DIFF_DAY: Step = Step {
     id: "snowflake.diff_day",
     meaning: "DATEDIFF(DAY, start, end): signed day boundaries crossed",
     lowering: |args, _, log| difference(args, "DAY", log),
+    block: DATE_DIFF,
     ..DIFF_YEAR
 };
 
@@ -336,7 +393,7 @@ pub(crate) const CHECK_AMOUNT: Step = Step {
     meaning: "DATEADD amount: reject magnitudes greater than 2^53 before moving the date",
     operands: &[Operand {
         name: "amount",
-        ty: OperandType::Scalar("number(38,0)"),
+        ty: OperandType::Scalar(DECIMAL38_FAMILY),
     }],
     block: DATE_ADD_AMOUNT,
     lowering: |args, _, log| {
@@ -387,6 +444,7 @@ pub(crate) const ADD_QUARTER: Step = Step {
     id: "snowflake.add_quarters",
     meaning: "DATEADD(QUARTER, amount, date): move by whole quarters with month-end clamping",
     lowering: |args, _, log| added(args, "QUARTER", log),
+    block: DATE_ADD,
     ..ADD_YEAR
 };
 /// A DATE moved by whole months.
@@ -394,6 +452,7 @@ pub(crate) const ADD_MONTH: Step = Step {
     id: "snowflake.add_months",
     meaning: "DATEADD(MONTH, amount, date): move by whole months with month-end clamping",
     lowering: |args, _, log| added(args, "MONTH", log),
+    block: DATE_ADD,
     ..ADD_YEAR
 };
 /// A DATE moved by whole weeks.
@@ -401,6 +460,7 @@ pub(crate) const ADD_WEEK: Step = Step {
     id: "snowflake.add_weeks",
     meaning: "DATEADD(WEEK, amount, date): move by whole weeks",
     lowering: |args, _, log| added(args, "WEEK", log),
+    block: DATE_ADD,
     ..ADD_YEAR
 };
 /// A DATE moved by whole days.
@@ -408,6 +468,7 @@ pub(crate) const ADD_DAY: Step = Step {
     id: "snowflake.add_days",
     meaning: "DATEADD(DAY, amount, date): move by whole days",
     lowering: |args, _, log| added(args, "DAY", log),
+    block: DATE_ADD,
     ..ADD_YEAR
 };
 
@@ -436,6 +497,7 @@ pub(crate) const TIME_DIFF_MINUTE: Step = Step {
     meaning: "DATEDIFF(MINUTE, start, end): signed minute boundaries between TIMEs",
     lowering: |args, _, log| clock_difference(args, "MINUTE", TIME_DIFF_TYPE, log),
     result: |_| Ok(TIME_DIFF_TYPE),
+    block: TIME_DIFF,
     ..TIME_DIFF_HOUR
 };
 /// Signed second boundaries between two clock readings.
@@ -444,6 +506,7 @@ pub(crate) const TIME_DIFF_SECOND: Step = Step {
     meaning: "DATEDIFF(SECOND, start, end): signed second boundaries between TIMEs",
     lowering: |args, _, log| clock_difference(args, "SECOND", TIME_DIFF_TYPE, log),
     result: |_| Ok(TIME_DIFF_TYPE),
+    block: TIME_DIFF,
     ..TIME_DIFF_HOUR
 };
 /// Signed millisecond boundaries between two clock readings.
@@ -452,6 +515,7 @@ pub(crate) const TIME_DIFF_MILLISECOND: Step = Step {
     meaning: "DATEDIFF(MILLISECOND, start, end): signed millisecond boundaries between TIMEs",
     lowering: |args, _, log| clock_difference(args, "MILLISECOND", TIME_DIFF_TYPE, log),
     result: |_| Ok(TIME_DIFF_TYPE),
+    block: TIME_DIFF,
     ..TIME_DIFF_HOUR
 };
 /// Signed microsecond boundaries between two clock readings.
@@ -462,6 +526,7 @@ pub(crate) const TIME_DIFF_MICROSECOND: Step = Step {
         clock_difference(args, "MICROSECOND", TIME_DIFF_MICROSECONDS_TYPE, log)
     },
     result: |_| Ok(TIME_DIFF_MICROSECONDS_TYPE),
+    block: TIME_DIFF,
     ..TIME_DIFF_HOUR
 };
 
@@ -503,10 +568,11 @@ fn difference(args: &[String], unit: &str, log: &ProvenanceLog) -> Result<String
     cast(&value, DIFFERENCE_TYPE, log)
 }
 
-fn shift(args: &[String], direction: &str) -> Result<String, String> {
+fn shift(args: &[String], log: &ProvenanceLog, direction: &str) -> Result<String, String> {
     let [date, day] = args else {
         return Err("a weekday shift takes a date and a weekday".to_owned());
     };
+    log.building_block(WEEKDAY_SHIFT);
     Ok(weekday_shift(date, day, direction, &raised(INVALID_DAY)))
 }
 
@@ -528,4 +594,11 @@ fn calendar(
         },
         log,
     )
+}
+
+fn epoch(args: &[String], scale: u8, log: &ProvenanceLog) -> Result<String, String> {
+    let [units] = args else {
+        return Err("an epoch conversion takes one count".to_owned());
+    };
+    Ok(epoch_to_timestamp(units, scale, log))
 }
