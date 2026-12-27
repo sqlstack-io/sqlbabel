@@ -16,6 +16,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_step_moments::float
 use crate::duckdb::conversion::_helpers::queries::clickhouse_step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
     number_family, number_result, operand_column, pair_step, proven_class, step_operand,
+    summed_pair,
 };
 use sqlbabel_blocks::steps::main::exact_float_text::exact_float_text;
 use sqlbabel_blocks::steps::main::proof_grouping::proof_grouping;
@@ -42,6 +43,9 @@ const CLICKHOUSE_FLOAT: FloatSpelling = FloatSpelling {
 pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
+    }
+    if let Some(sql) = summed_pair(id, "Float64", float_sum) {
+        return Some(sql);
     }
     if let Some(sql) = pair_step(id, "min(", " * 1e0", "toFloat64(throwIf(1, {guard.0}))") {
         return Some(sql);

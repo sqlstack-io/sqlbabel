@@ -1,7 +1,8 @@
 //! What a writer's step call holds for each operand, and the result type of a NUMBER step.
 
-use sqlbabel_blocks::floats::constants::PAIR_MOMENTS;
+use sqlbabel_blocks::floats::constants::{PAIR_MOMENTS, PAIR_SUMS};
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
+use sqlbabel_blocks::floats::main::pair_sums::pair_sums;
 use sqlbabel_blocks::steps::constants::{PROVEN_CLASSES, STEP_WIDTHS, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::main::class_dir::class_dir;
@@ -9,6 +10,21 @@ use sqlbabel_blocks::steps::models::{Step, StepTypes};
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::models::DuckdbType;
+
+/// Fill the registered pair calculation with the writer's already-proven exact sum.
+pub(crate) fn summed_pair(id: &str, double: &str, float_sum: fn() -> String) -> Option<String> {
+    let step = all_steps()
+        .iter()
+        .find(|s| s.id == id && s.block == PAIR_SUMS)?;
+    let name = step.id.strip_prefix("snowflake.")?.to_ascii_uppercase();
+    let lowering = float_sum();
+    Some(pair_sums(
+        &name,
+        ("{x}", "{y}", "{over}"),
+        double,
+        |value| lowering.replace("{value}", value),
+    ))
+}
 
 /// Render the shared order of operations with writer spellings before inserting caller SQL.
 pub(crate) fn pair_step(id: &str, every: &str, double: &str, error: &str) -> Option<String> {
@@ -45,7 +61,7 @@ pub(crate) fn step_operand(
 /// The DuckDB type of every writer's result for NUMBER step `id` over operands of `types`, the step's own result type; `None` for a step of fixed types or types it does not take.
 pub(crate) fn number_result(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
     let step = all_steps().iter().find(|step| step.id == id)?;
-    if step.types != StepTypes::Numbers && step.block != PAIR_MOMENTS {
+    if step.types != StepTypes::Numbers && !matches!(step.block, PAIR_MOMENTS | PAIR_SUMS) {
         return None;
     }
     match (step.result)(types) {

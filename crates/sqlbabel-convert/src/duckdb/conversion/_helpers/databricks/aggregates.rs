@@ -454,12 +454,6 @@ pub(super) fn projection(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
-    if log.step_calls()
-        && node.get("paren").is_some()
-        && super::expressions::contains_step_window(node)
-    {
-        return expression(node, input, log);
-    }
     if let Ok((name, args)) = scalar(&node["function"])
         && matches!(name.as_str(), "list_zip")
     {
@@ -516,7 +510,6 @@ pub(super) fn projection(
         guarded_median,
         guarded_mode,
         centered,
-        unique_choice,
     ] {
         if let Some(result) = project(node, input, log)? {
             return Ok(result);
@@ -524,6 +517,9 @@ pub(super) fn projection(
     }
     if let Some(sql) = paired(node, input, log)? {
         return Ok((sql, DuckdbType::Double));
+    }
+    if let Some(result) = unique_choice(node, input, log)? {
+        return Ok(result);
     }
     if let Some(cast) = node.get("cast").or_else(|| node.get("try_cast"))
         && let Some(result) = text_projection(cast, node.get("try_cast").is_some(), input, log)?
@@ -1117,7 +1113,7 @@ fn window_order(order: &[Value], input: &Input) -> Result<(Vec<String>, bool), R
     Ok((ordered, total))
 }
 
-pub(super) fn analytic(
+fn analytic(
     window: &Value,
     input: &Input,
     log: &ProvenanceLog,
@@ -1146,13 +1142,8 @@ pub(super) fn analytic(
         .as_str()
         .unwrap_or_default()
         .to_ascii_uppercase();
-    if log.step_calls()
-        && field(call, "ignore_nulls").is_null()
-        && (name.eq_ignore_ascii_case(STEP_CALL)
-            || matches!(name.as_str(), "COUNT")
-                && matches!(list(call, "args"), [arg] if arg.get("case").is_some()))
-    {
-        return step_window(call, window, input, log);
+    if name.eq_ignore_ascii_case(STEP_CALL) && log.step_calls() {
+        return step_window(call, field(fields, "over"), input, log);
     }
     if !matches!(
         name.as_str(),
@@ -1328,19 +1319,10 @@ pub(super) fn analytic(
 /// A windowed call of an aggregate step: its window, partitions only, after each of the step's aggregates.
 fn step_window(
     call: &Payload,
-    window: &Value,
+    spec: &Value,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
-    if let [arg] = list(call, "args")
-        && arg.get("case").is_some()
-    {
-        let over = full_partition(window, input)?;
-        let _rule = log.rule(WINDOW_RULE);
-        let (value, _) = expression(arg, input, log)?;
-        return Ok((format!("COUNT({value}) {over}"), DuckdbType::BIGINT));
-    }
-    let spec = &window["over"];
     let over = understood(spec, "over", &["partition_by", "order_by", "frame"])?;
     if !list(over, "order_by").is_empty() || !field(over, "frame").is_null() {
         return Err(outside(

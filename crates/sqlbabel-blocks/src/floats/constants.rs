@@ -48,6 +48,8 @@ pub const EXPONENTIAL: &str = "duckdb.exponential";
 pub const SQUARE_ROOT: &str = "duckdb.square_root";
 /// The lambda parameter holding a group's non-NULL FLOAT values, listed once for its moments.
 pub const FLOAT_MOMENT_VALUES: &str = "float_moment_values";
+/// Covariance and coordinate means from order-independent sums.
+pub const PAIR_SUMS: &str = "duckdb.pair_sums";
 /// Complete pair statistics guarded on one quarter grid.
 pub const PAIR_MOMENTS: &str = "duckdb.pair_moments";
 /// At most 2^26 quarter units keeps every product of sums within 2^52 units.

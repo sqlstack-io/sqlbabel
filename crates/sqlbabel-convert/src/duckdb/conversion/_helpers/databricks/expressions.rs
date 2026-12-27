@@ -1,7 +1,6 @@
 //! Typed expressions shared by projections, predicates and literal rows.
 
 use serde_json::Value;
-use sqlbabel_blocks::steps::constants::STEP_CALL;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -163,21 +162,6 @@ fn input_column(payload: &Value, columns: &Input) -> Result<(String, DuckdbType)
     Ok((format!("{prefix}`{item}`"), ty))
 }
 
-/// Repeating a window inside each zero-divisor branch expands nested quotients exponentially.
-pub(super) fn contains_step_window(node: &Value) -> bool {
-    match node {
-        Value::Object(fields) => {
-            fields.get("window_function").is_some_and(|window| {
-                ["function", "aggregate_function"]
-                    .iter()
-                    .any(|kind| window["this"][*kind]["name"].as_str() == Some(STEP_CALL))
-            }) || fields.values().any(contains_step_window)
-        }
-        Value::Array(items) => items.iter().any(contains_step_window),
-        _ => false,
-    }
-}
-
 fn binary(
     kind: &str,
     payload: &Value,
@@ -223,9 +207,6 @@ fn binary(
     }
     let left = emit(field(pair, "left"))?;
     let right = emit(field(pair, "right"))?;
-    if matches!(kind, "div") && log.step_calls() && contains_step_window(payload) {
-        return arithmetic("window_div", &left, &right, log);
-    }
     if matches!(kind, "div") && !columns.small_decimals.is_empty() {
         let operand = |side, (sql, ty): (String, DuckdbType)| {
             if let Ok((key, DuckdbType::Decimal { .. })) =
@@ -318,7 +299,6 @@ pub(super) fn expression(
     let emit = |item: &Value| expression(item, columns, log);
     match kind {
         "column" => input_column(payload, columns),
-        "window_function" if log.step_calls() => super::aggregates::analytic(payload, columns, log),
         "at_time_zone" => {
             let fields = understood(payload, kind, &["this", "zone"])?;
             timezone(field(fields, "zone"), field(fields, "this"), columns, log)

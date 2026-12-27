@@ -188,17 +188,11 @@ pub(crate) fn statistic(
                 ));
             }
             diverge(context, FLOAT_SUM_ORDER, construct)?;
-            let (value, partner) = match name {
-                "REGR_AVGX" => (x, y),
-                _ => (y, x),
-            };
-            let value = as_float(value, (construct, context))?;
-            let paired = format!("CASE WHEN {} IS NOT NULL THEN {value} END", partner.sql);
-            let sum = float_sum(&paired, over, context.log);
-            Ok(Emitted::new(
-                format!("({sum} / count({paired}){over})"),
-                SnowflakeType::Float,
-            ))
+            let x = as_float(x, (construct, context))?;
+            let y = as_float(y, (construct, context))?;
+            let id = format!("snowflake.{}", name.to_ascii_lowercase());
+            let sql = marked(&id, &[&x, &y, over], &[], context.log).map_err(refuse)?;
+            Ok(Emitted::new(sql, SnowflakeType::Float))
         }
         (Some((_, population, root)), _, [value]) => {
             let shape = Shape {
@@ -247,7 +241,7 @@ pub(crate) fn statistic(
                 as_float(x, (construct, context))?,
             );
             Ok(Emitted::new(
-                float_covariance((&y.sql, &x.sql), pair, shape, (construct, context))?,
+                float_covariance(pair, shape, (construct, context))?,
                 SnowflakeType::Float,
             ))
         }
@@ -426,7 +420,6 @@ fn float_variance(
 
 /// The covariance of FLOAT pairs, as (Σxy − Σx·Σy / n) / d with exact sums over complete pairs.
 fn float_covariance(
-    (y_sql, x_sql): (&str, &str),
     (y, x): (String, String),
     shape: Shape<'_>,
     (construct, context): (&Construct, &Context<'_>),
@@ -438,20 +431,13 @@ fn float_covariance(
         return Ok(format!("covar_{kind}({y}, {x}){}", shape.over));
     }
     diverge(context, FLOAT_SUM_ORDER, construct)?;
-    let over = shape.over;
-    let complete = format!("{y_sql} IS NOT NULL AND {x_sql} IS NOT NULL");
-    let kept = |sql: &str| format!("CASE WHEN {complete} THEN {sql} END");
-    let count = format!("count({}){over}", kept("1"));
-    let values = format!("CAST({count} AS DOUBLE)");
-    let sum = |sql: &str| float_sum(&kept(sql), over, log);
-    Ok(format!(
-        "(CASE WHEN {count} < {} THEN NULL ELSE ({} - {} * {} / {values}) / {} END)",
-        shape.fewest(),
-        sum(&format!("({y}) * ({x})")),
-        sum(&x),
-        sum(&y),
-        degrees(&values, shape)
-    ))
+    let id = if shape.population {
+        "snowflake.covar_pop"
+    } else {
+        "snowflake.covar_samp"
+    };
+    marked(id, &[&x, &y, shape.over], &[], log)
+        .map_err(|reason| outside_conditions(construct.clone(), reason))
 }
 
 /// Fractional NUMBERs require the original decimal grid test before rounding to FLOAT.

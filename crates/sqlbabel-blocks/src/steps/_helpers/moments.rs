@@ -3,9 +3,10 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::floats::constants::{EXACT_FLOAT_SUM, PAIR_MOMENTS};
+use crate::floats::constants::{EXACT_FLOAT_SUM, PAIR_MOMENTS, PAIR_SUMS};
 use crate::floats::main::exact_float_sum::exact_float_sum;
 use crate::floats::main::pair_moments::pair_moments;
+use crate::floats::main::pair_sums::pair_sums;
 use crate::raises::main::raised::raised;
 use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Step, StepTypes};
 
@@ -120,6 +121,55 @@ pub(crate) const REGR_SYY: Step = Step {
     block: PAIR_MOMENTS,
     ..CORR
 };
+
+/// COVAR_POP(y,x): population covariance, NULL for no pairs.
+pub(crate) const COVAR_POP: Step = Step {
+    id: "snowflake.covar_pop",
+    meaning: "COVAR_POP(y,x) over complete pairs: population covariance, NULL for no pairs; order-dependent FLOAT sums raise",
+    lowering: |args, _, log| summed("COVAR_POP", args, log),
+    block: PAIR_SUMS,
+    guards: FLOAT_SUM.guards,
+    ..CORR
+};
+
+/// COVAR_SAMP(y,x): sample covariance, NULL for fewer than two pairs.
+pub(crate) const COVAR_SAMP: Step = Step {
+    id: "snowflake.covar_samp",
+    meaning: "COVAR_SAMP(y,x) over complete pairs: sample covariance, NULL for fewer than two pairs; order-dependent FLOAT sums raise",
+    lowering: |args, _, log| summed("COVAR_SAMP", args, log),
+    block: PAIR_SUMS,
+    guards: FLOAT_SUM.guards,
+    ..CORR
+};
+
+/// REGR_AVGX(y,x): mean of x, NULL for no pairs.
+pub(crate) const REGR_AVGX: Step = Step {
+    id: "snowflake.regr_avgx",
+    meaning: "REGR_AVGX(y,x) over complete pairs: mean of x, NULL for no pairs; order-dependent FLOAT sums raise",
+    lowering: |args, _, log| summed("REGR_AVGX", args, log),
+    block: PAIR_SUMS,
+    guards: FLOAT_SUM.guards,
+    ..CORR
+};
+
+/// REGR_AVGY(y,x): mean of y, NULL for no pairs.
+pub(crate) const REGR_AVGY: Step = Step {
+    id: "snowflake.regr_avgy",
+    meaning: "REGR_AVGY(y,x) over complete pairs: mean of y, NULL for no pairs; order-dependent FLOAT sums raise",
+    lowering: |args, _, log| summed("REGR_AVGY", args, log),
+    block: PAIR_SUMS,
+    guards: FLOAT_SUM.guards,
+    ..CORR
+};
+
+fn summed(name: &str, operands: &[String], log: &ProvenanceLog) -> Result<String, String> {
+    let [x, y, over] = operands else {
+        return Err("a pair statistic takes two coordinates and a window".to_owned());
+    };
+    Ok(pair_sums(name, (x, y, over), "DOUBLE", |value| {
+        exact_float_sum(value, "", over, log)
+    }))
+}
 
 fn statistic(name: &str, operands: &[String]) -> Result<String, String> {
     let [x, y, over] = operands else {
