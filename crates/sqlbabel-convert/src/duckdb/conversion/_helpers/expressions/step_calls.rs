@@ -8,6 +8,7 @@ use crate::duckdb::conversion::_helpers::support::step_operands::checked_zone;
 use crate::duckdb::conversion::_helpers::support::step_operands::ymd;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
+use sqlbabel_blocks::steps::constants::ISO_PARTS;
 use sqlbabel_blocks::steps::constants::ORDERED_ID;
 use sqlbabel_blocks::steps::constants::RECORDED_ZONE_ID;
 use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
@@ -310,6 +311,9 @@ pub(super) fn step_call(
         }
         "snowflake.next_day" => site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "add"),
         "snowflake.previous_day" => site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "sub"),
+        _ if ISO_PARTS.iter().any(|&(_, (_, _, nanos), _)| id == nanos) => site
+            .log
+            .divergence(TEMPORAL_RANGE_DIVERGENCE, "make_timestamp"),
         _ if date_shift(&id).is_some() => {
             site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "date_add")
         }
