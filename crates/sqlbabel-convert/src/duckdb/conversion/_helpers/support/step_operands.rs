@@ -3,8 +3,9 @@
 use sqlbabel_blocks::blocks::constants::{
     DATE_ADD_AMOUNT, DATE_ADD_DAY_LIMIT, DATE_ADD_MONTH_LIMIT, DATE_DIFF, DATE_PART,
 };
-use sqlbabel_blocks::floats::constants::PAIR_MOMENTS;
+use sqlbabel_blocks::floats::constants::{PAIR_MOMENTS, PAIR_SUMS};
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
+use sqlbabel_blocks::floats::main::pair_sums::pair_sums;
 use sqlbabel_blocks::steps::constants::{
     DECIMAL38_FAMILY, PROVEN_CLASSES, STEP_WIDTHS, WINDOW_FAMILY,
 };
@@ -15,6 +16,26 @@ use sqlbabel_blocks::times::constants::TIME_DIFF;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::models::DuckdbType;
+
+/// Fill the registered pair calculation with the writer's already-proven exact sum.
+pub(crate) fn summed_pair(
+    id: &str,
+    double: &str,
+    float_sum: fn() -> String,
+    arithmetic: fn(&str, char, &str) -> String,
+) -> Option<String> {
+    let step = all_steps()
+        .iter()
+        .find(|s| s.id == id && s.block == PAIR_SUMS)?;
+    let name = step.id.strip_prefix("snowflake.")?.to_ascii_uppercase();
+    let lowering = float_sum();
+    Some(pair_sums(
+        &name,
+        (("{x}", "{y}"), ("{x}", "{y}"), "{over}"),
+        (double, arithmetic),
+        |value| lowering.replace("{value}", value),
+    ))
+}
 
 /// Render the shared order of operations with writer spellings before inserting caller SQL.
 pub(crate) fn pair_step(id: &str, every: &str, double: &str, error: &str) -> Option<String> {
@@ -167,7 +188,7 @@ pub(crate) fn number_result(id: &str, types: &[SnowflakeType]) -> Option<DuckdbT
     if step.types != StepTypes::Numbers
         && !matches!(
             step.block,
-            PAIR_MOMENTS | DATE_PART | DATE_DIFF | DATE_ADD_AMOUNT | TIME_DIFF
+            PAIR_MOMENTS | PAIR_SUMS | DATE_PART | DATE_DIFF | DATE_ADD_AMOUNT | TIME_DIFF
         )
     {
         return None;

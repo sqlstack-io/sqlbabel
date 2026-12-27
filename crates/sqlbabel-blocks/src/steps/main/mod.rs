@@ -8,6 +8,8 @@ pub mod exact_float_text;
 pub mod identified;
 pub mod marked;
 pub mod marked_as;
+pub mod marked_covariance;
+pub mod marked_partner;
 pub mod number_inputs;
 pub mod number_ties;
 pub mod offset_text;

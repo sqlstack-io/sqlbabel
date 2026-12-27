@@ -17,13 +17,16 @@ use sqlbabel_policy::policy::constants::UNPROVEN_STEP_CLASS;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
-use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::expressions::operators::{
+    Arithmetic, computed, float_arithmetic,
+};
 use crate::duckdb::conversion::_helpers::expressions::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::expressions::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
     clock_difference, date_boundary, date_part_step, date_shift, epoch_bounds, number_family,
     number_result, offset_format, operand_column, pair_step, proven_class, step_operand,
+    summed_pair,
 };
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
@@ -47,6 +50,16 @@ const BIGQUERY_FLOAT: FloatSpelling = FloatSpelling {
 pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
+    }
+    if let Some(sql) = summed_pair(id, "FLOAT64", float_sum, |left, op, right| {
+        let operator = if op == '*' {
+            Arithmetic::Multiply
+        } else {
+            Arithmetic::Subtract
+        };
+        float_arithmetic(left, operator, right)
+    }) {
+        return Some(sql);
     }
     if let Some(sql) = pair_step(id, "LOGICAL_AND(", " * 1e0", "ERROR({guard.0})") {
         return Some(
@@ -195,9 +208,17 @@ pub(super) fn step_call(
             "only an aggregate step is called over a window".to_owned(),
         ));
     }
+    let mut sum_scope;
     let inner = match aggregate {
         true => Site {
             aggregates: false,
+            scope: if id == FLOAT_SUM_ID {
+                sum_scope = site.scope.clone();
+                sum_scope.float_sum_input = true;
+                &sum_scope
+            } else {
+                site.scope
+            },
             ..site
         },
         false => site,

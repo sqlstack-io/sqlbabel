@@ -18,6 +18,11 @@ fn given_a_guard_rows_error_when_reading_its_outcome_then_the_guard_whose_messag
             expected_guard: Some("b guard"),
         },
         GuardOutcomeTestCase {
+            description: "the engine error quotes a guard that did not raise",
+            error: "Code: 395. DB::Exception: Date32 out of range: while executing 'FUNCTION multiIf(x, throwIf(1, 'g#?: a'), y)'",
+            expected_guard: None,
+        },
+        GuardOutcomeTestCase {
             description: "the error holds one guard's message",
             error: "Runtime error: g#?: a",
             expected_guard: Some("a guard"),

@@ -1,7 +1,8 @@
 //! `all_steps`: every registered step.
 
 use crate::steps::_helpers::catalogue::moments::{
-    CORR, FLOAT_SUM, REGR_INTERCEPT, REGR_R2, REGR_SLOPE, REGR_SXX, REGR_SXY, REGR_SYY,
+    CORR, COVAR_POP, COVAR_SAMP, FLOAT_SUM, REGR_AVGX, REGR_AVGY, REGR_INTERCEPT, REGR_R2,
+    REGR_SLOPE, REGR_SXX, REGR_SXY, REGR_SYY,
 };
 use crate::steps::_helpers::catalogue::numbers::{
     ADD, DIVIDE, MULTIPLY, NUMBER_TO_FLOAT, SUBTRACT,
@@ -39,6 +40,10 @@ pub fn all_steps() -> &'static [Step] {
         NUMBER_TO_FLOAT,
         FLOAT_SUM,
         CORR,
+        COVAR_POP,
+        COVAR_SAMP,
+        REGR_AVGX,
+        REGR_AVGY,
         REGR_R2,
         REGR_SLOPE,
         REGR_INTERCEPT,
